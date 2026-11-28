@@ -6,6 +6,7 @@ import {
   getServicePartAssignmentAllowedRoleIdsForParts,
 } from '~/features/events/server/allowed-roles.queries'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
+import { itemsHeldInRooms } from '~/features/events/server/event-part-rooms.queries'
 import { resolveEventItem } from '~/features/events/server/events-auth.server'
 import type { ItemKind } from '~/features/events/server/item-projection.server'
 import { listPartPresets } from '~/features/events/server/part-presets.queries'
@@ -80,8 +81,14 @@ export function loader({ params, context }: Route.LoaderArgs) {
       )
     ).flat()
 
+    const inRooms = await itemsHeldInRooms(
+      db,
+      event.eventParts.map(part => part.id),
+      congregationId,
+    )
     const partsWithRoles = event.eventParts.map(part => ({
       ...part,
+      inRooms: inRooms.has(part.id),
       allowedSpeakerRoleIds: partRoles.get(part.id)?.speaker ?? [],
       allowedReaderRoleIds: partRoles.get(part.id)?.reader ?? [],
     }))
