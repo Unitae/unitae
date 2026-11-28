@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
@@ -9,7 +9,9 @@ import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 // merge_part_copies (parallel rooms R4): a meeting created before R4 holds a part in several rooms as one copy per room;
 // merged, it is one part with a row per room, each room's people kept. On the rooms fixture (Paul holds the main room's
 // copy, Marc « Salle B »'s), with what must stay as it is beside it: a part for everyone of the same name, a part in
-// « Salle B » alone, the meeting already in rows. Runs as the app (RLS on), the function the migration defines and runs.
+// « Salle B » alone, the meeting already in rows. Runs as the app (RLS on). The file's function is defined first, as the
+// schema's owner who alone may replace it, so the test reads the shipped SQL, not whatever was last deployed (#705
+// review); CI applies the same file before the tests.
 
 const runtime = new PrismaClient({
   adapter: new PrismaPg({
@@ -18,15 +20,25 @@ const runtime = new PrismaClient({
     connectionTimeoutMillis: 5000,
   }),
 })
+const owner = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 1, connectionTimeoutMillis: 5000 }),
+})
 
 const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
 
 const SQL = readFileSync(join(import.meta.dirname, '20261205090000_merge_part_copies', 'migration.sql'), 'utf8')
+// Everything but the final run: the function's definition.
+const DEFINITION = SQL.slice(0, SQL.lastIndexOf('SELECT "merge_part_copies"();'))
 
 class Rollback extends Error {}
 
+beforeAll(async () => {
+  await owner.$executeRawUnsafe(DEFINITION)
+})
+
 afterAll(async () => {
   await runtime.$disconnect()
+  await owner.$disconnect()
 })
 
 type PartRead = { name: string; track: string; rooms: [string, string | null][] }
