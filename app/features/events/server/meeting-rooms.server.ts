@@ -94,26 +94,7 @@ export async function removeMeetingRoom(
     await db.$queryRaw`SELECT "id" FROM "Item" WHERE "id" = ${id} AND "congregationId" = ${congregationId} FOR UPDATE`
   }
 
-  const freed: FreedPart[] = []
-  const copies: number[] = []
-  const alone: number[] = []
-  for (const row of rows) {
-    // In that room only: an older meeting's copy, beside its main room's; or a part found nowhere else, which stays.
-    const mainCopy =
-      row.item._count.rooms === 1 ? await mainCopyOf(db, room.scheduleId, row.item, congregationId) : null
-    if (row.item._count.rooms === 1 && mainCopy == null) {
-      alone.push(row.item.id)
-      continue
-    }
-    if (mainCopy != null) copies.push(row.item.id)
-    const held = row.assigneeId != null || row.assistantId != null || row.externalSpeakerId != null
-    if (!held) continue
-    freed.push({
-      itemId: mainCopy ?? row.item.id,
-      name: row.item.name,
-      rooms: [{ roomId: room.id, previousAssigneeId: row.assigneeId, previousAssistantId: row.assistantId }],
-    })
-  }
+  const { freed, copies, alone } = await sortRows(db, room, rows, congregationId)
   // A part found in that room alone moves to the main room with who holds it, as « Où » always keeps the main room: its
   // track cleared, the item's trigger takes its row there.
   if (alone.length > 0) {
@@ -145,6 +126,45 @@ export async function removeMeetingRoom(
     metadata: { scheduleId: room.scheduleId, removed: room.name, parts: rows.map(row => row.item.id) },
   })
   return { outcome: 'removed', freed }
+}
+
+type RoomRow = {
+  assigneeId: number | null
+  assistantId: number | null
+  externalSpeakerId: number | null
+  item: { id: number; name: string; section: string; order: number; _count: { rooms: number } }
+}
+
+/**
+ * What taking a room out does to each of its parts: a part held in other rooms loses it; an older meeting's copy, beside
+ * its main room's, goes; a part found in that room alone stays (moved to the main room). Who a part leaving the room
+ * frees, under the part a notice can still find.
+ */
+async function sortRows(
+  db: TransactionClient,
+  room: { id: number; scheduleId: number },
+  rows: RoomRow[],
+  congregationId: number,
+) {
+  const freed: FreedPart[] = []
+  const copies: number[] = []
+  const alone: number[] = []
+  for (const row of rows) {
+    const only = row.item._count.rooms === 1
+    const mainCopy = only ? await mainCopyOf(db, room.scheduleId, row.item, congregationId) : null
+    if (only && mainCopy == null) {
+      alone.push(row.item.id)
+      continue
+    }
+    if (mainCopy != null) copies.push(row.item.id)
+    if (row.assigneeId == null && row.assistantId == null && row.externalSpeakerId == null) continue
+    freed.push({
+      itemId: mainCopy ?? row.item.id,
+      name: row.item.name,
+      rooms: [{ roomId: room.id, previousAssigneeId: row.assigneeId, previousAssistantId: row.assistantId }],
+    })
+  }
+  return { freed, copies, alone }
 }
 
 /** The main room's copy of an older meeting's part: the copy beside it in its section and order, in the main room. */
