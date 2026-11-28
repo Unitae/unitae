@@ -7983,6 +7983,58 @@
     "programs_edit_part_where_notified_many": "Serão avisados de que as suas designações foram canceladas.",
     "programs_edit_part_where_new_room": "Nova sala",
     "programs_edit_part_where_new_room_label": "Nome da nova sala",
+    "programs_rooms_title": "Salas desta reunião",
+    "programs_rooms_main_hint": "toda a congregação",
+    "programs_rooms_parts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} parte",
+                "countPlural=*": "{count} partes"
+            }
+        }
+    ],
+    "programs_rooms_people": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} pessoa designada",
+                "countPlural=*": "{count} pessoas designadas"
+            }
+        }
+    ],
+    "programs_rooms_actions": "Ações da sala {room}",
+    "programs_rooms_rename": "Mudar o nome para esta reunião",
+    "programs_rooms_remove": "Retirar desta reunião…",
+    "programs_rooms_rename_title": "Mudar o nome de « {room} » para esta reunião",
+    "programs_rooms_renamed": "Nome da sala alterado.",
+    "programs_rooms_name_taken": "Outra sala desta reunião já tem este nome.",
+    "programs_rooms_remove_title": "Retirar « {room} » desta reunião?",
+    "programs_rooms_remove_body": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Esta parte do planeamento deixará de ter lugar em « {room} » a {date}.",
+                "countPlural=*": "Estas {count} partes do planeamento deixarão de ter lugar em « {room} » a {date}."
+            }
+        }
+    ],
+    "programs_rooms_remove_notified": "As pessoas designadas serão avisadas de que as suas designações foram canceladas.",
+    "programs_rooms_nobody": "Ninguém",
+    "programs_rooms_remove_confirm": "Retirar « {room} »",
+    "programs_rooms_removed": "Sala retirada desta reunião.",
     "settings_schedule_templates_room_moved": "Sala movida.",
     "settings_schedule_templates_room_up": "Subir",
     "settings_schedule_templates_room_down": "Descer"

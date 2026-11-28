@@ -7983,6 +7983,58 @@
     "programs_edit_part_where_notified_many": "Ils seront avertis que leurs attributions sont annulées.",
     "programs_edit_part_where_new_room": "Nouvelle salle",
     "programs_edit_part_where_new_room_label": "Nom de la nouvelle salle",
+    "programs_rooms_title": "Salles de cette réunion",
+    "programs_rooms_main_hint": "toute l’assemblée",
+    "programs_rooms_parts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} partie",
+                "countPlural=*": "{count} parties"
+            }
+        }
+    ],
+    "programs_rooms_people": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} personne assignée",
+                "countPlural=*": "{count} personnes assignées"
+            }
+        }
+    ],
+    "programs_rooms_actions": "Actions de la salle {room}",
+    "programs_rooms_rename": "Renommer pour cette réunion",
+    "programs_rooms_remove": "Retirer de cette réunion…",
+    "programs_rooms_rename_title": "Renommer « {room} » pour cette réunion",
+    "programs_rooms_renamed": "Salle renommée.",
+    "programs_rooms_name_taken": "Une autre salle de cette réunion porte déjà ce nom.",
+    "programs_rooms_remove_title": "Retirer « {room} » de cette réunion ?",
+    "programs_rooms_remove_body": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Cette partie du planning n’aura plus lieu dans « {room} » le {date}.",
+                "countPlural=*": "Ces {count} parties du planning n’auront plus lieu dans « {room} » le {date}."
+            }
+        }
+    ],
+    "programs_rooms_remove_notified": "Les personnes assignées seront averties que leurs attributions sont annulées.",
+    "programs_rooms_nobody": "Personne",
+    "programs_rooms_remove_confirm": "Retirer « {room} »",
+    "programs_rooms_removed": "Salle retirée de cette réunion.",
     "settings_schedule_templates_room_moved": "Salle déplacée.",
     "settings_schedule_templates_room_up": "Monter",
     "settings_schedule_templates_room_down": "Descendre"

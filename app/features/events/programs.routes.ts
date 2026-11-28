@@ -22,6 +22,7 @@ export const programsRoutes = [
         route('unpublish', 'features/events/routes/programs/events/schedule-unpublish.tsx'),
         route('edit', 'features/events/routes/programs/events/schedule-edit.tsx'),
         route('rename', 'features/events/routes/programs/events/schedule-rename.tsx'),
+        route('rooms', 'features/events/routes/programs/events/schedule-rooms.tsx'),
         route('delete', 'features/events/routes/programs/events/schedule-delete.tsx'),
       ]),
       route('assign-part', 'features/events/routes/programs/events/assign-part.tsx'),

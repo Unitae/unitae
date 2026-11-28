@@ -7983,6 +7983,58 @@
     "programs_edit_part_where_notified_many": "They will be told that their assignments are cancelled.",
     "programs_edit_part_where_new_room": "New room",
     "programs_edit_part_where_new_room_label": "Name of the new room",
+    "programs_rooms_title": "Rooms of this meeting",
+    "programs_rooms_main_hint": "whole congregation",
+    "programs_rooms_parts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} part",
+                "countPlural=*": "{count} parts"
+            }
+        }
+    ],
+    "programs_rooms_people": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} person assigned",
+                "countPlural=*": "{count} people assigned"
+            }
+        }
+    ],
+    "programs_rooms_actions": "Actions for room {room}",
+    "programs_rooms_rename": "Rename for this meeting",
+    "programs_rooms_remove": "Remove from this meeting…",
+    "programs_rooms_rename_title": "Rename “{room}” for this meeting",
+    "programs_rooms_renamed": "Room renamed.",
+    "programs_rooms_name_taken": "Another room of this meeting already has this name.",
+    "programs_rooms_remove_title": "Remove “{room}” from this meeting?",
+    "programs_rooms_remove_body": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This part of the schedule will no longer take place in “{room}” on {date}.",
+                "countPlural=*": "These {count} parts of the schedule will no longer take place in “{room}” on {date}."
+            }
+        }
+    ],
+    "programs_rooms_remove_notified": "The people assigned will be told that their assignments are cancelled.",
+    "programs_rooms_nobody": "Nobody",
+    "programs_rooms_remove_confirm": "Remove “{room}”",
+    "programs_rooms_removed": "Room removed from this meeting.",
     "settings_schedule_templates_room_moved": "Room moved.",
     "settings_schedule_templates_room_up": "Move up",
     "settings_schedule_templates_room_down": "Move down"
