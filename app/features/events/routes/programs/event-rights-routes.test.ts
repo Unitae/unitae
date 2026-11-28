@@ -427,7 +427,8 @@ describe('a meeting’s rooms', () => {
   const rooms = (fields: Record<string, string>) =>
     postForm(scheduleRooms.action as Action, '/programs/events/40/schedules/7/rooms', fields)
 
-  it('renames a room for whoever may fill the programme, and says so', async () => {
+  it('renames a room for whoever may change the meeting and fill the programme, and says so', async () => {
+    state.answers.change = true
     state.answers.schedule = true
     await rooms({ intent: 'rename-room', roomId: '52', name: 'Salle 2' })
     expect(state.done).toEqual(['room-rename:52:Salle 2'])
@@ -435,6 +436,7 @@ describe('a meeting’s rooms', () => {
   })
 
   it('answers a name another room has with its error', async () => {
+    state.answers.change = true
     state.answers.schedule = true
     const response = (await rooms({ intent: 'rename-room', roomId: '52', name: 'Salle B' })) as {
       data: unknown
@@ -445,11 +447,20 @@ describe('a meeting’s rooms', () => {
   })
 
   it('removes a room and tells who it freed', async () => {
+    state.answers.change = true
     state.answers.schedule = true
     await rooms({ intent: 'remove-room', roomId: '52' })
     expect(state.done).toEqual(['room-remove:52'])
     expect(state.notices).toEqual(['freed:1re partie'])
     expect(state.flashed).toEqual([`success:${m.programs_rooms_removed()}`])
+  })
+
+  // As « Modifier le planning » (#703 review): assigning parts alone never changes a meeting's rooms.
+  it('refuses whoever fills the programme but may not change the meeting', async () => {
+    state.answers.schedule = true
+    const response = await respond(() => rooms({ intent: 'remove-room', roomId: '52' }))
+    expect(response.headers.get('Location')).toBe('/programs')
+    expect(state.done).toEqual([])
   })
 
   it('refuses whoever may not fill the programme, doing nothing', async () => {

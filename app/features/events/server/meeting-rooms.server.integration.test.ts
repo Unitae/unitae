@@ -216,6 +216,40 @@ describe('removeMeetingRoom', () => {
     expect(read.copies).toBe(0)
   })
 
+  it('keeps a part found in that room alone, moved to the main room with who holds it', async () => {
+    const read = await inWorld(async world => {
+      const rooms = await world.roomsOf(world.seeded.rows)
+      const alone = await world.db.item.create({
+        data: {
+          name: 'Réunion des anciens',
+          section: 'Vie chrétienne',
+          track: 'Salle B',
+          trackOrder: 2,
+          order: 99,
+          eventId: world.seeded.rows,
+          scheduleId: rooms.scheduleId,
+          assigneeId: world.marc,
+          congregationId: world.congregationId,
+        },
+      })
+      const result = await removeMeetingRoom(
+        world.db,
+        { scheduleId: rooms.scheduleId, roomId: rooms.b },
+        world.congregationId,
+        world.actorId,
+      )
+      const kept = await world.db.item.findFirst({
+        where: { id: alone.id },
+        select: { rooms: { select: { roomId: true, assigneeId: true } } },
+      })
+      return { result, kept, main: rooms.main }
+    })
+    expect(read.kept?.rooms).toEqual([{ roomId: read.main, assigneeId: expect.any(Number) }])
+    // Still held, so nobody to tell about it: only the two-room part's « Salle B » freed Marc.
+    expect(read.result).toMatchObject({ outcome: 'removed', freed: [{ rooms: [expect.anything()] }] })
+    if (read.result.outcome === 'removed') expect(read.result.freed).toHaveLength(1)
+  })
+
   it('never takes the main room away', async () => {
     const read = await inWorld(async world => {
       const rooms = await world.roomsOf(world.seeded.rows)

@@ -67,7 +67,7 @@ export type RemoveMeetingRoomOutcome = { outcome: 'removed'; freed: FreedPart[] 
  * Takes a room out of this meeting (« Retirer de cette réunion »): out of every part held there at once, freeing who
  * held it (the caller tells them, on a published schedule), then the room goes. A part held there and in other rooms
  * keeps its others; an older meeting's copy in that room is that part's place there, and goes with it, reported under
- * its main room's copy so the notice still finds a part.
+ * its main room's copy so the notice still finds a part; a part found in that room alone moves to the main room.
  */
 export async function removeMeetingRoom(
   db: TransactionClient,
@@ -96,19 +96,33 @@ export async function removeMeetingRoom(
 
   const freed: FreedPart[] = []
   const copies: number[] = []
+  const alone: number[] = []
   for (const row of rows) {
-    const copy = row.item._count.rooms === 1
+    // In that room only: an older meeting's copy, beside its main room's; or a part found nowhere else, which stays.
+    const mainCopy =
+      row.item._count.rooms === 1 ? await mainCopyOf(db, room.scheduleId, row.item, congregationId) : null
+    if (row.item._count.rooms === 1 && mainCopy == null) {
+      alone.push(row.item.id)
+      continue
+    }
+    if (mainCopy != null) copies.push(row.item.id)
     const held = row.assigneeId != null || row.assistantId != null || row.externalSpeakerId != null
-    if (copy) copies.push(row.item.id)
     if (!held) continue
-    const shownAs = copy ? await mainCopyOf(db, room.scheduleId, row.item, congregationId) : row.item.id
     freed.push({
-      itemId: shownAs ?? row.item.id,
+      itemId: mainCopy ?? row.item.id,
       name: row.item.name,
       rooms: [{ roomId: room.id, previousAssigneeId: row.assigneeId, previousAssistantId: row.assistantId }],
     })
   }
-  const kept = rows.filter(row => !copies.includes(row.item.id))
+  // A part found in that room alone moves to the main room with who holds it, as « Où » always keeps the main room: its
+  // track cleared, the item's trigger takes its row there.
+  if (alone.length > 0) {
+    await db.item.updateMany({
+      where: { id: { in: alone }, congregationId },
+      data: { track: '', trackOrder: null, updatedAt: new Date() },
+    })
+  }
+  const kept = rows.filter(row => !copies.includes(row.item.id) && !alone.includes(row.item.id))
   await db.itemRoom.deleteMany({ where: { id: { in: kept.map(row => row.id) }, congregationId } })
   if (kept.length > 0) {
     await db.item.updateMany({
