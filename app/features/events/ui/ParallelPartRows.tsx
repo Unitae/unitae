@@ -1,4 +1,4 @@
-import type { PartRoomView } from '~/features/events/model/part-room-view'
+import { type PartRoomView, roomKey } from '~/features/events/model/part-room-view'
 import * as m from '~/i18n/paraglide/messages'
 import type { AssignedPart, UnassignTarget } from './EventAssignmentsPanel'
 import { PartDuration, PartRow } from './PartRow'
@@ -13,8 +13,9 @@ interface ParallelPartRowsProps {
   isSelected: (room: PartRoomView) => boolean
   canAssign: boolean
   canViewPublishers: boolean
-  shareTexts: Record<number, string>
-  slipOf: (itemId: number) => string | undefined
+  /** Each room's message, by `roomKey`. */
+  shareTexts: Record<string, string>
+  slipOf: (itemId: number, roomId?: number | null) => string | undefined
   onAssign: (part: AssignedPart, trigger: HTMLElement, room?: PartRoomView) => void
   onUnassign: (target: UnassignTarget) => void
 }
@@ -46,9 +47,6 @@ export function ParallelPartRows({
       </tr>
       {rooms.map(room => {
         const held = partInRoom(part, room)
-        // A room's share text and S-89 slip are its item's: a copy's own, the part's for its main room (per room from R4
-        // in a later step).
-        const own = room.itemId !== part.id || room.isMain
         return (
           <PartRow
             key={`${room.itemId}-${room.roomId ?? 'copy'}`}
@@ -56,8 +54,8 @@ export function ParallelPartRows({
             room={room.room}
             indented
             selected={isSelected(room)}
-            shareText={own ? shareTexts[room.itemId] : undefined}
-            slipHref={own ? slipOf(room.itemId) : undefined}
+            shareText={shareTexts[roomKey(room)]}
+            slipHref={slipOf(room.itemId, room.roomId)}
             onAssign={trigger => onAssign(held, trigger, room)}
             {...rowProps}
           />

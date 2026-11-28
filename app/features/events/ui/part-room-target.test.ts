@@ -29,6 +29,7 @@ const salleB: PartRoomView = {
   room: 'Salle B',
   roomId: 171,
   isMain: false,
+  order: 1,
   itemId: 10,
   assignee: { id: 8, firstname: 'Marc', lastname: 'D' },
   assistant: null,
@@ -68,7 +69,7 @@ describe('asOpenedIn', () => {
 
 // The ↑ ↓ walk stops on each room of a part held in several (user-visible as « n sur N »), its copies not stops of their own.
 describe('partStops and roomOf', () => {
-  const main = { ...salleB, room: 'Salle principale', roomId: 170, isMain: true }
+  const main = { ...salleB, room: 'Salle principale', roomId: 170, isMain: true, order: 0 }
   const rows = { rooms: { 10: [main, salleB] }, joined: [] }
   const copies = {
     rooms: {

@@ -41,6 +41,8 @@ interface EventAssignmentsPanelProps {
   canViewPublishers: boolean
   /** Finished message per part, when there is someone to send it to. */
   shareTexts: Record<number, string>
+  /** The same for each room of a part held in several, by `roomKey`. */
+  roomShareTexts?: Record<string, string>
   /** The event, for the links to its parts' S-89 slips. */
   eventId: number
   /** The parts whose S-89 slip the reader may print. */
@@ -75,6 +77,7 @@ export function EventAssignmentsPanel({
   canAssign,
   canViewPublishers,
   shareTexts,
+  roomShareTexts = {},
   eventId,
   slipPartIds,
   selectedId,
@@ -90,7 +93,11 @@ export function EventAssignmentsPanel({
     .map(part => (rooms.rooms[part.id] != null ? { ...part, track: '', trackOrder: null } : part))
   const sections = groupProgrammeParts(parts)
   const rowProps = { canAssign, canViewPublishers, onUnassign }
-  const slipOf = (id: number) => (slipPartIds.includes(id) ? `/programs/events/${eventId}/parts/${id}/slip` : undefined)
+  // A room's slip prints that room's people and its box (`room`); a part for everyone needs none.
+  const slipOf = (id: number, roomId?: number | null) =>
+    slipPartIds.includes(id)
+      ? `/programs/events/${eventId}/parts/${id}/slip${roomId != null ? `?room=${roomId}` : ''}`
+      : undefined
 
   return (
     <Panel
@@ -162,7 +169,7 @@ export function EventAssignmentsPanel({
                           part={part}
                           rooms={inRooms}
                           isSelected={room => room.itemId === selectedId && room.roomId === selectedRoomId}
-                          shareTexts={shareTexts}
+                          shareTexts={roomShareTexts}
                           slipOf={slipOf}
                           onAssign={onAssign}
                           {...rowProps}

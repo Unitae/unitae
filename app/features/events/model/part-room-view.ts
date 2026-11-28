@@ -13,6 +13,8 @@ export interface PartRoomView {
   /** The room an assignment writes (its row's); null on a copy read before rooms, whose item stands for it. */
   roomId: number | null
   isMain: boolean
+  /** Its place among the meeting's rooms, the main room 0: the S-89's room box. */
+  order: number
   /** The item an assignment there writes: the copy's, or the part's for every room from R4. */
   itemId: number
   assignee: PartRoomPerson | null
@@ -32,3 +34,6 @@ export interface EventPartRooms {
   rooms: Record<number, PartRoomView[]>
   joined: number[]
 }
+
+/** A room's key in maps by room (share texts): its item and its room. */
+export const roomKey = (room: { itemId: number; roomId: number | null }) => `${room.itemId}:${room.roomId ?? ''}`

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildAssignmentShareText, buildShareTextsForEvent } from './build-share-message.server'
+import { buildAssignmentShareText, buildRoomShareTexts, buildShareTextsForEvent } from './build-share-message.server'
 
 const EVENT = {
   name: 'Réunion de semaine',
@@ -209,6 +209,59 @@ describe('buildShareTextsForEvent', () => {
 
     await buildShareTextsForEvent(eventWith([part(7)], 'draft') as never, congregation, resolveLink)
 
+    expect(resolveLink).not.toHaveBeenCalled()
+  })
+})
+
+// Each room of a part held in several rooms (parallel rooms R4): the part's message with the room's people, keyed by
+// room; a draft shares nothing, and the link is looked up once.
+describe('buildRoomShareTexts', () => {
+  const congregation = {
+    baseUrl: 'https://lyon.unitae.app',
+    displayName: 'Assemblée de Lyon',
+    locale: 'fr',
+    timezone: 'Europe/Paris',
+  }
+  const event = (programme = 'published') => ({
+    id: 12,
+    templateId: 3,
+    name: 'Réunion de semaine',
+    startDate: EVENT.startDate,
+    schedules: [{ kind: 'programme', status: programme }],
+    eventParts: [{ ...args().part, id: 7 }],
+  })
+  const room = (roomId: number, firstname: string) => ({
+    room: `Salle ${roomId}`,
+    roomId,
+    isMain: roomId === 1,
+    order: roomId - 1,
+    itemId: 7,
+    assignee: { id: roomId, firstname, lastname: 'L' },
+    assistant: null,
+    externalSpeaker: null,
+    hasConflict: false,
+  })
+
+  it('gives each room its own message, its person in it, keyed by room', async () => {
+    const resolveLink = vi.fn().mockResolvedValue('/board')
+    const texts = await buildRoomShareTexts(
+      event() as never,
+      { 7: [room(1, 'Paul'), room(2, 'Jean')] },
+      congregation,
+      resolveLink,
+    )
+    expect(Object.keys(texts)).toEqual(['7:1', '7:2'])
+    expect(texts['7:2']).toContain('Jean')
+    expect(texts['7:2']).not.toContain('Paul')
+    expect(resolveLink).toHaveBeenCalledTimes(1)
+  })
+
+  it('shares nothing from a draft programme, nor with no part in several rooms', async () => {
+    const resolveLink = vi.fn().mockResolvedValue('/board')
+    expect(
+      await buildRoomShareTexts(event('draft') as never, { 7: [room(1, 'Paul')] }, congregation, resolveLink),
+    ).toEqual({})
+    expect(await buildRoomShareTexts(event() as never, {}, congregation, resolveLink)).toEqual({})
     expect(resolveLink).not.toHaveBeenCalled()
   })
 })

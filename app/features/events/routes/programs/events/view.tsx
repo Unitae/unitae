@@ -7,7 +7,7 @@ import { responsibleForPage } from '~/features/events/model/schedule-responsible
 import { isStudentSlipPart } from '~/features/events/model/student-slip'
 import { buildAssignmentCandidates } from '~/features/events/server/assignment-candidates.server'
 import { eventHasAttendance } from '~/features/events/server/attendance.queries'
-import { buildShareTextsForEvent } from '~/features/events/server/build-share-message.server'
+import { buildRoomShareTexts, buildShareTextsForEvent } from '~/features/events/server/build-share-message.server'
 import { kindChangeOptions } from '~/features/events/server/event-kind-change.server'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { listEventPartRooms } from '~/features/events/server/event-part-rooms.queries'
@@ -231,6 +231,12 @@ export function loader({ params, context }: Route.LoaderArgs) {
     const partRooms = programmeHidden
       ? { rooms: {}, joined: [] }
       : await listEventPartRooms(db, event.id, congregationId)
+    // Each room's message, its people's.
+    const roomShareTexts = canAssign
+      ? await buildRoomShareTexts(event, partRooms.rooms, congregation, target =>
+          resolveProgrammeLink(db, target, congregationId),
+        )
+      : {}
 
     logger.info(`Loading event programme. User ID: ${currentUser.id}. Event ID: ${eventId}.`)
 
@@ -265,6 +271,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
         ? shown.eventParts.filter(part => isStudentSlipPart(part, event)).map(part => part.id)
         : [],
       partRooms,
+      roomShareTexts,
       timezone: congregation.timezone,
     }
   })

@@ -53,3 +53,24 @@ describe('assignKey', () => {
     }
   })
 })
+
+// A part held in several rooms (parallel rooms R4): the key names the room, so the link opens it.
+describe('a room in the key', () => {
+  it('writes and reads the room of a part', () => {
+    expect(assignKey({ kind: 'part', id: 12, room: 79 })).toBe('part-12@79')
+    expect(parseAssignKey('part-12@79')).toEqual({ kind: 'part', id: 12, room: 79 })
+  })
+
+  it('keeps a key without a room as it was, and refuses a malformed room', () => {
+    expect(assignKey({ kind: 'part', id: 12 })).toBe('part-12')
+    expect(parseAssignKey('part-12')).toEqual({ kind: 'part', id: 12 })
+    expect(parseAssignKey('part-12@')).toBeNull()
+    expect(parseAssignKey('part-12@0')).toBeNull()
+  })
+
+  it('opens the room to reassign', () => {
+    expect(reassignHref({ kind: 'part', id: 12, room: 79, eventId: 3 }, 'reassign')).toBe(
+      '/programs/events/3?item=part-12@79',
+    )
+  })
+})
