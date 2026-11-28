@@ -231,7 +231,8 @@ export async function updatePartAssignment(
   data: {
     name: string
     section: string
-    track: string
+    // Left out with « Où » (its rooms are its rows).
+    track?: string
     trackOrder?: number | null
     order: number
     durationMin: number | null

@@ -6,9 +6,10 @@ import {
   getServicePartAssignmentAllowedRoleIdsForParts,
 } from '~/features/events/server/allowed-roles.queries'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
-import { itemsHeldInRooms } from '~/features/events/server/event-part-rooms.queries'
+import { meetingPartPlaces } from '~/features/events/server/event-part-rooms.queries'
 import { resolveEventItem } from '~/features/events/server/events-auth.server'
 import type { ItemKind } from '~/features/events/server/item-projection.server'
+import { notifyFreedRooms } from '~/features/events/server/notify-assignment.server'
 import { listPartPresets } from '~/features/events/server/part-presets.queries'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
 import { canChangeEvent, canFillSchedule } from '~/features/events/server/schedule-rights.server'
@@ -21,6 +22,7 @@ import {
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
 import { listRoles } from '~/shared/domain/roles.server'
+import logger from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { distinct } from '~/shared/utils/distinct'
 import { requireParamId } from '~/shared/utils/params.server'
@@ -81,14 +83,13 @@ export function loader({ params, context }: Route.LoaderArgs) {
       )
     ).flat()
 
-    const inRooms = await itemsHeldInRooms(
-      db,
-      event.eventParts.map(part => part.id),
-      congregationId,
-    )
+    // « Où » on each part (design « TourA-Salles-Planning »): the programme's rooms and each part's.
+    const programmeId = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)?.id ?? null
+    const places = await meetingPartPlaces(db, programmeId, congregationId)
     const partsWithRoles = event.eventParts.map(part => ({
       ...part,
-      inRooms: inRooms.has(part.id),
+      inRooms: (places.parts[part.id]?.roomIds.length ?? 0) > 1,
+      place: places.parts[part.id] ?? null,
       allowedSpeakerRoleIds: partRoles.get(part.id)?.speaker ?? [],
       allowedReaderRoleIds: partRoles.get(part.id)?.reader ?? [],
     }))
@@ -111,6 +112,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
       presets,
       sectionSuggestions,
       trackSuggestions,
+      meetingRooms: { rooms: places.rooms, published: places.published },
       timezone: context.get(congregationContext).timezone,
       canFillParts,
       canFillServices,
@@ -149,7 +151,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       throw redirect('/programs')
     }
 
-    const timezone = context.get(congregationContext).timezone
+    const { timezone, locale } = context.get(congregationContext)
     const result = await handleEditIntent(
       intent,
       formData,
@@ -161,6 +163,13 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       checks,
     )
     if (result && 'reply' in result) return data(result.reply(), { status: 400 })
+    if (result?.freed != null && result.freed.rooms.length > 0) {
+      // Best-effort, as « Retirer »: a notice that fails never undoes the save.
+      const notice = { event, congregationId, actorId: currentUser.id, locale, timezone }
+      await notifyFreedRooms(db, notice, result.freed).catch(err =>
+        logger.error('Failed to notify the people a room change freed', { err, eventId, congregationId }),
+      )
+    }
     if (result?.message) session.flash('success', result.message)
 
     return data({ ok: true }, { headers: { 'Set-Cookie': await commitSession(session) } })

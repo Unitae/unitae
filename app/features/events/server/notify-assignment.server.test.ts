@@ -20,6 +20,7 @@ const {
   cancelPendingAssignmentNotices,
   dispatchAssignmentDiffs,
   notifyAssignment,
+  notifyFreedRooms,
   partAssignmentDiffs,
   servicePartAssignmentDiffs,
 } = await import('./notify-assignment.server')
@@ -284,5 +285,26 @@ describe('cancelPendingAssignmentNotices', () => {
       },
       data: { status: 'cancelled', processedAt: expect.any(Date) },
     })
+  })
+})
+
+// « Où » on a meeting's part (decided 2026-11-28): who held a room the part left is told, only on a published schedule.
+describe('notifyFreedRooms', () => {
+  const { assignmentName: _name, entityType: _type, entityId: _id, ...context } = CTX
+  const freed = { itemId: 100, name: 'Lecture de la Bible', rooms: [{ previousAssigneeId: 5, previousAssistantId: 6 }] }
+
+  it('tells the speaker and the second speaker of a room the part left that they are unassigned', async () => {
+    vi.mocked(db.item.findFirst).mockResolvedValue({ schedule: { status: 'published' } } as never)
+    vi.mocked(db.userAccount.findFirst).mockResolvedValue({ id: 33 } as never)
+    await notifyFreedRooms(db, context, freed)
+    expect(notify).toHaveBeenCalledTimes(2)
+    expect(notify).toHaveBeenCalledWith(db, expect.objectContaining({ type: 'programme.assignment.unassigned' }))
+  })
+
+  it('tells nobody while the schedule is a draft', async () => {
+    vi.mocked(db.item.findFirst).mockResolvedValue({ schedule: { status: 'draft' } } as never)
+    vi.mocked(db.userAccount.findFirst).mockResolvedValue({ id: 33 } as never)
+    await notifyFreedRooms(db, context, freed)
+    expect(notify).not.toHaveBeenCalled()
   })
 })

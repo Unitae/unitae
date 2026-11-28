@@ -305,3 +305,27 @@ export async function awaitingAssignedNotice<T extends { entityId: number; membe
   const waiting = new Set(notices.map(keyOf))
   return target => waiting.has(`${target.entityId}:${target.memberId}`)
 }
+/**
+ * Tells who held the rooms a part's save took it out of (« Où », design « TourA-Salles-Planning ») that they are
+ * unassigned, as « Retirer » does: dispatchAssignmentDiffs sends nothing unless the schedule is published (decided
+ * 2026-11-28).
+ */
+export async function notifyFreedRooms(
+  db: TransactionClient,
+  context: Omit<Parameters<typeof buildAssignmentContext>[0], 'assignmentName' | 'entityType' | 'entityId'>,
+  freed: {
+    itemId: number
+    name: string
+    rooms: { previousAssigneeId: number | null; previousAssistantId: number | null }[]
+  },
+) {
+  const assignment = buildAssignmentContext({
+    ...context,
+    assignmentName: freed.name,
+    entityType: 'Item',
+    entityId: freed.itemId,
+  })
+  for (const room of freed.rooms) {
+    await dispatchAssignmentDiffs(db, assignment, partAssignmentDiffs(room, { assigneeId: null, assistantId: null }))
+  }
+}

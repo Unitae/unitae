@@ -47,6 +47,24 @@ export const updateEventSchema = z.object({
   endTime: z.string().min(1),
 })
 
+// « Où » on a meeting's part (design « TourA-Salles-Planning »): the rooms ticked besides the main one (one field per
+// room, so one value or several), sent with `partRoomsManaged` so none ticked tells « toute l’assemblée » from a form
+// without the field (an older meeting's copy); and the rooms named for this meeting.
+const meetingRoomsFields = {
+  partRooms: z.preprocess(
+    value => (value == null ? [] : Array.isArray(value) ? value : [value]),
+    z.array(z.coerce.number().int().positive()),
+  ),
+  partRoomsManaged: z
+    .string()
+    .optional()
+    .transform(v => v === 'on'),
+  partNewRooms: z.preprocess(
+    value => (value == null ? [] : Array.isArray(value) ? value : [value]),
+    z.array(z.string().max(80)),
+  ),
+}
+
 export const addPartSchema = z.object({
   intent: z.literal('add-part'),
   partName: z.string().min(1),
@@ -65,6 +83,7 @@ export const addPartSchema = z.object({
   allowedSpeakerRoleIds: roleIdsField.default([]),
   allowedReaderRoleIds: roleIdsField.default([]),
   [MANAGED_ROLE_SLOTS_FIELD]: managedRoleSlotsField.default([]),
+  ...meetingRoomsFields,
 })
 
 export const deletePartSchema = z.object({
@@ -110,6 +129,7 @@ export const updatePartSchema = z.object({
   allowedSpeakerRoleIds: roleIdsField.default([]),
   allowedReaderRoleIds: roleIdsField.default([]),
   [MANAGED_ROLE_SLOTS_FIELD]: managedRoleSlotsField.default([]),
+  ...meetingRoomsFields,
 })
 
 export const updateServiceSchema = z.object({
