@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PartRoomView } from '~/features/events/model/part-room-view'
 import type { AssignedPart } from './EventAssignmentsPanel'
-import { asOpenedIn, partInRoom } from './part-room-target'
+import { asOpenedIn, partInRoom, partStops, roomOf } from './part-room-target'
 
 // A part as one of its rooms holds it (parallel rooms R4): what the assignment editor shows and writes for that room.
 const part = {
@@ -63,5 +63,39 @@ describe('asOpenedIn', () => {
     expect(asOpenedIn(part, null)).toBe(part)
     expect(asOpenedIn(part, { ...salleB, itemId: 99 })).toBe(part)
     expect(asOpenedIn(undefined, salleB)).toBeUndefined()
+  })
+})
+
+// The ↑ ↓ walk stops on each room of a part held in several (user-visible as « n sur N »), its copies not stops of their own.
+describe('partStops and roomOf', () => {
+  const main = { ...salleB, room: 'Salle principale', roomId: 170, isMain: true }
+  const rows = { rooms: { 10: [main, salleB] }, joined: [] }
+  const copies = {
+    rooms: {
+      20: [
+        { ...main, itemId: 20 },
+        { ...salleB, itemId: 21 },
+      ],
+    },
+    joined: [21],
+  }
+
+  it('stops on each room of a part with a row per room, and once on a part for everyone', () => {
+    expect(partStops([{ id: 9 }, { id: 10 }, { id: 11 }], rows).map(s => [s.itemId, s.room?.roomId ?? null])).toEqual([
+      [9, null],
+      [10, 170],
+      [10, 171],
+      [11, null],
+    ])
+  })
+
+  it('stops on each copy of a part once, through its rooms, the joined copy not again', () => {
+    expect(partStops([{ id: 20 }, { id: 21 }], copies).map(s => s.itemId)).toEqual([20, 21])
+  })
+
+  it('finds the room an item and a room name, none without a room', () => {
+    expect(roomOf(rows, 10, 171)?.room).toBe('Salle B')
+    expect(roomOf(rows, 10, null)).toBeNull()
+    expect(roomOf(rows, 10, 999)).toBeNull()
   })
 })

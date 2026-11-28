@@ -14,6 +14,30 @@ import { ShareAssignmentButton } from './ShareAssignmentButton'
 // several rooms (parallel rooms R4), a row per room: the room's name in the place of the part's, no duration (the
 // part's line has it), the room's people, and actions on that room.
 
+/** The part's name and subject, or the room's name on a room's line. */
+function PartName({ part, room }: { part: AssignedPart; room?: string }) {
+  if (room != null) return <div className="text-muted-foreground md:truncate">{room}</div>
+  return (
+    <>
+      <div className="md:truncate">{part.name}</div>
+      {part.topic && <div className="truncate text-faint text-xs">{part.topic}</div>}
+    </>
+  )
+}
+
+/** A part's duration, « — » (said « sans durée ») when it has none. */
+export function PartDuration({ minutes }: { minutes: number | null }) {
+  if (minutes != null) return <>{m.programme_section_total_min({ minutes: String(minutes) })}</>
+  return (
+    <>
+      <span aria-hidden="true" className="text-faint">
+        —
+      </span>
+      <span className="sr-only">{m.programs_edit_no_duration()}</span>
+    </>
+  )
+}
+
 export interface PartRowProps {
   part: AssignedPart
   /** The room this row is, for a part held in several rooms: its name in the place of the part's. */
@@ -68,26 +92,11 @@ export function PartRow({
           'max-md:order-1 max-md:h-auto max-md:p-0',
         )}
       >
-        {room != null ? (
-          <div className="text-muted-foreground md:truncate">{room}</div>
-        ) : (
-          <>
-            <div className="md:truncate">{part.name}</div>
-            {part.topic && <div className="truncate text-faint text-xs">{part.topic}</div>}
-          </>
-        )}
+        <PartName part={part} room={room} />
       </td>
       <td className="whitespace-nowrap px-1.5 text-right text-muted-foreground tabular-nums max-md:order-2 max-md:p-0">
-        {room != null ? null : part.durationMin != null ? (
-          m.programme_section_total_min({ minutes: String(part.durationMin) })
-        ) : (
-          <>
-            <span aria-hidden="true" className="text-faint">
-              —
-            </span>
-            <span className="sr-only">{m.programs_edit_no_duration()}</span>
-          </>
-        )}
+        {/* A room's line has none of its own: the part's line has it. */}
+        {room == null && <PartDuration minutes={part.durationMin} />}
       </td>
       <td className="px-3 max-md:order-4 max-md:col-span-3 max-md:flex max-md:items-center max-md:gap-3 max-md:p-0">
         <span className="w-24 flex-none text-faint text-xs md:hidden">{partSpeakerLabel(capability)}</span>

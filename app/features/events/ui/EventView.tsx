@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
-import type { EventPartRooms, PartRoomView } from '~/features/events/model/part-room-view'
+import type { EventPartRooms } from '~/features/events/model/part-room-view'
 import { schedulePublishAction } from '~/features/events/model/programme-access'
 import { parseAssignKey } from '~/features/events/model/reassign'
 import type { KindChangeOption, ScheduleAddOptions } from '~/features/events/model/schedule.type'
@@ -9,6 +9,7 @@ import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.t
 import { unfilledSlots, unfilledToPublish } from '~/features/events/model/unfilled-slots'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
+import { listWalk } from '~/shared/ui/hooks/side-editor-walk'
 import { useCloseOnSave } from '~/shared/ui/hooks/use-close-on-save'
 import { useOpenParam } from '~/shared/ui/hooks/use-open-param'
 import { useSideEditor } from '~/shared/ui/hooks/use-side-editor'
@@ -23,7 +24,7 @@ import { EventHeader } from './EventHeader'
 import { EventItemEditor } from './EventItemEditor'
 import { type AssignedService, EventServiceAssignmentsPanel } from './EventServiceAssignmentsPanel'
 import { KindChangeDialog } from './KindChangeDialog'
-import { asOpenedIn } from './part-room-target'
+import { asOpenedIn, partStops, roomOf } from './part-room-target'
 import { ScheduleActions } from './ScheduleActions'
 import { ScheduleConflictNotice } from './ScheduleConflictNotice'
 import { ScheduleEditLink } from './ScheduleEditLink'
@@ -128,8 +129,8 @@ export function EventView({
       : event.eventServiceParts.some(service => service.id === target.id),
   )
   const target = panel.target
-  // The room being assigned, for a part held in several rooms: the editor shows and writes that room alone.
-  const [room, setRoom] = useState<PartRoomView | null>(null)
+  // The room being assigned, for a part held in several rooms (the target's `sub`): the editor shows that room alone.
+  const room = target?.kind === 'part' && target.id != null ? roomOf(partRooms, target.id, target.sub) : null
   const part = asOpenedIn(
     target?.kind === 'part' ? event.eventParts.find(item => item.id === target.id) : undefined,
     room,
@@ -149,10 +150,17 @@ export function EventView({
 
   // ↑ ↓ walk the parts in the programme's order, or the services the reader fills, section by section: never into a
   // section that is another responsible's.
+  const stops = partStops(event.eventParts, partRooms)
+  const at = stops.findIndex(stop => stop.itemId === part?.id && (stop.room?.roomId ?? null) === (room?.roomId ?? null))
+  const openStop = (i: number) => {
+    const stop = stops[i]
+    if (stop) panel.request({ kind: 'part', id: stop.itemId, sub: stop.room?.roomId ?? null, trigger: null })
+  }
   const walk = part
-    ? panel.walk(
-        'part',
-        event.eventParts.map(item => item.id),
+    ? listWalk(
+        stops.map((_, i) => i),
+        at,
+        openStop,
       )
     : panel.walk(
         'service',
@@ -312,10 +320,9 @@ export function EventView({
               eventId={event.id}
               slipPartIds={slipPartIds}
               selectedId={target?.kind === 'part' ? target.id : null}
-              onAssign={(item, trigger, inRoom) => {
-                setRoom(inRoom ?? null)
-                panel.request({ kind: 'part', id: item.id, trigger })
-              }}
+              onAssign={(item, trigger, inRoom) =>
+                panel.request({ kind: 'part', id: item.id, sub: inRoom?.roomId ?? null, trigger })
+              }
               onUnassign={setUnassignTarget}
               emptyHint={awaitingProgramme ? m.programs_awaiting_hint() : undefined}
               heading={headingOf(

@@ -1,7 +1,7 @@
 import type { PartRoomView } from '~/features/events/model/part-room-view'
 import * as m from '~/i18n/paraglide/messages'
 import type { AssignedPart, UnassignTarget } from './EventAssignmentsPanel'
-import { PartRow } from './PartRow'
+import { PartDuration, PartRow } from './PartRow'
 import { partInRoom } from './part-room-target'
 
 // A part held in several rooms at the same time (parallel rooms R4, board « TourA-Salles-Reunion »): one line for the
@@ -38,7 +38,7 @@ export function ParallelPartRows({
           </div>
         </td>
         <td className="whitespace-nowrap px-1.5 text-right text-muted-foreground tabular-nums max-md:p-0">
-          {part.durationMin != null && m.programme_section_total_min({ minutes: String(part.durationMin) })}
+          <PartDuration minutes={part.durationMin} />
         </td>
         <td className="max-md:hidden" />
         <td className="max-md:hidden" />
