@@ -14,9 +14,10 @@ BEGIN
     ON COMMIT DROP;
   DELETE FROM "merge_part_pairs";
 
-  -- A copy: one row, outside the main room; its part: the item beside it (same programme, section, order and name, a
-  -- place in a room) whose one row is in the main room. A part for everyone (no place) is never one. A room's key is
-  -- null outside the main room: compared null-safely.
+  -- A copy: one row, outside the main room; its part: the item beside it (same programme, section and name, a place in
+  -- a room) whose one row is in the main room, at the same order. Copies from before R2 came from a template part per
+  -- room, each with its own order: theirs is the part's only main-room copy of that name in that section, else none. A
+  -- part for everyone (no place) is never one. A room's key is null outside the main room: compared null-safely.
   WITH "single" AS (
     SELECT i."id", i."scheduleId", i."section", i."order", i."name",
       bool_or(r."key" IS NOT DISTINCT FROM 'main') AS "inMain", count(*) AS "rows"
@@ -30,10 +31,15 @@ BEGIN
   INSERT INTO "merge_part_pairs" ("copy_id", "survivor_id")
   SELECT DISTINCT ON (c."id") c."id", p."id"
   FROM "single" c
-  JOIN "single" p ON p."scheduleId" = c."scheduleId" AND p."section" = c."section" AND p."order" = c."order"
-    AND p."name" = c."name" AND p."id" <> c."id"
+  JOIN "single" p ON p."scheduleId" = c."scheduleId" AND p."section" = c."section" AND p."name" = c."name"
+    AND p."id" <> c."id"
   WHERE c."rows" = 1 AND NOT c."inMain" AND p."rows" = 1 AND p."inMain"
-  ORDER BY c."id", p."id";
+    AND (p."order" = c."order" OR (
+      SELECT count(*) FROM "single" q
+      WHERE q."scheduleId" = c."scheduleId" AND q."section" = c."section" AND q."name" = c."name"
+        AND q."rows" = 1 AND q."inMain"
+    ) = 1)
+  ORDER BY c."id", (p."order" = c."order") DESC, p."id";
 
   -- 2. Each copy's row goes to its part, with its people and conflict; a room the part already holds keeps its own.
   UPDATE "ItemRoom" l SET "itemId" = m."survivor_id", "updatedAt" = CURRENT_TIMESTAMP

@@ -98,6 +98,28 @@ async function run(): Promise<Read> {
             trackOrder: 2,
           },
         })
+        // Copies from before R2: a template part per room, each with its own order and template item (#705 review).
+        await tx.item.create({
+          data: {
+            ...base,
+            name: 'Discours spécial',
+            section: 'Vie chrétienne',
+            order: 50,
+            track: 'Salle principale',
+            trackOrder: 1,
+          },
+        })
+        await tx.item.create({
+          data: {
+            ...base,
+            name: 'Discours spécial',
+            section: 'Vie chrétienne',
+            order: 55,
+            track: 'Salle B',
+            trackOrder: 2,
+            assigneeId: marc,
+          },
+        })
         // A notice waiting for the « Salle B » copy.
         await tx.notificationEvent.create({
           data: {
@@ -145,7 +167,11 @@ async function run(): Promise<Read> {
         const again = await call()
 
         const parts = await tx.item.findMany({
-          where: { eventId: seeded.copies, scheduleId, name: { in: [part.name, 'Réunion des anciens'] } },
+          where: {
+            eventId: seeded.copies,
+            scheduleId,
+            name: { in: [part.name, 'Réunion des anciens', 'Discours spécial'] },
+          },
           include: { rooms: { include: { room: true }, orderBy: { room: { order: 'asc' } } } },
           orderBy: [{ order: 'asc' }, { id: 'asc' }],
         })
@@ -197,6 +223,14 @@ describe('merge_part_copies', () => {
         ],
       },
       { name: expect.any(String), track: '', rooms: [['main', null]] },
+      {
+        name: 'Discours spécial',
+        track: 'Salle principale',
+        rooms: [
+          ['main', null],
+          ['Salle B', 'Marc'],
+        ],
+      },
       { name: 'Réunion des anciens', track: 'Salle B', rooms: [['Salle B', null]] },
     ])
   })
@@ -214,7 +248,7 @@ describe('merge_part_copies', () => {
 
   it('leaves a meeting already in rows as it is, and finds nothing the second time', async () => {
     const { merged, again, rowsBefore, rowsAfter } = await read()
-    expect(merged).toBe(2)
+    expect(merged).toBe(3)
     expect(again).toBe(0)
     expect(rowsAfter).toBe(rowsBefore)
   })
