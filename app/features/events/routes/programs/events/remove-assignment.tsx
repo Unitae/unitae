@@ -1,6 +1,7 @@
 import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { unassignPart, unassignServicePart } from '~/features/events/server/event-part-assignments.server'
+import { noticeOf } from '~/features/events/server/event-part-rooms.queries'
 import { resolveEventItem, scheduleOfItems } from '~/features/events/server/events-auth.server'
 import {
   buildAssignmentContext,
@@ -17,6 +18,7 @@ import {
   permissionsContext,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import type { TransactionClient } from '~/shared/infra/db.server'
 import logger from '~/shared/infra/logger.server'
 import type { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
@@ -66,48 +68,14 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     let didRemove = false
 
     if (type === 'part') {
-      const assignmentBefore = await db.item.findFirst({
-        where: { id: assignmentId, congregationId },
-        select: { name: true },
-      })
-      // The room being freed (parallel rooms); none, the part's only or main room.
-      const room = Number(url.searchParams.get('room'))
-      const result = await unassignPart(
-        db,
+      didRemove = await unassignPartAndTell(db, url, {
+        event,
         assignmentId,
         congregationId,
-        Number.isInteger(room) && room > 0 ? room : null,
-      )
-      logger.info(`Unassigned part. User ID: ${currentUser.id}. Assignment: ${assignmentId}.`)
-
-      if (result) {
-        didRemove = true
-        // Best-effort notifications — see assign-part.tsx for rationale.
-        await dispatchAssignmentDiffs(
-          db,
-          buildAssignmentContext({
-            event,
-            assignmentName: assignmentBefore?.name,
-            entityType: 'Item',
-            entityId: assignmentId,
-            congregationId,
-            actorId: currentUser.id,
-            locale: cong.locale,
-            timezone: cong.timezone,
-          }),
-          partAssignmentDiffs(
-            { previousAssigneeId: result.previousAssigneeId, previousAssistantId: result.previousAssistantId },
-            { assigneeId: null, assistantId: null },
-          ),
-        ).catch(err =>
-          logger.error('Failed to dispatch programme-assignment notifications', {
-            err,
-            eventId,
-            assignmentId,
-            congregationId,
-          }),
-        )
-      }
+        actorId: currentUser.id,
+        locale: cong.locale,
+        timezone: cong.timezone,
+      })
     } else if (type === 'service') {
       const assignmentBefore = await db.item.findFirst({
         where: { id: assignmentId, congregationId },
@@ -152,4 +120,56 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function RemoveAssignment() {
   return null
+}
+
+/** The room a link frees (parallel rooms); none, the part's only or main room. */
+function roomFreed(url: URL): number | null {
+  const room = Number(url.searchParams.get('room'))
+  return Number.isInteger(room) && room > 0 ? room : null
+}
+
+/** Frees a part's room and tells who held it (best-effort, as assign-part.tsx): whether there was anything to free. */
+async function unassignPartAndTell(
+  db: TransactionClient,
+  url: URL,
+  args: {
+    event: Parameters<typeof buildAssignmentContext>[0]['event']
+    assignmentId: number
+    congregationId: number
+    actorId: number
+    locale: string
+    timezone: string
+  },
+): Promise<boolean> {
+  const { event, assignmentId, congregationId, actorId, locale, timezone } = args
+  const roomId = roomFreed(url)
+  // In that room when the part is held in several (« Lecture — Salle B »).
+  const { name: assignmentName, room } = (await noticeOf(db, assignmentId, roomId, congregationId)) ?? {}
+  const result = await unassignPart(db, assignmentId, congregationId, roomId)
+  logger.info(`Unassigned part. User ID: ${actorId}. Assignment: ${assignmentId}.`)
+  if (!result) return false
+  const context = buildAssignmentContext({
+    event,
+    assignmentName,
+    room,
+    entityType: 'Item',
+    entityId: assignmentId,
+    congregationId,
+    actorId,
+    locale,
+    timezone,
+  })
+  const diffs = partAssignmentDiffs(
+    { previousAssigneeId: result.previousAssigneeId, previousAssistantId: result.previousAssistantId },
+    { assigneeId: null, assistantId: null },
+  )
+  await dispatchAssignmentDiffs(db, context, diffs).catch(err =>
+    logger.error('Failed to dispatch programme-assignment notifications', {
+      err,
+      eventId: event.id,
+      assignmentId,
+      congregationId,
+    }),
+  )
+  return true
 }

@@ -292,7 +292,19 @@ interface AssignmentRow {
   assigneeId: number | null
   assistantId?: number | null
   hasConflict: boolean
+  /** Its room, read for notices to name it (R4). */
+  room?: { name: string | null; key: string | null }
 }
+
+/** The room a notice names (decided 2026-11-28), read as its reader reads it: an unnamed main room in their language. */
+export interface NoticeRoom {
+  name: string | null
+  isMain: boolean
+}
+
+/** A part as a notice names it: « Lecture — Salle B » with a room, else its name alone; rendered where it is read. */
+export const noticePartName = (name: string, room?: NoticeRoom | null) =>
+  room == null ? name : `${name} — ${roomLabel(room)}`
 
 /**
  * Who holds each room of each item and whether it is flagged, for publishing (R4): a line per room row, its people and
@@ -301,9 +313,12 @@ interface AssignmentRow {
  */
 export function assignmentLines<T extends AssignmentRow & { rooms?: AssignmentRow[] }>(
   items: readonly T[],
-): Omit<T, 'rooms'>[] {
+): (Omit<T, 'rooms'> & { inRoom?: NoticeRoom })[] {
   return items.flatMap(({ rooms, ...item }) => {
     if (rooms == null || rooms.length === 0) return [item]
+    // Its room on each line of a part held in several, when the rows were read with their room (notices name it).
+    const named = (row: AssignmentRow) =>
+      rooms.length > 1 && row.room != null ? { inRoom: { name: row.room.name, isMain: row.room.key === 'main' } } : {}
     return rooms.map(row => {
       // A second speaker read on the item must be on its rows too, or each reader's notice would go, silently.
       if ('assistantId' in item && !('assistantId' in row)) {
@@ -314,6 +329,7 @@ export function assignmentLines<T extends AssignmentRow & { rooms?: AssignmentRo
         assigneeId: row.assigneeId,
         ...('assistantId' in item && { assistantId: row.assistantId ?? null }),
         hasConflict: row.hasConflict,
+        ...named(row),
       }
     })
   })

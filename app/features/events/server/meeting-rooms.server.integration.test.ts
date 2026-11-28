@@ -190,7 +190,12 @@ describe('removeMeetingRoom', () => {
     })
     expect(read.result).toMatchObject({
       outcome: 'removed',
-      freed: [{ name: expect.any(String), rooms: [{ previousAssigneeId: expect.any(Number) }] }],
+      freed: [
+        {
+          name: expect.any(String),
+          rooms: [{ previousAssigneeId: expect.any(Number), room: { name: 'Salle B', isMain: false } }],
+        },
+      ],
     })
     expect(read.rooms).toBe(1)
     // Every part keeps a room: the one held in two keeps its main room.

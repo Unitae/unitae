@@ -112,7 +112,9 @@ describe('setMeetingPartRooms', () => {
     })
     expect(read.result).toMatchObject({ outcome: 'saved' })
     if (read.result.outcome !== 'saved') return
-    expect(read.result.freed).toEqual([expect.objectContaining({ previousAssigneeId: expect.any(Number) })])
+    expect(read.result.freed).toEqual([
+      expect.objectContaining({ previousAssigneeId: expect.any(Number), room: { name: 'Salle B', isMain: false } }),
+    ])
     expect(read.rooms.part).toEqual([['main', expect.any(Number)]])
     expect(read.rooms.meeting).toEqual([['main', 0]])
   })

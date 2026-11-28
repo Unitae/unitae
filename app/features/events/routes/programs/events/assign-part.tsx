@@ -3,6 +3,7 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { assignPartSchema } from '~/features/events/schemas/assign-part.schema'
 import { assignPart } from '~/features/events/server/event-part-assignments.server'
+import { noticeOf } from '~/features/events/server/event-part-rooms.queries'
 import { resolveEventItem } from '~/features/events/server/events-auth.server'
 import {
   buildAssignmentContext,
@@ -79,10 +80,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     )
     if (assignmentId == null) throw redirect('/programs')
 
-    const assignmentBefore = await db.item.findFirst({
-      where: { id: assignmentId, congregationId },
-      select: { name: true },
-    })
+    // In the room being assigned when the part is held in several (« Lecture — Salle B »).
+    const notice = await noticeOf(db, assignmentId, roomId ?? null, congregationId)
 
     const result = await assignPart(
       db,
@@ -109,7 +108,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const cong = context.get(congregationContext)
     const notifyCtx = buildAssignmentContext({
       event,
-      assignmentName: assignmentBefore?.name,
+      assignmentName: notice?.name,
+      room: notice?.room,
       entityType: 'Item',
       entityId: assignmentId,
       congregationId,
