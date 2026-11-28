@@ -137,9 +137,22 @@ async function run(): Promise<Read> {
         // Two items of one name in « Salle B » beside one main-room copy (#705 review): the one at its order is its
         // copy; the other, a part of its own there, stays, as the run must not fail on the room the part then holds.
         const twice = { ...base, name: 'Discours X', section: 'Vie chrétienne' }
+        // Luc's first and lowest, so the rule is the order, never the first or lowest one.
+        await tx.item.create({ data: { ...twice, order: 2, track: 'Salle B', trackOrder: 2, assigneeId: luc } })
         await tx.item.create({ data: { ...twice, order: 4, track: 'Salle principale', trackOrder: 1 } })
         await tx.item.create({ data: { ...twice, order: 4, track: 'Salle B', trackOrder: 2, assigneeId: marc } })
-        await tx.item.create({ data: { ...twice, order: 9, track: 'Salle B', trackOrder: 2, assigneeId: luc } })
+        // Two in « Salle B », none at the part's order: both stay, with the part as it is.
+        const neither = { ...base, name: 'Discours Y', section: 'Vie chrétienne' }
+        await tx.item.create({ data: { ...neither, order: 5, track: 'Salle principale', trackOrder: 1 } })
+        await tx.item.create({ data: { ...neither, order: 6, track: 'Salle B', trackOrder: 2, assigneeId: marc } })
+        await tx.item.create({ data: { ...neither, order: 8, track: 'Salle B', trackOrder: 2, assigneeId: luc } })
+        // Two main-room copies of one name (#705 review): the « Salle B » copy at @40 merges; the one at @49, beside
+        // two candidates, stays, on the second run too (the merged part still counts).
+        const zz = { ...base, name: 'ZZ', section: 'Vie chrétienne' }
+        await tx.item.create({ data: { ...zz, order: 40, track: 'Salle principale', trackOrder: 1 } })
+        await tx.item.create({ data: { ...zz, order: 41, track: 'Salle principale', trackOrder: 1 } })
+        await tx.item.create({ data: { ...zz, order: 40, track: 'Salle B', trackOrder: 2, assigneeId: marc } })
+        await tx.item.create({ data: { ...zz, order: 49, track: 'Salle B', trackOrder: 2, assigneeId: luc } })
         // A notice waiting for the « Salle B » copy.
         await tx.notificationEvent.create({
           data: {
@@ -187,15 +200,25 @@ async function run(): Promise<Read> {
           Number(
             (await tx.$queryRawUnsafe<{ n: number }[]>(`SELECT "merge_part_copies"(${congregationId}) AS n`))[0]?.n,
           )
-        const merged = await call()
-        // The migration's own call: every congregation it may see (the app's, here).
-        const again = Number((await tx.$queryRawUnsafe<{ n: number }[]>('SELECT "merge_part_copies"() AS n'))[0]?.n)
+        // The migration's own call first (every congregation it may see: the app's, here), then a restore's, scoped.
+        const merged = Number((await tx.$queryRawUnsafe<{ n: number }[]>('SELECT "merge_part_copies"() AS n'))[0]?.n)
+        const again = await call()
 
         const parts = await tx.item.findMany({
           where: {
             eventId: seeded.copies,
             scheduleId,
-            name: { in: [part.name, 'Réunion des anciens', 'Discours spécial', 'Discours X', 'Témoignage'] },
+            name: {
+              in: [
+                part.name,
+                'Réunion des anciens',
+                'Discours spécial',
+                'Discours X',
+                'Discours Y',
+                'ZZ',
+                'Témoignage',
+              ],
+            },
           },
           include: { rooms: { include: { room: true }, orderBy: { room: { order: 'asc' } } } },
           orderBy: [{ order: 'asc' }, { id: 'asc' }],
@@ -238,42 +261,22 @@ async function run(): Promise<Read> {
 describe('merge_part_copies', () => {
   it('makes a part’s copies one part held in their rooms, each room’s speaker kept', async () => {
     const { copies } = await read()
+    const b = (who: string | null): [string, string | null] => ['Salle B', who]
+    const main: [string, string | null] = ['main', null]
     expect(copies).toEqual([
-      {
-        name: expect.any(String),
-        track: 'Salle principale',
-        rooms: [
-          ['main', 'Paul'],
-          ['Salle B', 'Marc'],
-        ],
-      },
-      { name: expect.any(String), track: '', rooms: [['main', null]] },
-      {
-        name: 'Discours X',
-        track: 'Salle principale',
-        rooms: [
-          ['main', null],
-          ['Salle B', 'Marc'],
-        ],
-      },
-      { name: 'Discours X', track: 'Salle B', rooms: [['Salle B', 'Luc']] },
-      {
-        name: 'Discours spécial',
-        track: 'Salle principale',
-        rooms: [
-          ['main', null],
-          ['Salle B', 'Marc'],
-        ],
-      },
-      {
-        name: 'Témoignage',
-        track: 'Salle principale',
-        rooms: [
-          ['main', null],
-          ['Salle B', 'Luc'],
-        ],
-      },
-      { name: 'Réunion des anciens', track: 'Salle B', rooms: [['Salle B', null]] },
+      { name: expect.any(String), track: 'Salle principale', rooms: [['main', 'Paul'], b('Marc')] },
+      { name: expect.any(String), track: '', rooms: [main] },
+      { name: 'Discours X', track: 'Salle B', rooms: [b('Luc')] },
+      { name: 'Discours X', track: 'Salle principale', rooms: [main, b('Marc')] },
+      { name: 'Discours Y', track: 'Salle principale', rooms: [main] },
+      { name: 'Discours Y', track: 'Salle B', rooms: [b('Marc')] },
+      { name: 'Discours Y', track: 'Salle B', rooms: [b('Luc')] },
+      { name: 'ZZ', track: 'Salle principale', rooms: [main, b('Marc')] },
+      { name: 'ZZ', track: 'Salle principale', rooms: [main] },
+      { name: 'ZZ', track: 'Salle B', rooms: [b('Luc')] },
+      { name: 'Discours spécial', track: 'Salle principale', rooms: [main, b('Marc')] },
+      { name: 'Témoignage', track: 'Salle principale', rooms: [main, b('Luc')] },
+      { name: 'Réunion des anciens', track: 'Salle B', rooms: [b(null)] },
     ])
   })
 
@@ -290,7 +293,7 @@ describe('merge_part_copies', () => {
 
   it('leaves a meeting already in rows as it is, and finds nothing the second time', async () => {
     const { merged, again, rowsBefore, rowsAfter } = await read()
-    expect(merged).toBe(5)
+    expect(merged).toBe(6)
     expect(again).toBe(0)
     expect(rowsAfter).toBe(rowsBefore)
   })
