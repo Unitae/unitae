@@ -36,7 +36,7 @@ interface Read {
   /** The restored part: its items, and its rooms with their speaker. */
   restored: { items: number; rooms: { room: string | null; key: string | null; speaker: string | null }[] }
   /** On the restored meeting of copies: the parts holding two rooms or more, and the « Salle B » copy's room. */
-  copiesMeeting: { held: number; secondCopyRoom: string | null }
+  copiesMeeting: { held: number; secondCopyRoom: string | null; speakerInB: string | null }
   /** On both restored meetings: the parts in « Salle B » that are not its copy, or its copies elsewhere. */
   misplaced: string[]
   /** Whether the export writes every copy in another room after the main rooms' parts, as an older restore needs. */
@@ -176,6 +176,14 @@ async function roundTrip({ legacy = false } = {}): Promise<Read> {
           copiesMeeting: {
             held: copyItems.filter(item => item.rooms.length > 1).length,
             secondCopyRoom: secondCopy?.rooms[0]?.room.name ?? null,
+            // Whoever holds the part's « Salle B », copy or row: Marc in the source.
+            speakerInB:
+              (
+                await tx.itemRoom.findFirst({
+                  where: { item: { eventId: copiesEvent, name: part.name }, room: { name: 'Salle B' } },
+                  select: { assignee: { select: { firstname: true } } },
+                })
+              )?.assignee?.firstname ?? null,
           },
           copies,
           rows,
@@ -206,14 +214,15 @@ describe('a meeting’s rooms through the archive', () => {
       expect.objectContaining({ track: 'Salle B', trackOrder: 2, assignee: 'Marc' }),
     ])
     expect(copies[0]?.id).toBeGreaterThan(0)
-    expect((await roundTrip()).mainCopiesFirst).toBe(true)
     expect(copies[1]?.id).toBeLessThan(0)
+    expect((await roundTrip()).mainCopiesFirst).toBe(true)
   })
 
-  // Its rows are the archive's, never beside the one the database made: a copy is held in its room alone.
-  it('restores a meeting of copies with each copy in its own room alone, whatever their order', async () => {
+  // Its rows are the archive's, never beside the one the database made, and its copies made one part (merge_part_copies).
+  it('restores a 2.24 archive’s copies as one part held in their rooms, whatever their order', async () => {
     const { copiesMeeting } = await roundTrip()
-    expect(copiesMeeting).toEqual({ held: 0, secondCopyRoom: 'Salle B' })
+    // The source's copies, exported as copies (taken before the merge): merged on restore, « Salle B » kept.
+    expect(copiesMeeting).toEqual({ held: 1, secondCopyRoom: null, speakerInB: 'Marc' })
   })
 
   // A 2.23 archive's copies, the « Salle B » one first in the file: each comes back in the room it names.
@@ -222,7 +231,7 @@ describe('a meeting’s rooms through the archive', () => {
   it('restores an older archive’s copies as one part held in their rooms, whatever their order', async () => {
     const { misplaced, copiesMeeting } = await roundTrip({ legacy: true })
     expect(misplaced).toEqual([])
-    expect(copiesMeeting).toEqual({ held: 1, secondCopyRoom: null })
+    expect(copiesMeeting).toEqual({ held: 1, secondCopyRoom: null, speakerInB: 'Marc' })
   })
 
   it('restores the part once, held in its two rooms with their speakers', async () => {

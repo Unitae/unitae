@@ -82,6 +82,7 @@ async function run(): Promise<Read> {
           (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id
         const paul = await person('Paul')
         const marc = await person('Marc')
+        const luc = await person('Luc')
         const seeded = await seedMeetingsInRooms(
           tx,
           { kindId: kind.id, days: ['2099-03-04', '2099-03-11'], speakers: [paul, marc] },
@@ -90,6 +91,7 @@ async function run(): Promise<Read> {
         const names = new Map([
           [paul, 'Paul'],
           [marc, 'Marc'],
+          [luc, 'Luc'],
         ])
         const part = await tx.item.findFirstOrThrow({
           where: { eventId: seeded.copies, name: seeded.partName, rooms: { some: { room: { key: 'main' } } } },
@@ -132,6 +134,12 @@ async function run(): Promise<Read> {
             assigneeId: marc,
           },
         })
+        // Two items of one name in « Salle B » beside one main-room copy (#705 review): the one at its order is its
+        // copy; the other, a part of its own there, stays, as the run must not fail on the room the part then holds.
+        const twice = { ...base, name: 'Discours X', section: 'Vie chrétienne' }
+        await tx.item.create({ data: { ...twice, order: 4, track: 'Salle principale', trackOrder: 1 } })
+        await tx.item.create({ data: { ...twice, order: 4, track: 'Salle B', trackOrder: 2, assigneeId: marc } })
+        await tx.item.create({ data: { ...twice, order: 9, track: 'Salle B', trackOrder: 2, assigneeId: luc } })
         // A notice waiting for the « Salle B » copy.
         await tx.notificationEvent.create({
           data: {
@@ -161,6 +169,10 @@ async function run(): Promise<Read> {
           },
         })
         const legacyItem = await tx.item.findFirstOrThrow({ where: { legacyPartId: legacy.id } })
+        // Copies from before a room had a place (trackOrder): a room name alone (#705 review).
+        const unplaced = { ...base, name: 'Témoignage', section: 'Vie chrétienne', order: 70 }
+        await tx.item.create({ data: { ...unplaced, track: 'Salle principale' } })
+        await tx.item.create({ data: { ...unplaced, track: 'Salle B', assigneeId: luc } })
 
         const snapshot = async (eventId: number) =>
           JSON.stringify(
@@ -176,13 +188,14 @@ async function run(): Promise<Read> {
             (await tx.$queryRawUnsafe<{ n: number }[]>(`SELECT "merge_part_copies"(${congregationId}) AS n`))[0]?.n,
           )
         const merged = await call()
-        const again = await call()
+        // The migration's own call: every congregation it may see (the app's, here).
+        const again = Number((await tx.$queryRawUnsafe<{ n: number }[]>('SELECT "merge_part_copies"() AS n'))[0]?.n)
 
         const parts = await tx.item.findMany({
           where: {
             eventId: seeded.copies,
             scheduleId,
-            name: { in: [part.name, 'Réunion des anciens', 'Discours spécial'] },
+            name: { in: [part.name, 'Réunion des anciens', 'Discours spécial', 'Discours X', 'Témoignage'] },
           },
           include: { rooms: { include: { room: true }, orderBy: { room: { order: 'asc' } } } },
           orderBy: [{ order: 'asc' }, { id: 'asc' }],
@@ -236,11 +249,28 @@ describe('merge_part_copies', () => {
       },
       { name: expect.any(String), track: '', rooms: [['main', null]] },
       {
+        name: 'Discours X',
+        track: 'Salle principale',
+        rooms: [
+          ['main', null],
+          ['Salle B', 'Marc'],
+        ],
+      },
+      { name: 'Discours X', track: 'Salle B', rooms: [['Salle B', 'Luc']] },
+      {
         name: 'Discours spécial',
         track: 'Salle principale',
         rooms: [
           ['main', null],
           ['Salle B', 'Marc'],
+        ],
+      },
+      {
+        name: 'Témoignage',
+        track: 'Salle principale',
+        rooms: [
+          ['main', null],
+          ['Salle B', 'Luc'],
         ],
       },
       { name: 'Réunion des anciens', track: 'Salle B', rooms: [['Salle B', null]] },
@@ -260,7 +290,7 @@ describe('merge_part_copies', () => {
 
   it('leaves a meeting already in rows as it is, and finds nothing the second time', async () => {
     const { merged, again, rowsBefore, rowsAfter } = await read()
-    expect(merged).toBe(3)
+    expect(merged).toBe(5)
     expect(again).toBe(0)
     expect(rowsAfter).toBe(rowsBefore)
   })
