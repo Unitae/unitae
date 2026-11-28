@@ -8,6 +8,11 @@ const currentAccountContext = Symbol('currentAccountContext')
 const permissionsContext = Symbol('permissionsContext')
 const congregationContext = Symbol('congregationContext')
 
+// Its parts held in several rooms: none here (event-part-rooms.queries' own integration test reads them).
+vi.mock('~/features/events/server/event-part-rooms.queries', () => ({
+  listEventPartRooms: () => Promise.resolve({ rooms: {}, joined: [] }),
+}))
+
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/route-context.server')>()),
   currentAccountContext,

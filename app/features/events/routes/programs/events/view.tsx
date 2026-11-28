@@ -10,6 +10,7 @@ import { eventHasAttendance } from '~/features/events/server/attendance.queries'
 import { buildShareTextsForEvent } from '~/features/events/server/build-share-message.server'
 import { kindChangeOptions } from '~/features/events/server/event-kind-change.server'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
+import { listEventPartRooms } from '~/features/events/server/event-part-rooms.queries'
 import { publishActionsFor, publishableScheduleIds } from '~/features/events/server/event-publishing.server'
 import { listExternalSpeakerOptions } from '~/features/events/server/external-speakers.queries'
 import { scheduleAddOptions } from '~/features/events/server/schedule-add.server'
@@ -226,6 +227,11 @@ export function loader({ params, context }: Route.LoaderArgs) {
       ? await buildShareTextsForEvent(event, congregation, target => resolveProgrammeLink(db, target, congregationId))
       : {}
 
+    // Its parts held in several rooms, a line per room (board « TourA-Salles-Reunion »), unless its programme is hidden.
+    const partRooms = programmeHidden
+      ? { rooms: {}, joined: [] }
+      : await listEventPartRooms(db, event.id, congregationId)
+
     logger.info(`Loading event programme. User ID: ${currentUser.id}. Event ID: ${eventId}.`)
 
     return {
@@ -258,6 +264,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
       slipPartIds: canAssign
         ? shown.eventParts.filter(part => isStudentSlipPart(part, event)).map(part => part.id)
         : [],
+      partRooms,
       timezone: congregation.timezone,
     }
   })
