@@ -3,6 +3,7 @@ import { roomLabel } from '~/features/events/model/part-places'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { ITEM_SLOT, type PartRoleKind } from '~/features/events/server/allowed-roles.server'
 import { templateItemsOf } from '~/features/events/server/item-projection.server'
+import { holdInRooms } from '~/features/events/server/part-room-writes.server'
 import type { CreatedProgramme, CreationContext } from '~/features/events/server/programme-creation.server'
 import { eventScheduleId, eventScheduleOfTemplate, eventSchedulesOf } from '~/features/events/server/schedules.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
@@ -210,38 +211,40 @@ export async function writeTemplateItems(
     congregationId,
   )
   for (const part of parts) {
-    for (const place of placesOf(part)) {
-      const assignment = await db.item.create({
-        data: {
-          eventId: eventId,
-          scheduleId: programmeId,
-          templateItemId: templates.parts.get(part.id) ?? null,
-          name: part.name,
-          section: part.section,
-          track: place.track,
-          trackOrder: place.trackOrder,
-          order: part.order,
-          durationMin: part.durationMin,
-          allowExternalSpeaker: part.allowExternalSpeaker,
-          speakerLabel: part.speakerLabel,
-          readerLabel: part.readerLabel,
-          // Carried, not denormalized-and-frozen like the labels above: the preset row itself stays the source of
-          // truth for the share message, so an improved wording reaches assignments that already exist.
-          presetId: part.presetId,
+    const { place, others } = placesOf(part)
+    const assignment = await db.item.create({
+      data: {
+        eventId: eventId,
+        scheduleId: programmeId,
+        templateItemId: templates.parts.get(part.id) ?? null,
+        name: part.name,
+        section: part.section,
+        track: place.track,
+        trackOrder: place.trackOrder,
+        order: part.order,
+        durationMin: part.durationMin,
+        allowExternalSpeaker: part.allowExternalSpeaker,
+        speakerLabel: part.speakerLabel,
+        readerLabel: part.readerLabel,
+        // Carried, not denormalized-and-frozen like the labels above: the preset row itself stays the source of
+        // truth for the share message, so an improved wording reaches assignments that already exist.
+        presetId: part.presetId,
+        congregationId,
+      },
+    })
+    if (programmeId != null && others.length > 0) {
+      await holdInRooms(db, { id: assignment.id, scheduleId: programmeId }, others, congregationId)
+    }
+    if (part.allowedRoles.length > 0) {
+      await db.itemAllowedRole.createMany({
+        data: part.allowedRoles.map(role => ({
+          itemId: assignment.id,
+          roleId: role.roleId,
+          slot: ITEM_SLOT[role.asKind as PartRoleKind],
           congregationId,
-        },
+        })),
+        skipDuplicates: true,
       })
-      if (part.allowedRoles.length > 0) {
-        await db.itemAllowedRole.createMany({
-          data: part.allowedRoles.map(role => ({
-            itemId: assignment.id,
-            roleId: role.roleId,
-            slot: ITEM_SLOT[role.asKind as PartRoleKind],
-            congregationId,
-          })),
-          skipDuplicates: true,
-        })
-      }
     }
   }
 
@@ -281,16 +284,26 @@ function byDutiesTemplate(services: TemplateWithRelations['serviceParts']) {
 }
 
 /**
- * Where a template part goes on a meeting: once for the whole congregation, or once per room it is held in, the copies
- * sharing its section and order (as the meeting page and the board read rooms until they read them from ItemRoom). A
- * main room without a name is written « Salle principale » in the writer's language, as the editor always wrote it.
+ * Where a template part goes on a meeting: once for the whole congregation, or once held in each room it is in
+ * (parallel rooms R4): its item in its main room's place, as its first copy was, and its other rooms beside it. A main
+ * room without a name is written « Salle principale » in the writer's language, as the editor always wrote it.
  */
-function placesOf(part: TemplateWithRelations['parts'][number]): { track: string; trackOrder: number | null }[] {
+function placesOf(part: TemplateWithRelations['parts'][number]): {
+  place: { track: string; trackOrder: number | null }
+  others: { name: string; order: number }[]
+} {
   const rooms = [...(part.rooms ?? [])].map(row => row.room).sort((a, b) => a.order - b.order)
   if (rooms.length <= 1)
-    return [{ track: rooms.length === 0 ? part.track : '', trackOrder: rooms.length === 0 ? part.trackOrder : null }]
-  return rooms.map(room => ({
-    track: roomLabel({ name: room.name, isMain: room.key === 'main' }),
-    trackOrder: room.order + 1,
-  }))
+    return {
+      place: { track: rooms.length === 0 ? part.track : '', trackOrder: rooms.length === 0 ? part.trackOrder : null },
+      others: [],
+    }
+  const [main, ...others] = rooms as [(typeof rooms)[number], ...typeof rooms]
+  return {
+    place: { track: roomLabel({ name: main.name, isMain: main.key === 'main' }), trackOrder: main.order + 1 },
+    others: others.map(room => ({
+      name: roomLabel({ name: room.name, isMain: room.key === 'main' }),
+      order: room.order,
+    })),
+  }
 }
