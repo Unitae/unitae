@@ -225,7 +225,6 @@ describe('a meeting’s rooms through the archive', () => {
     expect(copiesMeeting).toEqual({ held: 1, secondCopyRoom: null, speakerInB: 'Marc' })
   })
 
-  // A 2.23 archive's copies, the « Salle B » one first in the file: each comes back in the room it names.
   // A 2.23 archive's copies, the « Salle B » one first in the file: each placed in the room it names, then made one part
   // held in their rooms (merge_part_copies, the migration's rule).
   it('restores an older archive’s copies as one part held in their rooms, whatever their order', async () => {
