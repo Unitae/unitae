@@ -21,6 +21,7 @@ const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/
 const { assignPart, unassignPart } = await import('./event-part-assignments.server')
 const { refreshConflictFlags } = await import('./refresh-conflict-flags.server')
 const { deleteExternalSpeaker } = await import('./external-speakers.server')
+const { listCongregationAbsences } = await import('./days-off.queries')
 
 class Rollback extends Error {}
 
@@ -176,9 +177,18 @@ describe('assigning a part held in two rooms', () => {
       await refreshConflictFlags(tx, people.marc, startDate, endDate, congregationId)
       const flagOf = (id: number) =>
         tx.itemRoom.findUniqueOrThrow({ where: { id }, select: { hasConflict: true } }).then(row => row.hasConflict)
-      return { main: await flagOf(part.mainRow), second: await flagOf(part.secondRow) }
+      // The absences page names the flagged room, for « Réattribuer » to open it.
+      const absences = await listCongregationAbsences(tx, { congregationId, from: startDate, to: endDate })
+      const conflicts = absences.flatMap(absence => absence.conflicts).filter(conflict => conflict.id === part.id)
+      return {
+        main: await flagOf(part.mainRow),
+        second: await flagOf(part.secondRow),
+        rooms: conflicts.map(conflict => conflict.room),
+        secondRoom: part.secondRoom,
+      }
     })
-    expect(read).toEqual({ main: false, second: true })
+    expect({ main: read.main, second: read.second }).toEqual({ main: false, second: true })
+    expect(read.rooms).toEqual([read.secondRoom])
   })
 
   it('frees a retired outside speaker’s planned talk in « Salle B » on deleting him', async () => {

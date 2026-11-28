@@ -54,6 +54,7 @@ export async function listEventPartRooms(
         room: line.room,
         roomId: line.roomId,
         isMain: line.isMain,
+        order: line.roomOrder,
         itemId: line.itemId,
         assignee: held?.assignee ?? null,
         assistant: held?.assistant ?? null,

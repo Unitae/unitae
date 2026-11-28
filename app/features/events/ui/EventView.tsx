@@ -78,6 +78,7 @@ interface EventViewProps {
   slipPartIds: number[]
   /** The parts held in several rooms, a line per room; none on a page that has no programme. */
   partRooms?: EventPartRooms
+  roomShareTexts?: Record<string, string>
   timezone: string
   /** « Tout publier » (D43): how many drafts the reader may publish, and whether that is every schedule (« Publier »). */
   publishAll: { count: number; everyone: boolean }
@@ -111,6 +112,7 @@ export function EventView({
   shareTexts,
   slipPartIds,
   partRooms,
+  roomShareTexts,
   timezone,
   publishAll,
   addSchedule,
@@ -174,7 +176,7 @@ export function EventView({
   useOpenParam('item', value => {
     const slot = parseAssignKey(value)
     if (slot != null && (slot.kind === 'part' ? canAssign : fillsService(slot.id)))
-      panel.open({ ...slot, trigger: null })
+      panel.open({ kind: slot.kind, id: slot.id, sub: slot.room ?? null, trigger: null })
   })
   useEffect(() => setDirty(panel.dirty), [panel.dirty, setDirty])
   useCloseOnSave(partFetcher, panel.close)
@@ -313,6 +315,7 @@ export function EventView({
             <EventAssignmentsPanel
               parts={event.eventParts}
               rooms={partRooms}
+              roomShareTexts={roomShareTexts}
               selectedRoomId={room?.roomId ?? null}
               canAssign={canAssign}
               canViewPublishers={canViewPublishers}

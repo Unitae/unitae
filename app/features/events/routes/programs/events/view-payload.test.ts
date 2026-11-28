@@ -133,6 +133,7 @@ vi.mock('~/features/events/server/external-speakers.queries', () => ({
 }))
 vi.mock('~/features/events/server/build-share-message.server', () => ({
   buildShareTextsForEvent: () => Promise.resolve({}),
+  buildRoomShareTexts: () => Promise.resolve({}),
 }))
 vi.mock('~/features/display-board/index.server', () => ({ resolveProgrammeLink: () => Promise.resolve('/board') }))
 // What « Tout publier » / « Tout retirer » offer is publishActionsFor's integration test; the page hands it on as is.

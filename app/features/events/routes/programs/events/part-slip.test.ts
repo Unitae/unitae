@@ -31,6 +31,9 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
   canFillSomeSchedule: canFillSchedule,
 }))
 
+// The part's rooms (parallel rooms R4): « Salle B » (room 79) held by Jean.
+const listEventPartRooms = vi.fn()
+vi.mock('~/features/events/server/event-part-rooms.queries', () => ({ listEventPartRooms }))
 const renderPdfResponse = vi.fn()
 vi.mock('~/shared/infra/pdf.server', () => ({ renderPdfResponse, sanitizeFilename: (name: string) => name }))
 vi.mock('~/features/events/ui/pdf/StudentSlipDocument', () => ({ StudentSlipDocument: vi.fn(() => null) }))
@@ -76,9 +79,12 @@ function download(
   event: ReturnType<typeof programme> | null,
   partId = PART_ID,
   permissions = new Set([Permission.CanViewPrograms]),
+  room: number | null = null,
 ) {
   getEventProgramme.mockResolvedValue(event)
+  const query = room != null ? `?room=${room}` : ''
   return loader({
+    request: new Request(`https://lyon.unitae.app/programs/events/${EVENT_ID}/parts/${partId}/slip${query}`),
     params: { eventId: String(EVENT_ID), partId: String(partId) },
     context: {
       get: (key: symbol) => {
@@ -92,6 +98,29 @@ function download(
 
 beforeEach(() => {
   vi.clearAllMocks()
+  listEventPartRooms.mockResolvedValue({
+    rooms: {
+      [PART_ID]: [
+        {
+          itemId: PART_ID,
+          roomId: 78,
+          room: 'Salle principale',
+          order: 0,
+          assignee: { firstname: 'Marc', lastname: 'Dupont' },
+          assistant: null,
+        },
+        {
+          itemId: PART_ID,
+          roomId: 79,
+          room: 'Salle B',
+          order: 1,
+          assignee: { firstname: 'Jean', lastname: 'Martin' },
+          assistant: null,
+        },
+      ],
+    },
+    joined: [],
+  })
   canChangeEvent.mockResolvedValue(false)
   canPublishEvent.mockResolvedValue(false)
   canFillSchedule.mockResolvedValue(true)
@@ -110,6 +139,15 @@ describe('the S-89 slip loader', () => {
     expect(response.headers.get('Content-Disposition')).toBe(
       `attachment; filename="${m.slip_pdf_filename()}-Marc Dupont.pdf"`,
     )
+  })
+
+  // A room of a part held in several rooms prints that room's student (and its box on the form).
+  it('prints a room’s slip, named after that room’s student, and refuses a room not the part’s', async () => {
+    const response = await download(programme(), PART_ID, undefined, 79)
+    expect(response.headers.get('Content-Disposition')).toBe(
+      `attachment; filename="${m.slip_pdf_filename()}-Jean Martin.pdf"`,
+    )
+    await expect(async () => download(programme(), PART_ID, undefined, 99)).rejects.toMatchObject({ status: 302 })
   })
 
   it('refuses a reader who may not see the programme', async () => {
