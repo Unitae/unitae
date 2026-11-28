@@ -35,6 +35,8 @@ interface Read {
   rows: number
   /** The restored part: its items, and its rooms with their speaker. */
   restored: { items: number; rooms: { room: string | null; key: string | null; speaker: string | null }[] }
+  /** On the restored meeting of copies: the parts holding two rooms or more, and the « Salle B » copy's room. */
+  copiesMeeting: { held: number; secondCopyRoom: string | null }
 }
 
 async function roundTrip(): Promise<Read> {
@@ -71,7 +73,10 @@ async function roundTrip(): Promise<Read> {
         const data = zip.folder('data') as JsZip
         const files: Record<string, unknown[]> = {}
         for (const step of buildExportSteps(tx, source, { includeFiles: false, includeAuditLogs: false })) {
-          const lines = await step.export()
+          // The parts file backwards: a « Salle B » copy comes before its main room's, as on some real archives
+          // (#700's review), which an older restore puts in the wrong room.
+          const exported = await step.export()
+          const lines = step.name === 'programme-part-assignments' ? [...exported].reverse() : exported
           files[step.name] = lines
           data.file(`${step.name}.ndjson`, lines.map(line => JSON.stringify(line)).join('\n'))
         }
@@ -85,12 +90,14 @@ async function roundTrip(): Promise<Read> {
             (line as unknown as { name: string }).name === part.name &&
             (line as unknown as { eventId: number }).eventId === seeded.rows,
         )
-        const copies = lines.map(line => ({
-          id: line.id,
-          track: line.track,
-          trackOrder: line.trackOrder,
-          assignee: names.get((line as unknown as { assigneeId: number | null }).assigneeId ?? -1) ?? null,
-        }))
+        const copies = [...lines]
+          .sort((a, b) => (a.trackOrder ?? 0) - (b.trackOrder ?? 0))
+          .map(line => ({
+            id: line.id,
+            track: line.track,
+            trackOrder: line.trackOrder,
+            assignee: names.get((line as unknown as { assigneeId: number | null }).assigneeId ?? -1) ?? null,
+          }))
         const rows = (files['programme-part-rooms'] as { itemId: number }[]).filter(
           row => row.itemId === part.id,
         ).length
@@ -121,7 +128,17 @@ async function roundTrip(): Promise<Read> {
             },
           },
         })
+        const copiesEvent = idMap.get('events', seeded.copies)
+        const copyItems = await tx.item.findMany({
+          where: { eventId: copiesEvent, schedule: { kind: 'programme' } },
+          select: { name: true, track: true, rooms: { select: { room: { select: { name: true, key: true } } } } },
+        })
+        const secondCopy = copyItems.find(item => item.name === part.name && item.track === 'Salle B')
         out = {
+          copiesMeeting: {
+            held: copyItems.filter(item => item.rooms.length > 1).length,
+            secondCopyRoom: secondCopy?.rooms[0]?.room.name ?? null,
+          },
           copies,
           rows,
           restored: {
@@ -152,6 +169,12 @@ describe('a meeting’s rooms through the archive', () => {
     ])
     expect(copies[0]?.id).toBeGreaterThan(0)
     expect(copies[1]?.id).toBeLessThan(0)
+  })
+
+  // Its rows are the archive's, never beside the one the database made: a copy is held in its room alone.
+  it('restores a meeting of copies with each copy in its own room alone, whatever their order', async () => {
+    const { copiesMeeting } = await roundTrip()
+    expect(copiesMeeting).toEqual({ held: 0, secondCopyRoom: 'Salle B' })
   })
 
   it('restores the part once, held in its two rooms with their speakers', async () => {

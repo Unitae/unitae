@@ -30,9 +30,9 @@ export function carriesMeetingRooms(zip: JsZip): boolean {
 }
 
 /**
- * A meeting's rooms, last of the meetings (every part and programme is in, each part with its main or only row the
- * database gave it). A 2.24 archive carries them (`schedule-rooms.ndjson`, `programme-part-rooms.ndjson`): the main room
- * takes its name, the others come back in their order, and each part's rows come back with their people. An older
+ * A meeting's rooms, last of the meetings (every part and programme is in, each part with the row the database gave
+ * it). A 2.24 archive carries them (`schedule-rooms.ndjson`, `programme-part-rooms.ndjson`): the main room takes its
+ * name, the others come back in their order, and each part's rows are the archive's, its people on them. An older
  * archive has none: its parts in several rooms are copies, restored as such.
  */
 export async function importMeetingRooms(
@@ -42,34 +42,48 @@ export async function importMeetingRooms(
   congregationId: number,
 ): Promise<void> {
   if (!carriesMeetingRooms(zip)) return
+  await importRooms(zip, db, idMap, congregationId)
+  const restored = await importRows(zip, db, idMap, congregationId)
+  logger.info(`Restored ${restored} meeting part rooms`, { congregationId })
+}
 
+/** Each programme's rooms: its main room (the database gave it) named as archived, the others in their order. */
+async function importRooms(zip: JsZip, db: TransactionClient, idMap: EntityIdMap, congregationId: number) {
   for (const record of await readNdjsonFile<RoomRecord>(zip, 'schedule-rooms')) {
     const scheduleId = idMap.getOptional('schedules', record.scheduleId)
     if (scheduleId == null) continue
     const name = record.name == null ? null : sanitizeText(record.name).trim() || null
-    if (record.key === 'main') {
-      // The database gave the programme its main room: it takes the archived name.
-      const main = await db.scheduleRoom.findFirst({
-        where: { scheduleId, key: 'main', congregationId },
-        select: { id: true },
-      })
-      if (main == null) continue
-      if (name != null) {
-        await db.scheduleRoom.update({ where: { id_congregationId: { id: main.id, congregationId } }, data: { name } })
-      }
-      idMap.set('schedule-rooms', record.id, main.id)
-    } else if (name != null) {
-      const room = await db.scheduleRoom.upsert({
-        where: { scheduleId_name: { scheduleId, name } },
-        create: { name, order: record.order, scheduleId, congregationId },
-        update: {},
-        select: { id: true },
-      })
-      idMap.set('schedule-rooms', record.id, room.id)
-    }
+    const roomId = record.key === 'main' ? await nameMainRoom(db, scheduleId, name, congregationId) : null
+    if (roomId != null) idMap.set('schedule-rooms', record.id, roomId)
+    if (record.key === 'main' || name == null) continue
+    const room = await db.scheduleRoom.upsert({
+      where: { scheduleId_name: { scheduleId, name } },
+      create: { name, order: record.order, scheduleId, congregationId },
+      update: {},
+      select: { id: true },
+    })
+    idMap.set('schedule-rooms', record.id, room.id)
   }
+}
 
-  let restored = 0
+async function nameMainRoom(db: TransactionClient, scheduleId: number, name: string | null, congregationId: number) {
+  const main = await db.scheduleRoom.findFirst({
+    where: { scheduleId, key: 'main', congregationId },
+    select: { id: true },
+  })
+  if (main != null && name != null) {
+    await db.scheduleRoom.update({ where: { id_congregationId: { id: main.id, congregationId } }, data: { name } })
+  }
+  return main?.id ?? null
+}
+
+/**
+ * Each part's rows, exactly the archive's: the row the database gave a restored part goes when the archive does not
+ * hold it (a copy an older restore placed in another room, #700's review), and the archive's rows come with their
+ * people. Answers how many rows were restored.
+ */
+async function importRows(zip: JsZip, db: TransactionClient, idMap: EntityIdMap, congregationId: number) {
+  const byItem = new Map<number, (PartRoomRecord & { roomId: number })[]>()
   for (const record of await readNdjsonFile<PartRoomRecord>(zip, 'programme-part-rooms')) {
     // A part comes in as its old row (EventPart), mirrored into an item: the item that row is.
     const legacyPartId = idMap.getOptional('programme-part-assignments', record.itemId)
@@ -77,18 +91,25 @@ export async function importMeetingRooms(
     if (legacyPartId == null || roomId == null) continue
     const item = await db.item.findFirst({ where: { legacyPartId, congregationId }, select: { id: true } })
     if (item == null) continue
-    const people = {
-      assigneeId: idMap.getOptional('members', record.assigneeId),
-      assistantId: idMap.getOptional('members', record.assistantId),
-      externalSpeakerId: idMap.getOptional('external-speakers', record.externalSpeakerId),
-      hasConflict: record.hasConflict,
-    }
-    await db.itemRoom.upsert({
-      where: { itemId_roomId: { itemId: item.id, roomId } },
-      create: { itemId: item.id, roomId, ...people, congregationId },
-      update: people,
-    })
-    restored++
+    byItem.set(item.id, [...(byItem.get(item.id) ?? []), { ...record, roomId }])
   }
-  logger.info(`Restored ${restored} meeting part rooms`, { congregationId })
+  let restored = 0
+  for (const [itemId, rows] of byItem) {
+    await db.itemRoom.deleteMany({ where: { itemId, roomId: { notIn: rows.map(row => row.roomId) }, congregationId } })
+    for (const row of rows) {
+      const people = {
+        assigneeId: idMap.getOptional('members', row.assigneeId),
+        assistantId: idMap.getOptional('members', row.assistantId),
+        externalSpeakerId: idMap.getOptional('external-speakers', row.externalSpeakerId),
+        hasConflict: row.hasConflict,
+      }
+      await db.itemRoom.upsert({
+        where: { itemId_roomId: { itemId, roomId: row.roomId } },
+        create: { itemId, roomId: row.roomId, ...people, congregationId },
+        update: people,
+      })
+      restored++
+    }
+  }
+  return restored
 }
