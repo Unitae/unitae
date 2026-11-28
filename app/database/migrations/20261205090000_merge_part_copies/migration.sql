@@ -10,8 +10,9 @@
 CREATE OR REPLACE FUNCTION "merge_part_copies"(congregation_id int DEFAULT NULL) RETURNS int LANGUAGE plpgsql AS $$
 DECLARE merged int;
 BEGIN
-  CREATE TEMP TABLE IF NOT EXISTS "merge_part_pairs" ("copy_id" int PRIMARY KEY, "survivor_id" int NOT NULL)
-    ON COMMIT DROP;
+  CREATE TEMP TABLE IF NOT EXISTS "merge_part_pairs" (
+    "copy_id" int PRIMARY KEY, "survivor_id" int NOT NULL, "room_id" int NOT NULL, "same_order" boolean NOT NULL
+  ) ON COMMIT DROP;
   DELETE FROM "merge_part_pairs";
 
   -- A copy: one row, outside the main room; its part: the item beside it (same programme, section and name, a place in
@@ -19,7 +20,7 @@ BEGIN
   -- room, each with its own order: theirs is the part's only main-room copy of that name in that section, else none. A
   -- part for everyone (no place) is never one. A room's key is null outside the main room: compared null-safely.
   WITH "single" AS (
-    SELECT i."id", i."scheduleId", i."section", i."order", i."name",
+    SELECT i."id", i."scheduleId", i."section", i."order", i."name", min(l."roomId") AS "roomId",
       bool_or(r."key" IS NOT DISTINCT FROM 'main') AS "inMain", count(*) AS "rows"
     FROM "Item" i
     JOIN "Schedule" s ON s."id" = i."scheduleId" AND s."kind" = 'programme'
@@ -28,8 +29,8 @@ BEGIN
     WHERE i."trackOrder" IS NOT NULL AND (congregation_id IS NULL OR i."congregationId" = congregation_id)
     GROUP BY i."id"
   )
-  INSERT INTO "merge_part_pairs" ("copy_id", "survivor_id")
-  SELECT DISTINCT ON (c."id") c."id", p."id"
+  INSERT INTO "merge_part_pairs" ("copy_id", "survivor_id", "room_id", "same_order")
+  SELECT DISTINCT ON (c."id") c."id", p."id", c."roomId", p."order" = c."order"
   FROM "single" c
   JOIN "single" p ON p."scheduleId" = c."scheduleId" AND p."section" = c."section" AND p."name" = c."name"
     AND p."id" <> c."id"
@@ -41,7 +42,18 @@ BEGIN
     ) = 1)
   ORDER BY c."id", (p."order" = c."order") DESC, p."id";
 
-  -- 2. Each copy's row goes to its part, with its people and conflict; a room the part already holds keeps its own.
+  -- Two items of one room joining one part (a part of its own there beside its copy, the same name): the one at its
+  -- order is its copy; with none at its order, both stay. A part never holds a room twice.
+  DELETE FROM "merge_part_pairs" m
+  USING (
+    SELECT "survivor_id", "room_id", count(*) AS "n", count(*) FILTER (WHERE "same_order") AS "at_order"
+    FROM "merge_part_pairs" GROUP BY "survivor_id", "room_id"
+  ) g
+  WHERE g."survivor_id" = m."survivor_id" AND g."room_id" = m."room_id" AND g."n" > 1
+    AND NOT (g."at_order" = 1 AND m."same_order");
+
+  -- 2. Each copy's row goes to its part, with its people and conflict (a room the part already holds keeps its own, a
+  -- guard for a part that came to hold one since).
   UPDATE "ItemRoom" l SET "itemId" = m."survivor_id", "updatedAt" = CURRENT_TIMESTAMP
   FROM "merge_part_pairs" m
   WHERE l."itemId" = m."copy_id"
