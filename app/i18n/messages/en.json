@@ -2658,6 +2658,8 @@
     "programs_view_absent": "Absent",
     "programs_view_external": "Visiting",
     "programs_view_assign_item": "Assign {name}",
+    "programs_view_part_rooms": "{count} rooms at the same time",
+    "programs_view_part_in_room": "{part} · {room}",
     "programs_view_unassign_item": "Remove the assignment of {name}",
     "programs_view_external_badge": "Visiting",
     "programs_delete_dialog_title": "Delete this program?",

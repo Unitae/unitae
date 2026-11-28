@@ -17,6 +17,8 @@ type UnassignTarget = {
   id: number
   name: string
   assigneeName: string
+  /** The room freed, for a part held in several rooms; none, its only or main room. */
+  roomId?: number | null
 }
 
 type UnassignConfirmDialogProps = {
@@ -41,7 +43,7 @@ export function UnassignConfirmDialog({ open, onOpenChange, target, eventId }: U
     if (!target) return
     fetcher.submit(null, {
       method: 'post',
-      action: `/programs/events/${eventId}/remove-assignment?type=${target.type}&item=${target.id}`,
+      action: `/programs/events/${eventId}/remove-assignment?type=${target.type}&item=${target.id}${target.roomId != null ? `&room=${target.roomId}` : ''}`,
     })
   }
 

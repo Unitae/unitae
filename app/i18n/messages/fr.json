@@ -2663,6 +2663,8 @@
     "programs_view_absent": "Absent",
     "programs_view_external": "Extérieur",
     "programs_view_assign_item": "Attribuer {name}",
+    "programs_view_part_rooms": "{count} salles en même temps",
+    "programs_view_part_in_room": "{part} · {room}",
     "programs_view_unassign_item": "Retirer l’attribution de {name}",
     "programs_view_external_badge": "Ext.",
     "programs_delete_dialog_title": "Supprimer ce programme ?",

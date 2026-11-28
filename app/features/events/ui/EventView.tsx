@@ -1,7 +1,7 @@
-import { Pencil } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useFetcher } from 'react-router'
+import { useFetcher } from 'react-router'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
+import type { EventPartRooms } from '~/features/events/model/part-room-view'
 import { schedulePublishAction } from '~/features/events/model/programme-access'
 import { parseAssignKey } from '~/features/events/model/reassign'
 import type { KindChangeOption, ScheduleAddOptions } from '~/features/events/model/schedule.type'
@@ -9,7 +9,7 @@ import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.t
 import { unfilledSlots, unfilledToPublish } from '~/features/events/model/unfilled-slots'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
-import { Button } from '~/shared/ui/button'
+import { listWalk } from '~/shared/ui/hooks/side-editor-walk'
 import { useCloseOnSave } from '~/shared/ui/hooks/use-close-on-save'
 import { useOpenParam } from '~/shared/ui/hooks/use-open-param'
 import { useSideEditor } from '~/shared/ui/hooks/use-side-editor'
@@ -17,14 +17,17 @@ import { useUnsavedChanges } from '~/shared/ui/hooks/use-unsaved-changes'
 import { DiscardChangesDialog, UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
 import { formatEventDate, formatEventTime } from '~/shared/utils/event-time'
 import type { PersonOption } from './AssignPartEditor'
+import { assignEditors } from './assign-editors'
 import { DeleteEventDialog } from './DeleteEventDialog'
 import { type AssignedPart, EventAssignmentsPanel, type UnassignTarget } from './EventAssignmentsPanel'
 import { EventHeader } from './EventHeader'
 import { EventItemEditor } from './EventItemEditor'
 import { type AssignedService, EventServiceAssignmentsPanel } from './EventServiceAssignmentsPanel'
 import { KindChangeDialog } from './KindChangeDialog'
+import { asOpenedIn, partStops, roomOf } from './part-room-target'
 import { ScheduleActions } from './ScheduleActions'
 import { ScheduleConflictNotice } from './ScheduleConflictNotice'
+import { ScheduleEditLink } from './ScheduleEditLink'
 import {
   type EventScheduleView,
   ScheduleResponsibleLine,
@@ -73,6 +76,8 @@ interface EventViewProps {
   shareTexts: Record<number, string>
   /** The parts whose S-89 slip the reader may print. */
   slipPartIds: number[]
+  /** The parts held in several rooms, a line per room; none on a page that has no programme. */
+  partRooms?: EventPartRooms
   timezone: string
   /** « Tout publier » (D43): how many drafts the reader may publish, and whether that is every schedule (« Publier »). */
   publishAll: { count: number; everyone: boolean }
@@ -105,6 +110,7 @@ export function EventView({
   externalSpeakers,
   shareTexts,
   slipPartIds,
+  partRooms,
   timezone,
   publishAll,
   addSchedule,
@@ -123,7 +129,12 @@ export function EventView({
       : event.eventServiceParts.some(service => service.id === target.id),
   )
   const target = panel.target
-  const part = target?.kind === 'part' ? event.eventParts.find(item => item.id === target.id) : undefined
+  // The room being assigned, for a part held in several rooms (the target's `sub`): the editor shows that room alone.
+  const room = target?.kind === 'part' && target.id != null ? roomOf(partRooms, target.id, target.sub) : null
+  const part = asOpenedIn(
+    target?.kind === 'part' ? event.eventParts.find(item => item.id === target.id) : undefined,
+    room,
+  )
   const service = target?.kind === 'service' ? event.eventServiceParts.find(item => item.id === target.id) : undefined
   // The duties schedules, each its own section (one per template the kind uses, user 2026-11-27); a service of no
   // schedule (written before schedules) is the first's.
@@ -139,10 +150,17 @@ export function EventView({
 
   // ↑ ↓ walk the parts in the programme's order, or the services the reader fills, section by section: never into a
   // section that is another responsible's.
+  const stops = partStops(event.eventParts, partRooms)
+  const at = stops.findIndex(stop => stop.itemId === part?.id && (stop.room?.roomId ?? null) === (room?.roomId ?? null))
+  const openStop = (i: number) => {
+    const stop = stops[i]
+    if (stop) panel.request({ kind: 'part', id: stop.itemId, sub: stop.room?.roomId ?? null, trigger: null })
+  }
   const walk = part
-    ? panel.walk(
-        'part',
-        event.eventParts.map(item => item.id),
+    ? listWalk(
+        stops.map((_, i) => i),
+        at,
+        openStop,
       )
     : panel.walk(
         'service',
@@ -162,28 +180,10 @@ export function EventView({
   useCloseOnSave(partFetcher, panel.close)
   useCloseOnSave(serviceFetcher, panel.close)
 
-  const userById = new Map(users.map(user => [user.id, user]))
-  const people = (ids: number[] | undefined) =>
-    (ids ?? []).map(id => userById.get(id)).filter((user): user is PersonOption => user != null)
-  const referenceYear = Number(
-    new Intl.DateTimeFormat(getLocale(), { timeZone: timezone, year: 'numeric' }).format(new Date(event.startDate)),
-  )
-  const partEditor = {
-    timeZone: timezone,
-    referenceYear,
-    speakerCandidates: people(part ? partCandidates[part.id]?.speakerIds : []),
-    readerCandidates: people(part ? partCandidates[part.id]?.readerIds : []),
-    externalSpeakers,
-    eventId: event.id,
-    fetcher: partFetcher,
-  }
-  const serviceEditor = {
-    timeZone: timezone,
-    referenceYear,
-    candidates: people(service ? serviceCandidates[service.id] : []),
-    eventId: event.id,
-    fetcher: serviceFetcher,
-  }
+  const { partEditor, serviceEditor } = assignEditors({
+    ...{ eventId: event.id, startDate: event.startDate, timezone, users, partCandidates, serviceCandidates },
+    ...{ externalSpeakers, partId: part?.id, serviceId: service?.id, partFetcher, serviceFetcher },
+  })
 
   // A block for each schedule the reader sees, and the programme while it waits to be created: nothing on the page
   // tells of a schedule hidden from them (D45).
@@ -194,14 +194,7 @@ export function EventView({
   const mayEditStructure = (schedule: EventScheduleView) =>
     canEdit && (schedule.kind === ScheduleKind.Programme ? canAssign : fillableSchedules.includes(schedule.id))
   const editLink = (schedule: EventScheduleView, className: string) =>
-    mayEditStructure(schedule) && (
-      <Button variant="ghost" size="sm" className={className} asChild>
-        <Link to={`/programs/events/${event.id}/schedules/${schedule.id}/edit`}>
-          <Pencil />
-          {m.programs_schedule_edit()}
-        </Link>
-      </Button>
-    )
+    mayEditStructure(schedule) && <ScheduleEditLink eventId={event.id} scheduleId={schedule.id} className={className} />
   const headingOf = (schedule: EventScheduleView | undefined, fill: string, assignments: number) =>
     schedule && {
       title: <ScheduleTitle schedule={schedule} />,
@@ -319,13 +312,17 @@ export function EventView({
           {showsProgramme && (
             <EventAssignmentsPanel
               parts={event.eventParts}
+              rooms={partRooms}
+              selectedRoomId={room?.roomId ?? null}
               canAssign={canAssign}
               canViewPublishers={canViewPublishers}
               shareTexts={shareTexts}
               eventId={event.id}
               slipPartIds={slipPartIds}
               selectedId={target?.kind === 'part' ? target.id : null}
-              onAssign={(item, trigger) => panel.request({ kind: 'part', id: item.id, trigger })}
+              onAssign={(item, trigger, inRoom) =>
+                panel.request({ kind: 'part', id: item.id, sub: inRoom?.roomId ?? null, trigger })
+              }
               onUnassign={setUnassignTarget}
               emptyHint={awaitingProgramme ? m.programs_awaiting_hint() : undefined}
               heading={headingOf(

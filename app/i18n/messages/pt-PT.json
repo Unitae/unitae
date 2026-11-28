@@ -2658,6 +2658,8 @@
     "programs_view_absent": "Ausente",
     "programs_view_external": "Visitante",
     "programs_view_assign_item": "Atribuir a {name}",
+    "programs_view_part_rooms": "{count} salas ao mesmo tempo",
+    "programs_view_part_in_room": "{part} · {room}",
     "programs_view_unassign_item": "Retirar a designação de {name}",
     "programs_view_external_badge": "Visitante",
     "programs_delete_dialog_title": "Eliminar este programa?",

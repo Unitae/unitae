@@ -28,6 +28,8 @@ interface ExternalSpeakerFactsProps {
   externalSpeakerId: string | null
   // The part being edited: the anchor of the rotation.
   excludePartAssignmentId?: number | null
+  /** The room of the part being assigned (parallel rooms); none, its only or main room. */
+  roomId?: number | null
   timeZone: string
   referenceYear: number
 }
@@ -40,6 +42,7 @@ export function ExternalSpeakerFacts({
   eventId,
   externalSpeakerId,
   excludePartAssignmentId,
+  roomId,
   timeZone,
   referenceYear,
 }: ExternalSpeakerFactsProps) {
@@ -50,8 +53,9 @@ export function ExternalSpeakerFacts({
     if (!externalSpeakerId || externalSpeakerId === 'none') return
     const searchParams = new URLSearchParams({ externalSpeakerId })
     if (excludePartAssignmentId != null) searchParams.set('excludePartItemId', String(excludePartAssignmentId))
+    if (roomId != null) searchParams.set('roomId', String(roomId))
     fetcher.load(`/programs/events/${eventId}/external-speaker-info?${searchParams}`)
-  }, [externalSpeakerId, eventId, excludePartAssignmentId])
+  }, [externalSpeakerId, eventId, excludePartAssignmentId, roomId])
 
   if (!externalSpeakerId || externalSpeakerId === 'none') return null
   if (fetcher.state === 'loading') return <FactsLoading />

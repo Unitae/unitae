@@ -11,6 +11,8 @@ export interface SideEditorTarget<K extends string> {
   kind: K
   /** `null` while creating a new item. */
   id: number | null
+  /** A part of the item, when the editor opens one (a part's room): another `sub` is another item to open. */
+  sub?: number | null
   trigger: HTMLElement | null
 }
 
@@ -43,7 +45,12 @@ export function useSideEditor<K extends string>(exists: (target: SideEditorTarge
 
   /** Opens another item, or closes with `null`. */
   function request(next: SideEditorTarget<K> | null) {
-    const same = next != null && current != null && next.kind === current.kind && next.id === current.id
+    const same =
+      next != null &&
+      current != null &&
+      next.kind === current.kind &&
+      next.id === current.id &&
+      (next.sub ?? null) === (current.sub ?? null)
     if (dirty && !same) setPending({ next })
     else setTarget(next)
   }
