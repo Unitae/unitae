@@ -18,7 +18,7 @@ const testDb = new PrismaClient({
 
 const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
 const { updatePartAssignment } = await import('./event-parts.server')
-const { itemsHeldInRooms } = await import('./event-part-rooms.queries')
+const { meetingPartPlaces } = await import('./event-part-rooms.queries')
 
 class Rollback extends Error {}
 
@@ -63,13 +63,14 @@ async function save(): Promise<Out> {
           where: { eventId: { in: [seeded.rows, seeded.copies] }, schedule: { kind: 'programme' } },
           select: { id: true, name: true, eventId: true },
         })
-        const heldIds = await itemsHeldInRooms(
-          db,
-          all.map(item => item.id),
-          congregationId,
+        const places = await Promise.all(
+          [inRooms.scheduleId, (await tx.item.findFirstOrThrow({ where: { eventId: seeded.copies } })).scheduleId].map(
+            scheduleId => meetingPartPlaces(db, scheduleId, congregationId),
+          ),
         )
+        const placeOf = (id: number) => places.map(each => each.parts[id]).find(each => each != null)
         const held = all
-          .filter(item => heldIds.has(item.id))
+          .filter(item => (placeOf(item.id)?.roomIds.length ?? 0) > 1 && placeOf(item.id)?.copy === false)
           .map(item => `${item.name}@${item.eventId === seeded.rows ? 'rows' : 'copies'}`)
         const edit = (part: (typeof parts)[number]) =>
           updatePartAssignment(
@@ -125,7 +126,7 @@ describe('editing a meeting part held in several rooms', () => {
     })
   })
 
-  // What the edit page hides « Salle » for: the part held by rows, never an older meeting's copies.
+  // What the edit page shows « Où » with, held in several rooms: the part held by rows, never an older meeting's copies.
   it('finds the part held in several rooms itself, not the copies of an older meeting', async () => {
     const { held, inRooms } = await save()
     expect(held).toHaveLength(1)

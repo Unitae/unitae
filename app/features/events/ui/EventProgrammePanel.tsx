@@ -14,9 +14,10 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Panel } from '@unitae/ui'
+import { Panel, Tag } from '@unitae/ui'
 import { GripVertical, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Fragment, useId } from 'react'
+import type { MeetingPartPlace } from '~/features/events/model/part-places'
 import { groupProgrammeParts, summarizeDurations } from '~/features/events/model/programme-grouping'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -38,7 +39,17 @@ export type PartAssignment = {
   presetId: number | null
   allowedSpeakerRoleIds: number[]
   allowedReaderRoleIds: number[]
+  /** Its rooms (parallel rooms R4): held in several, it is one row in its section with « 2 salles ». */
+  place?: MeetingPartPlace | null
 }
+
+const roomsOf = (part: PartAssignment) => part.place?.roomIds.length ?? 0
+
+/**
+ * A part held by rows lists once in its section, as on the board: its track is its main room's name, not a room it
+ * alone is in. An older meeting's copies still group by their room.
+ */
+const asListed = (part: PartAssignment) => (roomsOf(part) > 1 ? { ...part, track: '' } : part)
 
 export function reorderPartIds(ids: number[], activeId: number, overId: number): number[] {
   if (activeId === overId) return ids
@@ -82,7 +93,7 @@ export function EventProgrammePanel({
   readOnly = false,
   emptyHint,
 }: EventProgrammePanelProps) {
-  const sections = groupProgrammeParts(parts)
+  const sections = groupProgrammeParts(parts.map(asListed))
   const total = summarizeDurations(parts)
   // Stable across server and client render, or the drag handles' descriptions fail hydration.
   const dndId = useId()
@@ -218,9 +229,14 @@ function PartRow({ part, kind, indented, selected, dragLocked, readOnly, onEdit,
           <GripVertical className="size-4" />
         </button>
       )}
-      <span className="min-w-0 flex-1 text-sm">
-        {part.name}
-        {showKind && <span className="text-faint"> · {kind}</span>}
+      <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+        <span className="min-w-0 truncate">
+          {part.name}
+          {showKind && <span className="text-faint"> · {kind}</span>}
+        </span>
+        {roomsOf(part) > 1 && (
+          <Tag className="flex-none">{m.settings_schedule_templates_part_rooms({ count: roomsOf(part) })}</Tag>
+        )}
       </span>
       <span className="inline-flex w-[70px] flex-none items-center justify-end gap-1.5 text-muted-foreground text-sm tabular-nums max-sm:hidden">
         {part.durationMin != null ? (

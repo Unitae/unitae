@@ -10,6 +10,12 @@ vi.mock('~/features/events/server/event-parts.server', () => ({
   updateServicePartAssignment: vi.fn(),
 }))
 
+// « Où » on a meeting's part: the rooms the writer is asked for answer who a room it left freed, or refuse.
+const meetingRooms = vi.hoisted(() => ({ outcome: { outcome: 'saved', freed: [] } as Record<string, unknown> }))
+vi.mock('~/features/events/server/meeting-part-rooms.server', () => ({
+  setMeetingPartRooms: () => Promise.resolve(meetingRooms.outcome),
+}))
+
 const { handleEditIntent, kindsFilledBy } = await import('./_edit-event-intents.server')
 const { deletePartAssignment, deleteServicePartAssignment, updatePartAssignment, updateServicePartAssignment } =
   await import('~/features/events/server/event-parts.server')
@@ -90,6 +96,31 @@ describe('handleEditIntent — parts and services', () => {
   it.each(INTENTS)('%s refuses a form naming no item', async intent => {
     const result = await post({ intent, partName: 'Lecture de la Bible', serviceName: 'Sono' })
     expect(result != null && 'reply' in result).toBe(true)
+  })
+})
+
+// « Où » on a meeting's part (design « TourA-Salles-Planning »): the save answers who the rooms it left freed, for the
+// route to tell them on a published schedule; a room of another meeting is refused as an item of another event is.
+describe('handleEditIntent — « Où » on a meeting part', () => {
+  const where = { intent: 'update-part', partItemId: String(OWN_ID), partName: 'Lecture de la Bible' }
+  const julie = { roomId: 52, previousAssigneeId: 301, previousAssistantId: null }
+
+  it('answers who the rooms the part left freed', async () => {
+    meetingRooms.outcome = { outcome: 'saved', freed: [julie] }
+    const result = await post({ ...where, partRoomsManaged: 'on' })
+    expect(result).toMatchObject({ freed: { itemId: OWN_ID, name: 'Lecture de la Bible', rooms: [julie] } })
+  })
+
+  it('refuses a room of another meeting', async () => {
+    meetingRooms.outcome = { outcome: 'foreign-room' }
+    const result = await post({ ...where, partRoomsManaged: 'on', partRooms: '999' })
+    expect(result != null && 'reply' in result).toBe(true)
+  })
+
+  it('frees nobody when the form carries no « Où » (an older meeting’s copy)', async () => {
+    meetingRooms.outcome = { outcome: 'saved', freed: [julie] }
+    const result = await post(where)
+    expect(result).toEqual({ message: expect.any(String), freed: undefined })
   })
 })
 

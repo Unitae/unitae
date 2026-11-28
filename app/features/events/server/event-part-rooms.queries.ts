@@ -1,15 +1,19 @@
+import type { MeetingPartPlace, MeetingPlaces, RoomHolder } from '~/features/events/model/part-places'
 import type { EventPartRooms, PartRoomView } from '~/features/events/model/part-room-view'
 import { partsInRooms } from '~/features/events/model/part-rooms'
+import { ScheduleStatus } from '~/features/events/model/schedule.type'
 import { PART_ITEM_ORDER, PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { ITEM_ROOMS } from '~/features/events/server/item-rooms.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { EXTERNAL_SPEAKER_LABEL_SELECT } from '~/shared/utils/external-speaker-label'
+import { formatPersonName } from '~/shared/utils/format-person-name'
 
 // The meeting page's rooms (parallel rooms R4, board « TourA-Salles-Reunion »): a part held in several rooms is one
 // line, then a line per room with its people. Read beside getEventProgramme, whose shape stays: the page draws a part's
 // rooms from here, and leaves out the copies that join a part (today's writers' shape).
 
 const PERSON = { select: { id: true, firstname: true, lastname: true } } as const
+const HOLDER = { firstname: true, lastname: true, isMale: true } as const
 const SPEAKER = { select: { id: true, archivedAt: true, ...EXTERNAL_SPEAKER_LABEL_SELECT } } as const
 
 /**
@@ -68,16 +72,62 @@ export async function listEventPartRooms(
 }
 
 /**
- * Of these items, the ones held in several rooms themselves (parallel rooms R4: a row each), whose « Salle » and order
- * a save keeps (updatePartAssignment). An older meeting's copies are each in one room, and still move with them.
+ * « Où » on « Modifier le planning » (design « TourA-Salles-Planning »): the programme's rooms, the main one first, and
+ * each part's rooms with who holds them. A part outside the main room, or the main room's copy beside copies in its
+ * place, is an older meeting's copy (setMeetingPartRooms leaves it as it is).
  */
-export async function itemsHeldInRooms(db: TransactionClient, itemIds: number[], congregationId: number) {
-  if (itemIds.length === 0) return new Set<number>()
-  const rows = await db.itemRoom.findMany({
-    where: { itemId: { in: itemIds }, congregationId },
-    select: { itemId: true },
-  })
-  const held = new Map<number, number>()
-  for (const { itemId } of rows) held.set(itemId, (held.get(itemId) ?? 0) + 1)
-  return new Set([...held].filter(([, count]) => count > 1).map(([itemId]) => itemId))
+export async function meetingPartPlaces(
+  db: TransactionClient,
+  scheduleId: number | null,
+  congregationId: number,
+): Promise<MeetingPlaces> {
+  if (scheduleId == null) return { rooms: [], parts: {}, published: false }
+  const [schedule, rooms, items] = await Promise.all([
+    db.schedule.findFirst({ where: { id: scheduleId, congregationId }, select: { status: true } }),
+    db.scheduleRoom.findMany({
+      where: { scheduleId, congregationId },
+      select: { id: true, key: true, name: true },
+      orderBy: { order: 'asc' },
+    }),
+    db.item.findMany({
+      where: { scheduleId, congregationId },
+      select: {
+        id: true,
+        section: true,
+        order: true,
+        trackOrder: true,
+        rooms: {
+          select: {
+            roomId: true,
+            assignee: { select: HOLDER },
+            assistant: { select: HOLDER },
+            externalSpeaker: { select: { name: true } },
+          },
+        },
+      },
+    }),
+  ])
+  const mainId = rooms.find(room => room.key === 'main')?.id
+  const holds = (item: (typeof items)[number]) => item.rooms.some(row => row.roomId === mainId)
+  const outside = items.filter(item => !holds(item))
+  const parts: Record<number, MeetingPartPlace> = {}
+  for (const item of items) {
+    const copied = item.trackOrder != null && item.rooms.length === 1
+    const copy =
+      !holds(item) || (copied && outside.some(other => other.section === item.section && other.order === item.order))
+    const holders: Record<number, RoomHolder[]> = {}
+    for (const row of item.rooms) {
+      const members = [row.assignee, row.assistant].flatMap(person =>
+        person == null ? [] : [{ name: formatPersonName(person), isMale: person.isMale }],
+      )
+      const speaker = row.externalSpeaker == null ? [] : [{ name: row.externalSpeaker.name, isMale: true }]
+      holders[row.roomId] = [...members, ...speaker]
+    }
+    parts[item.id] = { roomIds: item.rooms.map(row => row.roomId), holders, copy }
+  }
+  return {
+    rooms: rooms.map(room => ({ id: room.id, name: room.name, isMain: room.key === 'main' })),
+    parts,
+    published: schedule?.status === ScheduleStatus.Published,
+  }
 }

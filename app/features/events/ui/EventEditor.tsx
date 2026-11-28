@@ -20,7 +20,14 @@ import { EventInfoPanel } from './EventInfoPanel'
 import { EventProgrammePanel, type PartAssignment, reorderPartIds } from './EventProgrammePanel'
 import { EventServicesPanel, type ServicePartAssignment } from './EventServicesPanel'
 import { InlineDeleteDialog } from './InlineDeleteDialog'
-import { PART_FORM_ID, type PartData, PartEditor, type PartPresetOption, partEditorCopy } from './PartEditor'
+import {
+  PART_FORM_ID,
+  type PartData,
+  PartEditor,
+  type PartEditorProps,
+  type PartPresetOption,
+  partEditorCopy,
+} from './PartEditor'
 import { PartEditSheet } from './PartEditSheet'
 import { scheduleTitle } from './ScheduleHeading'
 import { SERVICE_FORM_ID, ServiceEditor, serviceEditorCopy } from './ServiceEditor'
@@ -40,6 +47,8 @@ interface EventEditorProps {
   presets: PartPresetOption[]
   sectionSuggestions: string[]
   trackSuggestions: string[]
+  /** The programme's rooms, for « Où » on its parts (design « TourA-Salles-Planning »). */
+  meetingRooms?: PartEditorProps['meetingRooms']
   timezone: string
   /** Links to the programmes follow their own guard: a template responsible may lack it. */
   canViewPrograms: boolean
@@ -57,6 +66,7 @@ export function EventEditor({
   presets,
   sectionSuggestions,
   trackSuggestions,
+  meetingRooms,
   timezone,
   canViewPrograms,
   canFillParts,
@@ -136,6 +146,7 @@ export function EventEditor({
     presets,
     sectionSuggestions,
     trackSuggestions,
+    meetingRooms,
   }
   // A new service goes into the duties schedule this page is for (a meeting may hold several).
   const focusedDuties = focus?.kind === ScheduleKind.Duty ? focus.id : null

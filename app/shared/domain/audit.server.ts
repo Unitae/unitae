@@ -196,6 +196,7 @@ export const AuditAction = {
   ScheduleUnpublished: 'schedule.unpublished',
   ScheduleAdded: 'schedule.added',
   ScheduleRenamed: 'schedule.renamed',
+  ScheduleRoomsChanged: 'schedule.rooms_changed',
   ScheduleDeleted: 'schedule.deleted',
   EventDeleted: 'event.deleted',
   EventUpdated: 'event.updated',

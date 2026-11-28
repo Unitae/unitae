@@ -19,10 +19,13 @@ import {
 export function RoomRemovalDialog({
   part,
   rooms,
+  body,
   onCancel,
   onConfirm,
 }: {
   part: string
+  /** On one meeting's part: who holds the rooms (design « TourA-Salles-Planning »), in place of the template's line. */
+  body?: string
   /** The rooms the save takes it out of; none closes the dialog. */
   rooms: readonly PartRoom[]
   onCancel: () => void
@@ -36,11 +39,16 @@ export function RoomRemovalDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{m.programs_edit_part_where_remove_title({ part, rooms: names })}</AlertDialogTitle>
-          <AlertDialogDescription>{m.programs_edit_part_where_remove_body()}</AlertDialogDescription>
+          <AlertDialogDescription>{body ?? m.programs_edit_part_where_remove_body()}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>{m.programs_edit_part_where_remove_confirm()}</AlertDialogAction>
+          <AlertDialogAction onClick={onConfirm}>
+            {/* On a meeting, as on the board: « Retirer de « Salle B » » when it is one room. */}
+            {body != null && rooms.length === 1 && rooms[0] != null
+              ? m.programs_edit_part_where_remove_from({ room: names })
+              : m.programs_edit_part_where_remove_confirm()}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

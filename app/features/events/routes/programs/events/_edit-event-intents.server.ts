@@ -20,11 +20,12 @@ import {
   updateServicePartAssignment,
 } from '~/features/events/server/event-parts.server'
 import type { ItemKind } from '~/features/events/server/item-projection.server'
+import { type FreedPart, setMeetingPartRooms } from '~/features/events/server/meeting-part-rooms.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 
-export type IntentResult = { message: string | null } | { reply: () => unknown }
+export type IntentResult = { message: string | null; freed?: FreedPart } | { reply: () => unknown }
 
 type EditIntent =
   | 'update-event'
@@ -147,8 +148,9 @@ async function handleAddPart(
     allowedSpeakerRoleIds,
     allowedReaderRoleIds,
     managedRoleSlots,
+    ...where
   } = submission.value
-  await addPartAssignment(
+  const added = await addPartAssignment(
     db,
     {
       eventId,
@@ -167,6 +169,9 @@ async function handleAddPart(
     },
     actorId,
   )
+  // A new part is held in the main room (its track left blank); « Où » adds its other rooms.
+  const held = await holdInMeetingRooms(db, added.id, partName, where, congregationId, actorId)
+  if (held != null && 'reply' in held) return { reply: () => submission.reply({ formErrors: [held.reply] }) }
   return { message: m.programs_edit_part_added() }
 }
 
@@ -199,6 +204,7 @@ async function handleUpdatePart(
     allowedSpeakerRoleIds,
     allowedReaderRoleIds,
     managedRoleSlots,
+    ...where
   } = submission.value
   await updatePartAssignment(
     db,
@@ -206,8 +212,8 @@ async function handleUpdatePart(
     {
       name: partName,
       section: partSection,
-      track: partTrack,
-      trackOrder: partTrackOrder ?? null,
+      // With « Où », its rooms are its rows: its « Salle » is not a field any more.
+      ...(where.partRoomsManaged ? {} : { track: partTrack, trackOrder: partTrackOrder ?? null }),
       order: partOrder,
       durationMin: partDuration ?? null,
       allowExternalSpeaker: partAllowExternalSpeaker,
@@ -219,7 +225,28 @@ async function handleUpdatePart(
     congregationId,
     actorId,
   )
-  return { message: m.programs_edit_event_updated() }
+  const held = await holdInMeetingRooms(db, partAssignmentId, partName, where, congregationId, actorId)
+  if (held != null && 'reply' in held) return { reply: () => submission.reply({ formErrors: [held.reply] }) }
+  return { message: m.programs_edit_event_updated(), freed: held?.freed }
+}
+
+/**
+ * « Où » on a meeting's part, when the form sent it (an older meeting's copy keeps its « Salle »): its rooms, and who
+ * a room it left freed. A room of another meeting is refused, as an id of another event is.
+ */
+async function holdInMeetingRooms(
+  db: TransactionClient,
+  itemId: number,
+  name: string,
+  where: { partRoomsManaged: boolean; partRooms: number[]; partNewRooms: string[] },
+  congregationId: number,
+  actorId: number,
+): Promise<{ freed: FreedPart } | { reply: string } | null> {
+  if (!where.partRoomsManaged) return null
+  const wanted = { roomIds: where.partRooms, newRooms: where.partNewRooms }
+  const result = await setMeetingPartRooms(db, itemId, wanted, congregationId, actorId)
+  if (result.outcome === 'foreign-room') return { reply: m.programs_edit_not_in_event() }
+  return result.outcome === 'saved' ? { freed: { itemId, name, rooms: result.freed } } : null
 }
 
 async function handleDeletePart(

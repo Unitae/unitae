@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type PartPlaces, placeChoices, roomLabel, roomsAfterWhere, roomsTakenAway } from './part-places'
+import * as m from '~/i18n/paraglide/messages'
+import { heldRoomsBody, type PartPlaces, placeChoices, roomLabel, roomsAfterWhere, roomsTakenAway } from './part-places'
 
 const places: PartPlaces = {
   sections: ['Joyaux', 'Ministère', 'Vie chrétienne'],
@@ -56,5 +57,28 @@ describe('roomLabel', () => {
     expect(roomLabel(places.rooms[0] as PartPlaces['rooms'][number])).toBe('Salle principale')
     expect(roomLabel({ name: 'Auditorium', isMain: true })).toBe('Auditorium')
     expect(roomLabel(places.rooms[1] as PartPlaces['rooms'][number])).toBe('Salle B')
+  })
+})
+
+describe('heldRoomsBody', () => {
+  const julie = { name: 'Julie LAURENT', isMale: false }
+  const marc = { name: 'Marc PETIT', isMale: true }
+
+  it('asks nothing when nobody holds the rooms a part leaves', () => {
+    expect(heldRoomsBody([], true, 'fr')).toBeNull()
+  })
+
+  it('names who is assigned, agreeing with her, and says she is told only on a published schedule', () => {
+    expect(heldRoomsBody([julie], true, 'fr')).toBe(
+      `${m.programs_edit_part_where_held_one_f({ name: 'Julie LAURENT' })} ${m.programs_edit_part_where_notified_one_f()}`,
+    )
+    expect(heldRoomsBody([julie], false, 'fr')).toBe(m.programs_edit_part_where_held_one_f({ name: 'Julie LAURENT' }))
+  })
+
+  it('agrees with him, and with several people together', () => {
+    expect(heldRoomsBody([marc], false, 'fr')).toBe(m.programs_edit_part_where_held_one_m({ name: 'Marc PETIT' }))
+    expect(heldRoomsBody([julie, marc], true, 'fr')).toBe(
+      `${m.programs_edit_part_where_held_many({ names: 'Julie LAURENT et Marc PETIT' })} ${m.programs_edit_part_where_notified_many()}`,
+    )
   })
 })

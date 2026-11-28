@@ -39,7 +39,7 @@ const logger = createLogger('event-part-assignments')
 //
 // SELECT on a non-existent row returns zero rows without blocking, so the
 // caller's `findFirst`-then-branch shape still works.
-async function lockItemRow(db: TransactionClient, id: number, congregationId: number): Promise<void> {
+export async function lockItemRow(db: TransactionClient, id: number, congregationId: number): Promise<void> {
   await db.$executeRaw`SELECT id FROM "Item" WHERE id = ${id} AND "congregationId" = ${congregationId} FOR UPDATE`
 }
 
