@@ -459,6 +459,9 @@ describe('assignmentLines', () => {
       `Lecture — ${m.settings_schedule_templates_main_hall()}`,
     )
     expect(noticePartName('Lecture', undefined)).toBe('Lecture')
+    // A room without a label (no name, not the main room) adds no dangling dash.
+    expect(noticePartName('Lecture', { name: null, isMain: false })).toBe('Lecture')
+    expect(noticePartName('Lecture', { name: '', isMain: false })).toBe('Lecture')
   })
 
   // A second speaker read on the item but not on its rows would lose every reader's notice, silently.

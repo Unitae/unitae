@@ -26,7 +26,7 @@ const ASSIGNMENT_PAYLOAD = z.object({
   assignmentName: z.string(),
   // The room of a part held in several, named in the e-mail in its reader's language. Absent from notices queued
   // before it, and for a part in one room.
-  room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).optional(),
+  room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).nullish(),
   role: z.enum(PROGRAMME_ROLES),
   // Pre-resolved public URL (Board dynamic viewer or /board fallback). Baked
   // into the payload at notify() time — see resolveProgrammeLink.

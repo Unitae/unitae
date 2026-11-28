@@ -303,8 +303,11 @@ export interface NoticeRoom {
 }
 
 /** A part as a notice names it: « Lecture — Salle B » with a room, else its name alone; rendered where it is read. */
-export const noticePartName = (name: string, room?: NoticeRoom | null) =>
-  room == null ? name : `${name} — ${roomLabel(room)}`
+export const noticePartName = (name: string, room?: NoticeRoom | null) => {
+  // A room without a label (no name, not the main room) names no room, rather than a dangling dash.
+  const label = room == null ? '' : roomLabel(room)
+  return label === '' ? name : `${name} — ${label}`
+}
 
 /**
  * Who holds each room of each item and whether it is flagged, for publishing (R4): a line per room row, its people and
