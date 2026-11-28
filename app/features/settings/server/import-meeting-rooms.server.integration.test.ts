@@ -39,6 +39,25 @@ interface Read {
   copiesMeeting: { held: number; secondCopyRoom: string | null }
   /** On both restored meetings: the parts in « Salle B » that are not its copy, or its copies elsewhere. */
   misplaced: string[]
+  /** Whether the export writes every copy in another room after the main rooms' parts, as an older restore needs. */
+  mainCopiesFirst: boolean
+}
+
+/** The export's parts with a track place, in file order: none in another room before one in its main room. */
+function otherRoomsLast(lines: unknown[]) {
+  const others = lines.map(line => ((line as { trackOrder: number | null }).trackOrder ?? 1) > 1)
+  return others.every((other, index) => other || !others.slice(0, index).includes(true))
+}
+
+/**
+ * A file as the test's archive holds it: the parts backwards, so a « Salle B » copy comes before its main room's as on
+ * some real archives (#700's review); for a `legacy` (2.23) archive, without the rooms files nor 2.24's copies. Null
+ * when the file is left out.
+ */
+function archiveLines(name: string, exported: unknown[], legacy: boolean) {
+  if (legacy && (name === 'schedule-rooms' || name === 'programme-part-rooms')) return null
+  const kept = legacy ? exported.filter(line => ((line as { id?: number }).id ?? 1) > 0) : exported
+  return name === 'programme-part-assignments' ? [...kept].reverse() : kept
 }
 
 /** `legacy`: the archive as a 2.23 app wrote it, without the rooms files nor the copies only 2.24 adds. */
@@ -75,15 +94,12 @@ async function roundTrip({ legacy = false } = {}): Promise<Read> {
         const zip = new JsZip()
         const data = zip.folder('data') as JsZip
         const files: Record<string, unknown[]> = {}
+        let mainCopiesFirst = false
         for (const step of buildExportSteps(tx, source, { includeFiles: false, includeAuditLogs: false })) {
-          // The parts file backwards: a « Salle B » copy comes before its main room's, as on some real archives
-          // (#700's review), which an older restore puts in the wrong room.
           const exported = await step.export()
-          if (legacy && (step.name === 'schedule-rooms' || step.name === 'programme-part-rooms')) continue
-          const kept = legacy
-            ? exported.filter(line => (line as { id?: number }).id == null || (line as { id: number }).id > 0)
-            : exported
-          const lines = step.name === 'programme-part-assignments' ? [...kept].reverse() : kept
+          if (step.name === 'programme-part-assignments') mainCopiesFirst = otherRoomsLast(exported)
+          const lines = archiveLines(step.name, exported, legacy)
+          if (lines == null) continue
           files[step.name] = lines
           data.file(`${step.name}.ndjson`, lines.map(line => JSON.stringify(line)).join('\n'))
         }
@@ -155,6 +171,7 @@ async function roundTrip({ legacy = false } = {}): Promise<Read> {
             .map(() => `${item.name} (${item.track || 'main'})`),
         )
         out = {
+          mainCopiesFirst,
           misplaced,
           copiesMeeting: {
             held: copyItems.filter(item => item.rooms.length > 1).length,
@@ -189,6 +206,7 @@ describe('a meeting’s rooms through the archive', () => {
       expect.objectContaining({ track: 'Salle B', trackOrder: 2, assignee: 'Marc' }),
     ])
     expect(copies[0]?.id).toBeGreaterThan(0)
+    expect((await roundTrip()).mainCopiesFirst).toBe(true)
     expect(copies[1]?.id).toBeLessThan(0)
   })
 

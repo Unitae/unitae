@@ -123,6 +123,15 @@ function asCopies<
   return [mainRow == null ? main : { ...main, ...placed(mainRow) }, ...others]
 }
 
+/**
+ * The parts with every copy in another room after the rest, each in its order: an older version restores them in
+ * file order, and a copy met before its main room's would name the meeting's still unnamed main room after itself.
+ */
+function mainCopiesFirst<T extends { trackOrder: number | null }>(parts: T[]) {
+  const other = (part: T) => (part.trackOrder ?? 1) > 1
+  return [...parts.filter(part => !other(part)), ...parts.filter(other)]
+}
+
 type RowPeopleOf = {
   assigneeId: number | null
   assistantId: number | null
@@ -785,7 +794,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         // In the file's own key order: `partId` after `eventId`, as the old rows' columns came. A part's people are its
         // main room's (parallel rooms R4 writes them on its rows alone), the file's shape unchanged; a part held in
         // several rooms is also a copy per other room, as older versions read it (2.24), under its row's id negated.
-        return items.flatMap(asCopies).map(({ templateItem, eventId, presetId, ...item }) => {
+        return mainCopiesFirst(items.flatMap(asCopies)).map(({ templateItem, eventId, presetId, ...item }) => {
           const { assigneeId, assistantId, allowExternalSpeaker, externalSpeakerId, scheduleId, ...head } = item
           return {
             ...head,
