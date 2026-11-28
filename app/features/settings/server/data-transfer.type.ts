@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.23'
+export const ARCHIVE_VERSION = '2.24'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -86,6 +86,11 @@ export const ARCHIVE_VERSION = '2.23'
 // per room: a restore makes them one part held in their rooms, the template_rooms migration's rule.
 // v2.23: a template part or service may belong to no kind (`templateId` null), the item of a schedule template no kind
 // uses (6a-1c-2); it imports under its schedule template. Older archives have none.
+// v2.24 carries a meeting's rooms (parallel rooms R4): `schedule-rooms.ndjson` (each programme's rooms, the main room's
+// `key`, name and order) and `programme-part-rooms.ndjson` (each part's room rows with their people and conflict). A
+// part held in several rooms is also written into `programme-part-assignments.ndjson` as one copy per room (the shape
+// older versions read, so a restore by one loses nobody): its other rooms' copies carry a negative id, the row's
+// negated, which a 2.24 restore skips. A 2.23 or older archive restores as before.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
@@ -115,6 +120,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.21',
   '2.22',
   '2.23',
+  '2.24',
 ] as const
 
 export interface ManifestJson {
@@ -188,7 +194,9 @@ export const ENTITY_FILES = [
   'absences',
   'attendance',
   'schedules',
+  'schedule-rooms',
   'programme-part-assignments',
+  'programme-part-rooms',
   'programme-part-assignment-allowed-roles',
   'programme-service-role-assignments',
   'programme-service-role-assignment-allowed-roles',
