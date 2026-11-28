@@ -43,7 +43,12 @@ export function RoomRemovalDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>{m.programs_edit_part_where_remove_confirm()}</AlertDialogAction>
+          <AlertDialogAction onClick={onConfirm}>
+            {/* On a meeting, as on the board: « Retirer de « Salle B » » when it is one room. */}
+            {body != null && rooms.length === 1 && rooms[0] != null
+              ? m.programs_edit_part_where_remove_from({ room: names })
+              : m.programs_edit_part_where_remove_confirm()}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -1,3 +1,5 @@
+import { isSameRoom } from '~/features/events/model/part-rooms'
+import { lockItemRow } from '~/features/events/server/event-part-assignments.server'
 import { PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -41,6 +43,8 @@ export async function setMeetingPartRooms(
   congregationId: number,
   actorId: number,
 ): Promise<MeetingPartRoomsOutcome> {
+  // As assignPart and unassignPart: a room assigned at the same moment is written before or after, never lost.
+  await lockItemRow(db, itemId, congregationId)
   const item = await db.item.findFirst({
     where: { id: itemId, congregationId, ...PART_ITEMS },
     select: {
@@ -63,8 +67,10 @@ export async function setMeetingPartRooms(
 
   const held = new Set([main.id, ...wanted.roomIds])
   let last = Math.max(...rooms.map(room => room.order))
-  for (const name of new Set(wanted.newRooms.map(each => sanitizeText(each).trim()).filter(each => each !== ''))) {
-    const known = rooms.find(room => room.name === name)
+  const names = wanted.newRooms.map(each => sanitizeText(each).trim()).filter(each => each !== '')
+  for (const name of names) {
+    // The same room whatever its case and spaces, as the cadence reads rooms (isSameRoom).
+    const known = rooms.find(room => isSameRoom(room, { key: null, name }))
     if (known != null) {
       held.add(known.id)
       continue
@@ -72,8 +78,9 @@ export async function setMeetingPartRooms(
     last += 1
     const made = await db.scheduleRoom.create({
       data: { name, order: last, scheduleId, congregationId },
-      select: { id: true },
+      select: { id: true, key: true, name: true, order: true },
     })
+    rooms.push(made)
     held.add(made.id)
   }
 

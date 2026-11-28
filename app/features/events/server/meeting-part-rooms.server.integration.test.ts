@@ -160,6 +160,28 @@ describe('setMeetingPartRooms', () => {
     ])
   })
 
+  it('takes a new room named as one the meeting has, whatever its case and spaces, for that room', async () => {
+    const read = await inWorld(async world => {
+      const { oneRoom, scheduleId } = await partsOf(world, world.seeded.rows)
+      await setMeetingPartRooms(
+        world.db,
+        oneRoom.id,
+        { roomIds: [], newRooms: [' salle b'] },
+        world.congregationId,
+        world.actorId,
+      )
+      return roomsOf(world, oneRoom.id, scheduleId)
+    })
+    expect(read.part).toEqual([
+      ['main', null],
+      ['Salle B', null],
+    ])
+    expect(read.meeting).toEqual([
+      ['main', 0],
+      ['Salle B', 1],
+    ])
+  })
+
   it('refuses a room of another meeting, and writes nothing', async () => {
     const read = await inWorld(async world => {
       const { oneRoom, scheduleId } = await partsOf(world, world.seeded.rows)
