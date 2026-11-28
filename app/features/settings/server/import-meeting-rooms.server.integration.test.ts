@@ -37,9 +37,12 @@ interface Read {
   restored: { items: number; rooms: { room: string | null; key: string | null; speaker: string | null }[] }
   /** On the restored meeting of copies: the parts holding two rooms or more, and the « Salle B » copy's room. */
   copiesMeeting: { held: number; secondCopyRoom: string | null }
+  /** On both restored meetings: the parts in « Salle B » that are not its copy, or its copies elsewhere. */
+  misplaced: string[]
 }
 
-async function roundTrip(): Promise<Read> {
+/** `legacy`: the archive as a 2.23 app wrote it, without the rooms files nor the copies only 2.24 adds. */
+async function roundTrip({ legacy = false } = {}): Promise<Read> {
   let out: Read | undefined
   try {
     await testDb.$transaction(
@@ -76,7 +79,11 @@ async function roundTrip(): Promise<Read> {
           // The parts file backwards: a « Salle B » copy comes before its main room's, as on some real archives
           // (#700's review), which an older restore puts in the wrong room.
           const exported = await step.export()
-          const lines = step.name === 'programme-part-assignments' ? [...exported].reverse() : exported
+          if (legacy && (step.name === 'schedule-rooms' || step.name === 'programme-part-rooms')) continue
+          const kept = legacy
+            ? exported.filter(line => (line as { id?: number }).id == null || (line as { id: number }).id > 0)
+            : exported
+          const lines = step.name === 'programme-part-assignments' ? [...kept].reverse() : kept
           files[step.name] = lines
           data.file(`${step.name}.ndjson`, lines.map(line => JSON.stringify(line)).join('\n'))
         }
@@ -98,7 +105,7 @@ async function roundTrip(): Promise<Read> {
             trackOrder: line.trackOrder,
             assignee: names.get((line as unknown as { assigneeId: number | null }).assigneeId ?? -1) ?? null,
           }))
-        const rows = (files['programme-part-rooms'] as { itemId: number }[]).filter(
+        const rows = ((files['programme-part-rooms'] ?? []) as { itemId: number }[]).filter(
           row => row.itemId === part.id,
         ).length
 
@@ -134,7 +141,21 @@ async function roundTrip(): Promise<Read> {
           select: { name: true, track: true, rooms: { select: { room: { select: { name: true, key: true } } } } },
         })
         const secondCopy = copyItems.find(item => item.name === part.name && item.track === 'Salle B')
+        const placed = await tx.item.findMany({
+          where: { eventId: { in: [copiesEvent, restoredEvent] }, schedule: { kind: 'programme' } },
+          select: { id: true, name: true, track: true, rooms: { select: { room: { select: { name: true } } } } },
+        })
+        const misplaced = placed.flatMap(item =>
+          item.rooms
+            .filter(
+              row =>
+                (row.room.name === 'Salle B') !==
+                (item.track === 'Salle B' || (item.rooms.length > 1 && row.room.name === 'Salle B')),
+            )
+            .map(() => `${item.name} (${item.track || 'main'})`),
+        )
         out = {
+          misplaced,
           copiesMeeting: {
             held: copyItems.filter(item => item.rooms.length > 1).length,
             secondCopyRoom: secondCopy?.rooms[0]?.room.name ?? null,
@@ -174,6 +195,13 @@ describe('a meeting’s rooms through the archive', () => {
   // Its rows are the archive's, never beside the one the database made: a copy is held in its room alone.
   it('restores a meeting of copies with each copy in its own room alone, whatever their order', async () => {
     const { copiesMeeting } = await roundTrip()
+    expect(copiesMeeting).toEqual({ held: 0, secondCopyRoom: 'Salle B' })
+  })
+
+  // A 2.23 archive's copies, the « Salle B » one first in the file: each comes back in the room it names.
+  it('restores an older archive’s copies each in its own room, whatever their order', async () => {
+    const { misplaced, copiesMeeting } = await roundTrip({ legacy: true })
+    expect(misplaced).toEqual([])
     expect(copiesMeeting).toEqual({ held: 0, secondCopyRoom: 'Salle B' })
   })
 

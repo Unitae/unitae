@@ -222,8 +222,8 @@ export async function importEventParts(
   }>(zip, 'programme-part-assignments')
   // A 2.24 archive's copies for older versions (negative ids) come back as rooms instead (importMeetingRooms).
   const roomsApart = carriesMeetingRooms(zip)
-
-  for (const record of records) {
+  // Main-room copies first: one in another room met first would name the meeting's still unnamed main room after it.
+  for (const record of [...records].sort((a, b) => Number((a.trackOrder ?? 1) > 1) - Number((b.trackOrder ?? 1) > 1))) {
     if (roomsApart && record.id < 0) continue
     const eventId = idMap.getOptional('events', record.eventId)
     if (!eventId) continue
