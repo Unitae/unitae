@@ -1,0 +1,69 @@
+-- Parallel rooms R4: a meeting's part held in several rooms is one item with a row per room. Meetings created before it
+-- hold one copy per room (an item each, sharing its section, order and name, the main room's among them). Contract: who
+-- holds what, in which room, on which meeting, is unchanged by this file; the copies become one part.
+--
+-- A function rather than a one-off, so it can run again: an older version still running during a rollout writes copies
+-- after this migration, and an archive older than 2.24 restores copies (importMeetingRooms calls it, as the template
+-- rooms' restore calls merge_template_part_copies).
+
+-- 1. One congregation's copies, or every congregation's (a migration runs unscoped). Answers how many copies went.
+CREATE OR REPLACE FUNCTION "merge_part_copies"(congregation_id int DEFAULT NULL) RETURNS int LANGUAGE plpgsql AS $$
+DECLARE merged int;
+BEGIN
+  CREATE TEMP TABLE IF NOT EXISTS "merge_part_pairs" ("copy_id" int PRIMARY KEY, "survivor_id" int NOT NULL)
+    ON COMMIT DROP;
+  DELETE FROM "merge_part_pairs";
+
+  -- A copy: one row, outside the main room; its part: the item beside it (same programme, section, order and name, a
+  -- place in a room) whose one row is in the main room. A part for everyone (no place) is never one. A room's key is
+  -- null outside the main room: compared null-safely.
+  WITH "single" AS (
+    SELECT i."id", i."scheduleId", i."section", i."order", i."name",
+      bool_or(r."key" IS NOT DISTINCT FROM 'main') AS "inMain", count(*) AS "rows"
+    FROM "Item" i
+    JOIN "Schedule" s ON s."id" = i."scheduleId" AND s."kind" = 'programme'
+    JOIN "ItemRoom" l ON l."itemId" = i."id"
+    JOIN "ScheduleRoom" r ON r."id" = l."roomId"
+    WHERE i."trackOrder" IS NOT NULL AND (congregation_id IS NULL OR i."congregationId" = congregation_id)
+    GROUP BY i."id"
+  )
+  INSERT INTO "merge_part_pairs" ("copy_id", "survivor_id")
+  SELECT DISTINCT ON (c."id") c."id", p."id"
+  FROM "single" c
+  JOIN "single" p ON p."scheduleId" = c."scheduleId" AND p."section" = c."section" AND p."order" = c."order"
+    AND p."name" = c."name" AND p."id" <> c."id"
+  WHERE c."rows" = 1 AND NOT c."inMain" AND p."rows" = 1 AND p."inMain"
+  ORDER BY c."id", p."id";
+
+  -- 2. Each copy's row goes to its part, with its people and conflict; a room the part already holds keeps its own.
+  UPDATE "ItemRoom" l SET "itemId" = m."survivor_id", "updatedAt" = CURRENT_TIMESTAMP
+  FROM "merge_part_pairs" m
+  WHERE l."itemId" = m."copy_id"
+    AND NOT EXISTS (SELECT 1 FROM "ItemRoom" o WHERE o."itemId" = m."survivor_id" AND o."roomId" = l."roomId");
+
+  -- 3. A notice still waiting for a copy now names its part (its debounce key starts « Item:<id>: »).
+  UPDATE "NotificationEvent" n SET
+    "entityId" = m."survivor_id",
+    "debounceKey" = 'Item:' || m."survivor_id" || substr(n."debounceKey", length('Item:' || m."copy_id") + 1),
+    "updatedAt" = CURRENT_TIMESTAMP
+  FROM "merge_part_pairs" m
+  WHERE n."entityType" = 'Item' AND n."entityId" = m."copy_id" AND n."status" = 'pending'
+    AND n."debounceKey" LIKE 'Item:' || m."copy_id" || ':%'
+    AND NOT EXISTS (SELECT 1 FROM "ItemRoom" l WHERE l."itemId" = m."copy_id");
+
+  -- 4. The copies left without a row go: through their old row when they have one (its mirror takes the item), else
+  -- the item itself. A copy whose row could not move stays as it is.
+  DELETE FROM "merge_part_pairs" m WHERE EXISTS (SELECT 1 FROM "ItemRoom" l WHERE l."itemId" = m."copy_id");
+  SELECT count(*) INTO merged FROM "merge_part_pairs";
+  DELETE FROM "EventPart" e USING "Item" i, "merge_part_pairs" m
+  WHERE i."id" = m."copy_id" AND e."id" = i."legacyPartId";
+  DELETE FROM "Item" i USING "merge_part_pairs" m WHERE i."id" = m."copy_id";
+
+  -- 5. The board and the calendar feed read a part's updatedAt.
+  UPDATE "Item" SET "updatedAt" = CURRENT_TIMESTAMP WHERE "id" IN (SELECT "survivor_id" FROM "merge_part_pairs");
+  RETURN merged;
+END
+$$;
+
+-- 2. Every congregation's copies, now.
+SELECT "merge_part_copies"();

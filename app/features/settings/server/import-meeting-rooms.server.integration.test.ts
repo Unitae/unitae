@@ -217,10 +217,12 @@ describe('a meeting’s rooms through the archive', () => {
   })
 
   // A 2.23 archive's copies, the « Salle B » one first in the file: each comes back in the room it names.
-  it('restores an older archive’s copies each in its own room, whatever their order', async () => {
+  // A 2.23 archive's copies, the « Salle B » one first in the file: each placed in the room it names, then made one part
+  // held in their rooms (merge_part_copies, the migration's rule).
+  it('restores an older archive’s copies as one part held in their rooms, whatever their order', async () => {
     const { misplaced, copiesMeeting } = await roundTrip({ legacy: true })
     expect(misplaced).toEqual([])
-    expect(copiesMeeting).toEqual({ held: 0, secondCopyRoom: 'Salle B' })
+    expect(copiesMeeting).toEqual({ held: 1, secondCopyRoom: null })
   })
 
   it('restores the part once, held in its two rooms with their speakers', async () => {

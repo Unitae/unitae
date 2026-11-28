@@ -33,7 +33,8 @@ export function carriesMeetingRooms(zip: JsZip): boolean {
  * A meeting's rooms, last of the meetings (every part and programme is in, each part with the row the database gave
  * it). A 2.24 archive carries them (`schedule-rooms.ndjson`, `programme-part-rooms.ndjson`): the main room takes its
  * name, the others come back in their order, and each part's rows are the archive's, its people on them. An older
- * archive has none: its parts in several rooms are copies, restored as such.
+ * archive has none: its parts in several rooms are copies, which `merge_part_copies` makes one part held in their
+ rooms, the migration's rule.
  */
 export async function importMeetingRooms(
   zip: JsZip,
@@ -41,7 +42,12 @@ export async function importMeetingRooms(
   idMap: EntityIdMap,
   congregationId: number,
 ): Promise<void> {
-  if (!carriesMeetingRooms(zip)) return
+  if (!carriesMeetingRooms(zip)) {
+    const [{ merged }] = await db.$queryRaw<[{ merged: number }]>`
+      SELECT "merge_part_copies"(${congregationId}::int) AS merged`
+    logger.info(`Merged ${merged} meeting part copies`, { congregationId })
+    return
+  }
   await importRooms(zip, db, idMap, congregationId)
   const restored = await importRows(zip, db, idMap, congregationId)
   logger.info(`Restored ${restored} meeting part rooms`, { congregationId })
