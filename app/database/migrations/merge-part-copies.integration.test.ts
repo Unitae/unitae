@@ -169,6 +169,10 @@ async function run(): Promise<Read> {
           },
         })
         const legacyItem = await tx.item.findFirstOrThrow({ where: { legacyPartId: legacy.id } })
+        // Copies from before a room had a place (trackOrder): a room name alone (#705 review).
+        const unplaced = { ...base, name: 'Témoignage', section: 'Vie chrétienne', order: 70 }
+        await tx.item.create({ data: { ...unplaced, track: 'Salle principale' } })
+        await tx.item.create({ data: { ...unplaced, track: 'Salle B', assigneeId: luc } })
 
         const snapshot = async (eventId: number) =>
           JSON.stringify(
@@ -191,7 +195,7 @@ async function run(): Promise<Read> {
           where: {
             eventId: seeded.copies,
             scheduleId,
-            name: { in: [part.name, 'Réunion des anciens', 'Discours spécial', 'Discours X'] },
+            name: { in: [part.name, 'Réunion des anciens', 'Discours spécial', 'Discours X', 'Témoignage'] },
           },
           include: { rooms: { include: { room: true }, orderBy: { room: { order: 'asc' } } } },
           orderBy: [{ order: 'asc' }, { id: 'asc' }],
@@ -261,6 +265,14 @@ describe('merge_part_copies', () => {
           ['Salle B', 'Marc'],
         ],
       },
+      {
+        name: 'Témoignage',
+        track: 'Salle principale',
+        rooms: [
+          ['main', null],
+          ['Salle B', 'Luc'],
+        ],
+      },
       { name: 'Réunion des anciens', track: 'Salle B', rooms: [['Salle B', null]] },
     ])
   })
@@ -278,7 +290,7 @@ describe('merge_part_copies', () => {
 
   it('leaves a meeting already in rows as it is, and finds nothing the second time', async () => {
     const { merged, again, rowsBefore, rowsAfter } = await read()
-    expect(merged).toBe(4)
+    expect(merged).toBe(5)
     expect(again).toBe(0)
     expect(rowsAfter).toBe(rowsBefore)
   })

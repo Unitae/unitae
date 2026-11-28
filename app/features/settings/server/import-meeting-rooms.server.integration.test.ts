@@ -214,14 +214,15 @@ describe('a meeting’s rooms through the archive', () => {
       expect.objectContaining({ track: 'Salle B', trackOrder: 2, assignee: 'Marc' }),
     ])
     expect(copies[0]?.id).toBeGreaterThan(0)
-    expect((await roundTrip()).mainCopiesFirst).toBe(true)
     expect(copies[1]?.id).toBeLessThan(0)
+    expect((await roundTrip()).mainCopiesFirst).toBe(true)
   })
 
-  // Its rows are the archive's, never beside the one the database made: a copy is held in its room alone.
-  it('restores a meeting of copies with each copy in its own room alone, whatever their order', async () => {
+  // Its rows are the archive's, never beside the one the database made, and its copies made one part (merge_part_copies).
+  it('restores a 2.24 archive’s copies as one part held in their rooms, whatever their order', async () => {
     const { copiesMeeting } = await roundTrip()
-    expect(copiesMeeting).toEqual({ held: 0, secondCopyRoom: 'Salle B', speakerInB: 'Marc' })
+    // The source's copies, exported as copies (taken before the merge): merged on restore, « Salle B » kept.
+    expect(copiesMeeting).toEqual({ held: 1, secondCopyRoom: null, speakerInB: 'Marc' })
   })
 
   // A 2.23 archive's copies, the « Salle B » one first in the file: each comes back in the room it names.

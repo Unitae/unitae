@@ -1,6 +1,7 @@
 -- Parallel rooms R4: a meeting's part held in several rooms is one item with a row per room. Meetings created before it
--- hold one copy per room (an item each, sharing its section, order and name, the main room's among them). Contract: who
--- holds what, in which room, on which meeting, is unchanged by this file; the copies become one part.
+-- hold one copy per room (an item each, sharing its section and name, the main room's among them). Contract: who holds
+-- what, in which room, on which meeting, is unchanged by this file; the copies become one part. A copy's own fields
+-- (topic, note, duration, kind, labels, who may take it) go with it: the part keeps its main room's copy's.
 --
 -- A function rather than a one-off, so it can run again: an older version still running during a rollout writes copies
 -- after this migration, and an archive older than 2.24 restores copies (importMeetingRooms calls it, as the template
@@ -15,10 +16,10 @@ BEGIN
   ) ON COMMIT DROP;
   DELETE FROM "merge_part_pairs";
 
-  -- A copy: one row, outside the main room; its part: the item beside it (same programme, section and name, a place in
-  -- a room) whose one row is in the main room, at the same order. Copies from before R2 came from a template part per
+  -- A copy: one row, outside the main room; its part: the item beside it (same programme, section and name, written in a
+  -- room: a track, whether or not it has a place) whose one row is in the main room, at the same order. Copies from before R2 came from a template part per
   -- room, each with its own order: theirs is the part's only main-room copy of that name in that section, else none. A
-  -- part for everyone (no place) is never one. A room's key is null outside the main room: compared null-safely.
+  -- part for everyone (no track) is never one. A room's key is null outside the main room: compared null-safely.
   WITH "single" AS (
     SELECT i."id", i."scheduleId", i."section", i."order", i."name", min(l."roomId") AS "roomId",
       bool_or(r."key" IS NOT DISTINCT FROM 'main') AS "inMain", count(*) AS "rows"
@@ -26,7 +27,7 @@ BEGIN
     JOIN "Schedule" s ON s."id" = i."scheduleId" AND s."kind" = 'programme'
     JOIN "ItemRoom" l ON l."itemId" = i."id"
     JOIN "ScheduleRoom" r ON r."id" = l."roomId"
-    WHERE i."trackOrder" IS NOT NULL AND (congregation_id IS NULL OR i."congregationId" = congregation_id)
+    WHERE coalesce(i."track", '') <> '' AND (congregation_id IS NULL OR i."congregationId" = congregation_id)
     GROUP BY i."id"
   )
   INSERT INTO "merge_part_pairs" ("copy_id", "survivor_id", "room_id", "same_order")
@@ -52,14 +53,14 @@ BEGIN
   WHERE g."survivor_id" = m."survivor_id" AND g."room_id" = m."room_id" AND g."n" > 1
     AND NOT (g."at_order" = 1 AND m."same_order");
 
-  -- 2. Each copy's row goes to its part, with its people and conflict (a room the part already holds keeps its own, a
-  -- guard for a part that came to hold one since).
+  -- 2. Each copy's row goes to its part, with its people and conflict. The pairs above never give a part a room it holds
+  -- (its one row is in the main room, a copy's never is, and one copy per room); the guard keeps it so.
   UPDATE "ItemRoom" l SET "itemId" = m."survivor_id", "updatedAt" = CURRENT_TIMESTAMP
   FROM "merge_part_pairs" m
   WHERE l."itemId" = m."copy_id"
     AND NOT EXISTS (SELECT 1 FROM "ItemRoom" o WHERE o."itemId" = m."survivor_id" AND o."roomId" = l."roomId");
 
-  -- 3. A notice still waiting for a copy now names its part (its debounce key starts « Item:<id>: »).
+  -- 3. A notice still waiting for a copy now points at its part: its entity and its debounce key (« Item:<id>:… »).
   UPDATE "NotificationEvent" n SET
     "entityId" = m."survivor_id",
     "debounceKey" = 'Item:' || m."survivor_id" || substr(n."debounceKey", length('Item:' || m."copy_id") + 1),
@@ -69,8 +70,8 @@ BEGIN
     AND n."debounceKey" LIKE 'Item:' || m."copy_id" || ':%'
     AND NOT EXISTS (SELECT 1 FROM "ItemRoom" l WHERE l."itemId" = m."copy_id");
 
-  -- 4. The copies left without a row go: through their old row when they have one (its mirror takes the item), else
-  -- the item itself. A copy whose row could not move stays as it is.
+  -- 4. The copies, now without a row, go: through their old row when they have one (its mirror takes the item), else
+  -- the item itself (the check keeps one whose row did not move, which the pairs never leave).
   DELETE FROM "merge_part_pairs" m WHERE EXISTS (SELECT 1 FROM "ItemRoom" l WHERE l."itemId" = m."copy_id");
   SELECT count(*) INTO merged FROM "merge_part_pairs";
   DELETE FROM "EventPart" e USING "Item" i, "merge_part_pairs" m
