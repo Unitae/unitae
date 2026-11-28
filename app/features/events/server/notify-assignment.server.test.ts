@@ -301,6 +301,21 @@ describe('notifyFreedRooms', () => {
     expect(notify).toHaveBeenCalledWith(db, expect.objectContaining({ type: 'programme.assignment.unassigned' }))
   })
 
+  it('names the part in the room they no longer hold', async () => {
+    vi.mocked(db.item.findFirst).mockResolvedValue({ schedule: { status: 'published' } } as never)
+    vi.mocked(db.userAccount.findFirst).mockResolvedValue({ id: 33 } as never)
+    await notifyFreedRooms(db, context, {
+      ...freed,
+      rooms: [{ roomName: 'Salle B', previousAssigneeId: 5, previousAssistantId: null }],
+    })
+    expect(notify).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({
+        payload: expect.objectContaining({ assignmentName: 'Lecture de la Bible — Salle B' }),
+      }),
+    )
+  })
+
   it('tells nobody while the schedule is a draft', async () => {
     vi.mocked(db.item.findFirst).mockResolvedValue({ schedule: { status: 'draft' } } as never)
     vi.mocked(db.userAccount.findFirst).mockResolvedValue({ id: 33 } as never)

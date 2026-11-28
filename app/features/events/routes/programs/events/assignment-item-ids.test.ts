@@ -55,6 +55,11 @@ vi.mock('~/features/authentication/index.server', () => ({
   commitSession: () => Promise.resolve(''),
 }))
 
+// How the notice names the part (its room when held in several) is read apart: these items are each in one room.
+vi.mock('~/features/events/server/event-part-rooms.queries', () => ({
+  noticeNameOf: () => Promise.resolve('Lecture de la Bible'),
+}))
+
 vi.mock('~/features/events/server/programme-event.queries', () => ({
   findProgrammeEvent: () => Promise.resolve({ id: 40, templateId: 3, name: 'Réunion', startDate: new Date() }),
 }))

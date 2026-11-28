@@ -1,4 +1,5 @@
 import { resolveProgrammeLink } from '~/features/display-board/index.server'
+import { partInRoom } from '~/features/events/model/part-rooms'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
 import { notify } from '~/features/notifications/index.server'
 import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
@@ -316,16 +317,18 @@ export async function notifyFreedRooms(
   freed: {
     itemId: number
     name: string
-    rooms: { previousAssigneeId: number | null; previousAssistantId: number | null }[]
+    rooms: { roomName?: string; previousAssigneeId: number | null; previousAssistantId: number | null }[]
   },
 ) {
-  const assignment = buildAssignmentContext({
-    ...context,
-    assignmentName: freed.name,
-    entityType: 'Item',
-    entityId: freed.itemId,
-  })
   for (const room of freed.rooms) {
+    // Named in the room they no longer hold (« Lecture — Salle B »).
+    const assignmentName = partInRoom(freed.name, room.roomName)
+    const assignment = buildAssignmentContext({
+      ...context,
+      assignmentName,
+      entityType: 'Item',
+      entityId: freed.itemId,
+    })
     await dispatchAssignmentDiffs(db, assignment, partAssignmentDiffs(room, { assigneeId: null, assistantId: null }))
   }
 }

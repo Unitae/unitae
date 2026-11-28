@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { asItsMainRoom, assignmentLines, heldBy, type ItemWithRooms, itemsPerRoom, partsInRooms } from './part-rooms'
+import {
+  asItsMainRoom,
+  assignmentLines,
+  heldBy,
+  type ItemWithRooms,
+  itemsPerRoom,
+  partInRoom,
+  partsInRooms,
+} from './part-rooms'
 
 // The one reading of a programme's parts in their rooms: today's copies (a part in two rooms is two items, each in
 // its room) and R4's shape (one item, a row per room) read the same.
@@ -424,6 +432,26 @@ describe('assignmentLines', () => {
       { id: 4, name: 'Lecture', assigneeId: 7, assistantId: null, hasConflict: false },
       { id: 4, name: 'Lecture', assigneeId: 8, assistantId: 9, hasConflict: true },
     ])
+  })
+
+  // Notices name the room of a part held in several (R4, decided 2026-11-28): « Lecture — Salle B ».
+  it('names each line’s room when its rooms were read and the part is held in several, never in one', () => {
+    const inRooms = assignmentLines([
+      part([
+        { assigneeId: 7, assistantId: null, hasConflict: false, room: { name: 'Salle principale', key: 'main' } },
+        { assigneeId: 8, assistantId: null, hasConflict: false, room: { name: 'Salle B', key: null } },
+      ] as never),
+    ])
+    expect(inRooms.map(line => line.inRoom)).toEqual(['Salle principale', 'Salle B'])
+    const oneRoom = assignmentLines([
+      part([{ assigneeId: 7, assistantId: null, hasConflict: false, room: { name: 'Salle B', key: null } }] as never),
+    ])
+    expect(oneRoom[0]?.inRoom).toBeUndefined()
+  })
+
+  it('writes a part in its room as « part — room », and a part without one as itself', () => {
+    expect(partInRoom('Lecture', 'Salle B')).toBe('Lecture — Salle B')
+    expect(partInRoom('Lecture', undefined)).toBe('Lecture')
   })
 
   // A second speaker read on the item but not on its rows would lose every reader's notice, silently.

@@ -1,6 +1,11 @@
-import type { MeetingPartPlace, MeetingPlaces, RoomHolder } from '~/features/events/model/part-places'
+import {
+  type MeetingPartPlace,
+  type MeetingPlaces,
+  type RoomHolder,
+  roomLabel,
+} from '~/features/events/model/part-places'
 import type { EventPartRooms, PartRoomView } from '~/features/events/model/part-room-view'
-import { partsInRooms } from '~/features/events/model/part-rooms'
+import { partInRoom, partsInRooms } from '~/features/events/model/part-rooms'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
 import { PART_ITEM_ORDER, PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { ITEM_ROOMS } from '~/features/events/server/item-rooms.queries'
@@ -130,4 +135,24 @@ export async function meetingPartPlaces(
     parts,
     published: schedule?.status === ScheduleStatus.Published,
   }
+}
+
+/**
+ * A part as its notice names it (decided 2026-11-28): in the room assigned or freed when it is held in several,
+ * « Lecture — Salle B » (none named: its main room), else its name alone. Undefined when there is no such part.
+ */
+export async function noticeNameOf(
+  db: TransactionClient,
+  itemId: number,
+  roomId: number | null,
+  congregationId: number,
+): Promise<string | undefined> {
+  const item = await db.item.findFirst({
+    where: { id: itemId, congregationId },
+    select: { name: true, rooms: { select: { roomId: true, room: { select: { name: true, key: true } } } } },
+  })
+  if (item == null) return undefined
+  if (item.rooms.length < 2) return item.name
+  const row = item.rooms.find(each => (roomId == null ? each.room.key === 'main' : each.roomId === roomId))
+  return partInRoom(item.name, row == null ? null : roomLabel({ name: row.room.name, isMain: row.room.key === 'main' }))
 }

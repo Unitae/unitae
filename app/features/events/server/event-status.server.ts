@@ -46,7 +46,9 @@ export const ASSIGNMENT_SELECT = {
   assigneeId: true,
   assistantId: true,
   // Each room's people and conflict (parallel rooms): read as a line per room by assignmentLines.
-  rooms: { select: { assigneeId: true, assistantId: true, hasConflict: true } },
+  rooms: {
+    select: { assigneeId: true, assistantId: true, hasConflict: true, room: { select: { name: true, key: true } } },
+  },
 } as const
 
 /** An event with its parts and services, read from items (plan T12), in the shape the release checks take. */

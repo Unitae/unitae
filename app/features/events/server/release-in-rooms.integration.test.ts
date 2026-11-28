@@ -36,8 +36,8 @@ interface Read {
   deleted: Shapes<number[]>
 }
 
-async function read({ flagSecond }: { flagSecond: boolean }): Promise<Read & { jean: number }> {
-  let out: (Read & { jean: number }) | undefined
+async function read({ flagSecond }: { flagSecond: boolean }): Promise<Read & { jean: number; partName: string }> {
+  let out: (Read & { jean: number; partName: string }) | undefined
   try {
     await testDb.$transaction(
       async tx => {
@@ -79,9 +79,11 @@ async function read({ flagSecond }: { flagSecond: boolean }): Promise<Read & { j
         const publishOf = async (eventId: number) => {
           const result = await publishSchedule(db, await programmeOf(eventId), congregationId, actorId)
           if (result == null) return null
-          return 'reason' in result
-            ? { reason: result.reason }
-            : { told: result.notifyTargets.filter(t => t.role === 'speaker').map(t => t.memberId) }
+          if ('reason' in result) return { reason: result.reason }
+          const speakers = result.notifyTargets.filter(t => t.role === 'speaker')
+          // How Jean's notice names the part: in its room when held in several (R4).
+          const named = speakers.find(t => t.memberId === jean)?.assignmentName
+          return { told: speakers.map(t => t.memberId), named }
         }
         // The programme published alone first; held back, the meeting's release is read after it.
         const publish = { copies: await publishOf(seeded.copies), rows: await publishOf(seeded.rows) }
@@ -94,7 +96,7 @@ async function read({ flagSecond }: { flagSecond: boolean }): Promise<Read & { j
           return (result?.notifyTargets ?? []).filter(t => t.role === 'speaker').map(t => t.memberId)
         }
         const deleted = { copies: await deletedOf(seeded.copies), rows: await deletedOf(seeded.rows) }
-        out = { release, publish, deleted, jean }
+        out = { release, publish, deleted, jean, partName: seeded.partName }
         throw new Rollback()
       },
       { timeout: 30_000 },
@@ -107,6 +109,13 @@ async function read({ flagSecond }: { flagSecond: boolean }): Promise<Read & { j
 }
 
 describe('publishing a part held in two rooms', () => {
+  // The notice names the room of a part held in several (decided 2026-11-28); a copy is a part in one room.
+  it('names « Salle B » in the notice of its speaker, on a part held by rows', async () => {
+    const { publish, partName } = await read({ flagSecond: false })
+    expect((publish.rows as { named?: string }).named).toBe(`${partName} — Salle B`)
+    expect((publish.copies as { named?: string }).named).toBe(partName)
+  })
+
   it('holds back the meeting and its programme for a conflict in « Salle B » alone, on both shapes', async () => {
     const { release, publish } = await read({ flagSecond: true })
     expect(publish).toEqual({ copies: { reason: 'conflicts' }, rows: { reason: 'conflicts' } })

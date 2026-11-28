@@ -142,7 +142,7 @@ type RoomRow = {
  */
 async function sortRows(
   db: TransactionClient,
-  room: { id: number; scheduleId: number },
+  room: { id: number; scheduleId: number; name: string | null },
   rows: RoomRow[],
   congregationId: number,
 ) {
@@ -161,7 +161,14 @@ async function sortRows(
     freed.push({
       itemId: mainCopy ?? row.item.id,
       name: row.item.name,
-      rooms: [{ roomId: room.id, previousAssigneeId: row.assigneeId, previousAssistantId: row.assistantId }],
+      rooms: [
+        {
+          roomId: room.id,
+          roomName: room.name ?? undefined,
+          previousAssigneeId: row.assigneeId,
+          previousAssistantId: row.assistantId,
+        },
+      ],
     })
   }
   return { freed, copies, alone }

@@ -1,6 +1,7 @@
 import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { unassignPart, unassignServicePart } from '~/features/events/server/event-part-assignments.server'
+import { noticeNameOf } from '~/features/events/server/event-part-rooms.queries'
 import { resolveEventItem, scheduleOfItems } from '~/features/events/server/events-auth.server'
 import {
   buildAssignmentContext,
@@ -66,18 +67,12 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     let didRemove = false
 
     if (type === 'part') {
-      const assignmentBefore = await db.item.findFirst({
-        where: { id: assignmentId, congregationId },
-        select: { name: true },
-      })
       // The room being freed (parallel rooms); none, the part's only or main room.
       const room = Number(url.searchParams.get('room'))
-      const result = await unassignPart(
-        db,
-        assignmentId,
-        congregationId,
-        Number.isInteger(room) && room > 0 ? room : null,
-      )
+      const roomId = Number.isInteger(room) && room > 0 ? room : null
+      // In that room when the part is held in several (« Lecture — Salle B »), read before it is freed.
+      const assignmentName = await noticeNameOf(db, assignmentId, roomId, congregationId)
+      const result = await unassignPart(db, assignmentId, congregationId, roomId)
       logger.info(`Unassigned part. User ID: ${currentUser.id}. Assignment: ${assignmentId}.`)
 
       if (result) {
@@ -87,7 +82,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
           db,
           buildAssignmentContext({
             event,
-            assignmentName: assignmentBefore?.name,
+            assignmentName,
             entityType: 'Item',
             entityId: assignmentId,
             congregationId,
