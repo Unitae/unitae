@@ -281,6 +281,7 @@ export function PartEditor({
             roomIds={part?.place?.roomIds ?? []}
             order={null}
             meeting
+            holders={part?.place?.holders}
           />
         )}
       </EditorGroup>

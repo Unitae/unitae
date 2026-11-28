@@ -1,5 +1,11 @@
 import { useId, useState } from 'react'
-import { type PartPlaces, placeChoices, roomLabel, roomsAfterWhere } from '~/features/events/model/part-places'
+import {
+  type PartPlaces,
+  placeChoices,
+  type RoomHolder,
+  roomLabel,
+  roomsAfterWhere,
+} from '~/features/events/model/part-places'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { Checkbox } from '~/shared/ui/checkbox'
@@ -25,6 +31,7 @@ export function PartPlaceFields({
   roomIds,
   order,
   meeting = false,
+  holders,
 }: {
   places: PartPlaces
   section: string
@@ -37,6 +44,8 @@ export function PartPlaceFields({
    * fields, and may give itself a room the template does not have.
    */
   meeting?: boolean
+  /** On a meeting, who holds each room, shown beside it (design « TourA-Salles-Planning »). */
+  holders?: Record<number, RoomHolder[]>
 }) {
   const id = useId()
   const [section, setSection] = useState(initialSection)
@@ -119,6 +128,7 @@ export function PartPlaceFields({
                     setTicked(current => (checked ? [...current, roomId] : current.filter(each => each !== roomId)))
                   }
                   held={held.length}
+                  holders={holders}
                   newRoom={
                     meeting
                       ? {
@@ -231,9 +241,11 @@ function ParallelRooms({
   ticked,
   onTick,
   held,
+  holders,
   newRoom,
 }: {
   id: string
+  holders?: Record<number, RoomHolder[]>
   main: PartPlaces['rooms'][number] | undefined
   others: PartPlaces['rooms']
   ticked: readonly number[]
@@ -264,7 +276,12 @@ function ParallelRooms({
             checked={ticked.includes(room.id)}
             onCheckedChange={checked => onTick(room.id, checked === true)}
           />
-          <label htmlFor={`${id}-room-${room.id}`}>{roomLabel(room)}</label>
+          <label htmlFor={`${id}-room-${room.id}`}>
+            {roomLabel(room)}
+            {(holders?.[room.id]?.length ?? 0) > 0 && (
+              <span className="text-faint text-xs"> {holders?.[room.id]?.map(each => each.name).join(', ')}</span>
+            )}
+          </label>
         </div>
       ))}
       {newRoom != null && <NewRoom {...newRoom} />}
