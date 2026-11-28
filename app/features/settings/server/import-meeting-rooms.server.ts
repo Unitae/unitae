@@ -34,7 +34,7 @@ export function carriesMeetingRooms(zip: JsZip): boolean {
  * it). A 2.24 archive carries them (`schedule-rooms.ndjson`, `programme-part-rooms.ndjson`): the main room takes its
  * name, the others come back in their order, and each part's rows are the archive's, its people on them. An older
  * archive has none: its parts in several rooms are copies, which `merge_part_copies` makes one part held in their
- rooms, the migration's rule.
+ rooms, the migration's rule. Either way a part's people end on its rows alone.
  */
 export async function importMeetingRooms(
   zip: JsZip,
@@ -42,15 +42,37 @@ export async function importMeetingRooms(
   idMap: EntityIdMap,
   congregationId: number,
 ): Promise<void> {
-  if (!carriesMeetingRooms(zip)) {
+  if (carriesMeetingRooms(zip)) {
+    await importRooms(zip, db, idMap, congregationId)
+    const restored = await importRows(zip, db, idMap, congregationId)
+    logger.info(`Restored ${restored} meeting part rooms`, { congregationId })
+  } else {
     const [{ merged }] = await db.$queryRaw<[{ merged: number }]>`
       SELECT "merge_part_copies"(${congregationId}::int) AS merged`
     logger.info(`Merged ${merged} meeting part copies`, { congregationId })
-    return
   }
-  await importRooms(zip, db, idMap, congregationId)
-  const restored = await importRows(zip, db, idMap, congregationId)
-  logger.info(`Restored ${restored} meeting part rooms`, { congregationId })
+  await clearPartPeopleOnItems(db, congregationId)
+}
+
+/**
+ * A restored part came in through its old row, its people on its item, which the trigger put on its first row (parallel
+ * rooms R5): its rows now hold them, and its item lets them go, as the rooms_contract migration did. A duty keeps its
+ * own (it has no rows).
+ */
+async function clearPartPeopleOnItems(db: TransactionClient, congregationId: number) {
+  await db.item.updateMany({
+    where: {
+      congregationId,
+      schedule: { kind: 'programme' },
+      OR: [
+        { assigneeId: { not: null } },
+        { assistantId: { not: null } },
+        { externalSpeakerId: { not: null } },
+        { hasConflict: true },
+      ],
+    },
+    data: { assigneeId: null, assistantId: null, externalSpeakerId: null, hasConflict: false },
+  })
 }
 
 /** Each programme's rooms: its main room (the database gave it) named as archived, the others in their order. */
