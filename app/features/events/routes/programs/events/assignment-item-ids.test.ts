@@ -9,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { state } = vi.hoisted(() => ({
   state: {
     written: [] as { writer: string; id: number }[],
+    /** How each notice named its part: the stub below echoes the item and the room it was asked for. */
+    noticed: [] as string[],
     /** The rights the caller holds, and the schedules they answer for by their items' kind. */
     permissions: ['can-assign-program-parts'] as string[],
     responsibleFor: [] as ('part' | 'service')[],
@@ -55,9 +57,9 @@ vi.mock('~/features/authentication/index.server', () => ({
   commitSession: () => Promise.resolve(''),
 }))
 
-// How the notice names the part (its room when held in several) is read apart: these items are each in one room.
+// How the notice names the part is read apart; the stub echoes what it is asked for, item and room (#706 review).
 vi.mock('~/features/events/server/event-part-rooms.queries', () => ({
-  noticeNameOf: () => Promise.resolve('Lecture de la Bible'),
+  noticeOf: (_db: unknown, itemId: number, roomId: number | null) => Promise.resolve({ name: `${itemId}@${roomId}` }),
 }))
 
 vi.mock('~/features/events/server/programme-event.queries', () => ({
@@ -77,7 +79,10 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
 
 vi.mock('~/features/events/server/notify-assignment.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/features/events/server/notify-assignment.server')>()),
-  dispatchAssignmentDiffs: () => Promise.resolve(),
+  dispatchAssignmentDiffs: (_db: unknown, context: { assignmentName: string }) => {
+    state.noticed.push(context.assignmentName)
+    return Promise.resolve()
+  },
 }))
 
 vi.mock('~/features/events/server/event-part-assignments.server', () => {
@@ -130,6 +135,7 @@ function postRemove(query: string) {
 
 beforeEach(() => {
   state.written = []
+  state.noticed = []
   state.permissions = [Permission.CanAssignProgramParts]
   state.responsibleFor = []
 })
@@ -185,6 +191,12 @@ describe('removing an assignment', () => {
       { writer: 'unassignPart', id: 900 },
       { writer: 'unassignServicePart', id: 901 },
     ])
+  })
+
+  // The room freed names the notice's part, never the main room in its place.
+  it('names the room a link frees in its notice', async () => {
+    await postRemove('type=part&item=900&room=7')
+    expect(state.noticed).toEqual(['900@7'])
   })
 
   it('refuses an item of the other kind', async () => {

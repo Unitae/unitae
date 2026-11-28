@@ -164,7 +164,7 @@ async function sortRows(
       rooms: [
         {
           roomId: room.id,
-          roomName: room.name ?? undefined,
+          room: { name: room.name, isMain: false },
           previousAssigneeId: row.assigneeId,
           previousAssistantId: row.assistantId,
         },

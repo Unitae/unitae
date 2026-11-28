@@ -1,4 +1,4 @@
-import { partInRoom } from '~/features/events/model/part-rooms'
+import type { NoticeRoom } from '~/features/events/model/part-rooms'
 
 // Who is told when a schedule is published, or a published one deleted.
 
@@ -10,6 +10,8 @@ export type NotifyTarget = {
   entityType: 'Item'
   entityId: number
   assignmentName: string
+  /** The room of a part held in several: the notice names it, as its reader reads it. */
+  room?: NoticeRoom
   memberId: number
   role: 'speaker' | 'reader' | 'servant'
 }
@@ -21,7 +23,7 @@ type PartRow = {
   assigneeId: number | null
   assistantId: number | null
   /** Its room, for a line of a part held in several (assignmentLines): the notice names it. */
-  inRoom?: string
+  inRoom?: NoticeRoom
 }
 type ServicePartRow = { id: number; name: string; hasConflict: boolean; assigneeId: number | null }
 
@@ -33,7 +35,8 @@ export function computeNotifyTargets(parts: PartRow[], services: ServicePartRow[
       targets.push({
         entityType: 'Item',
         entityId: part.id,
-        assignmentName: partInRoom(part.name, part.inRoom),
+        assignmentName: part.name,
+        room: part.inRoom,
         memberId: part.assigneeId,
         role: 'speaker',
       })
@@ -42,7 +45,8 @@ export function computeNotifyTargets(parts: PartRow[], services: ServicePartRow[
       targets.push({
         entityType: 'Item',
         entityId: part.id,
-        assignmentName: partInRoom(part.name, part.inRoom),
+        assignmentName: part.name,
+        room: part.inRoom,
         memberId: part.assistantId,
         role: 'reader',
       })

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import * as m from '~/i18n/paraglide/messages'
 import {
   asItsMainRoom,
   assignmentLines,
   heldBy,
   type ItemWithRooms,
   itemsPerRoom,
-  partInRoom,
+  noticePartName,
   partsInRooms,
 } from './part-rooms'
 
@@ -442,16 +443,22 @@ describe('assignmentLines', () => {
         { assigneeId: 8, assistantId: null, hasConflict: false, room: { name: 'Salle B', key: null } },
       ] as never),
     ])
-    expect(inRooms.map(line => line.inRoom)).toEqual(['Salle principale', 'Salle B'])
+    expect(inRooms.map(line => line.inRoom)).toEqual([
+      { name: 'Salle principale', isMain: true },
+      { name: 'Salle B', isMain: false },
+    ])
     const oneRoom = assignmentLines([
       part([{ assigneeId: 7, assistantId: null, hasConflict: false, room: { name: 'Salle B', key: null } }] as never),
     ])
     expect(oneRoom[0]?.inRoom).toBeUndefined()
   })
 
-  it('writes a part in its room as « part — room », and a part without one as itself', () => {
-    expect(partInRoom('Lecture', 'Salle B')).toBe('Lecture — Salle B')
-    expect(partInRoom('Lecture', undefined)).toBe('Lecture')
+  it('writes a part in its room as « part — room », an unnamed main room in the reader’s language, and a part without one as itself', () => {
+    expect(noticePartName('Lecture', { name: 'Salle B', isMain: false })).toBe('Lecture — Salle B')
+    expect(noticePartName('Lecture', { name: null, isMain: true })).toBe(
+      `Lecture — ${m.settings_schedule_templates_main_hall()}`,
+    )
+    expect(noticePartName('Lecture', undefined)).toBe('Lecture')
   })
 
   // A second speaker read on the item but not on its rows would lose every reader's notice, silently.

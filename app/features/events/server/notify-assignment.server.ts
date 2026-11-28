@@ -1,6 +1,7 @@
 import { resolveProgrammeLink } from '~/features/display-board/index.server'
-import { partInRoom } from '~/features/events/model/part-rooms'
+import type { NoticeRoom } from '~/features/events/model/part-rooms'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
+import type { FreedPart } from '~/features/events/server/meeting-part-rooms.server'
 import { notify } from '~/features/notifications/index.server'
 import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -22,6 +23,8 @@ const logger = createLogger('notify-assignment')
 export interface AssignmentNotificationContext {
   event: { id: number; name: string; startDate: Date; templateId: number | null }
   assignmentName: string
+  /** The room of a part held in several: the e-mail names it, in its reader's language (« Lecture — Salle B »). */
+  room?: NoticeRoom
   entityType: 'Item'
   entityId: number
   congregationId: number
@@ -38,6 +41,7 @@ export type { AssignmentChangeType, ProgrammeRole }
 export function buildAssignmentContext(args: {
   event: { id: number; name: string; startDate: Date; templateId: number | null }
   assignmentName: string | undefined
+  room?: NoticeRoom
   entityType: 'Item'
   entityId: number
   congregationId: number
@@ -53,6 +57,7 @@ export function buildAssignmentContext(args: {
       templateId: args.event.templateId,
     },
     assignmentName: args.assignmentName ?? '',
+    ...(args.room != null && { room: args.room }),
     entityType: args.entityType,
     entityId: args.entityId,
     congregationId: args.congregationId,
@@ -220,6 +225,7 @@ export async function notifyAssignment(
       eventName: ctx.event.name,
       eventDate,
       assignmentName: ctx.assignmentName,
+      ...(ctx.room != null && { room: ctx.room }),
       role: change.role,
       link,
     },
@@ -313,19 +319,15 @@ export async function awaitingAssignedNotice<T extends { entityId: number; membe
  */
 export async function notifyFreedRooms(
   db: TransactionClient,
-  context: Omit<Parameters<typeof buildAssignmentContext>[0], 'assignmentName' | 'entityType' | 'entityId'>,
-  freed: {
-    itemId: number
-    name: string
-    rooms: { roomName?: string; previousAssigneeId: number | null; previousAssistantId: number | null }[]
-  },
+  context: Omit<Parameters<typeof buildAssignmentContext>[0], 'assignmentName' | 'room' | 'entityType' | 'entityId'>,
+  freed: FreedPart,
 ) {
   for (const room of freed.rooms) {
     // Named in the room they no longer hold (« Lecture — Salle B »).
-    const assignmentName = partInRoom(freed.name, room.roomName)
     const assignment = buildAssignmentContext({
       ...context,
-      assignmentName,
+      assignmentName: freed.name,
+      room: room.room,
       entityType: 'Item',
       entityId: freed.itemId,
     })

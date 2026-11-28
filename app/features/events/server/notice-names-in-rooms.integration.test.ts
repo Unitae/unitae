@@ -4,8 +4,8 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// How an assignment notice names a part (decided 2026-11-28): in the room assigned or freed when the part is held in
-// several (« Lecture — Salle B »; none named: its main room), else its name alone. On the rooms fixture, rolled back.
+// How an assignment notice names a part (decided 2026-11-28): its name, and the room assigned or freed when the part
+// is held in several (none given: its main room), which the e-mail names in its reader's language. Rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -16,7 +16,7 @@ const testDb = new PrismaClient({
 })
 
 const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
-const { noticeNameOf } = await import('./event-part-rooms.queries')
+const { noticeOf } = await import('./event-part-rooms.queries')
 
 class Rollback extends Error {}
 
@@ -25,7 +25,7 @@ afterAll(async () => {
 })
 
 async function names() {
-  let out: { partName: string; inB?: string; inMain?: string; oneRoom?: string; oneRoomName: string } | undefined
+  let out: Record<string, unknown> | undefined
   try {
     await testDb.$transaction(
       async raw => {
@@ -55,9 +55,9 @@ async function names() {
         if (inRooms == null || oneRoom == null || b == null) throw new Error('fixture shapes missing')
         out = {
           partName: inRooms.name,
-          inB: await noticeNameOf(tx, inRooms.id, b.roomId, congregationId),
-          inMain: await noticeNameOf(tx, inRooms.id, null, congregationId),
-          oneRoom: await noticeNameOf(tx, oneRoom.id, b.roomId, congregationId),
+          inB: await noticeOf(tx, inRooms.id, b.roomId, congregationId),
+          inMain: await noticeOf(tx, inRooms.id, null, congregationId),
+          oneRoom: await noticeOf(tx, oneRoom.id, b.roomId, congregationId),
           oneRoomName: oneRoom.name,
         }
         throw new Rollback()
@@ -71,11 +71,11 @@ async function names() {
   return out
 }
 
-describe('noticeNameOf', () => {
-  it('names the room of a part held in several, its main room when none is named, and a part in one room alone', async () => {
+describe('noticeOf', () => {
+  it('names the room of a part held in several, its main room when none is given, and no room for a part in one', async () => {
     const read = await names()
-    expect(read.inB).toBe(`${read.partName} — Salle B`)
-    expect(read.inMain).toBe(`${read.partName} — Salle principale`)
-    expect(read.oneRoom).toBe(read.oneRoomName)
+    expect(read.inB).toEqual({ name: read.partName, room: { name: 'Salle B', isMain: false } })
+    expect(read.inMain).toEqual({ name: read.partName, room: { name: 'Salle principale', isMain: true } })
+    expect(read.oneRoom).toEqual({ name: read.oneRoomName })
   })
 })

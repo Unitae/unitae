@@ -209,6 +209,7 @@ async function fireAssignmentNotices(
             entityType: target.entityType,
             entityId: target.entityId,
             assignmentName: target.assignmentName,
+            ...(target.room != null && { room: target.room }),
           },
           { type, memberId: target.memberId, role: target.role },
         ),

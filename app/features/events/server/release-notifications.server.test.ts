@@ -31,11 +31,15 @@ describe('computeNotifyTargets', () => {
 
 // A part held in several rooms is told with its room (R4, decided 2026-11-28): « Lecture — Salle B ».
 describe('computeNotifyTargets — rooms', () => {
-  it('names the room of a line read from a part held in several', () => {
+  it('carries the room of a line read from a part held in several, for its speaker and its reader', () => {
+    const inRoom = { name: 'Salle B', isMain: false }
     const targets = computeNotifyTargets(
-      [{ id: 4, name: 'Lecture', hasConflict: false, assigneeId: 8, assistantId: null, inRoom: 'Salle B' }],
+      [{ id: 4, name: 'Lecture', hasConflict: false, assigneeId: 8, assistantId: 9, inRoom }],
       [],
     )
-    expect(targets.map(target => target.assignmentName)).toEqual(['Lecture — Salle B'])
+    expect(targets.map(target => [target.role, target.assignmentName, target.room])).toEqual([
+      ['speaker', 'Lecture', inRoom],
+      ['reader', 'Lecture', inRoom],
+    ])
   })
 })
