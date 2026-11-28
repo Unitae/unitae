@@ -20,6 +20,7 @@ import { EventInfoPanel } from './EventInfoPanel'
 import { EventProgrammePanel, type PartAssignment, reorderPartIds } from './EventProgrammePanel'
 import { EventServicesPanel, type ServicePartAssignment } from './EventServicesPanel'
 import { InlineDeleteDialog } from './InlineDeleteDialog'
+import { MeetingRoomsBlock } from './MeetingRoomsBlock'
 import {
   PART_FORM_ID,
   type PartData,
@@ -137,6 +138,7 @@ export function EventEditor({
     setDeleteTarget(null)
   }
 
+  const programmeId = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)?.id ?? null
   const partEditor = {
     mode: 'event' as const,
     fetcher: partFetcher,
@@ -204,6 +206,19 @@ export function EventEditor({
           {/* « Modifier la réunion »: the meeting's own fields alone; each schedule has its page (D38, the user's choice). */}
           {focus == null && (
             <EventInfoPanel event={event} timezone={timezone} fetcher={infoFetcher} onDirtyChange={setInfoDirty} />
+          )}
+          {shows(ScheduleKind.Programme) && canFillParts && meetingRooms != null && programmeId != null && (
+            <MeetingRoomsBlock
+              rooms={meetingRooms.rooms}
+              parts={event.eventParts}
+              published={meetingRooms.published}
+              day={formatEventDate(event.startDate, timezone, getLocale(), {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })}
+              action={`/programs/events/${event.id}/schedules/${programmeId}/rooms`}
+            />
           )}
           {shows(ScheduleKind.Programme) && (
             <EventProgrammePanel
