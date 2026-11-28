@@ -230,7 +230,7 @@ describe('addSchedule, beside what the event holds', () => {
     })
   })
 
-  it('writes a part held in several rooms as one copy per room, sharing its section and order', async () => {
+  it('writes a part held in several rooms once, with a row per room in the template’s order (R4)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme }) => {
       const programmeTemplate = await templateOf(db, programme.id)
       const first = await db.templatePart.findFirstOrThrow({
@@ -247,22 +247,28 @@ describe('addSchedule, beside what the event holds', () => {
       )
       await db.schedule.delete({ where: { id: programme.id } })
       await addSchedule(db, meetingId, { scheduleTemplateId: programmeTemplate }, congregationId, actorId)
-      const copies = await db.item.findMany({
+      const parts = await db.item.findMany({
         where: { eventId: meetingId, name: first.name, schedule: { kind: 'programme' } },
-        orderBy: { trackOrder: 'asc' },
         select: {
           section: true,
           order: true,
           track: true,
-          rooms: { select: { room: { select: { key: true, name: true } } } },
+          trackOrder: true,
+          rooms: { select: { room: { select: { key: true, name: true, order: true } } } },
         },
       })
-      expect(copies.map(copy => [copy.section, copy.order, copy.track])).toEqual([
-        [first.section, first.order, 'Salle principale'],
-        [first.section, first.order, 'Salle B'],
+      // One part, in its main room's place as its first copy was, held in each room in order.
+      expect(parts.map(part => [part.section, part.order, part.track, part.trackOrder])).toEqual([
+        [first.section, first.order, 'Salle principale', 1],
       ])
-      // Each copy in its room on the meeting, the first in the main room.
-      expect(copies.map(copy => copy.rooms.map(row => row.room.key ?? row.room.name))).toEqual([['main'], ['Salle B']])
+      expect(
+        parts[0]?.rooms
+          .sort((a, b) => a.room.order - b.room.order)
+          .map(row => [row.room.key ?? row.room.name, row.room.order]),
+      ).toEqual([
+        ['main', 0],
+        ['Salle B', 1],
+      ])
     })
   })
 

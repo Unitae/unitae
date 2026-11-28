@@ -66,3 +66,18 @@ export async function listEventPartRooms(
   }
   return { rooms, joined }
 }
+
+/**
+ * Of these items, the ones held in several rooms themselves (parallel rooms R4: a row each), whose « Salle » and order
+ * a save keeps (updatePartAssignment). An older meeting's copies are each in one room, and still move with them.
+ */
+export async function itemsHeldInRooms(db: TransactionClient, itemIds: number[], congregationId: number) {
+  if (itemIds.length === 0) return new Set<number>()
+  const rows = await db.itemRoom.findMany({
+    where: { itemId: { in: itemIds }, congregationId },
+    select: { itemId: true },
+  })
+  const held = new Map<number, number>()
+  for (const { itemId } of rows) held.set(itemId, (held.get(itemId) ?? 0) + 1)
+  return new Set([...held].filter(([, count]) => count > 1).map(([itemId]) => itemId))
+}

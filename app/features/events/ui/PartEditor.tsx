@@ -36,6 +36,8 @@ export type PartData = {
   allowedReaderRoleIds: number[]
   /** A schedule template part's rooms (« Où »). */
   roomIds?: number[]
+  /** A meeting part held in several rooms (R4): its « Salle » and order are its rooms', not edited here. */
+  inRooms?: boolean
 }
 
 export type PartPresetOption = {
@@ -203,7 +205,7 @@ export function PartEditor({
           />
         ) : (
           // A template part's rooms are set on « Modèles de planning » only: the meeting type's page shows no room field.
-          <div className={cn('grid gap-2.5', mode === 'event' && 'grid-cols-2')}>
+          <div className={cn('grid gap-2.5', mode === 'event' && !part?.inRooms && 'grid-cols-2')}>
             <Field>
               <Label htmlFor="partSection">{m.programs_edit_part_section_label()}</Label>
               <Combobox
@@ -213,7 +215,7 @@ export function PartEditor({
                 suggestions={sectionSuggestions}
               />
             </Field>
-            {mode === 'event' && (
+            {mode === 'event' && !part?.inRooms && (
               <Field>
                 <Label htmlFor="partTrack">{m.programs_edit_part_track_label()}</Label>
                 <Combobox
@@ -227,7 +229,7 @@ export function PartEditor({
             )}
           </div>
         )}
-        {places == null && mode === 'event' && trackValue !== '' && (
+        {places == null && mode === 'event' && !part?.inRooms && trackValue !== '' && (
           <Field>
             <Label htmlFor="partTrackOrder">{m.programs_edit_part_track_order_label()}</Label>
             <Input id="partTrackOrder" name="partTrackOrder" type="number" defaultValue={part?.trackOrder ?? ''} />

@@ -46,3 +46,25 @@ export async function writeRoom(
   const item = await db.item.update({ where, data: { ...part, updatedAt: new Date() } })
   return { ...item, ...people }
 }
+
+/**
+ * Holds a new meeting part in its other rooms (parallel rooms R4: one item, a row per room), after the item is written:
+ * its trigger gives the part its main room's row and removes any room no part is in, so each room is made with its row,
+ * never before the item. A room keeps its template's place; one another part made already is found by its name.
+ */
+export async function holdInRooms(
+  db: TransactionClient,
+  item: { id: number; scheduleId: number },
+  rooms: { name: string; order: number }[],
+  congregationId: number,
+) {
+  for (const { name, order } of rooms) {
+    const room = await db.scheduleRoom.upsert({
+      where: { scheduleId_name: { scheduleId: item.scheduleId, name } },
+      create: { name, order, scheduleId: item.scheduleId, congregationId },
+      update: {},
+      select: { id: true },
+    })
+    await db.itemRoom.create({ data: { itemId: item.id, roomId: room.id, congregationId } })
+  }
+}

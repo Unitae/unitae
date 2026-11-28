@@ -246,10 +246,12 @@ export async function updatePartAssignment(
   congregationId: number,
   actorId: number,
 ) {
-  const { allowedSpeakerRoleIds, allowedReaderRoleIds, ...updateData } = data
+  const { allowedSpeakerRoleIds, allowedReaderRoleIds, track, trackOrder, ...updateData } = data
+  // A part held in several rooms keeps its « Salle » and order: its rooms are its rows, which they cannot move (R4).
+  const inRooms = (await db.itemRoom.count({ where: { itemId: id, congregationId } })) > 1
   const assignment = await db.item.update({
     where: { id_congregationId: { id, congregationId } },
-    data: updateData,
+    data: inRooms ? updateData : { ...updateData, track, trackOrder },
   })
 
   await writePartAllowedRoles(

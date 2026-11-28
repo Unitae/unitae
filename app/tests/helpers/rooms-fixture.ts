@@ -5,11 +5,9 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 /**
  * Two meetings of one kind whose first part is held in « Salle principale » and « Salle B », a speaker in each (and a
  * second speaker in each when `seconds` names one):
- * `copies` as the app writes it today (an item per room), `rows` as R4 will (one item, a row per room). Every reader
- * moving to `partsInRooms` must show them alike. The kind and its programme template must exist (seedDefaultTemplates
- * and syncTemplateScheduleTemplates); the people are the caller's. The `rows` meeting is for reading only until R4:
- * the item's trigger still moves its one room row on a write of its people, conflict or track, and with two rows
- * that write fails on their unique (item, room).
+ * `rows` as the app creates it (R4: one item, a row per room), `copies` as meetings created before R4 still hold it (an
+ * item per room), split by hand from a created one. Every reader must show them alike. The kind and its programme
+ * template must exist (seedDefaultTemplates and syncTemplateScheduleTemplates); the people are the caller's.
  */
 export async function seedMeetingsInRooms(
   db: TransactionClient,
@@ -33,40 +31,49 @@ export async function seedMeetingsInRooms(
   if (added.outcome !== 'added') throw new Error(`Salle B not added: ${added.outcome}`)
   await setTemplatePartRooms(db, scheduleTemplateId, first.id, [added.id], congregationId)
 
+  /** A meeting as creation gives it, its part's rooms in order, each room's people on its row. */
   const meeting = async (day: string) => {
     const event = await createProgrammeOnDay(
       db,
       { templateId: input.kindId, day },
       { congregationId, timezone: ctx.timezone ?? 'Europe/Paris', actorId },
     )
-    const copies = await db.item.findMany({
+    const part = await db.item.findFirstOrThrow({
       where: { eventId: event.id, name: first.name, schedule: { kind: 'programme' } },
-      orderBy: { trackOrder: 'asc' },
+      include: { rooms: { include: { room: true } } },
     })
-    if (copies.length !== 2) throw new Error(`expected two copies, got ${copies.length}`)
-    for (const [index, copy] of copies.entries()) {
-      await db.item.update({
-        where: { id: copy.id },
+    const rows = part.rooms.sort((a, b) => a.room.order - b.room.order)
+    if (rows.length !== 2) throw new Error(`expected a row per room, got ${rows.length}`)
+    for (const [index, row] of rows.entries()) {
+      await db.itemRoom.update({
+        where: { id: row.id },
         data: { assigneeId: input.speakers[index], assistantId: input.seconds?.[index] ?? null },
       })
     }
-    return { eventId: event.id, copies }
+    return { eventId: event.id, part, rows }
   }
 
-  const copies = await meeting(input.days[0])
-  // The same meeting in R4's shape: the second room's row on the main room's item, then its copy gone.
   const rows = await meeting(input.days[1])
-  const [main, second] = rows.copies as [(typeof rows.copies)[number], (typeof rows.copies)[number]]
-  const secondRow = await db.itemRoom.findFirstOrThrow({ where: { itemId: second.id } })
-  await db.itemRoom.create({
+  // The same meeting as before R4: « Salle B »'s row taken off the part, an item of its own in that room.
+  const copies = await meeting(input.days[0])
+  const [, second] = copies.rows as [(typeof copies.rows)[number], (typeof copies.rows)[number]]
+  await db.itemRoom.delete({ where: { id: second.id } })
+  const { id: _id, createdAt: _c, updatedAt: _u, rooms: _r, ...fields } = copies.part
+  await db.item.create({
     data: {
-      itemId: main.id,
-      roomId: secondRow.roomId,
+      ...fields,
+      legacyPartId: null,
+      legacyServiceId: null,
+      track: 'Salle B',
+      trackOrder: 2,
       assigneeId: input.speakers[1],
       assistantId: input.seconds?.[1] ?? null,
-      congregationId,
     },
   })
-  await db.item.delete({ where: { id: second.id } })
+  // Its main room's copy reads as before R4 too: its people on the item as well as on its row.
+  await db.item.update({
+    where: { id: copies.part.id },
+    data: { trackOrder: 1, assigneeId: input.speakers[0], assistantId: input.seconds?.[0] ?? null },
+  })
   return { copies: copies.eventId, rows: rows.eventId, partName: first.name, partSection: first.section }
 }

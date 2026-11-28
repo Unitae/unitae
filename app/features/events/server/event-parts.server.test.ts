@@ -63,6 +63,10 @@ const mockDb = {
     findMany: vi.fn(),
     update: vi.fn(),
   },
+  // A part in one room unless a test says otherwise.
+  itemRoom: {
+    count: vi.fn(async () => 1),
+  },
   attendance: {
     findMany: vi.fn(),
   },
