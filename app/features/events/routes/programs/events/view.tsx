@@ -32,9 +32,11 @@ import {
   requirePermission,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import type { TransactionClient } from '~/shared/infra/db.server'
 import logger from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
+
 import type { Route } from './+types/view'
 
 export const meta: Route.MetaFunction = () => {
@@ -44,6 +46,26 @@ export const meta: Route.MetaFunction = () => {
 /** A draft is work in progress: only someone who may act on it opens it, as on the programmes list. */
 function refuseDraft(status: string, rights: Parameters<typeof mayOpenEvent>[1]) {
   if (!mayOpenEvent(status, rights)) throw redirect('/programs')
+}
+
+/**
+ * The event's parts held in several rooms, a line per room (board « TourA-Salles-Reunion »), none while its programme is
+ * hidden; and each room's message, its people's, for whoever shares them.
+ */
+async function pageRooms(
+  db: TransactionClient,
+  event: Parameters<typeof buildRoomShareTexts>[0] & { congregationId: number },
+  { programmeHidden, canAssign }: { programmeHidden: boolean; canAssign: boolean },
+  congregation: Parameters<typeof buildRoomShareTexts>[2],
+) {
+  const { congregationId } = event
+  const partRooms = programmeHidden ? { rooms: {}, joined: [] } : await listEventPartRooms(db, event.id, congregationId)
+  const roomShareTexts = canAssign
+    ? await buildRoomShareTexts(event, partRooms.rooms, congregation, target =>
+        resolveProgrammeLink(db, target, congregationId),
+      )
+    : {}
+  return { partRooms, roomShareTexts }
 }
 
 export function loader({ params, context }: Route.LoaderArgs) {
@@ -227,16 +249,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
       ? await buildShareTextsForEvent(event, congregation, target => resolveProgrammeLink(db, target, congregationId))
       : {}
 
-    // Its parts held in several rooms, a line per room (board « TourA-Salles-Reunion »), unless its programme is hidden.
-    const partRooms = programmeHidden
-      ? { rooms: {}, joined: [] }
-      : await listEventPartRooms(db, event.id, congregationId)
-    // Each room's message, its people's.
-    const roomShareTexts = canAssign
-      ? await buildRoomShareTexts(event, partRooms.rooms, congregation, target =>
-          resolveProgrammeLink(db, target, congregationId),
-        )
-      : {}
+    const { partRooms, roomShareTexts } = await pageRooms(db, event, { programmeHidden, canAssign }, congregation)
 
     logger.info(`Loading event programme. User ID: ${currentUser.id}. Event ID: ${eventId}.`)
 

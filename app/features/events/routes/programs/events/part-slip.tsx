@@ -28,20 +28,25 @@ import { requireParamId } from '~/shared/utils/params.server'
 
 import type { Route } from './+types/part-slip'
 
-/** The room `roomId` of the part an item is (its copy, or the part itself), as the meeting page lists it; null if none. */
-async function roomOfPart(
+/**
+ * The part a slip prints: the item, or (`?room=`, a part held in several rooms) that room's people and its box on the
+ * form. Null for a room that is not the part's.
+ */
+async function slipPart<T extends { id: number }>(
   db: TransactionClient,
+  request: Request,
   eventId: number,
-  itemId: number,
-  roomId: number,
+  item: T,
   congregationId: number,
 ) {
+  const roomId = Number(new URL(request.url).searchParams.get('room'))
+  if (!Number.isInteger(roomId) || roomId <= 0) return item
   const { rooms } = await listEventPartRooms(db, eventId, congregationId)
-  return (
-    Object.values(rooms)
-      .flat()
-      .find(line => line.itemId === itemId && line.roomId === roomId) ?? null
-  )
+  const room = Object.values(rooms)
+    .flat()
+    .find(line => line.itemId === item.id && line.roomId === roomId)
+  if (room == null) return null
+  return { ...item, assignee: room.assignee, assistant: room.assistant, track: room.room, trackOrder: room.order + 1 }
 }
 
 // The S-89 of one student part, downloaded from its row on the event page. Its guards are the page's own: the reader may
@@ -81,14 +86,8 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
     const item = event.eventParts.find(each => each.id === partId)
     if (!item || !isStudentSlipPart(item, event)) throw redirect(backTo)
     // A room of a part held in several (parallel rooms R4): that room's people, and its box on the form.
-    const roomId = Number(new URL(request.url).searchParams.get('room'))
-    const room =
-      Number.isInteger(roomId) && roomId > 0 ? await roomOfPart(db, eventId, partId, roomId, congregationId) : null
-    if (roomId > 0 && room == null) throw redirect(backTo)
-    const part =
-      room == null
-        ? item
-        : { ...item, assignee: room.assignee, assistant: room.assistant, track: room.room, trackOrder: room.order + 1 }
+    const part = await slipPart(db, request, eventId, item, congregationId)
+    if (part == null) throw redirect(backTo)
 
     const slip = buildStudentSlip({
       event,
