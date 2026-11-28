@@ -1,6 +1,6 @@
 import type { Job } from 'bullmq'
 import JsZip from 'jszip'
-import { asItsMainRoom } from '~/features/events'
+import { asItsMainRoom, roomLabel } from '~/features/events'
 import { kindOfSlot, PART_ITEMS, SERVICE_ITEMS } from '~/features/events/index.server'
 import { EXPORT_PROGRESS_CAP } from '~/shared/constants/limits'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
@@ -83,6 +83,53 @@ interface ExportStep {
 }
 
 /** @internal Exported for integration testing only */
+type ExportedRoomRow = {
+  id: number
+  assigneeId: number | null
+  assistantId: number | null
+  externalSpeakerId: number | null
+  hasConflict: boolean
+  room: { key: string | null; name: string | null; order: number }
+}
+
+/**
+ * A part as `programme-part-assignments` writes it: its main room (asItsMainRoom), and for a part held in several rooms
+ * a copy per other room, the shape older versions read (2.24): its row's people and conflict, the room as its track and
+ * place, under the row's id negated (never an item's), which a 2.24 restore skips for `programme-part-rooms`.
+ */
+function asCopies<
+  T extends { id: number; track: string; trackOrder: number | null; rooms: ExportedRoomRow[] } & RowPeopleOf,
+>(item: T) {
+  const main = asItsMainRoom(item)
+  if (item.rooms.length < 2) return [main]
+  // Each copy in its room, as copies were written: the room's name for track (« Salle principale » for an unnamed main
+  // room), its place from 1.
+  const placed = (row: ExportedRoomRow) => ({
+    track: roomLabel({ name: row.room.name, isMain: row.room.key === 'main' }),
+    trackOrder: row.room.order + 1,
+  })
+  const mainRow = item.rooms.find(row => row.room.key === 'main')
+  const others = item.rooms
+    .filter(row => row !== mainRow)
+    .map(row => ({
+      ...main,
+      id: -row.id,
+      ...placed(row),
+      assigneeId: row.assigneeId,
+      assistantId: row.assistantId,
+      externalSpeakerId: row.externalSpeakerId,
+      hasConflict: row.hasConflict,
+    }))
+  return [mainRow == null ? main : { ...main, ...placed(mainRow) }, ...others]
+}
+
+type RowPeopleOf = {
+  assigneeId: number | null
+  assistantId: number | null
+  externalSpeakerId: number | null
+  hasConflict: boolean
+}
+
 export function buildExportSteps(db: TransactionClient, congregationId: number, options: ExportOptions): ExportStep[] {
   const steps: ExportStep[] = [
     {
@@ -686,6 +733,15 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
           orderBy: [{ eventId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
         }),
     },
+    {
+      // A programme's rooms, the main room by its key (2.24).
+      name: 'schedule-rooms',
+      export: () =>
+        db.scheduleRoom.findMany({
+          select: { id: true, name: true, key: true, order: true, scheduleId: true },
+          orderBy: [{ scheduleId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
+        }),
+    },
     // The four item files keep their shape (plan T12): filled from items now that the writers write them, an item's
     // id standing for the old row's and its template item's legacy key for the template part or service. An importer
     // of any supported version reads them as before.
@@ -715,19 +771,21 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             templateItem: { select: { legacyPartId: true } },
             rooms: {
               select: {
+                id: true,
                 assigneeId: true,
                 assistantId: true,
                 externalSpeakerId: true,
                 hasConflict: true,
-                room: { select: { key: true } },
+                room: { select: { key: true, name: true, order: true } },
               },
             },
           },
           orderBy: { id: 'asc' },
         })
         // In the file's own key order: `partId` after `eventId`, as the old rows' columns came. A part's people are its
-        // main room's (parallel rooms R4 writes them on its rows alone), the file's shape unchanged.
-        return items.map(asItsMainRoom).map(({ templateItem, eventId, presetId, ...item }) => {
+        // main room's (parallel rooms R4 writes them on its rows alone), the file's shape unchanged; a part held in
+        // several rooms is also a copy per other room, as older versions read it (2.24), under its row's id negated.
+        return items.flatMap(asCopies).map(({ templateItem, eventId, presetId, ...item }) => {
           const { assigneeId, assistantId, allowExternalSpeaker, externalSpeakerId, scheduleId, ...head } = item
           return {
             ...head,
@@ -742,6 +800,23 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
           }
         })
       },
+    },
+    {
+      // Each part's room rows, with their people and conflict (2.24).
+      name: 'programme-part-rooms',
+      export: () =>
+        db.itemRoom.findMany({
+          where: { item: PART_ITEMS },
+          select: {
+            itemId: true,
+            roomId: true,
+            assigneeId: true,
+            assistantId: true,
+            externalSpeakerId: true,
+            hasConflict: true,
+          },
+          orderBy: [{ itemId: 'asc' }, { roomId: 'asc' }],
+        }),
     },
     {
       name: 'programme-part-assignment-allowed-roles',

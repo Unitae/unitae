@@ -5,6 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { archivedAbsenceEvents } from './import-absences.server'
+import { carriesMeetingRooms } from './import-meeting-rooms.server'
 import { scheduleOfItem } from './import-schedules.server'
 import { fallbackServiceOrders, readNdjsonFile } from './ndjson-archive'
 
@@ -219,8 +220,11 @@ export async function importEventParts(
     externalSpeakerId?: number | null
     scheduleId?: number | null
   }>(zip, 'programme-part-assignments')
+  // A 2.24 archive's copies for older versions (negative ids) come back as rooms instead (importMeetingRooms).
+  const roomsApart = carriesMeetingRooms(zip)
 
   for (const record of records) {
+    if (roomsApart && record.id < 0) continue
     const eventId = idMap.getOptional('events', record.eventId)
     if (!eventId) continue
 

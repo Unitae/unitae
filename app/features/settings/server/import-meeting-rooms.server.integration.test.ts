@@ -1,0 +1,165 @@
+import { PrismaPg } from '@prisma/adapter-pg'
+import JsZip from 'jszip'
+import { afterAll, describe, expect, it } from 'vitest'
+import { PrismaClient } from '~/database/generated/client'
+import type { TransactionClient } from '~/shared/infra/db.server'
+import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
+import { EntityIdMap } from './data-transfer.type'
+
+// A meeting's rooms through the archive (2.24, parallel rooms R4): the fixture's meeting with one item and a row per
+// room (Paul in the main room, Marc in « Salle B ») is exported, then restored in another congregation. The archive
+// writes the part's « Salle B » as a copy too, for older versions; a 2.24 restore takes the rooms instead. Rolled back.
+
+const testDb = new PrismaClient({
+  adapter: new PrismaPg({
+    connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
+    max: 3,
+    connectionTimeoutMillis: 5000,
+  }),
+})
+
+const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { buildExportSteps } = await import('./export-congregation.server')
+const mod = await import('./import-congregation.server')
+const { importMeetings } = await import('./import-meetings.server')
+
+class Rollback extends Error {}
+
+afterAll(async () => {
+  await testDb.$disconnect()
+})
+
+interface Read {
+  /** The part's lines in the old file: its main room's and its « Salle B » copy (a negative id). */
+  copies: { id: number; track: string; trackOrder: number | null; assignee: string | null }[]
+  rows: number
+  /** The restored part: its items, and its rooms with their speaker. */
+  restored: { items: number; rooms: { room: string | null; key: string | null; speaker: string | null }[] }
+}
+
+async function roundTrip(): Promise<Read> {
+  let out: Read | undefined
+  try {
+    await testDb.$transaction(
+      async raw => {
+        const tx = raw as unknown as TransactionClient
+        const scope = (id: number) => tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(id)}'`)
+        const stamp = `imr-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+        const source = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+        await scope(source)
+        const actorId = (
+          await tx.userAccount.create({ data: { email: `${stamp}@test.com`, password: 'x', congregationId: source } })
+        ).id
+        await seedDefaultTemplates(tx, source, 'fr')
+        const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
+        await syncTemplateScheduleTemplates(tx, kind.id, source)
+        const person = async (firstname: string) =>
+          (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId: source } })).id
+        const marc = await person('Marc')
+        const seeded = await seedMeetingsInRooms(
+          tx,
+          { kindId: kind.id, days: ['2099-03-04', '2099-03-11'], speakers: [await person('Paul'), marc] },
+          { congregationId: source, actorId },
+        )
+        const part = await tx.item.findFirstOrThrow({
+          where: { eventId: seeded.rows, rooms: { some: { assigneeId: marc } } },
+          select: { id: true, name: true },
+        })
+
+        // The archive, as the export writes it.
+        const zip = new JsZip()
+        const data = zip.folder('data') as JsZip
+        const files: Record<string, unknown[]> = {}
+        for (const step of buildExportSteps(tx, source, { includeFiles: false, includeAuditLogs: false })) {
+          const lines = await step.export()
+          files[step.name] = lines
+          data.file(`${step.name}.ndjson`, lines.map(line => JSON.stringify(line)).join('\n'))
+        }
+        const names = new Map(
+          (files.members as { id: number; firstname: string }[]).map(member => [member.id, member.firstname]),
+        )
+        const lines = (
+          files['programme-part-assignments'] as Read['copies'][number][] & { assigneeId: number | null }[]
+        ).filter(
+          line =>
+            (line as unknown as { name: string }).name === part.name &&
+            (line as unknown as { eventId: number }).eventId === seeded.rows,
+        )
+        const copies = lines.map(line => ({
+          id: line.id,
+          track: line.track,
+          trackOrder: line.trackOrder,
+          assignee: names.get((line as unknown as { assigneeId: number | null }).assigneeId ?? -1) ?? null,
+        }))
+        const rows = (files['programme-part-rooms'] as { itemId: number }[]).filter(
+          row => row.itemId === part.id,
+        ).length
+
+        // The restore, in another congregation.
+        const target = (
+          await tx.congregation.create({ data: { name: `${stamp}-b`, slug: `${stamp}-b`, active: true } })
+        ).id
+        await scope(target)
+        const loaded = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer' }))
+        const idMap = new EntityIdMap()
+        await mod.importSettings(loaded, tx, target)
+        await mod.importRoles(loaded, tx, idMap, target)
+        await mod.importMembers(loaded, tx, idMap, target)
+        await mod.importSpeakerCongregations(loaded, tx, idMap, target)
+        await mod.importExternalSpeakers(loaded, tx, idMap, target)
+        await importMeetings(loaded, tx, idMap, target, async () => undefined)
+        const restoredEvent = idMap.get('events', seeded.rows)
+        const items = await tx.item.findMany({
+          where: { eventId: restoredEvent, name: part.name, schedule: { kind: 'programme' } },
+          select: {
+            id: true,
+            rooms: {
+              select: {
+                room: { select: { name: true, key: true, order: true } },
+                assignee: { select: { firstname: true } },
+              },
+            },
+          },
+        })
+        out = {
+          copies,
+          rows,
+          restored: {
+            items: items.length,
+            rooms: (items[0]?.rooms ?? [])
+              .sort((a, b) => a.room.order - b.room.order)
+              .map(row => ({ room: row.room.name, key: row.room.key, speaker: row.assignee?.firstname ?? null })),
+          },
+        }
+        throw new Rollback()
+      },
+      { timeout: 60_000 },
+    )
+  } catch (error) {
+    if (!(error instanceof Rollback)) throw error
+  }
+  if (out == null) throw new Error('nothing read')
+  return out
+}
+
+describe('a meeting’s rooms through the archive', () => {
+  it('writes a part held in two rooms as its rooms, and as a copy per room for older versions', async () => {
+    const { copies, rows } = await roundTrip()
+    expect(rows).toBe(2)
+    expect(copies).toEqual([
+      expect.objectContaining({ track: 'Salle principale', trackOrder: 1, assignee: 'Paul' }),
+      expect.objectContaining({ track: 'Salle B', trackOrder: 2, assignee: 'Marc' }),
+    ])
+    expect(copies[0]?.id).toBeGreaterThan(0)
+    expect(copies[1]?.id).toBeLessThan(0)
+  })
+
+  it('restores the part once, held in its two rooms with their speakers', async () => {
+    const { restored } = await roundTrip()
+    expect(restored.items).toBe(1)
+    expect(restored.rooms).toEqual([
+      expect.objectContaining({ key: 'main', speaker: 'Paul' }),
+      expect.objectContaining({ room: 'Salle B', speaker: 'Marc' }),
+    ])
+  })
+})

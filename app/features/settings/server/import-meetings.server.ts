@@ -19,6 +19,7 @@ import {
   importEvents,
   settleImportedEventOrigins,
 } from './import-events.server'
+import { importMeetingRooms } from './import-meeting-rooms.server'
 import { importPartPresets } from './import-part-presets.server'
 import {
   importEventSchedules,
@@ -95,5 +96,7 @@ export async function importMeetings(
   await settleImportedSchedules(zip, db, congregationId, mergedTemplateIds)
   // Once every template part is in its schedule template; an older archive's copies merge, their meeting parts too.
   await importTemplateRooms(zip, db, idMap, congregationId)
+  // Then each meeting's rooms and its parts' rows (2.24).
+  await importMeetingRooms(zip, db, idMap, congregationId)
   await progress()
 }
