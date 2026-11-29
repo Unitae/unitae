@@ -1,7 +1,7 @@
 -- A room folded into a meeting's main room (a part given its name, or the main hall's order) takes its parts with it,
 -- all of them or none: a part already in both rooms has one row per room, which cannot both be the main room's, and
 -- deleting the room took the row left behind, with who held it. The room now stays when a part is in both, the part
--- written still going to the main room.
+-- written going into it; and it is locked before it is folded, so a row being put in it meanwhile is not lost.
 CREATE OR REPLACE FUNCTION "schedule_room_for"(schedule_id int, track text, track_order int, congregation_id int,
   rename_main boolean DEFAULT false)
 RETURNS int LANGUAGE plpgsql AS $$
@@ -19,12 +19,15 @@ BEGIN
   IF track_order = 1 OR rename_main OR track = template_main OR (template_main IS NULL AND main_name IS NULL
       AND NOT EXISTS (SELECT 1 FROM "ScheduleRoom" WHERE "scheduleId" = schedule_id AND "id" <> main_id)) THEN
     IF room_id IS NOT NULL THEN
-      -- Another room carries the name. A part held in it and in the main room cannot have both rows in the main room:
-      -- the room stays, all its parts with it, and the main room keeps its name (that room has it). The part written is
-      -- in the main room all the same.
+      -- Another room carries the name. Locked first: a row another writer is putting in it waits, then moves with the
+      -- others, instead of going with the room (its rows cascade); a writer after the room went retries (item_room).
+      PERFORM 1 FROM "ScheduleRoom" WHERE "id" = room_id FOR UPDATE;
+      -- A part held in it and in the main room cannot have both rows in the main room: the room stays, all its parts
+      -- with it, the main room keeps its name, and the part written goes into it, where its name says, so that every
+      -- reader (its row, its track) places it alike.
       IF EXISTS (SELECT 1 FROM "ItemRoom" l JOIN "ItemRoom" o ON o."itemId" = l."itemId" AND o."roomId" = main_id
           WHERE l."roomId" = room_id) THEN
-        RETURN main_id;
+        RETURN room_id;
       END IF;
       -- Otherwise its parts join the main room, and it goes.
       UPDATE "ItemRoom" SET "roomId" = main_id WHERE "roomId" = room_id;

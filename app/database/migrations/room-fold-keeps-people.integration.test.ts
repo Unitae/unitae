@@ -7,7 +7,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
 // 20261207090000_room_fold_keeps_people: a room folded into the meeting's main room (a part written with its name as
-// the main hall, order 1) takes its parts with it, all or none, and nobody loses an assignment. The file's function is
+// the main hall, order 1) takes its parts with it, all or none, and nobody loses an assignment; when it stays, the part
+// written goes into it, where its name says. The file's function is
 // defined first, as the schema's owner, and the database's own put back afterwards; the cases run as the app (RLS on),
 // on the rooms fixture (Paul holds the main room of its part, Marc « Salle B »), rolled back.
 
@@ -51,9 +52,9 @@ interface Read {
   inRooms: Record<string, number | null>
   /** The part alone in « Salle B »: its room's name and who holds it. */
   lone: { room: string | null; assigneeId: number | null }
-  /** The part written with « Salle B » as the main hall: whether it is in the main room. */
-  movedInMain: boolean
-  people: { paul: number; marc: number; jean: number }
+  /** The part written with « Salle B » as the main hall: its rows' rooms and who holds them. */
+  moved: { room: string | null; assigneeId: number | null }[]
+  people: { paul: number; marc: number; jean: number; luc: number }
 }
 
 /** A room by name, the main one as `main`. */
@@ -67,12 +68,11 @@ async function readAfter(
   const rooms = await tx.scheduleRoom.findMany({ where: { scheduleId: ids.scheduleId }, orderBy: { order: 'asc' } })
   const rowsOf = (itemId: number) => tx.itemRoom.findMany({ where: { itemId }, include: { room: true } })
   const loneRow = (await rowsOf(ids.lone))[0]
-  const main = rooms.find(room => room.key === 'main')
   return {
     rooms: rooms.map(room => room.name),
     inRooms: Object.fromEntries((await rowsOf(ids.inRooms)).map(row => [nameOf(row.room), row.assigneeId])),
     lone: { room: loneRow == null ? null : nameOf(loneRow.room), assigneeId: loneRow?.assigneeId ?? null },
-    movedInMain: (await rowsOf(ids.moved)).every(row => row.roomId === main?.id),
+    moved: (await rowsOf(ids.moved)).map(row => ({ room: nameOf(row.room), assigneeId: row.assigneeId })),
   }
 }
 
@@ -94,7 +94,12 @@ async function fold({ collides }: { collides: boolean }): Promise<Read> {
         await syncTemplateScheduleTemplates(tx, kind.id, congregationId)
         const person = async (firstname: string) =>
           (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id
-        const people = { paul: await person('Paul'), marc: await person('Marc'), jean: await person('Jean') }
+        const people = {
+          paul: await person('Paul'),
+          marc: await person('Marc'),
+          jean: await person('Jean'),
+          luc: await person('Luc'),
+        }
         const seeded = await seedMeetingsInRooms(
           tx,
           { kindId: kind.id, days: ['2099-03-04', '2099-03-11'], speakers: [people.paul, people.marc] },
@@ -130,7 +135,9 @@ async function fold({ collides }: { collides: boolean }): Promise<Read> {
         const inB = await tx.itemRoom.count({ where: { room: { scheduleId, name: 'Salle B' } } })
         if (inB !== (collides ? 2 : 1)) throw new Error(`« Salle B » holds ${String(inB)} rows`)
 
-        // Another part written with « Salle B » as its track and the main hall's order: the room folds into main.
+        // Luc holds the part about to be written, in the main room.
+        await tx.itemRoom.updateMany({ where: { itemId: oneRoom.id }, data: { assigneeId: people.luc } })
+        // That part written with « Salle B » as its track and the main hall's order: the room folds into main.
         await tx.item.update({ where: { id: oneRoom.id }, data: { track: 'Salle B', trackOrder: 1 } })
 
         out = {
@@ -154,7 +161,8 @@ describe('room_fold_keeps_people', () => {
     expect(read.inRooms).toEqual({ main: read.people.paul, 'Salle B': read.people.marc })
     expect(read.lone).toEqual({ room: 'Salle B', assigneeId: read.people.jean })
     expect(read.rooms).toEqual(['Salle principale', 'Salle B'])
-    expect(read.movedInMain).toBe(true)
+    // Where its name says, so every reader (its row, its track) places it alike, Luc with it.
+    expect(read.moved).toEqual([{ room: 'Salle B', assigneeId: read.people.luc }])
   })
 
   it('still folds a room no part shares with the main room: its parts join it, with who holds them', async () => {
@@ -162,6 +170,6 @@ describe('room_fold_keeps_people', () => {
     expect(read.lone).toEqual({ room: 'main', assigneeId: read.people.jean })
     expect(read.inRooms).toEqual({ main: read.people.paul })
     expect(read.rooms).toEqual(['Salle B'])
-    expect(read.movedInMain).toBe(true)
+    expect(read.moved).toEqual([{ room: 'main', assigneeId: read.people.luc }])
   })
 })
