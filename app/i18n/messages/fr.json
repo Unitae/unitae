@@ -408,7 +408,38 @@
     "board_viewer_services_label": "Services ({count})",
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Services",
-    "board_programme_services_schedules": "Plannings de services de {type}",
+    "board_programme_show_kind": "Montrer {type}",
+    "board_programme_suggested": "suggéré",
+    "board_programme_by_hand": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ajouté à la main à {count} réunion",
+                "countPlural=*": "ajouté à la main à {count} réunions"
+            }
+        }
+    ],
+    "board_programme_used_by": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "utilisé par {count} réunion",
+                "countPlural=*": "utilisé par {count} réunions"
+            }
+        }
+    ],
+    "board_programme_no_coming": "aucune réunion à venir",
+    "board_programme_kind_off": "Non coché : ces évènements n’apparaissent pas sur ce document.",
+    "board_programme_nothing_offered": "Aucun planning à choisir pour ce type pour l’instant.",
+    "board_programme_layout": "Mise en page : un évènement après l’autre, dans l’ordre des dates, chacun avec les plannings cochés qu’il a publiés.",
     "board_viewer_download_pdf": "Télécharger en PDF",
     "board_pdf_as_of": "À jour au {date}",
     "board_programme_weeks_label": "Semaines du programme",
@@ -526,7 +557,7 @@
     "board_dynamic_type_programme_description": "Les réunions à venir, avec leurs parties et leurs services.",
     "board_new_dynamic_already_open": "Déjà ajouté · Ouvrir",
     "board_form_content_title": "Contenu",
-    "board_form_content_description": "Les réunions qu’il montre, avec leurs parties ou leurs services, et leur ordre.",
+    "board_form_content_description": "Par type d’évènement, les plannings à montrer : ceux de ses modèles, et ceux ajoutés à la main à certaines réunions, par leur nom. Ceux que le type suggère sont cochés d’avance ; un planning en brouillon n’apparaît jamais.",
     "board_form_appearance_description": "Sur le tableau et dans le PDF. Chaque choix reste lisible imprimé, en couleur comme en noir et blanc.",
     "board_form_add_submit": "Ajouter au tableau",
     "board_preview_title": "Aperçu · données actuelles",
@@ -2770,13 +2801,6 @@
     "programs_edit_service_section_event": "Service de l’évènement",
     "programs_edit_group_identity": "Identité",
     "programs_edit_group_programme": "Programme",
-    "programs_export_meeting_type_label": "Type d’évènement",
-    "programs_export_templates_label": "Contenu à exporter",
-    "programs_export_col_parts": "Programme",
-    "programs_export_col_services": "Services",
-    "programs_export_group_by_label": "Regrouper par",
-    "programs_export_group_by_date": "Date (chronologique)",
-    "programs_export_group_by_template": "Type d’évènement",
     "person_facts_day": "le {day}",
     "person_facts_range": "du {start} au {end}",
     "person_facts_absence": "Absence {range}",

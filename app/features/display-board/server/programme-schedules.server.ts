@@ -99,23 +99,3 @@ export async function withServiceSchedules<D extends { type: string; events?: { 
   )
   return { ...data, serviceSchedules }
 }
-
-/**
- * Each meeting type's duties templates, in its order, by type id: what a programme document's settings let choose from
- * when a type uses several. A template without a name reads as « Services » (null).
- */
-export async function kindDutyTemplates(
-  db: TransactionClient,
-  congregationId: number,
-): Promise<Record<number, { id: number; title: string | null }[]>> {
-  const links = await db.eventKindScheduleTemplate.findMany({
-    where: { congregationId, scheduleTemplate: { kind: 'duty' } },
-    select: { eventKindId: true, scheduleTemplate: { select: { id: true, name: true } } },
-    orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
-  })
-  const byKind: Record<number, { id: number; title: string | null }[]> = {}
-  for (const { eventKindId, scheduleTemplate } of links) {
-    byKind[eventKindId] = [...(byKind[eventKindId] ?? []), { id: scheduleTemplate.id, title: scheduleTemplate.name }]
-  }
-  return byKind
-}

@@ -74,7 +74,8 @@ afterAll(async () => {
 const only = (templateId: number) => ({ templates: [{ templateId, parts: true, services: true }], groupBy: 'date' })
 
 describe('a programme document and its templates', () => {
-  it('offers every template in the form of a new document, and ticks them all', async () => {
+  // 6c: a new document ticks each type's suggested schedules; these types suggest none, so it starts with nothing.
+  it('offers every type in the form of a new document, and ticks what each suggests', async () => {
     const form = await withScope(ids.cong, tx =>
       loadDynamicForm(tx, {
         congregationId: ids.cong,
@@ -85,11 +86,7 @@ describe('a programme document and its templates', () => {
 
     const offered = (form?.templates ?? []).map(template => template.id)
     expect(offered).toEqual(expect.arrayContaining([ids.midweek, ids.weekend, ids.draftOnly]))
-    const config = form?.document.dynamicConfig as { templates: { templateId: number; parts: boolean }[] } | undefined
-    const ticked = config?.templates ?? []
-    expect(ticked).not.toHaveLength(0)
-    expect(ticked.map(entry => entry.templateId).sort()).toEqual([...offered].sort())
-    expect(ticked.every(entry => entry.parts)).toBe(true)
+    expect(form?.document.dynamicConfig).toEqual({ kinds: [] })
   })
 
   it('shows the published events of its templates only', async () => {

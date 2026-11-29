@@ -17,7 +17,7 @@ const testDb = new PrismaClient({
 })
 
 const { getDynamicDocumentData } = await import('./dynamic-documents.server')
-const { kindDutyTemplates, programmeServiceSchedules } = await import('./programme-schedules.server')
+const { programmeServiceSchedules } = await import('./programme-schedules.server')
 
 class Rollback extends Error {}
 
@@ -26,8 +26,6 @@ afterAll(async () => {
 })
 
 interface Read {
-  /** What the document's settings offer to choose for the type: its duties templates, in its order. */
-  offered: { title: string | null }[]
   all: string[]
   chosen: string[]
   titles: { title: string | null; order: number }[]
@@ -90,9 +88,7 @@ async function read(): Promise<Read> {
         ],
       })
       const titles = await programmeServiceSchedules(db, [eventId], congregationId)
-      const offered = (await kindDutyTemplates(db, congregationId))[kindId] ?? []
       out = {
-        offered: offered.map(each => ({ title: each.title, id: each.id === sono ? 'sono' : 'cleaning' })) as never,
         all: await servicesWith(),
         chosen: await servicesWith([cleaning]),
         titles: [titles[first], titles[second]].map(each => ({ title: each?.title ?? null, order: each?.order ?? -1 })),
@@ -109,10 +105,6 @@ async function read(): Promise<Read> {
 describe('a programme document with two duties schedules', () => {
   it('shows every duties schedule unless its settings choose, then only those, each titled', async () => {
     expect(await read()).toEqual({
-      offered: [
-        { title: 'Sono', id: 'sono' },
-        { title: 'Nettoyage', id: 'cleaning' },
-      ],
       all: ['Micros', 'Salle', 'Estrade'],
       chosen: ['Salle'],
       titles: [
