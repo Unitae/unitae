@@ -116,7 +116,11 @@ describe('listScheduleTemplatesForSettings', () => {
 
 describe('updateScheduleTemplate', () => {
   const auditsOf = (db: TransactionClient, congregationId: number, entityId: number) =>
-    db.auditLog.findMany({ where: { congregationId, action: 'schedule_template.updated', entityId } })
+    db.auditLog.findMany({
+      where: { congregationId, action: 'schedule_template.updated', entityId },
+      // In the order written: Postgres returns rows in no set order.
+      orderBy: { id: 'asc' },
+    })
   const rowsOf = (db: TransactionClient, templateId: number) =>
     db.templateResponsible.findMany({ where: { templateId }, select: { scope: true, roleId: true } })
 

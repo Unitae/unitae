@@ -64,9 +64,11 @@ async function save(): Promise<Out> {
           select: { id: true, name: true, eventId: true },
         })
         const places = await Promise.all(
-          [inRooms.scheduleId, (await tx.item.findFirstOrThrow({ where: { eventId: seeded.copies } })).scheduleId].map(
-            scheduleId => meetingPartPlaces(db, scheduleId, congregationId),
-          ),
+          [
+            inRooms.scheduleId,
+            (await tx.item.findFirstOrThrow({ where: { eventId: seeded.copies, schedule: { kind: 'programme' } } }))
+              .scheduleId,
+          ].map(scheduleId => meetingPartPlaces(db, scheduleId, congregationId)),
         )
         const placeOf = (id: number) => places.map(each => each.parts[id]).find(each => each != null)
         const held = all
