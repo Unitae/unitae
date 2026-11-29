@@ -56,6 +56,26 @@ interface Read {
   people: { paul: number; marc: number; jean: number }
 }
 
+/** A room by name, the main one as `main`. */
+const nameOf = (room: { key: string | null; name: string | null }) => (room.key === 'main' ? 'main' : room.name)
+
+/** The meeting's rooms after the fold, and where each part of the case ended, with who holds it. */
+async function readAfter(
+  tx: TransactionClient,
+  ids: { scheduleId: number; inRooms: number; lone: number; moved: number },
+): Promise<Omit<Read, 'people'>> {
+  const rooms = await tx.scheduleRoom.findMany({ where: { scheduleId: ids.scheduleId }, orderBy: { order: 'asc' } })
+  const rowsOf = (itemId: number) => tx.itemRoom.findMany({ where: { itemId }, include: { room: true } })
+  const loneRow = (await rowsOf(ids.lone))[0]
+  const main = rooms.find(room => room.key === 'main')
+  return {
+    rooms: rooms.map(room => room.name),
+    inRooms: Object.fromEntries((await rowsOf(ids.inRooms)).map(row => [nameOf(row.room), row.assigneeId])),
+    lone: { room: loneRow == null ? null : nameOf(loneRow.room), assigneeId: loneRow?.assigneeId ?? null },
+    movedInMain: (await rowsOf(ids.moved)).every(row => row.roomId === main?.id),
+  }
+}
+
 /** `collides`: the two-room part keeps its « Salle B » row (a part in both rooms); otherwise it leaves that room. */
 async function fold({ collides }: { collides: boolean }): Promise<Read> {
   let out: Read | undefined
@@ -113,20 +133,8 @@ async function fold({ collides }: { collides: boolean }): Promise<Read> {
         // Another part written with « Salle B » as its track and the main hall's order: the room folds into main.
         await tx.item.update({ where: { id: oneRoom.id }, data: { track: 'Salle B', trackOrder: 1 } })
 
-        const rooms = await tx.scheduleRoom.findMany({ where: { scheduleId }, orderBy: { order: 'asc' } })
-        const rowsOf = (itemId: number) => tx.itemRoom.findMany({ where: { itemId }, include: { room: true } })
-        const loneRow = (await rowsOf(lone.id))[0]
-        const main = rooms.find(room => room.key === 'main')
         out = {
-          rooms: rooms.map(room => room.name),
-          inRooms: Object.fromEntries(
-            (await rowsOf(inRooms.id)).map(row => [row.room.key === 'main' ? 'main' : row.room.name, row.assigneeId]),
-          ),
-          lone: {
-            room: loneRow == null ? null : loneRow.room.key === 'main' ? 'main' : loneRow.room.name,
-            assigneeId: loneRow?.assigneeId ?? null,
-          },
-          movedInMain: (await rowsOf(oneRoom.id)).every(row => row.roomId === main?.id),
+          ...(await readAfter(tx, { scheduleId, inRooms: inRooms.id, lone: lone.id, moved: oneRoom.id })),
           people,
         }
         throw new Rollback()
