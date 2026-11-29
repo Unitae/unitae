@@ -1,5 +1,5 @@
 import { mayReadSlotFacts } from '~/features/events/server/events-auth.server'
-import { PART_ITEMS } from '~/features/events/server/item-projection.server'
+import { listRecentSpeakerParts } from '~/features/events/server/external-speakers.queries'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
 import { resolveExternalSpeakerCadence } from '~/features/events/server/resolve-external-speaker-cadence.server'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
@@ -44,21 +44,8 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
     })
     if (!speaker) return Response.json(null)
 
-    const recentHistory = await db.item.findMany({
-      where: {
-        congregationId,
-        externalSpeakerId,
-        ...PART_ITEMS,
-        event: { startDate: { lt: new Date() } },
-      },
-      select: {
-        name: true,
-        topic: true,
-        event: { select: { startDate: true } },
-      },
-      orderBy: { event: { startDate: 'desc' } },
-      take: 5,
-    })
+    // Its rooms' visits (a part's people are on its rows), latest first.
+    const recentHistory = await listRecentSpeakerParts(db, congregationId, externalSpeakerId)
 
     const cadence = await resolveExternalSpeakerCadence(db, {
       externalSpeakerId,

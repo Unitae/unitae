@@ -244,3 +244,20 @@ export async function getSpeakerListContext(
 export function countSpeakersOnLists(db: TransactionClient, congregationId: number): Promise<number> {
   return db.externalSpeaker.count({ where: { congregationId, archivedAt: null, anonymizedAt: null } })
 }
+
+/**
+ * « Visites récentes » in the assign panel: a speaker's latest past parts here, latest first, read from the rooms they
+ * held (parallel rooms R4: a part's people are on its rows).
+ */
+export async function listRecentSpeakerParts(
+  db: TransactionClient,
+  congregationId: number,
+  speakerId: number,
+  now: Date = new Date(),
+  take = 5,
+) {
+  const { past } = await getSpeakerVisits(db, congregationId, speakerId, now)
+  return past
+    .slice(0, take)
+    .map(visit => ({ name: visit.partName, topic: visit.topic, event: { startDate: visit.date } }))
+}

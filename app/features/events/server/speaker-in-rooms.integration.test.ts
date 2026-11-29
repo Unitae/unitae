@@ -17,7 +17,7 @@ const testDb = new PrismaClient({
 })
 
 const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
-const { getSpeakerVisits, listSpeakerDirectory } = await import('./external-speakers.queries')
+const { getSpeakerVisits, listRecentSpeakerParts, listSpeakerDirectory } = await import('./external-speakers.queries')
 
 class Rollback extends Error {}
 
@@ -30,6 +30,10 @@ interface Read {
   partName: string
   visits: { eventId: number; partName: string }[]
   directory: Record<string, number>
+  /** « Visites récentes »: the latest past visits, [day, part name], once both meetings are past. */
+  recent: [string, string][]
+  /** The same, between the two meetings: the days. */
+  between: string[]
 }
 
 describe('an outside speaker in another room', () => {
@@ -70,11 +74,17 @@ describe('an outside speaker in another room', () => {
           const now = new Date('2099-03-01')
           const visits = await getSpeakerVisits(db, congregationId, anne, now)
           const directory = await listSpeakerDirectory(db, congregationId, now)
+          // « Visites récentes » in the assign panel, once both meetings are past: Anne's « Salle B » on each.
+          const recent = await listRecentSpeakerParts(db, congregationId, anne, new Date('2099-12-01'))
+          // Between the two: the coming one is not a recent visit.
+          const between = await listRecentSpeakerParts(db, congregationId, anne, new Date('2099-03-08'))
           read = {
             events: { copies: seeded.copies, rows: seeded.rows },
             partName: seeded.partName,
             visits: [...visits.upcoming, ...visits.past].map(({ eventId, partName }) => ({ eventId, partName })),
             directory: Object.fromEntries(directory.speakers.map(each => [each.name, each.visitCount])),
+            recent: recent.map(each => [each.event.startDate.toISOString().slice(0, 10), each.name]),
+            between: between.map(each => each.event.startDate.toISOString().slice(0, 10)),
           }
           throw new Rollback()
         },
@@ -89,5 +99,11 @@ describe('an outside speaker in another room', () => {
       { eventId: read.events.rows, partName: read.partName },
     ])
     expect(read.directory).toEqual({ Anne: 2, Bruno: 0 })
+    // Latest first, the visit held on a row alone (#709 review) as the copy's.
+    expect(read.recent).toEqual([
+      ['2099-03-11', read.partName],
+      ['2099-03-04', read.partName],
+    ])
+    expect(read.between).toEqual(['2099-03-04'])
   })
 })
