@@ -74,6 +74,8 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
   // The blocks share one transaction: each runs in a savepoint of its own, so one whose query fails costs its own block
   // only, where it would abort the transaction and fail every block after it (25P02). Savepoints on one transaction
   // can't overlap, so the blocks take turns; one asked from inside another (the trend in the figures) runs in its turn.
+  // A savepoint lost (the transaction itself dead: a timeout, a dropped connection) is logged as each block's failure
+  // too; the page fails at the commit anyway, so this only costs log lines, never a page that degrades instead.
   let turn: Promise<unknown> = Promise.resolve()
   const safe = <T>(label: string, run: () => Promise<T>): Promise<T | null> => {
     const attempt = () =>
