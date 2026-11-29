@@ -90,7 +90,7 @@ to filter out.
 | D29 | **The board's programme document** is configured per event kind with the schedule templates it shows, the suggested ones ticked by default. |
 | D30 | **No « Fusionner »** for schedule templates: a congregation points its kinds at one template and deletes the other. |
 | D31 | **Strict D7 in the backfill**: a template that had both a programme and a service responsible gives its « Services » schedule template to the service responsible alone; the programme responsible no longer fills or publishes those duties. Said in the release notes. |
-| D32 | **« Arrêter la répétition »** from any event of a rule: the rule ends the day before; the events after it are deleted with their schedules after a warning dialog (D67), ones with counts stay. |
+| D32 | **« Arrêter la répétition »** from any event of a rule: the rule ends the day before; the events after it are deleted with their schedules after a warning dialog (D67); events changed on their own and ones with counts stay. |
 | D33 | Generalised by D59. **Conductors are duties**, shown inline: a field service meeting's duty schedule « Conducteurs » holds one or two duties, and the event form shows it as « Conducteur(s) », so conductors keep notices, absence checks and their feed. |
 | D34 | **A rule can carry its own name**: a rule named « Prédication par groupe », with no place and no conductor, creates events of that name, and « Semaine type » prints the name in its cell. No separate note. |
 | D35 | Refined by D62 (roles, a default on the kind). **An event can have an audience**: everyone (default), or one or more publisher groups and/or chosen people. It is a **restriction**: only the audience, the event's assignees and the people who prepare programmes ever see it. Per-group meetings are one rule per group in the same slot (a rule's audience is copied onto its events). On the board a signed-in reader sees their own group's event in its cell; paper and other readers see one collapsed cell « Par groupe » (§5.3a). |
@@ -122,7 +122,7 @@ Canvas page « plannings », Tour B rows; the user's answers are on its notes `t
 | D54 | **An event kind has its own responsible** (a role, nullable). It decides the kind — its fields, its duration, the schedule templates its events start with, its default audience — creates events of the kind, changes their date, hours, field values and audience, deletes them, and manages the kind's repetitions. It gives no right over the schedules themselves: those stay with each schedule template's responsible (fill, publish, add their schedule to an event, D39). Replaces D28 and D50. After the update existing kinds have **no** responsible (only « Gérer les programmes » acts on them until one is set); « Autre évènement » has none. |
 | D55 | **The repetition holds the values.** A repetition (rule) carries its weekday, hours, validity, name, field values, audience and the assignees of its kind's in-form schedules (D59). Each event it creates copies them; what one event changes is marked « Propre à cet évènement » with « revenir à … », and a later change to the repetition leaves it alone (D21). |
 | D56 | **Repetitions have their own page**, « Répétitions », under Réunions beside Programmes, grouped by kind. The kind's responsible sees and edits the repetitions of their kinds, programme managers all of them; a schedule's responsible has no access. An upcoming change shows on the current repetition's row (« 10:00 à partir du 2 déc. »). |
-| D57 | **Changing a repetition happens on its form**, never through a question on an event: « À partir du » in the save bar, the coming events listed with what each will do. Empty events follow; prepared ones are offered through « Déplacer aussi les N évènements préparés » (kept to avoid mistakes); events changed on their own, and events with attendance counts, never move. |
+| D57 | **Changing a repetition happens on its form**, never through a question on an event: « À partir du » in the save bar, the coming events listed with what each will do. Untouched events (§5.1a) follow; prepared ones are offered through « Déplacer aussi les N évènements préparés » (kept to avoid mistakes); events changed on their own, and events with attendance counts, never move. |
 | D58 | **Weekday and weekend meetings are repetitions of their kind** like everything else that recurs: the kind loses its weekday, which moves to its repetition with the hours; it keeps default hours only to prefill new events and repetitions. |
 | D59 | **The kind shapes the event form.** Its duration (a moment in the day, or whole days with a default number a single event may extend), its fields, and its schedule templates, each flagged « Dans le formulaire » or not. An in-form schedule's duties are filled in the event form like a field (conductors; the group of a cleaning week; the points of a witnessing weekend); the others open from the event page. |
 | D60 | **Field types**: short text, long text, choice, link, date, person. A « person » field is a name, with no assignment and no notice; a task given to someone is a duty of an in-form schedule. |
@@ -252,8 +252,8 @@ model EventAudience {               // D35 — empty for an event for everyone
 model Event {                       // anything on the calendar, one day or several (D14)
   id, name, description, startDate, endDate, eventKindId?, createdById?, congregationId
   audience     EventAudience[]      // D35 — none = everyone
-  origin       String               // 'job' | 'manual' | 'import' — who created it; the empty-meeting
-                                    // test reads this, never a null author
+  origin       String               // 'job' | 'manual' | 'import' — who created it; the untouched-event
+                                    // test (§5.1a) reads this, never a null author
   recurrenceRuleId Int?             // SetNull: a deleted rule leaves its events
   occurrenceDay    String?          // the rule's day this event stands for, kept when it is moved once;
                                     // unique (recurrenceRuleId, occurrenceDay) — one event per occurrence
@@ -319,8 +319,10 @@ Every event created gets its kind's schedules, the job included (D65), so « emp
 attendance, is not `changedOnce`, has no field value and no assignee other than its rule's, and every
 schedule is still as created** — no item added, removed or edited. Untouched events move with their
 repetition by themselves; prepared ones only when « Déplacer aussi » is accepted (D57). Deleting never
-needs this test: it always warns first, whatever the events hold (D67), and never takes an event with
-counts.
+needs this test: it always warns first, whatever the events hold (D67), and never takes an event
+changed on its own or with counts. A change of the congregation's time zone re-anchors untouched
+events only. Creating by hand (one day or a series) on a day where the job already made that kind's
+event leaves it and points to it (« Voir cet évènement »), never a duplicate.
 
 ### 5.2 Kinds of schedule
 
@@ -413,8 +415,9 @@ question on one of its events:
     D57). Moved, they keep their schedules, and the assignees of their published schedules are told.
     Left, they stay where they are, linked to the old rule, and are marked `changedOnce`;
   - **an event with attendance counts never moves**, even on the day the rule is split.
-- **« Arrêter la répétition »** (D32): the rule gets `validUntil` = the day before; after it, untouched
-  events are deleted, prepared ones are offered for deletion, ones with counts stay.
+- **« Arrêter la répétition »** (D32, D67): the rule gets `validUntil` = the day before; after it, the
+  events are deleted with their schedules after a warning dialog saying what goes and who is told;
+  events changed on their own and events with counts stay.
 - The job creates events only inside each rule's validity, one per occurrence (the unique index), each
   with the kind's schedules (D65).
 - A kind's duration or attendance cannot change into a combination D23 forbids: a counted kind is set
