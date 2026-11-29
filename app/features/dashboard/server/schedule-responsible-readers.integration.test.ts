@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { setItemPeople } from '~/tests/helpers/part-people'
 
 // The dashboard's open parts and conflicts reach a schedule's responsible through the role its template names (plan
 // §10, 5a-3), like the rights do: on a template naming both responsibles, the duties are the services responsible's
@@ -119,17 +120,17 @@ describe('the conflicts of a responsible', () => {
       const part = await db.item.findFirstOrThrow({ where: { eventId: meetingId, schedule: { kind: 'programme' } } })
       const duty = await db.item.findFirstOrThrow({ where: { eventId: meetingId, schedule: { kind: 'duty' } } })
       // The part's conflict is the programme's, the duty's the duties'.
-      await db.item.update({ where: { id: part.id }, data: { assigneeId: absent.id, hasConflict: true } })
+      await setItemPeople(db, part.id, { assigneeId: absent.id, hasConflict: true })
       const conflictsOf = (accountId: number) => getResponsibleConflicts(db, accountId, congregationId, false)
       expect((await conflictsOf(programmeLead.accountId)).count).toBe(1)
       expect((await conflictsOf(dutyLead.accountId)).count).toBe(0)
-      await db.item.update({ where: { id: part.id }, data: { hasConflict: false } })
-      await db.item.update({ where: { id: duty.id }, data: { assigneeId: absent.id, hasConflict: true } })
+      await setItemPeople(db, part.id, { hasConflict: false })
+      await setItemPeople(db, duty.id, { assigneeId: absent.id, hasConflict: true })
       expect((await conflictsOf(programmeLead.accountId)).count).toBe(0)
       expect((await conflictsOf(dutyLead.accountId)).count).toBe(1)
       // Whoever fills every schedule sees both (one per absentee and meeting, so another on the part).
       const other = await db.member.create({ data: { firstname: 'Ana', lastname: 'MOREAU', congregationId } })
-      await db.item.update({ where: { id: part.id }, data: { assigneeId: other.id, hasConflict: true } })
+      await setItemPeople(db, part.id, { assigneeId: other.id, hasConflict: true })
       expect((await getResponsibleConflicts(db, programmeLead.accountId, congregationId, true)).count).toBe(2)
     })
   })
@@ -138,7 +139,7 @@ describe('the conflicts of a responsible', () => {
     await withMeeting(async ({ db, congregationId, programmeLead, meetingId }) => {
       const absent = await db.member.create({ data: { firstname: 'Luc', lastname: 'ROUX', congregationId } })
       const part = await db.item.findFirstOrThrow({ where: { eventId: meetingId, schedule: { kind: 'programme' } } })
-      await db.item.update({ where: { id: part.id }, data: { assigneeId: absent.id, hasConflict: true } })
+      await setItemPeople(db, part.id, { assigneeId: absent.id, hasConflict: true })
       expect((await getResponsibleConflicts(db, programmeLead.accountId, congregationId, false)).count).toBe(0)
     })
   })

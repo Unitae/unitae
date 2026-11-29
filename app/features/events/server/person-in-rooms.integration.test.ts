@@ -85,7 +85,10 @@ describe('a person in another room', () => {
           await tx.event.updateMany({ where: { id: { in: events } }, data: { status: 'released' } })
           await tx.schedule.updateMany({ where: { eventId: { in: events } }, data: { status: 'published' } })
           // Jean's row is flagged on both meetings (on the copies' through the copy, which its trigger mirrors).
-          await tx.item.updateMany({ where: { eventId: seeded.copies, assigneeId: jean }, data: { hasConflict: true } })
+          await tx.itemRoom.updateMany({
+            where: { assigneeId: jean, item: { eventId: seeded.copies } },
+            data: { hasConflict: true },
+          })
           await tx.itemRoom.updateMany({
             where: { assigneeId: jean, item: { eventId: seeded.rows } },
             data: { hasConflict: true },
@@ -140,8 +143,8 @@ describe('a person in another room', () => {
           // A responsible's dashboard: Jean's flagged room, on both meetings.
           const responsible = await getResponsibleConflicts(db, actorId, congregationId, true)
           // The dashboard's notice names the first conflict: with the copies' cleared, only the later meeting's row is.
-          await tx.item.updateMany({
-            where: { eventId: seeded.copies, assigneeId: jean },
+          await tx.itemRoom.updateMany({
+            where: { assigneeId: jean, item: { eventId: seeded.copies } },
             data: { hasConflict: false },
           })
           const notice = await getConflictingAssignments(db, jean)

@@ -14,6 +14,7 @@ import { generateThumbnail } from '../../features/display-board/server/thumbnail
 import { EventTemplateKey } from '../../features/events/model/event-template.type'
 import { PartPresetKey } from '../../features/events/model/part-preset.type'
 import { normalizeCongregationName } from '../../features/events/model/speaker-congregation-name'
+import { clearPartPeopleOnItems } from '../../features/events/server/part-room-writes.server'
 import { syncTemplateScheduleTemplates } from '../../features/events/server/schedule-templates.server'
 import { attachEventItems } from '../../features/events/server/schedules.server'
 import { seedDefaultTemplates } from '../../features/events/server/seed-templates.server'
@@ -25,7 +26,7 @@ import { uploadFile } from '../../shared/infra/file-storage.server'
 import type { PrismaClient } from '../generated/client'
 import { type BoardSection, boardDocuments } from './board'
 import { boardPdf } from './board-pdf'
-import { pickStudentPart, rankDemoPublishers } from './demo-publisher'
+import { rankDemoPublishers } from './demo-publisher'
 import { generateAttributions, generatePioneers, generateReports } from './history'
 import {
   classifyParts,
@@ -43,6 +44,7 @@ import { generateArea } from './places'
 import { CUSTOM_ROLES, DEMO_RESPONSIBLES, MEETINGS, SEED, SERVICE_ROLES, SETTINGS } from './profile'
 import { Random } from './random'
 import { assignRoleHolders, demoRolePersons } from './roles'
+import { giveStudentPart } from './student-part'
 import { loginEmail, writeArea, writeAttributions, writeHistory, writePeople } from './write'
 
 // Hand-mirrors app/shared/auth/crypto.server.ts so seeded demo logins verify through the shared
@@ -752,6 +754,8 @@ export async function seedDemoCongregation(
     )
     log(`  ✓ demo logins for ${Object.keys(logins).length} roles`)
   }
+  // The meetings were written through their old rows: their rows hold a part's people, and the items let them go.
+  await clearPartPeopleOnItems(prisma, congregationId)
 
   return { accounts, people, holders }
 }
@@ -804,39 +808,6 @@ async function busiestPublisher(
     holding: new Set(keys.filter(key => holding.has(memberOf(key)))),
     coming: new Map(keys.map(key => [key, coming.get(memberOf(key)) ?? 0])),
   })[0]
-}
-
-/**
- * The demo's publisher holds no role, and in the demo the sisters who do have no coming part: she takes the student's
- * place in a demonstration of the next three weeks given to a sister, so her home page lists an assignment. Nothing
- * when she already has one then, or when every demonstration falls in one of her absences.
- */
-async function giveStudentPart(prisma: PrismaClient, congregationId: number, memberId: number, now: Date) {
-  // The home page lists the next four weeks of released programmes; a copy lives a day at most once seeded.
-  const soon = new Date(now.getTime() + 21 * 24 * 60 * 60 * 1000)
-  const coming = { event: { startDate: { gte: now, lte: soon }, status: 'released' } }
-  const already = await prisma.eventPart.count({
-    where: { congregationId, ...coming, OR: [{ assigneeId: memberId }, { assistantId: memberId }] },
-  })
-  if (already > 0) return
-  const [parts, absences] = await Promise.all([
-    prisma.eventPart.findMany({
-      where: {
-        congregationId,
-        ...coming,
-        preset: { key: PartPresetKey.SchoolDemonstration },
-        assignee: { isMale: false },
-        assistantId: { not: memberId },
-      },
-      select: { id: true, event: { select: { startDate: true, status: true } } },
-    }),
-    prisma.absence.findMany({ where: { congregationId, memberId }, select: { startDate: true, endDate: true } }),
-  ])
-  const id = pickStudentPart(
-    parts.map(part => ({ id: part.id, startDate: part.event.startDate, published: part.event.status === 'released' })),
-    absences,
-  )
-  if (id != null) await prisma.eventPart.update({ where: { id }, data: { assigneeId: memberId } })
 }
 
 /**

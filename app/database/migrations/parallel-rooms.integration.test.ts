@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { setItemPeople } from '~/tests/helpers/part-people'
 
 // 20261129090000_parallel_rooms: rooms for every programme schedule template and schedule, a room row for every
 // template part and meeting part, kept in step by triggers while today's code writes `track` copies. CI applies the
@@ -211,9 +212,11 @@ describe('20261129090000_parallel_rooms', () => {
   it('follows a meeting part: assignees, second speaker and conflict, another room under the same row id', async () => {
     const { before, after, rooms, members } = await inFixture(async f => {
       const before = await f.db.itemRoom.findFirstOrThrow({ where: { itemId: f.itemIds.lectureSecond } })
-      await f.db.item.update({
-        where: { id: f.itemIds.discours },
-        data: { assigneeId: f.memberIds[2], assistantId: f.memberIds[1], hasConflict: true },
+      // A part's people on its row (parallel rooms R5: the item's are no longer copied there).
+      await setItemPeople(f.db, f.itemIds.discours, {
+        assigneeId: f.memberIds[2],
+        assistantId: f.memberIds[1],
+        hasConflict: true,
       })
       await f.db.item.update({ where: { id: f.itemIds.lectureSecond }, data: { track: 'Salle C' } })
       const after = await f.db.itemRoom.findFirstOrThrow({ where: { itemId: f.itemIds.lectureSecond } })

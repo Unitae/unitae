@@ -37,6 +37,8 @@ interface Read {
   restored: { items: number; rooms: { room: string | null; key: string | null; speaker: string | null }[] }
   /** On the restored meeting of copies: the parts holding two rooms or more, and the « Salle B » copy's room. */
   copiesMeeting: { held: number; secondCopyRoom: string | null; speakerInB: string | null }
+  /** Restored parts still holding people on their item, not their rows (R5: none). */
+  itemsWithPeople: number
   /** On both restored meetings: the parts in « Salle B » that are not its copy, or its copies elsewhere. */
   misplaced: string[]
   /** Whether the export writes every copy in another room after the main rooms' parts, as an older restore needs. */
@@ -170,7 +172,15 @@ async function roundTrip({ legacy = false } = {}): Promise<Read> {
             )
             .map(() => `${item.name} (${item.track || 'main'})`),
         )
+        const itemsWithPeople = await tx.item.count({
+          where: {
+            eventId: { in: [copiesEvent, restoredEvent] },
+            schedule: { kind: 'programme' },
+            OR: [{ assigneeId: { not: null } }, { assistantId: { not: null } }, { externalSpeakerId: { not: null } }],
+          },
+        })
         out = {
+          itemsWithPeople,
           mainCopiesFirst,
           misplaced,
           copiesMeeting: {
@@ -231,6 +241,12 @@ describe('a meeting’s rooms through the archive', () => {
     const { misplaced, copiesMeeting } = await roundTrip({ legacy: true })
     expect(misplaced).toEqual([])
     expect(copiesMeeting).toEqual({ held: 1, secondCopyRoom: null, speakerInB: 'Marc' })
+  })
+
+  // A part's people end on its rows alone, whichever archive (R5).
+  it('leaves no restored part’s people on its item, from either archive', async () => {
+    expect((await roundTrip()).itemsWithPeople).toBe(0)
+    expect((await roundTrip({ legacy: true })).itemsWithPeople).toBe(0)
   })
 
   it('restores the part once, held in its two rooms with their speakers', async () => {
