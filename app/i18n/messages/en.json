@@ -406,8 +406,21 @@
     "board_viewer_services_label": "Services ({count})",
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Services",
-    "board_programme_show_kind": "Show {type}",
-    "board_programme_unreadable": "The chosen content couldn’t be read. Reload the page and choose the schedules again.",
+    "board_programme_unreadable": "The chosen content couldn’t be saved. Tick the schedules you want again, then save.",
+    "board_programme_kind_empty": "No schedule ticked: this type doesn’t appear on this document.",
+    "board_programme_without_template": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "without a template, on {count} meeting",
+                "countPlural=*": "without a template, on {count} meetings"
+            }
+        }
+    ],
     "board_programme_suggested": "suggested",
     "board_programme_by_hand": [
         {
@@ -556,7 +569,7 @@
     "board_dynamic_type_programme_description": "The coming meetings, with their parts and services.",
     "board_new_dynamic_already_open": "Already added · Open",
     "board_form_content_title": "Content",
-    "board_form_content_description": "For each event type, the schedules to show: those of its templates, and those added by hand to some meetings, by their name. Those the type suggests are ticked in advance; a draft schedule never appears.",
+    "board_form_content_description": "For each event type, the schedules to show: those of its templates, and those added by hand to some meetings, by their name. Those the type suggests are ticked in advance; a draft schedule never appears on the board.",
     "board_form_appearance_description": "On the board and in the PDF. Every choice stays readable in print, in colour as in black and white.",
     "board_form_add_submit": "Add to the board",
     "board_preview_title": "Preview · current data",

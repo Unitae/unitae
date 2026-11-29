@@ -24,6 +24,7 @@ import {
   requirePermission,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import logger from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { Button } from '~/shared/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '~/shared/ui/dropdown-menu'
@@ -154,7 +155,29 @@ export default function EditDynamicDocumentPage({ loaderData, actionData }: Rout
   )
 }
 
-/** A programme's content, posted as JSON; anything unreadable keeps the stored one. */
+/** The field a display window refused names, and what it says. */
+function windowError(error: 'missing-from' | string) {
+  return error === 'missing-from'
+    ? { field: 'from', message: m.board_form_error_missing_from() }
+    : { field: 'until', message: m.board_form_error_until_before_from() }
+}
+
+/**
+ * A document's configuration as posted, taken only when it reads back as sent (a programme's in the shape its form
+ * writes); a refusal is logged with its reason.
+ */
+function takenConfig(type: string, raw: string | undefined, who: { congregationId: number; actorId: number }) {
+  const config = submittedDynamicConfig(type, raw)
+  if (!config.ok) {
+    logger.warn('Board document configuration refused', { reason: config.reason, ...who, userId: who.actorId })
+  }
+  return config
+}
+
+/**
+ * Saves a dynamic document's settings and appearance and, for a programme, its chosen schedules: taken only when they
+ * read back as sent, refused with a message otherwise; nothing sent keeps the stored choice.
+ */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const permissions = context.get(permissionsContext)
   requirePermission(permissions, Permission.CanManageDynamicBoardDocuments)
@@ -178,13 +201,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       { timeZone: timezone, now: new Date(), current: current.document.visibleFrom },
     )
     if (!resolved.ok) {
-      const field = resolved.error === 'missing-from' ? 'from' : 'until'
-      const message =
-        resolved.error === 'missing-from' ? m.board_form_error_missing_from() : m.board_form_error_until_before_from()
+      const { field, message } = windowError(resolved.error)
       return data(submission.reply({ fieldErrors: { [field]: [message] } }), { status: 400 })
     }
-    // Taken only when it reads back as sent (a programme's in the shape its form writes); refused, never kept silently.
-    const config = submittedDynamicConfig(current.document.type, submission.value.dynamicConfig)
+    const config = takenConfig(current.document.type, submission.value.dynamicConfig, { congregationId, actorId })
     if (!config.ok) {
       return data(submission.reply({ fieldErrors: { dynamicConfig: [m.board_programme_unreadable()] } }), {
         status: 400,

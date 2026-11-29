@@ -1,7 +1,7 @@
 import { getFormProps, getInputProps, type SubmissionResult, useForm } from '@conform-to/react'
 import { parseWithZod } from '@conform-to/zod/v4'
 import { Callout, FormSection } from '@unitae/ui'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Form, Link } from 'react-router'
 import type { BoardAppearance } from '~/features/display-board/model/board-appearance'
 import type { DisplayWindowInput } from '~/features/display-board/model/display-window'
@@ -86,6 +86,14 @@ export function DynamicDocumentForm({
     shouldValidate: 'onBlur',
     shouldRevalidate: 'onInput',
   })
+  // A refused choice of schedules has no field to focus: its message is brought into view instead.
+  const contentError = useRef<HTMLDivElement>(null)
+  const contentErrors = fields.dynamicConfig.errors?.join(' ')
+  useEffect(() => {
+    if (contentErrors == null) return
+    contentError.current?.scrollIntoView({ block: 'center' })
+    contentError.current?.focus({ preventScroll: true })
+  }, [contentErrors])
   const [title, setTitle] = useState(defaults.title)
   const [appearance, setAppearance] = useState(savedAppearance)
 
@@ -128,9 +136,11 @@ export function DynamicDocumentForm({
         {type === DynamicType.Programme && templates.length > 0 && (
           <FormSection title={m.board_form_content_title()} description={m.board_form_content_description()}>
             {fields.dynamicConfig.errors && (
-              <Callout tone="danger" role="alert" title={fields.dynamicConfig.errors[0]} className="col-span-full" />
+              <div ref={contentError} tabIndex={-1} className="col-span-full outline-none">
+                <Callout tone="danger" role="alert" title={fields.dynamicConfig.errors[0]} />
+              </div>
             )}
-            <ProgrammeConfigFields templates={templates} storedConfig={defaults.dynamicConfig} onChange={() => {}} />
+            <ProgrammeConfigFields templates={templates} storedConfig={defaults.dynamicConfig} />
           </FormSection>
         )}
         <FormSection title={m.board_appearance_title()} description={m.board_form_appearance_description()}>

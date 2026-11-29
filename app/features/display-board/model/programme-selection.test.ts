@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { submittedDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import { initialSelection, selectionConfig } from './programme-selection'
 
 // A programme document's form (6c): what it opens with, and what it saves. One type, id 1, offering its programme
@@ -77,8 +78,26 @@ describe('initialSelection', () => {
   })
 })
 
+// What every pre-6c document holds for a type: its parts and its services, every duties schedule. It opens with all of
+// them ticked, those made without a template too (an « Autre évènement »'s events), so a plain save keeps them.
+describe('initialSelection of an older document showing parts and services', () => {
+  it('ticks every schedule offered, by template, name or key', () => {
+    const older = {
+      templates: [
+        { templateId: 1, parts: true, services: true },
+        { templateId: 2, parts: true, services: true },
+      ],
+      groupBy: 'date',
+    }
+    expect(initialSelection(older, kinds)).toEqual({
+      1: { on: true, keys: ['t10', 't11', 't12', 'nVisioconférence'] },
+      2: { on: true, keys: ['kprogramme', 'nNettoyage'] },
+    })
+  })
+})
+
 describe('selectionConfig', () => {
-  it('saves each type ticked with what it chose, by template and by name', () => {
+  it('saves each type ticked with what it chose, by template, by name and by key', () => {
     expect(
       selectionConfig(
         { 1: { on: true, keys: ['t10', 'nVisioconférence'] }, 2: { on: true, keys: ['kprogramme', 'nNettoyage'] } },
@@ -96,5 +115,18 @@ describe('selectionConfig', () => {
     expect(selectionConfig({ 1: { on: false, keys: ['t10'] }, 2: { on: true, keys: [] } }, kinds)).toEqual({
       kinds: [],
     })
+  })
+})
+
+// Whatever the form saves, its save takes as sent (submittedDynamicConfig): a choice is never refused for its shape.
+describe('a choice saved and taken back', () => {
+  it('reads back as the form wrote it', () => {
+    const config = selectionConfig(
+      { 1: { on: true, keys: ['t12', 'nVisioconférence'] }, 2: { on: true, keys: ['kprogramme'] } },
+      kinds,
+    )
+    expect(submittedDynamicConfig('programme', JSON.stringify(config))).toEqual({ ok: true, config })
+    const nothing = selectionConfig({ 1: { on: false, keys: [] } }, kinds)
+    expect(submittedDynamicConfig('programme', JSON.stringify(nothing))).toEqual({ ok: true, config: { kinds: [] } })
   })
 })

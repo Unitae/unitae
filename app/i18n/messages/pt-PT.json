@@ -406,8 +406,21 @@
     "board_viewer_services_label": "Serviços ({count})",
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Serviços",
-    "board_programme_show_kind": "Mostrar {type}",
-    "board_programme_unreadable": "Não foi possível ler o conteúdo escolhido. Recarregue a página e escolha novamente os planeamentos.",
+    "board_programme_unreadable": "Não foi possível guardar o conteúdo escolhido. Marque novamente os planeamentos pretendidos e guarde.",
+    "board_programme_kind_empty": "Nenhum planeamento marcado: este tipo não aparece neste documento.",
+    "board_programme_without_template": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "sem modelo, em {count} reunião",
+                "countPlural=*": "sem modelo, em {count} reuniões"
+            }
+        }
+    ],
     "board_programme_suggested": "sugerido",
     "board_programme_by_hand": [
         {
@@ -556,7 +569,7 @@
     "board_dynamic_type_programme_description": "As próximas reuniões, com as respetivas partes e serviços.",
     "board_new_dynamic_already_open": "Já adicionado · Abrir",
     "board_form_content_title": "Conteúdo",
-    "board_form_content_description": "Para cada tipo de evento, os planeamentos a mostrar: os dos seus modelos e os adicionados manualmente a algumas reuniões, pelo nome. Os que o tipo sugere vêm marcados; um planeamento em rascunho nunca aparece.",
+    "board_form_content_description": "Para cada tipo de evento, os planeamentos a mostrar: os dos seus modelos e os adicionados manualmente a algumas reuniões, pelo nome. Os que o tipo sugere vêm marcados; um planeamento em rascunho nunca aparece no quadro.",
     "board_form_appearance_description": "No quadro de anúncios e no PDF. Todas as opções continuam legíveis quando impressas, a cores ou a preto e branco.",
     "board_form_add_submit": "Adicionar ao quadro de anúncios",
     "board_preview_title": "Pré-visualização · dados atuais",

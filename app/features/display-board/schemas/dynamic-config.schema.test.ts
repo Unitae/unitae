@@ -77,13 +77,20 @@ describe('submittedDynamicConfig', () => {
     const lossy = { kinds: [{ kindId: 3, scheduleTemplateIds: [11, 'x'], scheduleNames: [], scheduleKeys: [] }] }
     const older = { templates: [{ templateId: 3, parts: true, services: true }], groupBy: 'date' }
 
-    expect(submittedDynamicConfig('programme', JSON.stringify(lossy))).toEqual({ ok: false })
-    expect(submittedDynamicConfig('programme', JSON.stringify(older))).toEqual({ ok: false })
-    expect(submittedDynamicConfig('programme', '{nope')).toEqual({ ok: false })
+    expect(submittedDynamicConfig('programme', JSON.stringify(lossy))).toEqual({
+      ok: false,
+      reason: 'does-not-read-back',
+    })
+    expect(submittedDynamicConfig('programme', JSON.stringify(older))).toEqual({
+      ok: false,
+      reason: 'not-chosen-schedules',
+    })
+    expect(submittedDynamicConfig('programme', '{nope')).toEqual({ ok: false, reason: 'not-json' })
   })
 
   it('takes nothing when nothing was sent, and another type’s configuration as it is', () => {
     expect(submittedDynamicConfig('programme', undefined)).toEqual({ ok: true, config: undefined })
     expect(submittedDynamicConfig('organigram', '{"anything":1}')).toEqual({ ok: true, config: { anything: 1 } })
+    expect(submittedDynamicConfig('organigram', 'null')).toEqual({ ok: true, config: undefined })
   })
 })

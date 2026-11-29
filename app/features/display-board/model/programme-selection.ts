@@ -67,7 +67,10 @@ export function initialSelection(stored: unknown, kinds: KindChoices[]): Program
   )
 }
 
-/** What the form saves: each type shown with what it ticked, by template and by name; one with nothing ticked left out. */
+/**
+ * What the form saves: each type shown with what it ticked, by template, by name or by key; one with nothing ticked
+ * left out.
+ */
 export function selectionConfig(selection: ProgrammeSelection, kinds: KindChoices[]): ProgrammeScheduleSelection {
   return {
     kinds: kinds.flatMap(kind => {

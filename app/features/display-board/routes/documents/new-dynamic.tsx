@@ -22,6 +22,7 @@ import {
   requirePermission,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import logger from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { Button } from '~/shared/ui/button'
 import { EmptyState } from '~/shared/ui/EmptyState'
@@ -235,9 +236,10 @@ export async function action({ request, context }: Route.ActionArgs) {
       return data(submission.reply({ fieldErrors: { sectionId: [m.board_form_section_invalid()] } }), { status: 400 })
     }
 
-    // Taken only when it reads back as sent (a programme's in the shape its form writes); refused otherwise.
+    // Taken only when it reads back as sent (a programme's in the shape its form writes); refused, and logged, otherwise.
     const config = submittedDynamicConfig(dynamicType, submission.value.dynamicConfig)
     if (!config.ok) {
+      logger.warn('Board document configuration refused', { reason: config.reason, congregationId, userId: actorId })
       return data(submission.reply({ fieldErrors: { dynamicConfig: [m.board_programme_unreadable()] } }), {
         status: 400,
       })

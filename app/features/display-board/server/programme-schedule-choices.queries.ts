@@ -1,15 +1,19 @@
 import type { ScheduleChoice } from '~/features/display-board/model/programme-selection'
 import type { ChosenSchedules } from '~/features/display-board/schemas/dynamic-config.schema'
 import { startOfCurrentMonth } from '~/features/display-board/server/dynamic-documents.server'
+import { ScheduleStatus, UNNAMED_SCHEDULE_KEY } from '~/features/events'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// What a programme document's form offers to choose, per event type (6c, user 2026-11-29): the schedules of its
-// templates by template (those it suggests first, in its order, then others its coming meetings hold), then the
-// schedules added by hand to its coming meetings by their name. « Coming »: from this month on, what the document
-// shows. A choice the document holds that nothing shows any more stays offered, so it can be unticked.
-
-const sortOf = (kind: string): ScheduleChoice['sort'] => (kind === 'programme' ? 'programme' : 'duty')
+// What a programme document's form offers to choose, per event type (6c, user 2026-11-29):
+//  - the schedules of its templates by template: those it suggests first, in its order, then others its meetings hold;
+//  - those made without a template on its meetings, by name, or by key when unnamed;
+//  - for a sort of which it suggests no template (an « Autre évènement » always), the unnamed schedule its meetings get
+//    by key (eventScheduleId gives `UNNAMED_SCHEDULE_KEY`), whether a meeting holds one today or not: its events to come
+//    can be chosen, and an older document listing the type keeps them;
+//  - what the document chose that nothing shows now, so it can be unticked.
+// Its meetings: from this month on, what the document reads. Each choice counts the coming meetings (from now on) that
+// hold it published.
 
 type Template = { id: number; name: string | null; kind: string }
 type ComingSchedule = {
@@ -17,10 +21,13 @@ type ComingSchedule = {
   kind: string
   name: string | null
   key: string | null
+  status: string
   scheduleTemplateId: number | null
-  scheduleTemplate: { name: string | null; kind: string } | null
-  event: { templateId: number | null }
+  scheduleTemplate: Template | null
+  event: { templateId: number | null; startDate: Date }
 }
+
+const sortOf = (kind: string): ScheduleChoice['sort'] => (kind === 'programme' ? 'programme' : 'duty')
 
 const ofTemplate = (template: Template, suggested: boolean): ScheduleChoice => ({
   key: `t${template.id}`,
@@ -50,12 +57,15 @@ const keyOf = (schedule: ComingSchedule) => {
   if (schedule.scheduleTemplateId != null) return `t${schedule.scheduleTemplateId}`
   return schedule.name != null ? `n${schedule.name}` : `k${schedule.key}`
 }
+/** The sort a stored key stands for: an unnamed schedule's key is its sort's (UNNAMED_SCHEDULE_KEY). */
+const sortOfKey = (key: string) => (key === UNNAMED_SCHEDULE_KEY.programme ? 'programme' : 'duty')
 
 export async function programmeScheduleChoices(
   db: TransactionClient,
   congregationId: number,
   /** What each type's document already chose, by type id. */
   stored: Record<number, ChosenSchedules | undefined> = {},
+  now: Date = new Date(),
 ): Promise<{ id: number; schedules: ScheduleChoice[] }[]> {
   const [kinds, links, schedules] = await Promise.all([
     db.eventTemplate.findMany({ where: { congregationId }, select: { id: true }, orderBy: { id: 'asc' } }),
@@ -71,70 +81,92 @@ export async function programmeScheduleChoices(
         kind: true,
         name: true,
         key: true,
+        status: true,
         scheduleTemplateId: true,
-        scheduleTemplate: { select: { name: true, kind: true } },
-        event: { select: { templateId: true } },
+        scheduleTemplate: { select: { id: true, name: true, kind: true } },
+        event: { select: { templateId: true, startDate: true } },
       },
+      // A stable order: the choices, and what a save writes, never swap between two loads.
+      orderBy: [{ event: { startDate: 'asc' } }, { id: 'asc' }],
     }),
   ])
-  const known = new Set([...links.map(link => link.scheduleTemplate.id), ...schedules.map(s => s.scheduleTemplateId)])
+  // Every template the form may name: linked to a type, held by a coming meeting, or chosen and found nowhere now.
+  const templates = new Map<number, Template>()
+  for (const template of [...links.map(link => link.scheduleTemplate), ...schedules.map(s => s.scheduleTemplate)]) {
+    if (template != null) templates.set(template.id, template)
+  }
   const missing = [...new Set(Object.values(stored).flatMap(chosen => chosen?.templateIds ?? []))].filter(
-    id => !known.has(id),
+    id => !templates.has(id),
   )
-  const storedTemplates =
-    missing.length === 0
-      ? []
-      : await db.scheduleTemplate.findMany({
-          where: { id: { in: missing }, congregationId },
-          select: { id: true, name: true, kind: true },
-        })
-  const templates = new Map<number, Template>(
-    [...links.map(link => link.scheduleTemplate), ...storedTemplates].map(template => [template.id, template]),
-  )
-  return kinds.map(kind => ({
-    id: kind.id,
-    schedules: kindChoices(
-      links.filter(link => link.eventKindId === kind.id).map(link => link.scheduleTemplate),
-      schedules.filter(each => each.event.templateId === kind.id),
-      stored[kind.id],
-      templates,
-    ),
-  }))
+  if (missing.length > 0) {
+    const found = await db.scheduleTemplate.findMany({
+      where: { id: { in: missing }, congregationId },
+      select: { id: true, name: true, kind: true },
+    })
+    for (const template of found) templates.set(template.id, template)
+  }
+  const storedNames = [...new Set(Object.values(stored).flatMap(chosen => chosen?.names ?? []))]
+  const nameSorts = await sortsOfNames(db, congregationId, storedNames)
+  return kinds.map(kind => {
+    const suggested = links.filter(link => link.eventKindId === kind.id).map(link => link.scheduleTemplate)
+    return {
+      id: kind.id,
+      schedules: kindChoices(
+        suggested,
+        schedules.filter(each => each.event.templateId === kind.id),
+        stored[kind.id],
+        templates,
+        nameSorts,
+        now,
+      ),
+    }
+  })
 }
 
-/** One type's choices, in the order the form lists them, each with how many coming meetings hold it. */
+/** The sort of each name a document chose, as a schedule of that name has it (anywhere, any date); unknown: duties. */
+async function sortsOfNames(db: TransactionClient, congregationId: number, names: string[]) {
+  if (names.length === 0) return new Map<string, string>()
+  const rows = await db.schedule.findMany({
+    where: { congregationId, scheduleTemplateId: null, name: { in: names } },
+    select: { name: true, kind: true },
+    distinct: ['name'],
+  })
+  return new Map(rows.flatMap(row => (row.name == null ? [] : [[row.name, row.kind] as const])))
+}
+
+/** One type's choices, in the order the form lists them, each with how many coming meetings hold it published. */
 function kindChoices(
   suggested: Template[],
   coming: ComingSchedule[],
   chosen: ChosenSchedules | undefined,
   templates: Map<number, Template>,
+  nameSorts: Map<string, string>,
+  now: Date,
 ): ScheduleChoice[] {
   const fromOthers = coming
-    .filter(each => each.scheduleTemplateId != null)
+    .filter(each => each.scheduleTemplate != null)
     .sort((a, b) => (a.scheduleTemplateId ?? 0) - (b.scheduleTemplateId ?? 0))
-    .map(each =>
-      ofTemplate(
-        { id: each.scheduleTemplateId as number, name: each.scheduleTemplate?.name ?? null, kind: each.kind },
-        false,
-      ),
-    )
+    .map(each => ofTemplate(each.scheduleTemplate as Template, false))
+  // A sort the type suggests no template of: its meetings get the unnamed schedule, by key.
+  const noTemplateOf = (['programme', 'duty'] as const).filter(sort => !suggested.some(t => sortOf(t.kind) === sort))
   const choices = new Map<string, ScheduleChoice>()
   const ordered = [
     ...suggested.map(template => ofTemplate(template, true)),
     ...fromOthers,
     ...madeWithoutTemplate(coming),
-    ...chosenBefore(chosen, templates),
+    ...noTemplateOf.map(sort => byKey(UNNAMED_SCHEDULE_KEY[sort], sort)),
+    ...chosenBefore(chosen, templates, nameSorts),
   ]
   for (const choice of ordered) if (!choices.has(choice.key)) choices.set(choice.key, choice)
   const meetings = new Map<string, Set<number>>()
-  for (const each of coming) meetings.set(keyOf(each), (meetings.get(keyOf(each)) ?? new Set()).add(each.eventId))
+  for (const each of coming) {
+    if (each.status !== ScheduleStatus.Published || each.event.startDate < now) continue
+    meetings.set(keyOf(each), (meetings.get(keyOf(each)) ?? new Set()).add(each.eventId))
+  }
   return [...choices.values()].map(choice => ({ ...choice, meetings: meetings.get(choice.key)?.size ?? 0 }))
 }
 
-/**
- * The schedules made without a template on the type's coming meetings: by name, alphabetically; unnamed (an « Autre
- * évènement »'s programme, a services schedule on a type with no duties template, one whose template was deleted), by key.
- */
+/** The schedules made without a template on the type's meetings: by name, alphabetically, then unnamed, by key. */
 function madeWithoutTemplate(coming: ComingSchedule[]): ScheduleChoice[] {
   const byHand = coming.filter(each => each.scheduleTemplateId == null && each.name != null)
   const names = [...new Set(byHand.map(each => each.name as string))].sort((a, b) => a.localeCompare(b, getLocale()))
@@ -146,14 +178,18 @@ function madeWithoutTemplate(coming: ComingSchedule[]): ScheduleChoice[] {
 }
 
 /** What the document chose that nothing shows any more: offered all the same, to be unticked. */
-function chosenBefore(chosen: ChosenSchedules | undefined, templates: Map<number, Template>): ScheduleChoice[] {
+function chosenBefore(
+  chosen: ChosenSchedules | undefined,
+  templates: Map<number, Template>,
+  nameSorts: Map<string, string>,
+): ScheduleChoice[] {
   if (chosen == null) return []
   return [
     ...chosen.templateIds.flatMap(id => {
       const template = templates.get(id)
       return template == null ? [] : [ofTemplate(template, false)]
     }),
-    ...chosen.names.map(name => byName(name, 'duty')),
-    ...chosen.keys.map(key => byKey(key, key === 'programme' ? 'programme' : 'duty')),
+    ...chosen.names.map(name => byName(name, nameSorts.get(name) ?? 'duty')),
+    ...chosen.keys.map(key => byKey(key, sortOfKey(key))),
   ]
 }

@@ -116,16 +116,25 @@ function sameJson(a: unknown, b: unknown): boolean {
 export function submittedDynamicConfig(
   dynamicType: string,
   raw: string | undefined,
-): { ok: true; config: object | undefined } | { ok: false } {
+):
+  | { ok: true; config: ProgrammeScheduleSelection | Record<string, unknown> | undefined }
+  | { ok: false; reason: 'not-json' | 'not-chosen-schedules' | 'does-not-read-back' } {
   if (!raw) return { ok: true, config: undefined }
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)
   } catch {
-    return { ok: false }
+    return { ok: false, reason: 'not-json' }
   }
-  if (dynamicType !== 'programme') return { ok: true, config: parsed as object }
+  if (dynamicType !== 'programme') {
+    // Another type's JSON as it is, an object only: `null` would reach the column as null.
+    return {
+      ok: true,
+      config: parsed != null && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : undefined,
+    }
+  }
   const read = readStoredProgrammeConfig(parsed)
-  if (read?.shape !== 'schedules' || !sameJson(read.config, parsed)) return { ok: false }
+  if (read?.shape !== 'schedules') return { ok: false, reason: 'not-chosen-schedules' }
+  if (!sameJson(read.config, parsed)) return { ok: false, reason: 'does-not-read-back' }
   return { ok: true, config: read.config }
 }
