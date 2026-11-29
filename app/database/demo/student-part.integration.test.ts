@@ -6,7 +6,7 @@ import { getPersonalAssignments } from '~/features/events/server/personal-assign
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
 
-// The demo seed's publisher login gets a demonstration a sister held (giveStudentPart), written where the app reads it:
+// The demo seed's publisher login (a sister) gets a demonstration another sister held (giveStudentPart), written where the app reads it:
 // on the part's room row (parallel rooms R5), kept when the seed lets the items' people go. A released midweek meeting
 // in a week, written through its old part as the seed writes it, rolled back.
 
@@ -28,7 +28,7 @@ afterAll(async () => {
 })
 
 interface Read {
-  /** The publisher's coming programme parts, as their home page and calendar read them. */
+  /** The publisher's coming programme parts, as her calendar reads them (getPersonalAssignments). */
   before: number
   given: number
   cleared: number
@@ -52,7 +52,7 @@ async function run(): Promise<Read> {
           await tx.member.create({ data: { firstname: 'Anne', lastname: 'TEST', isMale: false, congregationId } })
         ).id
         const publisher = (
-          await tx.member.create({ data: { firstname: 'Paul', lastname: 'TEST', isMale: true, congregationId } })
+          await tx.member.create({ data: { firstname: 'Claire', lastname: 'TEST', isMale: false, congregationId } })
         ).id
         const account = await tx.userAccount.create({
           data: { email: `${stamp}@test.com`, password: 'x', congregationId, memberId: publisher },

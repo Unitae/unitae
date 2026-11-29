@@ -160,6 +160,9 @@ async function run(): Promise<Read> {
         await tx.item.update({ where: { id: oneRoom.id }, data: { assigneeId: people.jean, hasConflict: true } })
         await tx.item.update({ where: { id: duty.id }, data: { assigneeId: usher } })
 
+        // The fixture's own shape, so a change to it fails here, not as a broken guard.
+        if ((await tx.itemRoom.count({ where: { itemId: rowless.id } })) !== 0)
+          throw new Error('rowless part has a row')
         const holding = await tx.item.count({
           where: {
             schedule: { kind: 'programme' },

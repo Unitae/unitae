@@ -811,11 +811,6 @@ async function busiestPublisher(
 }
 
 /**
- * The demo's publisher holds no role, and in the demo the sisters who do have no coming part: she takes the student's
- * place in a demonstration of the next three weeks given to a sister, so her home page lists an assignment. Nothing
- * when she already has one then, or when every demonstration falls in one of her absences.
- */
-/**
  * The person each demo role signs in as: the committee's coordinator and secretary, the elder in charge of the midweek
  * meeting, the territory servant (never a group overseer), a group overseer who holds none of those roles, and the
  * busiest publisher holding no role. Each gets a login if he has none; the map is kept in `demoAccounts`.

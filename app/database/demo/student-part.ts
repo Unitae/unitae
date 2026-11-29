@@ -4,8 +4,10 @@ import type { TransactionClient } from '../../shared/infra/db.server'
 import { pickStudentPart } from './demo-publisher'
 
 /**
- * The publisher login's coming assignment: a demonstration of the next three weeks' released programmes, taken from a
- * sister if the publisher has none yet, so the home page shows what a publisher gets.
+ * The demo's publisher holds no role, and in the demo the sisters who do have no coming part: she takes the student's
+ * place in a demonstration of the next three weeks given to a sister, so her home page lists an assignment (written on the
+ * part's room row, where the app reads it). Nothing
+ * when she already has one then, or when every demonstration falls in one of her absences.
  */
 export async function giveStudentPart(prisma: TransactionClient, congregationId: number, memberId: number, now: Date) {
   // The home page lists the next four weeks of released programmes; a copy lives a day at most once seeded.
