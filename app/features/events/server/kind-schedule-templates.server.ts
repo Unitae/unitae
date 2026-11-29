@@ -40,7 +40,7 @@ function kindWithLinks(db: TransactionClient, kindId: number, congregationId: nu
 
 /**
  * The type comes to use a schedule template, after those it uses; its items reach its new meetings whole. Returns the
- * board documents that followed it (followLinkedScheduleTemplate).
+ * board documents that followed it (followLinkedScheduleTemplate): only its first template of a sort.
  */
 export async function addKindScheduleTemplate(
   db: TransactionClient,
@@ -70,18 +70,25 @@ export async function addKindScheduleTemplate(
   if (unnamed(template) && kind.scheduleTemplates.some(link => unnamed(link.scheduleTemplate))) {
     return { ok: false, reason: 'unnamed' }
   }
+  // New meetings take the type's first template of a sort (scheduleTemplateFor): only the first changes what they get.
+  const sortHeld = kind.scheduleTemplates.some(link => link.scheduleTemplate.kind === template.kind)
   const order = Math.max(-1, ...kind.scheduleTemplates.map(link => link.order)) + 1
   await db.eventKindScheduleTemplate.create({
     data: { eventKindId: kindId, scheduleTemplateId, order, congregationId },
   })
-  // The board documents choosing the type's unnamed schedules of that sort follow it (6c).
-  const boardDocuments = await followLinkedScheduleTemplate(
-    db,
-    kindId,
-    { id: scheduleTemplateId, kind: template.kind },
-    congregationId,
-  )
-  changed(kindId, congregationId, actorId, { added: scheduleTemplateId, boardDocuments })
+  // The board documents choosing the type's unnamed schedules of that sort follow its first template of it (6c).
+  const boardDocuments = sortHeld
+    ? []
+    : await followLinkedScheduleTemplate(
+        db,
+        kindId,
+        { id: scheduleTemplateId, kind: template.kind as ScheduleKind },
+        congregationId,
+      )
+  changed(kindId, congregationId, actorId, {
+    added: scheduleTemplateId,
+    ...(boardDocuments.length > 0 ? { boardDocuments } : {}),
+  })
   return { ok: true, boardDocuments }
 }
 
