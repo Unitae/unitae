@@ -142,7 +142,8 @@ export async function applyKindResponsibles(db: TransactionClient, templateId: n
 /**
  * Deletes the schedule templates only this template suggests: they go with it, every item in them first — the kind's
  * own rows and those a template holds under no kind (6b-1), which could not be left with no owner. The kind's rows in
- * a template another kind uses stay there, as that template's own.
+ * a template another kind uses stay there, as that template's own. The board documents choosing the templates going
+ * are moved onto their schedules first (6c, rehomeScheduleTemplateChoice): returned, for the deletion's audit.
  */
 export async function deleteTemplateScheduleTemplates(
   db: TransactionClient,

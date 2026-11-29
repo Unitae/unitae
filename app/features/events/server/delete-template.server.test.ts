@@ -60,6 +60,24 @@ describe('deleteTemplate', () => {
     )
   })
 
+  // A board document choosing its schedule templates is moved onto their schedules (6c): the audit says which.
+  it('records in its audit the board documents moved onto its schedule templates’ schedules', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
+      key: 'midweek',
+      name: 'Réunion de semaine',
+      _count: { events: 0 },
+    } as never)
+    vi.mocked(db.eventTemplate.delete).mockResolvedValue({ id: 7 } as never)
+    const moved = [{ id: 40, names: ['Nettoyage'], keys: ['services'] }]
+    vi.mocked(deleteTemplateScheduleTemplates).mockResolvedValue({ boardDocuments: moved })
+
+    await deleteTemplate(db, 7, 1, 9)
+
+    expect(auditModule.audit).toHaveBeenCalledWith(
+      expect.objectContaining({ metadata: { name: 'Réunion de semaine', boardDocuments: moved } }),
+    )
+  })
+
   // Every recurring template has empty meetings created ahead: they say nothing about the template being in use.
   it('counts only the events that are not empty meetings, and deletes those with the template', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({

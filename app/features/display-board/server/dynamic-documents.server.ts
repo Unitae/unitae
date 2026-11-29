@@ -460,7 +460,7 @@ async function attendanceLine(
   db: TransactionClient,
   congregationId: number,
   read: { timeZone: string; now: Date } | undefined,
-  /** The types it lists, read only once the line is shown. */
+  /** The types it lists, read only when the congregation shows the line (off by default). */
   templateIds: () => Promise<number[]>,
 ): Promise<LastWeekMeeting[] | null> {
   if (read == null) return null

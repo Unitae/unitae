@@ -93,8 +93,9 @@ export const ARCHIVE_VERSION = '2.25'
 // negated, which a 2.24 restore skips. A 2.23 or older archive restores as before.
 // v2.25: a programme document's `dynamicConfig` may be saved in 6c's shape, `{ kinds: [{ kindId, scheduleTemplateIds,
 // scheduleNames, scheduleKeys }] }` (its types, each with its schedules chosen by template or, made without one, by
-// name, or by key when unnamed); a restore re-points the types and schedule templates, keeps names and keys, as it does an older configuration's types and now its `dutyTemplates`
-// (which kept the source's ids before). A 2.24 or older archive restores as before, those `dutyTemplates` re-pointed.
+// name, or by key when unnamed); a restore re-points the types and schedule templates and keeps names and keys, as it
+// does an older configuration's types and now its `dutyTemplates` (which kept the source's ids before). A 2.24 or older
+// archive restores as before, those `dutyTemplates` re-pointed.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
