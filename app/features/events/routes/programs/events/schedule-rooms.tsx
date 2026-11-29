@@ -18,6 +18,7 @@ import {
 } from '~/shared/auth/route-context.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import logger from '~/shared/infra/logger.server'
+import { inSavepoint } from '~/shared/infra/savepoint.server'
 import type { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
 import type { Route } from './+types/schedule-rooms'
@@ -87,9 +88,11 @@ async function removeRoom(
   const result = await removeMeetingRoom(db, ref, asker.congregationId, asker.actorId)
   if (result.outcome !== 'removed') return null
   const { event, congregationId, actorId, locale, timezone } = asker
-  // Best-effort, as « Retirer »: a notice that fails never undoes the change.
+  // Best-effort, in a savepoint: a notice that fails never undoes the change.
   for (const freed of result.freed) {
-    await notifyFreedRooms(db, { event, congregationId, actorId, locale, timezone }, freed).catch(err =>
+    await inSavepoint(db, () =>
+      notifyFreedRooms(db, { event, congregationId, actorId, locale, timezone }, freed),
+    ).catch(err =>
       logger.error('Failed to notify the people a room removal freed', { err, eventId: event.id, congregationId }),
     )
   }

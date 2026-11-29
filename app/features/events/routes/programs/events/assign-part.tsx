@@ -20,6 +20,7 @@ import {
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
 import logger from '~/shared/infra/logger.server'
+import { inSavepoint } from '~/shared/infra/savepoint.server'
 import type { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
 import type { Route } from './+types/assign-part'
@@ -121,7 +122,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       { previousAssigneeId: result.previousAssigneeId, previousAssistantId: result.previousAssistantId },
       { assigneeId: resolvedAssigneeId, assistantId: resolvedAssistantId },
     )
-    await dispatchAssignmentDiffs(db, notifyCtx, diffs).catch(err =>
+    await inSavepoint(db, () => dispatchAssignmentDiffs(db, notifyCtx, diffs)).catch(err =>
       logger.error('Failed to dispatch programme-assignment notifications', {
         err,
         eventId,
