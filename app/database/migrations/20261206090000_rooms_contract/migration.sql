@@ -90,6 +90,13 @@ BEGIN
 END
 $$;
 
+-- The trigger now runs on a write of what places a part (its programme, its track) and on its insert and delete: a
+-- write of its people alone has nothing to do on its rows, and must not run the room logic (schedule_room_for makes or
+-- renames rooms by track: a part in a room renamed for one meeting would go back to a room of its old name).
+DROP TRIGGER IF EXISTS "Item_room" ON "Item";
+CREATE TRIGGER "Item_room" AFTER INSERT OR DELETE OR UPDATE OF "track", "trackOrder", "scheduleId" ON "Item"
+  FOR EACH ROW EXECUTE FUNCTION "item_room"();
+
 -- 2. A part's people and conflict leave its item, now that nothing copies them (step 1 first: the trigger would have
 -- written these nulls onto the rows). A duty keeps its own: it has no rows.
 UPDATE "Item" i SET "assigneeId" = NULL, "assistantId" = NULL, "externalSpeakerId" = NULL, "hasConflict" = false,

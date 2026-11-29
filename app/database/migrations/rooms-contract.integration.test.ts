@@ -50,6 +50,8 @@ interface Read {
   oneRoom: { item: number | null; row: number | null }
   duty: number | null
   people: { paul: number; marc: number; jean: number; usher: number }
+  /** A part in one room renamed for this meeting, its track still the old name: its room after, and the rooms. */
+  renamed: { room: string | null; rooms: (string | null)[] }
 }
 
 let memo: Promise<Read> | undefined
@@ -92,6 +94,25 @@ async function run(): Promise<Read> {
         const oneRoom = parts.find(part => part.rooms.length === 1)
         const duty = await tx.item.findFirst({ where: { eventId: seeded.rows, schedule: { kind: 'duty' } } })
         if (inRooms == null || oneRoom == null || duty == null) throw new Error('fixture shapes missing')
+        // A room renamed for this meeting (« Renommer pour cette réunion » writes the room, never the tracks): a part in it
+        // alone, its track still « Salle B », held by Marc on its item too (#709 review).
+        const lone = await tx.item.create({
+          data: {
+            name: 'Témoignage',
+            section: 'Vie chrétienne',
+            order: 80,
+            track: 'Salle B',
+            trackOrder: 2,
+            eventId: seeded.rows,
+            scheduleId: inRooms.scheduleId,
+            congregationId,
+          },
+        })
+        await tx.scheduleRoom.updateMany({
+          where: { scheduleId: inRooms.scheduleId as number, name: 'Salle B' },
+          data: { name: 'Salle 2' },
+        })
+        await tx.item.update({ where: { id: lone.id }, data: { assigneeId: people.marc } })
         // As data from before R4's writers: people on the items too (the trigger no longer copies them to rows).
         await tx.item.update({ where: { id: inRooms.id }, data: { assigneeId: people.paul } })
         await tx.itemRoom.update({ where: { id: oneRoom.rooms[0]?.id }, data: { assigneeId: people.jean } })
@@ -107,7 +128,13 @@ async function run(): Promise<Read> {
           (await tx.itemRoom.findMany({ where: { itemId: id }, orderBy: { room: { order: 'asc' } } })).map(
             row => row.assigneeId,
           )
+        const loneRow = await tx.itemRoom.findFirst({ where: { itemId: lone.id }, include: { room: true } })
+        const meetingRooms = await tx.scheduleRoom.findMany({
+          where: { scheduleId: inRooms.scheduleId as number },
+          orderBy: { order: 'asc' },
+        })
         out = {
+          renamed: { room: loneRow?.room.name ?? null, rooms: meetingRooms.map(room => room.name) },
           cleared,
           again,
           inRooms: { item: (await itemOf(inRooms.id)).assigneeId, rows: await rowsOf(inRooms.id) },
@@ -136,6 +163,12 @@ describe('rooms_contract', () => {
   it('leaves a duty’s people on its item: it has no rows', async () => {
     const { duty, people } = await read()
     expect(duty).toBe(people.usher)
+  })
+
+  // Clearing a part's people places no room: a part whose track no longer names its room stays in it (#709 review).
+  it('leaves a part in a room renamed for the meeting where it is, and makes no room of its old name', async () => {
+    const { renamed } = await read()
+    expect(renamed).toEqual({ room: 'Salle 2', rooms: ['Salle principale', 'Salle 2'] })
   })
 
   it('changes nothing the second time', async () => {
