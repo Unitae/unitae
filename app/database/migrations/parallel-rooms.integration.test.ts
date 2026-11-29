@@ -149,7 +149,11 @@ async function roomsOf(f: Fixture) {
   const byPart = Object.fromEntries(
     Object.entries(f.templatePartIds).map(([name, id]) => [
       name,
-      partRooms.filter(row => row.templatePartId === id).map(row => label(row.room)),
+      // Which rooms, not the order the rows come in.
+      partRooms
+        .filter(row => row.templatePartId === id)
+        .map(row => label(row.room))
+        .sort(),
     ]),
   )
   const byItem = Object.fromEntries(

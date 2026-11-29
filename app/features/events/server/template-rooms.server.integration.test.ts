@@ -102,7 +102,11 @@ describe('addTemplateRoom', () => {
         outcome: 'added',
       })
       expect(await rooms()).toEqual(['main@0', 'Salle B@1', 'Salle C@2'])
-      const audited = await db.auditLog.findMany({ where: { congregationId, entityId: scheduleTemplateId } })
+      const audited = await db.auditLog.findMany({
+        where: { congregationId, entityId: scheduleTemplateId },
+        // In the order written: Postgres returns rows in no set order.
+        orderBy: { id: 'asc' },
+      })
       expect(audited.map(row => JSON.parse(row.metadata ?? '{}'))).toEqual([
         { room: { added: 'Salle B' } },
         { room: { added: 'Salle C' } },
@@ -210,7 +214,11 @@ describe('reorderTemplateRooms', () => {
       const [b, c, d] = ids as [number, number, number]
       expect(await reorderTemplateRooms(db, scheduleTemplateId, [d, b, c], congregationId, actorId)).toBe('reordered')
       expect(await rooms()).toEqual(['main@0', 'Salle D@1', 'Salle B@2', 'Salle C@3'])
-      const audited = await db.auditLog.findMany({ where: { congregationId, entityId: scheduleTemplateId } })
+      const audited = await db.auditLog.findMany({
+        where: { congregationId, entityId: scheduleTemplateId },
+        // In the order written: Postgres returns rows in no set order.
+        orderBy: { id: 'asc' },
+      })
       expect(audited.map(row => JSON.parse(row.metadata ?? '{}')).at(-1)).toEqual({
         rooms: { reordered: ['Salle D', 'Salle B', 'Salle C'] },
       })

@@ -106,6 +106,7 @@ describe('createScheduleTemplate', () => {
           const audits = await tx.auditLog.findMany({
             where: { congregationId, action: 'schedule_template.created' },
             select: { entityType: true, metadata: true },
+            orderBy: { id: 'asc' },
           })
           read = {
             programme,

@@ -158,9 +158,10 @@ describe('a meeting type’s items, from the schedule templates it uses', () => 
               { templateId: id, day },
               { congregationId, timezone: 'Europe/Paris', actorId },
             )
-            return (await tx.item.findMany({ where: { eventId: created.id }, select: { name: true } })).map(
-              each => each.name,
-            )
+            // Which items, not their order (every part's order is 0 here).
+            return (await tx.item.findMany({ where: { eventId: created.id }, select: { name: true } }))
+              .map(each => each.name)
+              .sort()
           }
           // The creation form says what « Créer » gives, before anything is created.
           const form = await getProgrammeCreationData(db, {
