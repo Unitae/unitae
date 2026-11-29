@@ -67,6 +67,7 @@ export {
 export { normalizeCongregationName, tidyCongregationName } from './model/speaker-congregation-name'
 export { eventIsVisible, VISIBLE_EVENT, VISIBLE_ITEM } from './model/visibility'
 export { type PartPresetFormValues, partPresetSchema } from './schemas/part-preset.schema'
+export { SCHEDULE_NAME_MAX } from './schemas/schedule-name.schema'
 export { AttendanceEntryCard } from './ui/AttendanceEntryCard'
 export {
   EventProgrammePanel,

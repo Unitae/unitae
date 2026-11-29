@@ -21,7 +21,10 @@ function storedChoices(config: unknown) {
   const read = readStoredProgrammeConfig(config)
   if (read?.shape !== 'schedules') return {}
   return Object.fromEntries(
-    read.config.kinds.map(kind => [kind.kindId, { templateIds: kind.scheduleTemplateIds, names: kind.scheduleNames }]),
+    read.config.kinds.map(kind => [
+      kind.kindId,
+      { templateIds: kind.scheduleTemplateIds, names: kind.scheduleNames, keys: kind.scheduleKeys },
+    ]),
   )
 }
 

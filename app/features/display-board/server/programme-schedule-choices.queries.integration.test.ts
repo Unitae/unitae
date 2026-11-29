@@ -30,6 +30,7 @@ type Choices = Awaited<ReturnType<typeof programmeScheduleChoices>>
 async function read(stored?: {
   templateIds: number[]
   names: string[]
+  keys?: string[]
 }): Promise<{ choices: Choices; ids: Record<string, number> }> {
   let out: { choices: Choices; ids: Record<string, number> } | undefined
   try {
@@ -75,13 +76,19 @@ async function read(stored?: {
       await schedule(first, null, 'Visioconférence', null)
       await schedule(first, sono, null, 'services-2')
       await schedule(second, null, 'Visioconférence', null)
+      // Made without a template and unnamed (as a type with no duties template gets one): offered by its key.
+      await schedule(second, null, null, 'services')
       await schedule(past, null, 'Nettoyage', null)
       const ids = { kindId, programme, services, sono, gone }
       const choices = await programmeScheduleChoices(db, congregationId, {
         [kindId]:
           stored == null
             ? undefined
-            : { templateIds: stored.templateIds.map(id => (id === -1 ? gone : id)), names: stored.names },
+            : {
+                templateIds: stored.templateIds.map(id => (id === -1 ? gone : id)),
+                names: stored.names,
+                keys: stored.keys ?? [],
+              },
       })
       out = { choices, ids }
       throw new Rollback()
@@ -123,13 +130,14 @@ describe('programmeScheduleChoices', () => {
         suggested: false,
         meetings: 2,
       },
+      { key: 'kservices', scheduleKey: 'services', title: null, sort: 'duty', suggested: false, meetings: 1 },
     ])
   })
 
   it('still offers what a document chose that nothing shows any more, so it can be unticked', async () => {
-    const { choices, ids } = await read({ templateIds: [-1], names: ['Nettoyage'] })
+    const { choices, ids } = await read({ templateIds: [-1], names: ['Nettoyage'], keys: ['programme'] })
     const kind = choices.find(each => each.id === ids.kindId)
-    expect(kind?.schedules.slice(4)).toEqual([
+    expect(kind?.schedules.slice(5)).toEqual([
       {
         key: `t${String(ids.gone)}`,
         templateId: ids.gone,
@@ -139,6 +147,7 @@ describe('programmeScheduleChoices', () => {
         meetings: 0,
       },
       { key: 'nNettoyage', name: 'Nettoyage', title: 'Nettoyage', sort: 'duty', suggested: false, meetings: 0 },
+      { key: 'kprogramme', scheduleKey: 'programme', title: null, sort: 'programme', suggested: false, meetings: 0 },
     ])
   })
 })

@@ -8,6 +8,7 @@ import { commitSession, getSession } from '~/features/authentication/index.serve
 import { type DisplayState, displayState } from '~/features/display-board/model/display-state'
 import { fromDisplayWindow, toDisplayWindow } from '~/features/display-board/model/display-window'
 import { dynamicDocumentSchema } from '~/features/display-board/schemas/board-document.schema'
+import { submittedDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import { loadDynamicForm } from '~/features/display-board/server/dynamic-form.queries'
 import { updateDynamicDocument } from '~/features/display-board/server/update-dynamic-document.server'
 import { BOARD_WEB_FONTS_HREF } from '~/features/display-board/ui/dynamic/board-web-fonts'
@@ -30,7 +31,6 @@ import { useUnsavedChanges } from '~/shared/ui/hooks/use-unsaved-changes'
 import { PageHeader } from '~/shared/ui/PageHeader'
 import { UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
 import { requireParamId } from '~/shared/utils/params.server'
-
 import type { Route } from './+types/edit'
 
 export const meta: Route.MetaFunction = ({ loaderData }) => [
@@ -155,15 +155,6 @@ export default function EditDynamicDocumentPage({ loaderData, actionData }: Rout
 }
 
 /** A programme's content, posted as JSON; anything unreadable keeps the stored one. */
-function readConfig(raw: string | undefined): Prisma.InputJsonValue | undefined {
-  if (!raw) return undefined
-  try {
-    return JSON.parse(raw)
-  } catch {
-    return undefined
-  }
-}
-
 export async function action({ request, params, context }: Route.ActionArgs) {
   const permissions = context.get(permissionsContext)
   requirePermission(permissions, Permission.CanManageDynamicBoardDocuments)
@@ -201,7 +192,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       isHighlighted: highlighted === 'on',
       // Never in the form: the programme's per-template choice decides; the stored fallback stays.
       showServices: current.document.showServices,
-      dynamicConfig: readConfig(submission.value.dynamicConfig),
+      // Kept only when it reads (a programme's in the shape its form writes).
+      dynamicConfig: submittedDynamicConfig(current.document.type, submission.value.dynamicConfig) as
+        | Prisma.InputJsonValue
+        | undefined,
       appearance,
     })
     if (!settings) throw redirect('/board/documents')

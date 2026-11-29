@@ -26,6 +26,14 @@ const kinds = [
     id: 2,
     schedules: [
       {
+        key: 'kprogramme',
+        scheduleKey: 'programme',
+        title: null,
+        sort: 'programme' as const,
+        suggested: false,
+        meetings: 1,
+      },
+      {
         key: 'nNettoyage',
         name: 'Nettoyage',
         title: 'Nettoyage',
@@ -43,10 +51,15 @@ describe('initialSelection', () => {
   })
 
   it('opens a document that chose its schedules with them ticked', () => {
-    const stored = { kinds: [{ kindId: 1, scheduleTemplateIds: [12], scheduleNames: ['Visioconférence'] }] }
+    const stored = {
+      kinds: [
+        { kindId: 1, scheduleTemplateIds: [12], scheduleNames: ['Visioconférence'] },
+        { kindId: 2, scheduleTemplateIds: [], scheduleNames: [], scheduleKeys: ['programme'] },
+      ],
+    }
     expect(initialSelection(stored, kinds)).toEqual({
       1: { on: true, keys: ['t12', 'nVisioconférence'] },
-      2: { on: false, keys: [] },
+      2: { on: true, keys: ['kprogramme'] },
     })
   })
 
@@ -68,13 +81,13 @@ describe('selectionConfig', () => {
   it('saves each type ticked with what it chose, by template and by name', () => {
     expect(
       selectionConfig(
-        { 1: { on: true, keys: ['t10', 'nVisioconférence'] }, 2: { on: true, keys: ['nNettoyage'] } },
+        { 1: { on: true, keys: ['t10', 'nVisioconférence'] }, 2: { on: true, keys: ['kprogramme', 'nNettoyage'] } },
         kinds,
       ),
     ).toEqual({
       kinds: [
-        { kindId: 1, scheduleTemplateIds: [10], scheduleNames: ['Visioconférence'] },
-        { kindId: 2, scheduleTemplateIds: [], scheduleNames: ['Nettoyage'] },
+        { kindId: 1, scheduleTemplateIds: [10], scheduleNames: ['Visioconférence'], scheduleKeys: [] },
+        { kindId: 2, scheduleTemplateIds: [], scheduleNames: ['Nettoyage'], scheduleKeys: ['programme'] },
       ],
     })
   })

@@ -45,6 +45,8 @@ export interface ServiceSchedule {
 export interface ProgrammeSheetTemplateOptions {
   parts: boolean
   services: boolean
-  /** The document chose some of the type's duties schedules (dutyTemplates): the one left says its name. */
+  /** The document chose among the type's schedules (6c, or older duties templates): a lone group of services says its name. */
   narrowed?: boolean
+  /** The document chose its schedules (6c): a meeting shows parts only when it holds some of the chosen ones. */
+  chosen?: boolean
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SCHEDULE_NAME_MAX } from '~/features/events'
 
 const eventTemplateConfigSchema = z.object({
   templateId: z.number().int().positive(),
@@ -13,31 +14,47 @@ const programmeDynamicConfigSchema = z.object({
   groupBy: z.enum(['date', 'template']).default('date'),
 })
 
+/** A list of which an entry that doesn't read is left out, never the whole configuration with it. */
+const readable = <T extends z.ZodTypeAny>(entry: T) =>
+  z
+    .array(z.unknown())
+    .default([])
+    .transform(entries =>
+      entries.flatMap(value => {
+        const read = entry.safeParse(value)
+        return read.success ? [read.data as z.infer<T>] : []
+      }),
+    )
+
 /**
- * The shape a document is saved in since 6c (user, 2026-11-29): per event type, the schedules it shows — those of its
- * schedule templates by template, those added by hand to some meetings by their name. One meeting after the other.
+ * The 6c shape (user, 2026-11-29), written by the programme document's form: per event type, the schedules it shows —
+ * those of its schedule templates by template, those made without one by their name, or by their key when they have
+ * no name either (an « Autre évènement »'s programme, a services schedule on a type with no duties template, or one
+ * whose template was deleted, unnamed). One meeting after the other.
  */
 const programmeScheduleSelectionSchema = z.object({
   kinds: z.array(
     z.object({
       kindId: z.number().int().positive(),
-      scheduleTemplateIds: z.array(z.number().int().positive()),
-      scheduleNames: z.array(z.string().trim().min(1).max(120)),
+      scheduleTemplateIds: readable(z.number().int().positive()),
+      scheduleNames: readable(z.string().trim().min(1).max(SCHEDULE_NAME_MAX)),
+      scheduleKeys: readable(z.string().min(1).max(SCHEDULE_NAME_MAX)),
     }),
   ),
 })
 
 export type ProgrammeScheduleSelection = z.infer<typeof programmeScheduleSelectionSchema>
 
-/** A type's chosen schedules: by template, and by name for the ones made without a template. */
+/** A type's chosen schedules: by template; made without one, by name, or by key when unnamed. */
 export interface ChosenSchedules {
   templateIds: number[]
   names: string[]
+  keys: string[]
 }
 
 export type ProgrammeDynamicConfig = Omit<z.infer<typeof programmeDynamicConfigSchema>, 'templates'> & {
   templates: (z.infer<typeof eventTemplateConfigSchema> & {
-    /** Set by a document saved since 6c: only these schedules show, and a meeting holding none of them is left out. */
+    /** Set by a document in the 6c shape: only these schedules show, and a meeting holding none of them is left out. */
     schedules?: ChosenSchedules
   })[]
 }
@@ -55,9 +72,9 @@ export function readStoredProgrammeConfig(raw: unknown): StoredProgrammeConfig |
 }
 
 /**
- * A programme document's configuration, whichever shape it was saved in. A document saved since 6c reads as its types,
- * each with its chosen schedules, one meeting after the other; an older one as it was saved (stored configurations are
- * never rewritten: the next save writes the new shape).
+ * A programme document's configuration, whichever shape it was saved in. One in the 6c shape reads as its types, each
+ * with its chosen schedules, one meeting after the other; an older one as it was saved (stored configurations are never
+ * rewritten). Its types show « parts » and « services » alike: what shows is the schedules chosen, nothing else.
  */
 export function parseProgrammeDynamicConfig(raw: unknown): ProgrammeDynamicConfig | null {
   const stored = readStoredProgrammeConfig(raw)
@@ -68,8 +85,25 @@ export function parseProgrammeDynamicConfig(raw: unknown): ProgrammeDynamicConfi
       templateId: kind.kindId,
       parts: true,
       services: true,
-      schedules: { templateIds: kind.scheduleTemplateIds, names: kind.scheduleNames },
+      schedules: { templateIds: kind.scheduleTemplateIds, names: kind.scheduleNames, keys: kind.scheduleKeys },
     })),
     groupBy: 'date',
   }
+}
+
+/**
+ * A dynamic document's configuration as its form submitted it, kept only when it reads: a programme's in the 6c shape,
+ * what its form writes, cleaned of what doesn't read (never stored as sent); another type's JSON as it is.
+ */
+export function submittedDynamicConfig(dynamicType: string, raw: string | undefined): object | undefined {
+  if (!raw) return undefined
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return undefined
+  }
+  if (dynamicType !== 'programme') return parsed as object
+  const read = readStoredProgrammeConfig(parsed)
+  return read?.shape === 'schedules' ? read.config : undefined
 }

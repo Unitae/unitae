@@ -7,4 +7,5 @@ export { BOARD_FALLBACK_FAMILY, loadBoardPdfTypeface } from './server/board-pdf-
 export { type BoardItem, listBoardItems } from './server/board-reading.queries'
 export { resolveProgrammeLink } from './server/event-link.server'
 export { boardNotifications } from './server/notifications.server'
+export { rehomeScheduleTemplateChoice } from './server/rehome-schedule-choice.server'
 export { buildSectionVisibilityFilter } from './server/section-visibility.server'

@@ -16,6 +16,7 @@ type ComingSchedule = {
   eventId: number
   kind: string
   name: string | null
+  key: string | null
   scheduleTemplateId: number | null
   scheduleTemplate: { name: string | null; kind: string } | null
   event: { templateId: number | null }
@@ -37,8 +38,18 @@ const byName = (name: string, kind: string): ScheduleChoice => ({
   suggested: false,
   meetings: 0,
 })
-const keyOf = (schedule: ComingSchedule) =>
-  schedule.scheduleTemplateId != null ? `t${schedule.scheduleTemplateId}` : `n${schedule.name}`
+const byKey = (scheduleKey: string, kind: string): ScheduleChoice => ({
+  key: `k${scheduleKey}`,
+  scheduleKey,
+  title: null,
+  sort: sortOf(kind),
+  suggested: false,
+  meetings: 0,
+})
+const keyOf = (schedule: ComingSchedule) => {
+  if (schedule.scheduleTemplateId != null) return `t${schedule.scheduleTemplateId}`
+  return schedule.name != null ? `n${schedule.name}` : `k${schedule.key}`
+}
 
 export async function programmeScheduleChoices(
   db: TransactionClient,
@@ -59,6 +70,7 @@ export async function programmeScheduleChoices(
         eventId: true,
         kind: true,
         name: true,
+        key: true,
         scheduleTemplateId: true,
         scheduleTemplate: { select: { name: true, kind: true } },
         event: { select: { templateId: true } },
@@ -97,32 +109,51 @@ function kindChoices(
   chosen: ChosenSchedules | undefined,
   templates: Map<number, Template>,
 ): ScheduleChoice[] {
-  const choices = new Map<string, ScheduleChoice>()
-  const add = (choice: ScheduleChoice) => {
-    if (!choices.has(choice.key)) choices.set(choice.key, choice)
-  }
-  for (const template of suggested) add(ofTemplate(template, true))
   const fromOthers = coming
     .filter(each => each.scheduleTemplateId != null)
     .sort((a, b) => (a.scheduleTemplateId ?? 0) - (b.scheduleTemplateId ?? 0))
-  for (const each of fromOthers) {
-    add(
+    .map(each =>
       ofTemplate(
         { id: each.scheduleTemplateId as number, name: each.scheduleTemplate?.name ?? null, kind: each.kind },
         false,
       ),
     )
-  }
-  const byHand = coming.filter(each => each.scheduleTemplateId == null && each.name != null)
-  const names = [...new Set(byHand.map(each => each.name as string))].sort((a, b) => a.localeCompare(b, getLocale()))
-  for (const name of names) add(byName(name, byHand.find(each => each.name === name)?.kind ?? 'duty'))
-  // Chosen once, shown nowhere now: offered all the same, to be unticked.
-  for (const id of chosen?.templateIds ?? []) {
-    const template = templates.get(id)
-    if (template != null) add(ofTemplate(template, false))
-  }
-  for (const name of chosen?.names ?? []) add(byName(name, 'duty'))
+  const choices = new Map<string, ScheduleChoice>()
+  const ordered = [
+    ...suggested.map(template => ofTemplate(template, true)),
+    ...fromOthers,
+    ...madeWithoutTemplate(coming),
+    ...chosenBefore(chosen, templates),
+  ]
+  for (const choice of ordered) if (!choices.has(choice.key)) choices.set(choice.key, choice)
   const meetings = new Map<string, Set<number>>()
   for (const each of coming) meetings.set(keyOf(each), (meetings.get(keyOf(each)) ?? new Set()).add(each.eventId))
   return [...choices.values()].map(choice => ({ ...choice, meetings: meetings.get(choice.key)?.size ?? 0 }))
+}
+
+/**
+ * The schedules made without a template on the type's coming meetings: by name, alphabetically; unnamed (an « Autre
+ * évènement »'s programme, a services schedule on a type with no duties template, one whose template was deleted), by key.
+ */
+function madeWithoutTemplate(coming: ComingSchedule[]): ScheduleChoice[] {
+  const byHand = coming.filter(each => each.scheduleTemplateId == null && each.name != null)
+  const names = [...new Set(byHand.map(each => each.name as string))].sort((a, b) => a.localeCompare(b, getLocale()))
+  const unnamed = coming.filter(each => each.scheduleTemplateId == null && each.name == null && each.key != null)
+  return [
+    ...names.map(name => byName(name, byHand.find(each => each.name === name)?.kind ?? 'duty')),
+    ...unnamed.map(each => byKey(each.key as string, each.kind)),
+  ]
+}
+
+/** What the document chose that nothing shows any more: offered all the same, to be unticked. */
+function chosenBefore(chosen: ChosenSchedules | undefined, templates: Map<number, Template>): ScheduleChoice[] {
+  if (chosen == null) return []
+  return [
+    ...chosen.templateIds.flatMap(id => {
+      const template = templates.get(id)
+      return template == null ? [] : [ofTemplate(template, false)]
+    }),
+    ...chosen.names.map(name => byName(name, 'duty')),
+    ...chosen.keys.map(key => byKey(key, key === 'programme' ? 'programme' : 'duty')),
+  ]
 }

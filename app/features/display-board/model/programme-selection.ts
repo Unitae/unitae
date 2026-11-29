@@ -6,18 +6,30 @@ import {
 // A programme document's choice of schedules in its form (6c, user 2026-11-29): per event type, whether it shows the
 // type, and which of the schedules offered it ticks. What the form opens with, and what it saves.
 
-/** A schedule the form offers to choose for a type: by template, or made by hand, by name. */
+/** A schedule the form offers to choose for a type: by template; made without one, by name, or by key when unnamed. */
 export type ScheduleChoice = {
-  /** `t<template id>` or `n<name>`: one key for the form's state, both sorts alike. */
+  /** `t<template id>`, `n<name>` or `k<key>`: one key for the form's state, all sorts alike. */
   key: string
-  /** Its title: the template's name (null: unnamed, read by its sort), or the name a meeting gave it by hand. */
+  /** Its title: the template's or the schedule's name; null when unnamed, read by its sort. */
   title: string | null
   sort: 'programme' | 'duty'
   /** The type suggests its template: ticked by default on a new document. */
   suggested: boolean
   /** The coming meetings of the type that hold it. */
   meetings: number
-} & ({ templateId: number; name?: never } | { name: string; templateId?: never })
+} & (
+  | { templateId: number; name?: never; scheduleKey?: never }
+  | { name: string; templateId?: never; scheduleKey?: never }
+  | { scheduleKey: string; templateId?: never; name?: never }
+)
+
+/** Whether a stored choice of a type holds this schedule: by template, by name, or by key. */
+function chooses(choice: ScheduleChoice, chosen: ProgrammeScheduleSelection['kinds'][number] | undefined) {
+  if (chosen == null) return false
+  if (choice.templateId != null) return chosen.scheduleTemplateIds.includes(choice.templateId)
+  if (choice.name != null) return chosen.scheduleNames.includes(choice.name)
+  return choice.scheduleKey != null && chosen.scheduleKeys.includes(choice.scheduleKey)
+}
 
 export type KindChoices = { id: number; schedules: ScheduleChoice[] }
 
@@ -40,13 +52,7 @@ export function initialSelection(stored: unknown, kinds: KindChoices[]): Program
       }
       if (read.shape === 'schedules') {
         const chosen = read.config.kinds.find(each => each.kindId === kind.id)
-        const keys = offered
-          .filter(choice =>
-            choice.templateId != null
-              ? (chosen?.scheduleTemplateIds.includes(choice.templateId) ?? false)
-              : (chosen?.scheduleNames.includes(choice.name) ?? false),
-          )
-          .map(choice => choice.key)
+        const keys = offered.filter(choice => chooses(choice, chosen)).map(choice => choice.key)
         return [kind.id, { on: chosen != null, keys }]
       }
       const old = read.config.templates.find(each => each.templateId === kind.id)
@@ -74,6 +80,7 @@ export function selectionConfig(selection: ProgrammeSelection, kinds: KindChoice
           kindId: kind.id,
           scheduleTemplateIds: ticked.flatMap(choice => (choice.templateId == null ? [] : [choice.templateId])),
           scheduleNames: ticked.flatMap(choice => (choice.name == null ? [] : [choice.name])),
+          scheduleKeys: ticked.flatMap(choice => (choice.scheduleKey == null ? [] : [choice.scheduleKey])),
         },
       ]
     }),

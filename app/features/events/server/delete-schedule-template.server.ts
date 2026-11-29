@@ -1,3 +1,4 @@
+import { rehomeScheduleTemplateChoice } from '~/features/display-board/index.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -34,6 +35,8 @@ export async function deleteScheduleTemplate(
   const schedules = await db.schedule.count({ where: { scheduleTemplateId, congregationId } })
   // Its items first: one of a template no kind uses has no other owner (TemplatePart_owner_check).
   const where = { scheduleTemplateId, congregationId }
+  // The board documents choosing it keep showing its schedules, which stay (6c).
+  await rehomeScheduleTemplateChoice(db, scheduleTemplateId, congregationId)
   const parts = await db.templatePart.deleteMany({ where })
   const services = await db.templateServicePart.deleteMany({ where })
   await db.scheduleTemplate.delete({ where: { id_congregationId: { id: scheduleTemplateId, congregationId } } })
