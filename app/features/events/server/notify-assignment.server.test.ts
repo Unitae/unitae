@@ -175,6 +175,8 @@ describe('dispatchAssignmentDiffs', () => {
 
   it('sends nothing, and fails nothing, when the schedule cannot be read but its savepoint holds', async () => {
     vi.mocked(db.item.findFirst).mockRejectedValue(new Error('unreadable'))
+    // Everyone has an account: a notice reached would be sent.
+    vi.mocked(db.userAccount.findFirst).mockResolvedValue({ id: 33 } as never)
     await expect(dispatchAssignmentDiffs(db, CTX, swap)).resolves.toBeUndefined()
     expect(notify).not.toHaveBeenCalled()
   })

@@ -120,7 +120,8 @@ export async function removeMeetingRoom(
  * moment waits), then the room (a row being put in it waits, and one after fails on its key instead of going with the
  * room), then the rows read again; when that found a part that came in meanwhile, it is locked and the rows read once
  * more, final now that none can enter. Null when the room went meanwhile. A single-part writer takes them in this order
- * too; a transaction changing several parts, or a room's renumbering, can still deadlock with it, loudly (40P01).
+ * too, but a part found only by the second read is locked after the room: its writer taking the room in turn (a prune,
+ * a fold), a transaction changing several parts, or a room's renumbering can still deadlock with it, loudly (40P01).
  */
 async function lockRoomAndRows(db: TransactionClient, roomId: number, congregationId: number) {
   const read = () =>
@@ -151,7 +152,8 @@ async function lockRoomAndRows(db: TransactionClient, roomId: number, congregati
   const held = await db.$queryRaw<{ id: number }[]>`
     SELECT "id" FROM "ScheduleRoom" WHERE "id" = ${roomId} AND "congregationId" = ${congregationId} FOR UPDATE`
   if (held.length === 0) return null
-  // A part put in the room before it was locked: locked too, and its row read again once its writer is done.
+  // A part put in the room before it was locked (its writer committed: its key held the room until then): locked too,
+  // and its rows read again, in case a later writer of that part changed them before the lock.
   const rows = await read()
   return (await lockParts(rows)) ? read() : rows
 }
