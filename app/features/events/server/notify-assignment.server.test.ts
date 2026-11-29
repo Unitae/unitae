@@ -29,6 +29,7 @@ const {
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 const { notify } = await import('~/features/notifications/index.server')
 const { resolveProgrammeLink } = await import('~/features/display-board/index.server')
+const { SavepointLostError } = await import('~/shared/infra/savepoint.server')
 
 const CTX = {
   event: {
@@ -139,6 +140,34 @@ describe('dispatchAssignmentDiffs', () => {
       .mocked(db.item.findFirst)
       .mockResolvedValue((status == null ? { schedule: null } : { schedule: { status } }) as never)
   beforeEach(() => scheduleOfItem('published'))
+
+  // Best-effort, but never at the transaction's expense: a savepoint lost (its statement or its rollback failing, the
+  // transaction aborted) goes through, or the action would report a change its commit discards (#712 review).
+  const savepointFails = (statement: 'SAVEPOINT' | 'ROLLBACK TO') =>
+    vi
+      .mocked(db.$executeRawUnsafe)
+      .mockImplementation(((sql: string) =>
+        sql.startsWith(`${statement} `) ? Promise.reject(new Error('aborted')) : Promise.resolve(0)) as never)
+  const swap = [{ role: 'speaker' as const, previousMemberId: 5, newMemberId: 8 }]
+
+  it('logs a notice that fails and goes on to the next', async () => {
+    vi.mocked(db.userAccount.findFirst)
+      .mockRejectedValueOnce(new Error('refused'))
+      .mockResolvedValue({ id: 33 } as never)
+    await expect(dispatchAssignmentDiffs(db, CTX, swap)).resolves.toBeUndefined()
+    expect(notify).toHaveBeenCalledWith(db, expect.objectContaining({ type: 'programme.assignment.assigned' }))
+  })
+
+  it('lets a lost savepoint through when a notice fails', async () => {
+    vi.mocked(db.userAccount.findFirst).mockRejectedValue(new Error('refused'))
+    savepointFails('ROLLBACK TO')
+    await expect(dispatchAssignmentDiffs(db, CTX, swap)).rejects.toBeInstanceOf(SavepointLostError)
+  })
+
+  it('lets a savepoint that cannot be made through: the transaction is already aborted', async () => {
+    savepointFails('SAVEPOINT')
+    await expect(dispatchAssignmentDiffs(db, CTX, swap)).rejects.toBeInstanceOf(SavepointLostError)
+  })
 
   it('fires nothing when the diff is a no-op (same person before and after)', async () => {
     await dispatchAssignmentDiffs(db, CTX, [{ role: 'speaker', previousMemberId: 5, newMemberId: 5 }])
@@ -340,5 +369,16 @@ describe('notifyFreedRooms', () => {
     vi.mocked(db.userAccount.findFirst).mockResolvedValue({ id: 33 } as never)
     await notifyFreedRooms(db, context, freed)
     expect(notify).not.toHaveBeenCalled()
+  })
+})
+
+describe('dispatchAssignmentDiffs, its schedule read', () => {
+  it('lets a lost savepoint through when the schedule cannot be read', async () => {
+    vi.mocked(db.item.findFirst).mockRejectedValue(new Error('unreadable'))
+    vi.mocked(db.$executeRawUnsafe).mockImplementation(((sql: string) =>
+      sql.startsWith('ROLLBACK TO ') ? Promise.reject(new Error('aborted')) : Promise.resolve(0)) as never)
+    await expect(
+      dispatchAssignmentDiffs(db, CTX, [{ role: 'speaker', previousMemberId: 5, newMemberId: 8 }]),
+    ).rejects.toBeInstanceOf(SavepointLostError)
   })
 })

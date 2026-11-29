@@ -3,12 +3,12 @@ import type { TransactionClient } from './db.server'
 let next = 0
 
 /**
- * The savepoint itself could not be rolled back to: the transaction is aborted, and a best-effort caller must let this
- * through rather than log it, or the action reports a change its commit will discard.
+ * The savepoint itself could not be made or rolled back to: the transaction is aborted, and a best-effort caller must
+ * let this through rather than log it, or the action reports a change its commit will discard.
  */
 export class SavepointLostError extends Error {
   constructor(cause: unknown) {
-    super('could not roll back to a savepoint: the transaction is aborted', { cause })
+    super('could not make or roll back to a savepoint: the transaction is aborted', { cause })
     this.name = 'SavepointLostError'
   }
 }
@@ -23,7 +23,12 @@ export class SavepointLostError extends Error {
 export async function inSavepoint<T>(db: TransactionClient, step: () => Promise<T>): Promise<T> {
   next = (next + 1) % 1_000_000
   const name = `best_effort_${next}`
-  await db.$executeRawUnsafe(`SAVEPOINT ${name}`)
+  try {
+    await db.$executeRawUnsafe(`SAVEPOINT ${name}`)
+  } catch (aborted) {
+    // An earlier statement of the transaction failed: there is nothing to save, and nothing will be committed.
+    throw new SavepointLostError(aborted)
+  }
   try {
     const value = await step()
     await db.$executeRawUnsafe(`RELEASE SAVEPOINT ${name}`)

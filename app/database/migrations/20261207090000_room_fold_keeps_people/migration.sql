@@ -1,7 +1,10 @@
--- A room folded into a meeting's main room (a part given its name, or the main hall's order) takes its parts with it,
+-- Rooms are never deleted from under a row being put in them, nor with one (ItemRoom.roomId cascades, so the row went
+-- with the room, and who held it, without a word). One lock order everywhere: a part, then its room, then the rows.
+--
+-- 1. A room folded into a meeting's main room (a part given its name, or the main hall's order) takes its parts with it,
 -- all of them or none: a part already in both rooms has one row per room, which cannot both be the main room's, and
--- deleting the room took the row left behind, with who held it. The room now stays when a part is in both, the part
--- written going into it; and it is locked before it is folded, so a row being put in it meanwhile is not lost.
+-- deleting the room took the row left behind. The room now stays when a part is in both, the part written going into
+-- it; and it is locked before it is folded, so a row being put in it meanwhile moves with the others.
 CREATE OR REPLACE FUNCTION "schedule_room_for"(schedule_id int, track text, track_order int, congregation_id int,
   rename_main boolean DEFAULT false)
 RETURNS int LANGUAGE plpgsql AS $$
@@ -49,5 +52,28 @@ BEGIN
     ON CONFLICT ("scheduleId", "name") DO NOTHING;
   SELECT "id" INTO room_id FROM "ScheduleRoom" WHERE "scheduleId" = schedule_id AND "name" = track;
   RETURN room_id;
+END
+$$;
+
+-- 2. An empty room leaves its meeting only once locked and seen empty in a statement of its own: a row being put in it
+-- meanwhile (its foreign key holds the room) is waited for, and keeps it; one arriving after the room went fails on that
+-- key, loudly (item_room retries), instead of its row going with the room.
+CREATE OR REPLACE FUNCTION "prune_schedule_rooms"(schedule_id int) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE candidate int;
+BEGIN
+  FOR candidate IN
+    SELECT r."id" FROM "ScheduleRoom" r WHERE r."scheduleId" = schedule_id AND r."key" IS DISTINCT FROM 'main'
+      AND NOT EXISTS (SELECT 1 FROM "ItemRoom" l WHERE l."roomId" = r."id")
+    ORDER BY r."id" FOR UPDATE
+  LOOP
+    DELETE FROM "ScheduleRoom" r WHERE r."id" = candidate
+      AND NOT EXISTS (SELECT 1 FROM "ItemRoom" l WHERE l."roomId" = r."id");
+  END LOOP;
+  UPDATE "ScheduleRoom" r SET "order" = n.place, "updatedAt" = CURRENT_TIMESTAMP
+  FROM (
+    SELECT "id", row_number() OVER (ORDER BY ("key" = 'main') IS TRUE DESC, "order", "id") - 1 AS place
+    FROM "ScheduleRoom" WHERE "scheduleId" = schedule_id
+  ) n
+  WHERE r."id" = n."id" AND r."order" <> n.place;
 END
 $$;

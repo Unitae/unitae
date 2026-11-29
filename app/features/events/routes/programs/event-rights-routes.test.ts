@@ -32,7 +32,7 @@ const { state } = vi.hoisted(() => ({
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/route-context.server')>()),
-  // The transaction's savepoints (a notice runs in one): nothing to do here.
+  // The notices' savepoints (dispatchAssignmentDiffs makes one per notice): nothing to do here.
   withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) =>
     fn({ $executeRawUnsafe: () => Promise.resolve(0) }),
 }))

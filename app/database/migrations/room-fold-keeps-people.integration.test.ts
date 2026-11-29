@@ -8,9 +8,9 @@ import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
 // 20261207090000_room_fold_keeps_people: a room folded into the meeting's main room (a part written with its name as
 // the main hall, order 1) takes its parts with it, all or none, and nobody loses an assignment; when it stays, the part
-// written goes into it, where its name says. The file's function is
-// defined first, as the schema's owner, and the database's own put back afterwards; the cases run as the app (RLS on),
-// on the rooms fixture (Paul holds the main room of its part, Marc « Salle B »), rolled back.
+// written goes into it, where its name says. The file's functions are defined first, as the schema's owner, and the
+// database's own put back afterwards; the cases run as the app (RLS on), on the rooms fixture (Paul holds the main room
+// of its part, Marc « Salle B »), rolled back.
 
 const runtime = new PrismaClient({
   adapter: new PrismaPg({
@@ -29,18 +29,25 @@ const SQL = readFileSync(join(import.meta.dirname, '20261207090000_room_fold_kee
 
 class Rollback extends Error {}
 
-let before: string | undefined
+// The database's own definitions of the functions the file redefines, put back afterwards.
+const REDEFINED = ['"schedule_room_for"(int, text, int, int, boolean)', '"prune_schedule_rooms"(int)']
+let before: string[] = []
 
 beforeAll(async () => {
-  const [found] = await owner.$queryRawUnsafe<{ fn: string }[]>(
-    `SELECT pg_get_functiondef('"schedule_room_for"(int, text, int, int, boolean)'::regprocedure) AS fn`,
+  before = await Promise.all(
+    REDEFINED.map(async signature => {
+      const [found] = await owner.$queryRawUnsafe<{ fn: string }[]>(
+        `SELECT pg_get_functiondef('${signature}'::regprocedure) AS fn`,
+      )
+      if (found == null) throw new Error(`${signature} not found`)
+      return found.fn
+    }),
   )
-  before = found?.fn
   await owner.$executeRawUnsafe(SQL)
 })
 
 afterAll(async () => {
-  if (before != null) await owner.$executeRawUnsafe(before)
+  for (const definition of before) await owner.$executeRawUnsafe(definition)
   await runtime.$disconnect()
   await owner.$disconnect()
 })
