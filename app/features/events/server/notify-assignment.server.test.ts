@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
+    // Each notice runs in a savepoint: nothing to do here.
+    $executeRawUnsafe: vi.fn(() => Promise.resolve(0)),
     userAccount: { findFirst: vi.fn() },
     item: { findMany: vi.fn(), findFirst: vi.fn() },
     notificationEvent: { updateMany: vi.fn() },

@@ -22,8 +22,6 @@ import {
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
 import { listRoles } from '~/shared/domain/roles.server'
-import logger from '~/shared/infra/logger.server'
-import { inSavepoint } from '~/shared/infra/savepoint.server'
 import { Permission } from '~/shared/types/permission'
 import { distinct } from '~/shared/utils/distinct'
 import { requireParamId } from '~/shared/utils/params.server'
@@ -166,11 +164,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     if (result && 'reply' in result) return data(result.reply(), { status: 400 })
     const freed = result?.freed
     if (freed != null && freed.rooms.length > 0) {
-      // Best-effort, in a savepoint: a notice that fails never undoes the save.
+      // Best-effort (dispatchAssignmentDiffs): a notice that fails is logged and never undoes the change.
       const notice = { event, congregationId, actorId: currentUser.id, locale, timezone }
-      await inSavepoint(db, () => notifyFreedRooms(db, notice, freed)).catch(err =>
-        logger.error('Failed to notify the people a room change freed', { err, eventId, congregationId }),
-      )
+      await notifyFreedRooms(db, notice, freed)
     }
     if (result?.message) session.flash('success', result.message)
 

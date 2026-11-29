@@ -20,7 +20,6 @@ import {
 } from '~/shared/auth/route-context.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import logger from '~/shared/infra/logger.server'
-import { inSavepoint } from '~/shared/infra/savepoint.server'
 import type { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
 
@@ -87,28 +86,19 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
       if (result) {
         didRemove = true
-        await inSavepoint(db, () =>
-          dispatchAssignmentDiffs(
-            db,
-            buildAssignmentContext({
-              event,
-              assignmentName: assignmentBefore?.name,
-              entityType: 'Item',
-              entityId: assignmentId,
-              congregationId,
-              actorId: currentUser.id,
-              locale: cong.locale,
-              timezone: cong.timezone,
-            }),
-            servicePartAssignmentDiffs({ previousAssigneeId: result.previousAssigneeId }, { assigneeId: null }),
-          ),
-        ).catch(err =>
-          logger.error('Failed to dispatch programme-assignment notifications', {
-            err,
-            eventId,
-            assignmentId,
+        await dispatchAssignmentDiffs(
+          db,
+          buildAssignmentContext({
+            event,
+            assignmentName: assignmentBefore?.name,
+            entityType: 'Item',
+            entityId: assignmentId,
             congregationId,
+            actorId: currentUser.id,
+            locale: cong.locale,
+            timezone: cong.timezone,
           }),
+          servicePartAssignmentDiffs({ previousAssigneeId: result.previousAssigneeId }, { assigneeId: null }),
         )
       }
     }
@@ -166,13 +156,6 @@ async function unassignPartAndTell(
     { previousAssigneeId: result.previousAssigneeId, previousAssistantId: result.previousAssistantId },
     { assigneeId: null, assistantId: null },
   )
-  await inSavepoint(db, () => dispatchAssignmentDiffs(db, context, diffs)).catch(err =>
-    logger.error('Failed to dispatch programme-assignment notifications', {
-      err,
-      eventId: event.id,
-      assignmentId,
-      congregationId,
-    }),
-  )
+  await dispatchAssignmentDiffs(db, context, diffs)
   return true
 }

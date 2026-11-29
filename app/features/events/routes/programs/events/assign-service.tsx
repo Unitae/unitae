@@ -19,7 +19,6 @@ import {
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
 import logger from '~/shared/infra/logger.server'
-import { inSavepoint } from '~/shared/infra/savepoint.server'
 import type { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
 import type { Route } from './+types/assign-service'
@@ -83,29 +82,20 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     logger.info(`Assigned service role. User ID: ${currentUser.id}. Event: ${eventId}.`)
 
     const cong = context.get(congregationContext)
-    // Best-effort, in a savepoint: a notice that fails never undoes the assignment.
-    await inSavepoint(db, () =>
-      dispatchAssignmentDiffs(
-        db,
-        buildAssignmentContext({
-          event,
-          assignmentName: assignmentBefore?.name,
-          entityType: 'Item',
-          entityId: assignmentId,
-          congregationId,
-          actorId: currentUser.id,
-          locale: cong.locale,
-          timezone: cong.timezone,
-        }),
-        servicePartAssignmentDiffs({ previousAssigneeId: result.previousAssigneeId }, { assigneeId }),
-      ),
-    ).catch(err =>
-      logger.error('Failed to dispatch programme-assignment notifications', {
-        err,
-        eventId,
-        assignmentId,
+    // Best-effort (dispatchAssignmentDiffs): a notice that fails is logged and never undoes the change.
+    await dispatchAssignmentDiffs(
+      db,
+      buildAssignmentContext({
+        event,
+        assignmentName: assignmentBefore?.name,
+        entityType: 'Item',
+        entityId: assignmentId,
         congregationId,
+        actorId: currentUser.id,
+        locale: cong.locale,
+        timezone: cong.timezone,
       }),
+      servicePartAssignmentDiffs({ previousAssigneeId: result.previousAssigneeId }, { assigneeId }),
     )
 
     return data({ ok: true }, { headers: { 'Set-Cookie': await commitSession(session) } })
