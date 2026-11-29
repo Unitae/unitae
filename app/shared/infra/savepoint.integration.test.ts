@@ -15,7 +15,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { inSavepoint } = await import('./savepoint.server')
+const { inSavepoint, SavepointLostError } = await import('./savepoint.server')
 
 class Rollback extends Error {}
 
@@ -79,5 +79,23 @@ describe('inSavepoint', () => {
       return { value, members: await db.member.count({ where: { congregationId } }) }
     })
     expect(read).toEqual({ value: 'told', members: 2 })
+  })
+
+  // An earlier statement failed and was caught without one (25P02 from then on): nothing can be saved any more, and the
+  // step never runs, so a best-effort caller cannot mistake it for a notice that merely failed.
+  it('rejects with SavepointLostError, without running the step, on a transaction already aborted', async () => {
+    const read = await inTransaction(async db => {
+      await db.$executeRawUnsafe('SELECT * FROM "NoSuchTable"').catch(() => undefined)
+      let ran = false
+      const outcome = await inSavepoint(db, () => {
+        ran = true
+        return Promise.resolve()
+      }).then(
+        () => 'resolved',
+        (error: unknown) => (error instanceof SavepointLostError ? 'lost' : String(error)),
+      )
+      return { outcome, ran }
+    }).catch((error: unknown) => ({ outcome: `transaction: ${String(error)}`, ran: false }))
+    expect(read).toEqual({ outcome: 'lost', ran: false })
   })
 })

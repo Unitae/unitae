@@ -1,5 +1,7 @@
 -- Rooms are never deleted from under a row being put in them, nor with one (ItemRoom.roomId cascades, so the row went
--- with the room, and who held it, without a word). One lock order everywhere: a part, then its room, then the rows.
+-- with the room, and who held it, without a word): a room is locked before it is folded or pruned. Single-part writers
+-- and a room's removal take a part, then its room, then the rows; a room's renumbering, or a transaction changing
+-- several parts, can still deadlock with them, which fails loudly (40P01), never silently.
 --
 -- 1. A room folded into a meeting's main room (a part given its name, or the main hall's order) takes its parts with it,
 -- all of them or none: a part already in both rooms has one row per room, which cannot both be the main room's, and
