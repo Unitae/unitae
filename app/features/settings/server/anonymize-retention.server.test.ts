@@ -23,7 +23,9 @@ const mockDb = { member: { findMany: mockFindMany }, $executeRawUnsafe: mockExec
 // biome-ignore lint/suspicious/noExplicitAny: partial mocked transaction client
 const dbCast = mockDb as any
 
-const { findRetentionCandidates, autoAnonymizeRetentionCandidates } = await import('./anonymize-retention.server')
+const { findRetentionCandidates, autoAnonymizeRetentionCandidates, causeOf } = await import(
+  './anonymize-retention.server'
+)
 const { SavepointLostError } = await import('~/shared/infra/savepoint.server')
 
 beforeEach(() => {
@@ -170,3 +172,16 @@ describe('autoAnonymizeRetentionCandidates', () => {
 // Type check for MemberId branded type, keeps the test module importing MemberId.
 const _typeGuard: MemberId | undefined = undefined
 void _typeGuard
+
+// A lost transaction is logged with why it was lost, so a congregation failing each night points at its cause.
+describe('causeOf', () => {
+  it('gives the cause’s message and Prisma code', () => {
+    const timedOut = Object.assign(new Error('Transaction already closed'), { code: 'P2028' })
+    expect(causeOf(new SavepointLostError(timedOut))).toEqual({ message: 'Transaction already closed', code: 'P2028' })
+  })
+
+  it('gives the cause alone when it has no code, or is no error', () => {
+    expect(causeOf(new SavepointLostError(new Error('connection lost')))).toEqual({ message: 'connection lost' })
+    expect(causeOf(new SavepointLostError('aborted'))).toEqual({ message: 'aborted' })
+  })
+})

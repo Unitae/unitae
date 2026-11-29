@@ -5,8 +5,9 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 // The retention sweep runs a congregation's leavers in one transaction: one whose anonymization fails on a statement
 // must not abort it, or every later leaver is « skipped » and the commit discards the ones already done, while the
-// audit log says they were. Two leavers past the window; the database refuses the first (a trigger made inside the
-// transaction, as the schema's owner: RLS is not what this tests), rolled back.
+// audit log says they were. Three leavers past the window, each with a phone and an entry on our speakers' list; the
+// database refuses the middle one, at either step of hers (a trigger made inside the transaction, as the schema's
+// owner: RLS is not what this tests), rolled back.
 
 const owner = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 1, connectionTimeoutMillis: 5000 }),
@@ -20,15 +21,23 @@ afterAll(async () => {
   await owner.$disconnect()
 })
 
+/** What a reader sees of a leaver afterwards: their name and phone, and whether they are still on our speakers' list. */
+interface Leaver {
+  name: string
+  phone: string
+  onOurList: boolean
+}
+
 interface Read {
   result: { anonymized: number; skipped: number } | string
-  /** Whether each leaver is anonymized afterwards, the refused one first. */
-  anonymized: [boolean, boolean]
+  /** Claire, Anne (refused), Bruno, in the sweep's order. */
+  leavers: Leaver[]
   /** The transaction still answers, so its commit keeps what was done. */
   usable: boolean
 }
 
-async function run(): Promise<Read> {
+/** `refuse`: the step of Anne's the database refuses, her speaker entry's removal or her record's anonymization. */
+async function run(refuse: 'speaker' | 'record'): Promise<Read> {
   let out: Read | undefined
   try {
     await owner.$transaction(
@@ -39,18 +48,31 @@ async function run(): Promise<Read> {
         await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
         const now = new Date('2099-06-01T03:00:00Z')
         const leftAt = new Date('2098-01-01T00:00:00Z')
-        const leaver = async (firstname: string) =>
-          (await tx.member.create({ data: { firstname, lastname: 'TEST', leftAt, congregationId } })).id
-        // The refused one comes first, so the other runs after the failure.
-        const refused = await leaver('Anne')
-        const other = await leaver('Bruno')
-        await tx.$executeRawUnsafe(`CREATE FUNCTION "refuse_annes_anonymization"() RETURNS trigger LANGUAGE plpgsql AS $$
+        const leaver = async (firstname: string, phone: string) => {
+          const id = (await tx.member.create({ data: { firstname, lastname: 'TEST', phone, leftAt, congregationId } }))
+            .id
+          await tx.ourSpeaker.create({ data: { memberId: id, onList: true, congregationId } })
+          return id
+        }
+        // In the sweep's order (by id): one done before the refused one, one after.
+        const ids = [await leaver('Claire', '0601'), await leaver('Anne', '0602'), await leaver('Bruno', '0603')]
+        const anne = String(ids[1])
+        const trigger =
+          refuse === 'speaker'
+            ? { table: 'OurSpeaker', when: 'BEFORE DELETE', test: `OLD."memberId" = ${anne}`, returns: 'OLD' }
+            : {
+                table: 'Member',
+                when: 'BEFORE UPDATE',
+                test: `NEW."id" = ${anne} AND NEW."anonymizedAt" IS NOT NULL`,
+                returns: 'NEW',
+              }
+        await tx.$executeRawUnsafe(`CREATE FUNCTION "refuse_anne"() RETURNS trigger LANGUAGE plpgsql AS $$
           BEGIN
-            IF NEW."id" = ${String(refused)} AND NEW."anonymizedAt" IS NOT NULL THEN RAISE EXCEPTION 'refused'; END IF;
-            RETURN NEW;
+            IF ${trigger.test} THEN RAISE EXCEPTION 'refused'; END IF;
+            RETURN ${trigger.returns};
           END $$`)
-        await tx.$executeRawUnsafe(`CREATE TRIGGER "refuse_annes_anonymization" BEFORE UPDATE ON "Member"
-          FOR EACH ROW EXECUTE FUNCTION "refuse_annes_anonymization"()`)
+        await tx.$executeRawUnsafe(`CREATE TRIGGER "refuse_anne" ${trigger.when} ON "${trigger.table}"
+          FOR EACH ROW EXECUTE FUNCTION "refuse_anne"()`)
 
         const result = await autoAnonymizeRetentionCandidates(tx, congregationId, 6, now, 0).catch(
           (error: unknown) => `rejected: ${String(error)}`,
@@ -59,9 +81,11 @@ async function run(): Promise<Read> {
           () => true,
           () => false,
         )
-        const done = async (id: number) =>
-          usable && (await tx.member.findFirstOrThrow({ where: { id } })).anonymizedAt != null
-        out = { result, anonymized: [await done(refused), await done(other)], usable }
+        const seen = async (id: number): Promise<Leaver> => {
+          const member = await tx.member.findFirstOrThrow({ where: { id }, include: { ourSpeaker: true } })
+          return { name: member.firstname, phone: member.phone ?? '', onOurList: member.ourSpeaker != null }
+        }
+        out = { result, leavers: usable ? await Promise.all(ids.map(seen)) : [], usable }
         throw new Rollback()
       },
       { timeout: 60_000 },
@@ -73,8 +97,17 @@ async function run(): Promise<Read> {
   return out
 }
 
+const GONE = { name: 'Utilisateur', phone: '', onOurList: false }
+
 describe('autoAnonymizeRetentionCandidates', () => {
-  it('skips a leaver whose anonymization fails, and keeps the others anonymized', async () => {
-    expect(await run()).toEqual({ result: { anonymized: 1, skipped: 1 }, anonymized: [false, true], usable: true })
-  })
+  it.each(['speaker', 'record'] as const)(
+    'skips a leaver whose %s step fails, untouched, and keeps the leavers before and after anonymized',
+    async refuse => {
+      expect(await run(refuse)).toEqual({
+        result: { anonymized: 2, skipped: 1 },
+        leavers: [GONE, { name: 'Anne', phone: '0602', onOurList: true }, GONE],
+        usable: true,
+      })
+    },
+  )
 })

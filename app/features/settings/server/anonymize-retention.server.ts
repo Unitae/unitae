@@ -31,6 +31,8 @@ export async function findRetentionCandidates(
       leftAt: { not: null, lte: cutoff },
     },
     select: { id: true },
+    // A stable order: a sweep that stops somewhere stops at the same leaver each night.
+    orderBy: { id: 'asc' },
   })
 
   return rows.map(r => r.id)
@@ -71,13 +73,17 @@ export async function autoAnonymizeRetentionCandidates(
   for (const memberId of candidates) {
     try {
       await inSavepoint(db, async () => {
-        await memberAggregate.anonymize(db, memberId as MemberId, congregationId, actorId)
-        // Off our list of speakers too, with the phones and e-mails shared there.
+        // Off our list of speakers, with the phones and e-mails shared there, first: anonymize writes its audit row last
+        // (outside the transaction), so nothing after it can fail and roll back a leaver the log calls anonymized.
         await removeOurSpeakerEntry(db, congregationId, memberId)
+        await memberAggregate.anonymize(db, memberId as MemberId, congregationId, actorId)
       })
       anonymized++
     } catch (error) {
-      if (error instanceof SavepointLostError) throw error
+      if (error instanceof SavepointLostError) {
+        logger.error('Retention sweep lost its transaction', { congregationId, memberId, cause: causeOf(error) })
+        throw error
+      }
       logger.warn('Retention anonymize skipped', {
         congregationId,
         memberId,
@@ -97,4 +103,12 @@ export async function autoAnonymizeRetentionCandidates(
   }
 
   return { anonymized, skipped }
+}
+
+/** A lost savepoint's cause, as a log can show it: Prisma's code (P2028, the transaction timed out) and message. */
+export function causeOf(error: Error): { message: string; code?: string } {
+  const cause = error.cause
+  if (!(cause instanceof Error)) return { message: String(cause) }
+  const code = (cause as { code?: unknown }).code
+  return { message: cause.message, ...(typeof code === 'string' && { code }) }
 }
