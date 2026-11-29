@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { asItsMainRoom, assignmentLines, heldBy, type ItemWithRooms, itemsPerRoom, partsInRooms } from './part-rooms'
+import * as m from '~/i18n/paraglide/messages'
+import {
+  asItsMainRoom,
+  assignmentLines,
+  heldBy,
+  type ItemWithRooms,
+  itemsPerRoom,
+  noticePartName,
+  partsInRooms,
+} from './part-rooms'
 
 // The one reading of a programme's parts in their rooms: today's copies (a part in two rooms is two items, each in
 // its room) and R4's shape (one item, a row per room) read the same.
@@ -424,6 +433,35 @@ describe('assignmentLines', () => {
       { id: 4, name: 'Lecture', assigneeId: 7, assistantId: null, hasConflict: false },
       { id: 4, name: 'Lecture', assigneeId: 8, assistantId: 9, hasConflict: true },
     ])
+  })
+
+  // Notices name the room of a part held in several (R4, decided 2026-11-28): « Lecture — Salle B ».
+  it('names each line’s room when its rooms were read and the part is held in several, never in one', () => {
+    const inRooms = assignmentLines([
+      part([
+        { assigneeId: 7, assistantId: null, hasConflict: false, room: { name: 'Salle principale', key: 'main' } },
+        { assigneeId: 8, assistantId: null, hasConflict: false, room: { name: 'Salle B', key: null } },
+      ] as never),
+    ])
+    expect(inRooms.map(line => line.inRoom)).toEqual([
+      { name: 'Salle principale', isMain: true },
+      { name: 'Salle B', isMain: false },
+    ])
+    const oneRoom = assignmentLines([
+      part([{ assigneeId: 7, assistantId: null, hasConflict: false, room: { name: 'Salle B', key: null } }] as never),
+    ])
+    expect(oneRoom[0]?.inRoom).toBeUndefined()
+  })
+
+  it('writes a part in its room as « part — room », an unnamed main room in the reader’s language, and a part without one as itself', () => {
+    expect(noticePartName('Lecture', { name: 'Salle B', isMain: false })).toBe('Lecture — Salle B')
+    expect(noticePartName('Lecture', { name: null, isMain: true })).toBe(
+      `Lecture — ${m.settings_schedule_templates_main_hall()}`,
+    )
+    expect(noticePartName('Lecture', undefined)).toBe('Lecture')
+    // A room without a label (no name, not the main room) adds no dangling dash.
+    expect(noticePartName('Lecture', { name: null, isMain: false })).toBe('Lecture')
+    expect(noticePartName('Lecture', { name: '', isMain: false })).toBe('Lecture')
   })
 
   // A second speaker read on the item but not on its rows would lose every reader's notice, silently.

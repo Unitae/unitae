@@ -124,7 +124,14 @@ export async function deleteSchedule(
           hasConflict: true,
           assigneeId: true,
           assistantId: true,
-          rooms: { select: { assigneeId: true, assistantId: true, hasConflict: true } },
+          rooms: {
+            select: {
+              assigneeId: true,
+              assistantId: true,
+              hasConflict: true,
+              room: { select: { name: true, key: true } },
+            },
+          },
         },
       },
     },

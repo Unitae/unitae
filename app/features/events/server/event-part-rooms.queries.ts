@@ -1,6 +1,6 @@
 import type { MeetingPartPlace, MeetingPlaces, RoomHolder } from '~/features/events/model/part-places'
 import type { EventPartRooms, PartRoomView } from '~/features/events/model/part-room-view'
-import { partsInRooms } from '~/features/events/model/part-rooms'
+import { type NoticeRoom, partsInRooms, roomBeingAssigned } from '~/features/events/model/part-rooms'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
 import { PART_ITEM_ORDER, PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { ITEM_ROOMS } from '~/features/events/server/item-rooms.queries'
@@ -130,4 +130,27 @@ export async function meetingPartPlaces(
     parts,
     published: schedule?.status === ScheduleStatus.Published,
   }
+}
+
+/**
+ * A part as its notice names it (decided 2026-11-28): its name, and the room assigned or freed when it is held in
+ * several (chosen as the write chooses it, roomBeingAssigned), which the e-mail names in its reader's language. Null
+ * when there is no such part.
+ */
+export async function noticeOf(
+  db: TransactionClient,
+  itemId: number,
+  roomId: number | null,
+  congregationId: number,
+): Promise<{ name: string; room?: NoticeRoom } | null> {
+  const item = await db.item.findFirst({
+    where: { id: itemId, congregationId },
+    select: { name: true, rooms: { select: { roomId: true, room: { select: { name: true, key: true } } } } },
+  })
+  if (item == null) return null
+  if (item.rooms.length < 2) return { name: item.name }
+  const row = roomBeingAssigned(item.rooms, roomId)
+  return row == null
+    ? { name: item.name }
+    : { name: item.name, room: { name: row.room.name, isMain: row.room.key === 'main' } }
 }
