@@ -144,6 +144,10 @@ describe('defaultKeys', () => {
     expect(defaultKeys(kinds[1])).toEqual(['kprogramme'])
   })
 
+  it('ticks only the suggested ones when the type offers both', () => {
+    expect(defaultKeys({ id: 4, schedules: [kinds[1].schedules[0], kinds[0].schedules[1]] })).toEqual(['t11'])
+  })
+
   it('ticks nothing when the type offers neither', () => {
     expect(defaultKeys({ id: 3, schedules: [kinds[1].schedules[1]] })).toEqual([])
   })
