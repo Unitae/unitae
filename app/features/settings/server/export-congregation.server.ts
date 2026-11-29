@@ -577,6 +577,8 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             endTime: true,
             color: true,
             attendanceKind: true,
+            // The type's own responsible (2.26, D54).
+            responsibleRoleId: true,
           },
         }),
     },

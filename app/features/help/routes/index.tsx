@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { answersForASchedule } from '~/features/events/index.server'
+import { answersForProgrammes } from '~/features/events/index.server'
 import type { HelpArticle } from '~/features/help/model/help.type'
 import { visibleHelpArticles } from '~/features/help/model/help-access'
 import { helpArticlesIn, helpLocaleFor, helpPagePath } from '~/features/help/model/help-links'
@@ -36,7 +36,7 @@ export const meta: Route.MetaFunction = () => [{ title: m.help_meta_title() }]
 export async function loader({ request, context }: Route.LoaderArgs) {
   const account = context.get(currentAccountContext)
   const answers = await withScopeFromContext(context, (db, congregationId) =>
-    answersForASchedule(db, account.id, congregationId),
+    answersForProgrammes(db, account.id, congregationId),
   )
   const reader = helpReaderFor(context.get(permissionsContext), account, answers)
   const locale = helpLocaleFor(getLocale())

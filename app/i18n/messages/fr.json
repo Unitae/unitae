@@ -6458,6 +6458,10 @@
         }
     ],
     "settings_template_saved": "Type enregistré.",
+    "settings_template_responsible": "Responsable du type",
+    "settings_template_responsible_none": "Aucun : seuls ceux qui gèrent les programmes",
+    "settings_template_responsible_hint": "Le titulaire et les adjoints de ce rôle créent les évènements de ce type, les changent et les suppriment. Ce rôle ne donne aucun droit sur leurs plannings : chacun a le responsable de son modèle.",
+    "settings_template_responsible_refused": "Ce rôle ne peut pas être responsable d’un type.",
     "settings_template_responsibles_moved": "Qui remplit et publie ses plannings se règle sur chaque modèle de planning :",
     "settings_presets_form_has_reader_hint": "Une seconde personne sur la partie.",
     "settings_presets_form_student_slip": "Fiche de devoir de l’élève (S-89)",

@@ -38,14 +38,15 @@ describe('maySeeSchedule', () => {
     expect(maySeeSchedule(programme('draft'), { ...none, canAssignService: true })).toBe(false)
   })
 
-  it('shows every draft schedule to whoever may change or publish the event', () => {
-    for (const rights of [
-      { ...none, canEdit: true },
-      { ...none, canPublish: true },
-    ]) {
-      expect(maySeeSchedule(programme('draft'), rights)).toBe(true)
-      expect(maySeeSchedule(duties('draft'), rights)).toBe(true)
-    }
+  it('shows every draft schedule to whoever may publish the event', () => {
+    expect(maySeeSchedule(programme('draft'), { ...none, canPublish: true })).toBe(true)
+    expect(maySeeSchedule(duties('draft'), { ...none, canPublish: true })).toBe(true)
+  })
+
+  // The kind's responsible changes the event, not its schedules (D45, D54): their drafts stay their preparers'.
+  it('shows no draft schedule for changing the event alone', () => {
+    expect(maySeeSchedule(programme('draft'), { ...none, canEdit: true })).toBe(false)
+    expect(maySeeSchedule(duties('draft'), { ...none, canEdit: true })).toBe(false)
   })
 })
 

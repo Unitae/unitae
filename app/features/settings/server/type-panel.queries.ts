@@ -43,10 +43,12 @@ export async function getTypePanel(
     .filter(each => !used.has(each.id) && (each.kind === ScheduleKind.Duty || !usesProgramme))
     .map(each => ({ ...row(each), ...(usesUnnamed && unnamedDuty(each) ? { unavailable: 'unnamed' as const } : {}) }))
   // What the panel reads of the type, and no more: its parts and services are « Modèles de planning »'s.
-  const { name, key, color, weekDay, startTime, endTime, attendanceKind } = page.template
+  const { name, key, color, weekDay, startTime, endTime, attendanceKind, responsibleRoleId } = page.template
   return {
     id: templateId,
-    template: { name, key, color, weekDay, startTime, endTime, attendanceKind },
+    template: { name, key, color, weekDay, startTime, endTime, attendanceKind, responsibleRoleId },
+    // The roles the type's own responsible may be (D54): those a schedule template may have.
+    roles: page.roles,
     eventCount: page.eventCount,
     builtIn,
     meetingsToMove,

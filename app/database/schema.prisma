@@ -413,6 +413,7 @@ model Role {
   allowedForTerritoryKinds         TerritoryKindAllowedRole[]
   templateResponsibilities         TemplateResponsible[]            @relation("templateResponsible")
   scheduleTemplateResponsibilities ScheduleTemplate[]               @relation("scheduleTemplateResponsible")
+  eventKindResponsibilities        EventTemplate[]                  @relation("eventKindResponsible")
 
   // Organigram: reporting structure, and nothing else.
   //
@@ -1097,6 +1098,11 @@ model EventTemplate {
   // day in the events model, never a timestamp read through the zone helpers.
   generatedUntil String?
 
+  // Who answers for the kind (spec D54): decides the kind, creates and changes its events. Never a right on their
+  // schedules, which stay with each schedule template's responsible. None: « Gérer les programmes » alone.
+  responsibleRole   Role? @relation("eventKindResponsible", fields: [responsibleRoleId], references: [id], onDelete: SetNull)
+  responsibleRoleId Int?
+
   parts             TemplatePart[]
   serviceParts      TemplateServicePart[]
   items             TemplateItem[]
@@ -1113,6 +1119,7 @@ model EventTemplate {
 
   @@unique([key, congregationId])
   @@unique([id, congregationId])
+  @@index([responsibleRoleId])
 }
 
 model TemplatePart {

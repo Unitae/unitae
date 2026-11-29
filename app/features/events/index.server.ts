@@ -37,6 +37,7 @@ export {
   splitItems,
 } from './server/item-projection.server'
 export { ITEM_ROOMS, PART_CONFLICT_OF, PART_HELD_BY } from './server/item-rooms.queries'
+export { type KindResponsibleRefusal, setEventKindResponsible } from './server/kind-responsible.server'
 export {
   type AddKindScheduleTemplateRefusal,
   addKindScheduleTemplate,
@@ -60,7 +61,7 @@ export { createPartPreset, deletePartPreset, updatePartPreset } from './server/p
 export { clearPartPeopleOnItems } from './server/part-room-writes.server'
 export { extendRecurringEvents, reanchorEmptyMeetings } from './server/recurring-events.server'
 export { reorderTemplateServices } from './server/reorder-services.server'
-export { answersForASchedule } from './server/schedule-rights.server'
+export { answersForASchedule, answersForProgrammes } from './server/schedule-rights.server'
 export {
   listScheduleTemplatesForSettings,
   type ScheduleTemplateSetting,

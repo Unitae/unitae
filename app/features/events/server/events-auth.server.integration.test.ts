@@ -161,6 +161,8 @@ beforeAll(async () => {
     await tx.templateResponsible.create({
       data: { templateId: templateOwnedId, roleId: responsibleRoleId, congregationId: primaryCongId },
     })
+    // The same role is the owned kind's own responsible (D54): Rose changes its events, Sam fills its services only.
+    await tx.eventTemplate.update({ where: { id: templateOwnedId }, data: { responsibleRoleId } })
 
     // Two rows on one template. That this insert succeeds at all is the unique
     // index doing its new job — before the 20260901120000 migration the key was
@@ -320,19 +322,19 @@ describe('listApplicableTemplates (integration)', () => {
     ])
   })
 
-  it('lists only the templates a responsible runs the programme of', async () => {
+  it('lists only the kinds whose own responsible the caller is', async () => {
     const result = await withScope(primaryCongId, tx =>
       listApplicableTemplates(tx, allowNone, responsibleId, primaryCongId),
     )
     expect(result).toEqual([{ id: templateOwnedId, name: 'Owned Template' }])
   })
 
-  // D28, D50: the responsible of any schedule template a kind suggests changes events of it, the duties' included.
-  it('lists the kind for its services responsible, who may change its events', async () => {
+  // D54: a schedule template's responsible gets no event right from it, the services' included.
+  it('lists no kind for its services responsible, who fills its services only', async () => {
     const result = await withScope(primaryCongId, tx =>
       listApplicableTemplates(tx, allowNone, serviceResponsibleId, primaryCongId),
     )
-    expect(result.map(template => template.id)).toEqual([templateOwnedId])
+    expect(result).toEqual([])
   })
 })
 
@@ -342,7 +344,7 @@ describe('canManageAnyProgram (integration)', () => {
     expect(result).toBe(true)
   })
 
-  it('returns true for a non-manager who is responsible for at least one template', async () => {
+  it('returns true for a non-manager who is responsible for at least one kind', async () => {
     const result = await withScope(primaryCongId, tx =>
       canManageAnyProgram(tx, allowNone, responsibleId, primaryCongId),
     )
@@ -397,7 +399,13 @@ describe('handover through the role (integration)', () => {
     )
     const template = await withScope(primaryCongId, tx =>
       tx.eventTemplate.create({
-        data: { name: 'Handover Template', key: `handover-tpl-${ts}`, congregationId: primaryCongId },
+        // The role is the kind's own responsible too (D54), which is what changing its events asks.
+        data: {
+          name: 'Handover Template',
+          key: `handover-tpl-${ts}`,
+          responsibleRoleId: role.id,
+          congregationId: primaryCongId,
+        },
       }),
     )
 
@@ -494,7 +502,13 @@ describe('deputies of the responsible role (integration)', () => {
     )
     const template = await withScope(primaryCongId, tx =>
       tx.eventTemplate.create({
-        data: { name: 'Deputies Template', key: `deputies-tpl-${ts}`, congregationId: primaryCongId },
+        // The role is the kind's own responsible too (D54), which is what changing its events asks.
+        data: {
+          name: 'Deputies Template',
+          key: `deputies-tpl-${ts}`,
+          responsibleRoleId: role.id,
+          congregationId: primaryCongId,
+        },
       }),
     )
     await withScope(primaryCongId, async tx => {

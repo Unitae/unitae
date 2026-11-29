@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.25'
+export const ARCHIVE_VERSION = '2.26'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -96,6 +96,9 @@ export const ARCHIVE_VERSION = '2.25'
 // name, or by key when unnamed); a restore re-points the types and schedule templates and keeps names and keys, as it
 // does an older configuration's types and now its `dutyTemplates` (which kept the source's ids before). A 2.24 or older
 // archive restores as before, those `dutyTemplates` re-pointed.
+// v2.26: `programme-templates.ndjson` gains `responsibleRoleId`, the type's own responsible (spec D54), restored through
+// the archive's roles (one that did not come back names no one). A 2.25 or older archive leaves an existing type's
+// responsible as it is, and a new type gets none.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
@@ -127,6 +130,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.23',
   '2.24',
   '2.25',
+  '2.26',
 ] as const
 
 export interface ManifestJson {

@@ -18,6 +18,8 @@ export interface TemplateInfo {
   endTime: string
   color: string
   attendanceKind: string
+  /** The type's own responsible (D54). */
+  responsibleRoleId: number | null
 }
 
 interface TemplateInfoFieldsProps {
@@ -28,6 +30,8 @@ interface TemplateInfoFieldsProps {
   manager: boolean
   editable: boolean
   fetcher: ReturnType<typeof useFetcher>
+  /** The roles the type's responsible may be. */
+  roles: { id: number; label: string }[]
 }
 
 /**
@@ -43,6 +47,7 @@ export function TemplateInfoFields({
   manager,
   editable,
   fetcher,
+  roles,
 }: TemplateInfoFieldsProps & {
   formId: string
   formRef: Ref<HTMLFormElement>
@@ -122,6 +127,7 @@ export function TemplateInfoFields({
           <AttendanceKindField value={parseAttendanceKind(template.attendanceKind)} />
         </div>
       )}
+      {manager && !builtIn && <TypeResponsibleField template={template} roles={roles} />}
       {/* Who answers for its schedules moved to each schedule template (6a-1b, plan §11). */}
       {manager && !builtIn && (
         <p className="border-t pt-4 text-muted-foreground text-sm">
@@ -132,5 +138,29 @@ export function TemplateInfoFields({
         </p>
       )}
     </fetcher.Form>
+  )
+}
+
+/** The type's own responsible (D54): its events', never its schedules'. « none » is what the action reads as no one. */
+function TypeResponsibleField({ template, roles }: { template: TemplateInfo; roles: { id: number; label: string }[] }) {
+  const saved = template.responsibleRoleId == null ? NONE : String(template.responsibleRoleId)
+  return (
+    <div className="flex flex-col gap-1.5 border-t pt-4">
+      <Label htmlFor="template-responsible">{m.settings_template_responsible()}</Label>
+      <Select name="responsibleRoleId" defaultValue={saved}>
+        <SelectTrigger id="template-responsible" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>{m.settings_template_responsible_none()}</SelectItem>
+          {roles.map(role => (
+            <SelectItem key={role.id} value={String(role.id)}>
+              {role.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-faint text-xs">{m.settings_template_responsible_hint()}</p>
+    </div>
   )
 }

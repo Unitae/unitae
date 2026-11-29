@@ -14,6 +14,8 @@ Uma reunião tem os seus **planeamentos**: o seu planeamento **espiritual** (as 
 
 O responsável de um planeamento é a função que o seu modelo indica: o seu titular e os seus ajudantes. Quem tem essa função preenche e publica o planeamento. Um planeamento sem responsável fica a cargo de quem gere os programas.
 
+Um tipo de evento também tem o seu responsável, escolhido em **Definições › Tipos de evento**: o seu titular e os seus ajudantes criam os eventos desse tipo, alteram-nos, mudam o seu tipo e eliminam-nos. Essa função não dá nenhum direito sobre os seus planeamentos, que ficam com o responsável de cada modelo. Um tipo sem responsável fica a cargo de quem gere os programas.
+
 ## Criar reuniões
 
 Em **Reuniões › Programas**, **Novo** abre **Criar reuniões**. Cada reunião criada vem com os planeamentos que o seu tipo utiliza: a página mostra-os sob cada tipo, com o que contêm. As reuniões já criadas antecipadamente, ainda vazias, recebem os seus em vez de serem criadas outra vez; as que já estão preparadas não mudam.

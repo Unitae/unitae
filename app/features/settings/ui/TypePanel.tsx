@@ -133,6 +133,7 @@ function TypePanelContent({
         manager
         editable
         fetcher={infoFetcher}
+        roles={type.roles}
       />
       {!builtIn && eventCount > 0 && (
         <p className="text-faint text-xs">{m.settings_template_delete_in_use({ count: eventCount })}</p>

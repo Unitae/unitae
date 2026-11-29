@@ -33,8 +33,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const can = (p: Permission) => permissions.has(p)
     const event = await findProgrammeEvent(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
-    // It gives the meeting its kind's schedules, as creating an event of the kind does (D28): a responsible of one of
-    // them may, the others coming as drafts — the same rule as /programs/new.
+    // It gives the meeting its kind's schedules, as creating an event of the kind does: « Gérer » or the kind's
+    // responsible (D54), the same rule as /programs/new.
     const allowed = event.templateId != null && (await canChangeEvent(db, can, currentUser.id, event, congregationId))
     if (!allowed) throw redirect('/programs')
     try {

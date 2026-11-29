@@ -6458,6 +6458,10 @@
         }
     ],
     "settings_template_saved": "Tipo guardado.",
+    "settings_template_responsible": "Responsável pelo tipo",
+    "settings_template_responsible_none": "Nenhum: apenas quem gere os programas",
+    "settings_template_responsible_hint": "O titular e os adjuntos deste papel criam, alteram e eliminam os eventos deste tipo. Não dá nenhum direito sobre os seus planeamentos: cada um tem o responsável do seu modelo.",
+    "settings_template_responsible_refused": "Este papel não pode ser responsável por um tipo.",
     "settings_template_responsibles_moved": "Quem preenche e publica os seus planeamentos define-se em cada modelo de planeamento:",
     "settings_presets_form_has_reader_hint": "Uma segunda pessoa na parte.",
     "settings_presets_form_student_slip": "Designação de estudante (S-89)",

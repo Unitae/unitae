@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { demoHelpLimit } from '~/features/demo'
-import { answersForASchedule } from '~/features/events/index.server'
+import { answersForProgrammes } from '~/features/events/index.server'
 import type { HelpArticleView } from '~/features/help/model/help.type'
 import { helpLocaleFor, helpPagePath } from '~/features/help/model/help-links'
 import { helpArticleView } from '~/features/help/server/help-article-view.server'
@@ -36,7 +36,7 @@ export async function loader({ params, context }: Route.LoaderArgs): Promise<Hel
   try {
     const account = context.get(currentAccountContext)
     const answers = await withScopeFromContext(context, (db, congregationId) =>
-      answersForASchedule(db, account.id, congregationId),
+      answersForProgrammes(db, account.id, congregationId),
     )
     const reader = helpReaderFor(context.get(permissionsContext), account, answers)
     const view = helpArticleView(loadHelpArticles(), params.slug, helpLocaleFor(getLocale()), reader)

@@ -9,6 +9,7 @@ import {
   moveEmptyMeetings,
   orderKindScheduleTemplates,
   removeKindScheduleTemplate,
+  setEventKindResponsible,
   updateTemplate,
 } from '~/features/events/index.server'
 import { updateTemplateSchema } from '~/features/settings/schemas/template.schema'
@@ -58,6 +59,14 @@ export async function handleTemplateAction(
     const { name, weekDay, color, startTime, endTime, attendanceKind } = submission.value
     // How a template counts in attendance is the managers' call, like who runs it.
     const counting = actor.isManager ? { attendanceKind } : {}
+    // The type's own responsible (D54), the managers' call too; a role left unoffered (« ») changes nothing.
+    const responsible = actor.isManager ? responsibleOf(formData.get('responsibleRoleId')) : undefined
+    if (responsible !== undefined) {
+      const named = await setEventKindResponsible(db, templateId, responsible, congregationId, actorId)
+      if (named?.ok === false) {
+        return refused({ status: 'error', error: { '': [m.settings_template_responsible_refused()] } })
+      }
+    }
     await updateTemplate(
       db,
       templateId,
@@ -120,6 +129,12 @@ export async function handleTemplateAction(
 }
 
 const ID = /^[1-9][0-9]*$/
+
+/** The responsible the form sends: a role id, « none » for no one, nothing (or blank) for no change. */
+function responsibleOf(value: FormDataEntryValue | null): number | null | undefined {
+  if (value === 'none') return null
+  return typeof value === 'string' && ID.test(value) ? Number(value) : undefined
+}
 
 // Why « Utiliser un modèle » was refused; « Autre évènement » never shows the list, so its refusal reads as the sort's.
 const USE_REFUSALS: Record<AddKindScheduleTemplateRefusal, () => string> = {

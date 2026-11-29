@@ -10,8 +10,8 @@ vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/route-context.server')>()),
   withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) => fn({}),
 }))
-vi.mock('~/features/events/server/events-auth.server', () => ({
-  canManageAnyProgram: () => Promise.resolve(state.managesSome),
+vi.mock('~/features/events/server/schedule-rights.server', () => ({
+  answersForASchedule: () => Promise.resolve(state.managesSome),
 }))
 vi.mock('~/features/events/server/bulk-publish-preview.queries', () => ({
   bulkPublishPreview: (_db: unknown, _can: unknown, _userId: number, ids: number[]) => {

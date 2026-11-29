@@ -92,7 +92,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
         canAssignService: rights.opensForDuties,
       }
       if (!mayOpenEvent(item.status, pageRights)) return []
-      const { parts, services } = countsSeen(slotsOf.get(item.id) ?? [], pageRights, rights.fillsDuties)
+      // Filling every duties schedule (« Attribuer », « Gérer ») counts each draft one, holding no role.
+      const fills = rights.canAssignServices ? 'all' : rights.fillsDuties
+      const { parts, services } = countsSeen(slotsOf.get(item.id) ?? [], pageRights, fills)
       const ahead = item.startDate >= now
       const review = ahead
         ? (rights.canAssignParts ? parts.flagged : 0) + (rights.canAssignServices ? services.flagged : 0)

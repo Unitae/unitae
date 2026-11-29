@@ -346,7 +346,7 @@ describe('what the page offers to publish', () => {
     state.statuses = { programme: 'draft', duty: 'draft' }
     state.mine = [1, 2]
     state.parts = []
-    state.rights.change = true
+    state.rights = { change: false, publish: false, part: true, service: true }
     const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
       event: { schedules: { id: number; publishable: boolean }[] }
       publishAll: { count: number }
@@ -372,7 +372,7 @@ describe('what the page offers to publish, case by case', () => {
     state.mine = [1, 2]
     state.parts = []
     state.services = []
-    state.rights.change = true
+    state.rights = { change: false, publish: false, part: true, service: true }
     const data = await load2()
     expect(data.awaitingProgramme).toBe(true)
     expect(data.event.schedules.map(schedule => schedule.publishable)).toEqual([false, false])
@@ -380,7 +380,7 @@ describe('what the page offers to publish, case by case', () => {
   })
 
   it('says « Tout publier » for « Publier », and nothing to publish on someone else’s or a published schedule', async () => {
-    state.rights.change = true
+    state.rights = { change: false, publish: false, part: true, service: true }
     const data = await load2()
     // The programme is not theirs; their duties are published already.
     expect(data.event.schedules.map(schedule => [schedule.id, schedule.mayPublish, schedule.publishable])).toEqual([
@@ -435,11 +435,16 @@ describe('the event page’s schedules', () => {
     expect(await load()).toEqual({ parts: [], services: [2], schedules: ['duty'] })
   })
 
-  it('sends every draft to whoever may change or publish the event', async () => {
+  it('sends every draft to whoever may publish the event', async () => {
     state.statuses.duty = 'draft'
-    state.rights.change = true
-    expect(await load()).toMatchObject({ parts: [1], services: [2] })
     state.rights = { change: false, publish: true, part: false, service: false }
     expect(await load()).toMatchObject({ parts: [1], services: [2] })
+  })
+
+  // The kind's responsible changes the event, not its schedules (D45, D54).
+  it('sends no draft to whoever may only change the event', async () => {
+    state.statuses.duty = 'draft'
+    state.rights = { change: true, publish: false, part: false, service: false }
+    expect(await load()).toMatchObject({ parts: [], services: [] })
   })
 })

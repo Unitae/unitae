@@ -294,7 +294,12 @@ describe('changeEventKind', () => {
 describe('changeEventKind: who may', () => {
   it('refuses a responsible who does not answer for the new kind, or may not delete what they untick', async () => {
     await withMeeting(async ({ db, congregationId, dutyLead, meetingId, weekendId, programme, duties }) => {
-      // The duties lead answers for the midweek kind only.
+      // The duties lead answers for the midweek kind only (D54, D69).
+      const midweek = await db.eventTemplate.findFirstOrThrow({
+        where: { key: 'midweek-meeting' },
+        select: { id: true },
+      })
+      await responsibleOfKinds(db, dutyLead, [midweek.id])
       expect(
         await changeEventKind(
           db,
@@ -310,19 +315,31 @@ describe('changeEventKind: who may', () => {
   })
 })
 
-/** Makes the duties lead answer for the weekend kind's duties too: a lead of both kinds' duties, not of programmes. */
+/** The duties lead's role. */
+const roleOf = async (db: TransactionClient, userId: number) =>
+  (await db.userRoleAssignment.findFirstOrThrow({ where: { userId }, select: { roleId: true } })).roleId
+
+/** Makes the duties lead's role the own responsible of these kinds (D54): who changes their events and their kind. */
+const responsibleOfKinds = async (db: TransactionClient, dutyLead: number, kindIds: number[]) => {
+  const roleId = await roleOf(db, dutyLead)
+  await db.eventTemplate.updateMany({ where: { id: { in: kindIds } }, data: { responsibleRoleId: roleId } })
+}
+
+/**
+ * Makes the duties lead answer for the weekend kind's duties too, and both kinds as their own responsible: a lead of
+ * both kinds and their duties, not of programmes.
+ */
 const dutiesOfBothKinds = async (
   db: TransactionClient,
   dutyLead: number,
   weekendId: number,
   congregationId: number,
 ) => {
-  const { roleId } = await db.userRoleAssignment.findFirstOrThrow({
-    where: { userId: dutyLead },
-    select: { roleId: true },
-  })
+  const roleId = await roleOf(db, dutyLead)
   await setTemplateResponsible(db, weekendId, roleId, congregationId, 'service' as never)
   await syncTemplateScheduleTemplates(db, weekendId, congregationId)
+  const midweek = await db.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' }, select: { id: true } })
+  await responsibleOfKinds(db, dutyLead, [midweek.id, weekendId])
 }
 
 describe('changeEventKind: what the dialog sends', () => {
@@ -501,6 +518,11 @@ describe('kindChangeOptions', () => {
 
   it('offers a responsible only the kinds they answer for: none other here', async () => {
     await withMeeting(async ({ db, congregationId, dutyLead, meetingId }) => {
+      const midweek = await db.eventTemplate.findFirstOrThrow({
+        where: { key: 'midweek-meeting' },
+        select: { id: true },
+      })
+      await responsibleOfKinds(db, dutyLead, [midweek.id])
       expect(await kindChangeOptions(db, nothing, dutyLead, meetingId, congregationId)).toEqual([])
     })
   })

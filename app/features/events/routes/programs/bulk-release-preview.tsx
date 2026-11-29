@@ -1,7 +1,7 @@
 import { redirect } from 'react-router'
 import { bulkEventIdsSchema } from '~/features/events/schemas/bulk-event-ids.schema'
 import { bulkPublishPreview } from '~/features/events/server/bulk-publish-preview.queries'
-import { canManageAnyProgram } from '~/features/events/server/events-auth.server'
+import { answersForASchedule } from '~/features/events/server/schedule-rights.server'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
 import logger from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
@@ -28,7 +28,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   const can = (p: Permission) => permissions.has(p)
   return withScopeFromContext(context, async db => {
     const mayPublishAny =
-      can(Permission.CanPublishPrograms) || (await canManageAnyProgram(db, can, currentUser.id, congregationId))
+      can(Permission.CanPublishPrograms) ||
+      can(Permission.CanManagePrograms) ||
+      (await answersForASchedule(db, currentUser.id, congregationId))
     if (!mayPublishAny) throw redirect('/programs')
     const preview = await bulkPublishPreview(db, can, currentUser.id, payload.data.ids, congregationId)
     return { ok: true as const, preview }

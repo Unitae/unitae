@@ -38,7 +38,9 @@ test.describe('Program permissions — ProgramManager', () => {
   })
 })
 
-test.describe('Program permissions — Responsible (non-manager)', () => {
+// The account holds an event kind's own responsible role (spec D54): a schedule template's responsible no longer
+// creates events.
+test.describe('Program permissions — a kind’s responsible (non-manager)', () => {
   test.beforeEach(async ({ page }) => {
     test.skip(
       !RESPONSIBLE_EMAIL || !RESPONSIBLE_PASSWORD,

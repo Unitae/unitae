@@ -63,6 +63,8 @@ export async function importEventTemplates(
     /** From archive 2.16 on. An older archive has none: an existing template keeps its hours, a new one the default. */
     startTime?: string
     endTime?: string
+    /** From archive 2.26 on: the type's own responsible (D54). An older archive leaves an existing type's alone. */
+    responsibleRoleId?: number | null
   }>(zip, 'programme-templates')
 
   for (const archived of records) {
@@ -72,6 +74,11 @@ export async function importEventTemplates(
     const record = { ...archived, name: restoredName(archived) }
     const kind = archivedKind(record.attendanceKind, record.key, congregationId)
     const existing = await db.eventTemplate.findFirst({ where: { key: record.key, congregationId } })
+    // Through the restored roles; one that did not come back names no one.
+    const responsible =
+      record.responsibleRoleId === undefined
+        ? {}
+        : { responsibleRoleId: idMap.getOptional('roles', record.responsibleRoleId) }
     if (existing) {
       await db.eventTemplate.update({
         where: { id_congregationId: { id: existing.id, congregationId } },
@@ -84,6 +91,7 @@ export async function importEventTemplates(
           ...hours(record),
           // An archive from before attendance says nothing: the template keeps how it counts here.
           ...(kind != null ? { attendanceKind: kind } : {}),
+          ...responsible,
         },
       })
       idMap.set('programme-templates', record.id, existing.id)
@@ -99,6 +107,7 @@ export async function importEventTemplates(
           ...hours(record),
           // Same default as the migration gave existing templates.
           attendanceKind: kind ?? defaultAttendanceKind(record.key),
+          ...responsible,
           congregationId,
         },
       })
