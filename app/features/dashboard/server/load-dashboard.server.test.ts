@@ -52,7 +52,50 @@ const { resolveEffectiveRoleIds } = await import('~/shared/auth/permissions.serv
 const { listMeetingsUnderWay } = await import('~/features/events/index.server')
 const { responsibleKindIds } = await import('~/features/events/server/schedule-rights.server')
 
-const db = {} as never
+/**
+ * A transaction as Postgres keeps one: a statement that fails aborts it, and every later one fails (25P02) until a
+ * ROLLBACK TO a savepoint made before; a savepoint can't be made on an aborted one, and naming one it doesn't have
+ * (3B001, as overlapping savepoints end) aborts it.
+ */
+const tx = {
+  aborted: false,
+  savepoints: [] as string[],
+  reset() {
+    this.aborted = false
+    this.savepoints = []
+  },
+  $executeRawUnsafe(sql: string) {
+    const name = sql.split(' ').at(-1) as string
+    if (sql.startsWith('SAVEPOINT ')) {
+      if (this.aborted) return Promise.reject(new Error('25P02: current transaction is aborted'))
+      this.savepoints.push(name)
+    } else if (sql.startsWith('ROLLBACK TO SAVEPOINT ') || sql.startsWith('RELEASE SAVEPOINT ')) {
+      const at = this.savepoints.lastIndexOf(name)
+      if (at === -1) {
+        this.aborted = true
+        return Promise.reject(new Error(`3B001: savepoint "${name}" does not exist`))
+      }
+      if (sql.startsWith('RELEASE ')) {
+        if (this.aborted) return Promise.reject(new Error('25P02: current transaction is aborted'))
+        this.savepoints = this.savepoints.slice(0, at)
+      } else {
+        this.aborted = false
+        this.savepoints = this.savepoints.slice(0, at + 1)
+      }
+    }
+    return Promise.resolve(0)
+  },
+  /** A widget's query: its value, or 25P02 on an aborted transaction. */
+  query<T>(value: T): Promise<T> {
+    return this.aborted ? Promise.reject(new Error('25P02: current transaction is aborted')) : Promise.resolve(value)
+  },
+  /** A widget's query that fails, aborting the transaction. */
+  fail(): Promise<never> {
+    this.aborted = true
+    return Promise.reject(new Error('42P01: relation does not exist'))
+  },
+}
+const db = tx as never
 const congregation = { id: 1, timezone: 'Europe/Paris' }
 
 type Member = {
@@ -83,6 +126,7 @@ function load(permissions: Permission[], acc = account()) {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  tx.reset()
   vi.mocked(dashboard.getUserTerritories).mockResolvedValue([] as never)
   vi.mocked(dashboard.getBoardDocuments).mockResolvedValue({ recent: [], unread: 0 })
   vi.mocked(dashboard.getUpcomingAbsences).mockResolvedValue({ upcoming: [], shouldNudge: false } as never)
@@ -94,6 +138,35 @@ beforeEach(() => {
 })
 
 describe('loadDashboard', () => {
+  // The widgets share one transaction: one whose query fails must cost its own block only, never the next ones' (each
+  // runs in a savepoint of its own, one at a time), where every later query would fail with 25P02 (#712 review).
+  it('shows the other blocks when one block’s query fails', async () => {
+    const meeting = { eventId: 9 }
+    vi.mocked(dashboard.getUserTerritories).mockImplementation(() => tx.fail())
+    vi.mocked(nextMeetingForViewer).mockImplementation(() => tx.query(meeting) as never)
+    vi.mocked(hasCalendarFeed).mockImplementation(() => tx.query(true))
+
+    const result = await load([])
+
+    expect(result.meeting).toEqual(meeting)
+    expect(tx.aborted).toBe(false)
+  })
+
+  // A block asked from inside another runs in its own savepoint too: its failure costs the curve, not the figures. It
+  // runs in its parent's turn: were it to queue behind the parent instead, this would time out (the two waiting on each
+  // other).
+  it('shows the territory figures when their trend’s query fails', async () => {
+    const figures = { total: 20, assigned: 15, late: 3 }
+    vi.mocked(getManagementMetrics).mockImplementation(() => tx.query({ territories: figures, publishers: null }))
+    vi.mocked(getTerritoryTrend).mockImplementation(() => tx.fail())
+    vi.mocked(nextMeetingForViewer).mockImplementation(() => tx.query(null))
+
+    const data = await load([Permission.CanViewTerritories, Permission.CanViewTerritoryAttributions])
+
+    expect(data.territories).toEqual({ data: { ...figures, trend: null } })
+    expect(tx.aborted).toBe(false)
+  })
+
   // From the start of a meeting to midnight, the people who count get its card — nobody else, and nothing outside it.
   it('gives the hall usher the meetings under way with what the card needs, and nothing outside a meeting', async () => {
     const meeting = { eventId: 40, name: 'Réunion du week-end' }
