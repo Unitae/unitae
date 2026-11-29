@@ -278,6 +278,15 @@ describe('fireReleaseNotifications', () => {
     expect(second[2]).toMatchObject({ memberId: 6, role: 'reader', type: 'programme.assignment.assigned' })
   })
 
+  // The room of a part held in several reaches the notice (#706): the e-mail names it.
+  it('passes a target’s room to its notice, on publishing and on deleting', async () => {
+    const room = { name: 'Salle B', isMain: false }
+    await fireReleaseNotifications(eventShape, [{ ...speakerTarget, room }], 1, 5, nctx)
+    await fireCancellationNotifications(eventShape, [{ ...speakerTarget, room }], 1, 5, nctx)
+    const rooms = vi.mocked(notifyAssignment).mock.calls.map(call => (call[1] as { room?: unknown }).room)
+    expect(rooms).toEqual([room, room])
+  })
+
   it('tells each target « Attribution annulée » when a published schedule is deleted (D41)', async () => {
     await fireCancellationNotifications(eventShape, [speakerTarget, readerTarget], 1, 5, nctx)
     const types = vi.mocked(notifyAssignment).mock.calls.map(call => call[2].type)

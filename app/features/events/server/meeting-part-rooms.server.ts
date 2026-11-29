@@ -15,8 +15,8 @@ export interface MeetingPartRooms {
 /** Who held a room a part left: notified as unassigned when the schedule is published. */
 export interface FreedRoom {
   roomId: number
-  /** The room left, which its notice names (« Lecture — Salle B »). */
-  room: NoticeRoom
+  /** The room left, which its notice names (« Lecture — Salle B »); absent if it could not be read. */
+  room?: NoticeRoom
   previousAssigneeId: number | null
   previousAssistantId: number | null
 }
@@ -114,8 +114,8 @@ export async function setMeetingPartRooms(
   const freed = left
     .filter(row => row.assigneeId != null || row.assistantId != null || row.externalSpeakerId != null)
     .map(row => {
-      const left = rooms.find(each => each.id === row.roomId)
-      const room = { name: left?.name ?? null, isMain: left?.key === 'main' }
+      const freedRoom = rooms.find(each => each.id === row.roomId)
+      const room = freedRoom == null ? undefined : { name: freedRoom.name, isMain: freedRoom.key === 'main' }
       return { roomId: row.roomId, room, previousAssigneeId: row.assigneeId, previousAssistantId: row.assistantId }
     })
   return { outcome: 'saved', freed }
