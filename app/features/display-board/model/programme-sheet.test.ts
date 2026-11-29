@@ -140,7 +140,14 @@ describe('programmeUnits', () => {
       'date',
     )
 
+    const [withParts] = programmeUnits(
+      [{ ...event(1, 7, 'Vie et ministère'), eventParts: [{ name: 'Discours' }] as never }],
+      new Map([[1, { parts: true, services: true, narrowed: true, chosen: true }]]),
+      'date',
+    )
+
     expect(unit.showParts).toBe(false)
+    expect(withParts.showParts).toBe(true)
     expect(older.showParts).toBe(true)
   })
 

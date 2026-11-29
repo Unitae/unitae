@@ -1,3 +1,4 @@
+import { rehomeScheduleTemplateChoice } from '~/features/display-board/index.server'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 import {
@@ -156,6 +157,8 @@ export async function deleteTemplateScheduleTemplates(
     select: { id: true },
   })
   const ids = only.map(each => each.id)
+  // The board documents choosing them keep showing their schedules, which stay (6c).
+  const boardDocuments = await rehomeScheduleTemplateChoice(db, ids, congregationId)
   if (ids.length > 0) {
     const where = { scheduleTemplateId: { in: ids }, congregationId }
     await db.templatePart.deleteMany({ where })
@@ -167,4 +170,5 @@ export async function deleteTemplateScheduleTemplates(
   const kept = { templateId, scheduleTemplateId: { not: null }, congregationId }
   await db.templatePart.updateMany({ where: kept, data: { templateId: null } })
   await db.templateServicePart.updateMany({ where: kept, data: { templateId: null } })
+  return { boardDocuments }
 }

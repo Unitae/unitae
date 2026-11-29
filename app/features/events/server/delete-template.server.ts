@@ -38,7 +38,7 @@ export async function deleteTemplate(
   // responsibles and their allowed-role rows all cascade (onDelete: Cascade) from the template FK. Its schedule templates
   // do not (an event kind's suggestions are meant to be shared): the ones only it suggests are deleted with it.
   await db.event.deleteMany({ where: { templateId, congregationId, ...EMPTY_MEETING } })
-  await deleteTemplateScheduleTemplates(db, templateId, congregationId)
+  const { boardDocuments } = await deleteTemplateScheduleTemplates(db, templateId, congregationId)
   await db.eventTemplate.delete({
     where: { id_congregationId: { id: templateId, congregationId } },
   })
@@ -48,7 +48,8 @@ export async function deleteTemplate(
     actorId,
     entityType: 'EventTemplate',
     entityId: templateId,
-    metadata: { name: template.name },
+    // The board documents moved onto its schedule templates' schedules (6c), when any chose them.
+    metadata: { name: template.name, ...(boardDocuments.length > 0 && { boardDocuments }) },
   })
 
   return { ok: true, name: template.name }

@@ -27,9 +27,12 @@ vi.mock('~/shared/domain/audit.server', () => ({
 const { deleteTemplate } = await import('./delete-template.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 const auditModule = await import('~/shared/domain/audit.server')
+const { deleteTemplateScheduleTemplates } = await import('~/features/events/server/schedule-templates.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
+  // No board document chose its schedule templates.
+  vi.mocked(deleteTemplateScheduleTemplates).mockResolvedValue({ boardDocuments: [] })
 })
 
 describe('deleteTemplate', () => {
