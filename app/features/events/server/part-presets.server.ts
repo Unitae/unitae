@@ -3,6 +3,7 @@ import { partPresetName } from '~/features/events/model/part-preset-defaults'
 import { PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { inSavepoint } from '~/shared/infra/savepoint.server'
 import { slugify } from '~/shared/utils/slugify'
 
 export interface PartPresetInput {
@@ -66,19 +67,22 @@ export async function createPartPreset(
   // same-named preset at once can both settle on the same slug. The unique
   // constraint catches the loser; retrying once re-reads the keys — now
   // including the winner's — and resolves it, instead of surfacing a raw 500.
-  // A second failure is a real problem and is left to propagate.
+  // A second failure is a real problem and is left to propagate. Each attempt runs in a savepoint: the violation would
+  // otherwise abort the transaction, and the retry fail on it (a 500 after all).
   let preset: Awaited<ReturnType<typeof db.partPreset.create>> | undefined
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      preset = await db.partPreset.create({
-        data: {
-          ...normalize(data),
-          key: await buildKey(db, data.name ?? '', congregationId),
-          scope: PartPresetScope.Part,
-          isSystem: false,
-          congregationId,
-        },
-      })
+      preset = await inSavepoint(db, async () =>
+        db.partPreset.create({
+          data: {
+            ...normalize(data),
+            key: await buildKey(db, data.name ?? '', congregationId),
+            scope: PartPresetScope.Part,
+            isSystem: false,
+            congregationId,
+          },
+        }),
+      )
       break
     } catch (error) {
       if (!isUniqueViolation(error) || attempt === 1) throw error

@@ -13,6 +13,8 @@ const { createPartPreset, deletePartPreset, updatePartPreset } = await import('.
 
 function makeDb() {
   return {
+    // Each create attempt runs in a savepoint: nothing to do here.
+    $executeRawUnsafe: vi.fn().mockResolvedValue(0 as never),
     partPreset: {
       findFirst: vi.fn().mockResolvedValue(null as never),
       findMany: vi.fn().mockResolvedValue([] as never),
