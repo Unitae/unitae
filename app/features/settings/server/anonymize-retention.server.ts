@@ -31,7 +31,7 @@ export async function findRetentionCandidates(
       leftAt: { not: null, lte: cutoff },
     },
     select: { id: true },
-    // A stable order: a sweep that stops somewhere stops at the same leaver each night.
+    // A stable order: a transaction lost commits nothing, so the same leaver fails it each night, and can be found.
     orderBy: { id: 'asc' },
   })
 
@@ -74,7 +74,8 @@ export async function autoAnonymizeRetentionCandidates(
     try {
       await inSavepoint(db, async () => {
         // Off our list of speakers, with the phones and e-mails shared there, first: anonymize writes its audit row last
-        // (outside the transaction), so nothing after it can fail and roll back a leaver the log calls anonymized.
+        // (outside the transaction), so nothing in its own step can fail after it and roll back a leaver the log calls
+        // anonymized. A transaction lost later still can (the batch-level gap of an audit written outside it).
         await removeOurSpeakerEntry(db, congregationId, memberId)
         await memberAggregate.anonymize(db, memberId as MemberId, congregationId, actorId)
       })

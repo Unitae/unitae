@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -9,6 +9,15 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 // database refuses the middle one, at either step of hers (a trigger made inside the transaction, as the schema's
 // owner: RLS is not what this tests), rolled back.
 
+// What the audit log is told: a leaver it calls anonymized must be one the sweep kept anonymized.
+const { audited } = vi.hoisted(() => ({ audited: [] as { action: string; entityId?: number | null }[] }))
+vi.mock('~/shared/domain/audit.server', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/shared/domain/audit.server')>()),
+  audit: (entry: { action: string; entityId?: number | null }) => {
+    audited.push({ action: entry.action, entityId: entry.entityId })
+  },
+}))
+
 const owner = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 1, connectionTimeoutMillis: 5000 }),
 })
@@ -16,6 +25,10 @@ const owner = new PrismaClient({
 const { autoAnonymizeRetentionCandidates } = await import('./anonymize-retention.server')
 
 class Rollback extends Error {}
+
+beforeEach(() => {
+  audited.length = 0
+})
 
 afterAll(async () => {
   await owner.$disconnect()
@@ -34,6 +47,8 @@ interface Read {
   leavers: Leaver[]
   /** The transaction still answers, so its commit keeps what was done. */
   usable: boolean
+  /** The leavers the audit log was told were anonymized, by name. */
+  auditedAnonymized: string[]
 }
 
 /** `refuse`: the step of Anne's the database refuses, her speaker entry's removal or her record's anonymization. */
@@ -85,7 +100,15 @@ async function run(refuse: 'speaker' | 'record'): Promise<Read> {
           const member = await tx.member.findFirstOrThrow({ where: { id }, include: { ourSpeaker: true } })
           return { name: member.firstname, phone: member.phone ?? '', onOurList: member.ourSpeaker != null }
         }
-        out = { result, leavers: usable ? await Promise.all(ids.map(seen)) : [], usable }
+        const names = new Map(ids.map((id, index) => [id, ['Claire', 'Anne', 'Bruno'][index] as string]))
+        out = {
+          result,
+          leavers: usable ? await Promise.all(ids.map(seen)) : [],
+          usable,
+          auditedAnonymized: audited
+            .filter(entry => entry.action === 'user.anonymized')
+            .map(entry => names.get(entry.entityId ?? -1) ?? '?'),
+        }
         throw new Rollback()
       },
       { timeout: 60_000 },
@@ -107,6 +130,8 @@ describe('autoAnonymizeRetentionCandidates', () => {
         result: { anonymized: 2, skipped: 1 },
         leavers: [GONE, { name: 'Anne', phone: '0602', onOurList: true }, GONE],
         usable: true,
+        // Anne's speaker entry goes before her record: refused there, she is never called anonymized.
+        auditedAnonymized: ['Claire', 'Bruno'],
       })
     },
   )
