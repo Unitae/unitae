@@ -641,11 +641,13 @@ touches (D63) and re-reads the help articles of its screens.
   kind's schedules through `giveProgramme`'s copy rules, a schedule filled entirely from the rule being
   published (D68). **D71 is done by the new image's job, not a migration**: `Event.schedulesGivenAt`
   (nullable) is set whenever an event gets its kind's schedules — the job, a series, by hand. Each run
-  gives every job-made event of a kind that starts with schedules, holding none and without the marker,
+  gives every job-made event of a kind that starts with schedules, holding none, without the marker and
+  without an author (the old `EMPTY_MEETING`: one prepared then emptied before the switch stays empty),
   its kind's schedules, then sets it — idempotent, so events the previous image's job keeps creating
   during the rollout are filled too, an event whose schedules were removed on purpose (D65) is never
   refilled, and the copy rules stay in TypeScript. Test: a job event whose schedules were all removed is
-  not refilled on the next run. The untouched-event test (spec §5.1a) replaces `EMPTY_MEETING`
+  not refilled on the next run. The archive (7d's bump) carries `schedulesGivenAt`, so a restore never
+  refills them either. The untouched-event test (spec §5.1a) replaces `EMPTY_MEETING`
   everywhere it was read: the split and « Arrêter » (move untouched events, offer prepared ones, delete
   after a warning, never touch changed or counted ones), deleting a kind and a series passing the day
   (each deletes after a warning, D67), and `reanchorEmptyMeetings` (untouched events only).
