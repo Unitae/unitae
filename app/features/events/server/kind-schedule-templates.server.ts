@@ -40,7 +40,8 @@ function kindWithLinks(db: TransactionClient, kindId: number, congregationId: nu
 
 /**
  * The type comes to use a schedule template, after those it uses; its items reach its new meetings whole. Returns the
- * board documents that followed it (followLinkedScheduleTemplate): only its first template of a sort.
+ * board documents that followed it (followLinkedScheduleTemplate): none unless it is the type's first template of its
+ * sort.
  */
 export async function addKindScheduleTemplate(
   db: TransactionClient,
@@ -70,7 +71,8 @@ export async function addKindScheduleTemplate(
   if (unnamed(template) && kind.scheduleTemplates.some(link => unnamed(link.scheduleTemplate))) {
     return { ok: false, reason: 'unnamed' }
   }
-  // New meetings take the type's first template of a sort (scheduleTemplateFor): only the first changes what they get.
+  // The type's first template of a sort takes over what the unnamed key stood for; a later one is a schedule of its own
+  // no key ever chose (and a document that ticked the first does not gain it either).
   const sortHeld = kind.scheduleTemplates.some(link => link.scheduleTemplate.kind === template.kind)
   const order = Math.max(-1, ...kind.scheduleTemplates.map(link => link.order)) + 1
   await db.eventKindScheduleTemplate.create({

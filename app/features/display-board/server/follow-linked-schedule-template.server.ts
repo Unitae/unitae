@@ -5,8 +5,9 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
  * A type comes to suggest its first schedule template of a sort (6c, user 2026-11-29: automatic); its callers check it is
- * the first, since new meetings take the first (scheduleTemplateFor). Until then its meetings got unnamed schedules of
- * that sort, which a document chose by key; from now on they get the template's, which no key matches. So every
+ * the first, since the first takes over what the unnamed key stood for, and a later one is a schedule of its own no key
+ * ever chose. Until then its meetings got unnamed schedules of that sort, which a document chose by key; from now on
+ * they get the template's, which no key matches. So every
  * document choosing the type's unnamed schedules of that sort gains the template, and keeps the key for the meetings
  * made before. Older documents need nothing: their types' schedules show without being chosen one by one (as far as a
  * list of duties templates allows, a list the new template's meetings were never in). Returns the documents rewritten.
