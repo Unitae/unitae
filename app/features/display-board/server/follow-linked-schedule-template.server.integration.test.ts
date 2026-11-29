@@ -5,9 +5,10 @@ import { DynamicType } from '~/features/display-board/model/dynamic-document.typ
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // A type comes to suggest a schedule template while a board document chose its unnamed schedules of that sort by key
-// (user, 2026-11-29: automatic). Its new meetings get the type's first template of that sort, which a key never
-// matches: the document gains the template, and keeps the key for the meetings made before. A second template of a sort
-// changes nothing: the meetings keep the first's (scheduleTemplateFor). A type « Semaine » the first document lists by
+// (user, 2026-11-29: automatic). The type's first template of that sort takes over what the key stood for, and a key
+// never matches its schedules: the document gains the template, and keeps the key for the meetings made before. A
+// second template of a sort is a schedule of its own no key ever chose: no document gains it, not even one that ticked
+// the first. A type « Semaine » the first document lists by
 // the « services » key, and a type « Week-end » it lists the same way, untouched; a second document choosing
 // « Semaine » by a name only; a third by the « programme » key only; a fourth already holding the template; an older
 // document, untouched. In a congregation of its own, rolled back.
@@ -72,6 +73,15 @@ async function read(via: 'add' | 'second' | 'sync'): Promise<Read> {
           data: { eventKindId: midweek, scheduleTemplateId: held, order: 0, congregationId },
         })
       }
+      // A programme template the type uses already, when its first duties one comes: another sort, which holds nothing.
+      if (via === 'add') {
+        const programme = (
+          await tx.scheduleTemplate.create({ data: { name: 'Réunion', kind: 'programme', congregationId } })
+        ).id
+        await tx.eventKindScheduleTemplate.create({
+          data: { eventKindId: midweek, scheduleTemplateId: programme, order: 0, congregationId },
+        })
+      }
       const meeting = async (days: number, sort: 'duty' | 'programme', scheduleTemplateId: number | null) => {
         const day = new Date(Date.now() + days * 86_400_000)
         const eventId = (
@@ -96,7 +106,7 @@ async function read(via: 'add' | 'second' | 'sync'): Promise<Read> {
         await tx.item.create({ data: { eventId, scheduleId, name: item, order: 0, congregationId } })
         return eventId
       }
-      // Before the link: unnamed schedules, made without a template.
+      // Before the link: unnamed schedules, made without a template (with the first template, when a second comes).
       const sort = via === 'sync' ? 'programme' : 'duty'
       await meeting(3, sort, via === 'second' ? held : null)
       const section = await tx.boardSection.create({ data: { name: 'Réunions', congregationId } })
@@ -172,7 +182,7 @@ async function read(via: 'add' | 'second' | 'sync'): Promise<Read> {
           })
         ).scheduleTemplateId
       }
-      // After it: the new meeting's schedule comes from the template.
+      // After it: the new meeting's schedule comes from the template linked (the first, when a second comes).
       await meeting(10, sort, via === 'second' ? held : linked)
       const after = await shown()
       const named = (config: unknown) =>
@@ -237,7 +247,7 @@ describe('a type coming to suggest a schedule template', () => {
     })
   })
 
-  it('leaves the documents alone at a second template of a sort: the meetings keep the first’s', async () => {
+  it('leaves the documents alone at a second template of a sort: no key ever chose its schedules', async () => {
     const read_ = await read('second')
     expect(read_).toEqual({
       before: [],
