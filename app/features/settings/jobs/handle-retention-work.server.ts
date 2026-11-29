@@ -1,5 +1,5 @@
 import type { Job } from 'bullmq'
-import { autoAnonymizeRetentionCandidates } from '~/features/settings/server/anonymize-retention.server'
+import { autoAnonymizeRetentionCandidates, causeOf } from '~/features/settings/server/anonymize-retention.server'
 import type { RetentionJobData } from '~/features/settings/server/retention-queue.server'
 import { DEFAULT_RETENTION_MONTHS } from '~/shared/constants/limits'
 import { unscopedDb, withScope } from '~/shared/infra/db.server'
@@ -28,8 +28,12 @@ export async function handleRetentionWork(job: Job<RetentionJobData>): Promise<v
 
   for (const cong of congregations) {
     try {
-      const result = await withScope(cong.id, db =>
-        autoAnonymizeRetentionCandidates(db, cong.id, DEFAULT_RETENTION_MONTHS, now, 0),
+      // A congregation's first sweep may hold hundreds of leavers: past the 5 s default, its transaction would be lost
+      // every night.
+      const result = await withScope(
+        cong.id,
+        db => autoAnonymizeRetentionCandidates(db, cong.id, DEFAULT_RETENTION_MONTHS, now, 0),
+        { timeout: 60_000 },
       )
       totalAnonymized += result.anonymized
       totalSkipped += result.skipped
@@ -47,6 +51,8 @@ export async function handleRetentionWork(job: Job<RetentionJobData>): Promise<v
         congregationId: cong.id,
         slug: cong.slug,
         error: error instanceof Error ? error.message : String(error),
+        // Why the transaction was lost (a timeout, a dropped connection), not only that it was.
+        ...(error instanceof Error && error.cause != null && { cause: causeOf(error) }),
       })
     }
   }
