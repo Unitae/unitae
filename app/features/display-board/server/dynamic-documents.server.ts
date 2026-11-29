@@ -11,10 +11,14 @@ import {
   getOrganigramVersion,
   hasOrganigram,
 } from '~/features/display-board/server/organigram-document.server'
-import { keepChosenSchedules } from '~/features/display-board/server/programme-schedules.server'
+import {
+  chosenScheduleWhere,
+  keepChosenSchedules,
+  kindsShowingProgramme,
+} from '~/features/display-board/server/programme-schedules.server'
 // Cross-feature import via the events barrel (deep-importing another
 // feature's model directly is forbidden by the boundaries lint rule).
-import { itemsPerRoom, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
+import { itemsPerRoom, ScheduleStatus, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
 import {
   asEventPart,
   asEventServicePart,
@@ -196,8 +200,10 @@ export async function getContentVersion(
     const fromDate = startOfCurrentMonth()
 
     if (config) {
-      // Multi-template: check across all configured templates
+      // Multi-template: check across all configured templates; a document choosing its schedules (6c), across those
+      // alone, its parts and services alike, so it never reads « mis à jour » for one it does not show.
       const templateIds = config.templates.map(t => t.templateId)
+      const chosen = chosenScheduleWhere(config)
       const [event, assignment, schedule] = await Promise.all([
         db.event.findFirst({
           where: {
@@ -205,14 +211,15 @@ export async function getContentVersion(
             templateId: { in: templateIds },
             startDate: { gte: fromDate },
             ...VISIBLE_EVENT,
+            ...(chosen && { schedules: { some: chosen } }),
           },
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
         }),
         db.item.findFirst({
           where: {
-            ...PART_ITEMS,
-            ...VISIBLE_ITEM,
+            ...(chosen ? SCHEDULED_ITEMS : PART_ITEMS),
+            schedule: { ...VISIBLE_ITEM.schedule, ...chosen },
             congregationId,
             event: {
               templateId: { in: templateIds },
@@ -224,7 +231,11 @@ export async function getContentVersion(
         }),
         // A schedule published or withdrawn on its own touches no event any more (plan §10, 5b).
         db.schedule.findFirst({
-          where: { congregationId, event: { templateId: { in: templateIds }, startDate: { gte: fromDate } } },
+          where: {
+            congregationId,
+            event: { templateId: { in: templateIds }, startDate: { gte: fromDate } },
+            ...chosen,
+          },
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
         }),
@@ -311,12 +322,18 @@ export async function getDynamicPreview(
 
     if (!templateFilter) return null
 
+    // A document choosing its schedules (6c) previews the next meeting it lists: one holding a published chosen one
+    // with something in it.
+    const chosen = config ? chosenScheduleWhere(config) : null
     const nextEvent = await db.event.findFirst({
       where: {
         congregationId,
         ...templateFilter,
         startDate: { gte: new Date() },
         ...VISIBLE_EVENT,
+        ...(chosen && {
+          schedules: { some: { ...chosen, status: ScheduleStatus.Published, items: { some: {} } } },
+        }),
       },
       orderBy: { startDate: 'asc' },
       select: { startDate: true },
@@ -404,7 +421,13 @@ export async function getDynamicDocumentData(
         type: DynamicType.Programme,
         events,
         config,
-        attendance: await attendanceLine(db, congregationId, options.attendance, templateIds),
+        // The meetings whose programme it shows: a services document says nothing about attendance.
+        attendance: await attendanceLine(
+          db,
+          congregationId,
+          options.attendance,
+          await kindsShowingProgramme(db, config, congregationId),
+        ),
         // Legacy compat fields
         templateKey: null,
         showServices: anyServices,

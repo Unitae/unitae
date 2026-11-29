@@ -20,7 +20,12 @@ export function programmePdfOptions(programme: ProgrammeInput): {
         programme.config.templates.map(t => [
           t.templateId,
           // Narrowed: the document chose among the type's schedules (6c, or older duties templates), each named.
-          { parts: t.parts, services: t.services, ...(t.dutyTemplates || t.schedules ? { narrowed: true } : {}) },
+          {
+            parts: t.parts,
+            services: t.services,
+            ...(t.dutyTemplates || t.schedules ? { narrowed: true } : {}),
+            ...(t.schedules ? { chosen: true } : {}),
+          },
         ]),
       ),
       groupBy: programme.config.groupBy,

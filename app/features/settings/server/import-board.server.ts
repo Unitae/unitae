@@ -248,19 +248,29 @@ function importedConfig(
     return undefined
   }
   const kind = (id: number) => idMap.getOptional('programme-templates', id)
+  let droppedTemplates = 0
   const scheduleTemplates = (ids: number[]) =>
     ids.flatMap(id => {
       const mapped = idMap.getOptional('schedule-templates', id)
+      if (mapped == null) droppedTemplates++
       return mapped == null ? [] : [mapped]
     })
-  const warnDropped = (dropped: number, kept: number) => {
-    if (dropped === 0) return
-    // A type deleted in the source congregation: its id fetched nothing there either.
-    const log = kept === 0 ? logger.warn : logger.info
-    log(`Programme document lost ${dropped} template(s) the archive does not carry`, {
-      congregationId,
-      title: record.title,
-    })
+  // A type or a schedule template the archive did not bring: deleted in the source congregation, it fetched nothing
+  // there either. Said in the log, the whole configuration lost (no type left) as a warning.
+  const warnDropped = (droppedKinds: number, kept: number) => {
+    if (droppedKinds > 0) {
+      const log = kept === 0 ? logger.warn : logger.info
+      log(`Programme document lost ${droppedKinds} event type(s) the archive does not carry`, {
+        congregationId,
+        title: record.title,
+      })
+    }
+    if (droppedTemplates > 0) {
+      logger.info(`Programme document lost ${droppedTemplates} schedule template(s) the archive does not carry`, {
+        congregationId,
+        title: record.title,
+      })
+    }
   }
   if (stored.shape === 'schedules') {
     const kinds = stored.config.kinds.flatMap(each => {

@@ -123,7 +123,7 @@ describe('importBoardDynamicDocumentSettings', () => {
     await importBoardDynamicDocumentSettings({} as never, db as never, idMap(), 1)
 
     expect(created()[0].dynamicConfig).toEqual({
-      kinds: [{ kindId: 30, scheduleTemplateIds: [110], scheduleNames: ['Visioconférence'] }],
+      kinds: [{ kindId: 30, scheduleTemplateIds: [110], scheduleNames: ['Visioconférence'], scheduleKeys: [] }],
     })
   })
 

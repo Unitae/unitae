@@ -5,11 +5,13 @@ import { DynamicType } from '~/features/display-board/model/dynamic-document.typ
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // A programme document chooses its schedules (6c, user 2026-11-29): for each event type, those of its schedule
-// templates by template, and those added by hand to some meetings by their name; each meeting shows the chosen schedules
-// it has published, one meeting after the other. Two published meetings of one type:
-//  - the first holds the programme « Réunion » (template), the duties « Sono » (template, renamed « Sono du jeudi » for
-//    this meeting) and « Visioconférence » (added by hand);
-//  - the second holds « Sono » only.
+// templates by template, those made without one by their name, or by their key when unnamed; each meeting shows the
+// chosen schedules it has published, one meeting after the other. Its preview and the links to it follow the same choice.
+// Three published meetings of one type:
+//  - in 1 day, the programme only, made without a template and unnamed (key « programme », as an « Autre évènement »'s);
+//  - in 3 days, the programme « Réunion » (template), the duties « Sono » (template, renamed « Sono du jeudi » for this
+//    meeting) and « Visioconférence » (added by hand);
+//  - in 10 days, « Sono » only.
 // In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
@@ -20,7 +22,8 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { getDynamicDocumentData } = await import('./dynamic-documents.server')
+const { getContentVersion, getDynamicDocumentData, getDynamicPreview } = await import('./dynamic-documents.server')
+const { resolveProgrammeLink } = await import('./event-link.server')
 
 class Rollback extends Error {}
 
@@ -32,10 +35,16 @@ afterAll(async () => {
 type Shown = { meeting: string; parts: string[]; services: string[] }[]
 
 interface Read {
-  programmeOnly: Shown
+  programmeByTemplate: Shown
   dutiesByTemplateAndName: Shown
-  aNameNoMeetingHas: Shown
+  programmeByKey: Shown
+  aNameMatchesNoTemplate: Shown
+  olderNarrowedKeepsItsParts: Shown
   groupBy: string | null
+  previews: { programme: string | null; visio: string | null }
+  links: { forTheDuty: string; forTheMeeting: string; programmeDocument: number; servicesDocument: number }
+  /** A « Visioconférence » document's version: whether it moved with an item it doesn't show, then with one it does. */
+  version: { otherItem: boolean; itsItem: boolean }
 }
 
 async function read(): Promise<Read> {
@@ -51,44 +60,42 @@ async function read(): Promise<Read> {
         tx.scheduleTemplate.create({ data: { name, kind, congregationId } }).then(row => row.id)
       const programme = await template('Réunion', 'programme')
       const sono = await template('Sono', 'duty')
-      const meeting = async (name: string, days: number) => {
-        const day = new Date(Date.now() + days * 86_400_000)
-        return (
+      const days = (n: number) => new Date(Date.now() + n * 86_400_000)
+      const meeting = async (name: string, n: number) =>
+        (
           await tx.event.create({
-            data: { name, startDate: day, endDate: day, status: 'released', templateId: kindId, congregationId },
+            data: {
+              name,
+              startDate: days(n),
+              endDate: days(n),
+              status: 'released',
+              templateId: kindId,
+              congregationId,
+            },
           })
         ).id
-      }
-      const first = await meeting('Jeudi 3', 3)
-      const second = await meeting('Jeudi 10', 10)
       const schedule = (
         eventId: number,
         kind: string,
         scheduleTemplateId: number | null,
-        name: string | null,
+        label: { name: string } | { key: string },
         order: number,
       ) =>
         tx.schedule
           .create({
-            data: {
-              eventId,
-              kind,
-              order,
-              status: 'published',
-              name,
-              // An unnamed schedule reads by its key, as the app writes it.
-              key: name == null ? (kind === 'programme' ? 'programme' : 'services') : null,
-              scheduleTemplateId,
-              congregationId,
-            },
+            data: { eventId, kind, order, status: 'published', ...label, scheduleTemplateId, congregationId },
           })
           .then(row => row.id)
       const item = (eventId: number, scheduleId: number, name: string) =>
-        tx.item.create({ data: { eventId, scheduleId, name, order: 0, congregationId } })
-      await item(first, await schedule(first, 'programme', programme, null, 0), 'Discours')
-      await item(first, await schedule(first, 'duty', sono, 'Sono du jeudi', 1), 'Micros')
-      await item(first, await schedule(first, 'duty', null, 'Visioconférence', 2), 'Hôte')
-      await item(second, await schedule(second, 'duty', sono, null, 1), 'Estrade')
+        tx.item.create({ data: { eventId, scheduleId, name, order: 0, congregationId } }).then(row => row.id)
+      const soon = await meeting('Lundi 1', 1)
+      const first = await meeting('Jeudi 3', 3)
+      const second = await meeting('Jeudi 10', 10)
+      await item(soon, await schedule(soon, 'programme', null, { key: 'programme' }, 0), 'Accueil')
+      await item(first, await schedule(first, 'programme', programme, { name: 'Réunion' }, 0), 'Discours')
+      const micros = await item(first, await schedule(first, 'duty', sono, { name: 'Sono du jeudi' }, 1), 'Micros')
+      const host = await item(first, await schedule(first, 'duty', null, { name: 'Visioconférence' }, 2), 'Hôte')
+      const stage = await item(second, await schedule(second, 'duty', sono, { name: 'Sono' }, 1), 'Estrade')
 
       const shown = async (dynamicConfig: unknown): Promise<Shown> => {
         const data = await getDynamicDocumentData(db, DynamicType.Programme, null, congregationId, { dynamicConfig })
@@ -99,17 +106,53 @@ async function read(): Promise<Read> {
           services: (event.eventServiceParts ?? []).map(service => service.name),
         }))
       }
-      const choose = (scheduleTemplateIds: number[], scheduleNames: string[]) => ({
-        kinds: [{ kindId, scheduleTemplateIds, scheduleNames }],
+      const choose = (scheduleTemplateIds: number[], scheduleNames: string[], scheduleKeys: string[] = []) => ({
+        kinds: [{ kindId, scheduleTemplateIds, scheduleNames, scheduleKeys }],
       })
+      const preview = (dynamicConfig: unknown) =>
+        getDynamicPreview(db, DynamicType.Programme, null, congregationId, dynamicConfig)
       const data = await getDynamicDocumentData(db, DynamicType.Programme, null, congregationId, {
         dynamicConfig: choose([programme], []),
       })
+      // Two documents of the type, the programme's first: a notice for a duty belongs on the services one.
+      const section = await tx.boardSection.create({ data: { name: 'Réunions', congregationId } })
+      const document = (title: string, dynamicConfig: object) =>
+        tx.boardDynamicDocumentSettings
+          .create({
+            data: { title, dynamicType: DynamicType.Programme, sectionId: section.id, dynamicConfig, congregationId },
+          })
+          .then(row => row.id)
+      const visioOnly = choose([], ['Visioconférence'])
+      const versionAfter = async (itemId: number, minutes: number) => {
+        const at = new Date(Date.now() + minutes * 60_000)
+        await tx.item.update({ where: { id: itemId }, data: { updatedAt: at } })
+        const version = await getContentVersion(db, DynamicType.Programme, null, congregationId, visioOnly)
+        return version?.getTime() === at.getTime()
+      }
+      const version = { otherItem: await versionAfter(stage, 5), itsItem: await versionAfter(host, 10) }
+      const programmeDocument = await document('Programme', choose([programme], []))
+      const servicesDocument = await document('Services', choose([sono], ['Visioconférence']))
       out = {
-        programmeOnly: await shown(choose([programme], [])),
+        programmeByTemplate: await shown(choose([programme], [])),
         dutiesByTemplateAndName: await shown(choose([sono], ['Visioconférence'])),
-        aNameNoMeetingHas: await shown(choose([], ['Nettoyage'])),
+        programmeByKey: await shown(choose([], [], ['programme'])),
+        aNameMatchesNoTemplate: await shown(choose([], ['Sono'])),
+        olderNarrowedKeepsItsParts: await shown({
+          templates: [{ templateId: kindId, parts: true, services: true, dutyTemplates: [] }],
+          groupBy: 'date',
+        }),
         groupBy: data?.type === DynamicType.Programme ? (data.config?.groupBy ?? null) : null,
+        previews: {
+          programme: await preview(choose([], [], ['programme'])),
+          visio: await preview(choose([], ['Visioconférence'])),
+        },
+        version,
+        links: {
+          forTheDuty: await resolveProgrammeLink(db, { id: first, templateId: kindId }, congregationId, micros),
+          forTheMeeting: await resolveProgrammeLink(db, { id: first, templateId: kindId }, congregationId),
+          programmeDocument,
+          servicesDocument,
+        },
       }
       throw new Rollback()
     })
@@ -120,11 +163,16 @@ async function read(): Promise<Read> {
   return out
 }
 
+const dayLabel = (n: number) =>
+  new Date(Date.now() + n * 86_400_000).toLocaleDateString('fr', { day: 'numeric', month: 'short' })
+
 describe('a programme document that chooses its schedules', () => {
+  it('reads « mis à jour » when what it shows changes, not when another schedule of its type does', async () => {
+    expect((await read()).version).toEqual({ otherItem: false, itsItem: true })
+  })
+
   it('shows a meeting with the chosen schedules it holds, and leaves out one that holds none', async () => {
-    const { programmeOnly, aNameNoMeetingHas } = await read()
-    expect(programmeOnly).toEqual([{ meeting: 'Jeudi 3', parts: ['Discours'], services: [] }])
-    expect(aNameNoMeetingHas).toEqual([])
+    expect((await read()).programmeByTemplate).toEqual([{ meeting: 'Jeudi 3', parts: ['Discours'], services: [] }])
   })
 
   it('finds a template’s schedule whatever a meeting renamed it, and one added by hand by its name', async () => {
@@ -134,7 +182,35 @@ describe('a programme document that chooses its schedules', () => {
     ])
   })
 
+  it('finds a schedule with neither template nor name by its key', async () => {
+    expect((await read()).programmeByKey).toEqual([{ meeting: 'Lundi 1', parts: ['Accueil'], services: [] }])
+  })
+
+  it('never takes a template’s schedule for one chosen by its name', async () => {
+    expect((await read()).aNameMatchesNoTemplate).toEqual([])
+  })
+
+  it('leaves an older document narrowed to no duties template with its parts and its schedules made without one', async () => {
+    // The meeting left with nothing stays in its data: the sheet leaves it out (#689), as before 6c.
+    expect((await read()).olderNarrowedKeepsItsParts).toEqual([
+      { meeting: 'Lundi 1', parts: ['Accueil'], services: [] },
+      { meeting: 'Jeudi 3', parts: ['Discours'], services: ['Hôte'] },
+      { meeting: 'Jeudi 10', parts: [], services: [] },
+    ])
+  })
+
   it('lists one meeting after the other, by date', async () => {
     expect((await read()).groupBy).toBe('date')
+  })
+
+  it('previews the next meeting it lists, not the type’s next one', async () => {
+    const { previews } = await read()
+    expect(previews).toEqual({ programme: `Prochain : ${dayLabel(1)}`, visio: `Prochain : ${dayLabel(3)}` })
+  })
+
+  it('links a notice to the document listing its schedule, and a meeting to the narrowest document listing it', async () => {
+    const { links } = await read()
+    expect(links.forTheDuty).toContain(`/board/dynamic/${links.servicesDocument}/viewer`)
+    expect(links.forTheMeeting).toContain(`/board/dynamic/${links.programmeDocument}/viewer`)
   })
 })

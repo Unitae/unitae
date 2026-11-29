@@ -1,9 +1,10 @@
+import type { Prisma } from '~/database/generated/client'
 import type { ServiceSchedule } from '~/features/display-board/model/programme-sheet.type'
-import type { ProgrammeDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
+import type { ChosenSchedules, ProgrammeDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // A meeting may hold several duties schedules, one per template (user, 2026-11-27), and schedules added by hand. A
-// programme document shows the ones its settings choose for each meeting type, each under its name.
+// programme document shows the ones its settings choose for each meeting type; its groups of services are titled.
 
 /** The duties schedules of these meetings, by id: what the document titles a group of services with, and in what order. */
 export async function programmeServiceSchedules(
@@ -25,10 +26,10 @@ type Scheduled = { scheduleId: number | null }
 
 /**
  * Each meeting with the schedules its type's settings choose, the others' parts and services left out:
- * - saved since 6c (`schedules`): the schedules of the chosen templates, and those made without a template whose name
- *   is chosen; a meeting holding none of them is left out;
- * - older: the duties schedules `dutyTemplates` names, when it names any (a schedule made without a template stays:
- *   there is nothing to choose it by), the programme as `parts` says.
+ * - in the 6c shape (`schedules`): the schedules of the chosen templates, and those made without a template chosen by
+ *   name (or by key, unnamed); a meeting holding none of them is left out;
+ * - older, with `dutyTemplates`: only the duties schedules of those templates and those made without one (nothing to
+ *   choose them by); an empty list keeps none of the others. Its parts stay: `parts` is the sheet's to read.
  */
 export async function keepChosenSchedules<
   E extends { templateId: number | null; eventParts: Scheduled[]; eventServiceParts?: Scheduled[] },
@@ -48,7 +49,7 @@ export async function keepChosenSchedules<
     (
       await db.schedule.findMany({
         where: { id: { in: scheduleIds }, congregationId },
-        select: { id: true, scheduleTemplateId: true, name: true },
+        select: { id: true, scheduleTemplateId: true, name: true, key: true },
       })
     ).map(row => [row.id, row]),
   )
@@ -65,19 +66,45 @@ export async function keepChosenSchedules<
   })
 }
 
-type ScheduleRow = { scheduleTemplateId: number | null; name: string | null }
+type ScheduleRow = { scheduleTemplateId: number | null; name: string | null; key: string | null }
+
+/** Whether a document's chosen schedules hold this one: by its template, else by its name, else by its key. */
+export function isChosen(schedule: ScheduleRow, chosen: ChosenSchedules): boolean {
+  if (schedule.scheduleTemplateId != null) return chosen.templateIds.includes(schedule.scheduleTemplateId)
+  if (schedule.name != null) return chosen.names.includes(schedule.name)
+  return schedule.key != null && chosen.keys.includes(schedule.key)
+}
+
+/**
+ * The published schedules a document in the 6c shape shows, as a condition on schedules: what its preview, its version
+ * and the links to it read, so they agree with what it lists. Null for an older document: every schedule of its types.
+ */
+export function chosenScheduleWhere(config: ProgrammeDynamicConfig): Prisma.ScheduleWhereInput | null {
+  if (!config.templates.some(t => t.schedules != null)) return null
+  return {
+    OR: config.templates.flatMap(({ templateId, schedules: chosen }) =>
+      chosen == null
+        ? []
+        : [
+            {
+              event: { templateId },
+              OR: [
+                { scheduleTemplateId: { in: chosen.templateIds } },
+                { scheduleTemplateId: null, name: { in: chosen.names } },
+                { scheduleTemplateId: null, name: null, key: { in: chosen.keys } },
+              ],
+            },
+          ],
+    ),
+  }
+}
 
 /** Whether an item of this schedule shows under its type's settings (see keepChosenSchedules). */
 function showsItem(
   schedule: ScheduleRow | undefined,
   { schedules: chosen, dutyTemplates }: ProgrammeDynamicConfig['templates'][number],
 ): boolean {
-  if (chosen != null) {
-    if (schedule == null) return false
-    return schedule.scheduleTemplateId != null
-      ? chosen.templateIds.includes(schedule.scheduleTemplateId)
-      : schedule.name != null && chosen.names.includes(schedule.name)
-  }
+  if (chosen != null) return schedule != null && isChosen(schedule, chosen)
   const template = schedule?.scheduleTemplateId ?? null
   return dutyTemplates == null || template == null || dutyTemplates.includes(template)
 }
@@ -118,4 +145,23 @@ export async function kindDutyTemplates(
     byKind[eventKindId] = [...(byKind[eventKindId] ?? []), { id: scheduleTemplate.id, title: scheduleTemplate.name }]
   }
   return byKind
+}
+
+/**
+ * The types of a document whose programme it shows, for its attendance line: every one of an older document's; for one
+ * choosing its schedules (6c), those choosing a programme schedule — a services document says nothing about attendance.
+ */
+export async function kindsShowingProgramme(
+  db: TransactionClient,
+  config: ProgrammeDynamicConfig,
+  congregationId: number,
+): Promise<number[]> {
+  const chosen = chosenScheduleWhere(config)
+  if (chosen == null) return config.templates.map(t => t.templateId)
+  const rows = await db.schedule.findMany({
+    where: { congregationId, kind: 'programme', ...chosen },
+    select: { event: { select: { templateId: true } } },
+    distinct: ['eventId'],
+  })
+  return [...new Set(rows.flatMap(row => (row.event.templateId == null ? [] : [row.event.templateId])))]
 }
