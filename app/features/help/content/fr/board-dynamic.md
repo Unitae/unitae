@@ -29,7 +29,7 @@ Un type n’est proposé que si l’assemblée a ces données : des groupes, des
    ![Le choix du type : programme, groupes de prédication, pionniers et organigramme](capture:board-dynamic-types)
 
 3. Donnez-lui un **Titre** et choisissez sa **Section**.
-4. Pour un programme, choisissez dans **Contenu**, par type d’évènement, les plannings qu’il montre : ceux de ses modèles, et ceux ajoutés à la main à certaines réunions, par leur nom. Ceux que le type suggère sont cochés d’avance ; un type qui n’en suggère aucun, comme « Autre évènement », coche en s’affichant ses plannings sans modèle. Si le type reçoit plus tard un modèle, le document le prend aussi. Le document montre un évènement après l’autre, dans l’ordre des dates, chacun avec les plannings cochés qu’il a publiés.
+4. Pour un programme, choisissez dans **Contenu**, par type d’évènement, les plannings qu’il montre : ceux de ses modèles, et ceux ajoutés à la main à certaines réunions, par leur nom. Ceux que le type suggère sont cochés d’avance ; un type qui n’en suggère aucun, comme « Autre évènement », coche ses plannings sans modèle quand vous le cochez. Si un type reçoit plus tard un modèle, un document qui montre ses plannings sans modèle le prend aussi. Le document montre un évènement après l’autre, dans l’ordre des dates, chacun avec les plannings cochés qu’il a publiés.
 5. Dans **Apparence**, choisissez la police, la couleur d’accent et, selon le type, la mise en page. L’aperçu montre le résultat, qui reste lisible imprimé, en couleur comme en noir et blanc.
 6. Choisissez quand il s’affiche, puis cliquez sur **Ajouter au tableau**.
 

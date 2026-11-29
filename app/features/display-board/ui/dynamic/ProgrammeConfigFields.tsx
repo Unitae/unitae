@@ -31,7 +31,7 @@ function detailOf(choice: ScheduleChoice) {
   return `${sort} · ${whyOf(choice)}`
 }
 
-function whyOf(choice: ScheduleChoice) {
+function whyOf(choice: ScheduleChoice): string {
   const why = choiceReason(choice)
   switch (why.reason) {
     case 'suggested':

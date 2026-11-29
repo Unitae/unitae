@@ -10,8 +10,9 @@ import {
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // A template's schedule templates, written beside its own items and responsibles until the readers move over. The rule
-// is the add_schedules migration's, for one template: keep the two in step. While it lasts, a template has one schedule
-// template of each kind at most: nothing in the database says so, the lock below keeps it.
+// is the add_schedules migration's, for one template: keep the two in step. The sync makes and keeps up to date one
+// schedule template of each kind, the type's first of it; a type may use more since 6b-2 (« Utiliser » on its page),
+// which the sync leaves alone. The lock below keeps two syncs from making the same one twice.
 
 /**
  * Gives a template the schedule templates its items call for, and brings them up to date: a programme one named after
@@ -92,7 +93,8 @@ async function syncScheduleTemplate(
       },
     })
     scheduleTemplateId = created.id
-    // The board documents choosing the type's unnamed schedules of this sort follow it (6c).
+    // The board documents choosing the type's unnamed schedules of this sort follow it, its first of the sort (6c). Not
+    // audited: the sync writes no audit of its own, its callers audit what they changed.
     await followLinkedScheduleTemplate(db, templateId, { id: created.id, kind }, congregationId)
   } else return
 
