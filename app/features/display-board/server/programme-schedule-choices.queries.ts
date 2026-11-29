@@ -12,8 +12,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 //    by key (eventScheduleId gives `UNNAMED_SCHEDULE_KEY`), whether a meeting holds one today or not: its events to come
 //    can be chosen, and an older document listing the type keeps them;
 //  - what the document chose that nothing shows now, so it can be unticked.
-// Its meetings: from this month on, what the document reads. Each choice counts the coming meetings (from now on) that
-// hold it published.
+// Its meetings: from this month on, what the document reads. Each choice counts the type's meetings from now on that
+// hold it published, and those holding it in draft only.
 
 type Template = { id: number; name: string | null; kind: string }
 type ComingSchedule = {
@@ -36,6 +36,7 @@ const ofTemplate = (template: Template, suggested: boolean): ScheduleChoice => (
   sort: sortOf(template.kind),
   suggested,
   meetings: 0,
+  drafts: 0,
 })
 const byName = (name: string, kind: string): ScheduleChoice => ({
   key: `n${name}`,
@@ -44,6 +45,7 @@ const byName = (name: string, kind: string): ScheduleChoice => ({
   sort: sortOf(kind),
   suggested: false,
   meetings: 0,
+  drafts: 0,
 })
 const byKey = (scheduleKey: string, kind: string): ScheduleChoice => ({
   key: `k${scheduleKey}`,
@@ -52,6 +54,7 @@ const byKey = (scheduleKey: string, kind: string): ScheduleChoice => ({
   sort: sortOf(kind),
   suggested: false,
   meetings: 0,
+  drafts: 0,
 })
 const keyOf = (schedule: ComingSchedule) => {
   if (schedule.scheduleTemplateId != null) return `t${schedule.scheduleTemplateId}`
@@ -158,12 +161,19 @@ function kindChoices(
     ...chosenBefore(chosen, templates, nameSorts),
   ]
   for (const choice of ordered) if (!choices.has(choice.key)) choices.set(choice.key, choice)
+  // The type's meetings from now on holding it: published, or in draft only.
   const meetings = new Map<string, Set<number>>()
+  const drafts = new Map<string, Set<number>>()
   for (const each of coming) {
-    if (each.status !== ScheduleStatus.Published || each.event.startDate < now) continue
-    meetings.set(keyOf(each), (meetings.get(keyOf(each)) ?? new Set()).add(each.eventId))
+    if (each.event.startDate < now) continue
+    const counted = each.status === ScheduleStatus.Published ? meetings : drafts
+    counted.set(keyOf(each), (counted.get(keyOf(each)) ?? new Set()).add(each.eventId))
   }
-  return [...choices.values()].map(choice => ({ ...choice, meetings: meetings.get(choice.key)?.size ?? 0 }))
+  return [...choices.values()].map(choice => ({
+    ...choice,
+    meetings: meetings.get(choice.key)?.size ?? 0,
+    drafts: drafts.get(choice.key)?.size ?? 0,
+  }))
 }
 
 /** The schedules made without a template on the type's meetings: by name, alphabetically, then unnamed, by key. */

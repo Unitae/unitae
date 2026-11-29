@@ -15,8 +15,10 @@ export type ScheduleChoice = {
   sort: 'programme' | 'duty'
   /** The type suggests its template: ticked by default on a new document. */
   suggested: boolean
-  /** The coming meetings of the type that hold it. */
+  /** The type's meetings from now on that hold it published. */
   meetings: number
+  /** Those that hold it in draft only: it shows once published. */
+  drafts: number
 } & (
   | { templateId: number; name?: never; scheduleKey?: never }
   | { name: string; templateId?: never; scheduleKey?: never }

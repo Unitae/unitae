@@ -239,7 +239,12 @@ export async function action({ request, context }: Route.ActionArgs) {
     // Taken only when it reads back as sent (a programme's in the shape its form writes); refused, and logged, otherwise.
     const config = submittedDynamicConfig(dynamicType, submission.value.dynamicConfig)
     if (!config.ok) {
-      logger.warn('Board document configuration refused', { reason: config.reason, congregationId, userId: actorId })
+      logger.warn('Board document configuration refused', {
+        reason: config.reason,
+        type: dynamicType,
+        congregationId,
+        userId: actorId,
+      })
       return data(submission.reply({ fieldErrors: { dynamicConfig: [m.board_programme_unreadable()] } }), {
         status: 400,
       })

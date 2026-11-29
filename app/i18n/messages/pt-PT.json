@@ -406,7 +406,7 @@
     "board_viewer_services_label": "Serviços ({count})",
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Serviços",
-    "board_programme_unreadable": "Não foi possível guardar o conteúdo escolhido. Marque novamente os planeamentos pretendidos e guarde.",
+    "board_programme_unreadable": "Não foi possível guardar o conteúdo escolhido; as suas marcações foram mantidas. Guarde novamente. Se voltar a acontecer, recarregue a página: as outras alterações não guardadas perder-se-ão.",
     "board_programme_kind_empty": "Nenhum planeamento marcado: este tipo não aparece neste documento.",
     "board_programme_without_template": [
         {
@@ -418,6 +418,19 @@
             "match": {
                 "countPlural=one": "sem modelo, em {count} reunião",
                 "countPlural=*": "sem modelo, em {count} reuniões"
+            }
+        }
+    ],
+    "board_programme_in_draft": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "em rascunho em {count} reunião",
+                "countPlural=*": "em rascunho em {count} reuniões"
             }
         }
     ],
@@ -450,7 +463,6 @@
     ],
     "board_programme_no_coming": "nenhuma reunião futura",
     "board_programme_kind_off": "Desmarcado: estes eventos não aparecem neste documento.",
-    "board_programme_nothing_offered": "Ainda não há planeamentos para escolher neste tipo.",
     "board_programme_layout": "Disposição: um evento após o outro, por data, cada um com os planeamentos marcados que publicou.",
     "board_viewer_download_pdf": "Transferir como PDF",
     "board_pdf_as_of": "Atualizado a {date}",

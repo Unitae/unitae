@@ -82,7 +82,12 @@ export default function EditDynamicDocumentPage({ loaderData, actionData }: Rout
     document.visibleFrom,
     document.visibleUntil,
     document.isHighlighted,
+    // The content and the look too: a save changing only them starts the form again, its changes counted afresh.
+    JSON.stringify(document.dynamicConfig),
+    JSON.stringify(appearance),
   ]
+  // A refusal « Annuler » dismissed is not shown again on the form it starts afresh.
+  const [cancelled, setCancelled] = useState<typeof actionData>()
 
   return (
     <>
@@ -147,8 +152,11 @@ export default function EditDynamicDocumentPage({ loaderData, actionData }: Rout
         now={loaderData.now}
         timeZone={loaderData.timeZone}
         congregationName={loaderData.congregationName}
-        lastResult={actionData}
-        onCancel={() => setVersion(v => v + 1)}
+        lastResult={actionData === cancelled ? null : actionData}
+        onCancel={() => {
+          setCancelled(actionData)
+          setVersion(v => v + 1)
+        }}
         onDirtyChange={onDirtyChange}
       />
     </>
@@ -156,7 +164,7 @@ export default function EditDynamicDocumentPage({ loaderData, actionData }: Rout
 }
 
 /** The field a display window refused names, and what it says. */
-function windowError(error: 'missing-from' | string) {
+function windowError(error: string) {
   return error === 'missing-from'
     ? { field: 'from', message: m.board_form_error_missing_from() }
     : { field: 'until', message: m.board_form_error_until_before_from() }
@@ -166,11 +174,13 @@ function windowError(error: 'missing-from' | string) {
  * A document's configuration as posted, taken only when it reads back as sent (a programme's in the shape its form
  * writes); a refusal is logged with its reason.
  */
-function takenConfig(type: string, raw: string | undefined, who: { congregationId: number; actorId: number }) {
+function takenConfig(
+  type: string,
+  raw: string | undefined,
+  who: { congregationId: number; userId: number; documentId: number },
+) {
   const config = submittedDynamicConfig(type, raw)
-  if (!config.ok) {
-    logger.warn('Board document configuration refused', { reason: config.reason, ...who, userId: who.actorId })
-  }
+  if (!config.ok) logger.warn('Board document configuration refused', { reason: config.reason, type, ...who })
   return config
 }
 
@@ -204,7 +214,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       const { field, message } = windowError(resolved.error)
       return data(submission.reply({ fieldErrors: { [field]: [message] } }), { status: 400 })
     }
-    const config = takenConfig(current.document.type, submission.value.dynamicConfig, { congregationId, actorId })
+    const config = takenConfig(current.document.type, submission.value.dynamicConfig, {
+      congregationId,
+      userId: actorId,
+      documentId: dynamicId,
+    })
     if (!config.ok) {
       return data(submission.reply({ fieldErrors: { dynamicConfig: [m.board_programme_unreadable()] } }), {
         status: 400,

@@ -406,7 +406,7 @@
     "board_viewer_services_label": "Services ({count})",
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Services",
-    "board_programme_unreadable": "The chosen content couldn’t be saved. Tick the schedules you want again, then save.",
+    "board_programme_unreadable": "The chosen content couldn’t be saved; your ticks are kept. Save again. If it happens again, reload the page: other unsaved changes will be lost.",
     "board_programme_kind_empty": "No schedule ticked: this type doesn’t appear on this document.",
     "board_programme_without_template": [
         {
@@ -418,6 +418,19 @@
             "match": {
                 "countPlural=one": "without a template, on {count} meeting",
                 "countPlural=*": "without a template, on {count} meetings"
+            }
+        }
+    ],
+    "board_programme_in_draft": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "in draft on {count} meeting",
+                "countPlural=*": "in draft on {count} meetings"
             }
         }
     ],
@@ -450,7 +463,6 @@
     ],
     "board_programme_no_coming": "no upcoming meeting",
     "board_programme_kind_off": "Unticked: these events don’t appear on this document.",
-    "board_programme_nothing_offered": "No schedule to choose for this type yet.",
     "board_programme_layout": "Layout: one event after another, by date, each with the ticked schedules it has published.",
     "board_viewer_download_pdf": "Download as PDF",
     "board_pdf_as_of": "Up to date as of {date}",

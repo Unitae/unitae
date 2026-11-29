@@ -46,6 +46,8 @@ async function read(
       const kindId = await kind('Semaine')
       const other = await kind('Autre')
       const weekend = await kind('Week-end')
+      // A type suggesting a programme template and no duties one: its duties are offered by key, its programme isn't.
+      const halfway = await kind('Prédication')
       const template = (name: string | null, kindOf: string, key: string | null = null) =>
         tx.scheduleTemplate.create({ data: { name, key, kind: kindOf, congregationId } }).then(row => row.id)
       const programme = await template('Réunion', 'programme')
@@ -57,6 +59,7 @@ async function read(
         data: [
           { eventKindId: kindId, scheduleTemplateId: programme, order: 0, congregationId },
           { eventKindId: kindId, scheduleTemplateId: services, order: 1, congregationId },
+          { eventKindId: halfway, scheduleTemplateId: programme, order: 0, congregationId },
         ],
       })
       const meeting = async (templateId: number, days: number) => {
@@ -84,8 +87,12 @@ async function read(
       await schedule(second, null, { key: 'services' })
       await schedule(third, null, { name: 'Visioconférence' }, 'draft')
       await schedule(past, null, { name: 'Nettoyage' })
+      // A programme made by hand long ago: a document that chose it by name reads it as a programme.
+      await tx.schedule.create({
+        data: { eventId: past, kind: 'programme', status: 'published', name: 'Annonce', congregationId },
+      })
       await schedule(await meeting(weekend, 5), reinforcement, { name: 'Renfort' })
-      const ids = { kindId, other, programme, services, sono, reinforcement, gone }
+      const ids = { kindId, other, halfway, programme, services, sono, reinforcement, gone }
       const choices = await programmeScheduleChoices(db, congregationId, { [kindId]: stored?.(ids) })
       out = { choices, ids }
       throw new Rollback()
@@ -97,7 +104,7 @@ async function read(
   return out
 }
 
-const choice = (key: string, rest: object) => ({ key, suggested: false, meetings: 0, ...rest })
+const choice = (key: string, rest: object) => ({ key, suggested: false, meetings: 0, drafts: 0, ...rest })
 
 describe('programmeScheduleChoices', () => {
   it('offers a type’s templates, suggested first, then those its meetings use, then those made without one', async () => {
@@ -107,7 +114,13 @@ describe('programmeScheduleChoices', () => {
       choice(`t${ids.services}`, { templateId: ids.services, title: null, sort: 'duty', suggested: true, meetings: 1 }),
       choice(`t${ids.sono}`, { templateId: ids.sono, title: 'Sono', sort: 'duty', meetings: 1 }),
       // Two published coming meetings hold it; the third holds it in draft.
-      choice('nVisioconférence', { name: 'Visioconférence', title: 'Visioconférence', sort: 'duty', meetings: 2 }),
+      choice('nVisioconférence', {
+        name: 'Visioconférence',
+        title: 'Visioconférence',
+        sort: 'duty',
+        meetings: 2,
+        drafts: 1,
+      }),
       choice('kservices', { scheduleKey: 'services', title: null, sort: 'duty', meetings: 1 }),
     ])
   })
@@ -124,7 +137,7 @@ describe('programmeScheduleChoices', () => {
   it('still offers what a document chose that nothing shows any more, so it can be unticked', async () => {
     const { choices, ids } = await read(each => ({
       templateIds: [each.gone as number, each.reinforcement as number],
-      names: ['Nettoyage'],
+      names: ['Nettoyage', 'Annonce'],
       keys: ['programme'],
     }))
     expect(choices.find(each => each.id === ids.kindId)?.schedules.slice(5)).toEqual([
@@ -132,7 +145,16 @@ describe('programmeScheduleChoices', () => {
       // Chosen for « Semaine », held only by a « Week-end » meeting: offered all the same.
       choice(`t${ids.reinforcement}`, { templateId: ids.reinforcement, title: 'Renfort', sort: 'duty' }),
       choice('nNettoyage', { name: 'Nettoyage', title: 'Nettoyage', sort: 'duty' }),
+      choice('nAnnonce', { name: 'Annonce', title: 'Annonce', sort: 'programme' }),
       choice('kprogramme', { scheduleKey: 'programme', title: null, sort: 'programme' }),
+    ])
+  })
+
+  it('offers by key only the sort a type suggests no template of', async () => {
+    const { choices, ids } = await read()
+    expect(choices.find(each => each.id === ids.halfway)?.schedules).toEqual([
+      choice(`t${ids.programme}`, { templateId: ids.programme, title: 'Réunion', sort: 'programme', suggested: true }),
+      choice('kservices', { scheduleKey: 'services', title: null, sort: 'duty' }),
     ])
   })
 })

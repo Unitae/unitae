@@ -10,9 +10,9 @@ const kinds = [
   {
     id: 1,
     schedules: [
-      { key: 't10', templateId: 10, title: null, sort: 'programme' as const, suggested: true, meetings: 4 },
-      { key: 't11', templateId: 11, title: null, sort: 'duty' as const, suggested: true, meetings: 4 },
-      { key: 't12', templateId: 12, title: 'Sono', sort: 'duty' as const, suggested: false, meetings: 1 },
+      { key: 't10', templateId: 10, title: null, sort: 'programme' as const, suggested: true, meetings: 4, drafts: 0 },
+      { key: 't11', templateId: 11, title: null, sort: 'duty' as const, suggested: true, meetings: 4, drafts: 0 },
+      { key: 't12', templateId: 12, title: 'Sono', sort: 'duty' as const, suggested: false, meetings: 1, drafts: 0 },
       {
         key: 'nVisioconférence',
         name: 'Visioconférence',
@@ -20,6 +20,7 @@ const kinds = [
         sort: 'duty' as const,
         suggested: false,
         meetings: 3,
+        drafts: 0,
       },
     ],
   },
@@ -33,6 +34,7 @@ const kinds = [
         sort: 'programme' as const,
         suggested: false,
         meetings: 1,
+        drafts: 0,
       },
       {
         key: 'nNettoyage',
@@ -41,6 +43,7 @@ const kinds = [
         sort: 'duty' as const,
         suggested: false,
         meetings: 2,
+        drafts: 0,
       },
     ],
   },

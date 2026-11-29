@@ -127,10 +127,13 @@ export function submittedDynamicConfig(
     return { ok: false, reason: 'not-json' }
   }
   if (dynamicType !== 'programme') {
-    // Another type's JSON as it is, an object only: `null` would reach the column as null.
+    // Another type's JSON as it is, an object only (`null` would reach the column as null; a list means nothing).
     return {
       ok: true,
-      config: parsed != null && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : undefined,
+      config:
+        parsed != null && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? (parsed as Record<string, unknown>)
+          : undefined,
     }
   }
   const read = readStoredProgrammeConfig(parsed)

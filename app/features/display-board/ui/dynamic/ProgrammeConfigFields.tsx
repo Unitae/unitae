@@ -31,7 +31,9 @@ function detailOf(choice: ScheduleChoice) {
 
 function whyOf(choice: ScheduleChoice) {
   if (choice.suggested) return m.board_programme_suggested()
-  if (choice.meetings === 0) return m.board_programme_no_coming()
+  if (choice.meetings === 0) {
+    return choice.drafts > 0 ? m.board_programme_in_draft({ count: choice.drafts }) : m.board_programme_no_coming()
+  }
   if (choice.templateId != null) return m.board_programme_used_by({ count: choice.meetings })
   if (choice.name != null) return m.board_programme_by_hand({ count: choice.meetings })
   return m.board_programme_without_template({ count: choice.meetings })
@@ -45,11 +47,15 @@ export function ProgrammeConfigFields({ templates, storedConfig }: { templates: 
     setSelection(prev => ({ ...prev, [kindId]: { ...(prev[kindId] ?? { on: false, keys: [] }), ...patch } }))
   }
 
-  /** Turned on with nothing ticked: its suggested schedules, so a type shown is never an empty one. */
+  /**
+   * Turned on with nothing ticked: its suggested schedules, or for a type suggesting none (an « Autre évènement ») its
+   * unnamed ones by key, so a type turned on is never an empty one.
+   */
   function show(kind: ConfigKind, on: boolean) {
     const keys = selection[kind.id]?.keys ?? []
-    const suggested = kind.schedules.filter(choice => choice.suggested).map(choice => choice.key)
-    update(kind.id, { on, ...(on && keys.length === 0 ? { keys: suggested } : {}) })
+    const suggested = kind.schedules.filter(choice => choice.suggested)
+    const first = suggested.length > 0 ? suggested : kind.schedules.filter(choice => choice.scheduleKey != null)
+    update(kind.id, { on, ...(on && keys.length === 0 ? { keys: first.map(choice => choice.key) } : {}) })
   }
 
   function toggle(kindId: number, key: string, on: boolean) {
@@ -74,32 +80,28 @@ export function ProgrammeConfigFields({ templates, storedConfig }: { templates: 
                 {kind.name}
               </label>
             </div>
-            {kind.schedules.length === 0 ? (
-              <p className="text-faint m-0 px-3 py-2 pl-10 text-xs">{m.board_programme_nothing_offered()}</p>
-            ) : (
-              kind.schedules.map(choice => {
-                const inputId = `${id}-${kind.id}-${choice.key}`
-                return (
-                  <div key={choice.key} className="flex min-h-11 items-center gap-3 px-3 pl-10 text-sm">
-                    <Checkbox
-                      id={inputId}
-                      checked={state.keys.includes(choice.key)}
-                      disabled={!state.on}
-                      onCheckedChange={checked => toggle(kind.id, choice.key, checked === true)}
-                    />
-                    <label
-                      htmlFor={inputId}
-                      className={cn('flex min-h-11 flex-1 flex-col justify-center py-1', !state.on && 'opacity-60')}
-                    >
-                      <span>{titleOf(choice, kind)}</span>
-                      <span className="text-faint text-xs">{detailOf(choice)}</span>
-                    </label>
-                  </div>
-                )
-              })
-            )}
+            {kind.schedules.map(choice => {
+              const inputId = `${id}-${kind.id}-${choice.key}`
+              return (
+                <div key={choice.key} className="flex min-h-11 items-center gap-3 px-3 pl-10 text-sm">
+                  <Checkbox
+                    id={inputId}
+                    checked={state.keys.includes(choice.key)}
+                    disabled={!state.on}
+                    onCheckedChange={checked => toggle(kind.id, choice.key, checked === true)}
+                  />
+                  <label
+                    htmlFor={inputId}
+                    className={cn('flex min-h-11 flex-1 flex-col justify-center py-1', !state.on && 'opacity-60')}
+                  >
+                    <span>{titleOf(choice, kind)}</span>
+                    <span className="text-faint text-xs">{detailOf(choice)}</span>
+                  </label>
+                </div>
+              )
+            })}
             {!state.on && <p className="text-faint m-0 px-3 pb-2.5 pl-10 text-xs">{m.board_programme_kind_off()}</p>}
-            {state.on && state.keys.length === 0 && kind.schedules.length > 0 && (
+            {state.on && state.keys.length === 0 && (
               <p className="text-warning-text m-0 px-3 pb-2.5 pl-10 text-xs">{m.board_programme_kind_empty()}</p>
             )}
           </fieldset>
