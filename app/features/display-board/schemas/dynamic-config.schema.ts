@@ -75,8 +75,8 @@ export function readStoredProgrammeConfig(raw: unknown): StoredProgrammeConfig |
 /**
  * A programme document's configuration, whichever shape it was saved in. One in the 6c shape reads as its types, each
  * with its chosen schedules, one meeting after the other; an older one as it was saved (stored configurations are never
- * rewritten, except to follow a schedule template deleted, rehomeScheduleTemplateChoice, or a type's first template of a
- * sort, followLinkedScheduleTemplate). Its types show « parts » and
+ * rewritten, except to follow a schedule template deleted, rehomeScheduleTemplateChoice, or one linked to a type it shows,
+ * followLinkedScheduleTemplate). Its types show « parts » and
  * « services » alike: what shows is the schedules chosen, nothing else.
  */
 export function parseProgrammeDynamicConfig(raw: unknown): ProgrammeDynamicConfig | null {
