@@ -133,6 +133,10 @@ Canvas page « plannings », Tour B rows; the user's answers are on its notes `t
 | D65 | **Every event created gets its kind's schedules**, the repetition job included (revises §5.1a, where recurring events stayed empty). An event without schedules exists only when they were removed on purpose, or for a kind that starts with none; only there does the list offer « Ajouter un planning ». |
 | D66 | **List and calendar** (§6.1): every kind shown by default, each person's « Types » filter remembered; multi-day events at the top of their week; in the calendar, per-group events in the same slot merge into one block. |
 | D67 | **A repetition may move and delete events that hold schedules** (decided 2026-11-29). Changing a repetition moves its later events with their schedules (the assignees of a published schedule are told); « Déplacer aussi les N évènements préparés » still asks before moving prepared ones (D57). Stopping a repetition, deleting a kind or a series passing the day deletes events with their schedules **after a warning dialog** saying what goes and who is told. Events changed on their own and events with attendance counts never move or go. |
+| D68 | **A schedule filled by the system starts published** (decided 2026-11-29): a schedule the repetition job creates whose values all come from the repetition (its in-form assignees, D55) is published at creation, so the event stays visible to members (D46). Any other schedule starts as a draft (D52). |
+| D69 | **Changing an event's kind** (D40): the responsible of the event's kind, or « Gérer les programmes ». |
+| D70 | **A kind's responsible edits their kind in Réglages** (Réglages › Types d’évènement), that kind only; « Gérer les modèles » keeps every kind. |
+| D71 | **At the switch, existing job-made empty meetings receive their kind's schedules** (D65), as the job would make them. |
 
 ## 4. Current implementation (verified)
 
@@ -574,14 +578,7 @@ Each PR is followed by a deploy before the next one's migration ships.
 
 ## 10. Open questions
 
-- **Visibility of the job's events** (D65 with §5.3): a job event now holds draft schedules, so it
-  shows to members only once one is published, where an event without schedules used to show as a bare
-  date (D46). Should a schedule whose values all come from the repetition (in-form assignees, D55)
-  start published?
-- **Changing an event's kind** (D40): the kind's responsible of both kinds, or managers only?
-- **Where a kind's responsible edits their kind** (D54): their own kind in Réglages, which is gated by
-  « Gérer les modèles » today, or elsewhere?
-- **Migration** (§7): do existing job-made empty meetings receive their kind's schedules at the switch?
+None. Round B's last answers are D68–D71.
 
 Decided last before round B: a schedule is a **« planning »** in the French UI (« Ajouter un planning »,
 « Planning Services »); the spiritual one keeps « Programme ». English: « schedule ».

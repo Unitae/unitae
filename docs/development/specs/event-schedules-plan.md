@@ -608,7 +608,7 @@ form (« Répétitions », D56–D57); the event kind gets a responsible (D54, r
 the event form (D59–D60); every event created, the job's included, gets its kind's schedules (D65);
 events lose their status (D64); group and text assignees are allowed part by part (D61); audience by
 groups, roles and people (D62); a repetition moves and deletes events with their schedules, deletions after a warning (D67). The kind's responsible needs its own step: the field, Réglages, and replacing the shipped D28/D50 checks (`canChangeEventsOfKind`, `canDeleteEvent`); schedule-template responsibles who create events today lose that right — release notes. PR 7, 7f and PR 8 below are re-planned from these before PR 7 starts; the
-open questions are in spec §10.
+last answers are D68–D71 (spec §10 has none left).
 
 ## 13. PR 7 — Rules, fields, multi-day kinds, group and text assignees
 
