@@ -94,9 +94,9 @@ async function syncScheduleTemplate(
       },
     })
     scheduleTemplateId = created.id
-    // The board documents choosing the type's unnamed schedules of this sort follow it, its first of the sort (6c). These
-    // rewrites leave no audit, unlike « Utiliser » on the type's page.
-    await followLinkedScheduleTemplate(db, templateId, { id: created.id, kind }, congregationId)
+    // Its schedule joins the type's new events: the board documents showing the type show it too (6c). These rewrites
+    // leave no audit, unlike « Utiliser » on the type's page.
+    await followLinkedScheduleTemplate(db, templateId, created.id, congregationId)
   } else return
 
   const elsewhere = {
