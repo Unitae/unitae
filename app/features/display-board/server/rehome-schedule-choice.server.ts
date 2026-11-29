@@ -2,7 +2,10 @@ import { DynamicType } from '~/features/display-board/model/dynamic-document.typ
 import { readStoredProgrammeConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-/** A document moved onto deleted templates' schedules, with the names and keys it now carries for them (all its types together): for the deletion's audit. */
+/**
+ * A document moved onto deleted templates' schedules, with the names and keys it now carries for them (all its types
+ * together): for the deletion's audit.
+ */
 export type RehomedDocument = { id: number; names: string[]; keys: string[] }
 
 /**
