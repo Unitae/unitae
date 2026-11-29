@@ -1,6 +1,6 @@
 import { getFormProps, getInputProps, type SubmissionResult, useForm } from '@conform-to/react'
 import { parseWithZod } from '@conform-to/zod/v4'
-import { FormSection } from '@unitae/ui'
+import { Callout, FormSection } from '@unitae/ui'
 import { useEffect, useState } from 'react'
 import { Form, Link } from 'react-router'
 import type { BoardAppearance } from '~/features/display-board/model/board-appearance'
@@ -127,6 +127,9 @@ export function DynamicDocumentForm({
         />
         {type === DynamicType.Programme && templates.length > 0 && (
           <FormSection title={m.board_form_content_title()} description={m.board_form_content_description()}>
+            {fields.dynamicConfig.errors && (
+              <Callout tone="danger" role="alert" title={fields.dynamicConfig.errors[0]} className="col-span-full" />
+            )}
             <ProgrammeConfigFields templates={templates} storedConfig={defaults.dynamicConfig} onChange={() => {}} />
           </FormSection>
         )}

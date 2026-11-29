@@ -409,6 +409,7 @@
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Services",
     "board_programme_show_kind": "Montrer {type}",
+    "board_programme_unreadable": "Le contenu choisi n’a pas pu être lu. Rechargez la page et choisissez à nouveau les plannings.",
     "board_programme_suggested": "suggéré",
     "board_programme_by_hand": [
         {

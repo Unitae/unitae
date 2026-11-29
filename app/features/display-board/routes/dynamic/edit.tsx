@@ -183,6 +183,13 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         resolved.error === 'missing-from' ? m.board_form_error_missing_from() : m.board_form_error_until_before_from()
       return data(submission.reply({ fieldErrors: { [field]: [message] } }), { status: 400 })
     }
+    // Taken only when it reads back as sent (a programme's in the shape its form writes); refused, never kept silently.
+    const config = submittedDynamicConfig(current.document.type, submission.value.dynamicConfig)
+    if (!config.ok) {
+      return data(submission.reply({ fieldErrors: { dynamicConfig: [m.board_programme_unreadable()] } }), {
+        status: 400,
+      })
+    }
 
     const settings = await updateDynamicDocument(db, dynamicId, congregationId, actorId, {
       title,
@@ -192,10 +199,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       isHighlighted: highlighted === 'on',
       // Never in the form: the programme's per-template choice decides; the stored fallback stays.
       showServices: current.document.showServices,
-      // Kept only when it reads (a programme's in the shape its form writes).
-      dynamicConfig: submittedDynamicConfig(current.document.type, submission.value.dynamicConfig) as
-        | Prisma.InputJsonValue
-        | undefined,
+      dynamicConfig: config.config as Prisma.InputJsonValue | undefined,
       appearance,
     })
     if (!settings) throw redirect('/board/documents')

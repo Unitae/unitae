@@ -235,10 +235,14 @@ export async function action({ request, context }: Route.ActionArgs) {
       return data(submission.reply({ fieldErrors: { sectionId: [m.board_form_section_invalid()] } }), { status: 400 })
     }
 
-    // Kept only when it reads (a programme's in the shape its form writes).
-    const dynamicConfig = submittedDynamicConfig(dynamicType, submission.value.dynamicConfig) as
-      | Prisma.InputJsonValue
-      | undefined
+    // Taken only when it reads back as sent (a programme's in the shape its form writes); refused otherwise.
+    const config = submittedDynamicConfig(dynamicType, submission.value.dynamicConfig)
+    if (!config.ok) {
+      return data(submission.reply({ fieldErrors: { dynamicConfig: [m.board_programme_unreadable()] } }), {
+        status: 400,
+      })
+    }
+    const dynamicConfig = config.config as Prisma.InputJsonValue | undefined
     const created = await createDynamicDocument(db, {
       title,
       dynamicType,

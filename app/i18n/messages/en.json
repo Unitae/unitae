@@ -407,6 +407,7 @@
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Services",
     "board_programme_show_kind": "Show {type}",
+    "board_programme_unreadable": "The chosen content couldn’t be read. Reload the page and choose the schedules again.",
     "board_programme_suggested": "suggested",
     "board_programme_by_hand": [
         {

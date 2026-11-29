@@ -55,25 +55,26 @@ describe('readStoredProgrammeConfig', () => {
   })
 })
 
-// What the form submits is stored only when it reads: a programme's in the shape its form writes, cleaned (#715 review).
+// What the form submits is taken only when it reads back as sent: a programme's in the shape its form writes; anything
+// else is refused, never stored cleaned nor silently ignored (#715 and #716 reviews).
 describe('submittedDynamicConfig', () => {
-  it('keeps a programme’s chosen schedules, cleaned of what doesn’t read', () => {
-    const raw = JSON.stringify({ kinds: [{ kindId: 3, scheduleTemplateIds: [11, 'x'], scheduleNames: [' Visio '] }] })
+  it('takes a programme’s chosen schedules that read back as sent', () => {
+    const config = { kinds: [{ kindId: 3, scheduleTemplateIds: [11], scheduleNames: [' Visio '], scheduleKeys: [] }] }
 
-    expect(submittedDynamicConfig('programme', raw)).toEqual({
-      kinds: [{ kindId: 3, scheduleTemplateIds: [11], scheduleNames: ['Visio'], scheduleKeys: [] }],
-    })
+    expect(submittedDynamicConfig('programme', JSON.stringify(config))).toEqual({ ok: true, config })
   })
 
-  it('stores nothing for a programme sent in the older shape, or not as JSON', () => {
-    const older = JSON.stringify({ templates: [{ templateId: 3, parts: true, services: true }], groupBy: 'date' })
+  it('refuses a programme’s choice that would not read back as sent, an older shape, or no JSON', () => {
+    const lossy = { kinds: [{ kindId: 3, scheduleTemplateIds: [11, 'x'], scheduleNames: [], scheduleKeys: [] }] }
+    const older = { templates: [{ templateId: 3, parts: true, services: true }], groupBy: 'date' }
 
-    expect(submittedDynamicConfig('programme', older)).toBeUndefined()
-    expect(submittedDynamicConfig('programme', '{nope')).toBeUndefined()
-    expect(submittedDynamicConfig('programme', undefined)).toBeUndefined()
+    expect(submittedDynamicConfig('programme', JSON.stringify(lossy))).toEqual({ ok: false })
+    expect(submittedDynamicConfig('programme', JSON.stringify(older))).toEqual({ ok: false })
+    expect(submittedDynamicConfig('programme', '{nope')).toEqual({ ok: false })
   })
 
-  it('keeps another type’s configuration as it is', () => {
-    expect(submittedDynamicConfig('organigram', '{"anything":1}')).toEqual({ anything: 1 })
+  it('takes nothing when nothing was sent, and another type’s configuration as it is', () => {
+    expect(submittedDynamicConfig('programme', undefined)).toEqual({ ok: true, config: undefined })
+    expect(submittedDynamicConfig('organigram', '{"anything":1}')).toEqual({ ok: true, config: { anything: 1 } })
   })
 })

@@ -407,6 +407,7 @@
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Serviços",
     "board_programme_show_kind": "Mostrar {type}",
+    "board_programme_unreadable": "Não foi possível ler o conteúdo escolhido. Recarregue a página e escolha novamente os planeamentos.",
     "board_programme_suggested": "sugerido",
     "board_programme_by_hand": [
         {
