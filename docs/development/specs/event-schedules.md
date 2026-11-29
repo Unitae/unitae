@@ -65,12 +65,12 @@ to filter out.
 | D4 | The board's programme document keeps showing the duties under the meeting, as it already shows the service parts — now schedule by schedule, published ones only. |
 | D5 | ~~Weekly schedules stay out of scope.~~ Superseded by D14: a week is a multi-day event. |
 | D6 | Deleting a programme never deletes the event or its attendance. Shipped with attendance: today an event with counts loses its parts and services and goes back to draft; with schedules, deleting a schedule simply never touches the event. |
-| D7 | **Templates describe schedules, not events.** One template per schedule (« Programme de la réunion de semaine », « Services », « Nettoyage »…), each with **one responsible role**. There is no whole-event responsible any more. |
+| D7 | Revised by D54 (an event kind has a responsible of its own). **Templates describe schedules, not events.** One template per schedule (« Programme de la réunion de semaine », « Services », « Nettoyage »…), each with **one responsible role**. There is no whole-event responsible any more. |
 | D8 | Publishing respects the template's rights: a responsible may publish the schedules of their template only; bulk publish acts only on the selected schedules the person may publish and says how many it skipped. |
 | D9 | **At most one programme schedule per event**; duty schedules are unlimited. |
 | D10 | ~~Absences stay owned by a user account.~~ Superseded by D27. |
 | D11 | Event kinds and shared schedule templates (§5): confirmed. |
-| D12 | Creating events by hand (single day or series): every event created arrives with **all** the schedules its kind suggests (revised 2026-11-24: no checkbox per schedule, no responsible shown in the form). A schedule an event does not need is deleted from that event; templates no kind suggests are added from the event. Only new events take the kind's current schedules: events already prepared are updated by hand. Recurring events stay empty meetings (§5.1a). |
+| D12 | Creating events by hand (single day or series): every event created arrives with **all** the schedules its kind suggests (revised 2026-11-24: no checkbox per schedule, no responsible shown in the form). A schedule an event does not need is deleted from that event; templates no kind suggests are added from the event. Only new events take the kind's current schedules: events already prepared are updated by hand. ~~Recurring events stay empty meetings (§5.1a).~~ Revised by D65: the job's events get their kind's schedules too. |
 | D13 | A duty is assigned to a **person, a publisher group or free text** (another congregation, an outside body). |
 | D14 | **Multi-day events**: an event kind can last several days (« Semaine de nettoyage », Monday to Sunday). Weekly schedules are duty schedules on such events. |
 | D15 | **Custom fields** defined on the event kind (« Lieu », « Salle », « Format »…), values on each event; no dedicated place model. A field decides once whether it shows on documents — **including on print**: people without an account rely on the printed sheet (e.g. the videoconference access details). |
@@ -90,10 +90,10 @@ to filter out.
 | D29 | **The board's programme document** is configured per event kind with the schedule templates it shows, the suggested ones ticked by default. |
 | D30 | **No « Fusionner »** for schedule templates: a congregation points its kinds at one template and deletes the other. |
 | D31 | **Strict D7 in the backfill**: a template that had both a programme and a service responsible gives its « Services » schedule template to the service responsible alone; the programme responsible no longer fills or publishes those duties. Said in the release notes. |
-| D32 | **« Arrêter la répétition »** from any event of a rule: the rule ends the day before; empty meetings after it are deleted, prepared ones are offered for deletion, ones with counts stay. |
+| D32 | **« Arrêter la répétition »** from any event of a rule: the rule ends the day before; the events after it are deleted with their schedules after a warning dialog (D67), ones with counts stay. |
 | D33 | Generalised by D59. **Conductors are duties**, shown inline: a field service meeting's duty schedule « Conducteurs » holds one or two duties, and the event form shows it as « Conducteur(s) », so conductors keep notices, absence checks and their feed. |
 | D34 | **A rule can carry its own name**: a rule named « Prédication par groupe », with no place and no conductor, creates events of that name, and « Semaine type » prints the name in its cell. No separate note. |
-| D35 | **An event can have an audience**: everyone (default), or one or more publisher groups and/or chosen people. It is a **restriction**: only the audience, the event's assignees and the people who prepare programmes ever see it. Per-group meetings are one rule per group in the same slot (a rule's audience is copied onto its events). On the board a signed-in reader sees their own group's event in its cell; paper and other readers see one collapsed cell « Par groupe » (§5.3a). |
+| D35 | Refined by D62 (roles, a default on the kind). **An event can have an audience**: everyone (default), or one or more publisher groups and/or chosen people. It is a **restriction**: only the audience, the event's assignees and the people who prepare programmes ever see it. Per-group meetings are one rule per group in the same slot (a rule's audience is copied onto its events). On the board a signed-in reader sees their own group's event in its cell; paper and other readers see one collapsed cell « Par groupe » (§5.3a). |
 | D36 | **Parts and duties are one kind of item** (decided 2026-11-21): one item table for templates, one for events, each with its allowed roles per slot. Duties get a type (preset) like parts, so a share message, slot labels and allowed-role defaults reach them too. The schedule's kind decides which fields an item shows: sections, tracks and durations in a programme; group and text assignees (D13) in a duty schedule. |
 | D37 | **A schedule's responsible** shows as the role, then its titulaire, then its adjoints (design round A). |
 | D38 | **Two forms stay**: a schedule's structure (rare, many options) on its own « Modifier le planning » page; the day-to-day assigning in the event view. Merging them would need another design. |
@@ -106,7 +106,7 @@ to filter out.
 | D45 | **A reader sees only published schedules**, with no mention of the others. |
 | D46 | **Members see events only through surfaces** (decided 2026-11-22): a board document or a dashboard widget, each taking the kinds it shows, filtered by audience (D35). An event with schedules appears there through its published ones; an event with no schedule at all (a cleaning day, a bare date) has no publication of its own and appears wherever a surface takes its kind. |
 | D47 | **A schedule without a template has no responsible** (decided 2026-11-22): only « Gérer », « Attribuer » and « Publier les programmes » reach it, and nothing records who created it. Only a manager can create one. |
-| D48 | **One-time events need no right of their own** (decided 2026-11-22): D28 covers an event of a kind; an occasional event (« Grand nettoyage ») gets its kind in Réglages, suggesting the schedule template whose responsible then creates them. No « Autre » exception, no « Créer des évènements » permission. |
+| D48 | Revised by D54: the kind's responsible creates its events; « Autre évènement » has none, so only « Gérer les programmes » creates such events. **One-time events need no right of their own** (decided 2026-11-22): D28 covers an event of a kind; an occasional event (« Grand nettoyage ») gets its kind in Réglages, suggesting the schedule template whose responsible then creates them. No « Autre » exception, no « Créer des évènements » permission. |
 | D49 | **Until per-schedule publishing (5b)** (decided 2026-11-22): publishing or unpublishing a whole event needs « Publier les programmes » or being responsible for every one of its schedules; a responsible moves an event only to kinds that suggest a schedule template they are responsible for; an event with no kind (old imports) is the managers' alone. With D31, a programme responsible of a template that also names a service responsible publishes again only once 5b publishes schedule by schedule. |
 | D50 | ~~Superseded by D54.~~ **Deleting needs a schedule** (decided 2026-11-22, refining D28): a responsible of a schedule template the kind suggests deletes an event only when it holds schedules and every one is theirs. An event holding none (an empty meeting the job made) is the managers' alone. D28's other rights reach the responsible of any suggested template, services included: a services responsible creates, changes and moves events of the kind. |
 | D51 | **A half-published event reads « Publié »** (decided 2026-11-23) until the event view and the list draw each schedule (5c, 8a): the label follows « has a published schedule », as members see it. The event-level « Publier » and « Retirer » act on every schedule the person may (D43), and the bulk routes do the same per selected event until the list selects schedules. |
@@ -118,12 +118,12 @@ Canvas page « plannings », Tour B rows; the user's answers are on its notes `t
 
 | # | Decision |
 |---|---|
-| D53 | **Types are live identities; templates give defaults copied once.** An event kind's name, colour, duration kind and responsible, and a schedule template's name, sort and responsible, are read live. Everything else (an event's name, hours and field values, the schedules it starts with, a schedule's items and allowed roles) is copied at creation; the event and its schedules then live on their own, and editing a kind or a template never touches existing events. The UI keeps « Modèle de planning ». |
+| D53 | **Types are live identities; templates give defaults copied once.** An event kind's name, colour and responsible, and a schedule template's sort and responsible, are read live (a schedule keeps the name it was given, D44). Everything else (an event's name, hours and field values, the schedules it starts with, a schedule's items and allowed roles) is copied at creation; the event and its schedules then live on their own, and editing a kind or a template never touches existing events. The UI keeps « Modèle de planning ». |
 | D54 | **An event kind has its own responsible** (a role, nullable). It decides the kind — its fields, its duration, the schedule templates its events start with, its default audience — creates events of the kind, changes their date, hours, field values and audience, deletes them, and manages the kind's repetitions. It gives no right over the schedules themselves: those stay with each schedule template's responsible (fill, publish, add their schedule to an event, D39). Replaces D28 and D50. After the update existing kinds have **no** responsible (only « Gérer les programmes » acts on them until one is set); « Autre évènement » has none. |
 | D55 | **The repetition holds the values.** A repetition (rule) carries its weekday, hours, validity, name, field values, audience and the assignees of its kind's in-form schedules (D59). Each event it creates copies them; what one event changes is marked « Propre à cet évènement » with « revenir à … », and a later change to the repetition leaves it alone (D21). |
 | D56 | **Repetitions have their own page**, « Répétitions », under Réunions beside Programmes, grouped by kind. The kind's responsible sees and edits the repetitions of their kinds, programme managers all of them; a schedule's responsible has no access. An upcoming change shows on the current repetition's row (« 10:00 à partir du 2 déc. »). |
 | D57 | **Changing a repetition happens on its form**, never through a question on an event: « À partir du » in the save bar, the coming events listed with what each will do. Empty events follow; prepared ones are offered through « Déplacer aussi les N évènements préparés » (kept to avoid mistakes); events changed on their own, and events with attendance counts, never move. |
-| D58 | **Weekday and weekend meetings are repetitions of their kind** like everything else that recurs: the kind loses its weekday and hours, which move to its repetition. |
+| D58 | **Weekday and weekend meetings are repetitions of their kind** like everything else that recurs: the kind loses its weekday, which moves to its repetition with the hours; it keeps default hours only to prefill new events and repetitions. |
 | D59 | **The kind shapes the event form.** Its duration (a moment in the day, or whole days with a default number a single event may extend), its fields, and its schedule templates, each flagged « Dans le formulaire » or not. An in-form schedule's duties are filled in the event form like a field (conductors; the group of a cleaning week; the points of a witnessing weekend); the others open from the event page. |
 | D60 | **Field types**: short text, long text, choice, link, date, person. A « person » field is a name, with no assignment and no notice; a task given to someone is a duty of an in-form schedule. |
 | D61 | **Group and text assignees are allowed part by part**, like allowed roles today: the preset gives the default, the template item copies it, the event item too. A group assigned is told through its overseer and assistant (e-mail); its members see it on the dashboard and in their feed. Free text prints as written, unmarked. The picker lists groups before people. |
@@ -132,6 +132,7 @@ Canvas page « plannings », Tour B rows; the user's answers are on its notes `t
 | D64 | **An event has no status**; only schedules do. Quick views read schedules (« À préparer »: a schedule in draft or with an open slot). |
 | D65 | **Every event created gets its kind's schedules**, the repetition job included (revises §5.1a, where recurring events stayed empty). An event without schedules exists only when they were removed on purpose, or for a kind that starts with none; only there does the list offer « Ajouter un planning ». |
 | D66 | **List and calendar** (§6.1): every kind shown by default, each person's « Types » filter remembered; multi-day events at the top of their week; in the calendar, per-group events in the same slot merge into one block. |
+| D67 | **A repetition may move and delete events that hold schedules** (decided 2026-11-29). Changing a repetition moves its later events with their schedules (the assignees of a published schedule are told); « Déplacer aussi les N évènements préparés » still asks before moving prepared ones (D57). Stopping a repetition, deleting a kind or a series passing the day deletes events with their schedules **after a warning dialog** saying what goes and who is told. Events changed on their own and events with attendance counts never move or go. |
 
 ## 4. Current implementation (verified)
 
@@ -184,7 +185,8 @@ Canvas page « plannings », Tour B rows; the user's answers are on its notes `t
 
 Today's `EventTemplate` mixes two things that D7 separates:
 
-- **what an event is** — name, weekday, start and end times, colour, attendance kind, recurrence:
+- **what an event is** — name, default start and end times, colour, attendance kind, its responsible
+  (D54); its weekday and recurrence go to repetitions (D58):
   an **event kind** (the « event kind name » the programme list already shows on a meeting without
   a programme);
 - **what a schedule contains** — parts or duties and who fills them: a **schedule template**.
@@ -308,18 +310,17 @@ model Absence {                     // « Mes absences »
 - An event kind lists the schedule templates its events start with (e.g. « Réunion de week-end » →
   « Programme du week-end », « Services »). They are suggestions: « Ajouter un planning » on an event
   offers them first, then any other schedule template, then a blank one.
-- Recurring events are still created as empty meetings; their schedules are added when someone
-  prepares them, from the kind's suggestions.
+- Every event created, the repetition job's included, starts with the kind's schedules (D65).
 
 ### 5.1a Untouched events
 
 Every event created gets its kind's schedules, the job included (D65), so « empty » can no longer mean
-« no schedule ». Proposed (open, §10): an event is **untouched** when it was **created by the job
-(`origin = 'job'`), has no attendance, is not `changedOnce`, has no field value other than its rule's,
-and every schedule is still as created** — a draft, no assignee, no item added, removed or edited. It
-stays the single definition of what may be moved, re-anchored or deleted without asking — on a rule
-change (§5.6), a time zone change, a series passing the day, or the kind's deletion — and what a
-creation fills instead of duplicating.
+« no schedule ». An event is **untouched** when it was **created by the job (`origin = 'job'`), has no
+attendance, is not `changedOnce`, has no field value and no assignee other than its rule's, and every
+schedule is still as created** — no item added, removed or edited. Untouched events move with their
+repetition by themselves; prepared ones only when « Déplacer aussi » is accepted (D57). Deleting never
+needs this test: it always warns first, whatever the events hold (D67), and never takes an event with
+counts.
 
 ### 5.2 Kinds of schedule
 
@@ -343,10 +344,11 @@ creation fills instead of duplicating.
   published schedule — the dashboard card, the attendance page and side panel, the S-88 and spreadsheet
   exports, and the programme's « Assistance la semaine passée » line. A meeting whose programme is a
   draft still takes place. The programme list and the calendar show events without a published
-  schedule to the people who prepare them, as the list shows « Pas encore de programme » today.
+  schedule to the people who prepare them, the kind's responsible included (D54).
 ### 5.3a Audience
 
-- An event with an audience (D35) is visible only to: the members of its groups, its chosen people,
+- An event with an audience (D35, D62) is visible only to: the members of its groups, the holders of
+  its roles (read at the time of reading), its chosen people, its kind's responsible (D54),
   the assignees of its schedules (a conductor from another group sees the meeting they lead), and the
   people who prepare programmes (« Gérer », « Attribuer », « Publier les programmes », and the
   responsibles of its schedules). Everyone else never receives it: not in lists, the calendar, the
@@ -422,12 +424,12 @@ question on one of its events:
 
 | Surface | Change |
 |---|---|
-| Programme list | Redesigned (§6.1): one row per event, filtered by kind; each schedule shows as a chip with its status. Publish / unpublish act on schedules, within the person's rights (§5.3). An event without schedules — an empty meeting included — stays listed and offers « Ajouter un planning » (today's « Pas encore de programme » row). |
+| Programme list | Redesigned (§6.1): one row per event, filtered by kind; each schedule shows as a chip with its status. Publish / unpublish act on schedules, within the person's rights (§5.3). An event without schedules (removed on purpose, or a kind that starts with none, D65) stays listed and offers « Ajouter un planning ». |
 | Calendar (new) | Weekly view of every event (§6.1). |
 | Event view | One section per schedule, each with its own « Publier » and its responsible. |
-| Creation (series, single day, recurring job) | By hand: creates the events with all the kind's suggested schedules (D12). The recurring job extends **rules** (D16) — today's two-month horizon and high-water mark, per rule instead of per template — creating empty meetings with the rule's field values. An existing event without schedules is filled, not duplicated; a day passed in a series deletes its empty meeting and raises the mark. |
-| Deleting | Deleting a schedule never deletes the event (D6). Deleting the event deletes its schedules and its counts; bulk « delete the programmes » on events with counts removes their schedules only, as today. Deleting a kind deletes its empty meetings; any other event keeps blocking it. |
-| Settings (Réglages › Programmes) | Two lists: **event kinds** (name, colour, duration, default times, attendance — offered on one-day kinds only, D23 —, custom fields, repetition rules, suggested schedule templates) and **schedule templates** (name, kind, responsible role, parts or duties). The « Afficher l’assistance sur le programme » switch stays. |
+| Creation (series, single day, recurring job) | By hand: creates the events with all the kind's suggested schedules (D12). The recurring job extends **rules** (D16) — today's two-month horizon and high-water mark, per rule instead of per template — creating events with the rule's values and the kind's schedules (D65). An existing event of that occurrence is left, not duplicated; a day passed in a series deletes its event after a warning (D67) and raises the mark. |
+| Deleting | Deleting a schedule never deletes the event (D6). Deleting the event deletes its schedules and its counts; bulk « delete the programmes » on events with counts removes their schedules only, as today. Deleting a kind deletes its events with their schedules after a warning (D67); events with counts keep blocking it. |
+| Settings (Réglages › Programmes) | Two lists: **event kinds** (name, colour, responsible role, duration, default times, attendance — offered on one-day kinds only, D23 —, default audience, custom fields of every type incl. date and person, the schedule templates its events start with, each « Dans le formulaire » or not; repetitions are on their own page, D56) and **schedule templates** (name, kind, responsible role, parts or duties). The « Afficher l’assistance sur le programme » switch stays. |
 | Event form | Built from its kind (D59): name, date and hours (or first and last day), the kind's fields, its in-form schedules' duties, audience. On an event from a repetition, values come from it and what changes is « Propre à cet évènement »; no question on save (D57). |
 | Repetitions (new) | « Répétitions » under Réunions (D56): every rule by kind, a side panel, its form (§5.6). |
 | Dashboard | « Prochaine réunion », open parts, upcoming assignments and responsible conflicts read published schedules and schedule-template responsibles. The attendance card reads events of counted kinds under way, whatever their schedules (§5.3). |
@@ -442,8 +444,8 @@ question on one of its events:
 ### 6.1 Calendar and list
 
 - **Calendar (new):** a week grid (Monday to Sunday, hours down the side), every event placed by its
-  time and coloured by kind; multi-day events as a band across the top; filters by kind; a published /
-  draft marker per event; clicking opens the event. Shows the eight field service meetings, the
+  time and coloured by kind; multi-day events as a band across the top; filters by kind; a draft marker
+  read from its schedules (D64); clicking opens the event. Shows the eight field service meetings, the
   cleaning week and the meetings together, which the list cannot.
 - **List (redesigned, D66; boards `TourB-Liste`, `TourB-Calendrier`):** stays the place to prepare and
   publish. Every kind by default, each person's « Types » filter remembered; quick views « À venir ·
@@ -519,7 +521,7 @@ every programme as a draft.
 | 2 | Absences contract: day-off events and template removed |
 | 3 | Schedules expand: tables, backfill, dual write; archive format |
 | 4 | Schedules read switch (no visible change) |
-| 5 | Per-schedule publishing, event view, rights (D28) |
+| 5 | Per-schedule publishing, event view, rights (D28, shipped; replaced by D54 in a later step) |
 | 6 | Réglages: event kinds and schedule templates; board configuration (D29) |
 | 7 | Rules, custom fields, multi-day kinds, group and text assignees; demo (D26) |
 | 8 | Redesigned list and weekly calendar |
@@ -543,21 +545,21 @@ Each PR is followed by a deploy before the next one's migration ships.
 - **One programme per event:** a second programme schedule is refused by the database.
 - **Recurring events:** the job and a series, and the previous image's job and the new one, never
   create a day twice (extend `recurring-events-race.integration.test.ts`); a day passed in a series
-  deletes its empty meeting and is never refilled.
-- **Empty meetings:** the definition of §5.1a decides alone what moves, re-anchors or is deleted
-  without asking; adding schedules to an empty meeting fills it and makes the person its author.
+  deletes its event after a warning and is never refilled.
+- **Untouched events:** the definition of §5.1a decides what moves without asking; prepared events
+  move only when offered and accepted; deletions always warn first (D67).
 - **Attendance:** deleting a schedule, or bulk-deleting programmes, never takes counts; attendance
   surfaces list events of counted kinds without a published schedule; a multi-day kind refuses an
   attendance kind (D23).
 - **Audience:** an event for a group is invisible to a member of another group in every reader
-  (list, calendar, dashboard, feed, board, search, event page) and visible to its members, its
-  assignees and the people who prepare programmes; the board collapses the slot to « Par groupe »
+  (list, calendar, dashboard, feed, board, search, event page) and visible to its members, the holders
+  of its roles, its assignees, its kind's responsible and the people who prepare programmes; the board collapses the slot to « Par groupe »
   on paper; a person moved to another group sees the other group's meetings at once.
 - **Occurrences:** two rules of one kind on the same weekday each create their events; the unique
   index refuses a second event for an occurrence; a split never deletes another rule's meeting.
-- **Rules:** validity respected (no event before `validFrom` or after `validUntil`); « et les suivantes »
-  splits the rule, moves the empty meetings, offers the prepared ones and never moves one with counts
-  (D22); a one-time change survives a later rule
+- **Rules:** validity respected (no event before `validFrom` or after `validUntil`); a change from a
+  date splits the rule, moves the untouched events with their schedules, offers the prepared ones and
+  never moves one with counts (D57, D67); a one-time change survives a later rule
   change; eight rules of one kind each extend their own events; a deleted event never returns; field
   values copy onto new events only; a multi-day rule creates Monday-to-Sunday events.
 - **Assignees:** a duty holds exactly one of person, group or text.
@@ -568,9 +570,14 @@ Each PR is followed by a deploy before the next one's migration ships.
 
 ## 10. Open questions
 
-- **Untouched events** (§5.1a): now that the job creates schedules, is « created by the job, no
-  attendance, not changed on its own, every schedule still a draft with no assignee and no item edited »
-  the right test for what may move or go without asking?
+- **Visibility of the job's events** (D65 with §5.3): a job event now holds draft schedules, so it
+  shows to members only once one is published, where an event without schedules used to show as a bare
+  date (D46). Should a schedule whose values all come from the repetition (in-form assignees, D55)
+  start published?
+- **Changing an event's kind** (D40): the kind's responsible of both kinds, or managers only?
+- **Where a kind's responsible edits their kind** (D54): their own kind in Réglages, which is gated by
+  « Gérer les modèles » today, or elsewhere?
+- **Migration** (§7): do existing job-made empty meetings receive their kind's schedules at the switch?
 
 Decided last before round B: a schedule is a **« planning »** in the French UI (« Ajouter un planning »,
 « Planning Services »); the spiritual one keeps « Programme ». English: « schedule ».

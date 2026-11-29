@@ -607,8 +607,8 @@ the duty assignee picker (person, group, free text), the redesigned list and the
 form (« Répétitions », D56–D57); the event kind gets a responsible (D54, replacing D28/D50) and shapes
 the event form (D59–D60); every event created, the job's included, gets its kind's schedules (D65);
 events lose their status (D64); group and text assignees are allowed part by part (D61); audience by
-groups, roles and people (D62). PR 7 and PR 8 below are re-planned from these before PR 7 starts; the
-untouched-event test (spec §5.1a) is the one open question.
+groups, roles and people (D62); a repetition moves and deletes events with their schedules, deletions after a warning (D67). The kind's responsible needs its own step: the field, Réglages, and replacing the shipped D28/D50 checks (`canChangeEventsOfKind`, `canDeleteEvent`); schedule-template responsibles who create events today lose that right — release notes. PR 7, 7f and PR 8 below are re-planned from these before PR 7 starts; the
+open questions are in spec §10.
 
 ## 13. PR 7 — Rules, fields, multi-day kinds, group and text assignees
 
@@ -675,8 +675,8 @@ CHECKs.
   combines it with « has a published schedule ». Every event reader of Appendix A takes it — lists,
   calendar, event view (refuses an address the viewer may not see), dashboard, feed, notifications
   (an assignee is always in), cadence and facts, board builders, search — in one commit per feature.
-- Rules carry an audience copied onto the events they create; changing it with « … et les suivantes »
-  applies to the moved events, « Cette réunion seulement » to one.
+- Rules carry an audience copied onto the events they create; changing it on the repetition from a
+  date applies to the moved events, changing it on one event to that event only (D57).
 - Board: the builders return, per slot, the reader's visible events and a collapsed marker when the
   slot holds only hidden group events; `ProgrammeView`, the documents' views and PDFs render
   « Par groupe ». PDFs are always rendered as for a reader without an account.
