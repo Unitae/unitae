@@ -7,7 +7,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 // (programme) and « Services » (duties); its meetings from this month on:
 //  - in 3 days, « Services », « Visioconférence » (by hand) and « Sono » (a template no type suggests), all published;
 //  - in 10 days, « Visioconférence » again and an unnamed duties schedule made without a template (key « services »);
-//  - in 12 days, a draft « Visioconférence » (not counted);
+//  - in 12 days, a draft « Visioconférence » (counted apart, as a draft);
 //  - long ago, « Nettoyage » (by hand, not offered).
 // A type « Autre » suggesting nothing, with no meeting: its unnamed schedules are offered by key all the same.
 // A type « Week-end » whose coming meeting holds « Renfort », a template no type suggests: a document may have chosen

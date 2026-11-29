@@ -406,7 +406,7 @@
     "board_viewer_services_label": "Serviços ({count})",
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Serviços",
-    "board_programme_unreadable": "Não foi possível guardar o conteúdo escolhido; as suas marcações foram mantidas. Guarde novamente. Se voltar a acontecer, recarregue a página: as outras alterações não guardadas perder-se-ão.",
+    "board_programme_unreadable": "Não foi possível guardar o conteúdo escolhido; as suas marcações foram mantidas. Tente novamente. Se voltar a acontecer, recarregue a página: as outras alterações não guardadas perder-se-ão.",
     "board_programme_kind_empty": "Nenhum planeamento marcado: este tipo não aparece neste documento.",
     "board_programme_without_template": [
         {

@@ -408,7 +408,7 @@
     "board_viewer_services_label": "Services ({count})",
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Services",
-    "board_programme_unreadable": "Le contenu choisi n’a pas pu être enregistré ; vos cases cochées sont gardées. Enregistrez à nouveau. Si cela se reproduit, rechargez la page : les autres modifications non enregistrées seront perdues.",
+    "board_programme_unreadable": "Le contenu choisi n’a pas pu être enregistré ; vos cases cochées sont gardées. Réessayez. Si cela se reproduit, rechargez la page : les autres modifications non enregistrées seront perdues.",
     "board_programme_kind_empty": "Aucun planning coché : ce type n’apparaît pas sur ce document.",
     "board_programme_without_template": [
         {

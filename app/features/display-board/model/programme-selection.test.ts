@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { submittedDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
-import { initialSelection, selectionConfig } from './programme-selection'
+import { choiceReason, defaultKeys, initialSelection, selectionConfig } from './programme-selection'
 
 // A programme document's form (6c): what it opens with, and what it saves. One type, id 1, offering its programme
 // (template 10, suggested), « Services » (template 11, suggested), « Sono » (template 12, used by some meetings) and
@@ -131,5 +131,39 @@ describe('a choice saved and taken back', () => {
     expect(submittedDynamicConfig('programme', JSON.stringify(config))).toEqual({ ok: true, config })
     const nothing = selectionConfig({ 1: { on: false, keys: [] } }, kinds)
     expect(submittedDynamicConfig('programme', JSON.stringify(nothing))).toEqual({ ok: true, config: { kinds: [] } })
+  })
+})
+
+// Turning a type on with nothing ticked (the form's checkbox): never an empty type.
+describe('defaultKeys', () => {
+  it('ticks what the type suggests', () => {
+    expect(defaultKeys(kinds[0])).toEqual(['t10', 't11'])
+  })
+
+  it('ticks the unnamed schedules by key when the type suggests nothing (an « Autre évènement »)', () => {
+    expect(defaultKeys(kinds[1])).toEqual(['kprogramme'])
+  })
+
+  it('ticks nothing when the type offers neither', () => {
+    expect(defaultKeys({ id: 3, schedules: [kinds[1].schedules[1]] })).toEqual([])
+  })
+})
+
+// Why a choice is offered, under its title.
+describe('choiceReason', () => {
+  const sono = kinds[0].schedules[2]
+  it('says a suggested choice is suggested, whatever holds it', () => {
+    expect(choiceReason({ ...kinds[0].schedules[0], meetings: 0 })).toEqual({ reason: 'suggested' })
+  })
+
+  it('counts the meetings holding it published, by how it is chosen', () => {
+    expect(choiceReason(sono)).toEqual({ reason: 'used', count: 1 })
+    expect(choiceReason(kinds[0].schedules[3])).toEqual({ reason: 'by-hand', count: 3 })
+    expect(choiceReason(kinds[1].schedules[0])).toEqual({ reason: 'unnamed', count: 1 })
+  })
+
+  it('says « in draft » when only drafts hold it, never « no coming meeting »', () => {
+    expect(choiceReason({ ...sono, meetings: 0, drafts: 2 })).toEqual({ reason: 'draft', count: 2 })
+    expect(choiceReason({ ...sono, meetings: 0, drafts: 0 })).toEqual({ reason: 'none' })
   })
 })

@@ -406,7 +406,7 @@
     "board_viewer_services_label": "Services ({count})",
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Services",
-    "board_programme_unreadable": "The chosen content couldn’t be saved; your ticks are kept. Save again. If it happens again, reload the page: other unsaved changes will be lost.",
+    "board_programme_unreadable": "The chosen content couldn’t be saved; your ticks are kept. Try again. If it happens again, reload the page: other unsaved changes will be lost.",
     "board_programme_kind_empty": "No schedule ticked: this type doesn’t appear on this document.",
     "board_programme_without_template": [
         {

@@ -1,5 +1,7 @@
 import { useId, useState } from 'react'
 import {
+  choiceReason,
+  defaultKeys,
   initialSelection,
   type KindChoices,
   type ProgrammeSelection,
@@ -30,13 +32,21 @@ function detailOf(choice: ScheduleChoice) {
 }
 
 function whyOf(choice: ScheduleChoice) {
-  if (choice.suggested) return m.board_programme_suggested()
-  if (choice.meetings === 0) {
-    return choice.drafts > 0 ? m.board_programme_in_draft({ count: choice.drafts }) : m.board_programme_no_coming()
+  const why = choiceReason(choice)
+  switch (why.reason) {
+    case 'suggested':
+      return m.board_programme_suggested()
+    case 'none':
+      return m.board_programme_no_coming()
+    case 'draft':
+      return m.board_programme_in_draft({ count: why.count })
+    case 'used':
+      return m.board_programme_used_by({ count: why.count })
+    case 'by-hand':
+      return m.board_programme_by_hand({ count: why.count })
+    case 'unnamed':
+      return m.board_programme_without_template({ count: why.count })
   }
-  if (choice.templateId != null) return m.board_programme_used_by({ count: choice.meetings })
-  if (choice.name != null) return m.board_programme_by_hand({ count: choice.meetings })
-  return m.board_programme_without_template({ count: choice.meetings })
 }
 
 export function ProgrammeConfigFields({ templates, storedConfig }: { templates: ConfigKind[]; storedConfig: unknown }) {
@@ -47,15 +57,10 @@ export function ProgrammeConfigFields({ templates, storedConfig }: { templates: 
     setSelection(prev => ({ ...prev, [kindId]: { ...(prev[kindId] ?? { on: false, keys: [] }), ...patch } }))
   }
 
-  /**
-   * Turned on with nothing ticked: its suggested schedules, or for a type suggesting none (an « Autre évènement ») its
-   * unnamed ones by key, so a type turned on is never an empty one.
-   */
+  /** Turned on with nothing ticked: its default schedules (defaultKeys). */
   function show(kind: ConfigKind, on: boolean) {
     const keys = selection[kind.id]?.keys ?? []
-    const suggested = kind.schedules.filter(choice => choice.suggested)
-    const first = suggested.length > 0 ? suggested : kind.schedules.filter(choice => choice.scheduleKey != null)
-    update(kind.id, { on, ...(on && keys.length === 0 ? { keys: first.map(choice => choice.key) } : {}) })
+    update(kind.id, { on, ...(on && keys.length === 0 ? { keys: defaultKeys(kind) } : {}) })
   }
 
   function toggle(kindId: number, key: string, on: boolean) {
