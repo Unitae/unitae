@@ -603,6 +603,13 @@ Before PR 7 and PR 8: the event form with custom fields and « Répéter chaque 
 save dialog (« Cette réunion seulement » / « … et les suivantes », with the prepared meetings offer),
 the duty assignee picker (person, group, free text), the redesigned list and the weekly calendar.
 
+**As decided (2026-11-29, spec D53–D66):** no two-way save dialog — repetitions have their own page and
+form (« Répétitions », D56–D57); the event kind gets a responsible (D54, replacing D28/D50) and shapes
+the event form (D59–D60); every event created, the job's included, gets its kind's schedules (D65);
+events lose their status (D64); group and text assignees are allowed part by part (D61); audience by
+groups, roles and people (D62). PR 7 and PR 8 below are re-planned from these before PR 7 starts; the
+untouched-event test (spec §5.1a) is the one open question.
+
 ## 13. PR 7 — Rules, fields, multi-day kinds, group and text assignees
 
 **Schema and migration** `add_rules_and_fields`:
