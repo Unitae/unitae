@@ -30,8 +30,9 @@ interface Read {
   partName: string
   visits: { eventId: number; partName: string }[]
   directory: Record<string, number>
-  /** « Visites récentes »: the days of the latest past visits. */
+  /** « Visites récentes »: the latest past visits, [day, part name], once both meetings are past. */
   recent: [string, string][]
+  /** The same, between the two meetings: the days. */
   between: string[]
 }
 
