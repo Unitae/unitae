@@ -14,7 +14,7 @@ A live document is built from the congregation’s data: it changes by itself wh
 
 ## The kinds of documents
 
-- **Program**: the coming meetings, with their parts or their services. You can add several, for instance one per event type.
+- **Program**: the coming meetings, with the schedules you choose. You can add several: one for every meeting, one per program, one for the services…
 - **Field service groups**: each group with its overseer, its assistant and its publishers.
 - **Pioneers**: the current pioneers, by type.
 - **Organization chart**: the congregation’s responsibilities, post by post.
@@ -29,7 +29,7 @@ A kind is offered only when the congregation has that data: groups, pioneers, an
    ![The choice of kind: program, field service groups, pioneers and organization chart](capture:board-dynamic-types)
 
 3. Give it a **Title** and choose its **Section**.
-4. For a program, choose in **Content** the meetings it shows, with their parts or their services, and their order. For a type that uses several services schedules, tick under its row those the document shows: each reads under its name.
+4. For a program, choose in **Content**, for each event type, the schedules it shows: those of its templates, and those added by hand to some meetings, by their name. Those the type suggests are ticked in advance. The document shows one event after another, by date, each with the ticked schedules it has published.
 5. In **Appearance**, choose the typeface, the accent colour and, depending on the kind, the layout. The preview shows the result, which stays readable printed, in colour or in black and white.
 6. Choose when it shows, then click **Add to the board**.
 

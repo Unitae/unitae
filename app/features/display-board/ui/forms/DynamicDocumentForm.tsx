@@ -1,11 +1,12 @@
 import { getFormProps, getInputProps, type SubmissionResult, useForm } from '@conform-to/react'
 import { parseWithZod } from '@conform-to/zod/v4'
-import { FormSection } from '@unitae/ui'
-import { useEffect, useState } from 'react'
+import { Callout, FormSection } from '@unitae/ui'
+import { useEffect, useRef, useState } from 'react'
 import { Form, Link } from 'react-router'
 import type { BoardAppearance } from '~/features/display-board/model/board-appearance'
 import type { DisplayWindowInput } from '~/features/display-board/model/display-window'
 import { DynamicType } from '~/features/display-board/model/dynamic-document.type'
+import type { KindChoices } from '~/features/display-board/model/programme-selection'
 import { dynamicDocumentSchema } from '~/features/display-board/schemas/board-document.schema'
 import type { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
 import { AppearanceFields } from '~/features/display-board/ui/dynamic/AppearanceFields'
@@ -40,7 +41,8 @@ interface DynamicDocumentFormProps {
   defaults: DynamicFormDefaults
   appearance: BoardAppearance
   sections: { id: number; name: string }[]
-  templates: { id: number; name: string; dutyTemplates?: { id: number; title: string | null }[] }[]
+  /** For a programme: each event type with the schedules the document may choose (6c). */
+  templates: (KindChoices & { name: string })[]
   highlightedOthers: number
   data: DocumentData | null
   congregationName: string
@@ -84,6 +86,14 @@ export function DynamicDocumentForm({
     shouldValidate: 'onBlur',
     shouldRevalidate: 'onInput',
   })
+  // A refused choice of schedules has no field to focus: its message is brought into view instead.
+  const contentError = useRef<HTMLDivElement>(null)
+  const contentErrors = fields.dynamicConfig.errors?.join(' ')
+  useEffect(() => {
+    if (contentErrors == null) return
+    contentError.current?.scrollIntoView({ block: 'center' })
+    contentError.current?.focus({ preventScroll: true })
+  }, [contentErrors])
   const [title, setTitle] = useState(defaults.title)
   const [appearance, setAppearance] = useState(savedAppearance)
 
@@ -125,7 +135,12 @@ export function DynamicDocumentForm({
         />
         {type === DynamicType.Programme && templates.length > 0 && (
           <FormSection title={m.board_form_content_title()} description={m.board_form_content_description()}>
-            <ProgrammeConfigFields templates={templates} storedConfig={defaults.dynamicConfig} onChange={() => {}} />
+            {fields.dynamicConfig.errors && (
+              <div ref={contentError} tabIndex={-1} className="col-span-full outline-none">
+                <Callout tone="danger" role="alert" title={fields.dynamicConfig.errors[0]} />
+              </div>
+            )}
+            <ProgrammeConfigFields templates={templates} storedConfig={defaults.dynamicConfig} />
           </FormSection>
         )}
         <FormSection title={m.board_appearance_title()} description={m.board_form_appearance_description()}>

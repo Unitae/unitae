@@ -92,3 +92,52 @@ export function parseProgrammeDynamicConfig(raw: unknown): ProgrammeDynamicConfi
     groupBy: 'date',
   }
 }
+
+/** The same JSON, whatever the order of its keys. */
+function sameJson(a: unknown, b: unknown): boolean {
+  const sorted = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(sorted)
+      : value != null && typeof value === 'object'
+        ? Object.fromEntries(
+            Object.entries(value as Record<string, unknown>)
+              .sort(([x], [y]) => x.localeCompare(y))
+              .map(([key, entry]) => [key, sorted(entry)]),
+          )
+        : value
+  return JSON.stringify(sorted(a)) === JSON.stringify(sorted(b))
+}
+
+/**
+ * A dynamic document's configuration as its form submitted it. A programme's is taken only in the 6c shape its form
+ * writes, and only when it reads back as sent: anything else is refused (the document keeps nothing it didn't choose,
+ * nor silently its older choice). Another type's JSON is kept as it is.
+ */
+export function submittedDynamicConfig(
+  dynamicType: string,
+  raw: string | undefined,
+):
+  | { ok: true; config: ProgrammeScheduleSelection | Record<string, unknown> | undefined }
+  | { ok: false; reason: 'not-json' | 'not-chosen-schedules' | 'does-not-read-back' } {
+  if (!raw) return { ok: true, config: undefined }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return { ok: false, reason: 'not-json' }
+  }
+  if (dynamicType !== 'programme') {
+    // Another type's JSON as it is, an object only (`null` would reach the column as null; a list means nothing).
+    return {
+      ok: true,
+      config:
+        parsed != null && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? (parsed as Record<string, unknown>)
+          : undefined,
+    }
+  }
+  const read = readStoredProgrammeConfig(parsed)
+  if (read?.shape !== 'schedules') return { ok: false, reason: 'not-chosen-schedules' }
+  if (!sameJson(read.config, parsed)) return { ok: false, reason: 'does-not-read-back' }
+  return { ok: true, config: read.config }
+}

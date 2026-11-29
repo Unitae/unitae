@@ -406,7 +406,64 @@
     "board_viewer_services_label": "Services ({count})",
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Services",
-    "board_programme_services_schedules": "Services schedules of {type}",
+    "board_programme_unreadable": "The chosen content couldn’t be saved; your ticks are kept. Save again. If it happens again, reload the page: other unsaved changes will be lost.",
+    "board_programme_kind_empty": "No schedule ticked: this type doesn’t appear on this document.",
+    "board_programme_without_template": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "without a template, on {count} meeting",
+                "countPlural=*": "without a template, on {count} meetings"
+            }
+        }
+    ],
+    "board_programme_in_draft": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "in draft on {count} meeting",
+                "countPlural=*": "in draft on {count} meetings"
+            }
+        }
+    ],
+    "board_programme_suggested": "suggested",
+    "board_programme_by_hand": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "added by hand to {count} meeting",
+                "countPlural=*": "added by hand to {count} meetings"
+            }
+        }
+    ],
+    "board_programme_used_by": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "used by {count} meeting",
+                "countPlural=*": "used by {count} meetings"
+            }
+        }
+    ],
+    "board_programme_no_coming": "no upcoming meeting",
+    "board_programme_kind_off": "Unticked: these events don’t appear on this document.",
+    "board_programme_layout": "Layout: one event after another, by date, each with the ticked schedules it has published.",
     "board_viewer_download_pdf": "Download as PDF",
     "board_pdf_as_of": "Up to date as of {date}",
     "board_programme_weeks_label": "Program weeks",
@@ -524,7 +581,7 @@
     "board_dynamic_type_programme_description": "The coming meetings, with their parts and services.",
     "board_new_dynamic_already_open": "Already added · Open",
     "board_form_content_title": "Content",
-    "board_form_content_description": "The meetings it shows, with their parts or services, and their order.",
+    "board_form_content_description": "For each event type, the schedules to show: those of its templates, and those added by hand to some meetings, by their name. Those the type suggests are ticked in advance; a draft schedule never appears on the board.",
     "board_form_appearance_description": "On the board and in the PDF. Every choice stays readable in print, in colour as in black and white.",
     "board_form_add_submit": "Add to the board",
     "board_preview_title": "Preview · current data",
@@ -2762,13 +2819,6 @@
     "programs_edit_service_section_event": "Event service",
     "programs_edit_group_identity": "Identity",
     "programs_edit_group_programme": "Program",
-    "programs_export_meeting_type_label": "Event type",
-    "programs_export_templates_label": "Content to export",
-    "programs_export_col_parts": "Program",
-    "programs_export_col_services": "Services",
-    "programs_export_group_by_label": "Group by",
-    "programs_export_group_by_date": "Date (chronological)",
-    "programs_export_group_by_template": "Event type",
     "person_facts_day": "on {day}",
     "person_facts_range": "from {start} to {end}",
     "person_facts_absence": "Away {range}",

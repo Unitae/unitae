@@ -406,7 +406,64 @@
     "board_viewer_services_label": "Serviços ({count})",
     "board_viewer_schedule_services_label": "{name} ({count})",
     "board_programme_services_title": "Serviços",
-    "board_programme_services_schedules": "Planeamentos de serviços de {type}",
+    "board_programme_unreadable": "Não foi possível guardar o conteúdo escolhido; as suas marcações foram mantidas. Guarde novamente. Se voltar a acontecer, recarregue a página: as outras alterações não guardadas perder-se-ão.",
+    "board_programme_kind_empty": "Nenhum planeamento marcado: este tipo não aparece neste documento.",
+    "board_programme_without_template": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "sem modelo, em {count} reunião",
+                "countPlural=*": "sem modelo, em {count} reuniões"
+            }
+        }
+    ],
+    "board_programme_in_draft": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "em rascunho em {count} reunião",
+                "countPlural=*": "em rascunho em {count} reuniões"
+            }
+        }
+    ],
+    "board_programme_suggested": "sugerido",
+    "board_programme_by_hand": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "adicionado manualmente a {count} reunião",
+                "countPlural=*": "adicionado manualmente a {count} reuniões"
+            }
+        }
+    ],
+    "board_programme_used_by": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "usado por {count} reunião",
+                "countPlural=*": "usado por {count} reuniões"
+            }
+        }
+    ],
+    "board_programme_no_coming": "nenhuma reunião futura",
+    "board_programme_kind_off": "Desmarcado: estes eventos não aparecem neste documento.",
+    "board_programme_layout": "Disposição: um evento após o outro, por data, cada um com os planeamentos marcados que publicou.",
     "board_viewer_download_pdf": "Transferir como PDF",
     "board_pdf_as_of": "Atualizado a {date}",
     "board_programme_weeks_label": "Semanas do programa",
@@ -524,7 +581,7 @@
     "board_dynamic_type_programme_description": "As próximas reuniões, com as respetivas partes e serviços.",
     "board_new_dynamic_already_open": "Já adicionado · Abrir",
     "board_form_content_title": "Conteúdo",
-    "board_form_content_description": "As reuniões apresentadas, com as respetivas partes ou serviços e a ordem.",
+    "board_form_content_description": "Para cada tipo de evento, os planeamentos a mostrar: os dos seus modelos e os adicionados manualmente a algumas reuniões, pelo nome. Os que o tipo sugere vêm marcados; um planeamento em rascunho nunca aparece no quadro.",
     "board_form_appearance_description": "No quadro de anúncios e no PDF. Todas as opções continuam legíveis quando impressas, a cores ou a preto e branco.",
     "board_form_add_submit": "Adicionar ao quadro de anúncios",
     "board_preview_title": "Pré-visualização · dados atuais",
@@ -2762,13 +2819,6 @@
     "programs_edit_service_section_event": "Serviço do evento",
     "programs_edit_group_identity": "Identidade",
     "programs_edit_group_programme": "Programa",
-    "programs_export_meeting_type_label": "Tipo de evento",
-    "programs_export_templates_label": "Conteúdo a exportar",
-    "programs_export_col_parts": "Programa",
-    "programs_export_col_services": "Serviços",
-    "programs_export_group_by_label": "Agrupar por",
-    "programs_export_group_by_date": "Data (ordem cronológica)",
-    "programs_export_group_by_template": "Tipo de evento",
     "person_facts_day": "em {day}",
     "person_facts_range": "de {start} a {end}",
     "person_facts_absence": "Ausente {range}",

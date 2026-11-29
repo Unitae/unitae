@@ -85,8 +85,9 @@ export async function assign(page: Page, row: string, picker: 'Orateur' | 'Procl
 }
 
 /**
- * A spec's programme document — all meetings, parts and services — found by its title or created, with a section if
- * the board has none. Each spec its own title: specs running side by side never race to create one.
+ * A spec's programme document — each meeting type with the schedules it suggests, as a new document starts — found
+ * by its title or created, with a section if the board has none. Each spec its own title: specs running side by side
+ * never race to create one.
  */
 export async function programmeDocument(page: Page, title: string): Promise<string> {
   await page.goto('/board')

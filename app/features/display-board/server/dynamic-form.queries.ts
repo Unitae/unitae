@@ -1,21 +1,72 @@
 import type { Prisma } from '~/database/generated/client'
 import { DynamicType, isDynamicType } from '~/features/display-board/model/dynamic-document.type'
+import { initialSelection, selectionConfig } from '~/features/display-board/model/programme-selection'
 import { parseAppearance } from '~/features/display-board/schemas/appearance.schema'
+import { readStoredProgrammeConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import { countHighlighted, listSectionChoices } from '~/features/display-board/server/document-form.queries'
 import {
   getDynamicDocumentData,
   listAvailableDynamicTypes,
 } from '~/features/display-board/server/dynamic-documents.server'
-import { kindDutyTemplates, withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
+import { programmeScheduleChoices } from '~/features/display-board/server/programme-schedule-choices.queries'
+import { withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
 import { getTemplates } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /** An existing document by its id, or a new one of a type, under the title its form starts from. */
 export type DynamicFormTarget = { id: number } | { type: string; ref: string | null; title: string }
 
-/** A new programme lists every template, with its parts and its services, grouped by date. */
-function defaultProgrammeConfig(templates: { id: number }[]): Prisma.JsonValue {
-  return { templates: templates.map(t => ({ templateId: t.id, parts: true, services: true })), groupBy: 'date' }
+/** What a document already chose, by type id, so the form still offers it when nothing shows it any more. */
+function storedChoices(config: unknown) {
+  const read = readStoredProgrammeConfig(config)
+  if (read?.shape !== 'schedules') return {}
+  return Object.fromEntries(
+    read.config.kinds.map(kind => [
+      kind.kindId,
+      { templateIds: kind.scheduleTemplateIds, names: kind.scheduleNames, keys: kind.scheduleKeys },
+    ]),
+  )
+}
+
+/**
+ * The types a programme can show (every one of the congregation, the freeform one included), each with the schedules
+ * the document may choose (6c).
+ */
+async function programmeKinds(db: TransactionClient, congregationId: number, stored: unknown) {
+  const [kinds, choices] = await Promise.all([
+    getTemplates(db, congregationId),
+    programmeScheduleChoices(db, congregationId, storedChoices(stored)),
+  ])
+  return kinds.map(kind => ({
+    id: kind.id,
+    name: kind.name,
+    schedules: choices.find(each => each.id === kind.id)?.schedules ?? [],
+  }))
+}
+
+/** A new document's defaults: a programme shows each type's suggested schedules. */
+function newDocument(
+  type: DynamicType,
+  target: DynamicFormTarget,
+  sectionId: number,
+  now: Date,
+  templates: Awaited<ReturnType<typeof programmeKinds>>,
+) {
+  return {
+    id: null,
+    type,
+    ref: 'ref' in target ? target.ref : null,
+    title: 'title' in target ? target.title : '',
+    sectionId,
+    visibleFrom: now as Date | null,
+    visibleUntil: null as Date | null,
+    isHighlighted: false,
+    showServices: false,
+    dynamicConfig:
+      type === DynamicType.Programme
+        ? (selectionConfig(initialSelection(null, templates), templates) as Prisma.JsonValue)
+        : null,
+  }
 }
 
 /**
@@ -35,17 +86,11 @@ export async function loadDynamicForm(
   const type = existing?.dynamicType ?? ('type' in target ? target.type : '')
   if (!isDynamicType(type)) return null
 
-  const [sections, kinds, dutyTemplates, highlightedOthers] = await Promise.all([
+  const [sections, templates, highlightedOthers] = await Promise.all([
     listSectionChoices(db, congregationId),
-    // The templates a programme can show: every one of the congregation, the freeform one included.
-    type === DynamicType.Programme ? getTemplates(db, congregationId) : [],
-    type === DynamicType.Programme
-      ? kindDutyTemplates(db, congregationId)
-      : Promise.resolve({} as Record<number, never>),
+    type === DynamicType.Programme ? programmeKinds(db, congregationId, existing?.dynamicConfig) : [],
     countHighlighted(db, congregationId, existing ? { kind: 'dynamic', id: existing.id } : undefined),
   ])
-  // Each with its duties templates, among which its settings choose when it uses several.
-  const templates = kinds.map(kind => ({ ...kind, dutyTemplates: dutyTemplates[kind.id] ?? [] }))
   const document = existing
     ? {
         id: existing.id as number | null,
@@ -59,18 +104,7 @@ export async function loadDynamicForm(
         showServices: existing.showServices,
         dynamicConfig: existing.dynamicConfig,
       }
-    : {
-        id: null,
-        type,
-        ref: 'ref' in target ? target.ref : null,
-        title: 'title' in target ? target.title : '',
-        sectionId: sections[0]?.id ?? 0,
-        visibleFrom: now as Date | null,
-        visibleUntil: null as Date | null,
-        isHighlighted: false,
-        showServices: false,
-        dynamicConfig: type === DynamicType.Programme ? defaultProgrammeConfig(templates) : null,
-      }
+    : newDocument(type, target, sections[0]?.id ?? 0, now, templates)
   const data = await withServiceSchedules(
     db,
     await getDynamicDocumentData(db, type, document.ref, congregationId, {
