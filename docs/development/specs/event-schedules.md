@@ -137,6 +137,7 @@ Canvas page « plannings », Tour B rows; the user's answers are on its notes `t
 | D69 | **Changing an event's kind** (D40): the responsible of the event's kind, or « Gérer les programmes ». |
 | D70 | **A kind's responsible edits their kind in Réglages** (Réglages › Types d’évènement), that kind only; « Gérer les modèles » keeps every kind. |
 | D71 | **At the switch, existing job-made empty meetings receive their kind's schedules** (D65), as the job would make them (done by the new job itself, plan §13). |
+| D72 | **The job's publication sends no notice** (decided 2026-11-29): a person is told once, when the repetition names or changes them. A schedule with a slot the repetition leaves open stays a draft: « filled entirely by the repetition » (D68) means every slot holds the repetition's assignee. |
 
 ## 4. Current implementation (verified)
 
@@ -578,11 +579,7 @@ Each PR is followed by a deploy before the next one's migration ships.
 
 ## 10. Open questions
 
-- **D68 and notices.** Publishing notifies a schedule's assignees (§5.3). Should the job's publication
-  of a system-filled schedule notify too? Proposed: no — the assignee is told once, when the repetition
-  names them (or changes them); otherwise every run would e-mail each conductor or group once per
-  generated event. And a schedule with an open slot (the repetition names nobody) stays a draft:
-  « filled entirely by the repetition » means every slot holds the repetition's assignee.
+None. Round B's last answers are D68–D72.
 
 Decided last before round B: a schedule is a **« planning »** in the French UI (« Ajouter un planning »,
 « Planning Services »); the spiritual one keeps « Programme ». English: « schedule ».
