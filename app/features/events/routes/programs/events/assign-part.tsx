@@ -104,7 +104,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     session.flash('success', m.programs_assign_part_success())
     logger.info(`Assigned part. User ID: ${currentUser.id}. Event: ${eventId}. Assignment: ${assignmentId}.`)
 
-    // Best-effort notifications: DB write already committed; log-and-continue on queue failures.
+    // Best-effort (dispatchAssignmentDiffs): a notice that fails is logged and never undoes the change.
     const cong = context.get(congregationContext)
     const notifyCtx = buildAssignmentContext({
       event,
@@ -121,14 +121,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       { previousAssigneeId: result.previousAssigneeId, previousAssistantId: result.previousAssistantId },
       { assigneeId: resolvedAssigneeId, assistantId: resolvedAssistantId },
     )
-    await dispatchAssignmentDiffs(db, notifyCtx, diffs).catch(err =>
-      logger.error('Failed to dispatch programme-assignment notifications', {
-        err,
-        eventId,
-        assignmentId,
-        congregationId,
-      }),
-    )
+    await dispatchAssignmentDiffs(db, notifyCtx, diffs)
 
     return data({ ok: true }, { headers: { 'Set-Cookie': await commitSession(session) } })
   })

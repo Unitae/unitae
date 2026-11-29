@@ -99,13 +99,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
             timezone: cong.timezone,
           }),
           servicePartAssignmentDiffs({ previousAssigneeId: result.previousAssigneeId }, { assigneeId: null }),
-        ).catch(err =>
-          logger.error('Failed to dispatch programme-assignment notifications', {
-            err,
-            eventId,
-            assignmentId,
-            congregationId,
-          }),
         )
       }
     }
@@ -163,13 +156,6 @@ async function unassignPartAndTell(
     { previousAssigneeId: result.previousAssigneeId, previousAssistantId: result.previousAssistantId },
     { assigneeId: null, assistantId: null },
   )
-  await dispatchAssignmentDiffs(db, context, diffs).catch(err =>
-    logger.error('Failed to dispatch programme-assignment notifications', {
-      err,
-      eventId: event.id,
-      assignmentId,
-      congregationId,
-    }),
-  )
+  await dispatchAssignmentDiffs(db, context, diffs)
   return true
 }

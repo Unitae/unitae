@@ -22,6 +22,7 @@ const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/
 const { buildExportSteps } = await import('./export-congregation.server')
 const mod = await import('./import-congregation.server')
 const { importMeetings } = await import('./import-meetings.server')
+const { importMeetingRooms } = await import('./import-meeting-rooms.server')
 
 class Rollback extends Error {}
 
@@ -256,5 +257,45 @@ describe('a meeting’s rooms through the archive', () => {
       expect.objectContaining({ key: 'main', speaker: 'Paul' }),
       expect.objectContaining({ room: 'Salle B', speaker: 'Marc' }),
     ])
+  })
+})
+
+// A row the restore cannot place (its part or its room not in the archive, or its part not restored) is counted and
+// logged, never dropped without a word: a part's people live on its rows alone (#709 review).
+describe('a room row the restore cannot place', () => {
+  it('is counted as skipped, and nothing is written for it', async () => {
+    let read: { result: unknown; rows: number } | undefined
+    try {
+      await testDb.$transaction(async raw => {
+        const tx = raw as unknown as TransactionClient
+        const stamp = `imr-skip-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+        const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+        await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+        const row = { assigneeId: null, assistantId: null, externalSpeakerId: null, hasConflict: false }
+        const zip = new JsZip()
+        const data = zip.folder('data') as JsZip
+        data.file('schedule-rooms.ndjson', '')
+        data.file(
+          'programme-part-rooms.ndjson',
+          [
+            { itemId: 1, roomId: 10, ...row }, // its part is not in the archive
+            { itemId: 2, roomId: 99, ...row }, // its room is not
+            { itemId: 3, roomId: 10, ...row }, // its part is, but no part was restored from it
+          ]
+            .map(line => JSON.stringify(line))
+            .join('\n'),
+        )
+        const idMap = new EntityIdMap()
+        idMap.set('programme-part-assignments', 2, 2_000_000_002)
+        idMap.set('programme-part-assignments', 3, 2_000_000_003)
+        idMap.set('schedule-rooms', 10, 2_000_000_010)
+        const result = await importMeetingRooms(zip, tx, idMap, congregationId)
+        read = { result, rows: await tx.itemRoom.count({ where: { congregationId } }) }
+        throw new Rollback()
+      })
+    } catch (error) {
+      if (!(error instanceof Rollback)) throw error
+    }
+    expect(read).toEqual({ result: { restored: 0, skipped: 3 }, rows: 0 })
   })
 })

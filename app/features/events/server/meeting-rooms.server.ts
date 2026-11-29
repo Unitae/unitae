@@ -78,21 +78,8 @@ export async function removeMeetingRoom(
   const room = await meetingRoom(db, ref, congregationId)
   if (room == null) return { outcome: 'not-found' }
   if (room.key === 'main') return { outcome: 'main' }
-  const rows = await db.itemRoom.findMany({
-    where: { roomId: room.id, congregationId },
-    select: {
-      id: true,
-      assigneeId: true,
-      assistantId: true,
-      externalSpeakerId: true,
-      item: { select: { id: true, name: true, section: true, order: true, _count: { select: { rooms: true } } } },
-    },
-    orderBy: { item: { order: 'asc' } },
-  })
-  // Lock every part first, in a stable order, as assignPart does: an assignment at the same moment waits.
-  for (const id of [...new Set(rows.map(row => row.item.id))].sort((a, b) => a - b)) {
-    await db.$queryRaw`SELECT "id" FROM "Item" WHERE "id" = ${id} AND "congregationId" = ${congregationId} FOR UPDATE`
-  }
+  const rows = await lockRoomAndRows(db, room.id, congregationId)
+  if (rows == null) return { outcome: 'not-found' }
 
   const { freed, copies, alone } = await sortRows(db, room, rows, congregationId)
   // A part found in that room alone moves to the main room with who holds it, as « Où » always keeps the main room: its
@@ -126,6 +113,49 @@ export async function removeMeetingRoom(
     metadata: { scheduleId: room.scheduleId, removed: room.name, parts: rows.map(row => row.item.id) },
   })
   return { outcome: 'removed', freed }
+}
+
+/**
+ * The room's rows, with the room and their parts locked: the parts first (as assignPart does: an assignment at the same
+ * moment waits), then the room (a row being put in it waits, and one after fails on its key instead of going with the
+ * room), then the rows read again; when that found a part that came in meanwhile, it is locked and the rows read once
+ * more, final now that none can enter. Null when the room went meanwhile. A single-part writer takes them in this order
+ * too, but a part found only by the second read is locked after the room: its writer taking the room in turn (a prune,
+ * a fold), a transaction changing several parts, or a room's renumbering can still deadlock with it, loudly (40P01).
+ */
+async function lockRoomAndRows(db: TransactionClient, roomId: number, congregationId: number) {
+  const read = () =>
+    db.itemRoom.findMany({
+      where: { roomId, congregationId },
+      select: {
+        id: true,
+        assigneeId: true,
+        assistantId: true,
+        externalSpeakerId: true,
+        item: { select: { id: true, name: true, section: true, order: true, _count: { select: { rooms: true } } } },
+      },
+      orderBy: { item: { order: 'asc' } },
+    })
+  const locked = new Set<number>()
+  /** Locks the rows' parts not locked yet; whether there were any. */
+  const lockParts = async (rows: Awaited<ReturnType<typeof read>>) => {
+    let more = false
+    for (const id of [...new Set(rows.map(row => row.item.id))].sort((a, b) => a - b)) {
+      if (locked.has(id)) continue
+      await db.$queryRaw`SELECT "id" FROM "Item" WHERE "id" = ${id} AND "congregationId" = ${congregationId} FOR UPDATE`
+      locked.add(id)
+      more = true
+    }
+    return more
+  }
+  await lockParts(await read())
+  const held = await db.$queryRaw<{ id: number }[]>`
+    SELECT "id" FROM "ScheduleRoom" WHERE "id" = ${roomId} AND "congregationId" = ${congregationId} FOR UPDATE`
+  if (held.length === 0) return null
+  // A part put in the room before it was locked (its writer committed: its key held the room until then): locked too,
+  // and its rows read again, in case a later writer of that part changed them before the lock.
+  const rows = await read()
+  return (await lockParts(rows)) ? read() : rows
 }
 
 type RoomRow = {

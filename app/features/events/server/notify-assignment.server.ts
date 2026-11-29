@@ -6,7 +6,9 @@ import { notify } from '~/features/notifications/index.server'
 import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
+import { inSavepoint, SavepointLostError } from '~/shared/infra/savepoint.server'
 import { formatEventDate } from '~/shared/utils/event-time'
+import { type AssignmentDiff, partAssignmentDiffs, servicePartAssignmentDiffs } from '../model/assignment-diffs'
 import type { ProgrammeRole } from '../model/template-role'
 import { type AssignmentChangeType, PROGRAMME_ASSIGNMENT_TYPE } from './notifications.server'
 
@@ -33,7 +35,8 @@ export interface AssignmentNotificationContext {
   timezone: string
 }
 
-export type { AssignmentChangeType, ProgrammeRole }
+export type { AssignmentChangeType, AssignmentDiff, ProgrammeRole }
+export { partAssignmentDiffs, servicePartAssignmentDiffs }
 
 // Small builder that keeps route callers to a single-line context assembly.
 // `assignmentName` may be undefined (assignment fetched after deletion, etc.);
@@ -67,41 +70,6 @@ export function buildAssignmentContext(args: {
   }
 }
 
-// One slot's diff between the previous and new assignee for a given role.
-// `null` in either side means "empty" — the loop fires unassigned for a
-// disappearing old, assigned for an appearing new.
-export interface AssignmentDiff {
-  role: ProgrammeRole
-  previousMemberId: number | null
-  newMemberId: number | null
-}
-
-// Pure builders that turn a service function's return shape into the diff
-// arrays `dispatchAssignmentDiffs` consumes. Extracted so the mapping from
-// `previousAssigneeId`/`previousAssistantId` → `[speaker, reader]` (and the
-// service-role variant) is unit-testable in isolation instead of buried in
-// three route actions. Routes call this and then `dispatchAssignmentDiffs`.
-
-// Part assignment: two slots (speaker = assignee, reader = assistant). Either
-// side of the diff can be null; the caller doesn't need to short-circuit.
-export function partAssignmentDiffs(
-  before: { previousAssigneeId: number | null; previousAssistantId: number | null },
-  after: { assigneeId: number | null; assistantId: number | null },
-): AssignmentDiff[] {
-  return [
-    { role: 'speaker', previousMemberId: before.previousAssigneeId, newMemberId: after.assigneeId },
-    { role: 'reader', previousMemberId: before.previousAssistantId, newMemberId: after.assistantId },
-  ]
-}
-
-// Service-role assignment: single slot (servant = assignee).
-export function servicePartAssignmentDiffs(
-  before: { previousAssigneeId: number | null },
-  after: { assigneeId: number | null },
-): AssignmentDiff[] {
-  return [{ role: 'servant', previousMemberId: before.previousAssigneeId, newMemberId: after.assigneeId }]
-}
-
 // Fires the right notification(s) for every slot on a part or service-role
 // assignment. Keeps the route action free of branching per slot.
 export async function dispatchAssignmentDiffs(
@@ -114,10 +82,23 @@ export async function dispatchAssignmentDiffs(
   // spam publishers. The item's own schedule decides (plan §10, 5b), read here so no caller can hand it the event's
   // status instead. Nothing is kept while it is a draft: publishing tells each current assignee afresh
   // (publishSchedule → notifyTargets → fireReleaseNotifications), and an un-assignment made on a draft is never sent.
-  const item = await db.item.findFirst({
-    where: { id: ctx.entityId, congregationId: ctx.congregationId },
-    select: { schedule: { select: { status: true } } },
+  // Read in a savepoint, as each notice is: a failure here costs the notices, never the action.
+  const item = await inSavepoint(db, () =>
+    db.item.findFirst({
+      where: { id: ctx.entityId, congregationId: ctx.congregationId },
+      select: { schedule: { select: { status: true } } },
+    }),
+  ).catch(err => {
+    if (err instanceof SavepointLostError) throw err
+    logger.error('assignment notifications suppressed: the schedule could not be read', {
+      err,
+      eventId: ctx.event.id,
+      congregationId: ctx.congregationId,
+      entityId: ctx.entityId,
+    })
+    return undefined
   })
+  if (item === undefined) return
   const status = item?.schedule?.status ?? null
   if (item == null || item.schedule == null) {
     // Every writer puts an item in a schedule (eventScheduleId): one outside any, or an id that is no item, is a bug.
@@ -148,20 +129,43 @@ export async function dispatchAssignmentDiffs(
 
   for (const diff of diffs) {
     if (diff.previousMemberId != null && diff.previousMemberId !== diff.newMemberId) {
-      await notifyAssignment(db, ctx, {
+      await tell(db, ctx, {
         type: PROGRAMME_ASSIGNMENT_TYPE.unassigned,
         memberId: diff.previousMemberId,
         role: diff.role,
       })
     }
     if (diff.newMemberId != null && diff.newMemberId !== diff.previousMemberId) {
-      await notifyAssignment(db, ctx, {
+      await tell(db, ctx, {
         type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
         memberId: diff.newMemberId,
         role: diff.role,
       })
     }
   }
+}
+
+/**
+ * One notice, best-effort, in a savepoint of its own: one that fails is logged and undoes only its own writes, never
+ * the action it follows nor another person's notice (the cancellation an « unassigned » makes stays when the next
+ * person's « assigned » fails). A savepoint that cannot be rolled back to goes through: the transaction is lost.
+ */
+async function tell(
+  db: TransactionClient,
+  ctx: AssignmentNotificationContext,
+  change: { type: AssignmentChangeType; memberId: number; role: ProgrammeRole },
+): Promise<void> {
+  await inSavepoint(db, () => notifyAssignment(db, ctx, change)).catch(err => {
+    if (err instanceof SavepointLostError) throw err
+    logger.error('assignment notification failed', {
+      err,
+      eventId: ctx.event.id,
+      congregationId: ctx.congregationId,
+      entityId: ctx.entityId,
+      memberId: change.memberId,
+      type: change.type,
+    })
+  })
 }
 
 // Resolves the affected member's linked UserAccount and enqueues one

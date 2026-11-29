@@ -36,18 +36,24 @@ export function carriesMeetingRooms(zip: JsZip): boolean {
  * name, the others come back in their order, and each part's rows are the archive's, its people on them. An older
  * archive has none: its parts in several rooms are copies, which `merge_part_copies` makes one part held in their
  * rooms, the migration's rule, as it does a 2.24 archive's taken before that migration. Either way a part's people
- * end on its rows alone.
+ * end on its rows alone. Returns the rows restored, and those it could not place (counted and logged, since a part's
+ * people live there alone).
  */
 export async function importMeetingRooms(
   zip: JsZip,
   db: TransactionClient,
   idMap: EntityIdMap,
   congregationId: number,
-): Promise<void> {
+): Promise<{ restored: number; skipped: number }> {
+  let rows = { restored: 0, skipped: 0 }
   if (carriesMeetingRooms(zip)) {
     await importRooms(zip, db, idMap, congregationId)
-    const restored = await importRows(zip, db, idMap, congregationId)
-    logger.info(`Restored ${restored} meeting part rooms`, { congregationId })
+    rows = await importRows(zip, db, idMap, congregationId)
+    logger.info(`Restored ${rows.restored} meeting part rooms`, { congregationId })
+    if (rows.skipped > 0) {
+      // Their part or room is missing from the archive, or no part was restored from it: who held them is lost.
+      logger.warn(`Skipped ${rows.skipped} meeting part rooms the restore could not place`, { congregationId })
+    }
   }
   // Copies, from an archive older than 2.24 or one exported before the copies merge, made one part held in their rooms
   // (the migration's rule); a meeting already in rows has none.
@@ -55,6 +61,7 @@ export async function importMeetingRooms(
     SELECT "merge_part_copies"(${congregationId}::int) AS merged`
   if (merged > 0) logger.info(`Merged ${merged} meeting part copies`, { congregationId })
   await clearPartPeopleOnItems(db, congregationId)
+  return rows
 }
 
 /** Each programme's rooms: its main room (the database gave it) named as archived, the others in their order. */
@@ -94,13 +101,19 @@ async function nameMainRoom(db: TransactionClient, scheduleId: number, name: str
  */
 async function importRows(zip: JsZip, db: TransactionClient, idMap: EntityIdMap, congregationId: number) {
   const byItem = new Map<number, (PartRoomRecord & { roomId: number })[]>()
+  let skipped = 0
   for (const record of await readNdjsonFile<PartRoomRecord>(zip, 'programme-part-rooms')) {
     // A part comes in as its old row (EventPart), mirrored into an item: the item that row is.
     const legacyPartId = idMap.getOptional('programme-part-assignments', record.itemId)
     const roomId = idMap.getOptional('schedule-rooms', record.roomId)
-    if (legacyPartId == null || roomId == null) continue
-    const item = await db.item.findFirst({ where: { legacyPartId, congregationId }, select: { id: true } })
-    if (item == null) continue
+    const item =
+      legacyPartId == null || roomId == null
+        ? null
+        : await db.item.findFirst({ where: { legacyPartId, congregationId }, select: { id: true } })
+    if (item == null || roomId == null) {
+      skipped++
+      continue
+    }
     byItem.set(item.id, [...(byItem.get(item.id) ?? []), { ...record, roomId }])
   }
   let restored = 0
@@ -121,5 +134,5 @@ async function importRows(zip: JsZip, db: TransactionClient, idMap: EntityIdMap,
       restored++
     }
   }
-  return restored
+  return { restored, skipped }
 }

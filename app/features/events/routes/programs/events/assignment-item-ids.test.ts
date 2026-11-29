@@ -11,6 +11,8 @@ const { state } = vi.hoisted(() => ({
     written: [] as { writer: string; id: number }[],
     /** How each notice named its part: the stub below echoes the item and the room it was asked for. */
     noticed: [] as string[],
+    /** Whether the notices' transaction is lost (SavepointLostError): the action must fail, not report success. */
+    lost: false,
     /** The rights the caller holds, and the schedules they answer for by their items' kind. */
     permissions: ['can-assign-program-parts'] as string[],
     responsibleFor: [] as ('part' | 'service')[],
@@ -79,9 +81,12 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
 
 vi.mock('~/features/events/server/notify-assignment.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/features/events/server/notify-assignment.server')>()),
-  dispatchAssignmentDiffs: (_db: unknown, context: { assignmentName: string }) => {
+  dispatchAssignmentDiffs: async (_db: unknown, context: { assignmentName: string }) => {
+    if (state.lost) {
+      const { SavepointLostError } = await import('~/shared/infra/savepoint.server')
+      throw new SavepointLostError(new Error('aborted'))
+    }
     state.noticed.push(context.assignmentName)
-    return Promise.resolve()
   },
 }))
 
@@ -136,6 +141,7 @@ function postRemove(query: string) {
 beforeEach(() => {
   state.written = []
   state.noticed = []
+  state.lost = false
   state.permissions = [Permission.CanAssignProgramParts]
   state.responsibleFor = []
 })
@@ -144,6 +150,7 @@ describe('assigning a part', () => {
   it('writes the item a form of this image names by its id', async () => {
     await postAssignPart({ itemId: '900', assigneeId: '5' })
     expect(state.written).toEqual([{ writer: 'assignPart', id: 900 }])
+    expect(state.noticed).toEqual(['900@null'])
   })
 
   it('writes the item whose old row a previous form names', async () => {
@@ -174,6 +181,7 @@ describe('assigning a duty', () => {
       { writer: 'assignServicePart', id: 901 },
       { writer: 'assignServicePart', id: 901 },
     ])
+    expect(state.noticed).toEqual(['Sono', 'Sono'])
   })
 
   it('refuses a part posted as a duty', async () => {
@@ -191,6 +199,7 @@ describe('removing an assignment', () => {
       { writer: 'unassignPart', id: 900 },
       { writer: 'unassignServicePart', id: 901 },
     ])
+    expect(state.noticed).toEqual(['900@null', 'Sono'])
   })
 
   // The room freed names the notice's part, never the main room in its place.
@@ -208,6 +217,28 @@ describe('removing an assignment', () => {
 
 // Without « Attribuer », each route asks for the schedule it writes: the duties' responsible fills the duties alone,
 // the programme's the parts alone (plan §10, D31).
+// The notices never undo the change (each in a savepoint of its own), but a savepoint lost means the transaction is
+// aborted: the action fails, instead of reporting a change its commit would discard (#712 review).
+describe('a notices’ transaction lost', () => {
+  it('fails the action', async () => {
+    state.lost = true
+    const outcomes = await Promise.all(
+      [
+        () => postAssignPart({ itemId: '900', assigneeId: '5' }),
+        () => postAssignService({ itemId: '901', assigneeId: '5' }),
+        () => postRemove('type=part&item=900'),
+        () => postRemove('type=service&item=901'),
+      ].map(post =>
+        post().then(
+          () => 'reported success',
+          (error: unknown) => (error instanceof Error ? error.name : 'thrown'),
+        ),
+      ),
+    )
+    expect(outcomes).toEqual(['SavepointLostError', 'SavepointLostError', 'SavepointLostError', 'SavepointLostError'])
+  })
+})
+
 describe('whose right each route asks', () => {
   it('lets the duties’ responsible assign and remove a duty, never a part', async () => {
     state.permissions = []

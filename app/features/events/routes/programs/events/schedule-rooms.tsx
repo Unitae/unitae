@@ -87,11 +87,9 @@ async function removeRoom(
   const result = await removeMeetingRoom(db, ref, asker.congregationId, asker.actorId)
   if (result.outcome !== 'removed') return null
   const { event, congregationId, actorId, locale, timezone } = asker
-  // Best-effort, as « Retirer »: a notice that fails never undoes the change.
+  // Best-effort (dispatchAssignmentDiffs): a notice that fails is logged and never undoes the change.
   for (const freed of result.freed) {
-    await notifyFreedRooms(db, { event, congregationId, actorId, locale, timezone }, freed).catch(err =>
-      logger.error('Failed to notify the people a room removal freed', { err, eventId: event.id, congregationId }),
-    )
+    await notifyFreedRooms(db, { event, congregationId, actorId, locale, timezone }, freed)
   }
   return { message: m.programs_rooms_removed() }
 }

@@ -82,7 +82,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     logger.info(`Assigned service role. User ID: ${currentUser.id}. Event: ${eventId}.`)
 
     const cong = context.get(congregationContext)
-    // Best-effort: DB write already committed; log-and-continue on queue failures.
+    // Best-effort (dispatchAssignmentDiffs): a notice that fails is logged and never undoes the change.
     await dispatchAssignmentDiffs(
       db,
       buildAssignmentContext({
@@ -96,13 +96,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         timezone: cong.timezone,
       }),
       servicePartAssignmentDiffs({ previousAssigneeId: result.previousAssigneeId }, { assigneeId }),
-    ).catch(err =>
-      logger.error('Failed to dispatch programme-assignment notifications', {
-        err,
-        eventId,
-        assignmentId,
-        congregationId,
-      }),
     )
 
     return data({ ok: true }, { headers: { 'Set-Cookie': await commitSession(session) } })
