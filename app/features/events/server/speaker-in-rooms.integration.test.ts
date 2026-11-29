@@ -58,9 +58,9 @@ describe('an outside speaker in another room', () => {
             { kindId: kind.id, days: ['2099-03-04', '2099-03-11'], speakers: [paul, null] },
             { congregationId, actorId },
           )
-          // Anne in « Salle B »: on the copies' through its copy (its trigger mirrors it), on the other through its row.
-          await tx.item.updateMany({
-            where: { eventId: seeded.copies, name: seeded.partName, assigneeId: null, track: { not: '' } },
+          // Anne in « Salle B »: on the copies' through its copy's row, on the other through its row.
+          await tx.itemRoom.updateMany({
+            where: { assigneeId: null, item: { eventId: seeded.copies, name: seeded.partName, track: 'Salle B' } },
             data: { externalSpeakerId: anne },
           })
           await tx.itemRoom.updateMany({

@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
+import { setItemPeople } from '~/tests/helpers/part-people'
 
 // Each schedule is published on its own (plan §10, D8, D51): its own conflicts block it, only its assignees are told,
 // its pending notices go when it is withdrawn, and the event reads « publié » while any of its schedules is. Who may
@@ -133,8 +134,8 @@ describe('publishSchedule', () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties, member, eventStatus }) => {
       const usher = await member('Paul')
       const speaker = await member('Luc')
-      await db.item.update({ where: { id: duties.itemIds[0] }, data: { assigneeId: usher } })
-      await db.item.update({ where: { id: programme.itemIds[0] }, data: { assigneeId: speaker } })
+      await setItemPeople(db, duties.itemIds[0], { assigneeId: usher })
+      await setItemPeople(db, programme.itemIds[0], { assigneeId: speaker })
 
       const result = await publishSchedule(db, duties.id, congregationId, actorId)
 
@@ -156,7 +157,7 @@ describe('publishSchedule', () => {
     await withMeeting(async ({ db, congregationId, actorId, programme, member }) => {
       const speaker = await member('Luc')
       const reader = await member('Marc')
-      await db.item.update({ where: { id: programme.itemIds[0] }, data: { assigneeId: speaker, assistantId: reader } })
+      await setItemPeople(db, programme.itemIds[0], { assigneeId: speaker, assistantId: reader })
 
       expect(await publishSchedule(db, programme.id, congregationId, actorId)).toMatchObject({
         notifyTargets: [
@@ -169,7 +170,7 @@ describe('publishSchedule', () => {
 
   it('writes nothing and tells no one when the schedule is published already', async () => {
     await withMeeting(async ({ db, congregationId, actorId, duties, member }) => {
-      await db.item.update({ where: { id: duties.itemIds[0] }, data: { assigneeId: await member('Paul') } })
+      await setItemPeople(db, duties.itemIds[0], { assigneeId: await member('Paul') })
       expect(await publishSchedule(db, duties.id, congregationId, actorId)).toMatchObject({
         changed: true,
         notifyTargets: [{ entityId: duties.itemIds[0] }],
@@ -191,9 +192,9 @@ describe('publishSchedule', () => {
     async (blocked, other) => {
       await withMeeting(async fixture => {
         const { db, congregationId, actorId, member, eventStatus } = fixture
-        await db.item.update({
-          where: { id: fixture[blocked].itemIds[0] },
-          data: { assigneeId: await member('Luc'), hasConflict: true },
+        await setItemPeople(db, fixture[blocked].itemIds[0] as number, {
+          assigneeId: await member('Luc'),
+          hasConflict: true,
         })
 
         expect(await publishSchedule(db, fixture[blocked].id, congregationId, actorId)).toMatchObject({

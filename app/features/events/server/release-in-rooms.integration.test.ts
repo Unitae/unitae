@@ -63,7 +63,10 @@ async function read({ flagSecond }: { flagSecond: boolean }): Promise<Out> {
           { congregationId, actorId },
         )
         if (flagSecond) {
-          await tx.item.updateMany({ where: { eventId: seeded.copies, assigneeId: jean }, data: { hasConflict: true } })
+          await tx.itemRoom.updateMany({
+            where: { assigneeId: jean, item: { eventId: seeded.copies } },
+            data: { hasConflict: true },
+          })
           await tx.itemRoom.updateMany({
             where: { assigneeId: jean, item: { eventId: seeded.rows } },
             data: { hasConflict: true },

@@ -4,10 +4,9 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// 20261204090000_rooms_writers: the Item_room trigger once R4's writers put a part's people on its rows alone. A part
-// with a row per room takes a write of the item's people (a version still running) on its main room's row only and
-// never fails on its track; a part in one room takes only the columns that changed (its row may hold newer people than
-// its item). CI applies the migration before the suite. On the rooms
+// The Item_room trigger since 20261206090000_rooms_contract (R5; 20261204090000_rooms_writers before it): a part's
+// people live on its rows, and a write of the item's people reaches none of them, whether the part is held in several
+// rooms or in one; a part held in several never fails on its track. CI applies the migrations before the suite. On the rooms
 // fixture's meeting with one item and a row per room (Paul in the main room, Marc in « Salle B »), rolled back.
 
 const runtime = new PrismaClient({
@@ -94,21 +93,21 @@ const peopleOf = (tx: TransactionClient, rowId: number) =>
   })
 
 describe('a part with a row per room, written the old way', () => {
-  it('puts a new speaker on its main room’s row alone', async () => {
+  it('leaves its rows as they are when its item is given a speaker (R5)', async () => {
     const read = await inFixture(async ({ tx, people, inRooms }) => {
       await tx.item.update({ where: { id: inRooms.id }, data: { assigneeId: people.jean } })
       return { main: await peopleOf(tx, inRooms.main), second: await peopleOf(tx, inRooms.second), people }
     })
-    expect(read.main.assigneeId).toBe(read.people.jean)
+    expect(read.main.assigneeId).toBe(read.people.paul)
     expect(read.second.assigneeId).toBe(read.people.marc)
   })
 
-  it('flags its main room alone, the people of both rows kept', async () => {
+  it('flags no room when its item is flagged (R5)', async () => {
     const read = await inFixture(async ({ tx, people, inRooms }) => {
       await tx.item.update({ where: { id: inRooms.id }, data: { hasConflict: true } })
       return { main: await peopleOf(tx, inRooms.main), second: await peopleOf(tx, inRooms.second), people }
     })
-    expect(read.main).toMatchObject({ assigneeId: read.people.paul, hasConflict: true })
+    expect(read.main).toMatchObject({ assigneeId: read.people.paul, hasConflict: false })
     expect(read.second).toMatchObject({ assigneeId: read.people.marc, hasConflict: false })
   })
 
@@ -171,13 +170,19 @@ describe('a part with a row per room, moved to another meeting', () => {
 })
 
 describe('a part in one room', () => {
-  it('takes only the columns a write changed: a conflict flagged keeps the row’s newer speaker', async () => {
+  it('keeps its row’s people when its item is written, and follows its track (R5)', async () => {
     const read = await inFixture(async ({ tx, people, oneRoom }) => {
-      // R4's writer put Jean on the row; the item still says nobody.
+      // The writer put Jean on the row; an item write of people or conflict leaves it.
       await tx.itemRoom.update({ where: { id: oneRoom.row }, data: { assigneeId: people.jean } })
-      await tx.item.update({ where: { id: oneRoom.id }, data: { hasConflict: true } })
-      return { row: await peopleOf(tx, oneRoom.row), people }
+      await tx.item.update({ where: { id: oneRoom.id }, data: { assigneeId: people.marc, hasConflict: true } })
+      const row = await peopleOf(tx, oneRoom.row)
+      // Its track still places its row: the main room by name.
+      await tx.item.update({ where: { id: oneRoom.id }, data: { track: 'Salle B', trackOrder: 2 } })
+      const moved = await tx.itemRoom.findFirstOrThrow({ where: { itemId: oneRoom.id }, include: { room: true } })
+      return { row, people, movedTo: moved.room.name, movedPeople: moved.assigneeId }
     })
-    expect(read.row).toMatchObject({ assigneeId: read.people.jean, hasConflict: true })
+    expect(read.row).toMatchObject({ assigneeId: read.people.jean, hasConflict: false })
+    expect(read.movedTo).toBe('Salle B')
+    expect(read.movedPeople).toBe(read.people.jean)
   })
 })

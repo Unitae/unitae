@@ -751,11 +751,9 @@ describe('getConflictingAssignments (integration)', () => {
 
       // Simulate resolution: the underlying assignment is no longer in conflict
       // (either the absence went away or the assignment was reassigned).
+      // A part's conflict lives on its row (parallel rooms R5).
       await withScope(congregationId, tx =>
-        tx.eventPart.update({
-          where: { id_congregationId: { id: setup.partId, congregationId } },
-          data: { hasConflict: false },
-        }),
+        tx.itemRoom.updateMany({ where: { item: { legacyPartId: setup.partId } }, data: { hasConflict: false } }),
       )
 
       const after = await withScope(congregationId, tx =>

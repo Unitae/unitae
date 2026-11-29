@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
+import { setItemPeople } from '~/tests/helpers/part-people'
 
 // « Tout publier » and « Tout retirer » (D43): every schedule of an event the person may publish, the others left as
 // they are and counted; an event already published still publishes a schedule left a draft (D52). An event holding no
@@ -141,7 +142,7 @@ describe('publishEvent, « Tout publier »', () => {
   it('publishes every schedule for « Publier », and tells their assignees', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, duties, member, statuses }) => {
       const usher = await member()
-      await db.item.update({ where: { id: duties.itemIds[0] }, data: { assigneeId: usher } })
+      await setItemPeople(db, duties.itemIds[0], { assigneeId: usher })
 
       const result = await publishEvent(db, publishes, actorId, meetingId, congregationId)
 
@@ -184,10 +185,7 @@ describe('publishEvent, « Tout publier »', () => {
 
   it('publishes what it may and reports a schedule its conflicts block', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, member, statuses }) => {
-      await db.item.update({
-        where: { id: programme.itemIds[0] },
-        data: { assigneeId: await member(), hasConflict: true },
-      })
+      await setItemPeople(db, programme.itemIds[0] as number, { assigneeId: await member(), hasConflict: true })
 
       const result = await publishEvent(db, publishes, actorId, meetingId, congregationId)
 

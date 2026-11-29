@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
+import { setItemPeople } from '~/tests/helpers/part-people'
 
 // What bulk « Publier » announces before it runs (design round A, « TourA-Publier-Lot »): each draft schedule of the
 // selection in the bucket publishing puts it in. The preview and publishEvent must agree, schedule for schedule.
@@ -122,10 +123,7 @@ describe('bulkPublishPreview, what bulk « Publier » announces', () => {
   it('sorts the drafts as publishing does: a conflict held back with the parts concerned, the rest published', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties, member }) => {
       const away = await member()
-      await db.item.update({
-        where: { id_congregationId: { id: programme.itemIds[0] as number, congregationId } },
-        data: { assigneeId: away, hasConflict: true },
-      })
+      await setItemPeople(db, programme.itemIds[0] as number, { assigneeId: away, hasConflict: true })
       await db.item.update({
         where: { id_congregationId: { id: duties.itemIds[0] as number, congregationId } },
         data: { assigneeId: away },

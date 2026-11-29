@@ -4,6 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
+import { setItemPeople } from '~/tests/helpers/part-people'
 
 // « Changer le type » (D40): the meeting moves to another kind and takes its name; the schedules it keeps stay as they
 // are, with their responsible; the ones unticked go with their items, their published assignees told « Attribution
@@ -168,7 +169,7 @@ describe('changeEventKind', () => {
   it('replaces the programme unticked with the new kind’s, a draft, and tells the published one’s assignees', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, weekendId, programme, duties, member }) => {
       const speaker = await member()
-      await db.item.update({ where: { id: programme.itemIds[0] }, data: { assigneeId: speaker } })
+      await setItemPeople(db, programme.itemIds[0], { assigneeId: speaker })
       await publishSchedule(db, programme.id, congregationId, actorId)
       const weekend = await suggestedBy(db, weekendId)
 

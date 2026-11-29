@@ -67,7 +67,10 @@ async function readCounts({ withSecond, flagSecond }: { withSecond: boolean; fla
           { congregationId, actorId },
         )
         if (flagSecond && jean != null) {
-          await tx.item.updateMany({ where: { eventId: seeded.copies, assigneeId: jean }, data: { hasConflict: true } })
+          await tx.itemRoom.updateMany({
+            where: { assigneeId: jean, item: { eventId: seeded.copies } },
+            data: { hasConflict: true },
+          })
           await tx.itemRoom.updateMany({
             where: { assigneeId: jean, item: { eventId: seeded.rows } },
             data: { hasConflict: true },
