@@ -2,8 +2,8 @@ import type { ServiceSchedule } from '~/features/display-board/model/programme-s
 import type { ProgrammeDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A meeting may hold several duties schedules, one per template (user, 2026-11-27). A programme document shows the ones
-// its settings choose for each meeting type (`dutyTemplates`; every one when it names none), each under its name.
+// A meeting may hold several duties schedules, one per template (user, 2026-11-27), and schedules added by hand. A
+// programme document shows the ones its settings choose for each meeting type, each under its name.
 
 /** The duties schedules of these meetings, by id: what the document titles a group of services with, and in what order. */
 export async function programmeServiceSchedules(
@@ -21,39 +21,65 @@ export async function programmeServiceSchedules(
   )
 }
 
+type Scheduled = { scheduleId: number | null }
+
 /**
- * The services of the duties schedules each meeting's type chooses (`dutyTemplates`), the others left out. A meeting
- * whose type names none keeps them all, as does a schedule made without a template: there is nothing to choose it by.
+ * Each meeting with the schedules its type's settings choose, the others' parts and services left out:
+ * - saved since 6c (`schedules`): the schedules of the chosen templates, and those made without a template whose name
+ *   is chosen; a meeting holding none of them is left out;
+ * - older: the duties schedules `dutyTemplates` names, when it names any (a schedule made without a template stays:
+ *   there is nothing to choose it by), the programme as `parts` says.
  */
-export async function keepChosenServices<
-  E extends { templateId: number | null; eventServiceParts?: { scheduleId: number | null }[] },
+export async function keepChosenSchedules<
+  E extends { templateId: number | null; eventParts: Scheduled[]; eventServiceParts?: Scheduled[] },
 >(db: TransactionClient, events: E[], config: ProgrammeDynamicConfig, congregationId: number): Promise<E[]> {
-  const chosen = new Map(config.templates.flatMap(t => (t.dutyTemplates ? [[t.templateId, t.dutyTemplates]] : [])))
-  if (chosen.size === 0) return events
+  const byKind = new Map(config.templates.map(t => [t.templateId, t]))
+  if (!config.templates.some(t => t.schedules != null || t.dutyTemplates != null)) return events
   const scheduleIds = [
     ...new Set(
       events.flatMap(event =>
-        (event.eventServiceParts ?? []).flatMap(s => (s.scheduleId == null ? [] : [s.scheduleId])),
+        [...event.eventParts, ...(event.eventServiceParts ?? [])].flatMap(item =>
+          item.scheduleId == null ? [] : [item.scheduleId],
+        ),
       ),
     ),
   ]
-  const templateOf = new Map(
+  const schedules = new Map(
     (
       await db.schedule.findMany({
         where: { id: { in: scheduleIds }, congregationId },
-        select: { id: true, scheduleTemplateId: true },
+        select: { id: true, scheduleTemplateId: true, name: true },
       })
-    ).map(row => [row.id, row.scheduleTemplateId]),
+    ).map(row => [row.id, row]),
   )
-  return events.map(event => {
-    const allowed = event.templateId == null ? undefined : chosen.get(event.templateId)
-    if (allowed == null || event.eventServiceParts == null) return event
-    const shows = (scheduleId: number | null) => {
-      const template = scheduleId == null ? null : (templateOf.get(scheduleId) ?? null)
-      return template == null || allowed.includes(template)
-    }
-    return { ...event, eventServiceParts: event.eventServiceParts.filter(service => shows(service.scheduleId)) }
+  return events.flatMap(event => {
+    const settings = event.templateId == null ? undefined : byKind.get(event.templateId)
+    if (settings == null) return [event]
+    const chosen = settings.schedules
+    const shows = (item: Scheduled) =>
+      showsItem(item.scheduleId == null ? undefined : schedules.get(item.scheduleId), settings)
+    const eventParts = chosen == null ? event.eventParts : event.eventParts.filter(shows)
+    const eventServiceParts = event.eventServiceParts?.filter(shows)
+    if (chosen != null && eventParts.length === 0 && (eventServiceParts ?? []).length === 0) return []
+    return [{ ...event, eventParts, eventServiceParts }]
   })
+}
+
+type ScheduleRow = { scheduleTemplateId: number | null; name: string | null }
+
+/** Whether an item of this schedule shows under its type's settings (see keepChosenSchedules). */
+function showsItem(
+  schedule: ScheduleRow | undefined,
+  { schedules: chosen, dutyTemplates }: ProgrammeDynamicConfig['templates'][number],
+): boolean {
+  if (chosen != null) {
+    if (schedule == null) return false
+    return schedule.scheduleTemplateId != null
+      ? chosen.templateIds.includes(schedule.scheduleTemplateId)
+      : schedule.name != null && chosen.names.includes(schedule.name)
+  }
+  const template = schedule?.scheduleTemplateId ?? null
+  return dutyTemplates == null || template == null || dutyTemplates.includes(template)
 }
 
 /**

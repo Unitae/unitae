@@ -2,7 +2,7 @@
 
 export { DynamicType, isDynamicType } from './model/dynamic-document.type'
 export { parseAppearance } from './schemas/appearance.schema'
-export { parseProgrammeDynamicConfig } from './schemas/dynamic-config.schema'
+export { parseProgrammeDynamicConfig, readStoredProgrammeConfig } from './schemas/dynamic-config.schema'
 export { BOARD_FALLBACK_FAMILY, loadBoardPdfTypeface } from './server/board-pdf-fonts.server'
 export { type BoardItem, listBoardItems } from './server/board-reading.queries'
 export { resolveProgrammeLink } from './server/event-link.server'

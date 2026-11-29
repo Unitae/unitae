@@ -20,6 +20,22 @@ describe('programmePdfOptions', () => {
     expect(options.configMap.get(2)).toEqual({ parts: false, services: true })
   })
 
+  // A document saved since 6c chose its schedules: each meeting shows those it holds, a lone group of services named.
+  it('names each chosen schedule of a document that chooses its schedules, even alone', () => {
+    const options = programmePdfOptions({
+      events: [{ templateId: 1 }],
+      showServices: true,
+      config: {
+        templates: [
+          { templateId: 1, parts: true, services: true, schedules: { templateIds: [11], names: ['Visioconférence'] } },
+        ],
+        groupBy: 'date',
+      },
+    })
+
+    expect(options.configMap.get(1)).toEqual({ parts: true, services: true, narrowed: true })
+  })
+
   it('hides services on a legacy programme whose board document hides them', () => {
     // Legacy documents have no config. The sheet defaults to printing services for a template
     // without an entry; the entry keeps it agreeing with the board even if services were loaded.

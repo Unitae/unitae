@@ -11,7 +11,7 @@ import {
   getOrganigramVersion,
   hasOrganigram,
 } from '~/features/display-board/server/organigram-document.server'
-import { keepChosenServices } from '~/features/display-board/server/programme-schedules.server'
+import { keepChosenSchedules } from '~/features/display-board/server/programme-schedules.server'
 // Cross-feature import via the events barrel (deep-importing another
 // feature's model directly is forbidden by the boundaries lint rule).
 import { itemsPerRoom, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
@@ -393,8 +393,8 @@ export async function getDynamicDocumentData(
       // Multi-template mode: fetch events for all configured templates
       const templateIds = config.templates.map(t => t.templateId)
       const anyServices = config.templates.some(t => t.services)
-      // The duties schedules each type's settings choose, when it uses several.
-      const events = await keepChosenServices(
+      // The schedules each type's settings choose.
+      const events = await keepChosenSchedules(
         db,
         await fetchProgrammeByIds(db, congregationId, templateIds, anyServices),
         config,

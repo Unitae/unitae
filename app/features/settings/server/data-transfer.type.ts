@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.24'
+export const ARCHIVE_VERSION = '2.25'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -91,6 +91,10 @@ export const ARCHIVE_VERSION = '2.24'
 // part held in several rooms is also written into `programme-part-assignments.ndjson` as one copy per room (the shape
 // older versions read, so a restore by one loses nobody): its other rooms' copies carry a negative id, the row's
 // negated, which a 2.24 restore skips. A 2.23 or older archive restores as before.
+// v2.25: a programme document's `dynamicConfig` may be saved in 6c's shape, `{ kinds: [{ kindId, scheduleTemplateIds,
+// scheduleNames }] }` (its types, each with its schedules chosen by template or, made without one, by name); a restore
+// re-points the types and schedule templates, as it does an older configuration's types and `dutyTemplates`. A 2.24 or
+// older archive restores as before.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
@@ -121,6 +125,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.22',
   '2.23',
   '2.24',
+  '2.25',
 ] as const
 
 export interface ManifestJson {
