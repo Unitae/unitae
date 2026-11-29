@@ -216,7 +216,7 @@ export async function notifyAssignment(
     { id: ctx.event.id, templateId: ctx.event.templateId },
     ctx.congregationId,
     // The document listing the schedule this item is in (a services document for a duty, 6c).
-    ctx.entityType === 'Item' ? ctx.entityId : undefined,
+    ctx.entityId,
   )
 
   await notify(db, {

@@ -39,7 +39,7 @@ describe('readStoredProgrammeConfig', () => {
   // form fall back to everything, and the next save overwrite the choice.
   it('drops an entry it cannot read, and keeps the rest of the choice', () => {
     const read = readStoredProgrammeConfig({
-      kinds: [{ kindId: 3, scheduleTemplateIds: [11, 'x'], scheduleNames: ['Visioconférence', '', 'y'.repeat(200)] }],
+      kinds: [{ kindId: 3, scheduleTemplateIds: [11, 'x'], scheduleNames: ['Visioconférence', '', 'y'.repeat(1200)] }],
     })
 
     expect(read).toEqual({

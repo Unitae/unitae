@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { SCHEDULE_NAME_MAX } from '~/features/events'
 
 const eventTemplateConfigSchema = z.object({
   templateId: z.number().int().positive(),
@@ -27,7 +26,7 @@ const readable = <T extends z.ZodTypeAny>(entry: T) =>
     )
 
 /**
- * The 6c shape (user, 2026-11-29), written by the programme document's form: per event type, the schedules it shows —
+ * The 6c shape (user, 2026-11-29): per event type, the schedules it shows —
  * those of its schedule templates by template, those made without one by their name, or by their key when they have
  * no name either (an « Autre évènement »'s programme, a services schedule on a type with no duties template, or one
  * whose template was deleted, unnamed). One meeting after the other.
@@ -37,8 +36,10 @@ const programmeScheduleSelectionSchema = z.object({
     z.object({
       kindId: z.number().int().positive(),
       scheduleTemplateIds: readable(z.number().int().positive()),
-      scheduleNames: readable(z.string().trim().min(1).max(SCHEDULE_NAME_MAX)),
-      scheduleKeys: readable(z.string().min(1).max(SCHEDULE_NAME_MAX)),
+      // Exact keys, copied from the schedules they choose: never trimmed nor cut to what a person may type (a copy's
+      // « (copie) », a type's name, a trailing space all reach a schedule's name). A cap against nonsense only.
+      scheduleNames: readable(z.string().min(1).max(1000)),
+      scheduleKeys: readable(z.string().min(1).max(1000)),
     }),
   ),
 })
@@ -74,7 +75,8 @@ export function readStoredProgrammeConfig(raw: unknown): StoredProgrammeConfig |
 /**
  * A programme document's configuration, whichever shape it was saved in. One in the 6c shape reads as its types, each
  * with its chosen schedules, one meeting after the other; an older one as it was saved (stored configurations are never
- * rewritten). Its types show « parts » and « services » alike: what shows is the schedules chosen, nothing else.
+ * rewritten, except to follow a schedule template deleted, rehomeScheduleTemplateChoice). Its types show « parts » and
+ * « services » alike: what shows is the schedules chosen, nothing else.
  */
 export function parseProgrammeDynamicConfig(raw: unknown): ProgrammeDynamicConfig | null {
   const stored = readStoredProgrammeConfig(raw)

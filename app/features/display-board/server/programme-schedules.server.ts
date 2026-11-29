@@ -76,8 +76,9 @@ export function isChosen(schedule: ScheduleRow, chosen: ChosenSchedules): boolea
 }
 
 /**
- * The published schedules a document in the 6c shape shows, as a condition on schedules: what its preview, its version
- * and the links to it read, so they agree with what it lists. Null for an older document: every schedule of its types.
+ * The schedules a document in the 6c shape chooses, as a condition on schedules (its callers add « published » where
+ * they need it): what its preview, its version and its attendance line read, so they agree with what it lists (the
+ * links to it match through isChosen). Null for an older document: every schedule of its types.
  */
 export function chosenScheduleWhere(config: ProgrammeDynamicConfig): Prisma.ScheduleWhereInput | null {
   if (!config.templates.some(t => t.schedules != null)) return null
@@ -136,12 +137,23 @@ export async function kindsShowingProgramme(
   config: ProgrammeDynamicConfig,
   congregationId: number,
 ): Promise<number[]> {
-  const chosen = chosenScheduleWhere(config)
-  if (chosen == null) return config.templates.map(t => t.templateId)
-  const rows = await db.schedule.findMany({
-    where: { congregationId, kind: 'programme', ...chosen },
-    select: { event: { select: { templateId: true } } },
-    distinct: ['eventId'],
-  })
-  return [...new Set(rows.flatMap(row => (row.event.templateId == null ? [] : [row.event.templateId])))]
+  if (chosenScheduleWhere(config) == null) return config.templates.map(t => t.templateId)
+  const shown = await Promise.all(
+    config.templates.map(async ({ templateId, schedules: chosen }) => {
+      if (chosen == null) return null
+      const one = await db.schedule.findFirst({
+        where: {
+          congregationId,
+          kind: 'programme',
+          ...chosenScheduleWhere({
+            templates: [{ templateId, parts: true, services: true, schedules: chosen }],
+            groupBy: 'date',
+          }),
+        },
+        select: { id: true },
+      })
+      return one == null ? null : templateId
+    }),
+  )
+  return shown.flatMap(id => (id == null ? [] : [id]))
 }

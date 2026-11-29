@@ -24,6 +24,8 @@ const testDb = new PrismaClient({
 
 const { getContentVersion, getDynamicDocumentData, getDynamicPreview } = await import('./dynamic-documents.server')
 const { resolveProgrammeLink } = await import('./event-link.server')
+const { kindsShowingProgramme } = await import('./programme-schedules.server')
+const { parseProgrammeDynamicConfig } = await import('~/features/display-board/schemas/dynamic-config.schema')
 
 class Rollback extends Error {}
 
@@ -41,7 +43,9 @@ interface Read {
   aNameMatchesNoTemplate: Shown
   olderNarrowedKeepsItsParts: Shown
   groupBy: string | null
-  previews: { programme: string | null; visio: string | null }
+  previews: { programme: string | null; visio: string | null; byTemplate: string | null }
+  /** The types a document shows the programme of (its attendance line): a services one, by key, by template. */
+  programmeKinds: { services: number[]; byKey: number[]; byTemplate: number[]; kindId: number }
   links: { forTheDuty: string; forTheMeeting: string; programmeDocument: number; servicesDocument: number }
   /** A « Visioconférence » document's version: whether it moved with an item it doesn't show, then with one it does. */
   version: { otherItem: boolean; itsItem: boolean }
@@ -109,6 +113,11 @@ async function read(): Promise<Read> {
       const choose = (scheduleTemplateIds: number[], scheduleNames: string[], scheduleKeys: string[] = []) => ({
         kinds: [{ kindId, scheduleTemplateIds, scheduleNames, scheduleKeys }],
       })
+      const kindsShown = (raw: unknown) => {
+        const config = parseProgrammeDynamicConfig(raw)
+        if (config == null) throw new Error('unreadable')
+        return kindsShowingProgramme(db, config, congregationId)
+      }
       const preview = (dynamicConfig: unknown) =>
         getDynamicPreview(db, DynamicType.Programme, null, congregationId, dynamicConfig)
       const data = await getDynamicDocumentData(db, DynamicType.Programme, null, congregationId, {
@@ -145,6 +154,14 @@ async function read(): Promise<Read> {
         previews: {
           programme: await preview(choose([], [], ['programme'])),
           visio: await preview(choose([], ['Visioconférence'])),
+          // The type's next meeting (in 1 day) holds no « Réunion »: only the template filter gives the one in 3 days.
+          byTemplate: await preview(choose([programme], [])),
+        },
+        programmeKinds: {
+          services: await kindsShown(choose([sono], ['Visioconférence'])),
+          byKey: await kindsShown(choose([], [], ['programme'])),
+          byTemplate: await kindsShown(choose([programme], [])),
+          kindId,
         },
         version,
         links: {
@@ -205,10 +222,21 @@ describe('a programme document that chooses its schedules', () => {
 
   it('previews the next meeting it lists, not the type’s next one', async () => {
     const { previews } = await read()
-    expect(previews).toEqual({ programme: `Prochain : ${dayLabel(1)}`, visio: `Prochain : ${dayLabel(3)}` })
+    expect(previews).toEqual({
+      programme: `Prochain : ${dayLabel(1)}`,
+      visio: `Prochain : ${dayLabel(3)}`,
+      byTemplate: `Prochain : ${dayLabel(3)}`,
+    })
   })
 
-  it('links a notice to the document listing its schedule, and a meeting to the narrowest document listing it', async () => {
+  it('gives its attendance line the types whose programme it shows, none for a services document', async () => {
+    const { programmeKinds } = await read()
+    const { kindId } = programmeKinds
+    expect(programmeKinds).toEqual({ services: [], byKey: [kindId], byTemplate: [kindId], kindId })
+  })
+
+  // Both documents list one type: a meeting with no item to place goes to the first of them (the id breaks the tie).
+  it('links a notice to the document listing its schedule, and a meeting to the first document listing it', async () => {
     const { links } = await read()
     expect(links.forTheDuty).toContain(`/board/dynamic/${links.servicesDocument}/viewer`)
     expect(links.forTheMeeting).toContain(`/board/dynamic/${links.programmeDocument}/viewer`)

@@ -201,7 +201,8 @@ export async function getContentVersion(
 
     if (config) {
       // Multi-template: check across all configured templates; a document choosing its schedules (6c), across those
-      // alone, its parts and services alike, so it never reads « mis à jour » for one it does not show.
+      // alone, its parts and services alike, so another schedule of its types moving doesn't read « mis à jour » (an
+      // event or a chosen schedule still in draft does, as it did for any document).
       const templateIds = config.templates.map(t => t.templateId)
       const chosen = chosenScheduleWhere(config)
       const [event, assignment, schedule] = await Promise.all([
@@ -421,12 +422,9 @@ export async function getDynamicDocumentData(
         type: DynamicType.Programme,
         events,
         config,
-        // The meetings whose programme it shows: a services document says nothing about attendance.
-        attendance: await attendanceLine(
-          db,
-          congregationId,
-          options.attendance,
-          await kindsShowingProgramme(db, config, congregationId),
+        // The types whose programme it shows: a services document says nothing about attendance.
+        attendance: await attendanceLine(db, congregationId, options.attendance, () =>
+          kindsShowingProgramme(db, config, congregationId),
         ),
         // Legacy compat fields
         templateKey: null,
@@ -441,10 +439,7 @@ export async function getDynamicDocumentData(
         type: DynamicType.Programme,
         events,
         config: null,
-        attendance: await attendanceLine(
-          db,
-          congregationId,
-          options.attendance,
+        attendance: await attendanceLine(db, congregationId, options.attendance, async () =>
           events.flatMap(event => (event.templateId == null ? [] : [event.templateId])),
         ),
         templateKey: dynamicRef,
@@ -465,11 +460,12 @@ async function attendanceLine(
   db: TransactionClient,
   congregationId: number,
   read: { timeZone: string; now: Date } | undefined,
-  templateIds: number[],
+  /** The types it lists, read only once the line is shown. */
+  templateIds: () => Promise<number[]>,
 ): Promise<LastWeekMeeting[] | null> {
   if (read == null) return null
   if (!(await getBoolSetting(db, CongregationSettingKey.ProgrammeShowsAttendance, congregationId))) return null
-  const listed = new Set(templateIds)
+  const listed = new Set(await templateIds())
   const week = (await listLastWeekAttendance(db, { congregationId, ...read })).filter(
     meeting => meeting.templateId != null && listed.has(meeting.templateId),
   )
