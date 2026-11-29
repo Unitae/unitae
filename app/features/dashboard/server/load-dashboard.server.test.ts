@@ -54,7 +54,8 @@ const { responsibleKindIds } = await import('~/features/events/server/schedule-r
 
 /**
  * A transaction as Postgres keeps one: a statement that fails aborts it, and every later one fails (25P02) until a
- * ROLLBACK TO a savepoint made before; a savepoint can't be made on an aborted one.
+ * ROLLBACK TO a savepoint made before; a savepoint can't be made on an aborted one, and naming one it doesn't have
+ * (3B001, as overlapping savepoints end) aborts it.
  */
 const tx = {
   aborted: false,
@@ -68,12 +69,19 @@ const tx = {
     if (sql.startsWith('SAVEPOINT ')) {
       if (this.aborted) return Promise.reject(new Error('25P02: current transaction is aborted'))
       this.savepoints.push(name)
-    } else if (sql.startsWith('ROLLBACK TO SAVEPOINT ')) {
-      this.aborted = false
-      this.savepoints = this.savepoints.slice(0, this.savepoints.indexOf(name) + 1)
-    } else if (sql.startsWith('RELEASE SAVEPOINT ')) {
-      if (this.aborted) return Promise.reject(new Error('25P02: current transaction is aborted'))
-      this.savepoints = this.savepoints.slice(0, this.savepoints.indexOf(name))
+    } else if (sql.startsWith('ROLLBACK TO SAVEPOINT ') || sql.startsWith('RELEASE SAVEPOINT ')) {
+      const at = this.savepoints.lastIndexOf(name)
+      if (at === -1) {
+        this.aborted = true
+        return Promise.reject(new Error(`3B001: savepoint "${name}" does not exist`))
+      }
+      if (sql.startsWith('RELEASE ')) {
+        if (this.aborted) return Promise.reject(new Error('25P02: current transaction is aborted'))
+        this.savepoints = this.savepoints.slice(0, at)
+      } else {
+        this.aborted = false
+        this.savepoints = this.savepoints.slice(0, at + 1)
+      }
     }
     return Promise.resolve(0)
   },
@@ -144,7 +152,9 @@ describe('loadDashboard', () => {
     expect(tx.aborted).toBe(false)
   })
 
-  // A block asked from inside another runs in its own savepoint too: its failure costs the curve, not the figures.
+  // A block asked from inside another runs in its own savepoint too: its failure costs the curve, not the figures. It
+  // runs in its parent's turn: were it to queue behind the parent instead, this would time out (the two waiting on each
+  // other).
   it('shows the territory figures when their trend’s query fails', async () => {
     const figures = { total: 20, assigned: 15, late: 3 }
     vi.mocked(getManagementMetrics).mockImplementation(() => tx.query({ territories: figures, publishers: null }))

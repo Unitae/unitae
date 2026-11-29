@@ -22,8 +22,15 @@ afterAll(async () => {
   await owner.$disconnect()
 })
 
-async function run(): Promise<{ created: string; keys: string[] }> {
-  let out: { created: string; keys: string[] } | undefined
+interface Read {
+  created: string
+  keys: string[]
+  /** Inserts the trigger saw: the first, the winner's own, the retry. */
+  inserts: number | null
+}
+
+async function run(): Promise<Read> {
+  let out: Read | undefined
   try {
     await owner.$transaction(
       async raw => {
@@ -57,7 +64,13 @@ async function run(): Promise<{ created: string; keys: string[] }> {
             rows => rows.map(row => row.key),
             () => ['transaction aborted'],
           )
-        out = { created, keys }
+        const inserts = await tx
+          .$queryRawUnsafe<{ n: number }[]>('SELECT last_value::int AS n FROM "race_inserts"')
+          .then(
+            rows => rows[0]?.n ?? null,
+            () => null,
+          )
+        out = { created, keys, inserts }
         throw new Rollback()
       },
       { timeout: 60_000 },
@@ -71,8 +84,9 @@ async function run(): Promise<{ created: string; keys: string[] }> {
 
 describe('createPartPreset', () => {
   it('recovers from a same-named part type created at the same moment, instead of failing', async () => {
-    const { created, keys } = await run()
-    // A failed retry reads « rejected: … » here, and an aborted transaction no keys at all.
-    expect(keys).toEqual([created])
+    // The race happened (three inserts: the first, the winner's, the retry), and the retry made the part type. Its key is
+    // the plain one: the savepoint undid the simulated winner with the first attempt (a real one would stay, and the
+    // retry take the next key). A failed retry reads « rejected: … », an aborted transaction no keys at all.
+    expect(await run()).toEqual({ created: 'temoignage', keys: ['temoignage'], inserts: 3 })
   })
 })
