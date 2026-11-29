@@ -149,10 +149,10 @@ about thirty non-test files; the read switch goes feature by feature.
 | 6c | Board configuration per kind | bump | yes |
 | — | Design round B (rules, fields, audiences, list, calendar) | — | canvas |
 | 7-0 | The event kind's responsible: field, rights replacing D28/D50, Réglages for one's own kind (D54, D69, D70) | bump | yes |
-| 7a | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) | bump | yes |
-| 7b | Multi-day kinds; a single event may run longer | — | yes |
-| 7c | Group and text assignees allowed part by part (D61) | bump | yes |
-| 7d | Repetitions: rules holding the values, the job creating the kind's schedules (D65, D68), « Répétitions » page and form, split and stop with warnings (D55–D58, D67), empty meetings filled (D71) | bump | yes |
+| 7a | Group and text assignees allowed part by part (D61) | bump | yes |
+| 7b | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) | bump | yes |
+| 7c | Multi-day kinds; a single event may run longer | — | yes |
+| 7d | Repetitions: rules holding the values, the job creating the kind's schedules (D65, D68), « Répétitions » page and form, split, stop, kind deletion and series with warnings (D55–D58, D67), empty meetings filled by the job (D71) | bump | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
 | 7f | Demo seed with the new kinds | — | none |
 | 8a | Redesigned list | — | yes |
@@ -625,29 +625,37 @@ touches (D63) and re-reads the help articles of its screens.
   through event editing (D45). Réglages › Types d’évènement: a kind's responsible opens and edits that
   kind only; « Gérer les modèles » all. Archive (bump), audit, release note (schedule-template
   responsibles lose event creation until a kind's responsible is set).
-- **7a — Fields and the shaped form** (D59, D60). `EventKindField` with types text, long text, choice,
-  link, date, person, and `showOnDocuments`; `EventFieldValue`; `EventKindScheduleTemplate.inForm`. The
-  event form built from its kind (fields; in-form schedules' duties filled in place). Archive (bump).
-- **7b — Multi-day kinds** (D14, D23). `durationDays` and its CHECK; a single event's last day may go
-  beyond the kind's default.
-- **7c — Group and text assignees** (D13, D24, D61). `Item.assigneeGroupId` / `assigneeText` with the
+- **7a — Group and text assignees** (D13, D24, D61). `Item.assigneeGroupId` / `assigneeText` with the
   exclusive CHECK; `allowsGroup` / `allowsText` on presets, template items and items, copied like
   allowed roles; the picker lists groups first; notices to the overseer and assistant; dashboard and
   feed for members. Archive (bump).
+- **7b — Fields and the shaped form** (D59, D60). `EventKindField` with types text, long text, choice,
+  link, date, person, and `showOnDocuments`; `EventFieldValue`; `EventKindScheduleTemplate.inForm`. The
+  event form built from its kind (fields; in-form schedules' duties filled in place). Archive (bump).
+- **7c — Multi-day kinds** (D14, D23). `durationDays` and its CHECK; a single event's last day may go
+  beyond the kind's default.
 - **7d — Repetitions** (D55–D58, D65, D67, D68, D71). `RecurrenceRule` with values, in-form assignees,
-  validity and mark; `Event.recurrenceRuleId`, `occurrenceDay`, `changedOnce`, unique index (T11).
-  Backfill one rule per recurring template, weekday and weekend meetings included (D58). The job
-  creates each occurrence with the kind's schedules, a schedule filled entirely from the rule being
-  published (D68); a migration gives existing job-made empty meetings their schedules (D71). The
-  untouched-event test (spec §5.1a) replaces `EMPTY_MEETING`. « Répétitions » page under Réunions and
-  the repetition form with « À partir du »; split and stop move untouched events, offer prepared ones,
-  delete after a warning, never touch changed or counted ones. Archive (bump).
-- **7e — Audiences** (D35, D62): §13b, with roles beside groups and people, and a default on the kind.
+  validity and mark — no audience yet (7e adds it); `Event.recurrenceRuleId`, `occurrenceDay`,
+  `changedOnce`, unique index (T11); one migration for this step. Backfill one rule per recurring
+  template, weekday and weekend meetings included (D58). The job creates each occurrence with the
+  kind's schedules through `giveProgramme`'s copy rules, a schedule filled entirely from the rule being
+  published (D68). **D71 is done by the new image's job, not a migration**: each run gives every
+  job-made event of a kind that starts with schedules, and holding none, its kind's schedules —
+  idempotent, so events the previous image's job keeps creating during the rollout are filled too, and
+  the copy rules stay in TypeScript. The untouched-event test (spec §5.1a) replaces `EMPTY_MEETING`
+  everywhere it was read: the split and « Arrêter » (move untouched events, offer prepared ones, delete
+  after a warning, never touch changed or counted ones), deleting a kind and a series passing the day
+  (each deletes after a warning, D67), and `reanchorEmptyMeetings` (untouched events only).
+  `createProgrammeSeries` / `createProgrammeOnDay` on a day the job filled point to its event
+  (« Voir cet évènement ») instead of `fillMeeting`. « Répétitions » page under Réunions and the
+  repetition form with « À partir du ». Archive (bump).
+- **7e — Audiences** (D35, D62): §13b, with roles beside groups and people, a default on the kind, and
+  the audience added to rules, to the split (D57 moves it with the events) and to the repetition form.
 - **7f — Demo seed** (D26).
 
 ### 13 · Detail — pre-round-B notes (still valid unless a step above says otherwise)
 
-**Schema and migration** `add_rules_and_fields`:
+**Schema** (one migration per step above, not one `add_rules_and_fields`):
 
 - `EventKind` (still the template table) gains `durationDays Int @default(1)`, and the CHECK
   `"attendanceKind" = 'none' OR "durationDays" = 1` (D23).
@@ -664,7 +672,7 @@ touches (D63) and re-reads the help articles of its screens.
 **Recurring job.** `extendRecurringEvents` extends each rule inside its validity, keyed on its
 occurrences (`ON CONFLICT DO NOTHING` on the unique index, T11); it locks the kind's row, reads the
 greater of the rule's and the template's mark, and raises both — and a split of a kind's only rule also
-writes the template's weekday and hours — so PR 6's worker, still running during the rollout, neither
+writes the template's weekday and hours — so the previous step's worker, still running during the rollout, neither
 refills a passed day nor creates on the old weekday. PR 8 stops writing the template's fields (T9).
 `moveEmptyMeetings` becomes the rule split of spec §5.6 (D20–D22): new `split-rule.server.ts` (TDD;
 the new rule inherits the old mark; moves and collisions key on the rule, never on another rule's
@@ -687,8 +695,9 @@ first run does not refill imported weeks.
 events; lists and conflicts already work on ranges. A counted kind cannot become multi-day: the
 settings form asks to set it « Non comptée » first; its counts stay (D23).
 
-**Conductors** (D33): the event form shows a kind's single duty schedule inline (« Conducteur(s) »),
-its duties filled in place; publishing it is the event's « Publier ».
+**In-form schedules** (D33, D59, superseding the earlier « Conducteurs » note): any schedule template
+the kind flags « Dans le formulaire », several allowed, its duties filled in the event form; each keeps
+its own publication (D64), one filled by the system starting published (D68).
 
 **Archive (bump):** `recurrence-rules.ndjson`, `event-kind-fields.ndjson`, `event-field-values.ndjson`;
 events carry `recurrenceRuleId` and `changedOnce`; duties carry the group and text assignees.
@@ -698,15 +707,16 @@ and their fields, « Témoignage public » with its points by group.
 
 **Tests:** the rules list of spec §9; the race test extended to two rules of a kind on one weekday, a
 series and the job; the unique index refusing a second event for an occurrence; a split beside another
-rule's meeting on the same day; a split with an empty, a prepared and a counted meeting (D22); group notification targets; the
+rule's meeting on the same day; a split with an untouched, a prepared, a changed-on-its-own and a counted event (D57, D67); group notification targets; the
 CHECKs.
 
 ## 13b. PR 7e — Event audiences
 
 - Migration `add_event_audience`: `EventAudience` (spec §5), CHECKs keeping « event or rule » and
-  « group or person » exclusive, `congregationId`, RLS, `TENANT_MODELS`; refused on a counted kind.
+  « group, role or person » exclusive (D62), `congregationId`, RLS, `TENANT_MODELS`; refused on a counted kind.
 - **One visibility rule** (TDD): `events/server/event-visibility.server.ts` exports the condition
-  « for everyone, or the viewer is in its audience, or assigned on it, or prepares programmes » and
+  « for everyone, or the viewer is in its audience (a group, a role held at reading time, or the person),
+  or assigned on it, or responsible for its kind (D54), or prepares programmes » and
   combines it with « has a published schedule ». Every event reader of Appendix A takes it — lists,
   calendar, event view (refuses an address the viewer may not see), dashboard, feed, notifications
   (an assignee is always in), cadence and facts, board builders, search — in one commit per feature.
@@ -715,8 +725,8 @@ CHECKs.
 - Board: the builders return, per slot, the reader's visible events and a collapsed marker when the
   slot holds only hidden group events; `ProgrammeView`, the documents' views and PDFs render
   « Par groupe ». PDFs are always rendered as for a reader without an account.
-- UI from design round B: an « Pour » field (Tout le monde · groupes · personnes) on the event and
-  rule forms; a marker on restricted events in lists.
+- UI from design round B: a « Pour qui » field (Toute l’assemblée · groupes · rôles · personnes) on the
+  kind (default, refused on a counted kind), the repetition and the event forms; a marker on restricted events in lists.
 - **Archive (bump):** `event-audiences.ndjson`, groups and members remapped.
 - **Tests:** the audience rows of spec §9 against every reader (a test helper lists the readers so a
   new one without the condition fails), the board collapse on screen and in the PDF, the CHECKs.

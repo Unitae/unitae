@@ -136,7 +136,7 @@ Canvas page « plannings », Tour B rows; the user's answers are on its notes `t
 | D68 | **A schedule filled by the system starts published** (decided 2026-11-29): a schedule the repetition job creates whose values all come from the repetition (its in-form assignees, D55) is published at creation, so the event stays visible to members (D46). Any other schedule starts as a draft (D52). |
 | D69 | **Changing an event's kind** (D40): the responsible of the event's kind, or « Gérer les programmes ». |
 | D70 | **A kind's responsible edits their kind in Réglages** (Réglages › Types d’évènement), that kind only; « Gérer les modèles » keeps every kind. |
-| D71 | **At the switch, existing job-made empty meetings receive their kind's schedules** (D65), as the job would make them. |
+| D71 | **At the switch, existing job-made empty meetings receive their kind's schedules** (D65), as the job would make them (done by the new job itself, plan §13). |
 
 ## 4. Current implementation (verified)
 
@@ -530,7 +530,7 @@ every programme as a draft.
 | 4 | Schedules read switch (no visible change) |
 | 5 | Per-schedule publishing, event view, rights (D28, shipped; replaced by D54 in a later step) |
 | 6 | Réglages: event kinds and schedule templates; board configuration (D29) |
-| 7 | Rules, custom fields, multi-day kinds, group and text assignees; demo (D26) |
+| 7 | The kind's responsible (D54); group and text assignees; fields and the shaped form; multi-day kinds; repetitions; audiences; demo (D26) |
 | 8 | Redesigned list and weekly calendar |
 | 9 | Schedules contract |
 | 10 | Kind rename and rule contract |
@@ -578,7 +578,11 @@ Each PR is followed by a deploy before the next one's migration ships.
 
 ## 10. Open questions
 
-None. Round B's last answers are D68–D71.
+- **D68 and notices.** Publishing notifies a schedule's assignees (§5.3). Should the job's publication
+  of a system-filled schedule notify too? Proposed: no — the assignee is told once, when the repetition
+  names them (or changes them); otherwise every run would e-mail each conductor or group once per
+  generated event. And a schedule with an open slot (the repetition names nobody) stays a draft:
+  « filled entirely by the repetition » means every slot holds the repetition's assignee.
 
 Decided last before round B: a schedule is a **« planning »** in the French UI (« Ajouter un planning »,
 « Planning Services »); the spiritual one keeps « Programme ». English: « schedule ».
