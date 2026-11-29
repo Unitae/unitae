@@ -27,9 +27,12 @@ vi.mock('~/shared/domain/audit.server', () => ({
 const { deleteTemplate } = await import('./delete-template.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 const auditModule = await import('~/shared/domain/audit.server')
+const { deleteTemplateScheduleTemplates } = await import('~/features/events/server/schedule-templates.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
+  // No board document chose its schedule templates.
+  vi.mocked(deleteTemplateScheduleTemplates).mockResolvedValue({ boardDocuments: [] })
 })
 
 describe('deleteTemplate', () => {
@@ -54,6 +57,24 @@ describe('deleteTemplate', () => {
         entityId: 7,
         metadata: { name: 'Réunion de semaine' },
       }),
+    )
+  })
+
+  // A board document choosing its schedule templates is moved onto their schedules (6c): the audit says which.
+  it('records in its audit the board documents moved onto its schedule templates’ schedules', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
+      key: 'midweek',
+      name: 'Réunion de semaine',
+      _count: { events: 0 },
+    } as never)
+    vi.mocked(db.eventTemplate.delete).mockResolvedValue({ id: 7 } as never)
+    const moved = [{ id: 40, names: ['Nettoyage'], keys: ['services'] }]
+    vi.mocked(deleteTemplateScheduleTemplates).mockResolvedValue({ boardDocuments: moved })
+
+    await deleteTemplate(db, 7, 1, 9)
+
+    expect(auditModule.audit).toHaveBeenCalledWith(
+      expect.objectContaining({ metadata: { name: 'Réunion de semaine', boardDocuments: moved } }),
     )
   })
 

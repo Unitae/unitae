@@ -4,7 +4,7 @@ import {
   DynamicType,
   isDynamicType,
   parseAppearance,
-  parseProgrammeDynamicConfig,
+  readStoredProgrammeConfig,
 } from '~/features/display-board/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { buildStorageKey, uploadFile } from '~/shared/infra/file-storage.server'
@@ -226,7 +226,11 @@ export async function importBoardDynamicDocumentSettings(
   }
 }
 
-/** A document's configuration in the imported congregation: a programme's templates by their new ids. */
+/**
+ * A document's configuration in the imported congregation, in the shape it was saved in: a programme's types and the
+ * schedule templates it names (`dutyTemplates`, or 6c's chosen schedules) by their new ids; one the archive does not
+ * carry leaves the list (it fetched nothing in the source either), and a schedule chosen by name or key stays as it is.
+ */
 function importedConfig(
   record: { title: string; dynamicType: string; dynamicConfig?: unknown },
   idMap: EntityIdMap,
@@ -235,26 +239,55 @@ function importedConfig(
   const config = record.dynamicConfig
   if (config == null) return undefined
   if (record.dynamicType !== DynamicType.Programme) return config as Prisma.InputJsonValue
-  const programme = parseProgrammeDynamicConfig(config)
-  if (!programme) {
+  const stored = readStoredProgrammeConfig(config)
+  if (!stored) {
     logger.warn('Unreadable programme configuration: document imported without one', {
       congregationId,
       title: record.title,
     })
     return undefined
   }
-  const templates = programme.templates.flatMap(template => {
-    const templateId = idMap.getOptional('programme-templates', template.templateId)
-    return templateId == null ? [] : [{ ...template, templateId }]
-  })
-  const dropped = programme.templates.length - templates.length
-  if (dropped > 0) {
-    // A template deleted in the source congregation: its id fetched nothing there either.
-    const log = templates.length === 0 ? logger.warn : logger.info
-    log(`Programme document lost ${dropped} template(s) the archive does not carry`, {
-      congregationId,
-      title: record.title,
+  const kind = (id: number) => idMap.getOptional('programme-templates', id)
+  let droppedTemplates = 0
+  const scheduleTemplates = (ids: number[]) =>
+    ids.flatMap(id => {
+      const mapped = idMap.getOptional('schedule-templates', id)
+      if (mapped == null) droppedTemplates++
+      return mapped == null ? [] : [mapped]
     })
+  // A type or a schedule template the archive did not bring: deleted in the source congregation, it fetched nothing
+  // there either. Said in the log, the whole configuration lost (no type left) as a warning.
+  const warnDropped = (droppedKinds: number, kept: number) => {
+    if (droppedKinds > 0) {
+      const log = kept === 0 ? logger.warn : logger.info
+      log(`Programme document lost ${droppedKinds} event type(s) the archive does not carry`, {
+        congregationId,
+        title: record.title,
+      })
+    }
+    if (droppedTemplates > 0) {
+      logger.info(`Programme document lost ${droppedTemplates} schedule template(s) the archive does not carry`, {
+        congregationId,
+        title: record.title,
+      })
+    }
   }
-  return { ...programme, templates }
+  if (stored.shape === 'schedules') {
+    const kinds = stored.config.kinds.flatMap(each => {
+      const kindId = kind(each.kindId)
+      return kindId == null
+        ? []
+        : [{ ...each, kindId, scheduleTemplateIds: scheduleTemplates(each.scheduleTemplateIds) }]
+    })
+    warnDropped(stored.config.kinds.length - kinds.length, kinds.length)
+    return { kinds }
+  }
+  const templates = stored.config.templates.flatMap(template => {
+    const templateId = kind(template.templateId)
+    if (templateId == null) return []
+    const dutyTemplates = template.dutyTemplates == null ? undefined : scheduleTemplates(template.dutyTemplates)
+    return [{ ...template, templateId, ...(dutyTemplates == null ? {} : { dutyTemplates }) }]
+  })
+  warnDropped(stored.config.templates.length - templates.length, templates.length)
+  return { ...stored.config, templates }
 }

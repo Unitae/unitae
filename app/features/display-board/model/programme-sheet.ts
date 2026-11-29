@@ -168,7 +168,9 @@ export function programmeUnits<E extends ProgrammeSheetEvent>(
     return {
       event,
       templateHeading,
-      showParts: config?.parts ?? true,
+      // A document choosing its schedules shows a meeting's parts when it holds some: a services document's services
+      // then read open, as a document showing no parts did.
+      showParts: config?.chosen ? event.eventParts.length > 0 : (config?.parts ?? true),
       services,
       serviceGroups: serviceGroups(services, schedules, config?.narrowed === true),
     }

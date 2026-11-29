@@ -126,6 +126,31 @@ describe('programmeUnits', () => {
     expect(units.map(unit => unit.templateHeading)).toEqual(['Réunion publique', null, 'Vie et ministère'])
   })
 
+  // A document choosing its schedules (6c) shows a meeting's parts only when it holds some: a services document's
+  // services read open, never folded behind parts it doesn't show (#715 review).
+  it('shows no parts for a meeting holding none of the schedules chosen', () => {
+    const [unit] = programmeUnits(
+      [event(1, 7, 'Vie et ministère')],
+      new Map([[1, { parts: true, services: true, narrowed: true, chosen: true }]]),
+      'date',
+    )
+    const [older] = programmeUnits(
+      [event(1, 7, 'Vie et ministère')],
+      new Map([[1, { parts: true, services: true }]]),
+      'date',
+    )
+
+    const [withParts] = programmeUnits(
+      [{ ...event(1, 7, 'Vie et ministère'), eventParts: [{ name: 'Discours' }] as never }],
+      new Map([[1, { parts: true, services: true, narrowed: true, chosen: true }]]),
+      'date',
+    )
+
+    expect(unit.showParts).toBe(false)
+    expect(withParts.showParts).toBe(true)
+    expect(older.showParts).toBe(true)
+  })
+
   it('leaves out the services a template does not print', () => {
     const [unit] = programmeUnits(
       [event(1, 7, 'Vie et ministère')],

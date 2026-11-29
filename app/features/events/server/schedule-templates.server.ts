@@ -1,3 +1,4 @@
+import { rehomeScheduleTemplateChoice } from '~/features/display-board/index.server'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 import {
@@ -141,7 +142,8 @@ export async function applyKindResponsibles(db: TransactionClient, templateId: n
 /**
  * Deletes the schedule templates only this template suggests: they go with it, every item in them first — the kind's
  * own rows and those a template holds under no kind (6b-1), which could not be left with no owner. The kind's rows in
- * a template another kind uses stay there, as that template's own.
+ * a template another kind uses stay there, as that template's own. The board documents choosing the templates going
+ * are moved onto their schedules first (6c, rehomeScheduleTemplateChoice): returned, for the deletion's audit.
  */
 export async function deleteTemplateScheduleTemplates(
   db: TransactionClient,
@@ -156,6 +158,8 @@ export async function deleteTemplateScheduleTemplates(
     select: { id: true },
   })
   const ids = only.map(each => each.id)
+  // The board documents choosing them keep showing their schedules, which stay (6c).
+  const boardDocuments = await rehomeScheduleTemplateChoice(db, ids, congregationId)
   if (ids.length > 0) {
     const where = { scheduleTemplateId: { in: ids }, congregationId }
     await db.templatePart.deleteMany({ where })
@@ -167,4 +171,5 @@ export async function deleteTemplateScheduleTemplates(
   const kept = { templateId, scheduleTemplateId: { not: null }, congregationId }
   await db.templatePart.updateMany({ where: kept, data: { templateId: null } })
   await db.templateServicePart.updateMany({ where: kept, data: { templateId: null } })
+  return { boardDocuments }
 }
