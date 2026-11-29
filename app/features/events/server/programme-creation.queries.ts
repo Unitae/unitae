@@ -95,7 +95,8 @@ export async function getProgrammeCreationData(
       weekDay: row.weekDay,
       startTime: row.startTime,
       endTime: row.endTime,
-      // What a new meeting copies (kindTemplate): the first template of each sort, and the kind's rows not placed.
+      // What a new meeting copies (kindTemplate): its first programme template, every duties template (one schedule
+      // each), and the kind's rows not placed.
       ...copiedBy(row),
       lastDay: lastDays.get(row.id) ?? null,
     }))
