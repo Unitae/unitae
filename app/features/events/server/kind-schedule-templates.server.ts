@@ -1,3 +1,4 @@
+import { followLinkedScheduleTemplate } from '~/features/display-board/index.server'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
@@ -37,14 +38,17 @@ function kindWithLinks(db: TransactionClient, kindId: number, congregationId: nu
   })
 }
 
-/** The type comes to use a schedule template, after those it uses; its items reach its new meetings whole. */
+/**
+ * The type comes to use a schedule template, after those it uses; its items reach its new meetings whole. Returns the
+ * board documents that followed it (followLinkedScheduleTemplate).
+ */
 export async function addKindScheduleTemplate(
   db: TransactionClient,
   kindId: number,
   scheduleTemplateId: number,
   congregationId: number,
   actorId: number,
-): Promise<{ ok: true } | { ok: false; reason: AddKindScheduleTemplateRefusal } | null> {
+): Promise<{ ok: true; boardDocuments: number[] } | { ok: false; reason: AddKindScheduleTemplateRefusal } | null> {
   // Two adds at once would both pass the one-per-sort check: the type's row is locked first, as its sync locks it.
   await db.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${kindId} AND "congregationId" = ${congregationId} FOR UPDATE`
   const [kind, template] = await Promise.all([
@@ -70,8 +74,15 @@ export async function addKindScheduleTemplate(
   await db.eventKindScheduleTemplate.create({
     data: { eventKindId: kindId, scheduleTemplateId, order, congregationId },
   })
-  changed(kindId, congregationId, actorId, { added: scheduleTemplateId })
-  return { ok: true }
+  // The board documents choosing the type's unnamed schedules of that sort follow it (6c).
+  const boardDocuments = await followLinkedScheduleTemplate(
+    db,
+    kindId,
+    { id: scheduleTemplateId, kind: template.kind },
+    congregationId,
+  )
+  changed(kindId, congregationId, actorId, { added: scheduleTemplateId, boardDocuments })
+  return { ok: true, boardDocuments }
 }
 
 /**

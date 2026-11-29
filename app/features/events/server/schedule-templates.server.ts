@@ -1,4 +1,4 @@
-import { rehomeScheduleTemplateChoice } from '~/features/display-board/index.server'
+import { followLinkedScheduleTemplate, rehomeScheduleTemplateChoice } from '~/features/display-board/index.server'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 import {
@@ -92,6 +92,8 @@ async function syncScheduleTemplate(
       },
     })
     scheduleTemplateId = created.id
+    // The board documents choosing the type's unnamed schedules of this sort follow it (6c).
+    await followLinkedScheduleTemplate(db, templateId, { id: created.id, kind }, congregationId)
   } else return
 
   const elsewhere = {

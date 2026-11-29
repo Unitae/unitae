@@ -29,7 +29,7 @@ A kind is offered only when the congregation has that data: groups, pioneers, an
    ![The choice of kind: program, field service groups, pioneers and organization chart](capture:board-dynamic-types)
 
 3. Give it a **Title** and choose its **Section**.
-4. For a program, choose in **Content**, for each event type, the schedules it shows: those of its templates, and those added by hand to some meetings, by their name. Those the type suggests are ticked in advance. The document shows one event after another, by date, each with the ticked schedules it has published.
+4. For a program, choose in **Content**, for each event type, the schedules it shows: those of its templates, and those added by hand to some meetings, by their name. Those the type suggests are ticked in advance; a type that suggests none, such as “Other event”, ticks its schedules made without a template when you turn it on. If the type later gets a template, the document takes it too. The document shows one event after another, by date, each with the ticked schedules it has published.
 5. In **Appearance**, choose the typeface, the accent colour and, depending on the kind, the layout. The preview shows the result, which stays readable printed, in colour or in black and white.
 6. Choose when it shows, then click **Add to the board**.
 
