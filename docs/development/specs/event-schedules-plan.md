@@ -148,12 +148,13 @@ about thirty non-test files; the read switch goes feature by feature.
 | 6b | Réglages: event kinds | — | yes |
 | 6c | Board configuration per kind | bump | yes |
 | — | Design round B (rules, fields, audiences, list, calendar) | — | canvas |
-| 7a | Rules, the job by occurrence, « et les suivantes », « Arrêter la répétition » | bump | yes |
-| 7b | Custom fields | bump | yes |
-| 7c | Multi-day kinds | — | yes |
-| 7d | Group and text assignees, conductors inline | bump | yes |
-| 7e | Demo seed with the new kinds | — | none |
-| 7f | Event audiences (D35) | bump | yes |
+| 7-0 | The event kind's responsible: field, rights replacing D28/D50, Réglages for one's own kind (D54, D69, D70) | bump | yes |
+| 7a | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) | bump | yes |
+| 7b | Multi-day kinds; a single event may run longer | — | yes |
+| 7c | Group and text assignees allowed part by part (D61) | bump | yes |
+| 7d | Repetitions: rules holding the values, the job creating the kind's schedules (D65, D68), « Répétitions » page and form, split and stop with warnings (D55–D58, D67), empty meetings filled (D71) | bump | yes |
+| 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
+| 7f | Demo seed with the new kinds | — | none |
 | 8a | Redesigned list | — | yes |
 | 8b | Weekly calendar | — | yes |
 | 9 | Schedules — contract | — | none |
@@ -607,10 +608,44 @@ the duty assignee picker (person, group, free text), the redesigned list and the
 form (« Répétitions », D56–D57); the event kind gets a responsible (D54, replacing D28/D50) and shapes
 the event form (D59–D60); every event created, the job's included, gets its kind's schedules (D65);
 events lose their status (D64); group and text assignees are allowed part by part (D61); audience by
-groups, roles and people (D62); a repetition moves and deletes events with their schedules, deletions after a warning (D67). The kind's responsible needs its own step: the field, Réglages, and replacing the shipped D28/D50 checks (`canChangeEventsOfKind`, `canDeleteEvent`); schedule-template responsibles who create events today lose that right — release notes. PR 7, 7f and PR 8 below are re-planned from these before PR 7 starts; the
-last answers are D68–D71 (spec §10 has none left).
+groups, roles and people (D62); a repetition moves and deletes events with their schedules, deletions
+after a warning (D67); last answers D68–D71. PR 7 is re-planned in §13 below; §13 « Detail » and §13b
+keep the pre-round-B technical notes where they still hold.
 
-## 13. PR 7 — Rules, fields, multi-day kinds, group and text assignees
+## 13. PR 7 — re-planned after design round B
+
+Each step ships and deploys on its own, in this order; every step uses « évènement » in the UI it
+touches (D63) and re-reads the help articles of its screens.
+
+- **7-0 — The kind's responsible** (D54, D69, D70). Migration: `EventKind.responsibleRoleId` (nullable,
+  SetNull), no backfill (existing kinds get none). Rights, TDD in `schedule-rights.server.ts`:
+  `canChangeEventsOfKind`, `canDeleteEvent`, changing a kind (D69) and creation read the kind's
+  responsible (or « Gérer ») instead of « responsible of a suggested template »; `responsibleKindIds`
+  becomes the kinds whose responsible the person holds; `maySeeSchedule` stops granting every draft
+  through event editing (D45). Réglages › Types d’évènement: a kind's responsible opens and edits that
+  kind only; « Gérer les modèles » all. Archive (bump), audit, release note (schedule-template
+  responsibles lose event creation until a kind's responsible is set).
+- **7a — Fields and the shaped form** (D59, D60). `EventKindField` with types text, long text, choice,
+  link, date, person, and `showOnDocuments`; `EventFieldValue`; `EventKindScheduleTemplate.inForm`. The
+  event form built from its kind (fields; in-form schedules' duties filled in place). Archive (bump).
+- **7b — Multi-day kinds** (D14, D23). `durationDays` and its CHECK; a single event's last day may go
+  beyond the kind's default.
+- **7c — Group and text assignees** (D13, D24, D61). `Item.assigneeGroupId` / `assigneeText` with the
+  exclusive CHECK; `allowsGroup` / `allowsText` on presets, template items and items, copied like
+  allowed roles; the picker lists groups first; notices to the overseer and assistant; dashboard and
+  feed for members. Archive (bump).
+- **7d — Repetitions** (D55–D58, D65, D67, D68, D71). `RecurrenceRule` with values, in-form assignees,
+  validity and mark; `Event.recurrenceRuleId`, `occurrenceDay`, `changedOnce`, unique index (T11).
+  Backfill one rule per recurring template, weekday and weekend meetings included (D58). The job
+  creates each occurrence with the kind's schedules, a schedule filled entirely from the rule being
+  published (D68); a migration gives existing job-made empty meetings their schedules (D71). The
+  untouched-event test (spec §5.1a) replaces `EMPTY_MEETING`. « Répétitions » page under Réunions and
+  the repetition form with « À partir du »; split and stop move untouched events, offer prepared ones,
+  delete after a warning, never touch changed or counted ones. Archive (bump).
+- **7e — Audiences** (D35, D62): §13b, with roles beside groups and people, and a default on the kind.
+- **7f — Demo seed** (D26).
+
+### 13 · Detail — pre-round-B notes (still valid unless a step above says otherwise)
 
 **Schema and migration** `add_rules_and_fields`:
 
@@ -666,7 +701,7 @@ series and the job; the unique index refusing a second event for an occurrence; 
 rule's meeting on the same day; a split with an empty, a prepared and a counted meeting (D22); group notification targets; the
 CHECKs.
 
-## 13b. PR 7f — Event audiences
+## 13b. PR 7e — Event audiences
 
 - Migration `add_event_audience`: `EventAudience` (spec §5), CHECKs keeping « event or rule » and
   « group or person » exclusive, `congregationId`, RLS, `TENANT_MODELS`; refused on a counted kind.
@@ -691,11 +726,13 @@ CHECKs.
 The image stops writing the kind-level weekday, hours and mark (PR 7's image reads rules; T9).
 
 - `programs/list.tsx` (169) and `ProgrammeList`, `ProgrammeRow`, `ProgrammeWeekTable`,
-  `ProgrammeBulkActions` rebuilt from design round B: kind filter, schedule chips with their status,
-  events without schedules, multi-day events.
+  `ProgrammeBulkActions` rebuilt from design round B (spec §6.1, D64, D66; boards `TourB-Liste`,
+  `TourB-Calendrier`): every kind by default with a remembered « Types » filter, quick views read from
+  schedules, schedule chips with their status, « Ajouter un planning » only on events without schedules,
+  multi-day events at the top of their week, repeat and audience markers.
 - Calendar: a « Liste / Calendrier » switch on the title row, route `programs/calendar`
-  (`?week=`), `CalendarWeek` component; multi-day events as a band; draft/published marker; opens the
-  event.
+  (`?week=`), `CalendarWeek` component; multi-day events as a band; a draft marker read from the
+  schedules; per-group events in one slot merged into one block; opens the event.
 - E2E: `programme-creation.spec.ts` and a calendar walk.
 
 ## 15. PR 9 — Schedules, contract
