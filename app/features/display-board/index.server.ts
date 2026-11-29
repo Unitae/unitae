@@ -6,6 +6,7 @@ export { parseProgrammeDynamicConfig, readStoredProgrammeConfig } from './schema
 export { BOARD_FALLBACK_FAMILY, loadBoardPdfTypeface } from './server/board-pdf-fonts.server'
 export { type BoardItem, listBoardItems } from './server/board-reading.queries'
 export { resolveProgrammeLink } from './server/event-link.server'
+export { followLinkedScheduleTemplate } from './server/follow-linked-schedule-template.server'
 export { boardNotifications } from './server/notifications.server'
 export { rehomeScheduleTemplateChoice } from './server/rehome-schedule-choice.server'
 export { buildSectionVisibilityFilter } from './server/section-visibility.server'

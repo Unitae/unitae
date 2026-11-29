@@ -39,6 +39,30 @@ export type KindChoices = { id: number; schedules: ScheduleChoice[] }
 export type ProgrammeSelection = Record<number, { on: boolean; keys: string[] }>
 
 /**
+ * What a type turned on with nothing ticked ticks: its suggested schedules, or for a type suggesting none (an « Autre
+ * évènement ») its unnamed ones by key, so a type turned on is never an empty one.
+ */
+export function defaultKeys(kind: KindChoices): string[] {
+  const suggested = kind.schedules.filter(choice => choice.suggested)
+  const first = suggested.length > 0 ? suggested : kind.schedules.filter(choice => choice.scheduleKey != null)
+  return first.map(choice => choice.key)
+}
+
+/**
+ * Why a choice is offered: suggested by the type, or how many of its meetings from now on hold it published — by its
+ * template, made by hand, unnamed — or, when none does, how many hold it in draft only (it shows once published).
+ */
+export function choiceReason(
+  choice: ScheduleChoice,
+): { reason: 'suggested' | 'none' } | { reason: 'draft' | 'used' | 'by-hand' | 'unnamed'; count: number } {
+  if (choice.suggested) return { reason: 'suggested' }
+  if (choice.meetings === 0) return choice.drafts > 0 ? { reason: 'draft', count: choice.drafts } : { reason: 'none' }
+  if (choice.templateId != null) return { reason: 'used', count: choice.meetings }
+  if (choice.name != null) return { reason: 'by-hand', count: choice.meetings }
+  return { reason: 'unnamed', count: choice.meetings }
+}
+
+/**
  * What the form opens with: a document that chose its schedules, them; an older document, what it showed (the
  * programme for « parts »; for « services », its duties templates — those it names, else every one — and those made
  * without a template); a new document, each type's suggested schedules, a type suggesting none left off.

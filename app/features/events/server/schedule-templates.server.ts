@@ -1,4 +1,4 @@
-import { rehomeScheduleTemplateChoice } from '~/features/display-board/index.server'
+import { followLinkedScheduleTemplate, rehomeScheduleTemplateChoice } from '~/features/display-board/index.server'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 import {
@@ -10,8 +10,10 @@ import {
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // A template's schedule templates, written beside its own items and responsibles until the readers move over. The rule
-// is the add_schedules migration's, for one template: keep the two in step. While it lasts, a template has one schedule
-// template of each kind at most: nothing in the database says so, the lock below keeps it.
+// is the add_schedules migration's, for one template: keep the two in step. The sync makes and keeps up to date one
+// schedule template of each kind, the type's first of it; a type may use more duties templates since 6b-2 (« Utiliser »
+// on its page): the sync never makes or renames those, though it moves the type's own items into its first template of
+// their kind. The lock below keeps two syncs from making the same one twice.
 
 /**
  * Gives a template the schedule templates its items call for, and brings them up to date: a programme one named after
@@ -92,6 +94,9 @@ async function syncScheduleTemplate(
       },
     })
     scheduleTemplateId = created.id
+    // Its schedule joins the type's new events: the board documents showing the type show it too (6c). These rewrites
+    // leave no audit, unlike « Utiliser » on the type's page.
+    await followLinkedScheduleTemplate(db, templateId, created.id, congregationId)
   } else return
 
   const elsewhere = {

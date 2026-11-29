@@ -137,7 +137,10 @@ async function sortsOfNames(db: TransactionClient, congregationId: number, names
   return new Map(rows.flatMap(row => (row.name == null ? [] : [[row.name, row.kind] as const])))
 }
 
-/** One type's choices, in the order the form lists them, each with how many coming meetings hold it published. */
+/**
+ * One type's choices, in the order the form lists them, each with how many of its meetings from now on hold it
+ * published, and how many hold it in draft only.
+ */
 function kindChoices(
   suggested: Template[],
   coming: ComingSchedule[],

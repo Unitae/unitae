@@ -50,8 +50,8 @@ export interface TemplateWithRelations {
 
 /**
  * The template counts isAwaitingProgramme needs: whether it has a programme to give. They follow the copy's rule
- * (kindTemplate): its first programme template's parts, its first duties template's services, and its own rows not
- * placed in a template yet.
+ * (kindTemplate): its first programme template's parts, every duties template's services, and its own rows not placed
+ * in a template yet.
  */
 export const TEMPLATE_PROGRAMME_COUNT = {
   _count: {

@@ -29,7 +29,7 @@ Um tipo só é proposto se a congregação tiver esses dados: grupos, pioneiros,
    ![A escolha do tipo: programa, grupos de serviço de campo, pioneiros e organigrama](capture:board-dynamic-types)
 
 3. Dê-lhe um **Título** e escolha a **Secção**.
-4. Para um programa, escolha em **Conteúdo**, para cada tipo de evento, os planeamentos que mostra: os dos seus modelos e os adicionados manualmente a algumas reuniões, pelo nome. Os que o tipo sugere vêm marcados. O documento mostra um evento após o outro, por data, cada um com os planeamentos marcados que publicou.
+4. Para um programa, escolha em **Conteúdo**, para cada tipo de evento, os planeamentos que mostra: os dos seus modelos, os feitos sem modelo e os adicionados manualmente a algumas reuniões, pelo nome. Os que o tipo sugere vêm marcados; um tipo que não sugere nenhum, como «Outro evento», marca os seus planeamentos sem modelo ao marcá-lo. Se um tipo receber mais tarde um modelo de planeamento, os documentos que mostram esse tipo também o recebem; desmarque-o para o ocultar. O documento mostra um evento após o outro, por data, cada um com os planeamentos marcados que publicou.
 5. Em **Aspeto**, escolha o tipo de letra, a cor de destaque e, conforme o tipo, a disposição. A pré-visualização mostra o resultado, que continua legível impresso, a cores ou a preto e branco.
 6. Escolha quando aparece e clique em **Adicionar ao quadro de anúncios**.
 

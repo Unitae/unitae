@@ -92,5 +92,7 @@ describe('submittedDynamicConfig', () => {
     expect(submittedDynamicConfig('programme', undefined)).toEqual({ ok: true, config: undefined })
     expect(submittedDynamicConfig('organigram', '{"anything":1}')).toEqual({ ok: true, config: { anything: 1 } })
     expect(submittedDynamicConfig('organigram', 'null')).toEqual({ ok: true, config: undefined })
+    // A list is no configuration: nothing is taken.
+    expect(submittedDynamicConfig('organigram', '[1]')).toEqual({ ok: true, config: undefined })
   })
 })

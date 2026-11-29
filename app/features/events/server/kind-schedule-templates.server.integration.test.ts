@@ -111,7 +111,7 @@ describe('addKindScheduleTemplate', () => {
         expected: [fixture.own, loose.duty],
       }
     })
-    expect(read.result).toEqual({ ok: true })
+    expect(read.result).toEqual({ ok: true, boardDocuments: [] })
     expect(read.links).toEqual(read.expected)
     expect(read.copied).toEqual({ parts: ['Du type'], services: ['Porte'] })
   })
@@ -135,7 +135,11 @@ describe('addKindScheduleTemplate', () => {
         again: await addKindScheduleTemplate(db, kindId, visio, congregationId, actorId),
       }
     })
-    expect(read).toEqual({ first: { ok: true }, second: { ok: true }, again: { ok: false, reason: 'used' } })
+    expect(read).toEqual({
+      first: { ok: true, boardDocuments: [] },
+      second: { ok: true, boardDocuments: [] },
+      again: { ok: false, reason: 'used' },
+    })
   })
 
   // A schedule without a name reads as its template's (user, 2026-11-27): two unnamed ones on a meeting read alike.
@@ -151,7 +155,11 @@ describe('addKindScheduleTemplate', () => {
         named: await addKindScheduleTemplate(db, kindId, named, congregationId, actorId),
       }
     })
-    expect(read).toEqual({ first: { ok: true }, second: { ok: false, reason: 'unnamed' }, named: { ok: true } })
+    expect(read).toEqual({
+      first: { ok: true, boardDocuments: [] },
+      second: { ok: false, reason: 'unnamed' },
+      named: { ok: true, boardDocuments: [] },
+    })
   })
 
   it('answers null for a type or a template of another congregation, or none at all', async () => {
