@@ -50,6 +50,15 @@ describe('readStoredProgrammeConfig', () => {
     })
   })
 
+  // Exact keys copied from schedules: a name with spaces around it reads back as it was stored.
+  it('reads names as stored, spaces included', () => {
+    const read = readStoredProgrammeConfig({
+      kinds: [{ kindId: 3, scheduleTemplateIds: [], scheduleNames: ['Sono ', ' Accueil'], scheduleKeys: [] }],
+    })
+
+    expect(read?.shape === 'schedules' && read.config.kinds[0]?.scheduleNames).toEqual(['Sono ', ' Accueil'])
+  })
+
   it('reads nothing from a configuration of neither shape', () => {
     expect(readStoredProgrammeConfig({ templates: 'x' })).toBeNull()
   })
