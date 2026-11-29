@@ -98,11 +98,13 @@ CREATE TRIGGER "Item_room" AFTER INSERT OR DELETE OR UPDATE OF "track", "trackOr
   FOR EACH ROW EXECUTE FUNCTION "item_room"();
 
 -- 2. A part's people and conflict leave its item, now that nothing copies them (step 1 first: the trigger would have
--- written these nulls onto the rows). A duty keeps its own: it has no rows.
-UPDATE "Item" i SET "assigneeId" = NULL, "assistantId" = NULL, "externalSpeakerId" = NULL, "hasConflict" = false,
-  "updatedAt" = CURRENT_TIMESTAMP
+-- written these nulls onto the rows). A duty keeps its own: it has no rows; nor does a part without a row lose its
+-- people (none is known). "updatedAt" stays: nothing a reader sees changes, and a touch would mark every programme
+-- « mis à jour ».
+UPDATE "Item" i SET "assigneeId" = NULL, "assistantId" = NULL, "externalSpeakerId" = NULL, "hasConflict" = false
 FROM "Schedule" s
 WHERE s."id" = i."scheduleId" AND s."kind" = 'programme'
+  AND EXISTS (SELECT 1 FROM "ItemRoom" r WHERE r."itemId" = i."id")
   AND (i."assigneeId" IS NOT NULL OR i."assistantId" IS NOT NULL OR i."externalSpeakerId" IS NOT NULL OR i."hasConflict");
 
 -- 3. The copies written since the copies merge (20261205090000_merge_part_copies) made one part too.

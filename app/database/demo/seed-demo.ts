@@ -13,6 +13,7 @@ import {
 import { generateThumbnail } from '../../features/display-board/server/thumbnail.server'
 import { EventTemplateKey } from '../../features/events/model/event-template.type'
 import { PartPresetKey } from '../../features/events/model/part-preset.type'
+import { roomBeingAssigned } from '../../features/events/model/part-rooms'
 import { normalizeCongregationName } from '../../features/events/model/speaker-congregation-name'
 import { syncTemplateScheduleTemplates } from '../../features/events/server/schedule-templates.server'
 import { attachEventItems } from '../../features/events/server/schedules.server'
@@ -752,6 +753,21 @@ export async function seedDemoCongregation(
     )
     log(`  ✓ demo logins for ${Object.keys(logins).length} roles`)
   }
+  // The meetings were written through their old rows, a part's people mirrored onto its item and, made with it, its
+  // row: the rows hold them, and the items let them go (parallel rooms R5, as a restore does). A duty keeps its own.
+  await prisma.item.updateMany({
+    where: {
+      congregationId,
+      schedule: { kind: 'programme' },
+      OR: [
+        { assigneeId: { not: null } },
+        { assistantId: { not: null } },
+        { externalSpeakerId: { not: null } },
+        { hasConflict: true },
+      ],
+    },
+    data: { assigneeId: null, assistantId: null, externalSpeakerId: null, hasConflict: false },
+  })
 
   return { accounts, people, holders }
 }
@@ -836,7 +852,17 @@ async function giveStudentPart(prisma: PrismaClient, congregationId: number, mem
     parts.map(part => ({ id: part.id, startDate: part.event.startDate, published: part.event.status === 'released' })),
     absences,
   )
-  if (id != null) await prisma.eventPart.update({ where: { id }, data: { assigneeId: memberId } })
+  if (id == null) return
+  await prisma.eventPart.update({ where: { id }, data: { assigneeId: memberId } })
+  // A part's people live on its room row (parallel rooms R5): its mirror reaches the item, never the row.
+  const item = await prisma.item.findFirst({
+    where: { legacyPartId: id, congregationId },
+    select: { id: true, rooms: { select: { id: true, roomId: true, room: { select: { key: true } } } } },
+  })
+  const row = item == null ? undefined : roomBeingAssigned(item.rooms)
+  if (item == null || row == null) return
+  await prisma.itemRoom.update({ where: { id: row.id }, data: { assigneeId: memberId } })
+  await prisma.item.update({ where: { id: item.id }, data: { updatedAt: now } })
 }
 
 /**

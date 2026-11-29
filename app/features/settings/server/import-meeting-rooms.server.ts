@@ -59,13 +59,14 @@ export async function importMeetingRooms(
 /**
  * A restored part came in through its old row, its people on its item, which the trigger put on its first row (parallel
  * rooms R5): its rows now hold them, and its item lets them go, as the rooms_contract migration did. A duty keeps its
- * own (it has no rows).
+ * own (it has no rows), and so does a part without one.
  */
 async function clearPartPeopleOnItems(db: TransactionClient, congregationId: number) {
   await db.item.updateMany({
     where: {
       congregationId,
       schedule: { kind: 'programme' },
+      rooms: { some: {} },
       OR: [
         { assigneeId: { not: null } },
         { assistantId: { not: null } },

@@ -32,18 +32,36 @@ const CLEAR = SQL.slice(SQL.indexOf('-- 2.'), SQL.indexOf('-- 3.'))
 
 class Rollback extends Error {}
 
+// The database's own trigger, put back afterwards: on one without this migration (another branch's), the file's would
+// otherwise stay and fail that branch's suites.
+let before: { fn: string; trigger: string } | undefined
+
 beforeAll(async () => {
+  const [found] = await owner.$queryRawUnsafe<{ fn: string; trigger: string }[]>(
+    `SELECT pg_get_functiondef('"item_room"'::regproc) AS fn,
+      (SELECT pg_get_triggerdef(t."oid") FROM pg_trigger t WHERE t."tgname" = 'Item_room') AS trigger`,
+  )
+  before = found
   await owner.$executeRawUnsafe(TRIGGER)
 })
 
 afterAll(async () => {
+  if (before != null) {
+    await owner.$executeRawUnsafe(before.fn)
+    await owner.$executeRawUnsafe('DROP TRIGGER IF EXISTS "Item_room" ON "Item"')
+    await owner.$executeRawUnsafe(before.trigger)
+  }
   await runtime.$disconnect()
   await owner.$disconnect()
 })
 
 interface Read {
   cleared: number
+  /** Programme items holding someone or a conflict before the clearing. */
+  holding: number
   again: number
+  /** The one-room part's conflict, and whether its updatedAt moved. */
+  oneRoomAfter: { hasConflict: boolean; touched: boolean }
   /** The part held in two rooms: its item's speaker, and its rows'. */
   inRooms: { item: number | null; rows: (number | null)[] }
   /** A part in one room whose item and row both said Jean, as before R4's writers. */
@@ -119,6 +137,18 @@ async function run(): Promise<Read> {
         await tx.item.update({ where: { id: oneRoom.id }, data: { assigneeId: people.jean, hasConflict: true } })
         await tx.item.update({ where: { id: duty.id }, data: { assigneeId: usher } })
 
+        const holding = await tx.item.count({
+          where: {
+            schedule: { kind: 'programme' },
+            OR: [
+              { assigneeId: { not: null } },
+              { assistantId: { not: null } },
+              { externalSpeakerId: { not: null } },
+              { hasConflict: true },
+            ],
+          },
+        })
+        const stampBefore = (await tx.item.findFirstOrThrow({ where: { id: oneRoom.id } })).updatedAt
         const cleared = await tx.$executeRawUnsafe(CLEAR)
         const again = await tx.$executeRawUnsafe(CLEAR)
 
@@ -133,7 +163,13 @@ async function run(): Promise<Read> {
           where: { scheduleId: inRooms.scheduleId as number },
           orderBy: { order: 'asc' },
         })
+        const oneRoomItem = await tx.item.findFirstOrThrow({ where: { id: oneRoom.id } })
         out = {
+          holding,
+          oneRoomAfter: {
+            hasConflict: oneRoomItem.hasConflict,
+            touched: oneRoomItem.updatedAt.getTime() !== stampBefore.getTime(),
+          },
           renamed: { room: loneRow?.room.name ?? null, rooms: meetingRooms.map(room => room.name) },
           cleared,
           again,
@@ -172,9 +208,15 @@ describe('rooms_contract', () => {
   })
 
   it('changes nothing the second time', async () => {
-    const { cleared, again } = await read()
-    expect(cleared).toBeGreaterThan(0)
+    const { cleared, holding, again } = await read()
+    // Every part holding someone here: the two-room part, the one-room part, the renamed room's (a duty is not one).
+    expect(holding).toBeGreaterThanOrEqual(3)
+    expect(cleared).toBe(holding)
     expect(again).toBe(0)
+  })
+
+  it('clears a part’s conflict, and leaves its updatedAt: nothing a reader sees changes', async () => {
+    expect((await read()).oneRoomAfter).toEqual({ hasConflict: false, touched: false })
   })
 
   it('defines the trigger before clearing, then sweeps the copies again', () => {
