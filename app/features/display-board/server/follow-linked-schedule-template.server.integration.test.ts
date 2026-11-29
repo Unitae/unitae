@@ -9,8 +9,9 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 // showing the type gains the template and shows it too; its manager unticks it to hide it. Its keys, names and other
 // templates stay. A type « Semaine » shown by: a first document choosing it by the « services » key (with a type
 // « Week-end » too, untouched), a second by a name only, a third by the « programme » key only, a fourth already
-// holding the template; a fifth showing « Week-end » only and an older document, both untouched. In a congregation of
-// its own, rolled back.
+// holding the template, a fifth choosing another template only; a sixth showing « Week-end » only and an older
+// document, both untouched. A template unticked after it was followed stays unticked when the type syncs again. In a
+// congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -39,6 +40,7 @@ interface Read {
   programmeOnly: Kinds
   holding: Kinds
   notShowing: Kinds
+  templateOnly: Kinds
   /** The older document's configuration, as stored before and after. */
   older: [unknown, unknown]
   /** What the add returned of the documents it moved. */
@@ -46,10 +48,77 @@ interface Read {
 }
 
 /**
+ * The link: « Utiliser » on the type's page, with the documents it returned by name; or the type's first part, its sync
+ * making the programme template (then, for `resync`, the template unticked from one document and the type synced again).
+ */
+async function link(
+  db: TransactionClient,
+  via: 'add' | 'second' | 'sync' | 'resync',
+  ids: {
+    kindId: number
+    services: number
+    unticking: number
+    names: Map<number, string>
+    congregationId: number
+    actorId: number
+  },
+): Promise<{ linked: number; followed: unknown }> {
+  const { kindId, congregationId } = ids
+  if (via === 'add' || via === 'second') {
+    const added = await addKindScheduleTemplate(db, kindId, ids.services, congregationId, ids.actorId)
+    return {
+      linked: ids.services,
+      followed: added?.ok ? added.boardDocuments.map(id => ids.names.get(id) ?? id) : added,
+    }
+  }
+  await db.templatePart.create({ data: { templateId: kindId, name: 'Discours', order: 0, congregationId } })
+  await syncTemplateScheduleTemplates(db, kindId, congregationId)
+  const { scheduleTemplateId: linked } = await db.eventKindScheduleTemplate.findFirstOrThrow({
+    where: { eventKindId: kindId },
+    select: { scheduleTemplateId: true },
+  })
+  if (via === 'resync') await untickThenSync(db, { document: ids.unticking, linked, kindId, congregationId })
+  return { linked, followed: null }
+}
+
+/** A stored configuration with its ids as words: the type « Semaine » or « Week-end », its templates by role. */
+function labelled(config: unknown, midweek: number, templates: Map<number, string>): Kinds {
+  return (config as { kinds: { kindId: number; scheduleTemplateIds: number[] }[] }).kinds.map(each => ({
+    ...each,
+    kindId: each.kindId === midweek ? 'Semaine' : 'Week-end',
+    scheduleTemplateIds: each.scheduleTemplateIds.map(id => templates.get(id) ?? String(id)),
+  })) as Kinds
+}
+
+/** Its manager unticks the template from one document; another part and another sync of the type later. */
+async function untickThenSync(
+  db: TransactionClient,
+  {
+    document,
+    linked,
+    kindId,
+    congregationId,
+  }: { document: number; linked: number; kindId: number; congregationId: number },
+) {
+  const { dynamicConfig } = await db.boardDynamicDocumentSettings.findFirstOrThrow({ where: { id: document } })
+  const config = dynamicConfig as { kinds: { scheduleTemplateIds: number[] }[] }
+  const kinds = config.kinds.map(each => ({
+    ...each,
+    scheduleTemplateIds: each.scheduleTemplateIds.filter(id => id !== linked),
+  }))
+  await db.boardDynamicDocumentSettings.update({
+    where: { id_congregationId: { id: document, congregationId } },
+    data: { dynamicConfig: { kinds } },
+  })
+  await db.templatePart.create({ data: { templateId: kindId, name: 'Prière', order: 1, congregationId } })
+  await syncTemplateScheduleTemplates(db, kindId, congregationId)
+}
+
+/**
  * `via`: « Utiliser » a duties template on the type's page, a second one when it uses one already, or the type's first
  * parts making its programme template.
  */
-async function read(via: 'add' | 'second' | 'sync'): Promise<Read> {
+async function read(via: 'add' | 'second' | 'sync' | 'resync'): Promise<Read> {
   let out: Read | undefined
   try {
     await testDb.$transaction(async tx => {
@@ -107,7 +176,8 @@ async function read(via: 'add' | 'second' | 'sync'): Promise<Read> {
         return eventId
       }
       // Before the link: a schedule made without a template, or the first duties template's when a second comes.
-      const sort = via === 'sync' ? 'programme' : 'duty'
+      const syncing = via === 'sync' || via === 'resync'
+      const sort = syncing ? 'programme' : 'duty'
       await meeting(3, sort, via === 'second' ? held : null)
       const section = await tx.boardSection.create({ data: { name: 'Réunions', congregationId } })
       const document = (
@@ -142,6 +212,7 @@ async function read(via: 'add' | 'second' | 'sync'): Promise<Read> {
       const programmeOnly = await document([], ['programme'], false)
       const holding = await document([], ['services'], false, [services])
       const notShowing = await document([], [], true, [], false)
+      const templateOnly = await document([], [], false, [held])
       const olderConfig = { templates: [{ templateId: midweek, parts: true, services: true }], groupBy: 'date' }
       const older = (
         await tx.boardDynamicDocumentSettings.create({
@@ -166,42 +237,36 @@ async function read(via: 'add' | 'second' | 'sync'): Promise<Read> {
         ])
       }
       const before = await shown()
-      let linked: number
-      let followed: unknown = null
-      if (via !== 'sync') {
-        const added = await addKindScheduleTemplate(db, midweek, services, congregationId, actorId)
-        const names = new Map([
-          [first, 'first'],
-          [second, 'second'],
-          [programmeOnly, 'programmeOnly'],
-          [holding, 'holding'],
-          [notShowing, 'notShowing'],
-          [older, 'older'],
-        ])
-        followed = added?.ok ? added.boardDocuments.map(id => names.get(id) ?? id) : added
-        linked = services
-      } else {
-        // Its first part: the sync makes the type's programme template, suggested by it.
-        await tx.templatePart.create({ data: { templateId: midweek, name: 'Discours', order: 0, congregationId } })
-        await syncTemplateScheduleTemplates(db, midweek, congregationId)
-        linked = (
-          await tx.eventKindScheduleTemplate.findFirstOrThrow({
-            where: { eventKindId: midweek },
-            select: { scheduleTemplateId: true },
-          })
-        ).scheduleTemplateId
-      }
+      const names = new Map([
+        [first, 'first'],
+        [second, 'second'],
+        [programmeOnly, 'programmeOnly'],
+        [holding, 'holding'],
+        [notShowing, 'notShowing'],
+        [templateOnly, 'templateOnly'],
+        [older, 'older'],
+      ])
+      const { linked, followed } = await link(db, via, {
+        kindId: midweek,
+        services,
+        unticking: programmeOnly,
+        names,
+        congregationId,
+        actorId,
+      })
       // After it: the new meeting holds the linked template's schedule.
       await meeting(10, sort, linked)
       const after = await shown()
       const named = (config: unknown) =>
-        (config as { kinds: { kindId: number; scheduleTemplateIds: number[] }[] }).kinds.map(each => ({
-          ...each,
-          kindId: each.kindId === midweek ? 'Semaine' : 'Week-end',
-          scheduleTemplateIds: each.scheduleTemplateIds.map(id =>
-            id === linked ? 'linked' : id === services ? 'services' : String(id),
-          ),
-        })) as Kinds
+        labelled(
+          config,
+          midweek,
+          new Map([
+            [held, 'held'],
+            [services, 'services'],
+            [linked, 'linked'],
+          ]),
+        )
       out = {
         before,
         after,
@@ -210,6 +275,7 @@ async function read(via: 'add' | 'second' | 'sync'): Promise<Read> {
         programmeOnly: named(await stored(programmeOnly)),
         holding: named(await stored(holding)),
         notShowing: named(await stored(notShowing)),
+        templateOnly: named(await stored(templateOnly)),
         older: [olderBefore, await stored(older)],
         followed,
       }
@@ -233,6 +299,8 @@ const FOLLOWED = {
   programmeOnly: semaine(['linked'], ['programme']),
   holding: semaine(['linked'], ['services']),
   notShowing: [WEEKEND],
+  // It chose no key nor name, only another template of the type.
+  templateOnly: semaine(['held', 'linked'], []),
 }
 
 describe('a schedule template linked to a type', () => {
@@ -243,7 +311,7 @@ describe('a schedule template linked to a type', () => {
       after: ['Micros avant', 'Micros après'],
       ...FOLLOWED,
       older: [read_.older[0], read_.older[0]],
-      followed: ['first', 'second', 'programmeOnly'],
+      followed: ['first', 'second', 'programmeOnly', 'templateOnly'],
     })
   })
 
@@ -254,7 +322,7 @@ describe('a schedule template linked to a type', () => {
       after: ['Micros après'],
       ...FOLLOWED,
       older: [read_.older[0], read_.older[0]],
-      followed: ['first', 'second', 'programmeOnly'],
+      followed: ['first', 'second', 'programmeOnly', 'templateOnly'],
     })
   })
 
@@ -265,6 +333,19 @@ describe('a schedule template linked to a type', () => {
       after: ['Discours avant', 'Discours après'],
       ...FOLLOWED,
       // It held the duties template, not this one.
+      holding: semaine(['services', 'linked'], ['services']),
+      older: [read_.older[0], read_.older[0]],
+      followed: null,
+    })
+  })
+
+  it('leaves a template unticked after it was followed: a later sync of the type adds it back nowhere', async () => {
+    const read_ = await read('resync')
+    expect(read_).toEqual({
+      before: ['Discours avant'],
+      after: ['Discours avant'],
+      ...FOLLOWED,
+      programmeOnly: semaine([], ['programme']),
       holding: semaine(['services', 'linked'], ['services']),
       older: [read_.older[0], read_.older[0]],
       followed: null,
