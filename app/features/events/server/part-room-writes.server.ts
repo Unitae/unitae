@@ -68,3 +68,27 @@ export async function holdInRooms(
     await db.itemRoom.create({ data: { itemId: item.id, roomId: room.id, congregationId } })
   }
 }
+
+/**
+ * Programme parts written through their old rows bring their people on their item, which the trigger put on their first
+ * row, made with it (a restore, the demo seed): their rows now hold them, and their items let them go, as the
+ * rooms_contract migration did (parallel rooms R5). A duty keeps its own (it has no rows), and so does a part without
+ * one.
+ */
+export async function clearPartPeopleOnItems(db: TransactionClient, congregationId: number): Promise<number> {
+  const { count } = await db.item.updateMany({
+    where: {
+      congregationId,
+      schedule: { kind: 'programme' },
+      rooms: { some: {} },
+      OR: [
+        { assigneeId: { not: null } },
+        { assistantId: { not: null } },
+        { externalSpeakerId: { not: null } },
+        { hasConflict: true },
+      ],
+    },
+    data: { assigneeId: null, assistantId: null, externalSpeakerId: null, hasConflict: false },
+  })
+  return count
+}

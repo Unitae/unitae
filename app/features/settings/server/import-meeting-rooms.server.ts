@@ -1,4 +1,5 @@
 import type JsZip from 'jszip'
+import { clearPartPeopleOnItems } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
@@ -54,28 +55,6 @@ export async function importMeetingRooms(
     SELECT "merge_part_copies"(${congregationId}::int) AS merged`
   if (merged > 0) logger.info(`Merged ${merged} meeting part copies`, { congregationId })
   await clearPartPeopleOnItems(db, congregationId)
-}
-
-/**
- * A restored part came in through its old row, its people on its item, which the trigger put on its first row (parallel
- * rooms R5): its rows now hold them, and its item lets them go, as the rooms_contract migration did. A duty keeps its
- * own (it has no rows), and so does a part without one.
- */
-async function clearPartPeopleOnItems(db: TransactionClient, congregationId: number) {
-  await db.item.updateMany({
-    where: {
-      congregationId,
-      schedule: { kind: 'programme' },
-      rooms: { some: {} },
-      OR: [
-        { assigneeId: { not: null } },
-        { assistantId: { not: null } },
-        { externalSpeakerId: { not: null } },
-        { hasConflict: true },
-      ],
-    },
-    data: { assigneeId: null, assistantId: null, externalSpeakerId: null, hasConflict: false },
-  })
 }
 
 /** Each programme's rooms: its main room (the database gave it) named as archived, the others in their order. */

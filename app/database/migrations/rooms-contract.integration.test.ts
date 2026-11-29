@@ -21,7 +21,9 @@ const owner = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 1, connectionTimeoutMillis: 5000 }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { clearPartPeopleOnItems, seedDefaultTemplates, syncTemplateScheduleTemplates } = await import(
+  '~/features/events/index.server'
+)
 
 const SQL = readFileSync(join(import.meta.dirname, '20261206090000_rooms_contract', 'migration.sql'), 'utf8')
 // Step 1, the trigger; step 2, a part's people leaving its item (one statement); step 3, the copies' sweep.
@@ -31,6 +33,12 @@ const CLEAR = SQL.slice(SQL.indexOf('-- 2.'), SQL.indexOf('-- 3.'))
   .trim()
 
 class Rollback extends Error {}
+
+/**
+ * Programme items holding someone before the clearing: the fixture's two copies (Paul, Marc), the two-room part, the
+ * one-room part, the renamed room's part, and the part without a row (kept).
+ */
+const HOLDING = 6
 
 // The database's own trigger, put back afterwards: on one without this migration (another branch's), the file's would
 // otherwise stay and fail that branch's suites.
@@ -60,6 +68,8 @@ interface Read {
   /** Programme items holding someone or a conflict before the clearing. */
   holding: number
   again: number
+  /** A part without a row, Jean on its item: who it holds after the clearing, and after the restore's clear. */
+  rowless: { afterClear: number | null; afterHelper: number | null; helperCleared: number }
   /** The one-room part's conflict, and whether its updatedAt moved. */
   oneRoomAfter: { hasConflict: boolean; touched: boolean }
   /** The part held in two rooms: its item's speaker, and its rows'. */
@@ -131,6 +141,19 @@ async function run(): Promise<Read> {
           data: { name: 'Salle 2' },
         })
         await tx.item.update({ where: { id: lone.id }, data: { assigneeId: people.marc } })
+        // A part without a row (none is known): its people stay on its item, the only place they are (#709 review).
+        const rowless = await tx.item.create({
+          data: {
+            name: 'Annonces',
+            section: 'Vie chrétienne',
+            order: 90,
+            eventId: seeded.rows,
+            scheduleId: inRooms.scheduleId,
+            congregationId,
+          },
+        })
+        await tx.itemRoom.deleteMany({ where: { itemId: rowless.id } })
+        await tx.item.update({ where: { id: rowless.id }, data: { assigneeId: people.jean } })
         // As data from before R4's writers: people on the items too (the trigger no longer copies them to rows).
         await tx.item.update({ where: { id: inRooms.id }, data: { assigneeId: people.paul } })
         await tx.itemRoom.update({ where: { id: oneRoom.rooms[0]?.id }, data: { assigneeId: people.jean } })
@@ -151,6 +174,9 @@ async function run(): Promise<Read> {
         const stampBefore = (await tx.item.findFirstOrThrow({ where: { id: oneRoom.id } })).updatedAt
         const cleared = await tx.$executeRawUnsafe(CLEAR)
         const again = await tx.$executeRawUnsafe(CLEAR)
+        const rowlessAfterClear = (await tx.item.findFirstOrThrow({ where: { id: rowless.id } })).assigneeId
+        const helperCleared = await clearPartPeopleOnItems(tx, congregationId)
+        const rowlessAfterHelper = (await tx.item.findFirstOrThrow({ where: { id: rowless.id } })).assigneeId
 
         const itemOf = (id: number) =>
           tx.item.findFirstOrThrow({ where: { id }, select: { assigneeId: true, hasConflict: true } })
@@ -165,6 +191,7 @@ async function run(): Promise<Read> {
         })
         const oneRoomItem = await tx.item.findFirstOrThrow({ where: { id: oneRoom.id } })
         out = {
+          rowless: { afterClear: rowlessAfterClear, afterHelper: rowlessAfterHelper, helperCleared },
           holding,
           oneRoomAfter: {
             hasConflict: oneRoomItem.hasConflict,
@@ -209,10 +236,12 @@ describe('rooms_contract', () => {
 
   it('changes nothing the second time', async () => {
     const { cleared, holding, again } = await read()
-    // Every part holding someone here: the two-room part, the one-room part, the renamed room's (a duty is not one).
-    expect(holding).toBeGreaterThanOrEqual(3)
-    expect(cleared).toBe(holding)
-    expect(again).toBe(0)
+    expect({ holding, cleared, again }).toEqual({ holding: HOLDING, cleared: HOLDING - 1, again: 0 })
+  })
+
+  it('leaves a part without a row its people, in the migration and in the restore’s clear', async () => {
+    const { rowless, people } = await read()
+    expect(rowless).toEqual({ afterClear: people.jean, afterHelper: people.jean, helperCleared: 0 })
   })
 
   it('clears a part’s conflict, and leaves its updatedAt: nothing a reader sees changes', async () => {
