@@ -283,7 +283,7 @@ export async function assignServicePart(
 
   const assignment = await db.item.update({
     where: { id_congregationId: { id: assignmentId, congregationId } },
-    data: { assigneeId, hasConflict },
+    data: { assigneeId, assigneeGroupId: null, assigneeText: null, hasConflict },
   })
 
   return { assignment, previousAssigneeId }
@@ -324,7 +324,7 @@ export async function unassignServicePart(db: TransactionClient, assignmentId: n
     where: {
       id_congregationId: { id: assignmentId, congregationId },
     },
-    data: { assigneeId: null, hasConflict: false },
+    data: { assigneeId: null, assigneeGroupId: null, assigneeText: null, hasConflict: false },
   })
 
   return { assignment, previousAssigneeId: existing.assigneeId }

@@ -35,6 +35,18 @@ export const PROGRAMME_ASSIGNMENT_ERRORS = {
   get ineligibleReader() {
     return m.event_part_error_ineligible_reader()
   },
+  get groupNotAllowed() {
+    return m.event_part_error_group_not_allowed()
+  },
+  get textNotAllowed() {
+    return m.event_part_error_text_not_allowed()
+  },
+  get groupNotFound() {
+    return m.event_part_error_group_not_found()
+  },
+  get textRequired() {
+    return m.event_part_error_text_required()
+  },
   get ineligibleServant() {
     return m.event_part_error_ineligible_servant()
   },
