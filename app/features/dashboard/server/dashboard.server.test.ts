@@ -345,16 +345,14 @@ describe('getNextMeeting', () => {
     ])
   })
 
-  // A filter through `template` would inner-join it and drop the events without one.
-  it('keeps events without a template among the meetings to come', async () => {
+  // A congregation meeting only (user, 2026-11-30): the filter through `template` drops events without one too.
+  it('keeps only events whose type is counted in attendance', async () => {
     givenNextMeeting(null)
 
     await getNextMeeting(db, 42, CONGREGATION_ID)
 
     const call = vi.mocked(db.event.findFirst).mock.calls[0][0]
-    const where = call?.where as Record<string, unknown>
-    expect(where).not.toHaveProperty('NOT')
-    expect(where).not.toHaveProperty('template')
+    expect(call?.where).toMatchObject({ template: { attendanceKind: { not: 'none' } } })
   })
 })
 

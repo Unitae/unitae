@@ -140,7 +140,7 @@ beforeAll(async () => {
 
     // Future event with programme assignments
     const eventKind = await tx.eventTemplate.create({
-      data: { name: 'Midweek', key: `midweek-${ts}`, color: '#00aa00', congregationId },
+      data: { name: 'Midweek', key: `midweek-${ts}`, color: '#00aa00', attendanceKind: 'midweek', congregationId },
     })
 
     const futureEvent = await tx.event.create({

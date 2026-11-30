@@ -157,6 +157,9 @@ export async function getNextMeeting(db: TransactionClient, userId: number, cong
   const event = await db.event.findFirst({
     where: {
       startDate: { gte: now },
+      // A congregation meeting: its type is counted in attendance (user, 2026-11-30). Field service, whole days (never
+      // counted, D23) and events without a type show in « Mes attributions » only.
+      template: { attendanceKind: { not: 'none' } },
       // Publisher-facing dashboard: only what members may see (D46).
       ...VISIBLE_EVENT,
     },

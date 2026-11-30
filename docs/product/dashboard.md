@@ -44,6 +44,8 @@ A conditional section that surfaces time-sensitive items from across features. I
 | 4        | Due-soon territory                    | Territory due date is within 2 weeks                                                                                                                                                                                                                                                     | The territory page                                                                          |
 | 5        | Unread documents                      | At least 1 visible document not yet viewed                                                                                                                                                                                                                                               | The board                                                                                   |
 
+The two imminent rows read the next meeting: the first upcoming event whose type is counted in attendance (midweek, weekend or counted separately). Field service, an « Autre évènement », a type of whole days (never counted) and an event without a type are not meetings: their assignments show under [My upcoming assignments](#my-upcoming-assignments) only, and they never hide the meeting after them.
+
 Each item is displayed as a clickable row with a colored left border (red for overdue, amber for warnings, teal for informational), an icon, a label, a relative time, and a chevron.
 
 ## My territories

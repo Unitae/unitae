@@ -49,7 +49,7 @@ Every new programme event is created as a **draft** so programme organizers can 
 While an event is draft:
 
 - It does **not** appear on the display board or in publishers' personal calendar feeds
-- It is **not** listed on the dashboard "Next meeting" card or in day-off conflict warnings
+- It is **not** listed on the dashboard "Next meeting" card or in day-off conflict warnings (that card only ever shows events whose type is counted in attendance: midweek, weekend or counted separately)
 - It does **not** trigger any assignment email — publishers assigned to a draft event are notified only when the event is released
 - Absences overlapping the draft are still detected and flagged with a **Conflit** badge on the programme list, so managers can resolve them before publishing
 
