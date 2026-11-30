@@ -56,9 +56,9 @@ interface EventViewProps {
   hasAttendance: boolean
   /** Each action follows the right its route checks. */
   canEdit: boolean
-  /** Delete the event: « Gérer », or its kind's responsible when it holds schedules and every one is theirs (D50). */
+  /** Delete the event: « Gérer », or its kind's responsible (D54). */
   canDelete: boolean
-  /** Give an empty meeting its programme: whoever may change it, as creating an event of its kind (D28). */
+  /** Give an empty meeting its programme: whoever may change it, as creating an event of its kind (D54). */
   canCreateProgramme: boolean
   /** « Publier » / « Retirer » on an event holding no schedule (D46); with schedules, see publishAll. */
   canRelease: boolean
@@ -193,8 +193,10 @@ export function EventView({
   const showsProgramme = awaitingProgramme || shownKinds.has(ScheduleKind.Programme)
   // Each schedule its own section: its title and kind, its responsible (D37), its status and its « Publier ».
   const programmeSchedule = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)
-  const mayEditStructure = (schedule: EventScheduleView) =>
-    canEdit && (schedule.kind === ScheduleKind.Programme ? canAssign : fillableSchedules.includes(schedule.id))
+  // « Modifier le planning » (adding, editing, deleting its parts or duties) is « Gérer »'s or its template's
+  // responsible's (mayChange, D38, D54), never the event's right nor assigning alone; reordering them stays with whoever
+  // fills the schedule. Changing the event is its kind's responsible's.
+  const mayEditStructure = (schedule: EventScheduleView) => schedule.mayChange
   const editLink = (schedule: EventScheduleView, className: string) =>
     mayEditStructure(schedule) && <ScheduleEditLink eventId={event.id} scheduleId={schedule.id} className={className} />
   const headingOf = (schedule: EventScheduleView | undefined, fill: string, assignments: number) =>
@@ -203,7 +205,7 @@ export function EventView({
       actions: (
         <>
           <ScheduleStatusControl eventId={event.id} schedule={schedule} fill={fill} unfilled={unfilledOf(schedule)} />
-          {/* « Modifier le planning » (D38): its structure on its own page, for whoever changes the meeting and fills it. */}
+          {/* « Modifier le planning » (D38): its structure on its own page, for « Gérer » or its template's responsible. */}
           {editLink(schedule, 'max-md:hidden')}
           {schedule.mayChange && (
             <ScheduleActions

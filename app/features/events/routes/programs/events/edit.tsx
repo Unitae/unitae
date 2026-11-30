@@ -1,18 +1,10 @@
 import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
-import { ScheduleKind } from '~/features/events/model/schedule.type'
-import {
-  getPartAssignmentAllowedRoleIdsForParts,
-  getServicePartAssignmentAllowedRoleIdsForParts,
-} from '~/features/events/server/allowed-roles.queries'
-import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
-import { meetingPartPlaces } from '~/features/events/server/event-part-rooms.queries'
 import { resolveEventItem } from '~/features/events/server/events-auth.server'
 import type { ItemKind } from '~/features/events/server/item-projection.server'
 import { notifyFreedRooms } from '~/features/events/server/notify-assignment.server'
-import { listPartPresets } from '~/features/events/server/part-presets.queries'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
-import { canChangeEvent, canFillSchedule } from '~/features/events/server/schedule-rights.server'
+import { canChangeEvent } from '~/features/events/server/schedule-rights.server'
 import { EventEditor } from '~/features/events/ui/EventEditor'
 import * as m from '~/i18n/paraglide/messages'
 import {
@@ -21,107 +13,25 @@ import {
   permissionsContext,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
-import { listRoles } from '~/shared/domain/roles.server'
-import { Permission } from '~/shared/types/permission'
-import { distinct } from '~/shared/utils/distinct'
+import { createLogger } from '~/shared/infra/logger.server'
+import type { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
-import { handleEditIntent } from './_edit-event-intents.server'
-import { fillsWhatIntentWrites } from './_edit-event-rights.server'
+import { loadEditor } from './_edit-event-editor.server'
+import { handleEditIntent, kindsFilledBy } from './_edit-event-intents.server'
+import { writesItems } from './_edit-event-rights.server'
 
 import type { Route } from './+types/edit'
+
+const logger = createLogger('event-editor')
 
 export const meta: Route.MetaFunction = () => {
   return [{ title: m.programs_edit_meta_title() }]
 }
 
-export function loader({ params, context }: Route.LoaderArgs) {
-  const permissions = context.get(permissionsContext)
-  const currentUser = context.get(currentAccountContext)
-
-  const eventId = requireParamId(params.eventId, '/programs')
-
-  return withScopeFromContext(context, async db => {
-    const { congregationId } = currentUser
-    const can = (role: Permission) => permissions.has(role)
-    const event = await getEventProgramme(db, eventId, congregationId)
-    if (!event) throw redirect('/programs')
-
-    if (!(await canChangeEvent(db, can, currentUser.id, event, congregationId))) {
-      throw redirect('/programs')
-    }
-
-    const [canFillParts, canFillServices, allRoles, partRoles, serviceRoles, presets] = await Promise.all([
-      // Each schedule's section is editable by whoever may fill it (plan §10, D31): the action refuses the others.
-      canFillSchedule(db, can, currentUser.id, event, 'part', congregationId),
-      canFillSchedule(db, can, currentUser.id, event, 'service', congregationId),
-      listRoles(db, congregationId),
-      getPartAssignmentAllowedRoleIdsForParts(
-        db,
-        event.eventParts.map(part => part.id),
-        congregationId,
-      ),
-      getServicePartAssignmentAllowedRoleIdsForParts(
-        db,
-        event.eventServiceParts.map(service => service.id),
-        congregationId,
-      ),
-      listPartPresets(db, congregationId),
-    ])
-
-    // Each duties schedule is filled by its own responsible (a meeting may hold several): « Modifier le planning » of
-    // one asks for that one.
-    const fillableSchedules = (
-      await Promise.all(
-        event.schedules
-          .filter(schedule => schedule.kind === ScheduleKind.Duty)
-          .map(async schedule =>
-            (await canFillSchedule(db, can, currentUser.id, event, 'service', congregationId, schedule.id))
-              ? [schedule.id]
-              : [],
-          ),
-      )
-    ).flat()
-
-    // « Où » on each part (design « TourA-Salles-Planning »): the programme's rooms and each part's.
-    const programmeId = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)?.id ?? null
-    const places = await meetingPartPlaces(db, programmeId, congregationId)
-    const partsWithRoles = event.eventParts.map(part => ({
-      ...part,
-      inRooms: (places.parts[part.id]?.roomIds.length ?? 0) > 1,
-      place: places.parts[part.id] ?? null,
-      allowedSpeakerRoleIds: partRoles.get(part.id)?.speaker ?? [],
-      allowedReaderRoleIds: partRoles.get(part.id)?.reader ?? [],
-    }))
-    const serviceAssignmentsWithRoles = event.eventServiceParts.map(service => ({
-      ...service,
-      allowedRoleIds: serviceRoles.get(service.id) ?? [],
-    }))
-
-    const roles = allRoles.map(r => ({ id: r.id, key: r.key, name: r.name, isBuiltIn: r.isBuiltIn }))
-    const sectionSuggestions = distinct(event.eventParts.map(p => p.section))
-    const trackSuggestions = distinct(event.eventParts.map(p => p.track))
-
-    return {
-      event: {
-        ...event,
-        eventParts: partsWithRoles,
-        eventServiceParts: serviceAssignmentsWithRoles,
-      },
-      roles,
-      presets,
-      sectionSuggestions,
-      trackSuggestions,
-      meetingRooms: { rooms: places.rooms, published: places.published },
-      timezone: context.get(congregationContext).timezone,
-      canFillParts,
-      canFillServices,
-      fillableSchedules,
-      // A template responsible may edit an event without being allowed to read the programmes.
-      canViewPrograms: permissions.has(Permission.CanViewPrograms),
-    }
-  })
+/** « Modifier la réunion »: the event's own fields, for whoever may change the event (loadEditor). */
+export function loader(args: Route.LoaderArgs) {
+  return loadEditor(args, null)
 }
-
 export async function action({ request, params, context }: Route.ActionArgs) {
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
@@ -136,17 +46,19 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const event = await findProgrammeEvent(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
 
-    if (!(await canChangeEvent(db, can, currentUser.id, event, congregationId))) {
-      throw redirect('/programs')
-    }
-    // On top of the event right above, an intent that writes items must also be allowed to fill their schedule (plan
-    // §10, D31: a programme responsible no longer fills the duties of a template that names another).
     const checks = {
       itemInEvent: (kind: ItemKind, { itemId, legacyId }: { itemId?: string; legacyId?: string }) =>
         resolveEventItem(db, { itemId: itemId ?? null, legacyId: legacyId ?? null }, kind, eventId, congregationId),
     }
     const asked = { userId: currentUser.id, congregationId }
-    if (!(await fillsWhatIntentWrites(db, can, asked, event, { intent, formData }, checks))) {
+    // An intent writing no item changes the event itself: its kind's responsible's (D54). One writing items asks for
+    // filling and changing their schedule (plan §10, D31, D38), never the event's right.
+    const allowed =
+      kindsFilledBy(intent).length === 0
+        ? await canChangeEvent(db, can, currentUser.id, event, congregationId)
+        : await writesItems(db, can, asked, event, { intent, formData }, checks)
+    if (!allowed) {
+      logger.warn('editor refused an intent', { eventId, intent: String(intent), ...asked })
       throw redirect('/programs')
     }
 

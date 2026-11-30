@@ -153,11 +153,23 @@ describe('bulkPublishPreview, what bulk « Publier » announces', () => {
 
   it('leaves someone else’s draft to them, naming the role in charge, when the page shows it', async () => {
     await withMeeting(async ({ db, congregationId, programmeLead, meetingId, programme, duties }) => {
-      // The programme's responsible changes the meeting, so its page shows them the services' draft.
-      const preview = await bulkPublishPreview(db, nothing, programmeLead, [meetingId], congregationId)
+      // Holding « Attribuer » too, the programme's responsible sees the services' draft, which is not theirs to publish.
+      const assigns: Can = permission => permission === Permission.CanAssignProgramParts
+      const preview = await bulkPublishPreview(db, assigns, programmeLead, [meetingId], congregationId)
 
       expect(ids(preview.notYours)).toEqual([duties.id])
       expect(preview.notYours[0]?.responsible).toEqual({ key: expect.stringContaining('duty-'), name: 'duty' })
+      expect(ids(preview.publish)).toEqual([programme.id])
+    })
+  })
+
+  // Changing the meeting is its kind's responsible's now (D54), so the programme's responsible no longer sees the
+  // services' draft (D45).
+  it('says nothing of the services’ draft to the programme’s responsible alone', async () => {
+    await withMeeting(async ({ db, congregationId, programmeLead, meetingId, programme }) => {
+      const preview = await bulkPublishPreview(db, nothing, programmeLead, [meetingId], congregationId)
+
+      expect(preview.notYours).toEqual([])
       expect(ids(preview.publish)).toEqual([programme.id])
     })
   })

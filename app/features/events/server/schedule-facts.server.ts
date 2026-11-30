@@ -2,7 +2,7 @@ import type { ScheduleKind } from '~/features/events/model/schedule.type'
 import { type ItemKind, SCHEDULE_KIND_OF } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// What the schedule rights read of the events they judge, and the rules over it (plan §10, D28, D47–D50): each
+// What the schedule rights read of the events they judge, and the rules over it (plan §10, D47, D49): each
 // schedule's responsible role, the templates its kind suggests, and who answers for which. The rights themselves, with
 // their permissions and logs, are schedule-rights.server.ts.
 
@@ -68,11 +68,6 @@ export async function eventFacts(
     }
   }
   return facts
-}
-
-/** D28, D50: a responsible of its kind, when it holds schedules and every one is theirs. */
-export function deletes(event: { templateId: number | null }, facts: EventFacts, roleIds: number[], kinds: number[]) {
-  return event.templateId != null && kinds.includes(event.templateId) && answersForEvery(facts.schedules, roleIds)
 }
 
 /**

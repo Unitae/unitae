@@ -10,7 +10,7 @@ import {
   listProgrammes,
   scheduleSlotCounts,
 } from '~/features/events/server/programme-list.queries'
-import { scheduleRightsFor } from '~/features/events/server/schedule-rights.server'
+import { answersForASchedule, scheduleRightsFor } from '~/features/events/server/schedule-rights.server'
 import { PeriodMenu } from '~/features/events/ui/PeriodMenu'
 import { ProgrammeList } from '~/features/events/ui/ProgrammeList'
 import * as m from '~/i18n/paraglide/messages'
@@ -54,13 +54,14 @@ export function loader({ request, context }: Route.LoaderArgs) {
 
   return withScopeFromContext(context, async db => {
     const { congregationId } = currentUser
+    const schedulesOfTheirs = (scoped: typeof db, userId: number) => answersForASchedule(scoped, userId, congregationId)
     const items = await listProgrammes(db, {
       congregationId,
       from: startOfDay(period.from, timezone),
       to: endOfDay(period.to, timezone),
     })
     // Each programme by its schedules' rules, as its own page and routes decide (plan §10); `kindIds`, the kinds whose
-    // events the reader may change, also says who may create (D28) and stands for "may act on some draft".
+    // own responsible the reader is (D54), also says who may create.
     const { rightsOf, kindIds } = await scheduleRightsFor(db, can, currentUser.id, items, congregationId)
     // « Tout publier » / « Tout retirer » by the reader's schedules (D43, D52); a bare event by its own rule (D46).
     const actionsOf = await publishActionsFor(
@@ -92,7 +93,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
         canAssignService: rights.opensForDuties,
       }
       if (!mayOpenEvent(item.status, pageRights)) return []
-      const { parts, services } = countsSeen(slotsOf.get(item.id) ?? [], pageRights, rights.fillsDuties)
+      // Filling every duties schedule (« Attribuer », « Gérer ») counts each draft one, holding no role.
+      const fills = rights.canAssignServices ? 'all' : rights.fillsDuties
+      const { parts, services } = countsSeen(slotsOf.get(item.id) ?? [], pageRights, fills)
       const ahead = item.startDate >= now
       const review = ahead
         ? (rights.canAssignParts ? parts.flagged : 0) + (rights.canAssignServices ? services.flagged : 0)
@@ -121,7 +124,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const hasAnyProgramme =
       programmes.length > 0 ||
       (await congregationHasProgrammes(db, congregationId, {
-        withDrafts: canManage || canPublish || canAssign || kindIds.length > 0,
+        // Whoever may act on some draft: the programmes' rights, a kind's responsible, a schedule template's.
+        withDrafts:
+          canManage || canPublish || canAssign || kindIds.length > 0 || (await schedulesOfTheirs(db, currentUser.id)),
       }))
 
     return {

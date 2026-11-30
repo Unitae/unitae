@@ -18,6 +18,8 @@ export interface TemplateInfo {
   endTime: string
   color: string
   attendanceKind: string
+  /** The type's own responsible (D54). */
+  responsibleRoleId: number | null
 }
 
 interface TemplateInfoFieldsProps {
@@ -28,6 +30,10 @@ interface TemplateInfoFieldsProps {
   manager: boolean
   editable: boolean
   fetcher: ReturnType<typeof useFetcher>
+  /** The roles the type's responsible may be. */
+  roles: { id: number; label: string }[]
+  /** A stored responsible the list no longer offers: shown as it is, kept unless another is picked. */
+  storedRole?: { id: number; label: string } | null
 }
 
 /**
@@ -43,6 +49,8 @@ export function TemplateInfoFields({
   manager,
   editable,
   fetcher,
+  roles,
+  storedRole,
 }: TemplateInfoFieldsProps & {
   formId: string
   formRef: Ref<HTMLFormElement>
@@ -122,6 +130,9 @@ export function TemplateInfoFields({
           <AttendanceKindField value={parseAttendanceKind(template.attendanceKind)} />
         </div>
       )}
+      {manager && !builtIn && (
+        <TypeResponsibleField template={template} roles={roles} storedRole={storedRole ?? null} />
+      )}
       {/* Who answers for its schedules moved to each schedule template (6a-1b, plan §11). */}
       {manager && !builtIn && (
         <p className="border-t pt-4 text-muted-foreground text-sm">
@@ -132,5 +143,47 @@ export function TemplateInfoFields({
         </p>
       )}
     </fetcher.Form>
+  )
+}
+
+/** The type's own responsible (D54): its events', never its schedules'. « none » is what the action reads as no one. */
+function TypeResponsibleField({
+  template,
+  roles,
+  storedRole,
+}: {
+  template: TemplateInfo
+  roles: { id: number; label: string }[]
+  storedRole: { id: number; label: string } | null
+}) {
+  const saved = template.responsibleRoleId == null ? NONE : String(template.responsibleRoleId)
+  // Sent from a hidden input, blank while unchanged (the action leaves it alone): a stored role the list does not
+  // offer is never lost.
+  const [role, setRole] = useState(saved)
+  return (
+    <div className="flex flex-col gap-1.5 border-t pt-4">
+      <input type="hidden" name="responsibleRoleId" value={role === saved ? '' : role} />
+      <Label htmlFor="template-responsible">{m.settings_template_responsible()}</Label>
+      <Select value={role} onValueChange={setRole}>
+        <SelectTrigger id="template-responsible" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>{m.settings_template_responsible_none()}</SelectItem>
+          {/* A stored role no one may pick any more shows as it is, kept unless another is picked. */}
+          {storedRole && (
+            <SelectItem value={String(storedRole.id)} disabled>
+              {storedRole.label}
+            </SelectItem>
+          )}
+          {roles.map(each => (
+            <SelectItem key={each.id} value={String(each.id)}>
+              {each.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-faint text-xs">{m.settings_template_responsible_hint()}</p>
+    </div>
   )
 }

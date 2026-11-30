@@ -11,7 +11,7 @@ export interface DashboardViewer {
     responsibleFor: { id: number } | null
     deputyFor: { id: number } | null
   } | null
-  /** Responsible of a schedule template some kind suggests, so they create that kind's events (D28; read on the server). */
+  /** A kind's own responsible, so they create that kind's events (D54; read on the server). */
   createsProgrammes?: boolean
 }
 
@@ -61,7 +61,7 @@ export function dashboardVisibility({ permissions, member, createsProgrammes }: 
     meetingAudience: has(Permission.CanViewPrograms) ? 'programmes' : has(Permission.CanViewBoard) ? 'board' : null,
     attendance: attendance.canRecord || attendance.canCorrect,
     responsibleConflicts: has(Permission.CanViewPrograms),
-    // « Nouveau » as on the programmes list: « Gérer », or a responsible of some kind (D28).
+    // « Nouveau » as on the programmes list: « Gérer », or a kind's own responsible (D54).
     programmes: has(Permission.CanViewPrograms)
       ? { canCreate: has(Permission.CanManagePrograms) || createsProgrammes === true }
       : null,

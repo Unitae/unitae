@@ -14,9 +14,9 @@ import { Permission } from '~/shared/types/permission'
 const logger = createLogger('events-auth')
 
 /**
- * The kinds the caller may move an event to: all of them for a programme manager, otherwise the kinds suggesting a
- * schedule template they answer for, the duties' included (D28, D49). Offering any other would let a responsible hand
- * their event to kinds they cannot change; « Changer le type » offers these (kindChangeOptions), never a system one.
+ * The kinds the caller may move an event to: all of them for a programme manager, otherwise the kinds whose own
+ * responsible they are (D54, D69). Offering any other would let a responsible hand their event to kinds they cannot
+ * change; « Changer le type » offers these (kindChangeOptions), never a system one.
  */
 export async function listApplicableTemplates(
   db: TransactionClient,
@@ -31,7 +31,7 @@ export async function listApplicableTemplates(
     ...notSystem,
   }
   if (!can(Permission.CanManagePrograms)) {
-    // The kinds suggesting a schedule template they answer for (D49).
+    // The kinds whose own responsible they are (D54).
     const ids = await responsibleKindIds(db, userId, congregationId)
     if (ids.length === 0) return []
     where = { ...where, id: { in: ids } }
@@ -157,7 +157,7 @@ export async function canManageAnyProgram(
   congregationId: number,
 ): Promise<boolean> {
   if (can(Permission.CanManagePrograms)) return true
-  // A responsible of a schedule template some kind suggests (D28).
+  // A kind's own responsible (D54).
   return (await responsibleKindIds(db, userId, congregationId)).length > 0
 }
 

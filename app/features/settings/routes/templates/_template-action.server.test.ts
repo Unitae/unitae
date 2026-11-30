@@ -45,6 +45,10 @@ vi.mock('~/features/events/index.server', () => {
       writes.push(`order ${id} ${ids.join(',')}`)
       return Promise.resolve({ ok: true })
     }),
+    setEventKindResponsible: vi.fn(async (_db: unknown, id: number, roleId: number | null) => {
+      writes.push(`responsible ${id} ${roleId}`)
+      return roleId === 66 ? { ok: false, reason: 'role' } : { ok: true }
+    }),
     deleteTemplate: vi.fn(async (_db: unknown, id: number) => {
       writes.push(`delete ${id}`)
       return { ok: true, name: 'Réunion' }
@@ -122,6 +126,56 @@ describe('handleTemplateAction', () => {
       RESPONSIBLE,
     )
     expect(writes).toEqual(['update 4'])
+  })
+
+  it('names the type’s own responsible for a manager, « none » for no one, never for anyone else (D54)', async () => {
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', responsibleRoleId: '5' }),
+      MANAGER,
+    )
+    expect(writes).toEqual(['responsible 4 5', 'update 4'])
+
+    writes.length = 0
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', responsibleRoleId: 'none' }),
+      MANAGER,
+    )
+    expect(writes).toEqual(['responsible 4 null', 'update 4'])
+
+    writes.length = 0
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', responsibleRoleId: '5' }),
+      RESPONSIBLE,
+    )
+    expect(writes).toEqual(['update 4'])
+  })
+
+  // The form sends the field blank while unchanged, so a stored role the list no longer offers is never touched.
+  it('leaves the type’s responsible alone when the field comes blank', async () => {
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', responsibleRoleId: '' }),
+      MANAGER,
+    )
+    expect(writes).toEqual(['update 4'])
+  })
+
+  it('refuses a role that may not be a type’s responsible, saving nothing else', async () => {
+    const result = await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', name: 'Semaine', responsibleRoleId: '66' }),
+      MANAGER,
+    )
+    expect(result?.kind).toBe('refused')
+    expect(writes).toEqual(['responsible 4 66'])
   })
 
   it('refuses an attendance kind that does not exist', async () => {

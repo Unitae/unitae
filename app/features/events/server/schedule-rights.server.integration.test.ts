@@ -5,7 +5,7 @@ import { removeTemplateResponsible, setTemplateResponsible } from '~/features/ev
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 
-// The rights per schedule (plan §10, D3, D7, D28, D31, D47, D49), one `describe` per row of the plan's table.
+// The rights per schedule (plan §10, D3, D7, D31, D47, D49, D54), one `describe` per row of the plan's table.
 // A schedule's responsible is the role its template names (ScheduleTemplate.responsibleRoleId, synced from the
 // responsibles Réglages names); the congregation-wide rights reach every schedule. Against the database, in a
 // congregation of its own with the default templates, rolled back.
@@ -30,6 +30,8 @@ const {
   responsibleKindIds,
   scheduleRightsFor,
   answersForASchedule,
+  answersForProgrammes,
+  mayPublishInBulk,
 } = await import('./schedule-rights.server')
 const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
 
@@ -49,8 +51,10 @@ interface Fixture {
   programmeLead: number
   dutyLead: number
   nobody: number
-  /** The weekend kind's only responsible. */
+  /** The weekend kind's schedules' only responsible. */
   weekendLead: number
+  /** The midweek kind's own responsible (D54), answering for none of its schedules. */
+  kindLead: number
   /** The midweek kind, its programme and duty schedule templates carrying the two roles. */
   midweekId: number
   /** The weekend kind, whose responsible the fixture names as the programme role alone: the sync gives it the duties too. */
@@ -96,6 +100,9 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
           await setTemplateResponsible(db, weekendId, weekendRole.id, congregationId, scope as never)
         }
         await syncTemplateScheduleTemplates(db, weekendId, congregationId)
+        // The midweek kind's own responsible (D54): a role of its own, answering for none of its schedules.
+        const kindRole = await tx.role.create({ data: { key: `k-${stamp}`, name: 'k', congregationId } })
+        await tx.eventTemplate.update({ where: { id: midweekId }, data: { responsibleRoleId: kindRole.id } })
         const meeting = await createProgrammeOnDay(
           db,
           { templateId: midweekId, day: '2027-07-01' },
@@ -111,6 +118,7 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
           weekendId,
           actorId,
           weekendLead: await account('weekend', weekendRole.id),
+          kindLead: await account('kind', kindRole.id),
           meeting: { id: meeting.id, templateId: midweekId },
         })
         throw new Rollback()
@@ -330,11 +338,34 @@ describe('Add a schedule: « Attribuer », « Gérer », or the responsible of t
   })
 })
 
-describe('answersForASchedule: what opens the schedules’ help', () => {
-  it('says so of a schedule template’s responsible, never of someone answering for none', async () => {
-    await inCongregation(async ({ db, congregationId, programmeLead, nobody }) => {
+describe('answersForASchedule: what opens bulk publishing', () => {
+  it('says so of a schedule template’s responsible, never of a kind’s or someone answering for none', async () => {
+    await inCongregation(async ({ db, congregationId, programmeLead, kindLead, nobody }) => {
       expect(await answersForASchedule(db, programmeLead, congregationId)).toBe(true)
+      expect(await answersForASchedule(db, kindLead, congregationId)).toBe(false)
       expect(await answersForASchedule(db, nobody, congregationId)).toBe(false)
+    })
+  })
+})
+
+describe('mayPublishInBulk: « Publier », « Gérer », or a schedule template’s responsible', () => {
+  it('opens to them, never to a kind’s responsible alone or someone answering for none', async () => {
+    await inCongregation(async ({ db, congregationId, programmeLead, kindLead, nobody }) => {
+      expect(await mayPublishInBulk(db, only(Permission.CanPublishPrograms), nobody, congregationId)).toBe(true)
+      expect(await mayPublishInBulk(db, only(Permission.CanManagePrograms), nobody, congregationId)).toBe(true)
+      expect(await mayPublishInBulk(db, nothing, programmeLead, congregationId)).toBe(true)
+      expect(await mayPublishInBulk(db, nothing, kindLead, congregationId)).toBe(false)
+      expect(await mayPublishInBulk(db, only(Permission.CanAssignProgramParts), nobody, congregationId)).toBe(false)
+    })
+  })
+})
+
+describe('answersForProgrammes: what opens the schedules’ help', () => {
+  it('says so of a schedule template’s responsible and a kind’s, never of someone answering for none', async () => {
+    await inCongregation(async ({ db, congregationId, programmeLead, kindLead, nobody }) => {
+      expect(await answersForProgrammes(db, programmeLead, congregationId)).toBe(true)
+      expect(await answersForProgrammes(db, kindLead, congregationId)).toBe(true)
+      expect(await answersForProgrammes(db, nobody, congregationId)).toBe(false)
     })
   })
 })
@@ -371,34 +402,39 @@ async function weekendMeeting({ db, congregationId, weekendId, actorId }: Fixtur
   return { id: weekend.id, templateId: weekendId }
 }
 
-describe('Create an event of a kind: « Gérer », or a responsible of a schedule template the kind suggests (D28)', () => {
-  it('names the kinds a responsible may create, and none for whoever answers for no schedule template', async () => {
+describe('Create an event of a kind: « Gérer », or the kind’s own responsible (D54)', () => {
+  it('names the kinds whose responsible the caller is, and none for a schedule template’s responsible', async () => {
     await inCongregation(
-      async ({ db, congregationId, programmeLead, dutyLead, weekendLead, nobody, midweekId, weekendId }) => {
-        expect(await responsibleKindIds(db, programmeLead, congregationId)).toEqual([midweekId])
-        expect(await responsibleKindIds(db, dutyLead, congregationId)).toEqual([midweekId])
-        expect(await responsibleKindIds(db, weekendLead, congregationId)).toEqual([weekendId])
-        expect(await responsibleKindIds(db, nobody, congregationId)).toEqual([])
+      async ({ db, congregationId, programmeLead, dutyLead, weekendLead, kindLead, nobody, midweekId }) => {
+        expect(await responsibleKindIds(db, kindLead, congregationId)).toEqual([midweekId])
+        // A schedule's responsible gets no event right from it (D28 is gone).
+        for (const lead of [programmeLead, dutyLead, weekendLead, nobody]) {
+          expect(await responsibleKindIds(db, lead, congregationId)).toEqual([])
+        }
       },
     )
   })
 })
 
-describe('Change its date, hours, fields, kind: the same (D28)', () => {
-  it('answers by kind, which is what moving an event to another kind asks', async () => {
-    await inCongregation(async ({ db, congregationId, dutyLead, weekendLead, midweekId, weekendId }) => {
-      expect(await canChangeEventsOfKind(db, nothing, dutyLead, midweekId, congregationId)).toBe(true)
-      expect(await canChangeEventsOfKind(db, nothing, dutyLead, weekendId, congregationId)).toBe(false)
-      expect(await canChangeEventsOfKind(db, nothing, weekendLead, null, congregationId)).toBe(false)
+describe('Change its date, hours, fields, kind: the same (D54, D69)', () => {
+  it('answers by kind', async () => {
+    await inCongregation(async ({ db, congregationId, dutyLead, kindLead, midweekId, weekendId }) => {
+      expect(await canChangeEventsOfKind(db, nothing, kindLead, midweekId, congregationId)).toBe(true)
+      expect(await canChangeEventsOfKind(db, nothing, kindLead, weekendId, congregationId)).toBe(false)
+      expect(await canChangeEventsOfKind(db, nothing, kindLead, null, congregationId)).toBe(false)
+      expect(await canChangeEventsOfKind(db, nothing, dutyLead, midweekId, congregationId)).toBe(false)
     })
   })
 
-  it('lets « Gérer » and a responsible of a template its kind suggests change it, and no one else', async () => {
-    await inCongregation(async ({ db, congregationId, programmeLead, dutyLead, weekendLead, nobody, meeting }) => {
+  it('lets « Gérer » and the kind’s responsible change it, and no schedule’s responsible', async () => {
+    await inCongregation(async fixture => {
+      const { db, congregationId, programmeLead, dutyLead, weekendLead, kindLead, nobody, meeting } = fixture
       expect(await canChangeEvent(db, only(Permission.CanManagePrograms), nobody, meeting, congregationId)).toBe(true)
-      expect(await canChangeEvent(db, nothing, programmeLead, meeting, congregationId)).toBe(true)
-      expect(await canChangeEvent(db, nothing, dutyLead, meeting, congregationId)).toBe(true)
-      expect(await canChangeEvent(db, nothing, weekendLead, meeting, congregationId)).toBe(false)
+      expect(await canChangeEvent(db, nothing, kindLead, meeting, congregationId)).toBe(true)
+      for (const lead of [programmeLead, dutyLead, weekendLead]) {
+        expect(await canChangeEvent(db, nothing, lead, meeting, congregationId)).toBe(false)
+      }
+      expect(await canChangeEvent(db, nothing, weekendLead, await weekendMeeting(fixture), congregationId)).toBe(false)
       for (const can of [nothing, only(Permission.CanAssignProgramParts), only(Permission.CanPublishPrograms)]) {
         expect(await canChangeEvent(db, can, nobody, meeting, congregationId)).toBe(false)
       }
@@ -406,49 +442,50 @@ describe('Change its date, hours, fields, kind: the same (D28)', () => {
   })
 
   it('leaves an event with no kind to « Gérer » (D49)', async () => {
-    await inCongregation(async ({ db, congregationId, programmeLead }) => {
-      await db.event.create({
-        data: {
-          name: 'Import',
-          startDate: new Date('2027-07-15T17:00:00Z'),
-          endDate: new Date('2027-07-15T19:00:00Z'),
-          congregationId,
-        },
-      })
-      expect(await canChangeEvent(db, nothing, programmeLead, { templateId: null }, congregationId)).toBe(false)
+    await inCongregation(async ({ db, congregationId, kindLead }) => {
+      expect(await canChangeEvent(db, nothing, kindLead, { templateId: null }, congregationId)).toBe(false)
     })
   })
 })
 
-describe('Delete it: « Gérer », or such a responsible when it holds schedules and every one is theirs (D28, D50)', () => {
-  it('lets a responsible delete an event holding their schedules alone, never one holding another’s', async () => {
+describe('Delete it: « Gérer », or the kind’s responsible (D54, replacing D50)', () => {
+  it('lets the kind’s responsible delete any event of their kind, whatever it holds, and no schedule’s responsible', async () => {
     await inCongregation(async fixture => {
-      const { db, congregationId, programmeLead, dutyLead, weekendLead, nobody, meeting } = fixture
-      expect(await canDeleteEvent(db, nothing, programmeLead, meeting, congregationId)).toBe(false)
-      expect(await canDeleteEvent(db, nothing, dutyLead, meeting, congregationId)).toBe(false)
-      expect(await canDeleteEvent(db, only(Permission.CanManagePrograms), nobody, meeting, congregationId)).toBe(true)
-      expect(await canDeleteEvent(db, nothing, weekendLead, await weekendMeeting(fixture), congregationId)).toBe(true)
+      const { db, congregationId, programmeLead, dutyLead, weekendLead, kindLead, nobody, meeting } = fixture
       const programmeOnly = await midweekEventWith(fixture, ['programme'], '2027-07-22')
-      expect(await canDeleteEvent(db, nothing, programmeLead, programmeOnly, congregationId)).toBe(true)
-      expect(await canDeleteEvent(db, nothing, dutyLead, programmeOnly, congregationId)).toBe(false)
-      // An event holding no schedule (an empty meeting the job made) is no one's: the managers' alone (D50).
       const bare = await midweekEventWith(fixture, [], '2027-07-29')
-      expect(await canDeleteEvent(db, nothing, dutyLead, bare, congregationId)).toBe(false)
-      expect(await canDeleteEvent(db, only(Permission.CanManagePrograms), nobody, bare, congregationId)).toBe(true)
+      for (const event of [meeting, programmeOnly, bare]) {
+        expect(await canDeleteEvent(db, nothing, kindLead, event, congregationId)).toBe(true)
+        expect(await canDeleteEvent(db, only(Permission.CanManagePrograms), nobody, event, congregationId)).toBe(true)
+        expect(await canDeleteEvent(db, nothing, programmeLead, event, congregationId)).toBe(false)
+        expect(await canDeleteEvent(db, nothing, dutyLead, event, congregationId)).toBe(false)
+      }
+      expect(await canDeleteEvent(db, nothing, weekendLead, await weekendMeeting(fixture), congregationId)).toBe(false)
     })
   })
 
-  it('asks for the kind as well: an event of none, holding the caller’s schedule alone, is the managers’', async () => {
+  // The kind gives no right over its schedules (D54): neither publishing nor filling them.
+  it('gives the kind’s responsible neither publishing nor filling', async () => {
+    await inCongregation(async ({ db, congregationId, kindLead, meeting }) => {
+      expect(await canPublishEvent(db, nothing, kindLead, meeting, congregationId)).toBe(false)
+      expect(await filterEventsByRight(db, nothing, [meeting.id], kindLead, congregationId, 'publish')).toEqual([])
+      expect(await canFillSchedule(db, nothing, kindLead, meeting, 'part', congregationId)).toBe(false)
+      expect(await canFillSchedule(db, nothing, kindLead, meeting, 'service', congregationId)).toBe(false)
+    })
+  })
+
+  it('asks for the kind: an event of none is the managers’', async () => {
     await inCongregation(async fixture => {
-      const { db, congregationId, programmeLead } = fixture
+      const { db, congregationId, kindLead } = fixture
       const programmeOnly = await midweekEventWith(fixture, ['programme'], '2027-08-05')
       await db.event.update({ where: { id: programmeOnly.id }, data: { templateId: null } })
-      const noKind = { id: programmeOnly.id, templateId: null }
-      expect(await canDeleteEvent(db, nothing, programmeLead, noKind, congregationId)).toBe(false)
+      expect(
+        await canDeleteEvent(db, nothing, kindLead, { id: programmeOnly.id, templateId: null }, congregationId),
+      ).toBe(false)
     })
   })
 
-  it('refuses delete and publish on a schedule without a template, which has no responsible (D47)', async () => {
+  it('refuses publish on a schedule without a template, which has no responsible (D47)', async () => {
     await inCongregation(async fixture => {
       const { db, congregationId, programmeLead } = fixture
       const programmeOnly = await midweekEventWith(fixture, ['programme'], '2027-08-12')
@@ -513,11 +550,12 @@ describe('Publish / unpublish, until per-schedule publishing: « Publier », or 
 describe('Bulk publish and delete: per selected event, by the rule above', () => {
   it('keeps the events the caller may act on, within the congregation', async () => {
     await inCongregation(async fixture => {
-      const { db, congregationId, weekendLead, nobody, meeting } = fixture
+      const { db, congregationId, weekendLead, kindLead, nobody, meeting } = fixture
       const weekend = await weekendMeeting(fixture)
       const ids = [meeting.id, weekend.id, 2_000_000_000]
       expect(await filterEventsByRight(db, nothing, ids, weekendLead, congregationId, 'publish')).toEqual([weekend.id])
-      expect(await filterEventsByRight(db, nothing, ids, weekendLead, congregationId, 'delete')).toEqual([weekend.id])
+      expect(await filterEventsByRight(db, nothing, ids, weekendLead, congregationId, 'delete')).toEqual([])
+      expect(await filterEventsByRight(db, nothing, ids, kindLead, congregationId, 'delete')).toEqual([meeting.id])
       expect(
         (
           await filterEventsByRight(db, only(Permission.CanPublishPrograms), ids, nobody, congregationId, 'publish')
@@ -541,7 +579,7 @@ describe('Bulk publish and delete: per selected event, by the rule above', () =>
 describe('The rights of many events at once agree with each rule', () => {
   it('gives every account, on every event, what canChangeEvent, canDeleteEvent, canPublishEvent, canFillSchedule and canFillSomeSchedule give', async () => {
     await inCongregation(async fixture => {
-      const { db, congregationId, programmeLead, dutyLead, weekendLead, nobody, meeting } = fixture
+      const { db, congregationId, programmeLead, dutyLead, weekendLead, kindLead, nobody, meeting } = fixture
       const events = [
         meeting,
         await weekendMeeting(fixture),
@@ -597,6 +635,7 @@ describe('The rights of many events at once agree with each rule', () => {
         [programmeLead, nothing],
         [dutyLead, nothing],
         [weekendLead, nothing],
+        [kindLead, nothing],
         [nobody, nothing],
         [nobody, only(Permission.CanManagePrograms)],
         [nobody, only(Permission.CanPublishPrograms)],

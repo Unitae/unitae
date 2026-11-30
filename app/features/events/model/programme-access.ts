@@ -16,8 +16,8 @@ export function mayOpenEvent(status: string, rights: EventPageRights): boolean {
 
 /**
  * Whether a reader sees a schedule's items on the event's page (spec §5.3, D45): a published one, or a draft they may
- * act on — changing or publishing the event, or filling it. A reader sees nothing of the others, not even that they
- * exist. `fillsThis` is the reader's right on this very schedule (a meeting may hold several duties schedules, each its
+ * act on — publishing the event, or filling it. Changing the event (its kind's responsible, D54) shows no draft. A
+ * reader sees nothing of the others, not even that they exist. `fillsThis` is the reader's right on this very schedule (a meeting may hold several duties schedules, each its
  * own responsible's); without it, the kind's right decides.
  */
 export function maySeeSchedule(
@@ -26,7 +26,7 @@ export function maySeeSchedule(
   /** Whether the reader fills this very schedule: a meeting may hold several duties schedules, each its own. */
   fillsThis?: boolean,
 ): boolean {
-  if (schedule.status === ScheduleStatus.Published || rights.canEdit || rights.canPublish) return true
+  if (schedule.status === ScheduleStatus.Published || rights.canPublish) return true
   if (fillsThis != null) return fillsThis
   return schedule.kind === ScheduleKind.Programme ? rights.canAssign : rights.canAssignService
 }
@@ -45,13 +45,18 @@ interface SlotTotals {
 export function countsSeen(
   schedules: { id: number; kind: string; status: string; slots: SlotTotals }[],
   rights: EventPageRights,
-  fillsDuties: readonly number[],
+  /** The duties schedules the reader fills, or 'all' for whoever fills every one (« Attribuer », « Gérer »). */
+  fillsDuties: readonly number[] | 'all',
 ): { parts: SlotTotals; services: SlotTotals } {
   const add = (kind: ScheduleKind) =>
     schedules
       .filter(schedule => schedule.kind === kind)
       .filter(schedule =>
-        maySeeSchedule(schedule, rights, kind === ScheduleKind.Duty ? fillsDuties.includes(schedule.id) : undefined),
+        maySeeSchedule(
+          schedule,
+          rights,
+          kind === ScheduleKind.Duty ? fillsDuties === 'all' || fillsDuties.includes(schedule.id) : undefined,
+        ),
       )
       .reduce(
         (sum, { slots }) => ({

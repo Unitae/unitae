@@ -1,7 +1,6 @@
 import type { ItemKind } from '~/features/events/server/item-projection.server'
 import {
   answersForEvery,
-  deletes,
   type EventFacts,
   eventFacts,
   fills,
@@ -14,9 +13,10 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 
-// Who may fill a schedule, and the event-level rules that follow from schedules (plan §10, D3, D7, D28, D31, D47–D50):
-// the congregation-wide rights reach every one; otherwise the role a schedule's template names
-// (ScheduleTemplate.responsibleRoleId, synced from the responsibles Réglages names).
+// Who may fill a schedule, and who may act on an event (plan §10, D3, D7, D31, D47, D49, D54): the congregation-wide
+// rights reach every one; otherwise a schedule's template names the role that fills it
+// (ScheduleTemplate.responsibleRoleId), and an event's kind the role that changes and deletes it
+// (EventTemplate.responsibleRoleId). A schedule's responsible gets no event right from it (D28, D50 gone).
 
 const logger = createLogger('schedule-rights')
 
@@ -83,8 +83,8 @@ export async function canFillSomeSchedule(
 }
 
 /**
- * The kinds (event templates) suggesting a schedule template the caller is responsible for (D28, D49): the kinds whose
- * events they create and change, and the kinds they may move an event to. Sorted.
+ * The kinds (event templates) whose own responsible role the caller holds (D54): the kinds whose events they create,
+ * change, move and delete. Sorted.
  */
 export async function responsibleKindIds(
   db: TransactionClient,
@@ -94,25 +94,55 @@ export async function responsibleKindIds(
   return kindsAnsweredFor(db, await resolveEffectiveRoleIds(db, userId, congregationId), congregationId)
 }
 
-/** Whether the caller answers for some schedule template, through a role it names: what opens the schedules' help. */
+/** Whether the caller answers for some schedule template, through a role it names: what opens bulk publishing. */
 export async function answersForASchedule(db: TransactionClient, userId: number, congregationId: number) {
   const roleIds = await resolveEffectiveRoleIds(db, userId, congregationId)
   if (roleIds.length === 0) return false
   return (await db.scheduleTemplate.count({ where: { congregationId, responsibleRoleId: { in: roleIds } } })) > 0
 }
 
-async function kindsAnsweredFor(db: TransactionClient, roleIds: number[], congregationId: number): Promise<number[]> {
-  if (roleIds.length === 0) return []
-  const links = await db.eventKindScheduleTemplate.findMany({
-    where: { congregationId, scheduleTemplate: { responsibleRoleId: { in: roleIds } } },
-    select: { eventKindId: true },
-  })
-  return [...new Set(links.map(link => link.eventKindId))].sort((a, b) => a - b)
+/**
+ * Whether the caller may open bulk publishing (D8, D54): « Publier », « Gérer » (which kept it before the kind's
+ * responsible), or a schedule template's responsible. Each selected event then publishes or withdraws, schedule by
+ * schedule, what the caller may (publishEvent, unpublishEvent).
+ */
+export async function mayPublishInBulk(
+  db: TransactionClient,
+  can: (permission: Permission) => boolean,
+  userId: number,
+  congregationId: number,
+): Promise<boolean> {
+  if (can(Permission.CanPublishPrograms) || can(Permission.CanManagePrograms)) return true
+  return await answersForASchedule(db, userId, congregationId)
 }
 
 /**
- * Whether the caller may change events of a kind — their date, hours, fields — and move an event to it (D28, D49):
- * « Gérer », or a responsible of a schedule template the kind suggests. No kind (old imports) is the managers' alone.
+ * Whether the caller answers for some schedule template or some event kind (D54), through a role it names: what opens
+ * the schedules' help.
+ */
+export async function answersForProgrammes(db: TransactionClient, userId: number, congregationId: number) {
+  const roleIds = await resolveEffectiveRoleIds(db, userId, congregationId)
+  if (roleIds.length === 0) return false
+  const [templates, kinds] = await Promise.all([
+    db.scheduleTemplate.count({ where: { congregationId, responsibleRoleId: { in: roleIds } } }),
+    db.eventTemplate.count({ where: { congregationId, responsibleRoleId: { in: roleIds } } }),
+  ])
+  return templates + kinds > 0
+}
+
+async function kindsAnsweredFor(db: TransactionClient, roleIds: number[], congregationId: number): Promise<number[]> {
+  if (roleIds.length === 0) return []
+  const kinds = await db.eventTemplate.findMany({
+    where: { congregationId, responsibleRoleId: { in: roleIds } },
+    select: { id: true },
+    orderBy: { id: 'asc' },
+  })
+  return kinds.map(kind => kind.id)
+}
+
+/**
+ * Whether the caller may change events of a kind — their date, hours, fields, kind (D54, D69): « Gérer », or the
+ * kind's responsible. No kind (old imports) is the managers' alone.
  */
 export async function canChangeEventsOfKind(
   db: TransactionClient,
@@ -127,8 +157,8 @@ export async function canChangeEventsOfKind(
 }
 
 /**
- * Whether the caller may change an event and open its editor: changing events of its kind. Moving it to another kind
- * also asks the target (canChangeEventsOfKind), and « Changer le type » the rights of each schedule removed or added.
+ * Whether the caller may change an event and open its editor: changing events of its kind (D54). « Changer le type »
+ * also asks the rights of each schedule removed or added.
  */
 export async function canChangeEvent(
   db: TransactionClient,
@@ -138,13 +168,12 @@ export async function canChangeEvent(
   congregationId: number,
 ): Promise<boolean> {
   if (can(Permission.CanManagePrograms)) return true
-  return canChangeEventsOfKind(db, can, userId, event.templateId, congregationId)
+  return await canChangeEventsOfKind(db, can, userId, event.templateId, congregationId)
 }
 
 /**
- * Whether the caller may delete an event (D28, D50): « Gérer », or a responsible of a schedule template its kind
- * suggests when the event holds schedules and every one is theirs. An event holding none (an empty meeting the job
- * made) is no one's: the managers' alone. Implies canChangeEvent, which the event page relies on.
+ * Whether the caller may delete an event (D54): « Gérer », or its kind's responsible, whatever the event holds. Implies
+ * canChangeEvent, which the event page relies on.
  */
 export async function canDeleteEvent(
   db: TransactionClient,
@@ -272,7 +301,7 @@ export async function scheduleRightsFor(
         event.id,
         {
           canEdit: manages || ofKind,
-          canDelete: manages || deletes(event, own, roleIds, kindIds),
+          canDelete: manages || ofKind,
           canPublish: publishesAll || publishes(event, own, roleIds),
           canAssignParts: fillsAll || fills(event, own, 'part', roleIds),
           canAssignServices: fillsAll || fills(event, own, 'service', roleIds),

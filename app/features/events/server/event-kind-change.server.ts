@@ -1,5 +1,10 @@
 import { EventOrigin } from '~/features/events/model/event-origin.type'
-import { type KindChangeOption, SCHEDULE_ORDER, ScheduleKind } from '~/features/events/model/schedule.type'
+import {
+  type KindChangeOption,
+  SCHEDULE_ORDER,
+  ScheduleKind,
+  ScheduleStatus,
+} from '~/features/events/model/schedule.type'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -9,7 +14,7 @@ import { listApplicableTemplates } from './events-auth.server'
 import type { NotifyTarget } from './release-notifications.server'
 import { addSchedule, canAddSchedule } from './schedule-add.server'
 import { canChangeSchedule, deleteSchedule } from './schedule-changes.server'
-import { canChangeEvent, canChangeEventsOfKind } from './schedule-rights.server'
+import { canChangeEvent, canChangeEventsOfKind, scheduleRightsFor } from './schedule-rights.server'
 
 // « Changer le type » (D40, plan T5): the meeting moves to another kind and takes its name. The schedules it keeps stay
 // as they are, with their responsible; the ones removed go with their items, their published assignees told
@@ -65,8 +70,15 @@ export async function kindChangeOptions(
   eventId: number,
   congregationId: number,
 ): Promise<KindChangeOption[]> {
-  const event = await db.event.findFirst({ where: { id: eventId, congregationId }, select: { templateId: true } })
+  const event = await db.event.findFirst({
+    where: { id: eventId, congregationId },
+    select: { id: true, templateId: true, schedules: { select: { id: true, kind: true, status: true } } },
+  })
   if (event == null || !(await canChangeEvent(db, can, userId, event, congregationId))) return []
+  // A programme it holds out of the caller's sight (D45) stays (D40): the dialog, which never shows it, offers no other.
+  const holdsHiddenProgramme = (await hiddenFrom(db, can, userId, event, congregationId)).some(
+    schedule => schedule.kind === ScheduleKind.Programme,
+  )
   const kinds = await offeredKinds(db, can, userId, event, congregationId)
   if (kinds.length === 0) return []
   const links = await db.eventKindScheduleTemplate.findMany({
@@ -88,6 +100,7 @@ export async function kindChangeOptions(
   const addable = new Set<number>()
   for (const { scheduleTemplate } of links) {
     if (!bringsItems(scheduleTemplate)) continue
+    if (holdsHiddenProgramme && scheduleTemplate.kind === ScheduleKind.Programme) continue
     if (await canAddSchedule(db, can, userId, { scheduleTemplateId: scheduleTemplate.id }, congregationId)) {
       addable.add(scheduleTemplate.id)
     }
@@ -130,9 +143,12 @@ export async function changeEventKind(
   const locked = await lockForChange(db, eventId, change.kindId, congregationId)
   if (locked == null) return null
   const { event, kind } = locked
+  // A draft hidden from the caller (D45) never reached the dialog: it stays, as every schedule does by default (D40).
+  const hidden = (await hiddenFrom(db, can, userId, event, congregationId)).map(schedule => schedule.id)
+  const asked = { ...change, keep: [...new Set([...change.keep, ...hidden.filter(id => !change.remove.includes(id))])] }
 
-  const removed = event.schedules.filter(schedule => change.remove.includes(schedule.id))
-  const kept = event.schedules.filter(schedule => change.keep.includes(schedule.id))
+  const removed = event.schedules.filter(schedule => asked.remove.includes(schedule.id))
+  const kept = event.schedules.filter(schedule => asked.keep.includes(schedule.id))
   const added = await db.scheduleTemplate.findMany({
     where: { id: { in: change.add }, congregationId, eventKinds: { some: { eventKindId: kind.id } } },
     select: { id: true, kind: true, _count: { select: TEMPLATE_COUNTS } },
@@ -151,7 +167,7 @@ export async function changeEventKind(
     logger.warn('kind change refused', { eventId, kindId: kind.id, offered, userId, congregationId })
     return { refused: true }
   }
-  const reason = refusalOf(event.schedules, change, kept, added)
+  const reason = refusalOf(event.schedules, asked, kept, added)
   if (reason != null) {
     logger.info('kind change refused', { reason, eventId, kindId: kind.id, userId, congregationId })
     return { reason }
@@ -222,7 +238,7 @@ async function lockForChange(db: TransactionClient, eventId: number, kindId: num
       startDate: true,
       templateId: true,
       origin: true,
-      schedules: { select: { id: true, kind: true, scheduleTemplateId: true } },
+      schedules: { select: { id: true, kind: true, status: true, scheduleTemplateId: true } },
     },
   })
   return { event, kind }
@@ -243,6 +259,30 @@ function refusalOf(
   const programmes = [...kept, ...added].filter(schedule => schedule.kind === ScheduleKind.Programme).length
   const keptTemplates = new Set(kept.map(schedule => schedule.scheduleTemplateId))
   return programmes > 1 || added.some(template => keptTemplates.has(template.id)) ? 'kind-held' : null
+}
+
+/**
+ * The meeting's schedules the caller never sees (spec §5.3, D45): drafts they may neither publish nor fill, as the
+ * event page decides, read quietly (no refusal logged for a change that goes through). A kind's responsible changes
+ * the meeting without seeing them.
+ */
+async function hiddenFrom(
+  db: TransactionClient,
+  can: (permission: Permission) => boolean,
+  userId: number,
+  event: { id: number; templateId: number | null; schedules: { id: number; kind: string; status: string }[] },
+  congregationId: number,
+): Promise<{ id: number; kind: string }[]> {
+  const drafts = event.schedules.filter(schedule => schedule.status !== ScheduleStatus.Published)
+  if (drafts.length === 0) return []
+  const { rightsOf } = await scheduleRightsFor(db, can, userId, [event], congregationId)
+  const rights = rightsOf.get(event.id)
+  if (rights == null || rights.canPublish) return []
+  return drafts.filter(schedule =>
+    schedule.kind === ScheduleKind.Programme
+      ? !rights.canAssignParts
+      : !rights.canAssignServices && !rights.fillsDuties.includes(schedule.id),
+  )
 }
 
 async function everyOf<T>(items: T[], check: (item: T) => Promise<boolean>): Promise<boolean> {

@@ -5,6 +5,12 @@ vi.mock('./ndjson-archive', () => ({ readNdjsonFile: (...args: unknown[]) => rea
 const warn = vi.fn()
 vi.mock('~/shared/infra/logger.server', () => ({ createLogger: () => ({ warn, info: vi.fn() }) }))
 
+// The roles a kind's responsible may be: those the congregation may delegate (the setter's rule).
+const delegatable = vi.hoisted(() => ({ ids: [70] as number[] }))
+vi.mock('~/shared/domain/roles.server', () => ({
+  listDelegatableRoles: () => Promise.resolve(delegatable.ids.map(id => ({ id }))),
+}))
+
 const { importEventTemplates } = await import('./import-event-templates.server')
 const { EntityIdMap } = await import('./data-transfer.type')
 
@@ -180,5 +186,74 @@ describe('importEventTemplates — the built-in type’s spelling', () => {
     await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
 
     expect(db.eventTemplate.create.mock.calls.map(call => call[0].data.name)).toEqual(['Divers', 'Autre événement'])
+  })
+})
+
+describe('importEventTemplates — the type’s own responsible (2.26)', () => {
+  it('restores the role an archive names, through the restored roles, on an existing type and a new one', async () => {
+    const idMap = new EntityIdMap()
+    idMap.set('roles', 7, 70)
+    db.eventTemplate.findFirst.mockResolvedValueOnce({ id: 30 }).mockResolvedValueOnce(null)
+    readNdjsonFile.mockResolvedValue([
+      template({ responsibleRoleId: 7 }),
+      template({ id: 4, key: 'field-service', responsibleRoleId: 7 }),
+    ])
+
+    await importEventTemplates({} as never, db as never, idMap, 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data.responsibleRoleId).toBe(70)
+    expect(db.eventTemplate.create.mock.calls[0][0].data.responsibleRoleId).toBe(70)
+  })
+
+  it('names no one when the archive names no one', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template({ responsibleRoleId: null })])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data.responsibleRoleId).toBeNull()
+  })
+
+  // The setter's rules (setEventKindResponsible): an archive edited by hand never grants what Réglages would refuse.
+  it('leaves an existing type’s responsible alone for a role that did not come back, and says so', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template({ responsibleRoleId: 8 })])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data).not.toHaveProperty('responsibleRoleId')
+    expect(warn).toHaveBeenCalled()
+  })
+
+  it('names no one for a role the congregation may not delegate, and says so', async () => {
+    const idMap = new EntityIdMap()
+    idMap.set('roles', 9, 90)
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template({ responsibleRoleId: 9 })])
+
+    await importEventTemplates({} as never, db as never, idMap, 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data.responsibleRoleId).toBeNull()
+    expect(warn).toHaveBeenCalled()
+  })
+
+  it('never names one on the built-in type', async () => {
+    const idMap = new EntityIdMap()
+    idMap.set('roles', 7, 70)
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template({ key: 'freeform', name: 'Autre évènement', responsibleRoleId: 7 })])
+
+    await importEventTemplates({} as never, db as never, idMap, 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data.responsibleRoleId).toBeNull()
+  })
+
+  it('leaves an existing type’s responsible alone when the archive predates it', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template()])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data).not.toHaveProperty('responsibleRoleId')
   })
 })
