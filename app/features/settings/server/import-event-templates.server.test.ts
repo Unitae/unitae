@@ -225,6 +225,16 @@ describe('importEventTemplates — the type’s own responsible (2.26)', () => {
     expect(warn).toHaveBeenCalled()
   })
 
+  it('gives a new type no responsible for a role that did not come back, and says so', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue(null)
+    readNdjsonFile.mockResolvedValue([template({ responsibleRoleId: 8 })])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.create.mock.calls[0][0].data).not.toHaveProperty('responsibleRoleId')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('named no one'), expect.anything())
+  })
+
   it('names no one for a role the congregation may not delegate, and says so', async () => {
     const idMap = new EntityIdMap()
     idMap.set('roles', 9, 90)

@@ -58,7 +58,8 @@ export async function changesWhatIntentWrites(
   for (const kind of kinds) {
     const scheduleKind = kind === 'part' ? ScheduleKind.Programme : ScheduleKind.Duty
     const ofKind = schedules.filter(schedule => schedule.kind === scheduleKind)
-    // A service naming its duties schedule writes that one alone, which must be the meeting's.
+    // A service naming its duties schedule writes that one alone; one naming none of the meeting's duties schedules is
+    // refused.
     const written = kind === 'service' && named != null ? ofKind.filter(schedule => schedule.id === named) : ofKind
     if (kind === 'service' && named != null && written.length === 0) return false
     // None of its kind yet: the intent starts it, which is what « Ajouter un planning » asks (canAddSchedule) of the
