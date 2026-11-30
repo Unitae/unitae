@@ -41,13 +41,14 @@ describe('eventFieldForm', () => {
       const form = await eventFieldForm(db, { id: eventId, templateId: kindId }, congregationId)
       expect(form.people.map(person => person.id)).toEqual([memberId])
       expect(form.people.map(person => person.id)).not.toContain(left.id)
-      // A member who has left since stays the answer, and choosable.
+      // A member who has left since stays the answer, choosable in the question naming them only.
       const contact = form.fields.find(field => field.name === 'Contact')
       await db.eventFieldValue.create({
         data: { eventId, fieldId: contact?.id ?? 0, memberId: left.id, congregationId },
       })
       const kept = await eventFieldForm(db, { id: eventId, templateId: kindId }, congregationId)
-      expect(kept.people.map(person => person.id)).toEqual([left.id, memberId])
+      expect(kept.people.map(person => person.id)).toEqual([memberId])
+      expect(kept.named.map(person => person.id)).toEqual([left.id])
     })
   })
 
@@ -70,6 +71,7 @@ describe('eventFieldForm', () => {
         fields: [],
         answers: [],
         people: [],
+        named: [],
       })
     })
   })

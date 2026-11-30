@@ -25,6 +25,11 @@ export const fieldTypeLabel: Record<KindFieldType, () => string> = {
 
 type Reply = { status?: string; error?: Record<string, string[]> }
 
+/** The refusal the list shows: a move's or a removal's, never the question dialog's, even once it is cancelled. */
+export function listRefusalOf(refusal: string | undefined, from: 'list' | 'dialog' | null, dialogOpen: boolean) {
+  return from === 'list' && !dialogOpen ? refusal : undefined
+}
+
 /**
  * A type's questions in its side panel (« TourB-Type », « Informations »; spec D15, D59, D60): each with its kind and
  * whether board documents show it, in their order. Whoever edits the type (a templates' manager, or its own responsible,
@@ -37,8 +42,11 @@ export function KindFields({ typeId, fields }: { typeId: number; fields: KindFie
   // The dialog waits for the server: it closes once saved, and keeps what was typed beside a refusal.
   const [awaiting, setAwaiting] = useState<'sent' | 'answering' | null>(null)
   const [dialogRefusal, setDialogRefusal] = useState<string>()
+  // Where the last request came from: its refusal shows there.
+  const [from, setFrom] = useState<'list' | 'dialog' | null>(null)
   const busy = fetcher.state !== 'idle'
   const refusal = fetcher.state === 'idle' ? fetcher.data?.error?.['']?.join(' ') : undefined
+  const listRefusal = listRefusalOf(refusal, from, editing != null)
   useEffect(() => {
     if (awaiting == null) return
     if (busy) {
@@ -55,7 +63,8 @@ export function KindFields({ typeId, fields }: { typeId: number; fields: KindFie
     setDialogRefusal(undefined)
     setEditing(field)
   }
-  const submit = (fields: Record<string, string | string[]>) => {
+  const submit = (fields: Record<string, string | string[]>, origin: 'list' | 'dialog' = 'list') => {
+    setFrom(origin)
     const form = new FormData()
     form.set('typeId', String(typeId))
     for (const [name, value] of Object.entries(fields)) {
@@ -76,7 +85,7 @@ export function KindFields({ typeId, fields }: { typeId: number; fields: KindFie
         <h3 className="font-medium text-sm">{m.settings_template_fields_title()}</h3>
         <p className="text-faint text-xs">{m.settings_template_fields_hint()}</p>
       </div>
-      {refusal && editing == null && <Callout tone="danger" role="alert" title={refusal} />}
+      {listRefusal && <Callout tone="danger" role="alert" title={listRefusal} />}
       {fields.length === 0 ? (
         <p className="text-muted-foreground text-sm">{m.settings_template_fields_empty()}</p>
       ) : (
@@ -146,7 +155,7 @@ export function KindFields({ typeId, fields }: { typeId: number; fields: KindFie
           refusal={dialogRefusal}
           onClose={() => setEditing(null)}
           onSubmit={values => {
-            submit(values)
+            submit(values, 'dialog')
             setAwaiting('sent')
           }}
         />

@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { KindField } from '~/features/events/model/kind-field.type'
-import { EventFieldInputs } from './EventFieldInputs'
+import { EventFieldInputs, peopleFor } from './EventFieldInputs'
 
 // « Informations » on « Modifier la réunion » and « Une seule date » (D15, D60): every sort of question renders with
 // no answer yet, and a refused one is marked and described.
@@ -43,5 +43,16 @@ describe('EventFieldInputs', () => {
       expect(html).toContain(`aria-describedby="field-${String(id)}-error"`)
       expect(html).toContain('aria-invalid="true"')
     }
+  })
+})
+
+describe('peopleFor', () => {
+  const people = [{ id: 1, firstname: 'Alain', lastname: 'DUBOIS' }]
+  const named = [{ id: 9, firstname: 'Parti', lastname: 'AILLEURS' }]
+
+  it('offers a member who has left only in the question naming them', () => {
+    expect(peopleFor({ people, named }, { fieldId: 6, value: '', memberId: 9 }).map(p => p.id)).toEqual([9, 1])
+    expect(peopleFor({ people, named }, { fieldId: 7, value: '', memberId: 1 }).map(p => p.id)).toEqual([1])
+    expect(peopleFor({ people, named }, undefined).map(p => p.id)).toEqual([1])
   })
 })

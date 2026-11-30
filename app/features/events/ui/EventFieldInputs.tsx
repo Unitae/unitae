@@ -8,11 +8,21 @@ import { PersonDropdown, type PersonOption } from '~/shared/ui/PersonDropdown'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select'
 import { Textarea } from '~/shared/ui/textarea'
 
-/** The kind's questions, the event's answers and the people a « person » question picks from (D15, D60). */
+/**
+ * The kind's questions, the event's answers and the people a « person » question picks from (D15, D60): those still
+ * with the congregation, and, apart, those an answer names who have left since.
+ */
 export interface EventFieldFormData {
   fields: KindField[]
   answers: EventFieldValue[]
   people: PersonOption[]
+  named?: PersonOption[]
+}
+
+/** Who a person question offers: the congregation's people, and the one its answer names if they have left since. */
+export function peopleFor(form: Pick<EventFieldFormData, 'people' | 'named'>, answer: EventFieldValue | undefined) {
+  const departed = form.named?.find(person => person.id === answer?.memberId)
+  return departed == null ? form.people : [departed, ...form.people]
 }
 
 // Radix refuses an empty item value: a choice left unanswered is sent as blank all the same, which clears it.
@@ -20,8 +30,8 @@ const NO_CHOICE = '__none__'
 
 /**
  * « Informations » on « Modifier la réunion » and « Une seule date » (board « TourB-Type »): one input per question of
- * the event's kind, by its sort, named `field-<id>`. A « person » answer only names someone: no assignment, no notice (D60). Nothing when the
- * kind asks nothing.
+ * the event's kind, by its sort, named `field-<id>`. A « person » answer only names someone: no assignment, no notice
+ * (D60). Nothing when the kind asks nothing.
  */
 export function EventFieldInputs({ form, errors }: { form: EventFieldFormData; errors?: Record<string, string[]> }) {
   if (form.fields.length === 0) return null
@@ -34,7 +44,7 @@ export function EventFieldInputs({ form, errors }: { form: EventFieldFormData; e
             key={field.id}
             field={field}
             answer={answerOf(field.id)}
-            people={form.people}
+            people={peopleFor(form, answerOf(field.id))}
             error={errors?.[`field-${field.id}`]?.[0]}
           />
         ))}
