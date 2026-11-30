@@ -5,6 +5,8 @@ import { disconnect, inCongregation } from './kind-fields.test-fixture'
 
 const { createKindField, updateKindField, deleteKindField, orderKindFields } = await import('./kind-fields.server')
 const { kindFieldsOf } = await import('./kind-fields.queries')
+const { setEventFieldValues } = await import('./event-field-values.server')
+const { duplicateTemplate } = await import('./duplicate-template.server')
 
 afterAll(disconnect)
 
@@ -108,6 +110,24 @@ describe('a kind’s questions', () => {
       const [a] = (await kindFieldsOf(db, kindId, congregationId)).map(f => f.id)
       expect(await orderKindFields(db, kindId, [a], congregationId, actorId)).toEqual({ ok: false, reason: 'stale' })
       expect(await orderKindFields(db, kindId, [a, a], congregationId, actorId)).toEqual({ ok: false, reason: 'stale' })
+    })
+  })
+
+  it('goes with « Dupliquer »: the copy asks the same questions, in their order, with no answers', async () => {
+    await inCongregation(async ({ db, congregationId, actorId, kindId, eventId }) => {
+      const format = { name: 'Format', type: 'choice' as const, options: ['Hybride'], showOnDocuments: false }
+      await createKindField(db, kindId, { name: 'Lieu', type: 'text' }, congregationId, actorId)
+      await createKindField(db, kindId, format, congregationId, actorId)
+      const [lieu] = await kindFieldsOf(db, kindId, congregationId)
+      await setEventFieldValues(db, eventId, [{ fieldId: lieu.id, value: 'Annexe' }], congregationId, actorId)
+      const copy = await duplicateTemplate(db, kindId, congregationId, actorId)
+      const copied = await kindFieldsOf(db, copy?.id ?? -1, congregationId)
+      expect(copied.map(f => [f.name, f.type, f.options, f.showOnDocuments])).toEqual([
+        ['Lieu', 'text', [], true],
+        ['Format', 'choice', ['Hybride'], false],
+      ])
+      expect(await db.eventFieldValue.count({ where: { fieldId: { in: copied.map(f => f.id) } } })).toBe(0)
+      expect(await kindFieldsOf(db, kindId, congregationId)).toHaveLength(2)
     })
   })
 })
