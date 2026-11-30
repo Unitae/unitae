@@ -7,17 +7,15 @@ import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/shared/ui/dialog'
 
-export type TemplateScheduleRow = Pick<ScheduleTemplateView, 'id' | 'title' | 'detail' | 'responsible'> &
+export type TemplateScheduleRow = Pick<ScheduleTemplateView, 'id' | 'title' | 'detail'> &
   // The types using it, for a template it may come to use: unnamed templates all read « Services ».
   Partial<Pick<ScheduleTemplateView, 'suggestedBy'>> & {
     /** A candidate it would refuse: unnamed beside the unnamed services template the type uses. */
     unavailable?: 'unnamed'
   }
 
-const rowLine = (row: TemplateScheduleRow) =>
-  [row.detail, row.responsible ?? m.settings_schedule_templates_responsible_none(), row.suggestedBy]
-    .filter(Boolean)
-    .join(' · ')
+// Its sort, and for a template it may come to use the types using it: no responsible nor contents (user, 2026-11-30).
+const rowLine = (row: TemplateScheduleRow) => [row.detail, row.suggestedBy].filter(Boolean).join(' · ')
 
 /**
  * The schedule templates a meeting type uses (« TourA-Reglages-Types »'s « Plannings »), in their order. Whoever may

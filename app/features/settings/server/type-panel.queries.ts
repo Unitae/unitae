@@ -1,6 +1,6 @@
 import { isSystemTemplate, ScheduleKind } from '~/features/events'
 import { countMeetingsToMove } from '~/features/events/index.server'
-import { scheduleTemplateView } from '~/features/settings/model/schedule-template-view'
+import { kindTag, scheduleTemplateView } from '~/features/settings/model/schedule-template-view'
 import { getTemplatePage } from '~/features/settings/server/template-page.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { getRoleDisplayName } from '~/shared/types/role'
@@ -23,10 +23,11 @@ export async function getTypePanel(
   const meetingsToMove = builtIn
     ? 0
     : await countMeetingsToMove(db, templateId, { congregationId, timeZone, now: new Date() })
-  // Each as « Modèles de planning » writes it; who holds a responsible role is that page's to say.
+  // By name and sort alone (user, 2026-11-30): its responsible, parts and rooms are « Modèles de planning »'s to say.
   const row = (each: (typeof page.allScheduleTemplates)[number]) => {
-    const { id, title, detail, responsible, suggestedBy } = scheduleTemplateView(each, page.roles, new Map())
-    return { id, title, detail, responsible, suggestedBy }
+    const { id, title, suggestedBy } = scheduleTemplateView(each, page.roles, new Map())
+    const tag = kindTag(each.kind)
+    return { id, title, detail: tag === title ? '' : tag, suggestedBy }
   }
   const schedules = page.scheduleTemplates.map(each => {
     const { suggestedBy: _, ...shown } = row(each)

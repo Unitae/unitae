@@ -47,6 +47,8 @@ beforeEach(() => {
   vi.mocked(countMeetingsToMove).mockResolvedValue(2)
 })
 
+const DIGIT = /\d/
+
 describe('getTypePanel', () => {
   it('reads the type’s own fields and offers the templates of the sort it lacks, naming who uses them', async () => {
     const programme = listed(9, 'programme', ['Réunion de semaine'])
@@ -93,6 +95,21 @@ describe('getTypePanel', () => {
 
     vi.mocked(getTemplatePage).mockResolvedValueOnce(null)
     expect(await getTypePanel({} as never, 5, context)).toBeNull()
+  })
+
+  // The type's panel lists its schedules by name and sort alone: their responsible and contents are « Modèles de
+  // planning »'s (user, 2026-11-30).
+  it('names each schedule template by its title and sort, never its responsible, parts or rooms', async () => {
+    const programme = listed(9, 'programme', ['Réunion de semaine'])
+    const duty = listed(7, 'duty', ['Mémorial'])
+    vi.mocked(getTemplatePage).mockResolvedValueOnce(
+      page('midweek-meeting', [programme], [programme, duty, listed(8, 'programme')]) as never,
+    )
+    const panel = await getTypePanel({} as never, 4, context)
+    for (const row of [...(panel?.schedules ?? []), ...(panel?.candidates ?? [])]) {
+      expect(row).not.toHaveProperty('responsible')
+      expect(row.detail).not.toMatch(DIGIT)
+    }
   })
 
   // A stored responsible the list no longer offers shows as it is, so a save keeps it (D54).

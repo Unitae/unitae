@@ -42,7 +42,7 @@ export interface ScheduleTemplateView {
 // A template left unnamed reads as its kind's label, as on the meeting's page.
 const kindLabel = (kind: string) =>
   kind === ScheduleKind.Programme ? m.programs_view_spiritual_program() : m.programs_view_services()
-const kindTag = (kind: string) =>
+export const kindTag = (kind: string) =>
   kind === ScheduleKind.Programme ? m.programs_schedule_kind_programme() : m.programs_schedule_kind_duty()
 const content = (kind: string, items: number) =>
   kind === ScheduleKind.Programme ? m.programs_new_parts({ count: items }) : m.programs_new_services({ count: items })
