@@ -31,8 +31,9 @@ const source = (overrides: Record<string, unknown> = {}) => ({
   startTime: '19:00',
   endTime: '20:45',
   scheduleTemplates: [
-    { scheduleTemplateId: 8, order: 0 },
-    { scheduleTemplateId: 3, order: 1 },
+    { scheduleTemplateId: 8, order: 0, inForm: false },
+    // Its duties filled in the event form (D59): the copy's too.
+    { scheduleTemplateId: 3, order: 1, inForm: true },
   ],
   // Its questions: the integration test reads what the copy asks.
   fields: [],
@@ -70,8 +71,8 @@ describe('duplicateTemplate', () => {
     })
     expect(vi.mocked(db.eventKindScheduleTemplate.createMany).mock.calls[0][0]).toEqual({
       data: [
-        { eventKindId: 40, scheduleTemplateId: 8, order: 0, congregationId: 1 },
-        { eventKindId: 40, scheduleTemplateId: 3, order: 1, congregationId: 1 },
+        { eventKindId: 40, scheduleTemplateId: 8, order: 0, inForm: false, congregationId: 1 },
+        { eventKindId: 40, scheduleTemplateId: 3, order: 1, inForm: true, congregationId: 1 },
       ],
     })
   })
