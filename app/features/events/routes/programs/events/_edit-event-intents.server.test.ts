@@ -60,10 +60,22 @@ const checks = {
   },
 }
 
-function post(fields: Record<string, string>) {
+function post(fields: Record<string, string>, stored: { allDay?: boolean } = {}) {
   const formData = new FormData()
   for (const [name, value] of Object.entries(fields)) formData.set(name, value)
-  return handleEditIntent(fields.intent, formData, db, EVENT_ID, CONGREGATION_ID, USER_ID, 'Europe/Paris', checks)
+  // The event as stored: hours unless a case says whole days.
+  const event = { allDay: stored.allDay ?? false }
+  return handleEditIntent(
+    fields.intent,
+    formData,
+    db,
+    EVENT_ID,
+    CONGREGATION_ID,
+    USER_ID,
+    'Europe/Paris',
+    checks,
+    event,
+  )
 }
 
 beforeEach(() => {
@@ -162,7 +174,7 @@ describe('handleEditIntent — the event’s own fields', () => {
   })
 
   it('saves whole days from the first day’s start to the last day’s end', async () => {
-    await post({ intent: 'update-event', name: 'Congrès', date: '2026-12-04', lastDay: '2026-12-06' })
+    await post({ intent: 'update-event', name: 'Congrès', date: '2026-12-04', lastDay: '2026-12-06' }, { allDay: true })
     expect(vi.mocked(updateEvent).mock.calls[0][3]).toEqual({
       name: 'Congrès',
       startDate: new Date('2026-12-03T23:00:00Z'),
@@ -171,13 +183,51 @@ describe('handleEditIntent — the event’s own fields', () => {
   })
 
   it('refuses a last day before the first, saving nothing', async () => {
-    const result = await post({ intent: 'update-event', name: 'Congrès', date: '2026-12-04', lastDay: '2026-12-01' })
+    const result = await post(
+      { intent: 'update-event', name: 'Congrès', date: '2026-12-04', lastDay: '2026-12-01' },
+      { allDay: true },
+    )
     expect(updateEvent).not.toHaveBeenCalled()
     expect(result).not.toHaveProperty('message')
   })
 
   it('refuses a moment without its hours', async () => {
     await post({ intent: 'update-event', name: 'Réunion', date: '2026-12-03' })
+    expect(updateEvent).not.toHaveBeenCalled()
+  })
+
+  // What the event is decides, never what the form sends (D14): a stale or crafted form can't turn one into the other.
+  it('keeps a moment a moment: a last day posted for it is refused without its hours, and ignored with them', async () => {
+    await post({ intent: 'update-event', name: 'Réunion', date: '2026-12-03', lastDay: '2026-12-05' })
+    expect(updateEvent).not.toHaveBeenCalled()
+    await post({
+      intent: 'update-event',
+      name: 'Réunion',
+      date: '2026-12-03',
+      startTime: '19:00',
+      endTime: '20:45',
+      lastDay: '2026-12-05',
+    })
+    expect(vi.mocked(updateEvent).mock.calls[0][3]).toEqual({
+      name: 'Réunion',
+      startDate: new Date('2026-12-03T18:00:00Z'),
+      endDate: new Date('2026-12-03T19:45:00Z'),
+    })
+  })
+
+  it('keeps whole days whole days: hours posted without a last day are refused, naming the last day', async () => {
+    const result = await post(
+      { intent: 'update-event', name: 'Congrès', date: '2026-12-04', startTime: '19:00', endTime: '20:45' },
+      { allDay: true },
+    )
+    expect(updateEvent).not.toHaveBeenCalled()
+    expect(JSON.stringify(result && 'reply' in result ? result.reply() : result)).toContain('lastDay')
+  })
+
+  // A day that doesn't exist rolls over into the next month in JavaScript: refused, never saved, never a 500.
+  it('refuses a first or last day that is not a calendar day', async () => {
+    await post({ intent: 'update-event', name: 'Réunion', date: '2026-02-30', startTime: '19:00', endTime: '20:45' })
+    await post({ intent: 'update-event', name: 'Congrès', date: '2026-12-04', lastDay: '2026-12-32' }, { allDay: true })
     expect(updateEvent).not.toHaveBeenCalled()
   })
 })

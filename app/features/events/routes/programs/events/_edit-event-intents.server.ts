@@ -6,6 +6,7 @@ import {
   addServiceSchema,
   deletePartSchema,
   deleteServiceSchema,
+  updateEventRefusals,
   updateEventSchema,
   updatePartSchema,
   updateServiceSchema,
@@ -86,9 +87,11 @@ export function handleEditIntent(
   userId: number,
   timezone: string,
   checks: IntentChecks,
+  /** The event as stored: whole days or a moment (D14), what « Modifier la réunion » asks of it whatever a form sends. */
+  stored: { allDay: boolean },
 ): Promise<IntentResult | null> {
   const handlers: Record<EditIntent, () => Promise<IntentResult | null>> = {
-    'update-event': () => handleUpdateEvent(formData, db, eventId, congregationId, userId, timezone),
+    'update-event': () => handleUpdateEvent(formData, db, eventId, congregationId, userId, timezone, stored.allDay),
     'add-part': () => handleAddPart(formData, db, eventId, congregationId, userId),
     'update-part': () => handleUpdatePart(formData, db, congregationId, userId, checks),
     'delete-part': () => handleDeletePart(formData, db, congregationId, checks),
@@ -110,9 +113,13 @@ async function handleUpdateEvent(
   congregationId: number,
   actorId: number,
   timezone: string,
+  allDay: boolean,
 ): Promise<IntentResult> {
   const submission = parseWithZod(formData, { schema: updateEventSchema })
   if (submission.status !== 'success') return submission
+  // A moment or whole days as the event is stored, before anything is saved.
+  const fields = updateEventRefusals(submission.value, allDay)
+  if (fields != null) return { reply: () => submission.reply({ fieldErrors: fields }) }
 
   // Its kind's questions first, all or none (D15, D60): a refused answer saves nothing of the form.
   const refused = await saveEventFieldAnswers(db, eventId, formData, congregationId, actorId)
@@ -121,14 +128,14 @@ async function handleUpdateEvent(
   const payload: UpdateEventFields = { name }
 
   // Whole days (D14, D59): from the first day's start to the last day's end, in the congregation's zone.
-  if (lastDay != null) {
+  if (allDay && lastDay != null) {
     const { startDate, endDate } = eventDatesOf(WHOLE_DAYS, dateStr, timezone, lastDay)
     Object.assign(payload, { startDate, endDate })
-  } else if (dateStr && startTimeStr) {
+  } else if (!allDay && dateStr && startTimeStr) {
     const startDate = combineLocalDateTime(dateStr, startTimeStr, timezone)
     if (!Number.isNaN(startDate.getTime())) payload.startDate = startDate
   }
-  if (lastDay == null && dateStr && endTimeStr) {
+  if (!allDay && dateStr && endTimeStr) {
     const endDate = combineLocalDateTime(dateStr, endTimeStr, timezone)
     if (!Number.isNaN(endDate.getTime())) payload.endDate = endDate
   }

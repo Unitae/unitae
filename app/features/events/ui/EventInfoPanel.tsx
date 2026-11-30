@@ -50,6 +50,17 @@ function EventInfoForm({
 }: EventInfoPanelProps & { onCancel: () => void }) {
   const { ref, changes } = useFormChanges()
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
+  const errors = (fetcher.data as FormReply | undefined)?.error
+  // The last day never before the first (D59): the calendar offers none earlier.
+  const [firstDay, setFirstDay] = useState(formatDateForInput(event.startDate, timezone))
+  const refused = (name: string) =>
+    errors?.[name]?.[0] == null ? {} : { 'aria-invalid': true, 'aria-describedby': `${name}-error` }
+  const why = (name: string) =>
+    errors?.[name]?.[0] != null && (
+      <p id={`${name}-error`} className="text-danger-text text-xs">
+        {errors[name][0]}
+      </p>
+    )
 
   return (
     <>
@@ -70,8 +81,11 @@ function EventInfoForm({
                   id="date"
                   name="date"
                   defaultValue={formatDateForInput(event.startDate, timezone)}
+                  onChange={day => day != null && setFirstDay(day)}
                   required
+                  {...refused('date')}
                 />
+                {why('date')}
               </div>
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Label htmlFor="lastDay">{m.programs_edit_last_day_label()}</Label>
@@ -79,8 +93,11 @@ function EventInfoForm({
                   id="lastDay"
                   name="lastDay"
                   defaultValue={formatDateForInput(event.endDate, timezone)}
+                  min={firstDay}
                   required
+                  {...refused('lastDay')}
                 />
+                {why('lastDay')}
               </div>
             </div>
           </FormSection>
@@ -95,7 +112,9 @@ function EventInfoForm({
                   name="date"
                   defaultValue={formatDateForInput(event.startDate, timezone)}
                   required
+                  {...refused('date')}
                 />
+                {why('date')}
               </div>
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Label htmlFor="startTime">{m.programs_edit_start_time_label()}</Label>
@@ -105,7 +124,9 @@ function EventInfoForm({
                   type="time"
                   defaultValue={formatTimeForInput(event.startDate, timezone)}
                   required
+                  {...refused('startTime')}
                 />
+                {why('startTime')}
               </div>
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Label htmlFor="endTime">{m.programs_edit_end_time_label()}</Label>
@@ -115,14 +136,14 @@ function EventInfoForm({
                   type="time"
                   defaultValue={formatTimeForInput(event.endDate, timezone)}
                   required
+                  {...refused('endTime')}
                 />
+                {why('endTime')}
               </div>
             </div>
           </FormSection>
         )}
-        {fieldForm != null && (
-          <EventFieldInputs form={fieldForm} errors={(fetcher.data as FormReply | undefined)?.error} />
-        )}
+        {fieldForm != null && <EventFieldInputs form={fieldForm} errors={errors} />}
       </fetcher.Form>
       {changes > 0 && (
         <FormSaveBar changes={changes}>

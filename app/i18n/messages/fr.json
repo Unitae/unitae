@@ -2769,6 +2769,7 @@
     "programs_edit_last_day_label": "Dernier jour",
     "programs_edit_section_days_title": "Dates",
     "programs_edit_section_days_body": "Des jours entiers, sans horaires. Elles ne valent que pour cet évènement ; son type garde sa durée.",
+    "programs_edit_last_day_required": "Choisissez le dernier jour.",
     "programs_edit_last_day_before": "Le dernier jour ne peut pas précéder le premier.",
     "programs_edit_hours_required": "Indiquez l’heure de début et l’heure de fin.",
     "programs_edit_date_label": "Date",

@@ -72,6 +72,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       currentUser.id,
       timezone,
       checks,
+      { allDay: event.allDay },
     )
     if (result && 'reply' in result) return data(result.reply(), { status: 400 })
     const freed = result?.freed

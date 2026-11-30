@@ -2761,6 +2761,7 @@
     "programs_edit_last_day_label": "Último dia",
     "programs_edit_section_days_title": "Datas",
     "programs_edit_section_days_body": "Dias inteiros, sem horários. Valem apenas para este evento; o seu tipo mantém a sua duração.",
+    "programs_edit_last_day_required": "Escolha o último dia.",
     "programs_edit_last_day_before": "O último dia não pode ser anterior ao primeiro.",
     "programs_edit_hours_required": "Indique a hora de início e a hora de fim.",
     "programs_edit_date_label": "Data",
