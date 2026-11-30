@@ -4,7 +4,7 @@ import { disconnect, type Fixture, inCongregation } from './kind-fields.test-fix
 // An event's answers to its kind's questions (spec D15, D60). Against the database, in a congregation of its own,
 // rolled back.
 
-const { createKindField, deleteKindField } = await import('./kind-fields.server')
+const { createKindField, deleteKindField, updateKindField } = await import('./kind-fields.server')
 const { setEventFieldValues } = await import('./event-field-values.server')
 const { kindFieldsOf, eventFieldValuesOf } = await import('./kind-fields.queries')
 
@@ -57,10 +57,20 @@ describe('an event’s answers', () => {
       expect(
         await setEventFieldValues(db, eventId, [{ fieldId: q.Lieu, value: '  ' }], congregationId, actorId),
       ).toEqual({ ok: true })
-      expect((await eventFieldValuesOf(db, eventId, congregationId)).map(v => v.fieldId)).not.toContain(q.Lieu)
+      expect((await eventFieldValuesOf(db, eventId, congregationId)).map(v => v.fieldId)).toEqual([
+        q.Note,
+        q.Format,
+        q.Lien,
+        q['Jusqu’au'],
+        q.Contact,
+      ])
+      expect(
+        await setEventFieldValues(db, eventId, [{ fieldId: q.Contact, memberId: null }], congregationId, actorId),
+      ).toEqual({ ok: true })
+      expect((await eventFieldValuesOf(db, eventId, congregationId)).map(v => v.fieldId)).not.toContain(q.Contact)
       expect(
         await db.auditLog.count({ where: { congregationId, action: 'event.field_values.changed', entityId: eventId } }),
-      ).toBe(2)
+      ).toBe(3)
     })
   })
 
@@ -82,13 +92,13 @@ describe('an event’s answers', () => {
         data: { eventKindId: otherKindId, name: 'Autre', type: 'text', congregationId },
       })
       for (const bad of [
-        { fieldId: q.Format, value: 'Visio' },
-        { fieldId: q.Lien, value: 'javascript:alert(1)' },
-        { fieldId: q['Jusqu’au'], value: '2027-02-30' },
+        { fieldId: q.Format, value: 'Visio', reason: 'choice' },
+        { fieldId: q.Lien, value: 'javascript:alert(1)', reason: 'link' },
+        { fieldId: q['Jusqu’au'], value: '2027-02-30', reason: 'date' },
         // No member of the congregation (RLS hides another's, which reads the same).
-        { fieldId: q.Contact, memberId: 2_000_000_000 },
-        { fieldId: q.Lieu, value: 'x'.repeat(501) },
-        { fieldId: other.id, value: 'x' },
+        { fieldId: q.Contact, memberId: 2_000_000_000, reason: 'person' },
+        { fieldId: q.Lieu, value: 'x'.repeat(501), reason: 'long' },
+        { fieldId: other.id, value: 'x', reason: 'field' },
       ]) {
         expect(
           await setEventFieldValues(
@@ -98,9 +108,60 @@ describe('an event’s answers', () => {
             congregationId,
             actorId,
           ),
-        ).toMatchObject({ ok: false, fieldId: bad.fieldId })
+        ).toEqual({ ok: false, reason: bad.reason, fieldId: bad.fieldId })
       }
       expect(await eventFieldValuesOf(db, eventId, congregationId)).toEqual([])
+    })
+  })
+
+  it('refuses a person of another congregation', async () => {
+    await inCongregation(async fixture => {
+      const { db, congregationId, actorId, eventId } = fixture
+      const q = await questions(fixture)
+      const stamp = `fields-other-${process.pid}-${String(Date.now())}`
+      const otherId = (await db.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+      await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(otherId)}'`)
+      const stranger = await db.member.create({
+        data: { firstname: 'Paul', lastname: 'MARTIN', congregationId: otherId },
+      })
+      await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+      expect(
+        await setEventFieldValues(
+          db,
+          eventId,
+          [{ fieldId: q.Contact, memberId: stranger.id }],
+          congregationId,
+          actorId,
+        ),
+      ).toEqual({ ok: false, reason: 'person', fieldId: q.Contact })
+    })
+  })
+
+  it('keeps an unchanged answer its question would now refuse, and takes an option with a no-break space', async () => {
+    await inCongregation(async fixture => {
+      const { db, congregationId, actorId, eventId, kindId } = fixture
+      const q = await questions(fixture)
+      await setEventFieldValues(db, eventId, [{ fieldId: q.Format, value: 'Hybride' }], congregationId, actorId)
+      await updateKindField(db, kindId, q.Format, { options: ['Sur\u00a0place', 'Visio'] }, congregationId, actorId)
+      expect(
+        await setEventFieldValues(
+          db,
+          eventId,
+          [
+            { fieldId: q.Format, value: 'Hybride' },
+            { fieldId: q.Lieu, value: 'Annexe' },
+          ],
+          congregationId,
+          actorId,
+        ),
+      ).toEqual({ ok: true })
+      expect(
+        await setEventFieldValues(db, eventId, [{ fieldId: q.Format, value: 'Sur place' }], congregationId, actorId),
+      ).toEqual({ ok: true })
+      expect((await eventFieldValuesOf(db, eventId, congregationId)).map(v => v.value)).toContain('Sur place')
+      expect(
+        await setEventFieldValues(db, eventId, [{ fieldId: q.Format, value: 'Hybride' }], congregationId, actorId),
+      ).toEqual({ ok: false, reason: 'choice', fieldId: q.Format })
     })
   })
 
@@ -109,7 +170,7 @@ describe('an event’s answers', () => {
       const { db, congregationId, actorId, eventId } = fixture
       const q = await questions(fixture)
       await setEventFieldValues(db, eventId, [{ fieldId: q.Lieu, value: 'Annexe' }], congregationId, actorId)
-      await deleteKindField(db, q.Lieu, congregationId, actorId)
+      await deleteKindField(db, fixture.kindId, q.Lieu, congregationId, actorId)
       expect(await eventFieldValuesOf(db, eventId, congregationId)).toEqual([])
       expect(await setEventFieldValues(db, 2_000_000_000, [], congregationId, actorId)).toBeNull()
     })
