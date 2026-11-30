@@ -20,7 +20,7 @@ const { state } = vi.hoisted(() => ({
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/route-context.server')>()),
-  // The meeting holds its programme (1) and one duties schedule (2).
+  // The meeting holds its programme (1) and two duties schedules (2 and 3).
   withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) =>
     fn({
       item: {
@@ -51,7 +51,7 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
     ),
 }))
 
-// Changing a schedule: « Gérer », or its template's responsible (1 the programme's, 2 the duties').
+// Changing a schedule: « Gérer », or its template's responsible (1 the programme's, 2 and 3 the duties').
 vi.mock('~/features/events/server/schedule-changes.server', () => ({
   changeableScheduleIds: (_db: unknown, can: (permission: string) => boolean, _user: number, ids: number[]) =>
     Promise.resolve(

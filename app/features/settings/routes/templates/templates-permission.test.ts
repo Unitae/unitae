@@ -266,7 +266,6 @@ describe('a meeting type’s side panel', () => {
         name: 'Réunion de semaine',
         _count: {},
         scheduleTemplates: [],
-        responsibles: [],
       },
     ] as never)
     const result = (await list.loader({
