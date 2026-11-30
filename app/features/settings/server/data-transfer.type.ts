@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.21'
+export const ARCHIVE_VERSION = '2.27'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -80,6 +80,31 @@ export const ARCHIVE_VERSION = '2.21'
 // role), `kind-schedule-templates.ndjson` (which ones each template suggests, in order) and `schedules.ndjson`
 // (each event's, with its own status); the four item files name theirs (`scheduleTemplateId`, `scheduleId`). A 2.20 or
 // older archive carries none, and a restore gives them by the add_schedules migration's rule.
+// v2.22 carries a programme template's rooms: `schedule-template-rooms.ndjson` (each one's name, the main room's `key`,
+// order and schedule template) and `programme-template-part-rooms.ndjson` (the rooms each template part is held in);
+// template parts no longer carry a room in `track`. A 2.21 or older archive brings a part in several rooms as one copy
+// per room: a restore makes them one part held in their rooms, the template_rooms migration's rule.
+// v2.23: a template part or service may belong to no kind (`templateId` null), the item of a schedule template no kind
+// uses (6a-1c-2); it imports under its schedule template. Older archives have none.
+// v2.24 carries a meeting's rooms (parallel rooms R4): `schedule-rooms.ndjson` (each programme's rooms, the main room's
+// `key`, name and order) and `programme-part-rooms.ndjson` (each part's room rows with their people and conflict). A
+// part held in several rooms is also written into `programme-part-assignments.ndjson` as one copy per room (the shape
+// older versions read, so a restore by one loses nobody): its other rooms' copies carry a negative id, the row's
+// negated, which a 2.24 restore skips. A 2.23 or older archive restores as before.
+// v2.25: a programme document's `dynamicConfig` may be saved in 6c's shape, `{ kinds: [{ kindId, scheduleTemplateIds,
+// scheduleNames, scheduleKeys }] }` (its types, each with its schedules chosen by template or, made without one, by
+// name, or by key when unnamed); a restore re-points the types and schedule templates and keeps names and keys, as it
+// does an older configuration's types and now its `dutyTemplates` (which kept the source's ids before). A 2.24 or older
+// archive restores as before, those `dutyTemplates` re-pointed.
+// v2.26: `programme-templates.ndjson` gains `responsibleRoleId`, the type's own responsible (spec D54), restored through
+// the archive's roles by the rules Réglages sets it with: never on a built-in type; a role the congregation may not
+// delegate is cleared (where Réglages refuses it new and keeps it stored); a role that did not come back leaves an
+// existing type's as it is and gives a new one none. A 2.25
+// or older archive leaves an existing type's responsible as it is, and a new type gets none.
+// v2.27: `event-kind-fields.ndjson` (each type's questions: name, sort, options, order, whether documents show it)
+// and `event-field-values.ndjson` (each event's answers, a person by member), re-pointed through the restored types,
+// events and members; a question matches the type's own of the same name and sort. A 2.26 or older archive restores
+// none.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
@@ -107,6 +132,12 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.19',
   '2.20',
   '2.21',
+  '2.22',
+  '2.23',
+  '2.24',
+  '2.25',
+  '2.26',
+  '2.27',
 ] as const
 
 export interface ManifestJson {
@@ -169,16 +200,22 @@ export const ENTITY_FILES = [
   'programme-templates',
   'schedule-templates',
   'kind-schedule-templates',
+  'event-kind-fields',
   'programme-template-parts',
   'programme-template-part-allowed-roles',
+  'schedule-template-rooms',
+  'programme-template-part-rooms',
   'programme-template-service-roles',
   'programme-template-service-role-allowed-roles',
   'programme-template-responsibles',
   'events',
   'absences',
   'attendance',
+  'event-field-values',
   'schedules',
+  'schedule-rooms',
   'programme-part-assignments',
+  'programme-part-rooms',
   'programme-part-assignment-allowed-roles',
   'programme-service-role-assignments',
   'programme-service-role-assignment-allowed-roles',

@@ -10,7 +10,7 @@ import * as m from '~/i18n/paraglide/messages'
 const { state } = vi.hoisted(() => ({
   state: {
     /** What each fake rule answers. */
-    answers: { change: false, delete: false, publish: false, schedule: false },
+    answers: { change: false, delete: false, publish: false, schedule: false, structure: false },
     /** The notices each route fired after commit: which kind, for which event. */
     notices: [] as string[],
     /** What renaming a schedule answers once allowed. */
@@ -32,7 +32,9 @@ const { state } = vi.hoisted(() => ({
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/route-context.server')>()),
-  withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) => fn({}),
+  // The notices' savepoints (dispatchAssignmentDiffs makes one per notice): nothing to do here.
+  withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) =>
+    fn({ $executeRawUnsafe: () => Promise.resolve(0) }),
 }))
 
 vi.mock('~/features/authentication/index.server', () => ({
@@ -79,8 +81,11 @@ vi.mock('~/features/events/server/event-publishing.server', () => ({
 
 vi.mock('~/features/events/server/schedule-rights.server', () => ({
   canChangeEvent: () => Promise.resolve(state.answers.change),
+  canFillSchedule: () => Promise.resolve(state.answers.schedule),
   canDeleteEvent: () => Promise.resolve(state.answers.delete),
   canPublishEvent: () => Promise.resolve(state.answers.publish),
+  // Bulk publishing opens to a schedule template's responsible (D54).
+  mayPublishInBulk: () => Promise.resolve(true),
   filterEventsByRight: (
     _db: unknown,
     _can: unknown,
@@ -89,6 +94,25 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
     _cong: number,
     right: 'publish' | 'delete',
   ) => Promise.resolve(state.bulk.includes(right) ? ids : []),
+}))
+
+// « Salles de cette réunion »: renaming and removing a room record what they did; a removal frees Marc on a part.
+vi.mock('~/features/events/server/meeting-rooms.server', () => ({
+  renameMeetingRoom: (_db: unknown, ref: { roomId: number }, name: string) => {
+    state.done.push(`room-rename:${ref.roomId}:${name}`)
+    return Promise.resolve({ outcome: name.trim() === 'Salle B' ? 'taken' : 'renamed' })
+  },
+  removeMeetingRoom: (_db: unknown, ref: { roomId: number }) => {
+    state.done.push(`room-remove:${ref.roomId}`)
+    const freed = [{ itemId: 9, name: '1re partie', rooms: [{ roomId: ref.roomId, previousAssigneeId: 5 }] }]
+    return Promise.resolve({ outcome: 'removed', freed })
+  },
+}))
+vi.mock('~/features/events/server/notify-assignment.server', () => ({
+  notifyFreedRooms: (_db: unknown, _context: unknown, freed: { name: string }) => {
+    state.notices.push(`freed:${freed.name}`)
+    return Promise.resolve()
+  },
 }))
 
 vi.mock('~/features/events/server/events-auth.server', () => ({ canManageAnyProgram: () => Promise.resolve(true) }))
@@ -134,6 +158,9 @@ vi.mock('~/features/events/server/schedule-add.server', () => ({
 
 // Renaming and deleting one schedule ask canChangeSchedule, faked through `answers.schedule`.
 vi.mock('~/features/events/server/schedule-changes.server', () => ({
+  // Changing a schedule's structure (its rooms): « Gérer » or its template's responsible, faked through
+  // `answers.structure`.
+  canChangeSchedule: () => Promise.resolve(state.answers.structure),
   renameEventSchedule: (_db: unknown, _can: unknown, _user: number, _event: number, _id: number, name: string) => {
     if (!state.answers.schedule) return Promise.resolve({ refused: true })
     state.done.push(`schedule-rename:${name}`)
@@ -189,6 +216,7 @@ const bulkUnrelease = await import('./bulk-unrelease')
 const schedulePublish = await import('./events/schedule-publish')
 const scheduleUnpublish = await import('./events/schedule-unpublish')
 const scheduleRename = await import('./events/schedule-rename')
+const scheduleRooms = await import('./events/schedule-rooms')
 const scheduleDelete = await import('./events/schedule-delete')
 const scheduleAdd = await import('./events/schedule-add')
 const changeKind = await import('./events/change-kind')
@@ -219,7 +247,7 @@ function postForm(action: Action, url: string, fields: Record<string, string>) {
 }
 
 beforeEach(() => {
-  state.answers = { change: false, delete: false, publish: false, schedule: false }
+  state.answers = { change: false, delete: false, publish: false, schedule: false, structure: false }
   state.notices = []
   state.renamed = true
   state.addReason = null
@@ -239,7 +267,7 @@ describe('deleting an event asks canDeleteEvent alone', () => {
   })
 
   it('refuses whoever it refuses, even allowed to change and publish the event', async () => {
-    state.answers = { change: true, delete: false, publish: true, schedule: false }
+    state.answers = { change: true, delete: false, publish: true, schedule: false, structure: false }
     const response = await respond(() => post(deleteRoute.action as Action, '/programs/events/40/delete'))
     expect(response.headers.get('Location')).toBe('/programs')
     expect(state.done).toEqual([])
@@ -262,7 +290,7 @@ describe.each([
   })
 
   it('refuses whoever may publish none of them, even allowed to change and delete the event', async () => {
-    state.answers = { change: true, delete: true, publish: false, schedule: false }
+    state.answers = { change: true, delete: true, publish: false, schedule: false, structure: false }
     const response = await respond(() => post(action, url))
     expect(response.headers.get('Location')).toBe('/programs')
     expect(state.done).toEqual([])
@@ -342,7 +370,7 @@ describe.each([
   })
 
   it('refuses whoever may not, even allowed to change and delete the event', async () => {
-    state.answers = { change: true, delete: true, publish: false, schedule: false }
+    state.answers = { change: true, delete: true, publish: false, schedule: false, structure: false }
     const response = await respond(() => post(action, '/programs/events/40/schedules/7/publish'))
     expect(response.headers.get('Location')).toBe('/programs')
     expect(state.done).toEqual([])
@@ -359,7 +387,7 @@ describe('deleting one schedule', () => {
   })
 
   it('refuses whoever may not, even allowed to change, delete and publish the event, and tells nobody', async () => {
-    state.answers = { change: true, delete: true, publish: true, schedule: false }
+    state.answers = { change: true, delete: true, publish: true, schedule: false, structure: false }
     const response = await respond(() =>
       post(scheduleDelete.action as Action, '/programs/events/40/schedules/7/delete'),
     )
@@ -397,6 +425,62 @@ describe('renaming one schedule', () => {
 
   it('refuses whoever may not', async () => {
     const response = await respond(() => rename('Accueil'))
+    expect(response.headers.get('Location')).toBe('/programs')
+    expect(state.done).toEqual([])
+  })
+})
+
+describe('a meeting’s rooms', () => {
+  const rooms = (fields: Record<string, string>) =>
+    postForm(scheduleRooms.action as Action, '/programs/events/40/schedules/7/rooms', fields)
+
+  it('renames a room for whoever may change and fill the programme, and says so', async () => {
+    state.answers.structure = true
+    state.answers.schedule = true
+    await rooms({ intent: 'rename-room', roomId: '52', name: 'Salle 2' })
+    expect(state.done).toEqual(['room-rename:52:Salle 2'])
+    expect(state.flashed).toEqual([`success:${m.programs_rooms_renamed()}`])
+  })
+
+  it('answers a name another room has with its error', async () => {
+    state.answers.structure = true
+    state.answers.schedule = true
+    const response = (await rooms({ intent: 'rename-room', roomId: '52', name: 'Salle B' })) as {
+      data: unknown
+      init: { status: number }
+    }
+    expect(response.init.status).toBe(400)
+    expect(response.data).toEqual({ ok: false, error: m.programs_rooms_name_taken() })
+  })
+
+  it('removes a room and tells who it freed', async () => {
+    state.answers.structure = true
+    state.answers.schedule = true
+    await rooms({ intent: 'remove-room', roomId: '52' })
+    expect(state.done).toEqual(['room-remove:52'])
+    expect(state.notices).toEqual(['freed:1re partie'])
+    expect(state.flashed).toEqual([`success:${m.programs_rooms_removed()}`])
+  })
+
+  // As « Modifier le planning » (#703 review): assigning parts alone never changes a meeting's rooms.
+  it('refuses whoever fills the programme but may not change it, whatever the event right', async () => {
+    state.answers.schedule = true
+    state.answers.change = true
+    const response = await respond(() => rooms({ intent: 'remove-room', roomId: '52' }))
+    expect(response.headers.get('Location')).toBe('/programs')
+    expect(state.done).toEqual([])
+  })
+
+  // D54: the programme's structure is its template's responsible's, never the event's (its kind's responsible).
+  it('takes a room change from whoever may change the programme, without the event right', async () => {
+    state.answers.structure = true
+    state.answers.schedule = true
+    await rooms({ intent: 'rename-room', roomId: '52', name: 'Salle 2' })
+    expect(state.done).toEqual(['room-rename:52:Salle 2'])
+  })
+
+  it('refuses whoever may not fill the programme, doing nothing', async () => {
+    const response = await respond(() => rooms({ intent: 'remove-room', roomId: '52' }))
     expect(response.headers.get('Location')).toBe('/programs')
     expect(state.done).toEqual([])
   })

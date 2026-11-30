@@ -2,11 +2,11 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { bulkEventIdsSchema } from '~/features/events/schemas/bulk-event-ids.schema'
 import { bulkUnreleaseEvents } from '~/features/events/server/event-status-bulk.server'
-import { canManageAnyProgram } from '~/features/events/server/events-auth.server'
+import { mayPublishInBulk } from '~/features/events/server/schedule-rights.server'
 import * as m from '~/i18n/paraglide/messages'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
 import logger from '~/shared/infra/logger.server'
-import { Permission } from '~/shared/types/permission'
+import type { Permission } from '~/shared/types/permission'
 import { joinMessages } from '~/shared/utils/join-messages'
 
 import type { Route } from './+types/bulk-unrelease'
@@ -33,9 +33,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { congregationId } = currentUser
   const can = (p: Permission) => permissions.has(p)
   await withScopeFromContext(context, async db => {
-    // « Publier » publishes any event; otherwise a responsible of some kind publishes the schedules of their template.
-    const mayPublishAny =
-      can(Permission.CanPublishPrograms) || (await canManageAnyProgram(db, can, currentUser.id, congregationId))
+    // « Publier » publishes any event; otherwise a schedule template's responsible publishes the schedules of their
+    // template (each event filtered below).
+    const mayPublishAny = await mayPublishInBulk(db, can, currentUser.id, congregationId)
     if (!mayPublishAny) throw redirect('/programs')
   })
 

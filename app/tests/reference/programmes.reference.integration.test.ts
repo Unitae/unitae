@@ -154,7 +154,7 @@ describe('programmes', () => {
             .map(template => labelOf(fixture, 'template', template.id))
             .sort(),
           managesAnyProgramme: await canManageAnyProgram(db, can, accountId, congregationId),
-          // `manageableEvents` is the bulk delete's rule (D28, D50: an empty meeting is the managers'), `assignableEvents`
+          // `manageableEvents` is the bulk delete's rule (D54: « Gérer » or the kind's own responsible), `assignableEvents`
           // the events whose programme they may fill (plan §10).
           manageableEvents: labelled(await filterEventsByRight(db, can, events, accountId, congregationId, 'delete')),
           assignableEvents: labelled(await fillableEvents(db, can, events, accountId)),

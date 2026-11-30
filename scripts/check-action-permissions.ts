@@ -53,6 +53,13 @@ export const DELEGATES: Record<string, { file: string; enforces: RegExp }> = {
   },
   canDeleteEvent: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
   canPublishEvent: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
+  // Editing a kind in Réglages (D70): the templates' managers, or the kind's own responsible.
+  canEditKindSettings: {
+    file: 'app/features/events/server/schedule-rights.server.ts',
+    enforces: ENFORCES_PERMISSION,
+  },
+  // Opening bulk publishing (D8, D54): « Publier », « Gérer », or a schedule template's responsible.
+  mayPublishInBulk: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
   // Per-schedule publishing (plan §10, D8, D43): each takes a `can` closure and names « Publier » in its file.
   publishEvent: { file: 'app/features/events/server/event-publishing.server.ts', enforces: ENFORCES_PERMISSION },
   unpublishEvent: { file: 'app/features/events/server/event-publishing.server.ts', enforces: ENFORCES_PERMISSION },

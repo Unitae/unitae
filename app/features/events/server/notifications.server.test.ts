@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import * as m from '~/i18n/paraglide/messages'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
+import { runWithLocale } from '~/shared/utils/locale-scope.server'
 import { eventsNotifications } from './notifications.server'
 
 const CONGREGATION: CongregationInfo = {
@@ -66,4 +68,35 @@ describe('eventsNotifications', () => {
       ).toBe(true)
     }
   })
+})
+
+// The room of a part held in several is named where the e-mail is read (#706): « Sample part — Salle B », an unnamed
+// main room in the reader's language; a notice queued before rooms renders the name alone.
+describe('an assignment e-mail names the room', () => {
+  const nameIn = (def: (typeof eventsNotifications)[number], locale: 'en' | 'fr', room?: unknown) =>
+    runWithLocale(locale, () => {
+      const payload = def.payload.parse({ ...(def.example as object), ...(room === undefined ? {} : { room }) })
+      const react = def.renderEmail({ payload, recipient: RECIPIENT, congregation: CONGREGATION }) as {
+        props: { assignmentName: string }
+      }
+      return react.props.assignmentName
+    })
+  const main = { name: null, isMain: true }
+
+  it.each(EXPECTED_TYPES)(
+    '%s: its main room in the reader’s language, another room by its name, none without',
+    type => {
+      const def = eventsNotifications.find(each => each.type === type)
+      if (def == null) throw new Error(`${type} missing`)
+      expect(nameIn(def, 'en', main)).toBe(
+        `Sample part — ${m.settings_schedule_templates_main_hall({}, { locale: 'en' })}`,
+      )
+      expect(nameIn(def, 'fr', main)).toBe(
+        `Sample part — ${m.settings_schedule_templates_main_hall({}, { locale: 'fr' })}`,
+      )
+      expect(nameIn(def, 'fr', { name: 'Salle B', isMain: false })).toBe('Sample part — Salle B')
+      expect(nameIn(def, 'en')).toBe('Sample part')
+      expect(nameIn(def, 'en', null)).toBe('Sample part')
+    },
+  )
 })

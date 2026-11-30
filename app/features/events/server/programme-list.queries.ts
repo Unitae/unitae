@@ -37,7 +37,7 @@ function counts(slots: { filled: boolean; hasConflict: boolean }[]): SlotCounts 
 /**
  * The programmes touching [from, to], soonest first, drafts included: the page decides who sees them. Each carries the
  * counts the list shows, never its slots: a part is filled when its main slot has a person or an external speaker, as
- * the programme's page counts it.
+ * the programme's page counts it, and a part held in several rooms is a slot in each.
  */
 export async function listProgrammes(
   db: TransactionClient,
@@ -60,6 +60,8 @@ export async function listProgrammes(
           assigneeId: true,
           externalSpeakerId: true,
           hasConflict: true,
+          // A part's rooms (parallel rooms): a part held in several rooms is a slot in each.
+          rooms: { select: { assigneeId: true, externalSpeakerId: true, hasConflict: true } },
         },
       },
     },
@@ -76,16 +78,67 @@ export async function listProgrammes(
         template: programmeTemplate(template),
       }),
       parts: counts(
-        eventParts.map(part => ({
-          filled: part.assigneeId != null || part.externalSpeakerId != null,
-          hasConflict: part.hasConflict,
-        })),
+        eventParts.flatMap(part =>
+          (part.rooms.length > 0 ? part.rooms : [part]).map(room => ({
+            filled: room.assigneeId != null || room.externalSpeakerId != null,
+            hasConflict: room.hasConflict,
+          })),
+        ),
       ),
       services: counts(
         eventServiceParts.map(service => ({ filled: service.assigneeId != null, hasConflict: service.hasConflict })),
       ),
     }
   })
+}
+
+/** A schedule of a listed meeting with its own slots, for the page to count only what the reader sees. */
+export interface ScheduleSlots {
+  id: number
+  kind: string
+  status: string
+  slots: SlotCounts
+}
+
+/**
+ * Each meeting's schedules with their own slots, by event id (user, 2026-11-27: a draft schedule the reader cannot see
+ * is not counted). Slots count as listProgrammes counts them: a part held in several rooms is a slot in each.
+ */
+export async function scheduleSlotCounts(
+  db: TransactionClient,
+  eventIds: readonly number[],
+  congregationId: number,
+): Promise<Map<number, ScheduleSlots[]>> {
+  const schedules = await db.schedule.findMany({
+    where: { eventId: { in: [...eventIds] }, congregationId },
+    select: {
+      id: true,
+      eventId: true,
+      kind: true,
+      status: true,
+      items: {
+        select: {
+          assigneeId: true,
+          externalSpeakerId: true,
+          hasConflict: true,
+          rooms: { select: { assigneeId: true, externalSpeakerId: true, hasConflict: true } },
+        },
+      },
+    },
+    orderBy: [{ order: 'asc' }, { id: 'asc' }],
+  })
+  const byEvent = new Map<number, ScheduleSlots[]>()
+  for (const { eventId, items, ...schedule } of schedules) {
+    // A part's rooms are its slots; a service has no rooms and is one.
+    const slots = items.flatMap(item =>
+      (item.rooms.length > 0 ? item.rooms : [item]).map(room => ({
+        filled: room.assigneeId != null || room.externalSpeakerId != null,
+        hasConflict: room.hasConflict,
+      })),
+    )
+    byEvent.set(eventId, [...(byEvent.get(eventId) ?? []), { ...schedule, slots: counts(slots) }])
+  }
+  return byEvent
 }
 
 /** Whether a programme exists at all, drafts counted only for a reader who may see them: the empty list says which. */

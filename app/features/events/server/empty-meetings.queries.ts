@@ -63,7 +63,7 @@ export async function planTemplateMeetingMoves(
   })
 }
 
-/** How many empty meetings ahead « Déplacer les N réunions à venir » would move or delete: 0 when all are in place. */
+/** How many empty meetings ahead « Déplacer les N évènements à venir » would move or delete: 0 when all are in place. */
 export async function countMeetingsToMove(db: TransactionClient, templateId: number, ctx: PlacingContext) {
   const plan = await planTemplateMeetingMoves(db, templateId, ctx)
   return plan ? plan.move.length + plan.remove.length : 0

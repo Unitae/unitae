@@ -33,6 +33,26 @@ vi.mock('~/features/events/index.server', () => {
       writes.push(`move-meetings ${id} ${ctx.timeZone} ${ctx.actorId}`)
       return { moved: 2, removed: 0 }
     }),
+    addKindScheduleTemplate: vi.fn((_db: unknown, id: number, scheduleTemplateId: number) => {
+      writes.push(`use ${id} ${scheduleTemplateId}`)
+      // 66 would be a second programme, 67 a second unnamed duties template, 68 a template gone meanwhile.
+      if (scheduleTemplateId === 68) return Promise.resolve(null)
+      if (scheduleTemplateId === 67) return Promise.resolve({ ok: false, reason: 'unnamed' })
+      return Promise.resolve(scheduleTemplateId === 66 ? { ok: false, reason: 'sort-used' } : { ok: true })
+    }),
+    // 68 is gone meanwhile: nothing removed, an order naming it no longer the type's.
+    removeKindScheduleTemplate: vi.fn((_db: unknown, id: number, scheduleTemplateId: number) => {
+      writes.push(`stop ${id} ${scheduleTemplateId}`)
+      return Promise.resolve(scheduleTemplateId === 68 ? null : { ok: true })
+    }),
+    orderKindScheduleTemplates: vi.fn((_db: unknown, id: number, ids: number[]) => {
+      writes.push(`order ${id} ${ids.join(',')}`)
+      return Promise.resolve(ids.includes(68) ? null : { ok: true })
+    }),
+    setEventKindResponsible: vi.fn(async (_db: unknown, id: number, roleId: number | null) => {
+      writes.push(`responsible ${id} ${roleId}`)
+      return roleId === 66 ? { ok: false, reason: 'role' } : { ok: true }
+    }),
     deleteTemplate: vi.fn(async (_db: unknown, id: number) => {
       writes.push(`delete ${id}`)
       return { ok: true, name: 'Réunion' }
@@ -41,6 +61,7 @@ vi.mock('~/features/events/index.server', () => {
 })
 
 const { handleTemplateAction } = await import('./_template-action.server')
+const m = await import('~/i18n/paraglide/messages')
 
 const MANAGER = { id: 7, congregationId: 1, isManager: true, timeZone: 'Europe/Paris' }
 const RESPONSIBLE = { id: 8, congregationId: 1, isManager: false, timeZone: 'Europe/Paris' }
@@ -56,6 +77,7 @@ function form(fields: Record<string, string>): FormData {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   writes.length = 0
   state.ownParts = new Set([11])
 })
@@ -112,6 +134,56 @@ describe('handleTemplateAction', () => {
     expect(writes).toEqual(['update 4'])
   })
 
+  it('names the type’s own responsible for a manager, « none » for no one, never for anyone else (D54)', async () => {
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', responsibleRoleId: '5' }),
+      MANAGER,
+    )
+    expect(writes).toEqual(['responsible 4 5', 'update 4'])
+
+    writes.length = 0
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', responsibleRoleId: 'none' }),
+      MANAGER,
+    )
+    expect(writes).toEqual(['responsible 4 null', 'update 4'])
+
+    writes.length = 0
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', responsibleRoleId: '5' }),
+      RESPONSIBLE,
+    )
+    expect(writes).toEqual(['update 4'])
+  })
+
+  // The form sends the field blank while unchanged, so a stored role the list no longer offers is never touched.
+  it('leaves the type’s responsible alone when the field comes blank', async () => {
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', responsibleRoleId: '' }),
+      MANAGER,
+    )
+    expect(writes).toEqual(['update 4'])
+  })
+
+  it('refuses a role that may not be a type’s responsible, saving nothing else', async () => {
+    const result = await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', name: 'Semaine', responsibleRoleId: '66' }),
+      MANAGER,
+    )
+    expect(result?.kind).toBe('refused')
+    expect(writes).toEqual(['responsible 4 66'])
+  })
+
   it('refuses an attendance kind that does not exist', async () => {
     const result = await handleTemplateAction(
       dbWith('midweek'),
@@ -123,28 +195,21 @@ describe('handleTemplateAction', () => {
     expect(writes).toEqual([])
   })
 
-  it('edits and deletes a part of this template', async () => {
-    await handleTemplateAction(dbWith('midweek'), 4, form({ intent: 'delete-part', partId: '11' }), RESPONSIBLE)
-    expect(writes).toEqual(['delete-part 11'])
-  })
-
-  it('refuses a part of another template', async () => {
-    const result = await handleTemplateAction(
-      dbWith('midweek'),
-      4,
-      form({ intent: 'delete-part', partId: '12' }),
-      RESPONSIBLE,
-    )
-    expect(result?.kind).toBe('refused')
-    expect(writes).toEqual([])
-  })
+  // A type's parts and services are written from « Modèles de planning » (6a-1c): its page takes none of their intents.
+  it.each(['upsert-part', 'delete-part', 'upsert-service-role', 'delete-service-role'])(
+    'leaves %s to « Modèles de planning »',
+    async intent => {
+      expect(await handleTemplateAction(dbWith('midweek'), 4, form({ intent, partId: '11' }), MANAGER)).toBeNull()
+      expect(writes).toEqual([])
+    },
+  )
 
   // Whoever may change the template's day — its responsible too — brings its empty meetings along.
   it('moves the empty meetings ahead for a responsible, in the congregation’s zone', async () => {
     const result = await handleTemplateAction(dbWith('study'), 4, form({ intent: 'move-meetings' }), RESPONSIBLE)
 
     expect(writes).toEqual(['move-meetings 4 Europe/Paris 8'])
-    expect(result).toEqual({ kind: 'saved', message: '2 réunions déplacées.' })
+    expect(result).toEqual({ kind: 'saved', message: '2 évènements déplacés.' })
   })
 
   it('never moves the meetings of a built-in template', async () => {
@@ -160,7 +225,96 @@ describe('handleTemplateAction', () => {
 
   it('opens the copy after a manager duplicates the template', async () => {
     const result = await handleTemplateAction(dbWith('midweek'), 4, form({ intent: 'duplicate' }), MANAGER)
-    expect(result).toMatchObject({ kind: 'moved', to: '/settings/templates/99' })
+    expect(result).toMatchObject({ kind: 'moved', to: '/settings/templates?type=99' })
     expect(writes).toEqual(['duplicate 4'])
+  })
+
+  // The schedule templates it uses (6b-2): the managers', like its other fields since 6a-1c.
+  it('uses, stops using and orders its schedule templates for a manager', async () => {
+    const run = (fields: Record<string, string | string[]>) => {
+      const formData = new FormData()
+      for (const [name, value] of Object.entries(fields)) {
+        for (const each of [value].flat()) formData.append(name, each)
+      }
+      return handleTemplateAction(dbWith('midweek'), 4, formData, MANAGER)
+    }
+    expect(await run({ intent: 'use-schedule-template', scheduleTemplateId: '12' })).toMatchObject({ kind: 'saved' })
+    expect(await run({ intent: 'stop-schedule-template', scheduleTemplateId: '12' })).toMatchObject({ kind: 'saved' })
+    expect(await run({ intent: 'order-schedule-templates', scheduleTemplateId: ['13', '12'] })).toMatchObject({
+      kind: 'saved',
+    })
+    expect(writes).toEqual(['use 4 12', 'stop 4 12', 'order 4 13,12'])
+  })
+
+  it('says why a second template of a sort is refused, and takes no id that is not one', async () => {
+    const refusal = await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'use-schedule-template', scheduleTemplateId: '66' }),
+      MANAGER,
+    )
+    expect(refusal?.kind).toBe('refused')
+    writes.length = 0
+    expect(
+      await handleTemplateAction(
+        dbWith('midweek'),
+        4,
+        form({ intent: 'use-schedule-template', scheduleTemplateId: 'x' }),
+        MANAGER,
+      ),
+    ).toMatchObject({ kind: 'refused' })
+    expect(writes).toEqual([])
+  })
+
+  // A list changed meanwhile is said in the panel (409), never taken for a type of another congregation.
+  it('says a schedules list changed meanwhile, for each of its intents', async () => {
+    for (const [intent, ids] of [
+      ['use-schedule-template', ['68']],
+      ['stop-schedule-template', ['68']],
+      ['order-schedule-templates', ['12', '68']],
+    ] as const) {
+      const formData = form({ intent })
+      for (const id of ids) formData.append('scheduleTemplateId', id)
+      const result = await handleTemplateAction(dbWith('midweek'), 4, formData, MANAGER)
+      expect(result?.kind).toBe('refused')
+      const { data, init } = (
+        result as { response: { data: { error: Record<string, string[]> }; init: { status: number } } }
+      ).response
+      expect(init.status).toBe(409)
+      expect(data.error['']).toEqual([m.settings_template_schedules_stale()])
+    }
+  })
+
+  it('tells the kind’s responsible whom to ask about an unnamed template, and a manager to name it', async () => {
+    const said = async (actor: typeof MANAGER) => {
+      const result = await handleTemplateAction(
+        dbWith('midweek'),
+        4,
+        form({ intent: 'use-schedule-template', scheduleTemplateId: '67' }),
+        actor,
+      )
+      return (result as { response: { data: { error: Record<string, string[]> } } }).response.data.error['']
+    }
+    expect(await said(RESPONSIBLE)).toEqual([m.settings_template_schedules_unnamed_responsible()])
+    expect(await said(MANAGER)).toEqual([m.settings_template_schedules_unnamed()])
+  })
+
+  // The kind's own responsible decides which schedules its events start with (D54, D70); the route checked the kind.
+  it('lets the kind’s responsible choose its schedule templates, and a built-in template takes none', async () => {
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'use-schedule-template', scheduleTemplateId: '12' }),
+      RESPONSIBLE,
+    )
+    expect(writes).toEqual(['use 4 12'])
+    writes.length = 0
+    const intents = ['use-schedule-template', 'stop-schedule-template', 'order-schedule-templates']
+    for (const intent of intents) {
+      expect(
+        (await handleTemplateAction(dbWith('freeform'), 4, form({ intent, scheduleTemplateId: '12' }), MANAGER))?.kind,
+      ).toBe('refused')
+    }
+    expect(writes).toEqual([])
   })
 })

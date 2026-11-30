@@ -16,11 +16,20 @@ import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { DiscardChangesDialog, UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
 import { formatEventDate } from '~/shared/utils/event-time'
 import { cn } from '~/shared/utils/utils'
+import type { EventFieldFormData } from './EventFieldInputs'
 import { EventInfoPanel } from './EventInfoPanel'
 import { EventProgrammePanel, type PartAssignment, reorderPartIds } from './EventProgrammePanel'
 import { EventServicesPanel, type ServicePartAssignment } from './EventServicesPanel'
 import { InlineDeleteDialog } from './InlineDeleteDialog'
-import { PART_FORM_ID, type PartData, PartEditor, type PartPresetOption, partEditorCopy } from './PartEditor'
+import { MeetingRoomsBlock } from './MeetingRoomsBlock'
+import {
+  PART_FORM_ID,
+  type PartData,
+  PartEditor,
+  type PartEditorProps,
+  type PartPresetOption,
+  partEditorCopy,
+} from './PartEditor'
 import { PartEditSheet } from './PartEditSheet'
 import { scheduleTitle } from './ScheduleHeading'
 import { SERVICE_FORM_ID, ServiceEditor, serviceEditorCopy } from './ServiceEditor'
@@ -34,11 +43,14 @@ interface EventEditorProps {
     endDate: Date | string
     eventParts: (PartAssignment & Pick<PartData, 'speakerLabel' | 'readerLabel'>)[]
     eventServiceParts: ServicePartAssignment[]
+    schedules: { id: number; kind: string }[]
   }
   roles: RoleOption[]
   presets: PartPresetOption[]
   sectionSuggestions: string[]
   trackSuggestions: string[]
+  /** The programme's rooms, for « Où » on its parts (design « TourA-Salles-Planning »). */
+  meetingRooms?: PartEditorProps['meetingRooms']
   timezone: string
   /** Links to the programmes follow their own guard: a template responsible may lack it. */
   canViewPrograms: boolean
@@ -47,6 +59,8 @@ interface EventEditorProps {
   canFillServices: boolean
   /** « Modifier le planning » (D38): the one schedule this page edits, without the meeting's own fields. */
   focus?: { id: number; kind: ScheduleKind; name: string | null }
+  /** The kind's questions and the event's answers (D15, D60), on « Modifier la réunion ». */
+  fieldForm?: EventFieldFormData
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: the page wires three panels, a docked or sheet editor and their guards
@@ -56,11 +70,13 @@ export function EventEditor({
   presets,
   sectionSuggestions,
   trackSuggestions,
+  meetingRooms,
   timezone,
   canViewPrograms,
   canFillParts,
   canFillServices,
   focus,
+  fieldForm,
 }: EventEditorProps) {
   const infoFetcher = useFetcher()
   const partFetcher = useFetcher()
@@ -101,7 +117,8 @@ export function EventEditor({
 
   function handleServiceDragEnd(dragEvent: DragEndEvent) {
     if (!dragEvent.over) return
-    const ids = event.eventServiceParts.map(service => service.id)
+    // The section shown: a responsible of one duties schedule may move its services, not another schedule's.
+    const ids = focusedServices.map(service => service.id)
     const reordered = reorderPartIds(ids, Number(dragEvent.active.id), Number(dragEvent.over.id))
     if (reordered === ids) return
     reorderFetcher.submit(
@@ -125,6 +142,7 @@ export function EventEditor({
     setDeleteTarget(null)
   }
 
+  const programmeId = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)?.id ?? null
   const partEditor = {
     mode: 'event' as const,
     fetcher: partFetcher,
@@ -134,12 +152,26 @@ export function EventEditor({
     presets,
     sectionSuggestions,
     trackSuggestions,
+    meetingRooms,
   }
-  const serviceEditor = { mode: 'event' as const, fetcher: serviceFetcher, service: editingService ?? null, roles }
+  // A new service goes into the duties schedule this page is for (a meeting may hold several).
+  const focusedDuties = focus?.kind === ScheduleKind.Duty ? focus.id : null
+  const serviceEditor = {
+    mode: 'event' as const,
+    fetcher: serviceFetcher,
+    service: editingService ?? null,
+    roles,
+    scheduleId: focusedDuties,
+  }
   const copy =
     editing?.kind === 'service'
       ? serviceEditorCopy('event', editing.id != null)
       : partEditorCopy('event', editing?.id != null)
+  // The services of the duties schedule this page is for; one of no schedule (written before schedules) is the first's.
+  const firstDuties = event.schedules.find(schedule => schedule.kind === ScheduleKind.Duty)?.id ?? null
+  const focusedServices = event.eventServiceParts.filter(
+    service => focusedDuties == null || (service.scheduleId ?? firstDuties) === focusedDuties,
+  )
   // That schedule's panel alone, on its « Modifier le planning » page; none on « Modifier la réunion ».
   const shows = (kind: ScheduleKind) => focus?.kind === kind
   const date = formatEventDate(event.startDate, timezone, getLocale(), {
@@ -177,7 +209,26 @@ export function EventEditor({
         <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-6">
           {/* « Modifier la réunion »: the meeting's own fields alone; each schedule has its page (D38, the user's choice). */}
           {focus == null && (
-            <EventInfoPanel event={event} timezone={timezone} fetcher={infoFetcher} onDirtyChange={setInfoDirty} />
+            <EventInfoPanel
+              event={event}
+              timezone={timezone}
+              fetcher={infoFetcher}
+              onDirtyChange={setInfoDirty}
+              fieldForm={fieldForm}
+            />
+          )}
+          {shows(ScheduleKind.Programme) && canFillParts && meetingRooms != null && programmeId != null && (
+            <MeetingRoomsBlock
+              rooms={meetingRooms.rooms}
+              parts={event.eventParts}
+              published={meetingRooms.published}
+              day={formatEventDate(event.startDate, timezone, getLocale(), {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })}
+              action={`/programs/events/${event.id}/schedules/${programmeId}/rooms`}
+            />
           )}
           {shows(ScheduleKind.Programme) && (
             <EventProgrammePanel
@@ -194,7 +245,7 @@ export function EventEditor({
           )}
           {shows(ScheduleKind.Duty) && (
             <EventServicesPanel
-              services={event.eventServiceParts}
+              services={focusedServices}
               roles={roles}
               selectedId={editing?.kind === 'service' ? editing.id : null}
               onAddService={trigger => panel.request({ kind: 'service', id: null, trigger })}

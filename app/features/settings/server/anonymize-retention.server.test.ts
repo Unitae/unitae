@@ -17,14 +17,20 @@ vi.mock('~/shared/domain/audit.server', () => ({
   audit: mockAudit,
 }))
 
-const mockDb = { member: { findMany: mockFindMany } }
+// Each candidate runs in a savepoint (inSavepoint): nothing to do here.
+const mockExecuteRaw = vi.fn()
+const mockDb = { member: { findMany: mockFindMany }, $executeRawUnsafe: mockExecuteRaw }
 // biome-ignore lint/suspicious/noExplicitAny: partial mocked transaction client
 const dbCast = mockDb as any
 
-const { findRetentionCandidates, autoAnonymizeRetentionCandidates } = await import('./anonymize-retention.server')
+const { findRetentionCandidates, autoAnonymizeRetentionCandidates, causeOf } = await import(
+  './anonymize-retention.server'
+)
+const { SavepointLostError } = await import('~/shared/infra/savepoint.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
+  mockExecuteRaw.mockResolvedValue(0)
 })
 
 describe('findRetentionCandidates', () => {
@@ -98,6 +104,21 @@ describe('autoAnonymizeRetentionCandidates', () => {
     expect(result.skipped).toBe(1)
   })
 
+  // A candidate that fails undoes only itself; a savepoint lost means the transaction is aborted, and the sweep of
+  // that congregation fails instead of counting the rest skipped and committing nothing.
+  it('fails, rather than skipping the rest, when a candidate’s savepoint is lost', async () => {
+    mockFindMany.mockResolvedValue([{ id: 10 }, { id: 20 }])
+    mockAnonymize.mockRejectedValueOnce(new Error('refused')).mockResolvedValueOnce(undefined)
+    mockExecuteRaw.mockImplementation((sql: string) =>
+      sql.startsWith('ROLLBACK TO ') ? Promise.reject(new Error('aborted')) : Promise.resolve(0),
+    )
+
+    await expect(
+      autoAnonymizeRetentionCandidates(dbCast, 42, 6, new Date('2026-07-01T00:00:00Z'), 0),
+    ).rejects.toBeInstanceOf(SavepointLostError)
+    expect(mockAudit).not.toHaveBeenCalled()
+  })
+
   it('is a no-op when no candidates are found — no audit fired', async () => {
     mockFindMany.mockResolvedValue([])
     const result = await autoAnonymizeRetentionCandidates(dbCast, 42, 6, new Date('2026-07-01T00:00:00Z'), 0)
@@ -151,3 +172,16 @@ describe('autoAnonymizeRetentionCandidates', () => {
 // Type check for MemberId branded type, keeps the test module importing MemberId.
 const _typeGuard: MemberId | undefined = undefined
 void _typeGuard
+
+// A lost transaction is logged with why it was lost, so a congregation failing each night points at its cause.
+describe('causeOf', () => {
+  it('gives the cause’s message and Prisma code', () => {
+    const timedOut = Object.assign(new Error('Transaction already closed'), { code: 'P2028' })
+    expect(causeOf(new SavepointLostError(timedOut))).toEqual({ message: 'Transaction already closed', code: 'P2028' })
+  })
+
+  it('gives the cause alone when it has no code, or is no error', () => {
+    expect(causeOf(new SavepointLostError(new Error('connection lost')))).toEqual({ message: 'connection lost' })
+    expect(causeOf(new SavepointLostError('aborted'))).toEqual({ message: 'aborted' })
+  })
+})

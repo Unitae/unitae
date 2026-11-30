@@ -57,7 +57,7 @@ export function EventItemEditor({ panel, part, service, walk, partEditor, servic
     // biome-ignore lint/a11y/noStaticElementInteractions: the keys belong to the focusable panel inside
     <div className="contents" onKeyDown={walk?.onKeyDown}>
       <SidePanel
-        key={`${target.kind}-${target.id}`}
+        key={`${target.kind}-${target.id}-${target.sub ?? ''}`}
         title={part ? partCopy?.title : service?.name}
         description={partCopy?.description}
         closeLabel={m.common_close()}
@@ -84,7 +84,12 @@ export function EventItemEditor({ panel, part, service, walk, partEditor, servic
         }
       >
         {part ? (
-          <AssignPartEditor key={part.id} part={part} {...partEditor} formRef={panel.formRef} />
+          <AssignPartEditor
+            key={`${part.id}-${part.roomId ?? ''}`}
+            part={part}
+            {...partEditor}
+            formRef={panel.formRef}
+          />
         ) : (
           service && (
             <AssignServiceEditor key={service.id} service={service} {...serviceEditor} formRef={panel.formRef} />

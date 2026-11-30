@@ -1,4 +1,5 @@
 import { partPresetShareMessage } from '~/features/events/model/part-preset-defaults'
+import { type PartRoomView, roomKey } from '~/features/events/model/part-room-view'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { renderShareMessage } from '~/features/events/model/share-message'
 import { isLocale } from '~/i18n/paraglide/runtime'
@@ -115,6 +116,11 @@ interface ShareCongregation {
   timezone: string
 }
 
+/** The programme's schedule is published: nothing is shared from a draft (see buildShareTextsForEvent). */
+function shareable(event: ShareableEvent): boolean {
+  return event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)?.status === ScheduleStatus.Published
+}
+
 /**
  * Messages for every part of an event that has one, keyed by part id.
  *
@@ -136,8 +142,7 @@ export async function buildShareTextsForEvent(
   // is not in, and the assignment itself may still change. The notification
   // path already stays quiet on drafts for the same reason. The programme's own
   // schedule decides, not the event (plan §10, 5b).
-  const programme = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)
-  if (programme?.status !== ScheduleStatus.Published) return {}
+  if (!shareable(event)) return {}
 
   const link = await resolveLink({ id: event.id, templateId: event.templateId })
   const texts: Record<number, string> = {}
@@ -155,5 +160,36 @@ export async function buildShareTextsForEvent(
     if (text) texts[part.id] = text
   }
 
+  return texts
+}
+
+/**
+ * The messages of each room of the parts held in several rooms (parallel rooms R4), keyed by `roomKey`: the part's
+ * message with the room's people. Drafts share nothing, as buildShareTextsForEvent; the link is looked up once.
+ */
+export async function buildRoomShareTexts(
+  event: ShareableEvent,
+  rooms: Record<number, PartRoomView[]>,
+  congregation: ShareCongregation,
+  resolveLink: (event: { id: number; templateId: number | null }) => Promise<string>,
+): Promise<Record<string, string>> {
+  const parts = event.eventParts.filter(part => rooms[part.id] != null)
+  if (parts.length === 0 || !shareable(event)) return {}
+  const link = await resolveLink({ id: event.id, templateId: event.templateId })
+  const texts: Record<string, string> = {}
+  for (const part of parts) {
+    for (const room of rooms[part.id] ?? []) {
+      const text = buildAssignmentShareText({
+        part: { ...part, assignee: room.assignee, assistant: room.assistant, externalSpeaker: room.externalSpeaker },
+        event,
+        link,
+        baseUrl: congregation.baseUrl,
+        congregationName: congregation.displayName,
+        locale: congregation.locale,
+        timezone: congregation.timezone,
+      })
+      if (text) texts[roomKey(room)] = text
+    }
+  }
   return texts
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { noticePartName } from '~/features/events/model/part-rooms'
 import { defineNotificationType, manifest } from '~/features/notifications'
 import * as m from '~/i18n/paraglide/messages'
 import ProgrammeAssignmentAssigned from '../emails/event-part-assigned'
@@ -23,6 +24,9 @@ const ASSIGNMENT_PAYLOAD = z.object({
   eventName: z.string(),
   eventDate: z.string(),
   assignmentName: z.string(),
+  // The room of a part held in several, named in the e-mail in its reader's language. Absent from notices queued
+  // before it, and for a part in one room.
+  room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).nullish(),
   role: z.enum(PROGRAMME_ROLES),
   // Pre-resolved public URL (Board dynamic viewer or /board fallback). Baked
   // into the payload at notify() time — see resolveProgrammeLink.
@@ -49,7 +53,7 @@ const programmeAssignmentAssigned = defineNotificationType({
       firstname={recipient.firstname ?? undefined}
       eventName={payload.eventName}
       eventDate={payload.eventDate}
-      assignmentName={payload.assignmentName}
+      assignmentName={noticePartName(payload.assignmentName, payload.room)}
       role={payload.role}
       link={payload.link}
       baseUrl={congregation.baseUrl}
@@ -87,7 +91,7 @@ const programmeAssignmentUnassigned = defineNotificationType({
       firstname={recipient.firstname ?? undefined}
       eventName={payload.eventName}
       eventDate={payload.eventDate}
-      assignmentName={payload.assignmentName}
+      assignmentName={noticePartName(payload.assignmentName, payload.room)}
       role={payload.role}
       link={payload.link}
       baseUrl={congregation.baseUrl}

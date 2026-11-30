@@ -17,12 +17,29 @@ export {
   parseAttendanceKind,
 } from './model/attendance-kind.type'
 export { dayLabel, dayLabelShort } from './model/day-label'
+export { type ProgrammeTemplateCounts, programmeTemplate } from './model/empty-meetings'
 export { EVENT_ORIGINS, EventOrigin, isEventOrigin } from './model/event-origin.type'
 export { EventStatus } from './model/event-status.type'
 export { EventTemplateKey, isSystemTemplate } from './model/event-template.type'
 export { groupPartsBySlot } from './model/group-parts-by-slot'
+export {
+  type AnswerRefusal,
+  checkTextAnswer,
+  cleanOptions,
+  type EventFieldValue,
+  FIELD_NAME_MAX,
+  FIELD_VALUE_MAX,
+  isKindFieldType,
+  isLocalDay,
+  isOptionTooLong,
+  KIND_FIELD_TYPES,
+  type KindField,
+  type KindFieldType,
+  normalisedLine,
+} from './model/kind-field.type'
 export type { MemberAbsence, MemberAssignment } from './model/member-engagement.type'
 export { resolvePartCapability } from './model/part-capability'
+export { type PartPlaces, type PartRoom, roomLabel } from './model/part-places'
 export { PartPresetKey, PartPresetScope } from './model/part-preset.type'
 export {
   hasPartPresetShareMessage,
@@ -31,6 +48,15 @@ export {
   partPresetShareMessage,
   partPresetSpeakerLabel,
 } from './model/part-preset-defaults'
+export {
+  asItsMainRoom,
+  heldBy,
+  type ItemWithRooms,
+  itemsPerRoom,
+  type PartInRooms,
+  partsInRooms,
+  type RoomLine,
+} from './model/part-rooms'
 export { programmeKey } from './model/programme-dates'
 export {
   groupProgrammeParts,
@@ -62,12 +88,10 @@ export {
   type PartAssignment,
   reorderPartIds,
 } from './ui/EventProgrammePanel'
-
 export { EventServicesPanel, type ServicePartAssignment } from './ui/EventServicesPanel'
 export { InlineDeleteDialog } from './ui/InlineDeleteDialog'
 export { PART_FORM_ID, type PartData, PartEditor, type PartPresetOption, partEditorCopy } from './ui/PartEditor'
 export { PartEditSheet } from './ui/PartEditSheet'
-export type { PartPlaces } from './ui/PartPlaceFields'
 export { PartPresetForm } from './ui/PartPresetForm'
 export { PartPresetSummary } from './ui/PartPresetSummary'
 export { SectionHeading, TrackHeading } from './ui/ProgrammeHeadings'

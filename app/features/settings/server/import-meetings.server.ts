@@ -19,6 +19,8 @@ import {
   importEvents,
   settleImportedEventOrigins,
 } from './import-events.server'
+import { importEventFieldValues, importKindFields } from './import-kind-fields.server'
+import { importMeetingRooms } from './import-meeting-rooms.server'
 import { importPartPresets } from './import-part-presets.server'
 import {
   importEventSchedules,
@@ -26,6 +28,7 @@ import {
   importScheduleTemplates,
   settleImportedSchedules,
 } from './import-schedules.server'
+import { importTemplateRooms } from './import-template-rooms.server'
 
 /**
  * The meeting steps of runImport, in their order: part presets, templates and their items and responsibles, events with
@@ -44,6 +47,8 @@ export async function importMeetings(
   await progress()
 
   await importEventTemplates(zip, db, idMap, congregationId)
+  // Its questions (2.27): before the events' answers, which name them.
+  await importKindFields(zip, db, idMap, congregationId)
   await progress()
 
   // Before the template items, which name them.
@@ -71,6 +76,7 @@ export async function importMeetings(
   const withoutOrigin = await importEvents(zip, db, idMap, congregationId)
   await importAbsences(zip, db, idMap, congregationId)
   await importAttendance(zip, db, idMap, congregationId)
+  await importEventFieldValues(zip, db, idMap, congregationId)
   await progress()
 
   // Before the event items, which name them.
@@ -92,5 +98,9 @@ export async function importMeetings(
 
   // Last: it finds the items that came without a schedule, so every item must be in.
   await settleImportedSchedules(zip, db, congregationId, mergedTemplateIds)
+  // Once every template part is in its schedule template; an older archive's copies merge, their meeting parts too.
+  await importTemplateRooms(zip, db, idMap, congregationId)
+  // Then each meeting's rooms and its parts' rows (2.24).
+  await importMeetingRooms(zip, db, idMap, congregationId)
   await progress()
 }

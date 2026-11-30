@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
+import { setItemPeople } from '~/tests/helpers/part-people'
 
 // What bulk « Publier » announces before it runs (design round A, « TourA-Publier-Lot »): each draft schedule of the
 // selection in the bucket publishing puts it in. The preview and publishEvent must agree, schedule for schedule.
@@ -15,7 +16,9 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates, syncTemplateScheduleTemplates, setTemplateResponsible } = await import(
+  '~/features/events/index.server'
+)
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const { publishEvent } = await import('./event-publishing.server')
 const { bulkPublishPreview } = await import('./bulk-publish-preview.queries')
@@ -65,7 +68,7 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           [programmeLead.roleId, 'programme'],
           [dutyLead.roleId, 'service'],
         ] as const) {
-          await tx.templateResponsible.create({ data: { templateId: midweekId, roleId, scope, congregationId } })
+          await setTemplateResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
         await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const meeting = await createProgrammeOnDay(
@@ -120,10 +123,7 @@ describe('bulkPublishPreview, what bulk « Publier » announces', () => {
   it('sorts the drafts as publishing does: a conflict held back with the parts concerned, the rest published', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties, member }) => {
       const away = await member()
-      await db.item.update({
-        where: { id_congregationId: { id: programme.itemIds[0] as number, congregationId } },
-        data: { assigneeId: away, hasConflict: true },
-      })
+      await setItemPeople(db, programme.itemIds[0] as number, { assigneeId: away, hasConflict: true })
       await db.item.update({
         where: { id_congregationId: { id: duties.itemIds[0] as number, congregationId } },
         data: { assigneeId: away },
@@ -153,11 +153,23 @@ describe('bulkPublishPreview, what bulk « Publier » announces', () => {
 
   it('leaves someone else’s draft to them, naming the role in charge, when the page shows it', async () => {
     await withMeeting(async ({ db, congregationId, programmeLead, meetingId, programme, duties }) => {
-      // The programme's responsible changes the meeting, so its page shows them the services' draft.
-      const preview = await bulkPublishPreview(db, nothing, programmeLead, [meetingId], congregationId)
+      // Holding « Attribuer » too, the programme's responsible sees the services' draft, which is not theirs to publish.
+      const assigns: Can = permission => permission === Permission.CanAssignProgramParts
+      const preview = await bulkPublishPreview(db, assigns, programmeLead, [meetingId], congregationId)
 
       expect(ids(preview.notYours)).toEqual([duties.id])
       expect(preview.notYours[0]?.responsible).toEqual({ key: expect.stringContaining('duty-'), name: 'duty' })
+      expect(ids(preview.publish)).toEqual([programme.id])
+    })
+  })
+
+  // Changing the meeting is its kind's responsible's now (D54), so the programme's responsible no longer sees the
+  // services' draft (D45).
+  it('says nothing of the services’ draft to the programme’s responsible alone', async () => {
+    await withMeeting(async ({ db, congregationId, programmeLead, meetingId, programme }) => {
+      const preview = await bulkPublishPreview(db, nothing, programmeLead, [meetingId], congregationId)
+
+      expect(preview.notYours).toEqual([])
       expect(ids(preview.publish)).toEqual([programme.id])
     })
   })
@@ -174,6 +186,44 @@ describe('bulkPublishPreview, what bulk « Publier » announces', () => {
         where: { id_congregationId: { id: meetingId, congregationId } },
         data: { templateId: weekend.id },
       })
+      const preview = await bulkPublishPreview(db, nothing, dutyLead, [meetingId], congregationId)
+
+      expect(ids(preview.publish)).toEqual([duties.id])
+      expect([...preview.notYours, ...preview.conflicts, ...preview.empty, ...preview.awaiting]).toEqual([])
+    })
+  })
+
+  // A meeting holding two duties schedules (one per template its type uses), each its own responsible's: the draft of
+  // the other reaches neither the preview nor its counts.
+  it('says nothing of another duties schedule’s draft to one duties schedule’s responsible', async () => {
+    await withMeeting(async ({ db, congregationId, dutyLead, meetingId, duties }) => {
+      const weekend = await db.eventTemplate.findFirstOrThrow({
+        where: { key: 'weekend-meeting' },
+        select: { id: true },
+      })
+      await db.event.update({
+        where: { id_congregationId: { id: meetingId, congregationId } },
+        data: { templateId: weekend.id },
+      })
+      const role = await db.role.create({ data: { key: `visio-${congregationId}`, name: 'v', congregationId } })
+      const visio = await db.scheduleTemplate.create({
+        data: { name: 'Visioconférence', kind: 'duty', responsibleRoleId: role.id, congregationId },
+      })
+      const other = await db.schedule.create({
+        data: {
+          eventId: meetingId,
+          kind: 'duty',
+          name: 'Visioconférence',
+          order: 2,
+          status: 'draft',
+          scheduleTemplateId: visio.id,
+          congregationId,
+        },
+      })
+      await db.item.create({
+        data: { eventId: meetingId, scheduleId: other.id, name: 'Zoom', order: 0, congregationId },
+      })
+
       const preview = await bulkPublishPreview(db, nothing, dutyLead, [meetingId], congregationId)
 
       expect(ids(preview.publish)).toEqual([duties.id])

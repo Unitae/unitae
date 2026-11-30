@@ -3,6 +3,7 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { assignPartSchema } from '~/features/events/schemas/assign-part.schema'
 import { assignPart } from '~/features/events/server/event-part-assignments.server'
+import { noticeOf } from '~/features/events/server/event-part-rooms.queries'
 import { resolveEventItem } from '~/features/events/server/events-auth.server'
 import {
   buildAssignmentContext,
@@ -51,6 +52,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     externalSpeakerId,
     topic,
     durationMin,
+    roomId,
   } = submission.value
 
   const resolvedExternalSpeakerId = speakerType === 'external' ? externalSpeakerId : null
@@ -78,10 +80,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     )
     if (assignmentId == null) throw redirect('/programs')
 
-    const assignmentBefore = await db.item.findFirst({
-      where: { id: assignmentId, congregationId },
-      select: { name: true },
-    })
+    // In the room being assigned when the part is held in several (« Lecture — Salle B »).
+    const notice = await noticeOf(db, assignmentId, roomId ?? null, congregationId)
 
     const result = await assignPart(
       db,
@@ -92,6 +92,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       topic,
       congregationId,
       durationMin,
+      roomId,
     )
 
     if ('error' in result) {
@@ -103,11 +104,12 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     session.flash('success', m.programs_assign_part_success())
     logger.info(`Assigned part. User ID: ${currentUser.id}. Event: ${eventId}. Assignment: ${assignmentId}.`)
 
-    // Best-effort notifications: DB write already committed; log-and-continue on queue failures.
+    // Best-effort (dispatchAssignmentDiffs): a notice that fails is logged and never undoes the change.
     const cong = context.get(congregationContext)
     const notifyCtx = buildAssignmentContext({
       event,
-      assignmentName: assignmentBefore?.name,
+      assignmentName: notice?.name,
+      room: notice?.room,
       entityType: 'Item',
       entityId: assignmentId,
       congregationId,
@@ -119,14 +121,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       { previousAssigneeId: result.previousAssigneeId, previousAssistantId: result.previousAssistantId },
       { assigneeId: resolvedAssigneeId, assistantId: resolvedAssistantId },
     )
-    await dispatchAssignmentDiffs(db, notifyCtx, diffs).catch(err =>
-      logger.error('Failed to dispatch programme-assignment notifications', {
-        err,
-        eventId,
-        assignmentId,
-        congregationId,
-      }),
-    )
+    await dispatchAssignmentDiffs(db, notifyCtx, diffs)
 
     return data({ ok: true }, { headers: { 'Set-Cookie': await commitSession(session) } })
   })

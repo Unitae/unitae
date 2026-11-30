@@ -21,11 +21,44 @@ export function isAwaitingProgramme(event: {
   return event.parts === 0 && event.services === 0
 }
 
-/** isAwaitingProgramme's template from a row selected with TEMPLATE_PROGRAMME_COUNT. */
+/**
+ * A kind as selected with TEMPLATE_PROGRAMME_COUNT: its key, its own rows not placed in a schedule template, and the
+ * schedule templates it uses in order, each with its sort and how many items it holds.
+ */
+export interface ProgrammeTemplateCounts {
+  key: string | null
+  _count?: { parts: number; serviceParts: number }
+  scheduleTemplates: { scheduleTemplate: { kind?: string; _count: { parts: number; serviceParts: number } } }[]
+}
+
+/** The same counts as one total, as the meeting page's payload carries them. */
+export interface ProgrammeTemplateTotals {
+  key: string | null
+  _count: { parts: number; serviceParts: number }
+}
+
+/** isAwaitingProgramme's template from a row selected with TEMPLATE_PROGRAMME_COUNT: its schedule templates' items. */
 export function programmeTemplate(
-  template: { key: string | null; _count: { parts: number; serviceParts: number } } | null,
+  template: ProgrammeTemplateCounts | ProgrammeTemplateTotals | null,
 ): { key: string | null; parts: number; services: number } | null {
-  return template && { key: template.key, parts: template._count.parts, services: template._count.serviceParts }
+  if (template == null) return null
+  if (!('scheduleTemplates' in template)) {
+    return { key: template.key, parts: template._count.parts, services: template._count.serviceParts }
+  }
+  // The copy's rule (kindTemplate): its first programme template, every duties template (one schedule each, user
+  // 2026-11-27), then the kind's rows not placed yet.
+  const programme = template.scheduleTemplates.find(
+    link => (link.scheduleTemplate.kind ?? ScheduleKind.Programme) === ScheduleKind.Programme,
+  )?.scheduleTemplate._count
+  const duties = template.scheduleTemplates
+    .filter(link => link.scheduleTemplate.kind === ScheduleKind.Duty)
+    .reduce((sum, link) => sum + link.scheduleTemplate._count.serviceParts, 0)
+  const unplaced = template._count ?? { parts: 0, serviceParts: 0 }
+  return {
+    key: template.key,
+    parts: (programme?.parts ?? 0) + unplaced.parts,
+    services: duties + unplaced.serviceParts,
+  }
 }
 
 /**
@@ -89,7 +122,7 @@ export function planMeetingMoves(input: {
 export function programmeAwaits(
   /** `fromTemplate`: an empty schedule added by hand has no template's parts to wait for. */
   schedule: { kind: string; items: number; fromTemplate: boolean },
-  template: { key: string | null; _count: { parts: number; serviceParts: number } } | null,
+  template: ProgrammeTemplateCounts | ProgrammeTemplateTotals | null,
 ): boolean {
   if (schedule.kind !== ScheduleKind.Programme || !schedule.fromTemplate) return false
   const given = programmeTemplate(template)

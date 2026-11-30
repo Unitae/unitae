@@ -71,12 +71,13 @@
     "audit_log_action_congregation_settings_updated": "Definições da congregação alteradas",
     "audit_log_action_event_created": "Programa criado",
     "audit_log_action_event_released": "Programa publicado",
-    "audit_log_action_event_kind_changed": "Tipo de reunião alterado",
+    "audit_log_action_event_kind_changed": "Tipo de evento de uma reunião alterado",
     "audit_log_action_event_unreleased": "Programa retirado",
     "audit_log_action_schedule_published": "Planeamento publicado",
     "audit_log_action_schedule_unpublished": "Planeamento retirado",
     "audit_log_action_schedule_added": "Planeamento adicionado",
     "audit_log_action_schedule_renamed": "Planeamento renomeado",
+    "audit_log_action_schedule_rooms_changed": "Salas de uma parte alteradas",
     "audit_log_action_schedule_deleted": "Planeamento eliminado",
     "audit_log_action_event_deleted": "Programa eliminado",
     "audit_log_entity_absence": "Ausência",
@@ -403,6 +404,66 @@
     "board_viewer_search_placeholder": "Procurar um nome…",
     "board_viewer_search_toggle": "Pesquisar",
     "board_viewer_services_label": "Serviços ({count})",
+    "board_viewer_schedule_services_label": "{name} ({count})",
+    "board_programme_services_title": "Serviços",
+    "board_programme_unreadable": "Não foi possível guardar o conteúdo escolhido; as suas marcações foram mantidas. Tente novamente. Se voltar a acontecer, recarregue a página: as outras alterações não guardadas perder-se-ão.",
+    "board_programme_kind_empty": "Nenhum planeamento marcado: este tipo não aparece neste documento.",
+    "board_programme_without_template": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "sem modelo, em {count} reunião",
+                "countPlural=*": "sem modelo, em {count} reuniões"
+            }
+        }
+    ],
+    "board_programme_in_draft": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "em rascunho em {count} reunião",
+                "countPlural=*": "em rascunho em {count} reuniões"
+            }
+        }
+    ],
+    "board_programme_suggested": "sugerido",
+    "board_programme_by_hand": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "adicionado manualmente a {count} reunião",
+                "countPlural=*": "adicionado manualmente a {count} reuniões"
+            }
+        }
+    ],
+    "board_programme_used_by": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "usado por {count} reunião",
+                "countPlural=*": "usado por {count} reuniões"
+            }
+        }
+    ],
+    "board_programme_no_coming": "nenhuma reunião futura",
+    "board_programme_kind_off": "Desmarcado: estes eventos não aparecem neste documento.",
+    "board_programme_layout": "Disposição: um evento após o outro, por data, cada um com os planeamentos marcados que publicou.",
     "board_viewer_download_pdf": "Transferir como PDF",
     "board_pdf_as_of": "Atualizado a {date}",
     "board_programme_weeks_label": "Semanas do programa",
@@ -520,7 +581,7 @@
     "board_dynamic_type_programme_description": "As próximas reuniões, com as respetivas partes e serviços.",
     "board_new_dynamic_already_open": "Já adicionado · Abrir",
     "board_form_content_title": "Conteúdo",
-    "board_form_content_description": "As reuniões apresentadas, com as respetivas partes ou serviços e a ordem.",
+    "board_form_content_description": "Para cada tipo de evento, os planeamentos a mostrar: os dos seus modelos e os adicionados manualmente a algumas reuniões, pelo nome. Os que o tipo sugere vêm marcados; um planeamento em rascunho nunca aparece no quadro.",
     "board_form_appearance_description": "No quadro de anúncios e no PDF. Todas as opções continuam legíveis quando impressas, a cores ou a preto e branco.",
     "board_form_add_submit": "Adicionar ao quadro de anúncios",
     "board_preview_title": "Pré-visualização · dados atuais",
@@ -949,16 +1010,38 @@
     "settings_general_password_security_scope_responsibilities_hint": "Anciãos, servos ministeriais e contas com direitos de gestão.",
     "settings_general_password_security_scope_everyone": "Todos",
     "settings_general_password_security_scope_everyone_hint": "Todas as contas da congregação.",
-    "settings_templates_meta_title": "Modelos de programa - Definições - Unitae",
-    "settings_templates_subtitle": "O que se repete de uma reunião para a seguinte: dia, horas, partes, serviços e responsáveis.",
-    "settings_templates_new_button": "Novo modelo",
+    "settings_templates_meta_title": "Tipos de evento - Definições - Unitae",
+    "settings_templates_subtitle": "O que se repete de um evento para o seguinte: dia, horas, assistência e planeamentos utilizados.",
+    "settings_templates_subtitle_responsible": "O que se repete de um evento para o seguinte: dia, horas e planeamentos utilizados.",
+    "settings_templates_new_button": "Novo tipo",
     "settings_templates_one_time": "Pontual",
     "settings_template_edit_weekday_label": "Dia da semana",
     "settings_template_edit_start_time_label": "Hora de início",
     "settings_template_edit_end_time_label": "Hora de fim",
     "settings_template_edit_color_label": "Cor",
-    "settings_template_system_body_freeform": "Reservado pela aplicação para eventos pontuais que não se enquadram num modelo recorrente.",
-    "settings_template_system_locked_intent": "Este modelo é gerido pela aplicação — só pode alterar a cor.",
+    "settings_template_system_body_freeform": "Reservado pela aplicação para eventos pontuais que não se enquadram num tipo recorrente.",
+    "settings_template_schedules_title": "Planeamentos utilizados",
+    "settings_template_schedules_down": "Descer “{name}”",
+    "settings_template_schedules_up": "Subir “{name}”",
+    "settings_template_schedules_remove": "Retirar “{name}”",
+    "settings_template_schedules_use_open": "Abrir “Modelos de planeamento”",
+    "settings_template_schedules_use_empty": "Nenhum modelo para adicionar. Os modelos criam-se em “Modelos de planeamento”.",
+    "settings_template_schedules_use_empty_responsible": "Nenhum modelo para adicionar. Para criar um, peça a quem gere os modelos de planeamento.",
+    "settings_template_schedules_use_hint": "No máximo um modelo espiritual e tantos modelos de serviços quantos quiser: cada um torna-se um planeamento dos novos eventos.",
+    "settings_template_schedules_use_title": "Usar um modelo de planeamento",
+    "settings_template_schedules_use": "Usar um modelo",
+    "settings_template_schedules_sort_used": "Este tipo já utiliza um modelo espiritual: retire-o primeiro.",
+    "settings_template_schedules_used": "Este tipo já utiliza este modelo.",
+    "settings_template_schedules_unnamed": "Este tipo já utiliza um modelo de serviços sem nome: dê primeiro um nome a este em “Modelos de planeamento”, para que os seus planeamentos se distingam.",
+    "settings_template_schedules_unnamed_responsible": "Este tipo já utiliza um modelo de serviços sem nome: peça a quem gere os modelos de planeamento que dê um nome a este, para que os seus planeamentos se distingam.",
+    "settings_template_schedules_unnamed_hint": "Sem nome, como o que o tipo já utiliza: dê-lhe primeiro um nome em “Modelos de planeamento”",
+    "settings_template_schedules_unnamed_hint_responsible": "Sem nome, como o que o tipo já utiliza: peça a quem gere os modelos de planeamento que lhe dê um nome",
+    "settings_template_schedules_stale": "A lista mudou entretanto. Recarregue a página.",
+    "settings_template_schedules_saved": "Planeamentos atualizados.",
+    "settings_template_schedules_hint": "Os novos eventos deste tipo recebem estes planeamentos. As respetivas partes e serviços definem-se em “Modelos de planeamento”.",
+    "settings_template_schedules_hint_responsible": "Os novos eventos deste tipo recebem estes planeamentos. Para alterar as suas partes ou serviços, peça a quem gere os modelos de planeamento.",
+    "settings_template_schedules_empty": "Nenhum planeamento: os novos eventos deste tipo começam vazios.",
+    "settings_template_system_locked_intent": "Este tipo é gerido pela aplicação — só pode alterar a cor.",
     "settings_template_edit_part_updated": "Parte atualizada.",
     "settings_template_edit_part_added": "Parte adicionada.",
     "settings_template_edit_part_deleted": "Parte eliminada.",
@@ -967,10 +1050,10 @@
     "settings_template_edit_service_role_added": "Função de serviço adicionada.",
     "settings_template_edit_service_role_deleted": "Função de serviço eliminada.",
     "settings_template_new_name_placeholder": "Por exemplo: Reunião Vida e Ministério",
-    "settings_template_new_success": "Modelo “{name}” criado.",
-    "settings_template_view_duplicate_success": "Modelo duplicado: “{name}”.",
-    "settings_template_view_delete_success": "Modelo eliminado: “{name}”.",
-    "settings_template_view_delete_error": "Não foi possível eliminar este modelo.",
+    "settings_template_new_success": "Tipo “{name}” criado.",
+    "settings_template_view_duplicate_success": "Tipo duplicado: “{name}”.",
+    "settings_template_view_delete_success": "Tipo eliminado: “{name}”.",
+    "settings_template_view_delete_error": "Não foi possível eliminar este tipo.",
     "settings_template_view_delete_in_use": [
         {
             "declarations": [
@@ -979,8 +1062,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Este modelo ainda está a ser usado por {count} evento e não pode ser eliminado.",
-                "countPlural=*": "Este modelo ainda está a ser usado por {count} eventos e não pode ser eliminado."
+                "countPlural=one": "Este tipo ainda está a ser usado por {count} evento e não pode ser eliminado.",
+                "countPlural=*": "Este tipo ainda está a ser usado por {count} eventos e não pode ser eliminado."
             }
         }
     ],
@@ -1334,11 +1417,13 @@
     "activity_export_button": "Exportar",
     "activity_previous_month": "Mês anterior",
     "activity_next_month": "Mês seguinte",
-    "activity_hours_unit": "h",
     "activity_hours_value": "{hours} h",
     "activity_summary_label": "O mês em números",
-    "activity_summary_filed_label": "Relatórios em",
-    "activity_summary_filed_unit": [
+    "activity_summary_publishers_label": "Publicadores",
+    "activity_summary_auxiliary_label": "Pioneiros auxiliares",
+    "activity_summary_regular_label": "Pioneiros regulares",
+    "activity_summary_congregation_label": "Congregação",
+    "activity_summary_reports_unit": [
         {
             "declarations": [
                 "input count",
@@ -1346,15 +1431,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "de {count} esperado",
-                "countPlural=*": "de {count} esperados"
+                "countPlural=one": "relatório",
+                "countPlural=*": "relatórios"
             }
         }
     ],
-    "activity_summary_missing": "{count} a acompanhar",
-    "activity_summary_all_filed": "Todos os relatórios entregues",
-    "activity_summary_preached_label": "Pregou",
-    "activity_summary_not_preached": [
+    "activity_summary_irregular": [
         {
             "declarations": [
                 "input count",
@@ -1362,15 +1444,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} não pregaram este mês",
-                "countPlural=*": "{count} não pregaram este mês"
+                "countPlural=one": "dos quais {count} irregular",
+                "countPlural=*": "dos quais {count} irregulares"
             }
         }
     ],
-    "activity_summary_everyone_preached": "Todos pregaram este mês",
-    "activity_summary_pioneer_hours_label": "Horas de pioneiro",
-    "activity_summary_pioneers_none": "Não há pioneiros este mês",
-    "activity_summary_pioneers_count": [
+    "activity_summary_studies_count": [
         {
             "declarations": [
                 "input count",
@@ -1378,65 +1457,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} pioneiro",
-                "countPlural=*": "{count} pioneiros"
-            }
-        }
-    ],
-    "activity_summary_pioneers_permanent": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} pioneiro regular",
-                "countPlural=*": "{count} pioneiros regulares"
-            }
-        }
-    ],
-    "activity_summary_pioneers_auxiliary": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} auxiliar",
-                "countPlural=*": "{count} auxiliares"
-            }
-        }
-    ],
-    "activity_summary_pioneers_special": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} especial",
-                "countPlural=*": "{count} especiais"
-            }
-        }
-    ],
-    "activity_summary_pioneers_missionary": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} missionário",
-                "countPlural=*": "{count} missionários"
+                "countPlural=one": "{count} estudo bíblico",
+                "countPlural=*": "{count} estudos bíblicos"
             }
         }
     ],
     "activity_summary_studies_label": "Estudos bíblicos",
-    "activity_summary_pioneer_studies": "{count} deles dirigidos por pioneiros",
     "activity_groups_title": "Por grupo",
     "activity_groups_hint": "escolher um grupo filtra a lista",
     "activity_filter_status_label": "Relatório",
@@ -1500,14 +1526,35 @@
     "activity_filters_no_results_title": "Nenhum publicador corresponde a estes filtros",
     "activity_filters_no_results_description": "Ajuste ou limpe os filtros para ver mais resultados.",
     "activity_export_dialog_title": "Exportar atividade",
-    "activity_export_dialog_description": "Escolha o formato, o ano de serviço e o âmbito da exportação.",
+    "activity_export_dialog_description": "Escolha o formato e o período da exportação.",
     "activity_export_dialog_single_description": "Escolha o ano de serviço do S-21 que quer transferir.",
     "activity_export_dialog_format_label": "Formato",
     "activity_export_dialog_format_pdfs": "S-21 (PDF ZIP)",
     "activity_export_dialog_format_pdfs_hint": "Formulário oficial, um PDF por publicador.",
     "activity_export_dialog_format_xlsx": "Resumo (XLSX)",
     "activity_export_dialog_format_xlsx_hint": "Resumo mensal de toda a congregação.",
+    "activity_export_dialog_format_s1": "S-1 (PDF)",
+    "activity_export_dialog_format_s1_hint": "O relatório do mês para a filial.",
+    "branch_report_filename_pdf": "S-1_{period}.pdf",
+    "branch_report_pdf_title": "RELATÓRIO DE SERVIÇO DE CAMPO E ASSISTÊNCIA ÀS REUNIÕES DA CONGREGAÇÃO",
+    "branch_report_pdf_congregation_name": "(Nome da congregação)",
+    "branch_report_pdf_city": "(Cidade)",
+    "branch_report_pdf_region": "(Distrito ou província)",
+    "branch_report_pdf_report_for": "Relatório de",
+    "branch_report_pdf_month_and_year": "(Mês e ano)",
+    "branch_report_pdf_number": "Número da congregação:",
+    "branch_report_pdf_reports": "Número\nde relatórios",
+    "branch_report_pdf_studies": "Estudos bíblicos",
+    "branch_report_pdf_hours": "Horas",
+    "branch_report_pdf_publishers": "Publicadores",
+    "branch_report_pdf_auxiliary": "Pioneiros auxiliares",
+    "branch_report_pdf_regular": "Pioneiros regulares",
+    "branch_report_pdf_active": "Publicadores ativos",
+    "branch_report_pdf_weekend_average": "Média da assistência à reunião de fim de semana",
+    "branch_report_pdf_secretary": "(Secretário)",
+    "branch_report_pdf_form_name": "S-1-TPO 11/23",
     "activity_export_dialog_year_label": "Ano de serviço",
+    "activity_export_dialog_month_label": "Mês",
     "activity_export_dialog_scope_label": "Âmbito",
     "activity_export_dialog_scope_all": "A congregação inteira",
     "activity_export_dialog_scope_group": "Um grupo",
@@ -2096,8 +2143,8 @@
     "programs_create_programme_button": "Criar o programa",
     "programs_create_programme_success": "Programa criado.",
     "programs_create_programme_exists": "Esta reunião já tem um programa.",
-    "programs_create_programme_nothing": "O modelo desta reunião não tem partes nem serviços para adicionar.",
-    "programs_awaiting_hint": "Esta reunião ainda não tem um programa. “Criar o programa” adiciona as partes e os serviços do modelo.",
+    "programs_create_programme_nothing": "Os modelos de planeamento usados pelo tipo desta reunião não têm partes nem serviços para adicionar.",
+    "programs_awaiting_hint": "Esta reunião ainda não tem um programa. “Criar o programa” adiciona as partes e os serviços dos planeamentos que o seu tipo utiliza.",
     "programs_event_draft_badge": "Rascunho",
     "programs_event_release_button": "Publicar",
     "programs_event_unrelease_button": "Voltar ao rascunho",
@@ -2211,7 +2258,7 @@
     "programs_kind_change_unavailable_duty": "Indisponível enquanto a reunião mantiver os seus serviços",
     "programs_kind_change_none": "Este tipo não utiliza nenhum planeamento.",
     "programs_kind_change_done": "Tipo da reunião alterado.",
-    "programs_kind_change_kind_held": "Uma reunião tem um planeamento de cada tipo: desmarque o anterior antes de adicionar o novo.",
+    "programs_kind_change_kind_held": "Uma reunião só tem um planeamento espiritual, e cada modelo uma vez: desmarque o antigo antes de adicionar o novo.",
     "programs_kind_change_not_suggested": "Este tipo já não utiliza um destes planeamentos: abra novamente a caixa de diálogo.",
     "programs_kind_change_assignments": [
         {
@@ -2260,7 +2307,6 @@
     ],
     "programs_schedule_add_present": "Já presente",
     "programs_schedule_add_kind_taken_programme": "Já existe um planeamento espiritual: uma reunião tem um",
-    "programs_schedule_add_kind_taken_duty": "Já existe um planeamento de serviços: uma reunião tem um",
     "programs_schedule_add_yours": "O seu modelo",
     "programs_schedule_add_yours_note": "Adiciona os planeamentos dos modelos de que é responsável.",
     "programs_schedule_add_kind_programme_hint": "Partes, com o orador e o leitor",
@@ -2278,7 +2324,8 @@
     "programs_schedule_add_submit": "Adicionar",
     "programs_schedule_added": "Planeamento adicionado.",
     "programs_schedule_add_awaiting": "Crie primeiro o programa desta reunião.",
-    "programs_schedule_add_kind_held": "Esta reunião já tem um planeamento deste tipo.",
+    "programs_schedule_add_kind_held": "Esta reunião já tem um planeamento espiritual: uma reunião só tem um.",
+    "programs_schedule_add_template_held": "Esta reunião já tem um planeamento deste modelo.",
     "programs_schedule_name_invalid": "Dê-lhe um nome.",
     "programs_schedule_rename": "Renomear nesta reunião",
     "programs_schedule_delete": "Eliminar o planeamento",
@@ -2406,7 +2453,7 @@
     ],
     "programs_bulk_invalid_payload": "A seleção é inválida. Atualize a página e tente novamente.",
     "programs_empty_title": "Ainda não há programas",
-    "programs_empty_description": "As reuniões são criadas a partir dos modelos da congregação, com várias semanas de antecedência.",
+    "programs_empty_description": "As reuniões são criadas a partir dos tipos de evento da congregação, com várias semanas de antecedência.",
     "programs_new_meta_title": "Criar reuniões - Unitae",
     "programs_new_page_title": "Criar reuniões",
     "programs_new_mode_title": "O que quer criar",
@@ -2446,8 +2493,8 @@
     "programs_new_created_until": "Preparadas até {date}",
     "programs_new_none_to_come": "Não há reuniões preparadas futuras",
     "programs_new_no_meetings_title": "Ainda não há reuniões regulares",
-    "programs_new_no_meetings_body": "As reuniões são criadas a partir dos modelos da congregação: os dias, as horas, as partes e os serviços.",
-    "programs_new_no_meetings_link": "Crie um modelo nas definições",
+    "programs_new_no_meetings_body": "As reuniões são criadas a partir dos tipos de evento da congregação: os dias, as horas e os planeamentos que utilizam.",
+    "programs_new_no_meetings_link": "Crie um tipo nas definições",
     "programs_new_period_title": "Período",
     "programs_new_period_description": "Começa no dia seguinte à última reunião preparada: nada em duplicado, nada esquecido pelo meio.",
     "programs_new_from_label": "De",
@@ -2675,6 +2722,8 @@
     "programs_view_absent": "Ausente",
     "programs_view_external": "Visitante",
     "programs_view_assign_item": "Atribuir a {name}",
+    "programs_view_part_rooms": "{count} salas ao mesmo tempo",
+    "programs_view_part_in_room": "{part} · {room}",
     "programs_view_unassign_item": "Retirar a designação de {name}",
     "programs_view_external_badge": "Visitante",
     "programs_delete_dialog_title": "Eliminar este programa?",
@@ -2723,6 +2772,15 @@
     "programs_edit_part_order_label": "Ordem",
     "programs_edit_part_duration_label": "Duração (min)",
     "programs_edit_services_title": "Serviços",
+    "programs_edit_field_refused": "Esta resposta não serve para esta pergunta.",
+    "programs_edit_field_refused_long": "Esta resposta é demasiado longa.",
+    "programs_edit_field_refused_link": "Introduza um endereço web que comece por http:// ou https://.",
+    "programs_edit_field_refused_choice": "Esta opção já não é proposta. Escolha outra.",
+    "programs_edit_field_refused_date": "Introduza uma data válida.",
+    "programs_edit_field_refused_person": "Esta pessoa já não está na congregação. Escolha outra.",
+    "event_fields_section_title": "Informações",
+    "event_fields_section_body": "As perguntas do seu tipo. As mostradas nos documentos aparecem também no quadro.",
+    "event_fields_no_choice": "Nenhuma",
     "programs_edit_event_updated": "Reunião atualizada.",
     "programs_edit_part_added": "Parte adicionada.",
     "programs_edit_part_deleted": "Parte eliminada.",
@@ -2776,13 +2834,6 @@
     "programs_edit_service_section_event": "Serviço do evento",
     "programs_edit_group_identity": "Identidade",
     "programs_edit_group_programme": "Programa",
-    "programs_export_meeting_type_label": "Tipo de reunião",
-    "programs_export_templates_label": "Conteúdo a exportar",
-    "programs_export_col_parts": "Programa",
-    "programs_export_col_services": "Serviços",
-    "programs_export_group_by_label": "Agrupar por",
-    "programs_export_group_by_date": "Data (ordem cronológica)",
-    "programs_export_group_by_template": "Tipo de reunião",
     "person_facts_day": "em {day}",
     "person_facts_range": "de {start} a {end}",
     "person_facts_absence": "Ausente {range}",
@@ -4195,7 +4246,7 @@
     "permission_desc_can_manage_programs": "Pode criar, editar e eliminar reuniões",
     "permission_desc_can_assign_program_parts": "Pode atribuir e retirar designações de partes",
     "permission_desc_can_publish_programs": "Pode publicar e retirar programas",
-    "permission_desc_can_manage_program_templates": "Pode criar e configurar modelos de reunião",
+    "permission_desc_can_manage_program_templates": "Pode criar e configurar tipos de evento e modelos de planeamento",
     "permission_desc_can_view_absences": "Pode ver quando outras pessoas estão indisponíveis",
     "permission_desc_can_view_external_speakers": "Pode ver o registo de oradores visitantes",
     "permission_desc_can_manage_external_speakers": "Pode adicionar e editar oradores visitantes",
@@ -4382,7 +4433,7 @@
     "data_transfer_entity_territory_entrance_links": "Associações entre territórios e entradas",
     "data_transfer_entity_building_entrance_links": "Associações entre edifícios e entradas",
     "data_transfer_entity_attributions": "Designações de território",
-    "data_transfer_entity_programme_templates": "Modelos de programa",
+    "data_transfer_entity_programme_templates": "Tipos de evento",
     "data_transfer_entity_programme_template_parts": "Partes dos programas",
     "data_transfer_entity_programme_template_service_roles": "Funções de serviço",
     "data_transfer_entity_programme_template_responsibles": "Responsáveis pelo programa",
@@ -4436,36 +4487,23 @@
     "external_speakers_empty_description": "Quando uma congregação lhe enviar a lista de oradores, adicione-a aqui. Depois, poderá convidá-los para os programas.",
     "settings_presets_meta_title": "Tipos de parte - Definições - Unitae",
     "settings_schedule_templates_meta_title": "Modelos de planeamento - Unitae",
-    "settings_schedule_templates_subtitle": "Esta página serve para criar modelos de reunião, para não refazer o planeamento à mão de cada vez; qualquer alteração aqui reflete-se nos programas futuros.",
+    "settings_schedule_templates_subtitle": "Esta página serve para criar modelos de planeamento, para não refazer todos os planeamentos à mão de cada vez; qualquer alteração aqui reflete-se nos programas futuros.",
     "settings_schedule_templates_name": "Nome",
-    "settings_schedule_templates_name_hint": "Os planeamentos já criados mantêm o seu nome.",
     "settings_schedule_templates_responsible": "Responsável",
-    "settings_schedule_templates_responsible_none": "Nenhum: quem gere os programas",
+    "settings_schedule_templates_responsible_none": "Nenhum responsável designado",
     "settings_schedule_templates_responsible_none_short": "Nenhum",
-    "settings_schedule_templates_responsible_hint": "O titular e os adjuntos desta função preenchem e publicam os planeamentos feitos a partir deste modelo, em todas as reuniões. Quem ocupa a função muda-se no organograma.",
+    "settings_schedule_templates_responsible_hint": "O titular e os ajudantes deste papel podem preencher, publicar e alterar os planeamentos criados a partir deste modelo, em todas as reuniões.",
+    "settings_schedule_templates_edit_fields": "Alterar o nome e o responsável",
     "settings_schedule_templates_holders": "Atualmente: {names}.",
     "settings_schedule_templates_holders_none": "Atualmente, ninguém tem esta função.",
     "settings_schedule_templates_suggested_by": "Utilizado em",
-    "settings_schedule_templates_suggested_none": "Nenhum tipo: adiciona-se a partir da reunião, com «Adicionar um planeamento».",
+    "settings_schedule_templates_suggested_none": "Nenhum tipo de evento e nenhuma reunião publicada",
     "settings_schedule_templates_parts_label": "Partes",
     "settings_schedule_templates_services_label": "Serviços",
     "settings_schedule_templates_add_service": "Adicionar um serviço",
     "settings_schedule_templates_anyone": "Todos os publicadores",
     "settings_schedule_templates_with_reader": "com segundo orador",
     "settings_schedule_templates_minutes": "{minutes} min",
-    "settings_schedule_templates_parallel": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} sala em paralelo",
-                "countPlural=*": "{count} salas em paralelo"
-            }
-        }
-    ],
     "settings_schedule_templates_total": [
         {
             "declarations": [
@@ -4492,27 +4530,21 @@
             }
         }
     ],
-    "settings_schedule_templates_list_note": "As alterações a esta lista aplicam-se de imediato. Os planeamentos já criados não são afetados: só as novas reuniões as recebem.",
-    "settings_schedule_templates_no_kind": "Nenhum tipo utiliza este modelo: o seu conteúdo edita-se quando um tipo o utilizar.",
+    "settings_schedule_templates_list_note": "Os planeamentos já criados não serão alterados; só as novas reuniões têm em conta as alterações feitas aqui.",
     "settings_schedule_templates_save_part": "Guardar a parte",
     "settings_schedule_templates_save_service": "Guardar o serviço",
     "settings_schedule_templates_section_renamed": "Secção renomeada.",
-    "settings_schedule_templates_hall_renamed": "Sala renomeada.",
     "settings_schedule_templates_main_hall": "Sala principal",
     "settings_schedule_templates_rename": "Renomear",
-    "settings_schedule_templates_add_hall": "Adicionar uma sala em paralelo",
     "settings_schedule_templates_delete_when_empty": "Eliminar: retire primeiro as suas partes.",
     "settings_schedule_templates_section_actions": "Ações da secção {name}",
-    "settings_schedule_templates_hall_actions": "Ações da sala {name}",
     "settings_schedule_templates_add_part_to": "Adicionar uma parte a {name}",
     "settings_schedule_templates_part_short": "Parte",
     "settings_schedule_templates_section_name": "Nome da secção",
-    "settings_schedule_templates_hall_name": "Nome da sala",
     "settings_schedule_templates_new_section_hint": "Uma secção sem partes não é guardada: adicione a sua primeira parte. Se fechar o painel antes, é abandonada.",
     "settings_schedule_templates_first_part": "Primeira parte",
     "settings_schedule_templates_add_section": "Adicionar uma secção",
     "settings_schedule_templates_add_part_loose": "Adicionar uma parte fora de secção",
-    "settings_schedule_templates_second_hall": "Segunda sala",
     "settings_schedule_templates_services_empty": "Nenhum serviço. Adicione o primeiro.",
     "settings_schedule_templates_used": [
         {
@@ -4527,7 +4559,6 @@
             }
         }
     ],
-    "settings_schedule_templates_used_none": "Nenhum planeamento feito a partir deste modelo",
     "settings_schedule_templates_kinds": [
         {
             "declarations": [
@@ -4544,10 +4575,76 @@
     "settings_schedule_templates_kinds_none": "nenhum tipo",
     "settings_schedule_templates_saved": "Modelo de planeamento guardado.",
     "settings_schedule_templates_error_name": "Dê-lhe um nome.",
+    "settings_schedule_templates_error_name_taken": "Outro modelo já tem este nome: escolha outro.",
     "settings_schedule_templates_error_name_long": "O nome: no máximo, 80 caracteres.",
     "settings_schedule_templates_error_role": "Esta função não pode ser responsável por um modelo: recarregue a página.",
     "settings_schedule_templates_error_vanished": "Este modelo já não existe: recarregue a página.",
-    "settings_schedule_templates_empty": "Ainda não há modelos de planeamento: nascem com as partes ou os serviços de um tipo, em Modelos de programa.",
+    "settings_schedule_templates_empty": "Ainda não há modelos de planeamento: crie o primeiro com «Novo modelo».",
+    "settings_schedule_templates_new": "Novo modelo",
+    "settings_schedule_templates_new_title": "Novo modelo de planeamento",
+    "settings_schedule_templates_new_contents": "Tipo de planeamento",
+    "settings_schedule_templates_create": "Criar o modelo",
+    "settings_schedule_templates_created": "Modelo de planeamento criado.",
+    "settings_schedule_templates_actions": "Ações do modelo",
+    "settings_schedule_templates_delete": "Eliminar o modelo",
+    "settings_schedule_templates_delete_title": "Eliminar «{name}»?",
+    "settings_schedule_templates_delete_kinds": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{kinds} deixa de o utilizar: as suas novas reuniões chegam sem este planeamento.",
+                "countPlural=*": "{kinds} deixam de o utilizar: as suas novas reuniões chegam sem este planeamento."
+            }
+        }
+    ],
+    "settings_schedule_templates_delete_unused": "«Adicionar um planeamento» deixa de o propor.",
+    "settings_schedule_templates_delete_schedules_parts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "O planeamento já criado a partir deste modelo mantém o nome, as partes e as designações.",
+                "countPlural=*": "Os {count} planeamentos já criados a partir deste modelo mantêm o nome, as partes e as designações."
+            }
+        }
+    ],
+    "settings_schedule_templates_delete_schedules_services": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "O planeamento já criado a partir deste modelo mantém o nome, os serviços e as designações.",
+                "countPlural=*": "Os {count} planeamentos já criados a partir deste modelo mantêm o nome, os serviços e as designações."
+            }
+        }
+    ],
+    "settings_schedule_templates_delete_responsible": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Deixa de ter responsável: quem gere os programas trata dele.",
+                "countPlural=*": "Deixam de ter responsável: quem gere os programas trata deles."
+            }
+        }
+    ],
+    "settings_schedule_templates_delete_final": "Esta eliminação é definitiva.",
+    "settings_schedule_templates_deleted": "Modelo de planeamento eliminado.",
+    "settings_schedule_templates_duplicate": "Duplicar",
+    "settings_schedule_templates_duplicated": "Modelo duplicado.",
     "settings_presets_subtitle": "O que é cada parte do programa e que mensagem é enviada à pessoa a quem é atribuída.",
     "settings_presets_new_button": "Novo tipo",
     "settings_presets_form_name_label": "Nome",
@@ -4581,6 +4678,21 @@
     ],
     "programs_share_button_label": "Enviar a designação a {name}",
     "programs_share_copied": "Mensagem copiada.",
+    "slip_pdf_filename": "S-89_TPO",
+    "slip_form_code": "S-89-TPO 11/23",
+    "slip_title_line_1": "DESIGNAÇÃO PARA A REUNIÃO",
+    "slip_title_line_2": "VIDA E MINISTÉRIO CRISTÃOS",
+    "slip_name_label": "Nome:",
+    "slip_assistant_label": "Ajudante:",
+    "slip_date_label": "Data:",
+    "slip_part_label": "Parte n.º:",
+    "slip_rooms_label": "A ser apresentado no(a):",
+    "slip_room_main": "Auditório principal",
+    "slip_room_second": "Sala adicional 1",
+    "slip_room_third": "Sala adicional 2",
+    "slip_note_label": "Nota ao estudante:",
+    "slip_note_body": "A fonte de matéria e o ponto de conselho para a sua designação encontram-se no *Manual de Atividades* da Reunião Vida e Ministério. Por favor, recapitule as instruções para a designação tal como estão descritas nas *Instruções para a Reunião Vida e Ministério Cristãos* (S-38).",
+    "slip_download_label": "Transferir a designação de {name}",
     "programs_share_failed": "Falha ao partilhar.",
     "programs_edit_preset_implies_title": "Definido por este tipo",
     "programs_edit_preset_speaker": "Função principal",
@@ -5918,7 +6030,7 @@
     "settings_title": "Definições",
     "settings_entry_general": "Geral",
     "settings_entry_publishers": "Publicadores",
-    "settings_entry_templates": "Modelos de programa",
+    "settings_entry_templates": "Tipos de evento",
     "settings_entry_schedule_templates": "Modelos de planeamento",
     "settings_entry_part_types": "Tipos de parte",
     "settings_entry_territories": "Territórios",
@@ -6226,7 +6338,8 @@
     "settings_roles_not_held": "Não tem esta permissão: só um administrador pode atribuí-la ou retirá-la.",
     "settings_roles_saved": "Permissões guardadas.",
     "events_template_copy_name": "{name} (cópia)",
-    "settings_templates_col_template": "Modelo",
+    "events_template_copy_name_nth": "{name} (cópia {number})",
+    "settings_templates_col_template": "Tipo",
     "settings_templates_col_when": "Quando",
     "settings_templates_col_content": "Conteúdo",
     "settings_templates_col_responsibles": "Dirigido por",
@@ -6257,15 +6370,13 @@
             }
         }
     ],
-    "settings_templates_managers": "Os responsáveis pelo programa",
-    "settings_templates_built_in": "Modelos integrados",
+    "settings_templates_built_in": "Tipos integrados",
     "settings_templates_built_in_hint": "só a cor",
     "settings_templates_freeform_content": "Nome e horário livres",
-    "settings_templates_empty": "Ainda não há modelos. Crie um para preparar programas mais depressa.",
-    "settings_templates_new_description": "O dia e o horário da reunião; as partes, os serviços e os responsáveis são definidos depois na página da reunião.",
-    "settings_templates_new_submit": "Criar modelo",
-    "settings_templates_name_required": "Introduza o nome do modelo.",
-    "settings_template_page_subtitle": "Modelo de programa",
+    "settings_templates_empty": "Ainda não há tipos. Crie um para preparar programas mais depressa.",
+    "settings_templates_new_submit": "Criar tipo",
+    "settings_templates_name_required": "Introduza o nome do tipo.",
+    "settings_template_page_subtitle": "Tipo de evento",
     "settings_template_move_meetings_title": [
         {
             "declarations": [
@@ -6274,12 +6385,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} próxima reunião não corresponde ao dia e horário do modelo.",
-                "countPlural=*": "{count} próximas reuniões não correspondem ao dia e horário do modelo."
+                "countPlural=one": "{count} próximo evento não corresponde ao dia e horário do tipo.",
+                "countPlural=*": "{count} próximos eventos não correspondem ao dia e horário do tipo."
             }
         }
     ],
-    "settings_template_move_meetings_body": "Cada reunião futura sem programa passa para o dia do modelo na respetiva semana. Uma semana que já tenha reunião nesse dia mantém-na; as semanas eliminadas continuam eliminadas.",
+    "settings_template_move_meetings_body": "Cada evento futuro sem programa passa para o dia do tipo na respetiva semana. Uma semana que já tenha evento nesse dia mantém-no; as semanas eliminadas continuam eliminadas.",
     "settings_template_move_meetings_button": [
         {
             "declarations": [
@@ -6288,8 +6399,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Transferir a próxima reunião",
-                "countPlural=*": "Transferir as {count} próximas reuniões"
+                "countPlural=one": "Transferir o próximo evento",
+                "countPlural=*": "Transferir os {count} próximos eventos"
             }
         }
     ],
@@ -6301,8 +6412,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} reunião transferida.",
-                "countPlural=*": "{count} reuniões transferidas."
+                "countPlural=one": "{count} evento transferido.",
+                "countPlural=*": "{count} eventos transferidos."
             }
         }
     ],
@@ -6314,12 +6425,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} reunião eliminada: já havia uma nessa semana.",
-                "countPlural=*": "{count} reuniões eliminadas: já havia uma nessas semanas."
+                "countPlural=one": "{count} evento eliminado: já havia um nessa semana.",
+                "countPlural=*": "{count} eventos eliminados: já havia um nessas semanas."
             }
         }
     ],
-    "settings_template_move_meetings_none": "As próximas reuniões já estão no dia e horário do modelo.",
+    "settings_template_move_meetings_none": "Os próximos eventos já estão no dia e horário do tipo.",
     "settings_template_page_used": [
         {
             "declarations": [
@@ -6328,42 +6439,61 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Modelo de programa · usado por {count} programa",
-                "countPlural=*": "Modelo de programa · usado por {count} programas"
+                "countPlural=one": "Tipo de evento · usado por {count} programa",
+                "countPlural=*": "Tipo de evento · usado por {count} programas"
             }
         }
     ],
-    "settings_template_built_in_subtitle": "Modelo integrado",
-    "settings_template_info": "Detalhes",
-    "settings_template_color_hint": "Um ponto desta cor identifica o modelo nas listas e no calendário.",
+    "settings_template_built_in_subtitle": "Tipo integrado",
+    "settings_template_color_hint": "A cor escolhida facilita a leitura das listas de eventos.",
     "settings_template_attendance_label": "Assistência",
     "settings_template_attendance_none": "Não contabilizada",
     "settings_template_attendance_midweek": "Reunião de semana",
     "settings_template_attendance_weekend": "Reunião de fim de semana",
     "settings_template_attendance_separate": "Contabilizada à parte",
-    "settings_template_attendance_hint": "Só as reuniões de semana e de fim de semana contam para as médias e para o S-88. “Contabilizada à parte” regista a assistência fora das médias e do S-88 (por exemplo, à Celebração).",
+    "settings_template_attendance_hint": "Para preencher o cartão S-88, o Unitae precisa de saber que eventos considerar como reunião de semana, reunião de fim de semana ou evento contabilizado à parte, ou seja, não incluído no cálculo das médias.",
     "settings_template_parts_empty": "Ainda não há partes. Adicione a primeira.",
     "settings_template_duplicate": "Duplicar",
     "settings_template_delete": "Eliminar…",
-    "settings_template_delete_title": "Eliminar este modelo?",
-    "settings_template_delete_description": "“{name}”, as respetivas partes e serviços e quem os dirige serão removidos. Ainda não foi criado nenhum programa com este modelo.",
-    "settings_template_delete_in_use": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Usado por {count} programa: não pode ser eliminado.",
-                "countPlural=*": "Usado por {count} programas: não pode ser eliminado."
-            }
-        }
-    ],
-    "settings_template_saved": "Modelo guardado.",
-    "settings_template_responsibles_moved": "Quem preenche e publica os seus planeamentos define-se em cada modelo de planeamento:",
-    "settings_template_read_only": "Pode ver este modelo, mas não o pode alterar.",
+    "settings_template_delete_title": "Eliminar este tipo?",
+    "settings_template_delete_description": "“{name}” será removido, com os modelos de planeamento que só ele utiliza. Os que outro tipo utiliza ficam. Ainda não foi criado nenhum programa com este tipo.",
+    "settings_template_saved": "Tipo guardado.",
+    "settings_template_fields_title": "Informações",
+    "settings_template_fields_hint": "As perguntas feitas a cada evento deste tipo. O olho: mostrada nos documentos do quadro, no ecrã e em papel.",
+    "settings_template_fields_empty": "Nenhuma: o formulário de um evento deste tipo não tem secção « Informações ».",
+    "settings_template_fields_add": "Adicionar uma informação",
+    "settings_template_fields_edit": "Alterar {name}",
+    "settings_template_fields_remove": "Retirar {name}",
+    "settings_template_fields_up": "Subir {name}",
+    "settings_template_fields_down": "Descer {name}",
+    "settings_template_fields_name": "Nome",
+    "settings_template_fields_type": "Tipo de resposta",
+    "settings_template_fields_type_hint": "O tipo de resposta já não se altera depois de criada a informação.",
+    "settings_template_fields_options": "Opções propostas",
+    "settings_template_fields_options_hint": "Uma opção por linha.",
+    "settings_template_fields_show": "Mostrada nos documentos do quadro",
+    "settings_template_fields_shown": "mostrada",
+    "settings_template_fields_hidden": "não mostrada",
+    "settings_template_fields_saved": "Informações guardadas.",
+    "settings_template_fields_refused_name": "Dê um nome a esta informação.",
+    "settings_template_fields_refused_options": "Adicione pelo menos uma opção.",
+    "settings_template_fields_refused_option_long": "Uma opção tem no máximo {max} caracteres.",
+    "settings_template_fields_remove_title": "Retirar « {name} »?",
+    "settings_template_fields_remove_description": "As respostas já dadas a esta informação, em todos os eventos deste tipo, são eliminadas.",
+    "event_field_type_text": "Texto curto",
+    "event_field_type_long_text": "Texto longo",
+    "event_field_type_choice": "Escolha",
+    "event_field_type_link": "Ligação",
+    "event_field_type_date": "Data",
+    "event_field_type_person": "Pessoa",
+    "settings_template_responsible": "Responsável pelo tipo",
+    "settings_template_not_yours": "Não pode alterar este tipo.",
+    "settings_template_responsible_none": "Nenhum responsável designado",
+    "settings_template_responsible_hint": "O responsável por um tipo de evento e os seus ajudantes podem criar, alterar e eliminar eventos deste tipo.",
+    "settings_template_responsible_refused": "Este papel não pode ser responsável por um tipo.",
     "settings_presets_form_has_reader_hint": "Uma segunda pessoa na parte.",
+    "settings_presets_form_student_slip": "Designação de estudante (S-89)",
+    "settings_presets_form_student_slip_hint": "Num programa de meio de semana publicado, quem preenche o programa pode imprimir a designação do estudante.",
     "settings_presets_form_insert": "Inserir:",
     "settings_part_types_col_type": "Tipo",
     "settings_part_types_col_speaker": "Pessoa",
@@ -6440,14 +6570,18 @@
     "audit_log_action_role_permission_changed": "Permissões da função alteradas",
     "audit_log_action_permission_direct_grants_migrated": "Direitos diretos convertidos em funções",
     "audit_log_action_part_allowed_roles_changed": "Funções das partes alteradas",
-    "audit_log_action_event_template_created": "Modelo de programa criado",
-    "audit_log_action_event_template_updated": "Modelo de programa alterado",
-    "audit_log_action_event_template_deleted": "Modelo de programa eliminado",
-    "audit_log_action_event_template_duplicated": "Modelo de programa duplicado",
-    "audit_log_action_event_template_responsibles_changed": "Responsáveis pelos modelos alterados",
+    "audit_log_action_event_template_created": "Tipo de evento criado",
+    "audit_log_action_event_template_updated": "Tipo de evento alterado",
+    "audit_log_action_event_template_deleted": "Tipo de evento eliminado",
+    "audit_log_action_event_template_duplicated": "Tipo de evento duplicado",
+    "audit_log_action_event_template_fields_changed": "Informações de um tipo de evento alteradas",
+    "audit_log_action_event_template_schedule_templates_changed": "Planeamentos de um tipo de evento alterados",
+    "audit_log_action_event_template_responsibles_changed": "Responsáveis de um tipo de evento alterados",
     "audit_log_action_service_role_allowed_roles_changed": "Funções de serviço alteradas",
     "audit_log_action_part_preset_created": "Tipo de parte criado",
     "audit_log_action_schedule_template_updated": "Modelo de planeamento alterado",
+    "audit_log_action_schedule_template_deleted": "Modelo de planeamento eliminado",
+    "audit_log_action_schedule_template_created": "Modelo de planeamento criado",
     "audit_log_action_part_preset_updated": "Tipo de parte alterado",
     "audit_log_action_part_preset_deleted": "Tipo de parte eliminado",
     "audit_log_action_calendar_feed_token_created": "Ligação do calendário criada",
@@ -6498,6 +6632,7 @@
     "audit_log_action_external_speaker_updated": "Orador visitante alterado",
     "audit_log_action_external_speaker_archived": "Orador visitante removido da lista",
     "audit_log_action_external_speaker_unarchived": "Orador visitante reintegrado na lista",
+    "audit_log_action_event_field_values_changed": "Informações de um evento alteradas",
     "audit_log_action_event_updated": "Programa alterado",
     "audit_log_action_day_off_created": "Ausência adicionada",
     "audit_log_action_day_off_deleted": "Ausência eliminada",
@@ -6532,7 +6667,7 @@
     "audit_log_empty": "Nenhuma ação neste período.",
     "audit_log_entity_member": "Registo",
     "audit_log_entity_role": "Função",
-    "audit_log_entity_event_template": "Modelo de programa",
+    "audit_log_entity_event_template": "Tipo de evento",
     "audit_log_entity_template_part": "Parte do modelo",
     "audit_log_entity_template_service": "Serviço do modelo",
     "audit_log_entity_event_part": "Parte do programa",
@@ -7523,6 +7658,7 @@
     "event_part_error_assignment_not_found": "Esta designação não existe.",
     "event_part_error_external_speaker_invalid": "Este orador visitante não existe ou já não consta da lista da congregação.",
     "event_part_error_participants_not_distinct": "O orador e o leitor não podem ser a mesma pessoa.",
+    "event_part_error_already_in_another_room": "Esta pessoa já tem esta parte noutra sala.",
     "event_part_error_ineligible_speaker": "O orador escolhido não tem nenhuma das funções permitidas para esta parte.",
     "event_part_error_ineligible_reader": "O segundo orador escolhido não tem nenhuma das funções permitidas para esta parte.",
     "event_part_error_ineligible_servant": "O publicador escolhido não tem nenhuma das funções permitidas para este serviço.",
@@ -7776,8 +7912,8 @@
     "attendance_panel_previous": "Reunião mais recente",
     "attendance_panel_next": "Reunião mais antiga",
     "attendance_empty_title": "Ainda não há reuniões contabilizadas.",
-    "attendance_empty_body": "Escolha nos modelos de programa que reuniões são contabilizadas.",
-    "attendance_empty_action": "Abrir modelos de programa",
+    "attendance_empty_body": "Escolha nos tipos de evento que reuniões são contabilizadas.",
+    "attendance_empty_action": "Abrir tipos de evento",
     "attendance_history_cleared": "{count}: apagado por {name} em {date}, às {time}",
     "attendance_col_actions": "Ações",
     "attendance_error_count_failed": "Não foi guardado; tente novamente",
@@ -7800,7 +7936,7 @@
     "attendance_xlsx_col_weekend_total": "Reunião de fim de semana · total",
     "attendance_xlsx_col_weekend_average": "Reunião de fim de semana · média",
     "attendance_xlsx_year": "Ano de serviço",
-    "attendance_record_title": "Registo da assistência às reuniões da congregação",
+    "attendance_record_title": "Registo de assistência às reuniões congregacionais",
     "attendance_record_col_meetings": "Número de reuniões",
     "attendance_record_col_total": "Assistência total",
     "attendance_record_col_average": "Assistência média por semana",
@@ -7811,7 +7947,7 @@
     "attendance_export_pdf": "Cartão S-88 (PDF)",
     "attendance_export_xlsx": "Folha de cálculo (Excel)",
     "attendance_record_col_year": "Ano de serviço",
-    "attendance_record_form_reference": "S-88-E 12/18",
+    "attendance_record_form_reference": "S-88-TPO 12/18",
     "attendance_export_title": "Exportar assistência",
     "attendance_export_description": "Escolha o formato e o ano de serviço.",
     "attendance_export_format": "Formato",
@@ -7840,15 +7976,10 @@
     "settings_schedule_templates_item_gone": "Este elemento foi eliminado entretanto; as suas alterações não foram guardadas.",
     "settings_schedule_templates_name_unchanged": "O nome não mudou.",
     "settings_schedule_templates_section_taken": "Outra secção já tem este nome: escolha outro.",
-    "settings_schedule_templates_hall_taken": "Outra sala desta secção já tem este nome: escolha outro.",
     "settings_schedule_templates_section_gone": "Esta secção já não existe: a lista acabou de ser recarregada.",
-    "settings_schedule_templates_hall_gone": "Esta sala já não existe: a lista acabou de ser recarregada.",
-    "settings_schedule_templates_nth_hall": "Sala {number}",
     "settings_schedule_templates_name_blank": "Dê-lhe um nome.",
     "programs_edit_part_section_none": "Nenhuma secção",
     "programs_edit_part_section_pick_hint": "As secções do modelo, ou « Nenhuma secção ». A parte vai para o fim da secção escolhida. Uma secção cria-se a partir da lista.",
-    "programs_edit_part_track_none": "Nenhuma: toda a congregação",
-    "programs_edit_part_track_pick_hint": "Uma sala em paralelo: escolha uma. Uma sala adiciona-se a partir do menu da sua secção.",
     "settings_schedule_templates_order_stale": "A lista mudou entretanto: acabou de ser recarregada, tente de novo.",
     "settings_schedule_templates_move_part": "Mover {name}",
     "settings_schedule_templates_move_section": "Mover a secção {name}",
@@ -7856,7 +7987,6 @@
     "settings_schedule_templates_move_down": "Descer {name}",
     "settings_schedule_templates_move_section_up": "Subir a secção {name}",
     "settings_schedule_templates_move_section_down": "Descer a secção {name}",
-    "settings_schedule_templates_part_in_hall": "{name}, {hall}",
     "settings_schedule_templates_reorder": "Reorganizar as partes",
     "settings_schedule_templates_reorder_done": "Concluído",
     "settings_schedule_templates_reorder_hint": "Uma parte sobe ou desce dentro da sua secção ou sala; uma secção move-se com todas as suas partes. Para mudar de secção ou de sala, abra a parte.",
@@ -7865,5 +7995,131 @@
     "settings_schedule_templates_drag_instructions": "Para mover, carregue em Espaço e depois nas setas; Espaço coloca, Esc cancela.",
     "settings_schedule_templates_drag_picked": "« {name} » selecionada.",
     "settings_schedule_templates_drag_dropped": "« {name} » colocada.",
-    "settings_schedule_templates_drag_cancelled": "Movimento de « {name} » cancelado."
+    "settings_schedule_templates_drag_cancelled": "Movimento de « {name} » cancelado.",
+    "settings_schedule_templates_reorder_services": "Reorganizar os serviços",
+    "settings_schedule_templates_reorder_services_hint": "Um serviço sobe ou desce na lista: as próximas reuniões apresentam-nos por esta ordem.",
+    "settings_schedule_templates_service_moved_up": "« {name} » subiu uma posição.",
+    "settings_schedule_templates_service_moved_down": "« {name} » desceu uma posição.",
+    "settings_schedule_templates_service_drag_picked": "« {name} » selecionado.",
+    "settings_schedule_templates_service_drag_dropped": "« {name} » colocado.",
+    "settings_schedule_templates_room_added": "Sala adicionada.",
+    "settings_schedule_templates_room_renamed": "Sala renomeada.",
+    "settings_schedule_templates_room_deleted": "Sala eliminada.",
+    "settings_schedule_templates_room_taken": "Outra sala deste modelo já tem este nome: escolha outro.",
+    "settings_schedule_templates_room_gone": "Esta sala já não existe: a lista acabou de ser recarregada.",
+    "settings_schedule_templates_room_main_stays": "A sala principal fica sempre: mude-lhe o nome se for preciso.",
+    "settings_schedule_templates_rooms_title": "Salas",
+    "settings_schedule_templates_rooms_hint": "Os nomes das salas onde partes do programa decorrem ao mesmo tempo.",
+    "settings_schedule_templates_room_whole": "toda a congregação",
+    "settings_schedule_templates_room_parts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} parte",
+                "countPlural=*": "{count} partes"
+            }
+        }
+    ],
+    "settings_schedule_templates_room_name": "Nome da sala",
+    "settings_schedule_templates_room_add": "Adicionar",
+    "settings_schedule_templates_room_actions": "Ações da sala {name}",
+    "settings_schedule_templates_room_delete": "Eliminar",
+    "settings_schedule_templates_room_delete_title": "Eliminar a sala «{name}»?",
+    "settings_schedule_templates_room_delete_body": "As próximas reuniões criadas com este modelo deixarão de ter partes nesta sala; as suas partes ficam nas outras. As reuniões já preparadas mantêm-na, com quem lá está designado.",
+    "settings_schedule_templates_room_delete_confirm": "Eliminar a sala",
+    "settings_schedule_templates_part_rooms": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} sala",
+                "countPlural=*": "{count} salas"
+            }
+        }
+    ],
+    "programs_edit_part_where_label": "Onde",
+    "programs_edit_part_where_whole": "Toda a congregação",
+    "programs_edit_part_where_whole_hint": "Na sala principal, uma só vez.",
+    "programs_edit_part_where_parallel": "Ao mesmo tempo em várias salas",
+    "programs_edit_part_where_parallel_hint": "A mesma parte, com os seus próprios oradores em cada sala.",
+    "programs_edit_part_where_always": "sempre",
+    "programs_edit_part_where_count": "As salas declaram-se no modelo. Em cada reunião, esta parte terá {count} oradores, um por sala.",
+    "programs_edit_part_where_single": "Toda a congregação, na sala principal.",
+    "programs_edit_part_where_single_hint": "Para uma parte ao mesmo tempo em várias salas, adicione primeiro uma sala ao modelo.",
+    "programs_edit_part_where_remove_title": "Retirar «{part}» de {rooms}?",
+    "programs_edit_part_where_remove_body": "As próximas reuniões criadas com este modelo deixarão de ter esta parte nestas salas. As reuniões já preparadas mantêm-na, com quem lá está designado.",
+    "programs_edit_part_where_remove_confirm": "Retirar",
+    "programs_edit_part_where_remove_from": "Retirar de {room}",
+    "programs_edit_part_where_room_quoted": "«{name}»",
+    "programs_edit_part_where_pick_room": "Marque pelo menos outra sala, ou escolha «Toda a congregação».",
+    "programs_edit_part_where_held_one_f": "{name} está designada para esta parte do planeamento.",
+    "programs_edit_part_where_held_one_m": "{name} está designado para esta parte do planeamento.",
+    "programs_edit_part_where_held_many": "{names} estão designados para esta parte do planeamento.",
+    "programs_edit_part_where_notified_one_f": "Ela será avisada de que a sua designação foi cancelada.",
+    "programs_edit_part_where_notified_one_m": "Ele será avisado de que a sua designação foi cancelada.",
+    "programs_edit_part_where_notified_many": "Serão avisados de que as suas designações foram canceladas.",
+    "programs_edit_part_where_new_room": "Nova sala",
+    "programs_edit_part_where_new_room_label": "Nome da nova sala",
+    "programs_rooms_title": "Salas desta reunião",
+    "programs_rooms_main_hint": "toda a congregação",
+    "programs_rooms_parts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} parte",
+                "countPlural=*": "{count} partes"
+            }
+        }
+    ],
+    "programs_rooms_people": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} pessoa designada",
+                "countPlural=*": "{count} pessoas designadas"
+            }
+        }
+    ],
+    "programs_rooms_actions": "Ações da sala {room}",
+    "programs_rooms_rename": "Mudar o nome para esta reunião",
+    "programs_rooms_remove": "Retirar desta reunião…",
+    "programs_rooms_rename_title": "Mudar o nome de « {room} » para esta reunião",
+    "programs_rooms_renamed": "Nome da sala alterado.",
+    "programs_rooms_name_taken": "Outra sala desta reunião já tem este nome.",
+    "programs_rooms_remove_title": "Retirar « {room} » desta reunião?",
+    "programs_rooms_remove_body": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Esta parte do planeamento deixará de ter lugar em « {room} » a {date}.",
+                "countPlural=*": "Estas {count} partes do planeamento deixarão de ter lugar em « {room} » a {date}."
+            }
+        }
+    ],
+    "programs_rooms_remove_notified": "As pessoas designadas serão avisadas de que as suas designações foram canceladas.",
+    "programs_rooms_nobody": "Ninguém",
+    "programs_rooms_remove_confirm": "Retirar « {room} »",
+    "programs_rooms_removed": "Sala retirada desta reunião.",
+    "settings_schedule_templates_room_moved": "Sala movida.",
+    "settings_schedule_templates_room_up": "Subir",
+    "settings_schedule_templates_room_down": "Descer"
 }

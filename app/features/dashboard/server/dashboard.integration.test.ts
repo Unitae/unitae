@@ -652,11 +652,9 @@ describe('getConflictingAssignments (integration)', () => {
       )
 
       // refreshConflictFlags writes the item, which the old rows no longer follow.
+      // A part's flag lives on its room row (parallel rooms R4); a duty's on its item.
       const partFlag = await withScope(congregationId, tx =>
-        tx.item.findUniqueOrThrow({
-          where: { id_congregationId: { id: setup.partId, congregationId } },
-          select: { hasConflict: true },
-        }),
+        tx.itemRoom.findFirstOrThrow({ where: { itemId: setup.partId }, select: { hasConflict: true } }),
       )
       const serviceFlag = await withScope(congregationId, tx =>
         tx.item.findUniqueOrThrow({
@@ -753,11 +751,9 @@ describe('getConflictingAssignments (integration)', () => {
 
       // Simulate resolution: the underlying assignment is no longer in conflict
       // (either the absence went away or the assignment was reassigned).
+      // A part's conflict lives on its row (parallel rooms R5).
       await withScope(congregationId, tx =>
-        tx.eventPart.update({
-          where: { id_congregationId: { id: setup.partId, congregationId } },
-          data: { hasConflict: false },
-        }),
+        tx.itemRoom.updateMany({ where: { item: { legacyPartId: setup.partId } }, data: { hasConflict: false } }),
       )
 
       const after = await withScope(congregationId, tx =>

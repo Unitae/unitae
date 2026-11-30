@@ -3,7 +3,7 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { assignServiceSchema } from '~/features/events/schemas/assign-service.schema'
 import { assignServicePart } from '~/features/events/server/event-part-assignments.server'
-import { resolveEventItem } from '~/features/events/server/events-auth.server'
+import { resolveEventItem, scheduleOfItems } from '~/features/events/server/events-auth.server'
 import {
   buildAssignmentContext,
   dispatchAssignmentDiffs,
@@ -50,11 +50,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const event = await findProgrammeEvent(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
 
-    // « Attribuer », « Gérer », or the responsible of this schedule's template (plan §10, D7).
-    if (!(await canFillSchedule(db, can, currentUser.id, event, 'service', congregationId))) {
-      throw redirect('/programs')
-    }
-
     // The item's id, or the old row's from a form the previous image rendered (plan T12), of this kind on this event.
     const assignmentId = await resolveEventItem(
       db,
@@ -64,6 +59,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       congregationId,
     )
     if (assignmentId == null) throw redirect('/programs')
+    // « Attribuer », « Gérer », or the responsible of this service's schedule (plan §10, D7): a meeting may hold several.
+    const scheduleId = await scheduleOfItems(db, [assignmentId], congregationId)
+    if (!(await canFillSchedule(db, can, currentUser.id, event, 'service', congregationId, scheduleId))) {
+      throw redirect('/programs')
+    }
 
     const assignmentBefore = await db.item.findFirst({
       where: { id: assignmentId, congregationId },
@@ -82,7 +82,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     logger.info(`Assigned service role. User ID: ${currentUser.id}. Event: ${eventId}.`)
 
     const cong = context.get(congregationContext)
-    // Best-effort: DB write already committed; log-and-continue on queue failures.
+    // Best-effort (dispatchAssignmentDiffs): a notice that fails is logged and never undoes the change.
     await dispatchAssignmentDiffs(
       db,
       buildAssignmentContext({
@@ -96,13 +96,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         timezone: cong.timezone,
       }),
       servicePartAssignmentDiffs({ previousAssigneeId: result.previousAssigneeId }, { assigneeId }),
-    ).catch(err =>
-      logger.error('Failed to dispatch programme-assignment notifications', {
-        err,
-        eventId,
-        assignmentId,
-        congregationId,
-      }),
     )
 
     return data({ ok: true }, { headers: { 'Set-Cookie': await commitSession(session) } })

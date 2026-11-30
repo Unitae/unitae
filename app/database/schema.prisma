@@ -151,6 +151,8 @@ model Congregation {
   templateResponsibles            TemplateResponsible[]
   scheduleTemplates               ScheduleTemplate[]
   eventKindScheduleTemplates      EventKindScheduleTemplate[]
+  eventKindFields                 EventKindField[]
+  eventFieldValues                EventFieldValue[]
   schedules                       Schedule[]
   templatePartAllowedRoles        TemplatePartAllowedRole[]
   eventPartAllowedRoles           EventPartAllowedRole[]
@@ -160,6 +162,10 @@ model Congregation {
   templateItemAllowedRoles        TemplateItemAllowedRole[]
   items                           Item[]
   itemAllowedRoles                ItemAllowedRole[]
+  scheduleTemplateRooms           ScheduleTemplateRoom[]
+  scheduleRooms                   ScheduleRoom[]
+  templatePartRooms               TemplatePartRoom[]
+  itemRooms                       ItemRoom[]
   partPresets                     PartPreset[]
   externalSpeakers                ExternalSpeaker[]
   speakerCongregations            SpeakerCongregation[]
@@ -264,6 +270,8 @@ model Member {
   eventServicePartsAsAssignee EventServicePart[]  @relation("servicePartAssignee")
   itemsAsAssignee             Item[]              @relation("itemAssignee")
   itemsAsAssistant            Item[]              @relation("itemAssistant")
+  itemRoomsAsAssignee         ItemRoom[]          @relation("itemRoomAssignee")
+  itemRoomsAsAssistant        ItemRoom[]          @relation("itemRoomAssistant")
 
   // Identity-role assignments (built-in roles like brother/elder/pioneer plus
   // any custom role the user may add later that expresses identity)
@@ -273,9 +281,11 @@ model Member {
   // On the list of speakers we send to other congregations, when he gives public talks there.
   ourSpeaker        OurSpeaker?
 
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  absences  Absence[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  absences         Absence[]
+  // The events naming them in a « person » question (D60): a name, no assignment.
+  eventFieldValues EventFieldValue[]
 
   @@unique([id, congregationId])
   @@index([congregationId, leftAt])
@@ -407,6 +417,7 @@ model Role {
   allowedForTerritoryKinds         TerritoryKindAllowedRole[]
   templateResponsibilities         TemplateResponsible[]            @relation("templateResponsible")
   scheduleTemplateResponsibilities ScheduleTemplate[]               @relation("scheduleTemplateResponsible")
+  eventKindResponsibilities        EventTemplate[]                  @relation("eventKindResponsible")
 
   // Organigram: reporting structure, and nothing else.
   //
@@ -1053,6 +1064,8 @@ model Event {
   // until the readers move to them.
   schedules         Schedule[]
   attendance        Attendance?
+  // Its answers to its kind's questions (spec D15).
+  fieldValues       EventFieldValue[]
 
   // Who prepared it: null for a meeting the job created that nobody has prepared yet, a restored event whose author did
   // not come, or once its author's account is deleted. `origin` says who created it, so losing the author changes
@@ -1091,6 +1104,11 @@ model EventTemplate {
   // day in the events model, never a timestamp read through the zone helpers.
   generatedUntil String?
 
+  // Who answers for the kind (spec D54): decides the kind, creates and changes its events. Never a right on their
+  // schedules, which stay with each schedule template's responsible. None: « Gérer les programmes » alone.
+  responsibleRole   Role? @relation("eventKindResponsible", fields: [responsibleRoleId], references: [id], onDelete: SetNull)
+  responsibleRoleId Int?
+
   parts             TemplatePart[]
   serviceParts      TemplateServicePart[]
   items             TemplateItem[]
@@ -1098,6 +1116,8 @@ model EventTemplate {
   responsibles      TemplateResponsible[]
   // The schedule templates its events start with, in order: the event kind's suggestions (plan T2: this row is the kind).
   scheduleTemplates EventKindScheduleTemplate[]
+  // The questions each of its events answers (spec D15, D59, D60), in order.
+  fields            EventKindField[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id])
   congregationId Int
@@ -1107,6 +1127,7 @@ model EventTemplate {
 
   @@unique([key, congregationId])
   @@unique([id, congregationId])
+  @@index([responsibleRoleId])
 }
 
 model TemplatePart {
@@ -1123,8 +1144,9 @@ model TemplatePart {
   speakerLabel         String?
   readerLabel          String?
 
-  template   EventTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
-  templateId Int
+  // The kind it is filed under: null for an item of a schedule template no kind uses (6a-1c-2), its own then.
+  template   EventTemplate? @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  templateId Int?
 
   // What kind of part this is. The preset owns capability (reader slot, slot
   // labels, external-speaker eligibility, share message); this row owns the
@@ -1138,6 +1160,7 @@ model TemplatePart {
 
   eventParts   EventPart[]
   allowedRoles TemplatePartAllowedRole[]
+  rooms        TemplatePartRoom[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id])
   congregationId Int
@@ -1155,8 +1178,9 @@ model TemplateServicePart {
   // Where it sits in the template's services: a new one goes last; new programmes copy it.
   order Int    @default(0)
 
-  template   EventTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
-  templateId Int
+  // The kind it is filed under: null for an item of a schedule template no kind uses (6a-1c-2), its own then.
+  template   EventTemplate? @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  templateId Int?
 
   preset   PartPreset? @relation(fields: [presetId], references: [id], onDelete: SetNull)
   presetId Int?
@@ -1265,6 +1289,7 @@ model ExternalSpeaker {
 
   eventParts EventPart[]
   items      Item[]
+  itemRooms  ItemRoom[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1437,6 +1462,10 @@ model PartPreset {
   // for the congregation's locale. Empty: deliberately no message, so the kind
   // has no share button. Text: the congregation's own wording.
   shareMessage String?
+
+  // Whether a part of this kind offers its student the S-89 assignment slip. On for the seeded Bible reading,
+  // demonstration and student talk; a part with no kind never offers it.
+  printsStudentSlip Boolean @default(false)
 
   // Seeded presets: `key` is immutable and the row cannot be deleted, matching
   // the isSystemTemplate() convention on EventTemplate.
@@ -1619,6 +1648,7 @@ model Item {
   legacyServiceId Int? @unique
 
   allowedRoles ItemAllowedRole[]
+  rooms        ItemRoom[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1662,8 +1692,8 @@ model ScheduleTemplate {
   // 'programme' | 'duty'. Constrained in SQL by ScheduleTemplate_kind_check.
   kind String
 
-  // Copied from the template's responsibles (D31) until the readers move over; then its holders, every seat of the role
-  // (the leader and the deputies alike), fill and publish the schedules made from it.
+  // Its holders, every seat of the role (the leader and the deputies alike), fill, publish and change the schedules made
+  // from it (D7, D38), never the events they sit on (D54).
   responsibleRole   Role? @relation("scheduleTemplateResponsible", fields: [responsibleRoleId], references: [id], onDelete: SetNull)
   responsibleRoleId Int?
 
@@ -1672,6 +1702,7 @@ model ScheduleTemplate {
   items        TemplateItem[]
   eventKinds   EventKindScheduleTemplate[]
   schedules    Schedule[]
+  rooms        ScheduleTemplateRoom[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
   congregationId Int
@@ -1728,6 +1759,7 @@ model Schedule {
   parts        EventPart[]
   serviceParts EventServicePart[]
   items        Item[]
+  rooms        ScheduleRoom[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
   congregationId Int
@@ -1742,6 +1774,99 @@ model Schedule {
   @@unique([eventId], map: "Schedule_programme_eventId_key", where: raw("kind = 'programme'"))
   @@index([eventId])
   @@index([scheduleTemplateId])
+}
+
+/// A programme schedule template's rooms (parallel rooms spec, docs/development/specs/parallel-rooms.md): places where
+/// parts can happen at the same time. `key: 'main'` is the main room, created with the template; its name stays null
+/// until someone names it, and reads « Salle principale » in the reader's language.
+model ScheduleTemplateRoom {
+  id    Int     @id @default(autoincrement())
+  name  String?
+  key   String?
+  order Int     @default(0)
+
+  scheduleTemplate   ScheduleTemplate   @relation(fields: [scheduleTemplateId], references: [id], onDelete: Cascade)
+  scheduleTemplateId Int
+  parts              TemplatePartRoom[]
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, congregationId])
+  @@unique([scheduleTemplateId, key])
+  @@unique([scheduleTemplateId, name])
+  @@index([scheduleTemplateId])
+}
+
+/// A meeting's programme rooms, copied from its template's when the schedule is created, then its own.
+model ScheduleRoom {
+  id    Int     @id @default(autoincrement())
+  name  String?
+  key   String?
+  order Int     @default(0)
+
+  schedule   Schedule   @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  scheduleId Int
+  items      ItemRoom[]
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, congregationId])
+  @@unique([scheduleId, key])
+  @@unique([scheduleId, name])
+  @@index([scheduleId])
+}
+
+/// The rooms a template part is held in: the main room alone for the whole congregation, several in parallel.
+model TemplatePartRoom {
+  templatePart   TemplatePart         @relation(fields: [templatePartId], references: [id], onDelete: Cascade)
+  templatePartId Int
+  room           ScheduleTemplateRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  roomId         Int
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  @@id([templatePartId, roomId])
+  @@index([roomId])
+}
+
+/// A meeting part in one room: who does it there. The part itself (name, duration, topic, note) is the item's.
+model ItemRoom {
+  id          Int     @id @default(autoincrement())
+  hasConflict Boolean @default(false)
+
+  item   Item         @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  itemId Int
+  room   ScheduleRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  roomId Int
+
+  assignee          Member?          @relation("itemRoomAssignee", fields: [assigneeId], references: [id])
+  assigneeId        Int?
+  assistant         Member?          @relation("itemRoomAssistant", fields: [assistantId], references: [id])
+  assistantId       Int?
+  externalSpeaker   ExternalSpeaker? @relation(fields: [externalSpeakerId], references: [id], onDelete: SetNull)
+  externalSpeakerId Int?
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, congregationId])
+  @@unique([itemId, roomId])
+  @@index([roomId])
+  @@index([assigneeId])
+  @@index([assistantId])
+  @@index([externalSpeakerId])
 }
 
 // Delegation of a template's events to a role, so its holders can run the
@@ -1966,4 +2091,61 @@ model DemoSignInToken {
   congregationId Int
 
   @@index([congregationId])
+}
+
+// A question an event kind asks of each of its events (spec D15, D59, D60): « Lieu », « Format »… Removed, its answers
+// go with it.
+model EventKindField {
+  id Int @id @default(autoincrement())
+
+  eventKind   EventTemplate @relation(fields: [eventKindId], references: [id], onDelete: Cascade)
+  eventKindId Int
+
+  name            String
+  // 'text' | 'longText' | 'choice' | 'link' | 'date' | 'person' (EventKindField_type_check).
+  type            String
+  // A choice's options, in order; empty for the other types.
+  options         String[] @default([])
+  order           Int      @default(0)
+  // Whether board documents show its answer, on screen and on paper (D15).
+  showOnDocuments Boolean  @default(true)
+
+  values EventFieldValue[]
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, congregationId])
+  @@index([eventKindId])
+}
+
+// An event's answer to one of its kind's questions (D15). A « person » answer names a member, with no assignment and no
+// notice (D60); a deleted member leaves no answer.
+model EventFieldValue {
+  id Int @id @default(autoincrement())
+
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId Int
+
+  field   EventKindField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  fieldId Int
+
+  // The answer as written: text, a link, a choice, a local day `YYYY-MM-DD`; empty for a person.
+  value    String  @default("")
+  member   Member? @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  memberId Int?
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([eventId, fieldId])
+  @@unique([id, congregationId])
+  @@index([fieldId])
+  @@index([memberId])
 }

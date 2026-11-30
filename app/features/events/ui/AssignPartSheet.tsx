@@ -24,7 +24,12 @@ export function AssignPartSheet({ open, onOpenChange, part, ...editor }: AssignP
           <SheetTitle>{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}
         </SheetHeader>
-        <AssignPartEditor key={part.id} part={part} {...editor} className="flex-1 overflow-y-auto px-4 pb-4" />
+        <AssignPartEditor
+          key={`${part.id}-${part.roomId ?? ''}`}
+          part={part}
+          {...editor}
+          className="flex-1 overflow-y-auto px-4 pb-4"
+        />
         <SheetFooter className="flex-row justify-end border-border border-t">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             {m.common_cancel()}

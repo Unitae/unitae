@@ -26,6 +26,7 @@
         "color": "#10b981",
         "attendanceKind": "weekend",
         "generatedUntil": "2027-05-03",
+        "responsibleRoleId": null,
         "congregationId": "<id>",
         "createdAt": "<time>",
         "updatedAt": "<time>"

@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { setTemplateResponsible } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 
@@ -16,8 +17,11 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { addTemplateRoom, seedDefaultTemplates, setTemplatePartRooms, syncTemplateScheduleTemplates } = await import(
+  '~/features/events/index.server'
+)
 const { createProgrammeOnDay } = await import('./programme-creation.server')
+const { duplicateTemplate } = await import('./duplicate-template.server')
 const { publishSchedule } = await import('./schedule-status.server')
 const { addEventSchedule, addSchedule, canAddSchedule, scheduleAddOptions } = await import('./schedule-add.server')
 
@@ -66,7 +70,7 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           [programmeLead.roleId, 'programme'],
           [dutyLead.roleId, 'service'],
         ] as const) {
-          await tx.templateResponsible.create({ data: { templateId: midweekId, roleId, scope, congregationId } })
+          await setTemplateResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
         await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const meeting = await createProgrammeOnDay(
@@ -154,15 +158,21 @@ describe('addSchedule', () => {
     })
   })
 
-  it('refuses a kind the event already holds, while an event holds one schedule of each', async () => {
-    await withMeeting(async ({ db, congregationId, actorId, meetingId, programme }) => {
+  // One programme per meeting; as many duties schedules as wanted, each template once (user, 2026-11-27).
+  it('refuses a second programme and a duties template the meeting holds, and adds another duties schedule', async () => {
+    await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties }) => {
       const programmeTemplate = await templateOf(db, programme.id)
+      const dutiesTemplate = await templateOf(db, duties.id)
       expect(
         await addSchedule(db, meetingId, { scheduleTemplateId: programmeTemplate }, congregationId, actorId),
       ).toEqual({ reason: 'kind-held' })
-      expect(await addSchedule(db, meetingId, { name: 'Autre', kind: 'duty' }, congregationId, actorId)).toEqual({
-        reason: 'kind-held',
+      expect(await addSchedule(db, meetingId, { scheduleTemplateId: dutiesTemplate }, congregationId, actorId)).toEqual(
+        { reason: 'present' },
+      )
+      expect(await addSchedule(db, meetingId, { name: 'Autre', kind: 'duty' }, congregationId, actorId)).toMatchObject({
+        schedule: { kind: 'duty' },
       })
+      expect(await db.schedule.count({ where: { eventId: meetingId, kind: 'duty' } })).toBe(2)
     })
   })
 
@@ -217,6 +227,88 @@ describe('addSchedule, beside what the event holds', () => {
       })
       expect(parts.length).toBeGreaterThan(1)
       expect(added.items.map(item => item.name)).toEqual(parts.map(part => part.name))
+    })
+  })
+
+  it('writes a part held in several rooms once, with a row per room in the template’s order (R4)', async () => {
+    await withMeeting(async ({ db, congregationId, actorId, meetingId, programme }) => {
+      const programmeTemplate = await templateOf(db, programme.id)
+      const first = await db.templatePart.findFirstOrThrow({
+        where: { scheduleTemplateId: programmeTemplate },
+        orderBy: { order: 'asc' },
+      })
+      const added = await addTemplateRoom(db, programmeTemplate, 'Salle B', congregationId, actorId)
+      await setTemplatePartRooms(
+        db,
+        programmeTemplate,
+        first.id,
+        [added.outcome === 'added' ? added.id : 0],
+        congregationId,
+      )
+      await db.schedule.delete({ where: { id: programme.id } })
+      await addSchedule(db, meetingId, { scheduleTemplateId: programmeTemplate }, congregationId, actorId)
+      const parts = await db.item.findMany({
+        where: { eventId: meetingId, name: first.name, schedule: { kind: 'programme' } },
+        select: {
+          section: true,
+          order: true,
+          track: true,
+          trackOrder: true,
+          rooms: { select: { room: { select: { key: true, name: true, order: true } } } },
+        },
+      })
+      // One part, in its main room's place as its first copy was, held in each room in order.
+      expect(parts.map(part => [part.section, part.order, part.track, part.trackOrder])).toEqual([
+        [first.section, first.order, 'Salle principale', 1],
+      ])
+      expect(
+        parts[0]?.rooms
+          .sort((a, b) => a.room.order - b.room.order)
+          .map(row => [row.room.key ?? row.room.name, row.room.order]),
+      ).toEqual([
+        ['main', 0],
+        ['Salle B', 1],
+      ])
+    })
+  })
+
+  it('gives a duplicated meeting type the same template, its rooms with it', async () => {
+    await withMeeting(async ({ db, congregationId, actorId, programme }) => {
+      const programmeTemplate = await templateOf(db, programme.id)
+      const first = await db.templatePart.findFirstOrThrow({
+        where: { scheduleTemplateId: programmeTemplate },
+        orderBy: { order: 'asc' },
+        select: { id: true, order: true, templateId: true },
+      })
+      await db.scheduleTemplateRoom.updateMany({
+        where: { scheduleTemplateId: programmeTemplate, key: 'main' },
+        data: { name: 'Auditorium' },
+      })
+      const added = await addTemplateRoom(db, programmeTemplate, 'Salle B', congregationId, actorId)
+      await setTemplatePartRooms(
+        db,
+        programmeTemplate,
+        first.id,
+        [added.outcome === 'added' ? added.id : 0],
+        congregationId,
+      )
+      if (first.templateId == null) throw new Error('a kind’s part')
+      // The copy uses the same programme template (user, 2026-11-27): its rooms and its parts' rooms with it.
+      const copy = await duplicateTemplate(db, first.templateId, congregationId, actorId)
+      const links = await db.eventKindScheduleTemplate.findMany({
+        where: { eventKindId: copy?.id ?? -1 },
+        select: { scheduleTemplateId: true },
+      })
+      expect(links.map(link => link.scheduleTemplateId)).toContain(programmeTemplate)
+      const rooms = await db.scheduleTemplateRoom.findMany({
+        where: { scheduleTemplateId: programmeTemplate },
+        orderBy: { order: 'asc' },
+        select: { key: true, name: true },
+      })
+      expect(rooms).toEqual([
+        { key: 'main', name: 'Auditorium' },
+        { key: null, name: 'Salle B' },
+      ])
     })
   })
 
@@ -326,7 +418,7 @@ describe('scheduleAddOptions, what « Ajouter un planning » offers', () => {
     })
   })
 
-  it('greys a suggestion whose kind the meeting holds from another template', async () => {
+  it('greys a programme the meeting holds from another template, and offers every duties template it lacks', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties }) => {
       const dutiesTemplate = await templateOf(db, duties.id)
       const programmeTemplate = await templateOf(db, programme.id)
@@ -339,22 +431,26 @@ describe('scheduleAddOptions, what « Ajouter un planning » offers', () => {
 
       const options = await scheduleAddOptions(db, manages, actorId, meetingId, congregationId)
 
+      // Its duties come from Nettoyage: the kind's own duties template still goes beside them.
       expect(options.suggested).toEqual([
         expect.objectContaining({ id: programmeTemplate, kind: 'programme' }),
-        expect.objectContaining({ id: dutiesTemplate, kind: 'duty', unavailable: 'kind-held' }),
+        expect.objectContaining({ id: dutiesTemplate, kind: 'duty' }),
       ])
-      // The other templates only of the kind it lacks.
-      expect(options.others.every(template => template.kind === 'programme')).toBe(true)
+      expect(options.suggested[1]?.unavailable).toBeUndefined()
+      // Among the others, the duties template it holds, greyed as present.
+      expect(options.others.find(template => template.id === other.id)?.unavailable).toBe('present')
     })
   })
 
   it('offers a responsible their own template only, never an empty one, and greys their own the event holds', async () => {
     await withMeeting(async ({ db, congregationId, programmeLead, dutyLead, meetingId, duties }) => {
       const dutiesTemplate = await templateOf(db, duties.id)
+      // Their duties are there already: shown greyed, as the programme's below (a meeting may take more duties).
       expect(await scheduleAddOptions(db, nothing, dutyLead, meetingId, congregationId)).toEqual({
-        suggested: [],
+        suggested: [expect.objectContaining({ id: dutiesTemplate, unavailable: 'present' })],
         others: [],
         emptyKinds: [],
+        asResponsible: true,
       })
       await db.schedule.delete({ where: { id: duties.id } })
       expect(await scheduleAddOptions(db, nothing, dutyLead, meetingId, congregationId)).toEqual({

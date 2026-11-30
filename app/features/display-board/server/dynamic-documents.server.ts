@@ -11,14 +11,20 @@ import {
   getOrganigramVersion,
   hasOrganigram,
 } from '~/features/display-board/server/organigram-document.server'
+import {
+  chosenScheduleWhere,
+  keepChosenSchedules,
+  kindsShowingProgramme,
+} from '~/features/display-board/server/programme-schedules.server'
 // Cross-feature import via the events barrel (deep-importing another
 // feature's model directly is forbidden by the boundaries lint rule).
-import { VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
+import { itemsPerRoom, ScheduleStatus, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
 import {
   asEventPart,
   asEventServicePart,
   ITEM_KIND,
   ITEM_ORIGIN_INCLUDE,
+  ITEM_ROOMS,
   type LastWeekMeeting,
   listLastWeekAttendance,
   MIXED_ITEM_ORDER,
@@ -194,8 +200,11 @@ export async function getContentVersion(
     const fromDate = startOfCurrentMonth()
 
     if (config) {
-      // Multi-template: check across all configured templates
+      // Multi-template: check across all configured templates; a document choosing its schedules (6c), across those
+      // alone, its parts and services alike, so another schedule of its types moving doesn't read « mis à jour » (an
+      // event or a chosen schedule still in draft does, as it did for any document).
       const templateIds = config.templates.map(t => t.templateId)
+      const chosen = chosenScheduleWhere(config)
       const [event, assignment, schedule] = await Promise.all([
         db.event.findFirst({
           where: {
@@ -203,14 +212,15 @@ export async function getContentVersion(
             templateId: { in: templateIds },
             startDate: { gte: fromDate },
             ...VISIBLE_EVENT,
+            ...(chosen && { schedules: { some: chosen } }),
           },
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
         }),
         db.item.findFirst({
           where: {
-            ...PART_ITEMS,
-            ...VISIBLE_ITEM,
+            ...(chosen ? SCHEDULED_ITEMS : PART_ITEMS),
+            schedule: { ...VISIBLE_ITEM.schedule, ...chosen },
             congregationId,
             event: {
               templateId: { in: templateIds },
@@ -222,7 +232,11 @@ export async function getContentVersion(
         }),
         // A schedule published or withdrawn on its own touches no event any more (plan §10, 5b).
         db.schedule.findFirst({
-          where: { congregationId, event: { templateId: { in: templateIds }, startDate: { gte: fromDate } } },
+          where: {
+            congregationId,
+            event: { templateId: { in: templateIds }, startDate: { gte: fromDate } },
+            ...chosen,
+          },
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
         }),
@@ -309,12 +323,18 @@ export async function getDynamicPreview(
 
     if (!templateFilter) return null
 
+    // A document choosing its schedules (6c) previews the next meeting it lists: one holding a published chosen one
+    // with something in it.
+    const chosen = config ? chosenScheduleWhere(config) : null
     const nextEvent = await db.event.findFirst({
       where: {
         congregationId,
         ...templateFilter,
         startDate: { gte: new Date() },
         ...VISIBLE_EVENT,
+        ...(chosen && {
+          schedules: { some: { ...chosen, status: ScheduleStatus.Published, items: { some: {} } } },
+        }),
       },
       orderBy: { startDate: 'asc' },
       select: { startDate: true },
@@ -391,12 +411,21 @@ export async function getDynamicDocumentData(
       // Multi-template mode: fetch events for all configured templates
       const templateIds = config.templates.map(t => t.templateId)
       const anyServices = config.templates.some(t => t.services)
-      const events = await fetchProgrammeByIds(db, congregationId, templateIds, anyServices)
+      // The schedules each type's settings choose.
+      const events = await keepChosenSchedules(
+        db,
+        await fetchProgrammeByIds(db, congregationId, templateIds, anyServices),
+        config,
+        congregationId,
+      )
       return {
         type: DynamicType.Programme,
         events,
         config,
-        attendance: await attendanceLine(db, congregationId, options.attendance, templateIds),
+        // The types whose programme it shows: a services document says nothing about attendance.
+        attendance: await attendanceLine(db, congregationId, options.attendance, () =>
+          kindsShowingProgramme(db, config, congregationId),
+        ),
         // Legacy compat fields
         templateKey: null,
         showServices: anyServices,
@@ -410,10 +439,7 @@ export async function getDynamicDocumentData(
         type: DynamicType.Programme,
         events,
         config: null,
-        attendance: await attendanceLine(
-          db,
-          congregationId,
-          options.attendance,
+        attendance: await attendanceLine(db, congregationId, options.attendance, async () =>
           events.flatMap(event => (event.templateId == null ? [] : [event.templateId])),
         ),
         templateKey: dynamicRef,
@@ -434,11 +460,12 @@ async function attendanceLine(
   db: TransactionClient,
   congregationId: number,
   read: { timeZone: string; now: Date } | undefined,
-  templateIds: number[],
+  /** The types it lists, read only when the congregation shows the line (off by default). */
+  templateIds: () => Promise<number[]>,
 ): Promise<LastWeekMeeting[] | null> {
   if (read == null) return null
   if (!(await getBoolSetting(db, CongregationSettingKey.ProgrammeShowsAttendance, congregationId))) return null
-  const listed = new Set(templateIds)
+  const listed = new Set(await templateIds())
   const week = (await listLastWeekAttendance(db, { congregationId, ...read })).filter(
     meeting => meeting.templateId != null && listed.has(meeting.templateId),
   )
@@ -491,6 +518,15 @@ function programmeItems(withServices: boolean) {
       assignee: { select: userSelect },
       assistant: { select: userSelect },
       externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
+      // Each room's people (parallel rooms): a part with a row per room reads as one copy per room, as copies do.
+      rooms: {
+        select: {
+          ...ITEM_ROOMS.rooms.select,
+          assignee: { select: userSelect },
+          assistant: { select: userSelect },
+          externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
+        },
+      },
     },
     orderBy: MIXED_ITEM_ORDER,
   } satisfies Prisma.Event$itemsArgs
@@ -503,8 +539,9 @@ function withProgramme<E extends { items: ProgrammeItem[] }>({ items, ...event }
   const { parts, services } = splitItems(items)
   return {
     ...event,
-    eventParts: parts.map(asEventPart),
-    eventServiceParts: withServices ? services.map(asEventServicePart) : undefined,
+    // A part's room rows are how its rooms are read, not part of what the document shows.
+    eventParts: itemsPerRoom(parts).map(({ rooms, ...part }) => asEventPart(part)),
+    eventServiceParts: withServices ? services.map(({ rooms, ...service }) => asEventServicePart(service)) : undefined,
   }
 }
 

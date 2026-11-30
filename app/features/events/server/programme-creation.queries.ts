@@ -1,5 +1,6 @@
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
+import type { KindFieldType } from '~/features/events/model/kind-field.type'
 import type { CreationTemplate, ExistingProgramme } from '~/features/events/model/programme-creation'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -11,6 +12,8 @@ export interface ProgrammeCreationData {
   existing: ExistingProgramme[]
   /** Meetings to come created ahead without a programme: a series fills them rather than creating others. */
   ahead: ExistingProgramme[]
+  /** Whom a « person » question may name (D60): the congregation's people, when a kind asks for one. */
+  people: { id: number; firstname: string | null; lastname: string | null }[]
 }
 
 /**
@@ -36,8 +39,14 @@ export async function getProgrammeCreationData(
       weekDay: true,
       startTime: true,
       endTime: true,
+      // Its rows not placed in a schedule template yet: a new meeting copies them too (kindTemplate).
       // biome-ignore lint/style/useNamingConvention: Prisma's relation count key
-      _count: { select: { parts: true, serviceParts: true } },
+      _count: {
+        select: {
+          parts: { where: { scheduleTemplateId: null } },
+          serviceParts: { where: { scheduleTemplateId: null } },
+        },
+      },
       scheduleTemplates: {
         select: {
           scheduleTemplate: {
@@ -45,11 +54,16 @@ export async function getProgrammeCreationData(
             select: { name: true, kind: true, _count: { select: { parts: true, serviceParts: true } } },
           },
         },
+        // The same « first » as the copy and the counts (TEMPLATE_INCLUDE, TEMPLATE_PROGRAMME_COUNT).
+        orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
+      },
+      fields: {
+        select: { id: true, name: true, type: true, options: true, showOnDocuments: true },
         orderBy: [{ order: 'asc' }, { id: 'asc' }],
       },
     },
   })
-  if (rows.length === 0) return { templates: [], existing: [], ahead: [] }
+  if (rows.length === 0) return { templates: [], existing: [], ahead: [], people: [] }
 
   const ids = rows.map(row => row.id)
   // Only events with a programme: a meeting the recurring-events job created ahead is a day still to prepare, which
@@ -88,15 +102,11 @@ export async function getProgrammeCreationData(
       weekDay: row.weekDay,
       startTime: row.startTime,
       endTime: row.endTime,
-      parts: row._count.parts,
-      services: row._count.serviceParts,
-      // What giveProgramme creates — one schedule of each kind with items, none empty — as long as the sync keeps one
-      // schedule template per kind holding all the kind's items (syncTemplateScheduleTemplates).
-      schedules: row.scheduleTemplates.flatMap(({ scheduleTemplate: { name, kind, _count } }) => {
-        const items = kind === ScheduleKind.Programme ? _count.parts : _count.serviceParts
-        return items > 0 ? [{ name, kind, items }] : []
-      }),
+      // What a new meeting copies (kindTemplate): its first programme template, every duties template (one schedule
+      // each), and the kind's rows not placed.
+      ...copiedBy(row),
       lastDay: lastDays.get(row.id) ?? null,
+      fields: row.fields.map(field => ({ ...field, type: field.type as KindFieldType })),
     }))
     .sort(byWeekThenName)
   const onDays = (events: { id: number; templateId: number | null; startDate: Date }[]) =>
@@ -110,7 +120,15 @@ export async function getProgrammeCreationData(
     ...event,
     removable: waiting[index]?.origin === EventOrigin.Job && waiting[index]?.attendance == null,
   }))
-  return { templates, existing: onDays(upcoming), ahead }
+  const asksPerson = templates.some(template => template.fields.some(field => field.type === 'person'))
+  const people = asksPerson
+    ? await db.member.findMany({
+        where: { congregationId, leftAt: null },
+        select: { id: true, firstname: true, lastname: true },
+        orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
+      })
+    : []
+  return { templates, existing: onDays(upcoming), ahead, people }
 }
 
 /** Monday first, as the weeks of the programmes list; templates without a day of their own last. */
@@ -120,4 +138,46 @@ function weekPosition(weekDay: number | null): number {
 
 function byWeekThenName(a: CreationTemplate, b: CreationTemplate): number {
   return weekPosition(a.weekDay) - weekPosition(b.weekDay) || a.name.localeCompare(b.name, getLocale())
+}
+
+/**
+ * What « Créer » gives a new meeting of the kind, as kindTemplate copies it: its parts and services, its programme
+ * schedule and one schedule per duties template (user, 2026-11-27) that has items (none empty), in the order the kind
+ * lists its templates. The kind's own items not placed yet go with its first template of their sort.
+ */
+function copiedBy(row: {
+  _count: { parts: number; serviceParts: number }
+  scheduleTemplates: {
+    scheduleTemplate: { name: string | null; kind: string; _count: { parts: number; serviceParts: number } }
+  }[]
+}) {
+  const links = row.scheduleTemplates.map((link, at) => ({ at, ...link.scheduleTemplate }))
+  const programme = links.find(link => link.kind === ScheduleKind.Programme)
+  const duties = links
+    .filter(link => link.kind === ScheduleKind.Duty)
+    .map(link => ({ at: link.at, name: link.name, services: link._count.serviceParts }))
+  // No duties template: the kind's own services still make one, unnamed.
+  const dutySchedules = duties.length > 0 ? duties : [{ at: Number.MAX_SAFE_INTEGER, name: null, services: 0 }]
+  const schedules = [
+    {
+      kind: ScheduleKind.Programme,
+      at: programme?.at ?? Number.MAX_SAFE_INTEGER,
+      name: programme?.name ?? null,
+      items: (programme?._count.parts ?? 0) + row._count.parts,
+    },
+    ...dutySchedules.map((duty, index) => ({
+      kind: ScheduleKind.Duty,
+      at: duty.at,
+      name: duty.name,
+      items: duty.services + (index === 0 ? row._count.serviceParts : 0),
+    })),
+  ]
+  return {
+    parts: schedules[0]?.items ?? 0,
+    services: schedules.slice(1).reduce((sum, schedule) => sum + schedule.items, 0),
+    schedules: schedules
+      .filter(schedule => schedule.items > 0)
+      .sort((a, b) => a.at - b.at)
+      .map(({ name, kind, items }) => ({ name, kind, items })),
+  }
 }

@@ -1,3 +1,4 @@
+import { followLinkedScheduleTemplate, rehomeScheduleTemplateChoice } from '~/features/display-board/index.server'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 import {
@@ -9,8 +10,10 @@ import {
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // A template's schedule templates, written beside its own items and responsibles until the readers move over. The rule
-// is the add_schedules migration's, for one template: keep the two in step. While it lasts, a template has one schedule
-// template of each kind at most: nothing in the database says so, the lock below keeps it.
+// is the add_schedules migration's, for one template: keep the two in step. The sync makes and keeps up to date one
+// schedule template of each kind, the type's first of it; a type may use more duties templates since 6b-2 (« Utiliser »
+// on its page): the sync never makes or renames those, though it moves the type's own items into its first template of
+// their kind. The lock below keeps two syncs from making the same one twice.
 
 /**
  * Gives a template the schedule templates its items call for, and brings them up to date: a programme one named after
@@ -77,14 +80,8 @@ async function syncScheduleTemplate(
   let scheduleTemplateId: number
   if (existing) {
     scheduleTemplateId = existing.id
-    // Its name belongs to Réglages › « Modèles de planning » since 6a: the kind gives it one on creation only. Its
-    // responsible still follows the kind's TemplateResponsible rows, which that page writes too until 6a-2.
-    if (existing.responsibleRoleId !== responsibleRoleId) {
-      await db.scheduleTemplate.update({
-        where: { id_congregationId: { id: existing.id, congregationId } },
-        data: { responsibleRoleId },
-      })
-    }
+    // Its name and responsible belong to Réglages › « Modèles de planning » (6a, 6b-1b): the kind gives them on
+    // creation only.
   } else if (hasItems) {
     const created = await db.scheduleTemplate.create({
       data: {
@@ -97,6 +94,9 @@ async function syncScheduleTemplate(
       },
     })
     scheduleTemplateId = created.id
+    // Its schedule joins the type's new events: the board documents showing the type show it too (6c). These rewrites
+    // leave no audit, unlike « Utiliser » on the type's page.
+    await followLinkedScheduleTemplate(db, templateId, created.id, congregationId)
   } else return
 
   const elsewhere = {
@@ -111,16 +111,70 @@ async function syncScheduleTemplate(
   }
 }
 
-/** Deletes the schedule templates only this template suggests: they go with it. */
+/**
+ * Writes a kind's TemplateResponsible rows onto its first schedule template of each sort, none when a scope has no row:
+ * what the sync did on every pass until 6b-1b, kept for restoring an archive whose kinds hold their responsibles there
+ * alone (2.20 and older, which carries no schedule templates), so restoring gives what migrating live data gave.
+ */
+export async function applyKindResponsibles(db: TransactionClient, templateId: number, congregationId: number) {
+  const kind = await db.eventTemplate.findFirst({
+    where: { id: templateId, congregationId },
+    select: {
+      responsibles: { select: { roleId: true, scope: true } },
+      scheduleTemplates: {
+        orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
+        select: { scheduleTemplate: { select: { id: true, kind: true, responsibleRoleId: true } } },
+      },
+    },
+  })
+  if (kind == null) return
+  const scopeOf = {
+    [ScheduleKind.Programme]: ResponsibilityScope.Programme,
+    [ScheduleKind.Duty]: ResponsibilityScope.Service,
+  }
+  for (const sort of SCHEDULE_KINDS) {
+    const first = kind.scheduleTemplates.find(link => link.scheduleTemplate.kind === sort)?.scheduleTemplate
+    if (first == null) continue
+    const roleId = kind.responsibles.find(row => row.scope === scopeOf[sort])?.roleId ?? null
+    if (first.responsibleRoleId === roleId) continue
+    await db.scheduleTemplate.update({
+      where: { id_congregationId: { id: first.id, congregationId } },
+      data: { responsibleRoleId: roleId },
+    })
+  }
+}
+
+/**
+ * Deletes the schedule templates only this template suggests: they go with it, every item in them first — the kind's
+ * own rows and those a template holds under no kind (6b-1), which could not be left with no owner. The kind's rows in
+ * a template another kind uses stay there, as that template's own. The board documents choosing the templates going
+ * are moved onto their schedules first (6c, rehomeScheduleTemplateChoice): returned, for the deletion's audit.
+ */
 export async function deleteTemplateScheduleTemplates(
   db: TransactionClient,
   templateId: number,
   congregationId: number,
 ) {
-  await db.scheduleTemplate.deleteMany({
+  const only = await db.scheduleTemplate.findMany({
     where: {
       congregationId,
       eventKinds: { some: { eventKindId: templateId }, every: { eventKindId: templateId } },
     },
+    select: { id: true },
   })
+  const ids = only.map(each => each.id)
+  // The board documents choosing them keep showing their schedules, which stay (6c).
+  const boardDocuments = await rehomeScheduleTemplateChoice(db, ids, congregationId)
+  if (ids.length > 0) {
+    const where = { scheduleTemplateId: { in: ids }, congregationId }
+    await db.templatePart.deleteMany({ where })
+    await db.templateServicePart.deleteMany({ where })
+    await db.scheduleTemplate.deleteMany({ where: { id: { in: ids }, congregationId } })
+  }
+  // Its rows in the templates other types still use become those templates' own (6b-2): the kind's cascade would take
+  // them out of a template another type gives its meetings.
+  const kept = { templateId, scheduleTemplateId: { not: null }, congregationId }
+  await db.templatePart.updateMany({ where: kept, data: { templateId: null } })
+  await db.templateServicePart.updateMany({ where: kept, data: { templateId: null } })
+  return { boardDocuments }
 }

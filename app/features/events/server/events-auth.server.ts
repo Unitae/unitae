@@ -6,6 +6,7 @@ import {
   SERVICE_ITEMS,
 } from '~/features/events/server/item-projection.server'
 import { canFillSchedule, responsibleKindIds } from '~/features/events/server/schedule-rights.server'
+import { type ItemOwner, ownerWhere } from '~/features/events/server/template-owner'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
@@ -13,9 +14,9 @@ import { Permission } from '~/shared/types/permission'
 const logger = createLogger('events-auth')
 
 /**
- * The kinds the caller may move an event to: all of them for a programme manager, otherwise the kinds suggesting a
- * schedule template they answer for, the duties' included (D28, D49). Offering any other would let a responsible hand
- * their event to kinds they cannot change; « Changer le type » offers these (kindChangeOptions), never a system one.
+ * The kinds the caller may move an event to: all of them for a programme manager, otherwise the kinds whose own
+ * responsible they are (D54, D69). Offering any other would let a responsible hand their event to kinds they cannot
+ * change; « Changer le type » offers these (kindChangeOptions), never a system one.
  */
 export async function listApplicableTemplates(
   db: TransactionClient,
@@ -30,7 +31,7 @@ export async function listApplicableTemplates(
     ...notSystem,
   }
   if (!can(Permission.CanManagePrograms)) {
-    // The kinds suggesting a schedule template they answer for (D49).
+    // The kinds whose own responsible they are (D54).
     const ids = await responsibleKindIds(db, userId, congregationId)
     if (ids.length === 0) return []
     where = { ...where, id: { in: ids } }
@@ -104,12 +105,12 @@ export async function templateItemBelongsToTemplate(
   db: TransactionClient,
   kind: 'part' | 'service',
   id: number,
-  templateId: number,
+  owner: ItemOwner,
   congregationId: number,
 ): Promise<boolean> {
   if (!Number.isInteger(id)) return false
 
-  const where = { id, templateId, congregationId }
+  const where = { id, ...ownerWhere(owner), congregationId }
   const row =
     kind === 'service'
       ? await db.templateServicePart.findFirst({ where, select: { id: true } })
@@ -119,7 +120,7 @@ export async function templateItemBelongsToTemplate(
     logger.warn('templateItemBelongsToTemplate: item does not belong to the authorised template', {
       kind,
       id,
-      templateId,
+      owner,
       congregationId,
     })
   }
@@ -139,7 +140,12 @@ export async function mayReadSlotFacts(
   congregationId: number,
   slot: { kind: 'part' | 'service'; assignmentId: number | null },
 ): Promise<boolean> {
-  if (!(await canFillSchedule(db, can, userId, event, slot.kind, congregationId))) return false
+  // A service's own schedule (a meeting may hold several duties schedules, each with its responsible).
+  const scheduleId =
+    slot.kind === 'service' && slot.assignmentId != null
+      ? await scheduleOfItems(db, [slot.assignmentId], congregationId)
+      : null
+  if (!(await canFillSchedule(db, can, userId, event, slot.kind, congregationId, scheduleId))) return false
   if (slot.assignmentId == null) return true
   return assignmentBelongsToEvent(db, slot.kind, slot.assignmentId, event.id, congregationId)
 }
@@ -151,6 +157,20 @@ export async function canManageAnyProgram(
   congregationId: number,
 ): Promise<boolean> {
   if (can(Permission.CanManagePrograms)) return true
-  // A responsible of a schedule template some kind suggests (D28).
+  // A kind's own responsible (D54).
   return (await responsibleKindIds(db, userId, congregationId)).length > 0
+}
+
+/**
+ * The one schedule these items are in, for a rights check naming it (a meeting may hold several duties schedules); null
+ * when they are in several, in none, or are not the congregation's: the check then asks for every schedule of the kind.
+ */
+export async function scheduleOfItems(db: TransactionClient, itemIds: readonly number[], congregationId: number) {
+  if (itemIds.length === 0) return null
+  const rows = await db.item.findMany({
+    where: { id: { in: [...itemIds] }, congregationId },
+    select: { scheduleId: true },
+  })
+  const ids = new Set(rows.map(row => row.scheduleId))
+  return rows.length === itemIds.length && ids.size === 1 ? ([...ids][0] ?? null) : null
 }

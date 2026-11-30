@@ -5,7 +5,7 @@ vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
     role: { findMany: vi.fn() },
     event: { findMany: vi.fn() },
-    eventKindScheduleTemplate: { findMany: vi.fn() },
+    eventTemplate: { findMany: vi.fn() },
     eventPart: { findFirst: vi.fn() },
     eventServicePart: { findFirst: vi.fn() },
     item: { findFirst: vi.fn() },
@@ -29,8 +29,8 @@ beforeEach(() => {
   // The caller holds a role by default, so these cases keep testing what they always did:
   // whether that role is the template's responsible. The no-roles case is explicit below.
   vi.mocked(db.role.findMany).mockResolvedValue([{ id: ROLE_ID }] as never)
-  // No schedule template names the caller's roles unless a case says so.
-  vi.mocked(db.eventKindScheduleTemplate.findMany).mockResolvedValue([] as never)
+  // No kind names the caller's roles unless a case says so.
+  vi.mocked(db.eventTemplate.findMany).mockResolvedValue([] as never)
 })
 
 describe('canManageAnyProgram', () => {
@@ -39,16 +39,16 @@ describe('canManageAnyProgram', () => {
     expect(result).toBe(true)
   })
 
-  // Any kind suggesting a schedule template the caller answers for (D28).
-  it('returns true for non-manager answering for a schedule template some kind suggests', async () => {
-    vi.mocked(db.eventKindScheduleTemplate.findMany).mockResolvedValue([{ eventKindId: TEMPLATE_ID_OWNED }] as never)
+  // A kind's own responsible (D54).
+  it('returns true for non-manager answering for some kind', async () => {
+    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([{ id: TEMPLATE_ID_OWNED }] as never)
 
     const result = await canManageAnyProgram(db, allowNone, USER_ID, CONGREGATION_ID)
     expect(result).toBe(true)
   })
 
   it('returns false for non-manager when no responsible records exist', async () => {
-    vi.mocked(db.eventKindScheduleTemplate.findMany).mockResolvedValue([] as never)
+    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([] as never)
 
     const result = await canManageAnyProgram(db, allowNone, USER_ID, CONGREGATION_ID)
     expect(result).toBe(false)

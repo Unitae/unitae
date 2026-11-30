@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
+import { setItemPeople } from '~/tests/helpers/part-people'
 
 // Renaming a schedule for one event (D44) and deleting one (D41): the event stays, with its other schedules; the assignees of a published schedule are told « Attribution annulée ». Who may: « Gérer », or the responsible
 // of its template. Against the database, in a congregation of its own, rolled back.
@@ -14,7 +15,9 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates, syncTemplateScheduleTemplates, setTemplateResponsible } = await import(
+  '~/features/events/index.server'
+)
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const {
   canChangeSchedule,
@@ -71,7 +74,7 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           [programmeLead.roleId, 'programme'],
           [dutyLead.roleId, 'service'],
         ] as const) {
-          await tx.templateResponsible.create({ data: { templateId: midweekId, roleId, scope, congregationId } })
+          await setTemplateResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
         await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const meeting = await createProgrammeOnDay(
@@ -181,9 +184,9 @@ describe('deleteSchedule', () => {
   it('tells the assignees of a published schedule « Attribution annulée », and nobody for a draft (D41)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, programme, duties, member }) => {
       const usher = await member()
-      await db.item.update({ where: { id: duties.itemIds[0] }, data: { assigneeId: usher } })
+      await setItemPeople(db, duties.itemIds[0], { assigneeId: usher })
       const speaker = await member()
-      await db.item.update({ where: { id: programme.itemIds[0] }, data: { assigneeId: speaker } })
+      await setItemPeople(db, programme.itemIds[0], { assigneeId: speaker })
       await publishSchedule(db, duties.id, congregationId, actorId)
 
       expect(await deleteSchedule(db, duties.id, congregationId, actorId)).toMatchObject({
@@ -237,10 +240,7 @@ describe('deleteSchedule', () => {
     await withMeeting(async ({ db, congregationId, actorId, programme, member }) => {
       const speaker = await member()
       const reader = await member()
-      await db.item.update({
-        where: { id: programme.itemIds[0] },
-        data: { assigneeId: speaker, assistantId: reader },
-      })
+      await setItemPeople(db, programme.itemIds[0] as number, { assigneeId: speaker, assistantId: reader })
       await publishSchedule(db, programme.id, congregationId, actorId)
       const result = await deleteSchedule(db, programme.id, congregationId, actorId)
       expect(result?.notifyTargets.map(target => [target.memberId, target.role])).toEqual([
@@ -265,8 +265,8 @@ describe('deleteSchedule', () => {
     await withMeeting(async ({ db, congregationId, actorId, duties, member }) => {
       const usher = await member()
       const told = await member()
-      await db.item.update({ where: { id: duties.itemIds[0] }, data: { assigneeId: usher } })
-      await db.item.update({ where: { id: duties.itemIds[1] }, data: { assigneeId: told } })
+      await setItemPeople(db, duties.itemIds[0], { assigneeId: usher })
+      await setItemPeople(db, duties.itemIds[1], { assigneeId: told })
       const usherAccount = await db.userAccount.create({
         data: { email: `usher-${usher}@test.com`, password: 'x', congregationId, memberId: usher },
       })
@@ -296,7 +296,7 @@ describe('deleteSchedule', () => {
       const speaker = await member()
       const reader = await member()
       const itemId = programme.itemIds[0]
-      await db.item.update({ where: { id: itemId }, data: { assigneeId: speaker, assistantId: reader } })
+      await setItemPeople(db, itemId, { assigneeId: speaker, assistantId: reader })
       // Published, withdrawn and republished: whatever the first publication sent is long gone from the notices.
       await publishSchedule(db, programme.id, congregationId, actorId)
       await unpublishSchedule(db, programme.id, congregationId, actorId)
@@ -328,7 +328,7 @@ describe('deleteSchedule', () => {
   it('counts a release of the event as a publication, from before schedules published on their own', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, duties, member }) => {
       const usher = await member()
-      await db.item.update({ where: { id: duties.itemIds[0] }, data: { assigneeId: usher } })
+      await setItemPeople(db, duties.itemIds[0], { assigneeId: usher })
       const account = await db.userAccount.create({
         data: { email: `u-${usher}@test.com`, password: 'x', congregationId, memberId: usher },
       })
@@ -355,7 +355,7 @@ describe('deleteSchedule', () => {
   it('records the schedule’s name and who is told in its audit entry', async () => {
     await withMeeting(async ({ db, congregationId, actorId, duties, member }) => {
       const usher = await member()
-      await db.item.update({ where: { id: duties.itemIds[0] }, data: { assigneeId: usher } })
+      await setItemPeople(db, duties.itemIds[0], { assigneeId: usher })
       await publishSchedule(db, duties.id, congregationId, actorId)
       await deleteSchedule(db, duties.id, congregationId, actorId)
       const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'schedule.deleted' } })

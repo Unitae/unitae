@@ -40,36 +40,77 @@ const programme = (
   awaitingProgramme: id === 34,
 })
 
+// Each meeting's schedules, as scheduleSlotCounts reads them (its integration test): its programme and its services, of
+// the meeting's status, and `extraDraft`'s second duties schedule, a draft, on the meetings it names.
+const extraDraft = vi.hoisted(() => ({ events: [] as number[] }))
+// What « has the congregation any programme » was asked (withDrafts), and whether the period holds any programme.
+const period = vi.hoisted(() => ({ empty: false, withDrafts: [] as boolean[] }))
+const dutiesOf = (eventId: number) => eventId * 10 + 2
 vi.mock('~/features/events/server/programme-list.queries', () => ({
-  congregationHasProgrammes: () => Promise.resolve(true),
+  congregationHasProgrammes: (_db: unknown, _congregationId: number, options: { withDrafts: boolean }) => {
+    period.withDrafts.push(options.withDrafts)
+    return Promise.resolve(true)
+  },
+  scheduleSlotCounts: (_db: unknown, eventIds: number[]) =>
+    Promise.resolve(
+      new Map(
+        eventIds.map(id => {
+          const status = [32, 33, 34].includes(id) ? 'draft' : 'published'
+          const flagged = { 30: [1, 0], 31: [1, 1], 32: [1, 2] }[id] ?? [0, 0]
+          return [
+            id,
+            [
+              { id: id * 10 + 1, kind: 'programme', status, slots: { total: 7, filled: 5, flagged: flagged[0] } },
+              { id: dutiesOf(id), kind: 'duty', status, slots: { total: 4, filled: 3, flagged: flagged[1] } },
+              ...(extraDraft.events.includes(id)
+                ? [{ id: id * 10 + 3, kind: 'duty', status: 'draft', slots: { total: 2, filled: 0, flagged: 0 } }]
+                : []),
+            ],
+          ]
+        }),
+      ),
+    ),
   listProgrammes: () =>
-    Promise.resolve([
-      // Already held: nothing left to review on it.
-      programme(30, 4, 'released', '2026-11-05', { parts: 1, services: 0 }),
-      programme(31, 4, 'released', '2026-11-12', { parts: 1, services: 1 }),
-      programme(32, 5, 'draft', '2026-11-15', { parts: 1, services: 2 }),
-      programme(33, null, 'draft', '2026-11-19', { parts: 0, services: 0 }),
-      // Created ahead by the recurring-events job, its programme still to come.
-      programme(34, 4, 'draft', '2026-11-26', { parts: 0, services: 0 }),
-    ]),
+    Promise.resolve(
+      period.empty
+        ? []
+        : [
+            // Already held: nothing left to review on it.
+            programme(30, 4, 'released', '2026-11-05', { parts: 1, services: 0 }),
+            programme(31, 4, 'released', '2026-11-12', { parts: 1, services: 1 }),
+            programme(32, 5, 'draft', '2026-11-15', { parts: 1, services: 2 }),
+            programme(33, null, 'draft', '2026-11-19', { parts: 0, services: 0 }),
+            // Created ahead by the recurring-events job, its programme still to come.
+            programme(34, 4, 'draft', '2026-11-26', { parts: 0, services: 0 }),
+          ],
+    ),
 }))
 
 // The rules by schedule are scheduleRightsFor's own integration test: faked here as they answer, from the kinds whose
-// programme and whose duties the reader answers for (changing any event of those kinds, D28; publishing one only when
-// both are theirs, D49) and the events they may delete (D50), to check what the page makes of them.
+// programme and whose duties the reader answers for (filling them; publishing one only when both are theirs, D49) and
+// the kinds whose own responsible they are (changing and deleting their events, D54), to check what the page makes of
+// them.
 const responsibleFor = vi.hoisted(() => ({
   programme: [] as number[],
   service: [] as number[],
-  deletes: [] as number[],
+  /** Kinds whose own responsible the reader is (D54). */
+  kinds: [] as number[],
+  /** Kinds whose meetings hold a duties schedule the reader answers for, beside one they do not (several per meeting). */
+  someDuties: [] as number[],
 }))
 vi.mock('~/features/events/server/schedule-rights.server', () => ({
+  // A schedule template's responsible may act on some draft (list.tsx's withDrafts).
+  answersForASchedule: () =>
+    Promise.resolve(
+      responsibleFor.programme.length + responsibleFor.service.length + responsibleFor.someDuties.length > 0,
+    ),
   scheduleRightsFor: (
     _db: unknown,
     can: (permission: string) => boolean,
     _userId: number,
     events: { id: number; templateId: number | null }[],
   ) => {
-    const kindIds = [...new Set([...responsibleFor.programme, ...responsibleFor.service])]
+    const kindIds = responsibleFor.kinds
     const answers = (kinds: number[], templateId: number | null) => templateId != null && kinds.includes(templateId)
     const manages = can('can-manage-programs')
     const fills = manages || can('can-assign-program-parts')
@@ -81,10 +122,12 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
           id,
           {
             canEdit: manages || answers(kindIds, templateId),
-            canDelete: manages || responsibleFor.deletes.includes(id),
+            canDelete: manages || answers(kindIds, templateId),
             canPublish: can('can-publish-programs') || (programme && services),
             canAssignParts: fills || programme,
             canAssignServices: fills || services,
+            opensForDuties: fills || services || answers(responsibleFor.someDuties, templateId),
+            fillsDuties: services || answers(responsibleFor.someDuties, templateId) ? [dutiesOf(id)] : [],
           },
         ]
       }),
@@ -124,11 +167,12 @@ afterAll(() => vi.useRealTimers())
 
 async function load(
   permissions: Permission[],
-  responsible: { programme?: number[]; service?: number[]; deletes?: number[] } = {},
+  responsible: { programme?: number[]; service?: number[]; kinds?: number[]; someDuties?: number[] } = {},
 ) {
   responsibleFor.programme = responsible.programme ?? []
   responsibleFor.service = responsible.service ?? []
-  responsibleFor.deletes = responsible.deletes ?? []
+  responsibleFor.kinds = responsible.kinds ?? []
+  responsibleFor.someDuties = responsible.someDuties ?? []
   const context = {
     get: (key: symbol) => {
       if (key === permissionsContext) return new Set([Permission.CanViewPrograms, ...permissions])
@@ -160,6 +204,20 @@ describe('/programs — what the list receives', () => {
     expect(data.canCreate).toBe(false)
   })
 
+  // A reader is not counted what they cannot see (user, 2026-11-27).
+  it('counts a reader the published schedules only, a draft second duties schedule left out', async () => {
+    extraDraft.events = [31]
+    try {
+      const reader = await load([])
+      const manager = await load([Permission.CanManagePrograms])
+      const services = (data: typeof reader) => data.programmes.find(row => row.id === 31)?.services
+      expect(services(reader)).toEqual({ total: 4, filled: 3 })
+      expect(services(manager)).toEqual({ total: 6, filled: 3 })
+    } finally {
+      extraDraft.events = []
+    }
+  })
+
   it('gives the programme manager every programme and what to review on those still ahead', async () => {
     const data = await load([
       Permission.CanManagePrograms,
@@ -178,17 +236,51 @@ describe('/programs — what the list receives', () => {
     expect(data.programmes.filter(row => row.awaitingProgramme).map(row => row.id)).toEqual([34])
   })
 
-  it('gives a responsible every programme of their kinds to change, and the services to review on those where only the duties are theirs', async () => {
-    // Programme 34 holds their schedules alone; the others someone else's too (D50).
-    const data = await load([], { programme: [4], service: [4, 5], deletes: [34] })
+  // A schedule's responsible fills and publishes, never changes or deletes the meeting (D54).
+  it('gives a schedules’ responsible what to publish and review, and no meeting to change', async () => {
+    const data = await load([], { programme: [4], service: [4, 5] })
 
     expect(rows(data)).toEqual([
-      [30, { edit: true, delete: false, publish: true, review: 0 }],
-      [31, { edit: true, delete: false, publish: true, review: 2 }],
-      [32, { edit: true, delete: false, publish: false, review: 2 }],
-      [34, { edit: true, delete: true, publish: true, review: 0 }],
+      [30, { edit: false, delete: false, publish: true, review: 0 }],
+      [31, { edit: false, delete: false, publish: true, review: 2 }],
+      [32, { edit: false, delete: false, publish: false, review: 2 }],
+      [34, { edit: false, delete: false, publish: true, review: 0 }],
+    ])
+    expect(data.canCreate).toBe(false)
+  })
+
+  // The kind's own responsible changes and deletes its meetings, creates others, and publishes or reviews none (D54).
+  it('gives a kind’s responsible its meetings to change and delete, and nothing to publish or review', async () => {
+    const data = await load([], { kinds: [4] })
+
+    // Its kind's meetings only (32 is another kind's draft), the empty one (34) included.
+    expect(rows(data)).toEqual([
+      [30, { edit: true, delete: true, publish: false, review: 0 }],
+      [31, { edit: true, delete: true, publish: false, review: 0 }],
+      [34, { edit: true, delete: true, publish: false, review: 0 }],
     ])
     expect(data.canCreate).toBe(true)
+  })
+
+  // A meeting holding two duties schedules: the responsible of one opens its draft, under preparation, from the list.
+  it('lists a draft to the responsible of one of its duties schedules, with nothing of the others to review', async () => {
+    const data = await load([], { someDuties: [5] })
+
+    expect(rows(data)).toEqual([
+      [30, { edit: false, delete: false, publish: false, review: 0 }],
+      [31, { edit: false, delete: false, publish: false, review: 0 }],
+      [32, { edit: false, delete: false, publish: false, review: 0 }],
+    ])
+  })
+
+  // The parts side: a draft programme hidden from whoever answers only for a duties schedule of the meeting.
+  it('counts a duties schedule’s responsible its services on a draft, and none of the programme they cannot see', async () => {
+    const data = await load([], { someDuties: [5] })
+    const row = data.programmes.find(each => each.id === 32)
+    expect({ parts: row?.parts, services: row?.services }).toEqual({
+      parts: { total: 0, filled: 0 },
+      services: { total: 4, filled: 3 },
+    })
   })
 
   it('lets someone who may only publish select every programme to publish it, with nothing to review', async () => {
@@ -218,5 +310,19 @@ describe('/programs — what the list receives', () => {
     const data = await load([])
 
     expect(data.period).toEqual({ from: '2026-11-09', to: '2026-12-31' })
+  })
+
+  // Asked only for an empty period: whether the congregation has any programme, counting drafts for whoever may act on
+  // some draft, a schedule template's responsible among them.
+  it('counts drafts for a schedule’s responsible when the period is empty', async () => {
+    period.empty = true
+    period.withDrafts = []
+    try {
+      await load([], { service: [5] })
+      await load([])
+      expect(period.withDrafts).toEqual([true, false])
+    } finally {
+      period.empty = false
+    }
   })
 })

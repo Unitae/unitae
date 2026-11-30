@@ -22,6 +22,7 @@ export const programsRoutes = [
         route('unpublish', 'features/events/routes/programs/events/schedule-unpublish.tsx'),
         route('edit', 'features/events/routes/programs/events/schedule-edit.tsx'),
         route('rename', 'features/events/routes/programs/events/schedule-rename.tsx'),
+        route('rooms', 'features/events/routes/programs/events/schedule-rooms.tsx'),
         route('delete', 'features/events/routes/programs/events/schedule-delete.tsx'),
       ]),
       route('assign-part', 'features/events/routes/programs/events/assign-part.tsx'),
@@ -33,6 +34,7 @@ export const programsRoutes = [
       route('external-speaker-info', 'features/events/routes/programs/events/external-speaker-info.tsx'),
       route('reorder-parts', 'features/events/routes/programs/events/reorder-parts.tsx'),
       route('reorder-services', 'features/events/routes/programs/events/reorder-services.tsx'),
+      ...prefix('parts/:partId', [route('slip', 'features/events/routes/programs/events/part-slip.tsx')]),
     ]),
     ...prefix('external-speakers', [
       index('features/events/routes/programs/external-speakers/list.tsx'),

@@ -122,7 +122,10 @@ describe('releaseEvent (tx-only)', () => {
   it('refuses a meeting still waiting for its programme, but not an empty other event', async () => {
     vi.mocked(db.event.findFirst).mockResolvedValue({
       ...draftEvent,
-      template: { key: 'midweek-meeting', _count: { parts: 12, serviceParts: 4 } },
+      template: {
+        key: 'midweek-meeting',
+        scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 12, serviceParts: 4 } } }],
+      },
     } as never)
 
     expect(await releaseEvent(db, 42, 1, 5)).toEqual({
@@ -133,7 +136,10 @@ describe('releaseEvent (tx-only)', () => {
 
     vi.mocked(db.event.findFirst).mockResolvedValue({
       ...draftEvent,
-      template: { key: 'freeform', _count: { parts: 12, serviceParts: 4 } },
+      template: {
+        key: 'freeform',
+        scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 12, serviceParts: 4 } } }],
+      },
     } as never)
     vi.mocked(db.event.update).mockResolvedValue(releasedEvent as never)
     expect(await releaseEvent(db, 42, 1, 5)).toMatchObject({ event: releasedEvent })
@@ -143,7 +149,7 @@ describe('releaseEvent (tx-only)', () => {
   it('publishes an empty event of a template with neither parts nor services', async () => {
     vi.mocked(db.event.findFirst).mockResolvedValue({
       ...draftEvent,
-      template: { key: null, _count: { parts: 0, serviceParts: 0 } },
+      template: { key: null, scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 0, serviceParts: 0 } } }] },
     } as never)
     vi.mocked(db.event.update).mockResolvedValue(releasedEvent as never)
 
@@ -270,6 +276,15 @@ describe('fireReleaseNotifications', () => {
     const second = vi.mocked(notifyAssignment).mock.calls[1]
     expect(first[2]).toMatchObject({ memberId: 5, role: 'speaker', type: 'programme.assignment.assigned' })
     expect(second[2]).toMatchObject({ memberId: 6, role: 'reader', type: 'programme.assignment.assigned' })
+  })
+
+  // The room of a part held in several reaches the notice (#706): the e-mail names it.
+  it('passes a target’s room to its notice, on publishing and on deleting', async () => {
+    const room = { name: 'Salle B', isMain: false }
+    await fireReleaseNotifications(eventShape, [{ ...speakerTarget, room }], 1, 5, nctx)
+    await fireCancellationNotifications(eventShape, [{ ...speakerTarget, room }], 1, 5, nctx)
+    const rooms = vi.mocked(notifyAssignment).mock.calls.map(call => (call[1] as { room?: unknown }).room)
+    expect(rooms).toEqual([room, room])
   })
 
   it('tells each target « Attribution annulée » when a published schedule is deleted (D41)', async () => {

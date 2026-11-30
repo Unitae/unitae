@@ -16,7 +16,18 @@ export function programmePdfOptions(programme: ProgrammeInput): {
 } {
   if (programme.config) {
     return {
-      configMap: new Map(programme.config.templates.map(t => [t.templateId, { parts: t.parts, services: t.services }])),
+      configMap: new Map(
+        programme.config.templates.map(t => [
+          t.templateId,
+          // Narrowed: the document chose among the type's schedules (6c, or older duties templates), each named.
+          {
+            parts: t.parts,
+            services: t.services,
+            ...(t.dutyTemplates || t.schedules ? { narrowed: true } : {}),
+            ...(t.schedules ? { chosen: true } : {}),
+          },
+        ]),
+      ),
       groupBy: programme.config.groupBy,
     }
   }

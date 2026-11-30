@@ -1,4 +1,5 @@
 import { EventStatus } from '~/features/events/model/event-status.type'
+import { assignmentLines } from '~/features/events/model/part-rooms'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { resolveEffectiveRoleIds } from '~/shared/auth/permissions.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
@@ -15,8 +16,9 @@ import { lockScheduleEvent, type ScheduleRef, settleEventStatus } from './schedu
 const logger = createLogger('schedule-changes')
 
 /**
- * Whether the caller may rename or delete a schedule: « Gérer » reaches every one; otherwise the
- * responsible of its template, through the role it names. A schedule without a template is the managers' (D47). A
+ * Whether the caller may change a schedule — rename or delete it, change its structure (« Modifier le planning », its
+ * parts or duties, its rooms, D38, D54): « Gérer » reaches every one; otherwise the responsible of its template, through
+ * the role it names. A schedule without a template is the managers' (D47). A
  * schedule outside the congregation is refused whatever the rights: it is looked up first.
  */
 export async function canChangeSchedule(
@@ -116,7 +118,23 @@ export async function deleteSchedule(
       kind: true,
       status: true,
       name: true,
-      items: { select: { id: true, name: true, hasConflict: true, assigneeId: true, assistantId: true } },
+      items: {
+        select: {
+          id: true,
+          name: true,
+          hasConflict: true,
+          assigneeId: true,
+          assistantId: true,
+          rooms: {
+            select: {
+              assigneeId: true,
+              assistantId: true,
+              hasConflict: true,
+              room: { select: { name: true, key: true } },
+            },
+          },
+        },
+      },
     },
   })
   const ref = refOf(schedule)
@@ -125,11 +143,13 @@ export async function deleteSchedule(
   // first publication, neither has anyone whose notice still waits out its debounce; published before, they may have
   // been told then, and are told now. Someone assigned between a withdraw and a republish, deleted inside the debounce, is told
   // a cancellation of what they never received: the lesser harm.
+  // A line per room (parallel rooms): each room's people are told.
+  const lines = assignmentLines(schedule.items)
   const assignees =
     schedule.status === ScheduleStatus.Published
       ? computeNotifyTargets(
-          isProgramme ? schedule.items : [],
-          isProgramme ? [] : schedule.items.map(({ assistantId: _assistant, ...service }) => service),
+          isProgramme ? lines : [],
+          isProgramme ? [] : lines.map(({ assistantId: _assistant, ...service }) => service),
         )
       : []
   const firstTime = assignees.length > 0 && (await publicationCount(db, ref, congregationId)) === 1

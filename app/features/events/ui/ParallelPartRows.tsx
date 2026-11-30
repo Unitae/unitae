@@ -1,0 +1,66 @@
+import { type PartRoomView, roomKey } from '~/features/events/model/part-room-view'
+import * as m from '~/i18n/paraglide/messages'
+import type { AssignedPart, UnassignTarget } from './EventAssignmentsPanel'
+import { PartDuration, PartRow } from './PartRow'
+import { partInRoom } from './part-room-target'
+
+// A part held in several rooms at the same time (parallel rooms R4, board « TourA-Salles-Reunion »): one line for the
+// part, its name, subject and duration, then a line per room with its people and its own actions.
+
+interface ParallelPartRowsProps {
+  part: AssignedPart
+  rooms: PartRoomView[]
+  isSelected: (room: PartRoomView) => boolean
+  canAssign: boolean
+  canViewPublishers: boolean
+  /** Each room's message, by `roomKey`. */
+  shareTexts: Record<string, string>
+  slipOf: (itemId: number, roomId?: number | null) => string | undefined
+  onAssign: (part: AssignedPart, trigger: HTMLElement, room?: PartRoomView) => void
+  onUnassign: (target: UnassignTarget) => void
+}
+
+export function ParallelPartRows({
+  part,
+  rooms,
+  isSelected,
+  shareTexts,
+  slipOf,
+  onAssign,
+  ...rowProps
+}: ParallelPartRowsProps) {
+  return (
+    <>
+      <tr className="border-border border-b max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:px-4.5 max-md:pt-2.5 max-md:pb-1">
+        <td className="h-11 min-w-0 py-1.5 md:pl-4.5 max-md:h-auto max-md:p-0">
+          <div className="md:truncate">{part.name}</div>
+          <div className="truncate text-faint text-xs">
+            {[part.topic, m.programs_view_part_rooms({ count: rooms.length })].filter(Boolean).join(' · ')}
+          </div>
+        </td>
+        <td className="whitespace-nowrap px-1.5 text-right text-muted-foreground tabular-nums max-md:p-0">
+          <PartDuration minutes={part.durationMin} />
+        </td>
+        <td className="max-md:hidden" />
+        <td className="max-md:hidden" />
+        <td className="max-md:hidden" />
+      </tr>
+      {rooms.map(room => {
+        const held = partInRoom(part, room)
+        return (
+          <PartRow
+            key={`${room.itemId}-${room.roomId ?? 'copy'}`}
+            part={held}
+            room={room.room}
+            indented
+            selected={isSelected(room)}
+            shareText={shareTexts[roomKey(room)]}
+            slipHref={slipOf(room.itemId, room.roomId)}
+            onAssign={trigger => onAssign(held, trigger, room)}
+            {...rowProps}
+          />
+        )
+      })}
+    </>
+  )
+}

@@ -63,6 +63,10 @@ const mockDb = {
     findMany: vi.fn(),
     update: vi.fn(),
   },
+  // A part in one room unless a test says otherwise.
+  itemRoom: {
+    count: vi.fn(async () => 1),
+  },
   attendance: {
     findMany: vi.fn(),
   },
@@ -174,8 +178,8 @@ describe('updateEvent', () => {
     })
   })
 
-  // A meeting created ahead that someone moves for one week is theirs now: the template's « Déplacer les réunions à
-  // venir » never sends it back, and the recurring-events job's clean-ups leave it alone.
+  // A meeting created ahead that someone moves for one week is theirs now: the template's « Déplacer les évènements
+  // à venir » never sends it back, and the recurring-events job's clean-ups leave it alone.
   it('makes whoever moves a meeting the job created its author, and leaves an author in place', async () => {
     mockDb.event.update.mockResolvedValue({ id: 2 })
 

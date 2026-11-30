@@ -20,6 +20,9 @@ vi.mock('~/shared/infra/db.server', () => ({
     templatePart: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
     templateServicePart: { aggregate: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
     templateResponsible: { upsert: vi.fn(), deleteMany: vi.fn() },
+    // The responsible goes on the kind's schedule template of its scope (6b-1b).
+    eventKindScheduleTemplate: { findFirst: vi.fn() },
+    scheduleTemplate: { update: vi.fn() },
     role: { findMany: vi.fn() },
     templatePartAllowedRole: { createMany: vi.fn() },
     templateServicePartAllowedRole: { createMany: vi.fn() },
@@ -55,23 +58,16 @@ beforeEach(() => {
 })
 
 describe('getTemplates', () => {
-  it('returns all templates for a congregation', async () => {
-    const fakeTemplates = [{ id: 1, name: 'Réunion de semaine' }]
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue(fakeTemplates as never)
+  it('reads each type’s own responsible role (D54), never its schedule templates’ ones', async () => {
+    const rows = [{ id: 1, name: 'Semaine', responsibleRole: { id: 3, key: null, name: 'Coordinateur' } }]
+    vi.mocked(db.eventTemplate.findMany).mockResolvedValue(rows as never)
 
-    const result = await getTemplates(db, 1)
-    expect(result).toEqual(fakeTemplates)
-  })
-
-  it("pulls the responsible's role so the list can render its name", async () => {
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([] as never)
-
-    await getTemplates(db, 1)
-
-    const args = vi.mocked(db.eventTemplate.findMany).mock.calls[0][0]
-    expect(args?.include?.responsibles).toMatchObject({
-      include: { role: { select: { id: true, key: true, name: true } } },
-    })
+    expect(await getTemplates(db, 1)).toEqual(rows)
+    const query = vi.mocked(db.eventTemplate.findMany).mock.calls[0]?.[0] as {
+      include: { responsibleRole: unknown; scheduleTemplates: { select: { scheduleTemplate: { select: object } } } }
+    }
+    expect(query.include.responsibleRole).toEqual({ select: { id: true, key: true, name: true } })
+    expect(query.include.scheduleTemplates.select.scheduleTemplate.select).not.toHaveProperty('responsibleRole')
   })
 })
 

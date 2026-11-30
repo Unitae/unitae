@@ -246,6 +246,20 @@ beforeAll(async () => {
       },
     })
 
+    // The kind's questions and the event's answers (archive 2.27): a text, and a person naming Alice's record.
+    const lieu = await tx.eventKindField.create({
+      data: { eventKindId: template.id, name: 'Lieu', type: 'text', congregationId: sourceId },
+    })
+    const contact = await tx.eventKindField.create({
+      data: { eventKindId: template.id, name: 'Contact', type: 'person', order: 1, congregationId: sourceId },
+    })
+    await tx.eventFieldValue.create({
+      data: { eventId: event.id, fieldId: lieu.id, value: 'Annexe', congregationId: sourceId },
+    })
+    await tx.eventFieldValue.create({
+      data: { eventId: event.id, fieldId: contact.id, memberId: aliceMember.id, congregationId: sourceId },
+    })
+
     // Half entered: the hall count by Alice, the videoconference one still to come.
     await tx.attendance.create({
       data: {
@@ -474,6 +488,18 @@ beforeAll(async () => {
     })
     // The parts and duties live in their meetings' schedules, as the writers put them: the export reads items.
     await settleFixtureSchedules(tx as never, sourceId)
+
+    // The part in two rooms of its schedule template, the main one named (2.22).
+    const placed = await tx.templatePart.findUniqueOrThrow({ where: { id: part.id } })
+    if (placed.scheduleTemplateId == null) throw new Error('the fixture part is in no schedule template')
+    await tx.scheduleTemplateRoom.updateMany({
+      where: { scheduleTemplateId: placed.scheduleTemplateId, key: 'main' },
+      data: { name: 'Auditorium' },
+    })
+    const annexe = await tx.scheduleTemplateRoom.create({
+      data: { name: 'Annexe', order: 1, scheduleTemplateId: placed.scheduleTemplateId, congregationId: sourceId },
+    })
+    await tx.templatePartRoom.create({ data: { templatePartId: part.id, roomId: annexe.id, congregationId: sourceId } })
   })
 
   const target = await testDb.congregation.create({
@@ -671,6 +697,8 @@ describe('Export/Import round-trip', () => {
     expect(entityCounts['pioneer-goals']).toBe(1)
     expect(entityCounts.events).toBe(1)
     expect(entityCounts.attendance).toBe(1)
+    expect(entityCounts['event-kind-fields']).toBe(2)
+    expect(entityCounts['event-field-values']).toBe(2)
     // Written even with none: its presence tells a 2.19 archive's restore to take the absences from it.
     expect(entityCounts.absences).toBe(0)
     expect(entityCounts['board-sections']).toBe(1)
@@ -690,6 +718,8 @@ describe('Export/Import round-trip', () => {
     expect(entityCounts['territory-card-overlays']).toBe(1)
     expect(entityCounts['territory-perimeter']).toBe(1)
     expect(entityCounts['programme-template-part-allowed-roles']).toBe(1)
+    expect(entityCounts['schedule-template-rooms']).toBe(2) // the main room and « Annexe »
+    expect(entityCounts['programme-template-part-rooms']).toBe(2)
     expect(entityCounts['programme-template-service-role-allowed-roles']).toBe(1)
     expect(entityCounts['programme-part-assignment-allowed-roles']).toBe(1)
     expect(entityCounts['programme-service-role-assignment-allowed-roles']).toBe(1)
@@ -902,6 +932,15 @@ describe('Export/Import round-trip', () => {
       expect(templateParts).toHaveLength(1)
       expect(templateParts[0].templateId).toBe(templates[0].id)
       expect(templateParts[0].trackOrder).toBe(1)
+      // Its rooms survived too, the main room's name with them.
+      const partRooms = await tx.templatePartRoom.findMany({
+        where: { templatePartId: templateParts[0].id },
+        select: { room: { select: { key: true, name: true } } },
+      })
+      expect(partRooms.map(row => `${row.room.key ?? '-'}:${row.room.name}`).sort()).toEqual([
+        '-:Annexe',
+        'main:Auditorium',
+      ])
       const serviceParts = await tx.templateServicePart.findMany({})
       expect(serviceParts).toHaveLength(1)
       const responsibles = await tx.templateResponsible.findMany({})
@@ -933,6 +972,17 @@ describe('Export/Import round-trip', () => {
       ])
       const [counted] = await tx.eventTemplate.findMany({ where: { id: events[0].templateId ?? -1 } })
       expect(counted?.attendanceKind).toBe('weekend')
+      // The kind's questions come back on the restored kind, the answers on the restored event and record.
+      const questions = await tx.eventKindField.findMany({ orderBy: { order: 'asc' } })
+      expect(questions.map(q => [q.eventKindId, q.name, q.type])).toEqual([
+        [events[0].templateId, 'Lieu', 'text'],
+        [events[0].templateId, 'Contact', 'person'],
+      ])
+      const restoredAnswers = await tx.eventFieldValue.findMany({ orderBy: { fieldId: 'asc' } })
+      expect(restoredAnswers.map(a => [a.eventId, a.fieldId, a.value, a.memberId])).toEqual([
+        [events[0].id, questions[0].id, 'Annexe', null],
+        [events[0].id, questions[1].id, '', aliceMember.id],
+      ])
       const eventParts = await tx.eventPart.findMany({})
       expect(eventParts).toHaveLength(1)
       expect(eventParts[0].assigneeId).toBe(aliceMember.id)

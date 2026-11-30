@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
+import { setItemPeople } from '~/tests/helpers/part-people'
 
 // « Tout publier » and « Tout retirer » (D43): every schedule of an event the person may publish, the others left as
 // they are and counted; an event already published still publishes a schedule left a draft (D52). An event holding no
@@ -16,7 +17,9 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates, syncTemplateScheduleTemplates, setTemplateResponsible } = await import(
+  '~/features/events/index.server'
+)
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const {
   publishActionsFor,
@@ -72,7 +75,7 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           [programmeLead.roleId, 'programme'],
           [dutyLead.roleId, 'service'],
         ] as const) {
-          await tx.templateResponsible.create({ data: { templateId: midweekId, roleId, scope, congregationId } })
+          await setTemplateResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
         await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const meeting = await createProgrammeOnDay(
@@ -139,7 +142,7 @@ describe('publishEvent, « Tout publier »', () => {
   it('publishes every schedule for « Publier », and tells their assignees', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, duties, member, statuses }) => {
       const usher = await member()
-      await db.item.update({ where: { id: duties.itemIds[0] }, data: { assigneeId: usher } })
+      await setItemPeople(db, duties.itemIds[0], { assigneeId: usher })
 
       const result = await publishEvent(db, publishes, actorId, meetingId, congregationId)
 
@@ -182,10 +185,7 @@ describe('publishEvent, « Tout publier »', () => {
 
   it('publishes what it may and reports a schedule its conflicts block', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, member, statuses }) => {
-      await db.item.update({
-        where: { id: programme.itemIds[0] },
-        data: { assigneeId: await member(), hasConflict: true },
-      })
+      await setItemPeople(db, programme.itemIds[0] as number, { assigneeId: await member(), hasConflict: true })
 
       const result = await publishEvent(db, publishes, actorId, meetingId, congregationId)
 

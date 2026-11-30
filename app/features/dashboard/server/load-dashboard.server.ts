@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { type DashboardVisibility, dashboardVisibility } from '~/features/dashboard/model/dashboard-visibility'
 import { type GroupSummary, summarizeGroup } from '~/features/dashboard/model/group-summary'
 import {
@@ -24,8 +25,12 @@ import { fillsEverySchedule, responsibleKindIds } from '~/features/events/server
 import { getGroup } from '~/features/publishers/server/groups.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import logger from '~/shared/infra/logger.server'
+import { inSavepoint } from '~/shared/infra/savepoint.server'
 import { Permission } from '~/shared/types/permission'
 import { zonedNow } from '~/shared/utils/zoned-now'
+
+/** Whether the code running is inside a dashboard block's savepoint (loadDashboard's `safe`). */
+const inBlock = new AsyncLocalStorage<boolean>()
 
 /** A block the viewer holds a responsibility for: its data, or null when its query failed. Absent: not theirs. */
 export type Block<T> = { data: T | null } | null
@@ -66,17 +71,28 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
   const local = zonedNow(congregation.timezone, now)
   const dismissed = account.onboardingDismissedAt != null || congregation.demo === true
 
-  const safe = async <T>(label: string, run: () => Promise<T>): Promise<T | null> => {
-    try {
-      return await run()
-    } catch (error) {
-      logger.error(`Dashboard widget "${label}" failed for user ${account.id}`, error)
-      return null
-    }
+  // The blocks share one transaction: each runs in a savepoint of its own, so one whose query fails costs its own block
+  // only, where it would abort the transaction and fail every block after it (25P02). Savepoints on one transaction
+  // can't overlap, so the blocks take turns; one asked from inside another (the trend in the figures) runs in its turn.
+  // A savepoint lost (the transaction itself dead: a timeout, a dropped connection) is logged as each block's failure
+  // too; the page fails at the commit anyway, so this only costs log lines, never a page that degrades instead.
+  let turn: Promise<unknown> = Promise.resolve()
+  const safe = <T>(label: string, run: () => Promise<T>): Promise<T | null> => {
+    const attempt = () =>
+      inBlock
+        .run(true, () => inSavepoint(db, run))
+        .catch((error: unknown) => {
+          logger.error(`Dashboard widget "${label}" failed for user ${account.id}`, error)
+          return null
+        })
+    if (inBlock.getStore() === true) return attempt()
+    const result = turn.then(attempt)
+    turn = result
+    return result
   }
   const forMember = <T>(label: string, run: (id: number) => Promise<T>) =>
     memberId == null ? Promise.resolve(null) : safe(label, () => run(memberId))
-  // A responsible of some kind creates its events (D28), as the programmes list offers; a failed lookup offers nothing.
+  // A kind's own responsible creates its events (D54), as the programmes list offers; a failed lookup offers nothing.
   const createsProgrammes =
     permissions.has(Permission.CanViewPrograms) &&
     !permissions.has(Permission.CanManagePrograms) &&
@@ -133,11 +149,12 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     when(visibility.documents, 'documents', () => getBoardDocuments(db, account.id, congregationId)),
     loadOpenParts(),
     block(visibility.territories, 'territory-figures', async () => {
-      // The trend is extra: if it fails, the figures still show, without their curve.
-      const [metrics, trend] = await Promise.all([
-        getManagementMetrics(db, now, { includeTerritories: true, includePublishers: false }),
-        safe('territory-trend', () => getTerritoryTrend(db, congregationId, congregation.timezone, now)),
-      ])
+      // The trend is extra: if it fails, the figures still show, without their curve. One after the other: the trend's
+      // savepoint must not overlap the figures' queries.
+      const metrics = await getManagementMetrics(db, now, { includeTerritories: true, includePublishers: false })
+      const trend = await safe('territory-trend', () =>
+        getTerritoryTrend(db, congregationId, congregation.timezone, now),
+      )
       return metrics.territories == null ? null : { ...metrics.territories, trend }
     }),
     block(visibility.activity, 'report-progress', () =>

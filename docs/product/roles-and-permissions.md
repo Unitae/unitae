@@ -115,7 +115,7 @@ So to give someone access to a feature, you don't grant the permission directly 
 
 ## Schedule template responsible
 
-Besides permissions, each schedule template can name a **responsible role**. Whoever holds it (its leader and deputies) fills and publishes the schedules made from that template, and may change, publish whole or delete a meeting whose every schedule is theirs — without the broader Program Manager permission. Useful for delegating one programme (e.g. the midweek meeting) without handing over the rest. Changing the templates themselves, in Settings, needs _Can create and configure meeting templates_.
+Besides permissions, each schedule template can name a **responsible role**. Whoever holds it (its leader and deputies) fills, publishes and changes the schedules made from that template — without the broader Program Manager permission. Each event type can name one too: whoever holds it creates, changes and deletes the type's meetings, with no right over their schedules. Useful for delegating one programme (e.g. the midweek meeting) without handing over the rest. Changing the templates themselves, in Settings, needs _Can create and configure meeting templates_.
 
 ## Default access
 

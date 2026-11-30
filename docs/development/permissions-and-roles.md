@@ -89,16 +89,19 @@ The corresponding routes live in `app/features/congregation/routes/roles/`.
 
 ## Event rights by schedule
 
-Who may act on an event follows its schedules (plan §10 of the event schedules spec; decisions D3, D7, D28, D31,
-D47–D50). The rules live in `app/features/events/server/schedule-rights.server.ts`:
+Who may act on an event follows its kind and its schedules (plan §10 of the event schedules spec; decisions D3, D7,
+D31, D47, D49, D54). The rules live in `app/features/events/server/schedule-rights.server.ts`:
 
 - **Filling a schedule** (its items, who holds them): « Attribuer » or « Gérer », or the responsible of the schedule's
   template (`canFillSchedule`). A schedule's responsible is the role its template names, synced from the responsibles
   Réglages names; a schedule without a template has none.
-- **Creating, changing, moving an event to a kind**: « Gérer », or the responsible of any schedule template the kind
-  suggests (`responsibleKindIds`, `canChangeEventsOfKind`).
-- **Deleting it**: « Gérer », or such a responsible when it holds schedules and every one is theirs (`canDeleteEvent`);
-  an empty meeting the job made is the managers'.
+- **Creating, changing, moving an event to another kind, deleting it**: « Gérer », or the kind's own responsible
+  (`EventTemplate.responsibleRoleId`, set in Réglages › Types d'évènement; `responsibleKindIds`,
+  `canChangeEventsOfKind`, `canDeleteEvent`). Moving to another kind asks for both kinds. A schedule template's
+  responsible gets no event right from it, and a kind's responsible no right over its schedules.
+- **Changing a schedule's structure** (« Modifier le planning »: adding, editing, deleting and reordering its parts or
+  duties; its rooms): « Gérer », or the responsible of its template (`canChangeSchedule`); assigning alone never
+  changes it.
 - **Publishing and withdrawing a schedule**: « Publier », or the responsible of its template (`canPublishSchedule`),
   each schedule on its own. « Tout publier » / « Tout retirer » on an event act on every schedule the person may and
   say how many they left to others (`publishEvent`, `unpublishEvent`); an event holding no schedule publishes as a

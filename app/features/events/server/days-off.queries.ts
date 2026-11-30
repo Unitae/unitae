@@ -8,6 +8,7 @@ import {
   SERVICE_ITEMS,
   SERVICE_ITEMS_BY_DATE,
 } from '~/features/events/server/item-projection.server'
+import { ITEM_ROOMS, PART_CONFLICT_OF } from '~/features/events/server/item-rooms.queries'
 import {
   listUserConflictsInRange,
   type UserConflictInRange,
@@ -64,6 +65,8 @@ export interface AbsenceAssignment {
   responsibleRoleId: number | null
   /** Its schedule is published: people already rely on it. */
   published: boolean
+  /** The flagged room, for a part held in several rooms (parallel rooms R4): the link opens that room. */
+  room?: number
 }
 
 export interface CongregationAbsence {
@@ -125,15 +128,14 @@ export async function listCongregationAbsences(
       where: {
         ...PART_ITEMS,
         congregationId,
-        hasConflict: true,
+        // A conflict is its room's (parallel rooms): a flagged room holding one of them.
+        ...PART_CONFLICT_OF({ in: memberIds }),
         event: span,
-        OR: [{ assigneeId: { in: memberIds } }, { assistantId: { in: memberIds } }],
       },
       select: {
         id: true,
         name: true,
-        assigneeId: true,
-        assistantId: true,
+        ...ITEM_ROOMS,
         event,
         schedule,
       },
@@ -146,15 +148,21 @@ export async function listCongregationAbsences(
     }),
   ])
   const slots = [
-    ...parts.map(part => ({
-      id: publicItemId(part),
-      name: part.name,
-      event: part.event,
-      published: part.schedule?.status === ScheduleStatus.Published,
-      responsibleRoleId: part.schedule?.scheduleTemplate?.responsibleRoleId ?? null,
-      kind: 'part' as const,
-      holders: [part.assigneeId, part.assistantId],
-    })),
+    // A conflict per flagged room: a part held in several rooms names the room its absent person holds.
+    ...parts.flatMap(part =>
+      part.rooms
+        .filter(room => room.hasConflict)
+        .map(room => ({
+          id: publicItemId(part),
+          name: part.name,
+          event: part.event,
+          published: part.schedule?.status === ScheduleStatus.Published,
+          responsibleRoleId: part.schedule?.scheduleTemplate?.responsibleRoleId ?? null,
+          kind: 'part' as const,
+          holders: [room.assigneeId, room.assistantId],
+          ...(part.rooms.length > 1 ? { room: room.roomId } : {}),
+        })),
+    ),
     ...services.map(service => ({
       id: publicItemId(service),
       name: service.name,
@@ -180,6 +188,7 @@ export async function listCongregationAbsences(
         eventDate: slot.event.startDate,
         responsibleRoleId: slot.responsibleRoleId,
         published: slot.published,
+        ...('room' in slot && slot.room != null ? { room: slot.room } : {}),
       }))
       .sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime()),
   }))

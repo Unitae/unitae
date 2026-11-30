@@ -3,10 +3,18 @@
 export { releaseAccountEvents } from './server/account-events.server'
 export { kindOfSlot } from './server/allowed-roles.server'
 export { type LastWeekMeeting, listLastWeekAttendance, listMeetingsUnderWay } from './server/attendance.queries'
+export { createScheduleTemplate } from './server/create-schedule-template.server'
 export { getNextDaysOffs } from './server/days-off.server'
+export { deleteScheduleTemplate } from './server/delete-schedule-template.server'
 export { deleteTemplate } from './server/delete-template.server'
+export { duplicateScheduleTemplate } from './server/duplicate-schedule-template.server'
 export { duplicateTemplate } from './server/duplicate-template.server'
 export { countMeetingsToMove, EMPTY_MEETING } from './server/empty-meetings.queries'
+export {
+  type FieldAnswer,
+  type FieldAnswerRefusal,
+  setEventFieldValues,
+} from './server/event-field-values.server'
 export {
   getTemplateById,
   getTemplates,
@@ -33,6 +41,28 @@ export {
   SERVICE_TIE_BREAK,
   splitItems,
 } from './server/item-projection.server'
+export { ITEM_ROOMS, PART_CONFLICT_OF, PART_HELD_BY } from './server/item-rooms.queries'
+export {
+  type EventFact,
+  eventFactsOf,
+  eventFieldForm,
+  eventFieldValuesOf,
+  kindFieldsOf,
+} from './server/kind-fields.queries'
+export {
+  createKindField,
+  deleteKindField,
+  type KindFieldRefusal,
+  orderKindFields,
+  updateKindField,
+} from './server/kind-fields.server'
+export { type KindResponsibleRefusal, setEventKindResponsible } from './server/kind-responsible.server'
+export {
+  type AddKindScheduleTemplateRefusal,
+  addKindScheduleTemplate,
+  orderKindScheduleTemplates,
+  removeKindScheduleTemplate,
+} from './server/kind-schedule-templates.server'
 export {
   findLastAssignmentsForMembers,
   findNextAbsencesForMembers,
@@ -47,15 +77,21 @@ export { getOurSpeakerListPage } from './server/our-speakers.queries'
 export { removeOurSpeakerEntry } from './server/our-speakers.server'
 export { getPartPresetById, listPartPresets, listPartPresetsForSettings } from './server/part-presets.queries'
 export { createPartPreset, deletePartPreset, updatePartPreset } from './server/part-presets.server'
+export { clearPartPeopleOnItems } from './server/part-room-writes.server'
+export { answersForProgrammesOf, responsibilitiesOf } from './server/programme-responsibilities-of.server'
 export { extendRecurringEvents, reanchorEmptyMeetings } from './server/recurring-events.server'
 export { reorderTemplateServices } from './server/reorder-services.server'
-export { answersForASchedule } from './server/schedule-rights.server'
+export {
+  answersForASchedule,
+  canEditKindSettings,
+  responsibleKindIds,
+} from './server/schedule-rights.server'
 export {
   listScheduleTemplatesForSettings,
   type ScheduleTemplateSetting,
 } from './server/schedule-template-settings.queries'
 export { updateScheduleTemplate } from './server/schedule-template-settings.server'
-export { syncTemplateScheduleTemplates } from './server/schedule-templates.server'
+export { applyKindResponsibles, syncTemplateScheduleTemplates } from './server/schedule-templates.server'
 export { attachEventItems } from './server/schedules.server'
 export { PART_PRESET_COUNT, seedDefaultPartPresets } from './server/seed-part-presets.server'
 export { seedDefaultTemplates } from './server/seed-templates.server'
@@ -66,14 +102,19 @@ export {
   upsertTemplatePart,
   upsertTemplateServicePart,
 } from './server/template-items.server'
+export { type ItemOwner, ownerWhere } from './server/template-owner'
+export {
+  addTemplateRoom,
+  deleteTemplateRoom,
+  type RoomAdd,
+  renameTemplateRoom,
+  reorderTemplateRooms,
+  setTemplatePartRooms,
+} from './server/template-rooms.server'
 export {
   makeRoomAtTemplateOrder,
-  mergeLoneHalls,
   orderAtEndOf,
   placeExists,
-  renameTemplateHall,
   renameTemplateSection,
-  roomOrderFor,
-  splitSectionIntoHalls,
   templatePartPlace,
 } from './server/template-sections.server'

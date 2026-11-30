@@ -1,7 +1,7 @@
-import { Pencil } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useFetcher } from 'react-router'
+import { useFetcher } from 'react-router'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
+import type { EventPartRooms } from '~/features/events/model/part-room-view'
 import { schedulePublishAction } from '~/features/events/model/programme-access'
 import { parseAssignKey } from '~/features/events/model/reassign'
 import type { KindChangeOption, ScheduleAddOptions } from '~/features/events/model/schedule.type'
@@ -9,7 +9,7 @@ import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.t
 import { unfilledSlots, unfilledToPublish } from '~/features/events/model/unfilled-slots'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
-import { Button } from '~/shared/ui/button'
+import { listWalk } from '~/shared/ui/hooks/side-editor-walk'
 import { useCloseOnSave } from '~/shared/ui/hooks/use-close-on-save'
 import { useOpenParam } from '~/shared/ui/hooks/use-open-param'
 import { useSideEditor } from '~/shared/ui/hooks/use-side-editor'
@@ -17,14 +17,17 @@ import { useUnsavedChanges } from '~/shared/ui/hooks/use-unsaved-changes'
 import { DiscardChangesDialog, UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
 import { formatEventDate, formatEventTime } from '~/shared/utils/event-time'
 import type { PersonOption } from './AssignPartEditor'
+import { assignEditors } from './assign-editors'
 import { DeleteEventDialog } from './DeleteEventDialog'
 import { type AssignedPart, EventAssignmentsPanel, type UnassignTarget } from './EventAssignmentsPanel'
 import { EventHeader } from './EventHeader'
 import { EventItemEditor } from './EventItemEditor'
 import { type AssignedService, EventServiceAssignmentsPanel } from './EventServiceAssignmentsPanel'
 import { KindChangeDialog } from './KindChangeDialog'
+import { asOpenedIn, partStops, roomOf } from './part-room-target'
 import { ScheduleActions } from './ScheduleActions'
 import { ScheduleConflictNotice } from './ScheduleConflictNotice'
+import { ScheduleEditLink } from './ScheduleEditLink'
 import {
   type EventScheduleView,
   ScheduleResponsibleLine,
@@ -46,6 +49,7 @@ interface EventViewProps {
     eventServiceParts: AssignedService[]
     /** The schedules this reader may see: the others never reach the page (maySeeSchedule, D45). */
     schedules: EventScheduleView[]
+    facts?: { name: string; type: string; value: string }[]
   }
   /** A meeting created ahead with no programme yet: « Créer le programme » replaces publishing it. */
   awaitingProgramme: boolean
@@ -53,15 +57,17 @@ interface EventViewProps {
   hasAttendance: boolean
   /** Each action follows the right its route checks. */
   canEdit: boolean
-  /** Delete the event: « Gérer », or its kind's responsible when it holds schedules and every one is theirs (D50). */
+  /** Delete the event: « Gérer », or its kind's responsible (D54). */
   canDelete: boolean
-  /** Give an empty meeting its programme: whoever may change it, as creating an event of its kind (D28). */
+  /** Give an empty meeting its programme: whoever may change it, as creating an event of its kind (D54). */
   canCreateProgramme: boolean
   /** « Publier » / « Retirer » on an event holding no schedule (D46); with schedules, see publishAll. */
   canRelease: boolean
   canUnrelease: boolean
   canAssign: boolean
   canAssignService: boolean
+  /** The duties schedules the reader fills: a meeting may hold several, each its own responsible's. */
+  fillableSchedules: number[]
   canViewPublishers: boolean
   /** Everyone who may be picked, and per slot the ones eligible for it. */
   users: PersonOption[]
@@ -69,6 +75,11 @@ interface EventViewProps {
   serviceCandidates: Record<number, number[]>
   externalSpeakers: ExternalSpeakerOption[]
   shareTexts: Record<number, string>
+  /** The parts whose S-89 slip the reader may print. */
+  slipPartIds: number[]
+  /** The parts held in several rooms, a line per room; none on a page that has no programme. */
+  partRooms?: EventPartRooms
+  roomShareTexts?: Record<string, string>
   timezone: string
   /** « Tout publier » (D43): how many drafts the reader may publish, and whether that is every schedule (« Publier »). */
   publishAll: { count: number; everyone: boolean }
@@ -93,13 +104,16 @@ export function EventView({
   canRelease,
   canUnrelease,
   canAssign,
-  canAssignService,
+  fillableSchedules,
   canViewPublishers,
   users,
   partCandidates,
   serviceCandidates,
   externalSpeakers,
   shareTexts,
+  slipPartIds,
+  partRooms,
+  roomShareTexts,
   timezone,
   publishAll,
   addSchedule,
@@ -118,84 +132,81 @@ export function EventView({
       : event.eventServiceParts.some(service => service.id === target.id),
   )
   const target = panel.target
-  const part = target?.kind === 'part' ? event.eventParts.find(item => item.id === target.id) : undefined
+  // The room being assigned, for a part held in several rooms (the target's `sub`): the editor shows that room alone.
+  const room = target?.kind === 'part' && target.id != null ? roomOf(partRooms, target.id, target.sub) : null
+  const part = asOpenedIn(
+    target?.kind === 'part' ? event.eventParts.find(item => item.id === target.id) : undefined,
+    room,
+  )
   const service = target?.kind === 'service' ? event.eventServiceParts.find(item => item.id === target.id) : undefined
-  // ↑ ↓ walk the parts, or the services, in the programme's order.
+  // The duties schedules, each its own section (one per template the kind uses, user 2026-11-27); a service of no
+  // schedule (written before schedules) is the first's.
+  const dutySchedules = event.schedules.filter(schedule => schedule.kind === ScheduleKind.Duty)
+  const firstDuties = dutySchedules[0]?.id ?? null
+  const scheduleOfService = (item: { scheduleId?: number | null } | undefined) => item?.scheduleId ?? firstDuties
+  const servicesOf = (scheduleId: number) =>
+    event.eventServiceParts.filter(item => scheduleOfService(item) === scheduleId)
+  const fillsService = (id: number) => {
+    const scheduleId = scheduleOfService(event.eventServiceParts.find(item => item.id === id))
+    return scheduleId != null && fillableSchedules.includes(scheduleId)
+  }
+
+  // ↑ ↓ walk the parts in the programme's order, or the services the reader fills, section by section: never into a
+  // section that is another responsible's.
+  const stops = partStops(event.eventParts, partRooms)
+  const at = stops.findIndex(stop => stop.itemId === part?.id && (stop.room?.roomId ?? null) === (room?.roomId ?? null))
+  const openStop = (i: number) => {
+    const stop = stops[i]
+    if (stop) panel.request({ kind: 'part', id: stop.itemId, sub: stop.room?.roomId ?? null, trigger: null })
+  }
   const walk = part
-    ? panel.walk(
-        'part',
-        event.eventParts.map(item => item.id),
+    ? listWalk(
+        stops.map((_, i) => i),
+        at,
+        openStop,
       )
     : panel.walk(
         'service',
-        event.eventServiceParts.map(item => item.id),
+        dutySchedules
+          .filter(schedule => fillableSchedules.includes(schedule.id))
+          .flatMap(schedule => servicesOf(schedule.id).map(item => item.id)),
       )
 
   // `?item=part-12` opens that item's panel: the absences page links here to reassign a part someone is away for. It
   // was `?assign=` with the old rows' ids (plan T12); such a link now opens the event alone, never another slot.
   useOpenParam('item', value => {
     const slot = parseAssignKey(value)
-    if (slot != null && (slot.kind === 'part' ? canAssign : canAssignService)) panel.open({ ...slot, trigger: null })
+    if (slot != null && (slot.kind === 'part' ? canAssign : fillsService(slot.id)))
+      panel.open({ kind: slot.kind, id: slot.id, sub: slot.room ?? null, trigger: null })
   })
   useEffect(() => setDirty(panel.dirty), [panel.dirty, setDirty])
   useCloseOnSave(partFetcher, panel.close)
   useCloseOnSave(serviceFetcher, panel.close)
 
-  const userById = new Map(users.map(user => [user.id, user]))
-  const people = (ids: number[] | undefined) =>
-    (ids ?? []).map(id => userById.get(id)).filter((user): user is PersonOption => user != null)
-  const referenceYear = Number(
-    new Intl.DateTimeFormat(getLocale(), { timeZone: timezone, year: 'numeric' }).format(new Date(event.startDate)),
-  )
-  const partEditor = {
-    timeZone: timezone,
-    referenceYear,
-    speakerCandidates: people(part ? partCandidates[part.id]?.speakerIds : []),
-    readerCandidates: people(part ? partCandidates[part.id]?.readerIds : []),
-    externalSpeakers,
-    eventId: event.id,
-    fetcher: partFetcher,
-  }
-  const serviceEditor = {
-    timeZone: timezone,
-    referenceYear,
-    candidates: people(service ? serviceCandidates[service.id] : []),
-    eventId: event.id,
-    fetcher: serviceFetcher,
-  }
+  const { partEditor, serviceEditor } = assignEditors({
+    ...{ eventId: event.id, startDate: event.startDate, timezone, users, partCandidates, serviceCandidates },
+    ...{ externalSpeakers, partId: part?.id, serviceId: service?.id, partFetcher, serviceFetcher },
+  })
 
   // A block for each schedule the reader sees, and the programme while it waits to be created: nothing on the page
   // tells of a schedule hidden from them (D45).
   const shownKinds = new Set(event.schedules.map(schedule => schedule.kind))
   const showsProgramme = awaitingProgramme || shownKinds.has(ScheduleKind.Programme)
-  const showsDuties = shownKinds.has(ScheduleKind.Duty)
-  // Each schedule its own section: its title and kind, its responsible (D37), its status and its « Publier ». By
-  // kind, while an event holds one schedule of each (see maySeeSchedule): its items carry no schedule of their own.
+  // Each schedule its own section: its title and kind, its responsible (D37), its status and its « Publier ».
   const programmeSchedule = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)
-  const dutySchedule = event.schedules.find(schedule => schedule.kind === ScheduleKind.Duty)
-  const mayEditStructure = (schedule: EventScheduleView) =>
-    canEdit && (schedule.kind === ScheduleKind.Programme ? canAssign : canAssignService)
+  // « Modifier le planning » (adding, editing, deleting and reordering its parts or duties) is « Gérer »'s or its
+  // template's responsible's (mayChange, D38, D54), never the event's right nor assigning alone. Changing the event is
+  // its kind's responsible's.
+  const mayEditStructure = (schedule: EventScheduleView) => schedule.mayChange
   const editLink = (schedule: EventScheduleView, className: string) =>
-    mayEditStructure(schedule) && (
-      <Button variant="ghost" size="sm" className={className} asChild>
-        <Link to={`/programs/events/${event.id}/schedules/${schedule.id}/edit`}>
-          <Pencil />
-          {m.programs_schedule_edit()}
-        </Link>
-      </Button>
-    )
+    mayEditStructure(schedule) && <ScheduleEditLink eventId={event.id} scheduleId={schedule.id} className={className} />
   const headingOf = (schedule: EventScheduleView | undefined, fill: string, assignments: number) =>
     schedule && {
       title: <ScheduleTitle schedule={schedule} />,
       actions: (
         <>
-          <ScheduleStatusControl
-            eventId={event.id}
-            schedule={schedule}
-            fill={fill}
-            unfilled={unfilledOf(schedule.kind)}
-          />
-          {/* « Modifier le planning » (D38): its structure on its own page, for whoever changes the meeting and fills it. */}
+          <ScheduleStatusControl eventId={event.id} schedule={schedule} fill={fill} unfilled={unfilledOf(schedule)} />
+          {/* « Modifier le planning » (D38): its structure on its own page, for « Gérer » or its template's responsible. */}
           {editLink(schedule, 'max-md:hidden')}
           {schedule.mayChange && (
             <ScheduleActions
@@ -220,7 +231,7 @@ export function EventView({
           {schedule.responsible != null && <ScheduleResponsibleLine schedule={schedule} />}
         </>
       ),
-      intro: <ScheduleConflictNotice schedule={schedule} items={itemsOf(schedule.kind)} />,
+      intro: <ScheduleConflictNotice schedule={schedule} items={itemsOf(schedule)} />,
       // On a phone, « Publier » and « Modifier le planning » below the rows, which stay unfolded (the user's choice).
       // Only when there is a button to put there: a reader who can act on nothing gets no empty strip.
       foot: (schedulePublishAction(schedule) != null || mayEditStructure(schedule)) && (
@@ -229,7 +240,7 @@ export function EventView({
             eventId={event.id}
             schedule={schedule}
             fill={fill}
-            unfilled={unfilledOf(schedule.kind)}
+            unfilled={unfilledOf(schedule)}
             placement="foot"
           />
           {editLink(schedule, 'h-11')}
@@ -238,12 +249,15 @@ export function EventView({
     }
   const bySchedule = event.schedules.length > 0
   const assignedParts = event.eventParts.filter(item => item.assigneeId ?? item.externalSpeakerId).length
-  const filledServices = event.eventServiceParts.filter(item => item.assigneeId).length
-  const itemsOf = (kind: string) => (kind === ScheduleKind.Programme ? event.eventParts : event.eventServiceParts)
-  // Slots nobody holds, by kind: publishing a schedule that has some asks first (the user's rule).
-  const unfilled = unfilledSlots({ parts: event.eventParts, services: event.eventServiceParts })
-  const unfilledOf = (kind: string) => (kind === ScheduleKind.Programme ? unfilled.programme : unfilled.duty)
-  const draftsUnfilled = unfilledToPublish(event.schedules, unfilled)
+  const filledOf = (scheduleId: number) => servicesOf(scheduleId).filter(item => item.assigneeId).length
+  const itemsOf = (schedule: EventScheduleView) =>
+    schedule.kind === ScheduleKind.Programme ? event.eventParts : servicesOf(schedule.id)
+  // Slots nobody holds, per schedule: publishing a schedule that has some asks first (the user's rule).
+  const unfilledOf = (schedule: EventScheduleView) =>
+    schedule.kind === ScheduleKind.Programme
+      ? unfilledSlots({ parts: event.eventParts, services: [] }).programme
+      : unfilledSlots({ parts: [], services: servicesOf(schedule.id) }).duty
+  const draftsUnfilled = unfilledToPublish(event.schedules, unfilledOf)
   // Each speaker and each reader: what a schedule deleted takes with it.
   const programmeAssignments =
     event.eventParts.filter(item => item.assigneeId != null).length +
@@ -261,7 +275,7 @@ export function EventView({
     <div data-sticky-content="">
       <UnsavedChangesDialog blocker={blocker} />
       <EventHeader
-        event={{ id: event.id, name: event.name, status: event.status, startDate: event.startDate }}
+        event={{ id: event.id, name: event.name, status: event.status, startDate: event.startDate, facts: event.facts }}
         timeZone={timezone}
         subtitle={[
           date,
@@ -290,8 +304,9 @@ export function EventView({
           id: schedule.id,
           title: scheduleTitle(schedule),
           kind: schedule.kind,
+          templateId: schedule.templateId ?? null,
           status: schedule.status,
-          assignments: schedule.kind === ScheduleKind.Programme ? programmeAssignments : filledServices,
+          assignments: schedule.kind === ScheduleKind.Programme ? programmeAssignments : filledOf(schedule.id),
           removable: schedule.mayChange,
         }))}
         hasAttendance={hasAttendance}
@@ -302,11 +317,18 @@ export function EventView({
           {showsProgramme && (
             <EventAssignmentsPanel
               parts={event.eventParts}
+              rooms={partRooms}
+              roomShareTexts={roomShareTexts}
+              selectedRoomId={room?.roomId ?? null}
               canAssign={canAssign}
               canViewPublishers={canViewPublishers}
               shareTexts={shareTexts}
+              eventId={event.id}
+              slipPartIds={slipPartIds}
               selectedId={target?.kind === 'part' ? target.id : null}
-              onAssign={(item, trigger) => panel.request({ kind: 'part', id: item.id, trigger })}
+              onAssign={(item, trigger, inRoom) =>
+                panel.request({ kind: 'part', id: item.id, sub: inRoom?.roomId ?? null, trigger })
+              }
               onUnassign={setUnassignTarget}
               emptyHint={awaitingProgramme ? m.programs_awaiting_hint() : undefined}
               heading={headingOf(
@@ -316,21 +338,26 @@ export function EventView({
               )}
             />
           )}
-          {showsDuties && (
-            <EventServiceAssignmentsPanel
-              services={event.eventServiceParts}
-              canAssign={canAssignService}
-              canViewPublishers={canViewPublishers}
-              selectedId={target?.kind === 'service' ? target.id : null}
-              onAssign={(item, trigger) => panel.request({ kind: 'service', id: item.id, trigger })}
-              onUnassign={setUnassignTarget}
-              heading={headingOf(
-                dutySchedule,
-                m.programs_view_services_filled({ count: filledServices, total: event.eventServiceParts.length }),
-                filledServices,
-              )}
-            />
-          )}
+          {dutySchedules.map(schedule => {
+            const services = servicesOf(schedule.id)
+            const filled = filledOf(schedule.id)
+            return (
+              <EventServiceAssignmentsPanel
+                key={schedule.id}
+                services={services}
+                canAssign={fillableSchedules.includes(schedule.id)}
+                canViewPublishers={canViewPublishers}
+                selectedId={target?.kind === 'service' ? target.id : null}
+                onAssign={(item, trigger) => panel.request({ kind: 'service', id: item.id, trigger })}
+                onUnassign={setUnassignTarget}
+                heading={headingOf(
+                  schedule,
+                  m.programs_view_services_filled({ count: filled, total: services.length }),
+                  filled,
+                )}
+              />
+            )
+          })}
           {/* The board's closing note: where published schedules go, and who is told. */}
           {bySchedule && <p className="text-faint text-sm">{m.programs_schedules_footer()}</p>}
         </div>

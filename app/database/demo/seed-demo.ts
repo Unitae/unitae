@@ -14,6 +14,7 @@ import { generateThumbnail } from '../../features/display-board/server/thumbnail
 import { EventTemplateKey } from '../../features/events/model/event-template.type'
 import { PartPresetKey } from '../../features/events/model/part-preset.type'
 import { normalizeCongregationName } from '../../features/events/model/speaker-congregation-name'
+import { clearPartPeopleOnItems } from '../../features/events/server/part-room-writes.server'
 import { syncTemplateScheduleTemplates } from '../../features/events/server/schedule-templates.server'
 import { attachEventItems } from '../../features/events/server/schedules.server'
 import { seedDefaultTemplates } from '../../features/events/server/seed-templates.server'
@@ -25,7 +26,7 @@ import { uploadFile } from '../../shared/infra/file-storage.server'
 import type { PrismaClient } from '../generated/client'
 import { type BoardSection, boardDocuments } from './board'
 import { boardPdf } from './board-pdf'
-import { pickStudentPart, rankDemoPublishers } from './demo-publisher'
+import { rankDemoPublishers } from './demo-publisher'
 import { generateAttributions, generatePioneers, generateReports } from './history'
 import {
   classifyParts,
@@ -40,13 +41,11 @@ import {
 } from './meetings'
 import { type Congregation, generateCongregation } from './people'
 import { generateArea } from './places'
-import { CUSTOM_ROLES, DEMO_RESPONSIBLES, MEETINGS, SERVICE_ROLES, SETTINGS } from './profile'
+import { CUSTOM_ROLES, DEMO_RESPONSIBLES, MEETINGS, SEED, SERVICE_ROLES, SETTINGS } from './profile'
 import { Random } from './random'
-import { assignRoleHolders } from './roles'
+import { assignRoleHolders, demoRolePersons } from './roles'
+import { giveStudentPart } from './student-part'
 import { loginEmail, writeArea, writeAttributions, writeHistory, writePeople } from './write'
-
-/** The demo's random seed: change it for another congregation of the same shape. */
-const SEED = 20261110
 
 // Hand-mirrors app/shared/auth/crypto.server.ts so seeded demo logins verify through the shared
 // `compare`: current scrypt parameters (N=2^17), raised maxmem, self-describing storage format.
@@ -73,9 +72,10 @@ export async function cleanCongregationData(prisma: PrismaClient, congregationId
   await prisma.templateServicePartAllowedRole.deleteMany({ where })
   await prisma.templatePartAllowedRole.deleteMany({ where })
   await prisma.templateResponsible.deleteMany({ where })
-  await prisma.scheduleTemplate.deleteMany({ where })
+  // The items before their schedule templates: one no kind uses owns its items, which cannot be left with no owner.
   await prisma.templateServicePart.deleteMany({ where })
   await prisma.templatePart.deleteMany({ where })
+  await prisma.scheduleTemplate.deleteMany({ where })
   // Before the events and the accounts: an Absence row names its account (Restrict), not its event.
   await prisma.absence.deleteMany({ where })
   await prisma.event.deleteMany({ where })
@@ -754,6 +754,8 @@ export async function seedDemoCongregation(
     )
     log(`  ✓ demo logins for ${Object.keys(logins).length} roles`)
   }
+  // The meetings were written through their old rows: their rows hold a part's people, and the items let them go.
+  await clearPartPeopleOnItems(prisma, congregationId)
 
   return { accounts, people, holders }
 }
@@ -809,39 +811,6 @@ async function busiestPublisher(
 }
 
 /**
- * The demo's publisher holds no role, and in the demo the sisters who do have no coming part: she takes the student's
- * place in a demonstration of the next three weeks given to a sister, so her home page lists an assignment. Nothing
- * when she already has one then, or when every demonstration falls in one of her absences.
- */
-async function giveStudentPart(prisma: PrismaClient, congregationId: number, memberId: number, now: Date) {
-  // The home page lists the next four weeks of released programmes; a copy lives a day at most once seeded.
-  const soon = new Date(now.getTime() + 21 * 24 * 60 * 60 * 1000)
-  const coming = { event: { startDate: { gte: now, lte: soon }, status: 'released' } }
-  const already = await prisma.eventPart.count({
-    where: { congregationId, ...coming, OR: [{ assigneeId: memberId }, { assistantId: memberId }] },
-  })
-  if (already > 0) return
-  const [parts, absences] = await Promise.all([
-    prisma.eventPart.findMany({
-      where: {
-        congregationId,
-        ...coming,
-        preset: { key: PartPresetKey.SchoolDemonstration },
-        assignee: { isMale: false },
-        assistantId: { not: memberId },
-      },
-      select: { id: true, event: { select: { startDate: true, status: true } } },
-    }),
-    prisma.absence.findMany({ where: { congregationId, memberId }, select: { startDate: true, endDate: true } }),
-  ])
-  const id = pickStudentPart(
-    parts.map(part => ({ id: part.id, startDate: part.event.startDate, published: part.event.status === 'released' })),
-    absences,
-  )
-  if (id != null) await prisma.eventPart.update({ where: { id }, data: { assigneeId: memberId } })
-}
-
-/**
  * The person each demo role signs in as: the committee's coordinator and secretary, the elder in charge of the midweek
  * meeting, the territory servant (never a group overseer), a group overseer who holds none of those roles, and the
  * busiest publisher holding no role. Each gets a login if he has none; the map is kept in `demoAccounts`.
@@ -859,19 +828,7 @@ async function writeDemoLogins(
 ): Promise<Record<DemoRole, number>> {
   const { people, holders } = demo
   const publisher = await busiestPublisher(prisma, congregationId, demo, login.now)
-  const programmes = holders.get('responsable-vcm')?.[0]
-  const territories = holders.get('territoires')?.[0]
-  // Elders with another role often lead a group too: the first group led by none of them, so each role is its own login.
-  const taken = new Set([people.admin, people.secretary, people.serviceOverseer, programmes, territories])
-  const overseer = people.groups.find(group => !taken.has(group.responsible))?.responsible
-  const persons: Record<DemoRole, number | undefined> = {
-    coordinator: people.admin,
-    secretary: people.secretary,
-    programmes,
-    territories,
-    'group-overseer': overseer,
-    publisher,
-  }
+  const persons: Record<DemoRole, number | undefined> = { ...demoRolePersons(people, holders), publisher }
   const logins = {} as Record<DemoRole, number>
   for (const role of DEMO_ROLES) {
     const person = persons[role]

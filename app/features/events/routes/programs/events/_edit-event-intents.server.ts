@@ -20,11 +20,13 @@ import {
   updateServicePartAssignment,
 } from '~/features/events/server/event-parts.server'
 import type { ItemKind } from '~/features/events/server/item-projection.server'
+import { type FreedPart, setMeetingPartRooms } from '~/features/events/server/meeting-part-rooms.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
+import { fieldRefusalErrors, saveEventFieldAnswers } from './_event-field-answers.server'
 
-export type IntentResult = { message: string | null } | { reply: () => unknown }
+export type IntentResult = { message: string | null; freed?: FreedPart } | { reply: () => unknown }
 
 type EditIntent =
   | 'update-event'
@@ -36,9 +38,10 @@ type EditIntent =
   | 'delete-service'
 
 /**
- * The schedule each intent fills, whose right the route checks on top of the event's (plan §10, D31). Complete over
- * the intents, so a new one does not compile until someone decides it; changing the event itself fills none. Moving
- * the event to another kind is « Changer le type » on the event page (D40), never an intent of the editor.
+ * The schedule each intent fills, whose fill and change rights the route checks (plan §10, D31, D38); an intent filling
+ * none changes the event itself, which asks for the event's right (D54). Complete over the intents, so a new one does
+ * not compile until someone decides it. Moving the event to another kind is « Changer le type » on the event page
+ * (D40), never an intent of the editor.
  */
 const FILL_INTENT_KINDS: Readonly<Record<EditIntent, readonly ItemKind[]>> = {
   'update-event': [],
@@ -107,6 +110,9 @@ async function handleUpdateEvent(
   const submission = parseWithZod(formData, { schema: updateEventSchema })
   if (submission.status !== 'success') return submission
 
+  // Its kind's questions first, all or none (D15, D60): a refused answer saves nothing of the form.
+  const refused = await saveEventFieldAnswers(db, eventId, formData, congregationId, actorId)
+  if (refused != null) return { reply: () => submission.reply({ fieldErrors: fieldRefusalErrors(refused) }) }
   const { name, date: dateStr, startTime: startTimeStr, endTime: endTimeStr } = submission.value
   const payload: UpdateEventFields = { name }
 
@@ -147,8 +153,9 @@ async function handleAddPart(
     allowedSpeakerRoleIds,
     allowedReaderRoleIds,
     managedRoleSlots,
+    ...where
   } = submission.value
-  await addPartAssignment(
+  const added = await addPartAssignment(
     db,
     {
       eventId,
@@ -167,6 +174,9 @@ async function handleAddPart(
     },
     actorId,
   )
+  // A new part is held in the main room (its track left blank); « Où » adds its other rooms.
+  const held = await holdInMeetingRooms(db, added.id, partName, where, congregationId, actorId)
+  if (held != null && 'reply' in held) return { reply: () => submission.reply({ formErrors: [held.reply] }) }
   return { message: m.programs_edit_part_added() }
 }
 
@@ -199,6 +209,7 @@ async function handleUpdatePart(
     allowedSpeakerRoleIds,
     allowedReaderRoleIds,
     managedRoleSlots,
+    ...where
   } = submission.value
   await updatePartAssignment(
     db,
@@ -206,8 +217,8 @@ async function handleUpdatePart(
     {
       name: partName,
       section: partSection,
-      track: partTrack,
-      trackOrder: partTrackOrder ?? null,
+      // With « Où », its rooms are its rows: its « Salle » is not a field any more.
+      ...(where.partRoomsManaged ? {} : { track: partTrack, trackOrder: partTrackOrder ?? null }),
       order: partOrder,
       durationMin: partDuration ?? null,
       allowExternalSpeaker: partAllowExternalSpeaker,
@@ -219,7 +230,28 @@ async function handleUpdatePart(
     congregationId,
     actorId,
   )
-  return { message: m.programs_edit_event_updated() }
+  const held = await holdInMeetingRooms(db, partAssignmentId, partName, where, congregationId, actorId)
+  if (held != null && 'reply' in held) return { reply: () => submission.reply({ formErrors: [held.reply] }) }
+  return { message: m.programs_edit_event_updated(), freed: held?.freed }
+}
+
+/**
+ * « Où » on a meeting's part, when the form sent it (an older meeting's copy keeps its « Salle »): its rooms, and who
+ * a room it left freed. A room of another meeting is refused, as an id of another event is.
+ */
+async function holdInMeetingRooms(
+  db: TransactionClient,
+  itemId: number,
+  name: string,
+  where: { partRoomsManaged: boolean; partRooms: number[]; partNewRooms: string[] },
+  congregationId: number,
+  actorId: number,
+): Promise<{ freed: FreedPart } | { reply: string } | null> {
+  if (!where.partRoomsManaged) return null
+  const wanted = { roomIds: where.partRooms, newRooms: where.partNewRooms }
+  const result = await setMeetingPartRooms(db, itemId, wanted, congregationId, actorId)
+  if (result.outcome === 'foreign-room') return { reply: m.programs_edit_not_in_event() }
+  return result.outcome === 'saved' ? { freed: { itemId, name, rooms: result.freed } } : null
 }
 
 async function handleDeletePart(
@@ -257,6 +289,7 @@ async function handleAddService(
       name: submission.value.serviceName,
       allowedRoleIds: submission.value.allowedRoleIds,
       congregationId,
+      scheduleId: submission.value.scheduleId ?? null,
     },
     actorId,
   )

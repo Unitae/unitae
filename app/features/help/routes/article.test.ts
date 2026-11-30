@@ -11,8 +11,16 @@ vi.mock('~/shared/auth/route-context.server', () => ({
   congregationContext,
   withScopeFromContext: (_context: unknown, fn: (db: unknown, congregationId: number) => unknown) => fn({}, 1),
 }))
-// Whether the reader answers for a schedule template is the events feature's: none here.
-vi.mock('~/features/events/index.server', () => ({ answersForASchedule: () => Promise.resolve(false) }))
+// What the reader answers for (a schedule template, a kind), read by the events feature's own helper over a faked
+// read: none unless a case says so.
+const answers = vi.hoisted(() => ({ schedules: false, kinds: false }))
+vi.mock('~/features/events/server/programme-responsibilities.server', () => ({
+  programmeResponsibilities: () => Promise.resolve({ ...answers }),
+}))
+vi.mock('~/features/events/index.server', async () => ({
+  answersForProgrammesOf: (await import('~/features/events/server/programme-responsibilities-of.server'))
+    .answersForProgrammesOf,
+}))
 
 // An account whose record leads no group.
 const ACCOUNT = { member: null }
@@ -62,6 +70,20 @@ describe('the article loader', () => {
       expect(view).toMatchObject({ kind: 'found', demoLimit: 'no-upload' })
     } finally {
       vi.unstubAllEnvs()
+    }
+  })
+
+  // The schedules' help opens to whoever answers for a schedule template or a kind (D54), on that alone.
+  it.each([
+    { schedules: true, kinds: false, kind: 'found' },
+    { schedules: false, kinds: true, kind: 'found' },
+    { schedules: false, kinds: false, kind: 'forbidden' },
+  ])('answers $kind for the schedules’ help to schedules $schedules, kinds $kinds', async ({ kind, ...read }) => {
+    Object.assign(answers, read)
+    try {
+      expect(await run('schedules', new Set())).toMatchObject({ kind, slug: 'schedules' })
+    } finally {
+      Object.assign(answers, { schedules: false, kinds: false })
     }
   })
 })

@@ -20,7 +20,9 @@ function template(id: number, name: string, weekDay: number | null) {
     weekDay,
     startTime: '19:00',
     endTime: '20:45',
-    _count: { parts: 15, serviceParts: 4 },
+    // None of its rows left outside a schedule template.
+    _count: { parts: 0, serviceParts: 0 },
+    fields: [],
     scheduleTemplates: [
       { scheduleTemplate: { name: null, kind: 'programme', _count: { parts: 15, serviceParts: 0 } } },
       { scheduleTemplate: { name: 'Services', kind: 'duty', _count: { parts: 0, serviceParts: 4 } } },
@@ -70,6 +72,8 @@ describe('getProgrammeCreationData', () => {
         { name: 'Services', kind: 'duty', items: 4 },
       ],
       lastDay: null,
+      // Its questions (D15), asked of a meeting created on its own.
+      fields: [],
     })
   })
 
@@ -210,7 +214,7 @@ describe('getProgrammeCreationData', () => {
       templateIds: [],
     })
 
-    expect(result).toEqual({ templates: [], existing: [], ahead: [] })
+    expect(result).toEqual({ templates: [], existing: [], ahead: [], people: [] })
     expect(db.event.findMany).not.toHaveBeenCalled()
   })
 })

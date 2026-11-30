@@ -36,6 +36,8 @@ function idMap() {
   map.set('board-sections', 4, 40)
   map.set('programme-templates', 3, 30)
   map.set('programme-templates', 5, 50)
+  map.set('schedule-templates', 11, 110)
+  map.set('schedule-templates', 12, 120)
   return map
 }
 
@@ -101,6 +103,47 @@ describe('importBoardDynamicDocumentSettings', () => {
         { templateId: 50, parts: false, services: true },
       ],
       groupBy: 'template',
+    })
+  })
+
+  // 6c's shape (v2.25): the types and the schedule templates chosen read through the imported ones, a schedule chosen
+  // by name kept as named; a type or a schedule template the archive did not bring leaves the list.
+  it('carries a configuration that chooses its schedules, types and schedule templates read through the imported ones', async () => {
+    readNdjsonFile.mockResolvedValue([
+      record({
+        dynamicConfig: {
+          kinds: [
+            { kindId: 3, scheduleTemplateIds: [11, 99], scheduleNames: ['Visioconférence'] },
+            { kindId: 7, scheduleTemplateIds: [12], scheduleNames: [] },
+          ],
+        },
+      }),
+    ])
+
+    await importBoardDynamicDocumentSettings({} as never, db as never, idMap(), 1)
+
+    expect(created()[0].dynamicConfig).toEqual({
+      kinds: [{ kindId: 30, scheduleTemplateIds: [110], scheduleNames: ['Visioconférence'], scheduleKeys: [] }],
+    })
+  })
+
+  // An older configuration narrowed to some duties templates named them by the source's ids: read through the imported
+  // ones, or the restored document would choose nothing (or another congregation's ids).
+  it('reads an older configuration’s duties templates through the imported ones', async () => {
+    readNdjsonFile.mockResolvedValue([
+      record({
+        dynamicConfig: {
+          templates: [{ templateId: 3, parts: true, services: true, dutyTemplates: [12, 99] }],
+          groupBy: 'date',
+        },
+      }),
+    ])
+
+    await importBoardDynamicDocumentSettings({} as never, db as never, idMap(), 1)
+
+    expect(created()[0].dynamicConfig).toEqual({
+      templates: [{ templateId: 30, parts: true, services: true, dutyTemplates: [120] }],
+      groupBy: 'date',
     })
   })
 

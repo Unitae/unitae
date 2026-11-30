@@ -14,7 +14,7 @@ export interface ProgrammeRowData {
   review: number
   /** Change it (date, hours, kind) and open its editor. */
   canEdit: boolean
-  /** Delete it: « Gérer », or its kind's responsible when it holds schedules and every one is theirs (D50). */
+  /** Delete it: « Gérer », or its kind's own responsible (D54). */
   canDelete: boolean
   /** « Tout publier »: a schedule of the reader's is a draft, or the bare event is and they may publish it (D43, D52). */
   canRelease: boolean

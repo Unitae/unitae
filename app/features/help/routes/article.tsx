@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { demoHelpLimit } from '~/features/demo'
-import { answersForASchedule } from '~/features/events/index.server'
+import { answersForProgrammesOf } from '~/features/events/index.server'
 import type { HelpArticleView } from '~/features/help/model/help.type'
 import { helpLocaleFor, helpPagePath } from '~/features/help/model/help-links'
 import { helpArticleView } from '~/features/help/server/help-article-view.server'
@@ -9,12 +9,7 @@ import { helpReaderFor } from '~/features/help/server/help-reader.server'
 import { HelpArticleBody } from '~/features/help/ui/HelpArticleBody'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
-import {
-  congregationContext,
-  currentAccountContext,
-  permissionsContext,
-  withScopeFromContext,
-} from '~/shared/auth/route-context.server'
+import { congregationContext, currentAccountContext, permissionsContext } from '~/shared/auth/route-context.server'
 import { isDemoCongregation } from '~/shared/domain/demo-mode.server'
 import { logger } from '~/shared/infra/logger.server'
 import { Button } from '~/shared/ui/button'
@@ -35,9 +30,7 @@ export const meta: Route.MetaFunction = ({ loaderData }) => {
 export async function loader({ params, context }: Route.LoaderArgs): Promise<HelpArticleView> {
   try {
     const account = context.get(currentAccountContext)
-    const answers = await withScopeFromContext(context, (db, congregationId) =>
-      answersForASchedule(db, account.id, congregationId),
-    )
+    const answers = await answersForProgrammesOf(context)
     const reader = helpReaderFor(context.get(permissionsContext), account, answers)
     const view = helpArticleView(loadHelpArticles(), params.slug, helpLocaleFor(getLocale()), reader)
     if (view.kind !== 'found' || !isDemoCongregation(context.get(congregationContext))) return view

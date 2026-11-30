@@ -1,3 +1,4 @@
+import { isSameRoom, itemsPerRoom } from '~/features/events/model/part-rooms'
 import {
   type CadenceEntry,
   type CadenceHelperResult,
@@ -8,6 +9,7 @@ import {
   PROGRAMME_SCHEDULE_SELECT,
 } from '~/features/events/server/cadence-shared.server'
 import { PART_ITEMS, PART_TIE_BREAK } from '~/features/events/server/item-projection.server'
+import { ITEM_ROOMS } from '~/features/events/server/item-rooms.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 
@@ -23,6 +25,8 @@ type Options = {
   // collide into the same cadence.
   partSection: string
   slot: PartSlot
+  /** The room being assigned: a dot names that room's person on each meeting (matched by name, the main by key). */
+  room?: { key: string | null; name: string | null } | null
   pastCount: number
   futureCount: number
 }
@@ -38,7 +42,7 @@ type Options = {
 // Freeform events have a template of their own, the freeform one.
 export async function listUserCadence(
   db: TransactionClient,
-  { userId, event, congregationId, partName, partSection, slot, pastCount, futureCount }: Options,
+  { userId, event, congregationId, partName, partSection, slot, room, pastCount, futureCount }: Options,
 ): Promise<CadenceHelperResult> {
   if (event.templateId == null) return { past: [], future: [], hasHistory: false, lastAssignedAt: null }
 
@@ -47,6 +51,7 @@ export async function listUserCadence(
     // The first matching part names the person: in the items' order, as the old relation returned its rows.
     orderBy: PART_TIE_BREAK,
     select: {
+      id: true,
       name: true,
       section: true,
       assigneeId: true,
@@ -56,6 +61,14 @@ export async function listUserCadence(
       // needs; RLS scopes the join to the same congregation.
       assignee: { select: { firstname: true, lastname: true } },
       assistant: { select: { firstname: true, lastname: true } },
+      // Each room's people (parallel rooms): a part held in several rooms reads as one copy per room.
+      rooms: {
+        select: {
+          ...ITEM_ROOMS.rooms.select,
+          assignee: { select: { firstname: true, lastname: true } },
+          assistant: { select: { firstname: true, lastname: true } },
+        },
+      },
     },
   } as const
 
@@ -88,7 +101,8 @@ export async function listUserCadence(
       where: {
         ...PART_ITEMS,
         event: { ...commonWhere, startDate: { lt: event.startDate } },
-        ...(slot === 'assignee' ? { assigneeId: userId } : { assistantId: userId }),
+        // Held in one of its rooms (parallel rooms).
+        rooms: { some: slot === 'assignee' ? { assigneeId: userId } : { assistantId: userId } },
       },
       select: { name: true, section: true, event: { select: { startDate: true } } },
     }),
@@ -101,8 +115,12 @@ export async function listUserCadence(
     slot === 'assignee' ? (p: PartRow) => p.assigneeId === userId : (p: PartRow) => p.assistantId === userId
   const personOnSlot = (p: PartRow) => (slot === 'assignee' ? p.assignee : p.assistant)
   const toEntry = (row: (typeof pastRows)[number]): CadenceEntry => {
-    const matches = row.items.filter(p => normalize(p.name) === targetName && normalize(p.section) === targetSection)
-    const person = matches.map(personOnSlot).find(p => p != null)
+    const matches = itemsPerRoom(row.items).filter(
+      p => normalize(p.name) === targetName && normalize(p.section) === targetSection,
+    )
+    // The person of the room being assigned, when that meeting held it; else the first room's.
+    const inRoom = room == null ? [] : matches.filter(p => p.rooms?.[0] != null && isSameRoom(p.rooms[0].room, room))
+    const person = [...inRoom, ...matches].map(personOnSlot).find(p => p != null)
     return {
       date: row.startDate.toISOString(),
       assigned: matches.some(isOnSlot),

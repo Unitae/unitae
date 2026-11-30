@@ -8,13 +8,25 @@ const currentAccountContext = Symbol('currentAccountContext')
 const permissionsContext = Symbol('permissionsContext')
 const congregationContext = Symbol('congregationContext')
 
+// Its parts held in several rooms: none here (event-part-rooms.queries' own integration test reads them).
+// Its answered questions (D15): event-level, shown to whoever opens the page.
+vi.mock('~/features/events/server/kind-fields.queries', () => ({
+  eventFactsOf: () => Promise.resolve([{ name: 'Lieu', type: 'text', value: 'Annexe' }]),
+}))
+vi.mock('~/features/events/server/event-part-rooms.queries', () => ({
+  listEventPartRooms: () => Promise.resolve({ rooms: {}, joined: [] }),
+}))
+
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/route-context.server')>()),
   currentAccountContext,
   permissionsContext,
   congregationContext,
   withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) =>
-    fn({ member: { findMany: () => Promise.resolve([]) } }),
+    fn({
+      member: { findMany: () => Promise.resolve([]) },
+      schedule: { findMany: () => Promise.resolve(state.templates) },
+    }),
 }))
 
 vi.mock('~/shared/infra/logger.server', () => {
@@ -31,6 +43,18 @@ const state = vi.hoisted(() => ({
   services: [{ id: 2, name: 'Sono' }] as { id: number; name: string }[],
   /** The schedules the reader may rename or delete. */
   changeable: [] as number[],
+  /** A second duties schedule (3, « Visioconférence »), its own responsible's; and the duties schedules the reader fills. */
+  secondDuties: null as string | null,
+  fills: [] as number[],
+  /** The meeting itself: a draft is work in progress, opened only by whoever may act on it. */
+  eventStatus: 'released',
+  /** The second duties schedule left unnamed, and the template each schedule was made from. */
+  secondUnnamed: false,
+  templates: [] as {
+    id: number
+    scheduleTemplateId: number | null
+    scheduleTemplate: { name: string | null } | null
+  }[],
 }))
 
 vi.mock('~/features/events/server/event-part-assignments.server', () => ({
@@ -38,10 +62,13 @@ vi.mock('~/features/events/server/event-part-assignments.server', () => ({
     Promise.resolve({
       id: 40,
       name: 'Réunion',
-      status: 'released',
+      status: state.eventStatus,
       templateId: 3,
       // A kind with parts to give: an empty programme waits for its own (programmeAwaits).
-      template: { key: 'midweek-meeting', _count: { parts: 3, serviceParts: 1 } },
+      template: {
+        key: 'midweek-meeting',
+        scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 3, serviceParts: 1 } } }],
+      },
       schedules: [
         {
           id: 1,
@@ -60,6 +87,18 @@ vi.mock('~/features/events/server/event-part-assignments.server', () => ({
           key: null,
           scheduleTemplate: { responsibleRoleId: 9 },
         },
+        ...(state.secondDuties == null
+          ? []
+          : [
+              {
+                id: 3,
+                kind: 'duty',
+                status: state.secondDuties,
+                name: state.secondUnnamed ? null : 'Visioconférence',
+                key: null,
+                scheduleTemplate: { responsibleRoleId: 10 },
+              },
+            ]),
       ],
       eventParts: state.parts,
       eventServiceParts: state.services,
@@ -70,8 +109,23 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
   canChangeEvent: () => Promise.resolve(state.rights.change),
   canDeleteEvent: () => Promise.resolve(false),
   canPublishEvent: () => Promise.resolve(state.rights.publish),
-  canFillSchedule: (_db: unknown, _can: unknown, _user: number, _event: unknown, kind: 'part' | 'service') =>
-    Promise.resolve(kind === 'part' ? state.rights.part : state.rights.service),
+  // Named, a duties schedule is the reader's when it is in `fills` (when a case sets it); otherwise as the kind's right.
+  canFillSchedule: (
+    _db: unknown,
+    _can: unknown,
+    _user: number,
+    _event: unknown,
+    kind: 'part' | 'service',
+    _congregationId: number,
+    scheduleId?: number | null,
+  ) =>
+    Promise.resolve(
+      scheduleId != null && state.fills.length > 0
+        ? state.fills.includes(scheduleId)
+        : kind === 'part'
+          ? state.rights.part
+          : state.rights.service,
+    ),
 }))
 
 vi.mock('~/features/events/server/attendance.queries', () => ({ eventHasAttendance: () => Promise.resolve(false) }))
@@ -83,6 +137,7 @@ vi.mock('~/features/events/server/external-speakers.queries', () => ({
 }))
 vi.mock('~/features/events/server/build-share-message.server', () => ({
   buildShareTextsForEvent: () => Promise.resolve({}),
+  buildRoomShareTexts: () => Promise.resolve({}),
 }))
 vi.mock('~/features/display-board/index.server', () => ({ resolveProgrammeLink: () => Promise.resolve('/board') }))
 // What « Tout publier » / « Tout retirer » offer is publishActionsFor's integration test; the page hands it on as is.
@@ -156,6 +211,83 @@ beforeEach(() => {
   state.parts = [{ id: 1, name: 'Discours' }]
   state.services = [{ id: 2, name: 'Sono' }]
   state.changeable = []
+  state.secondDuties = null
+  state.fills = []
+  state.eventStatus = 'released'
+  state.secondUnnamed = false
+  state.templates = []
+})
+
+// A meeting holding two duties schedules (one per template its type uses, user 2026-11-27), each its own
+// responsible's: a draft reaches only whoever fills that one, with its services and no other's.
+describe('the event page with two duties schedules', () => {
+  it('sends a reader the draft duties schedule they fill, and nothing of the other', async () => {
+    state.statuses = { programme: 'draft', duty: 'draft' }
+    state.secondDuties = 'draft'
+    state.fills = [3]
+    state.services = [
+      { id: 2, name: 'Sono', scheduleId: 2 },
+      { id: 5, name: 'Zoom', scheduleId: 3 },
+    ] as never
+    const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
+      event: { eventServiceParts: { id: number }[]; schedules: { id: number }[] }
+      fillableSchedules: number[]
+    }
+    expect(data.event.schedules.map(schedule => schedule.id)).toEqual([3])
+    expect(data.event.eventServiceParts.map(service => service.id)).toEqual([5])
+    expect(data.fillableSchedules).toEqual([3])
+  })
+
+  // A meeting under preparation is a draft, when its duties responsibles need it most.
+  it('opens a draft meeting to the responsible of one of its duties schedules', async () => {
+    state.eventStatus = 'draft'
+    state.statuses = { programme: 'draft', duty: 'draft' }
+    state.secondDuties = 'draft'
+    state.fills = [3]
+    state.services = [
+      { id: 2, name: 'Sono', scheduleId: 2 },
+      { id: 5, name: 'Zoom', scheduleId: 3 },
+    ] as never
+    const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
+      event: { schedules: { id: number }[] }
+    }
+    expect(data.event.schedules.map(schedule => schedule.id)).toEqual([3])
+  })
+
+  it('sends every reader both once published, each fillable only by its own responsible', async () => {
+    state.secondDuties = 'published'
+    state.fills = [2]
+    state.services = [
+      { id: 2, name: 'Sono', scheduleId: 2 },
+      { id: 5, name: 'Zoom', scheduleId: 3 },
+    ] as never
+    const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
+      event: { eventServiceParts: { id: number }[]; schedules: { id: number }[] }
+      fillableSchedules: number[]
+    }
+    expect(data.event.schedules.map(schedule => schedule.id)).toEqual([2, 3])
+    expect(data.event.eventServiceParts.map(service => service.id)).toEqual([2, 5])
+    expect(data.fillableSchedules).toEqual([2])
+  })
+})
+
+describe('a schedule without a name', () => {
+  // Two unnamed duties schedules would both read « Services » (user, 2026-11-27).
+  it('reads as its template’s name, and as none when the template has none', async () => {
+    state.secondDuties = 'published'
+    state.secondUnnamed = true
+    state.templates = [
+      { id: 2, scheduleTemplateId: 8, scheduleTemplate: { name: null } },
+      { id: 3, scheduleTemplateId: 12, scheduleTemplate: { name: 'Nettoyage' } },
+    ]
+    const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
+      event: { schedules: { id: number; name: string | null; templateId: number | null }[] }
+    }
+    expect(data.event.schedules.map(({ id, name, templateId }) => ({ id, name, templateId }))).toEqual([
+      { id: 2, name: 'Services', templateId: 8 },
+      { id: 3, name: 'Nettoyage', templateId: 12 },
+    ])
+  })
 })
 
 describe('the event page’s publishing', () => {
@@ -178,6 +310,8 @@ describe('each schedule’s section', () => {
       {
         id: 2,
         kind: 'duty',
+        // The template it was made from: none read here (the fake holds none).
+        templateId: null,
         status: 'published',
         name: 'Services',
         responsible: { role: { key: 'services', name: 'Services' }, holders: [], youHoldIt: true },
@@ -216,7 +350,7 @@ describe('what the page offers to publish', () => {
     state.statuses = { programme: 'draft', duty: 'draft' }
     state.mine = [1, 2]
     state.parts = []
-    state.rights.change = true
+    state.rights = { change: false, publish: false, part: true, service: true }
     const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
       event: { schedules: { id: number; publishable: boolean }[] }
       publishAll: { count: number }
@@ -242,7 +376,7 @@ describe('what the page offers to publish, case by case', () => {
     state.mine = [1, 2]
     state.parts = []
     state.services = []
-    state.rights.change = true
+    state.rights = { change: false, publish: false, part: true, service: true }
     const data = await load2()
     expect(data.awaitingProgramme).toBe(true)
     expect(data.event.schedules.map(schedule => schedule.publishable)).toEqual([false, false])
@@ -250,7 +384,7 @@ describe('what the page offers to publish, case by case', () => {
   })
 
   it('says « Tout publier » for « Publier », and nothing to publish on someone else’s or a published schedule', async () => {
-    state.rights.change = true
+    state.rights = { change: false, publish: false, part: true, service: true }
     const data = await load2()
     // The programme is not theirs; their duties are published already.
     expect(data.event.schedules.map(schedule => [schedule.id, schedule.mayPublish, schedule.publishable])).toEqual([
@@ -287,6 +421,36 @@ describe('a duties responsible’s publishing', () => {
   })
 })
 
+// The kind's responsible changes the meeting without seeing its draft programme (D45, D54): a programme hidden from
+// them is not one still to come, to create, or a meeting to delete as empty.
+describe('a meeting whose programme is hidden from the reader', () => {
+  it('never says it awaits its programme, nor offers to create one', async () => {
+    state.statuses = { programme: 'draft', duty: 'draft' }
+    state.rights = { change: true, publish: false, part: false, service: false }
+    const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
+      awaitingProgramme: boolean
+      canCreateProgramme: boolean
+      event: { schedules: unknown[] }
+    }
+    expect(data.event.schedules).toEqual([])
+    expect(data.awaitingProgramme).toBe(false)
+    expect(data.canCreateProgramme).toBe(false)
+  })
+
+  it('offers to create it once the meeting really has none', async () => {
+    state.statuses = { programme: 'draft', duty: 'draft' }
+    state.rights = { change: true, publish: false, part: false, service: false }
+    state.parts = []
+    state.services = []
+    const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
+      awaitingProgramme: boolean
+      canCreateProgramme: boolean
+    }
+    expect(data.awaitingProgramme).toBe(true)
+    expect(data.canCreateProgramme).toBe(true)
+  })
+})
+
 describe('the event page’s schedules', () => {
   it('sends a reader the published duties and nothing of the draft programme', async () => {
     expect(await load()).toEqual({ parts: [], services: [2], schedules: ['duty'] })
@@ -305,11 +469,25 @@ describe('the event page’s schedules', () => {
     expect(await load()).toEqual({ parts: [], services: [2], schedules: ['duty'] })
   })
 
-  it('sends every draft to whoever may change or publish the event', async () => {
+  it('sends every draft to whoever may publish the event', async () => {
     state.statuses.duty = 'draft'
-    state.rights.change = true
-    expect(await load()).toMatchObject({ parts: [1], services: [2] })
     state.rights = { change: false, publish: true, part: false, service: false }
     expect(await load()).toMatchObject({ parts: [1], services: [2] })
+  })
+
+  // The kind's responsible changes the event, not its schedules (D45, D54).
+  it('sends no draft to whoever may only change the event', async () => {
+    state.statuses.duty = 'draft'
+    state.rights = { change: true, publish: false, part: false, service: false }
+    expect(await load()).toMatchObject({ parts: [], services: [] })
+  })
+})
+
+describe('the event’s answered questions', () => {
+  it('reach whoever opens the page, with the event', async () => {
+    const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
+      event: { facts: unknown }
+    }
+    expect(data.event.facts).toEqual([{ name: 'Lieu', type: 'text', value: 'Annexe' }])
   })
 })

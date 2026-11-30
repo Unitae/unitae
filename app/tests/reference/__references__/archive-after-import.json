@@ -11,6 +11,7 @@
         "readerLabel": null,
         "allowExternalSpeaker": false,
         "shareMessage": null,
+        "printsStudentSlip": true,
         "isSystem": true
       },
       {
@@ -23,6 +24,7 @@
         "readerLabel": null,
         "allowExternalSpeaker": false,
         "shareMessage": null,
+        "printsStudentSlip": false,
         "isSystem": true
       },
       {
@@ -35,6 +37,7 @@
         "readerLabel": null,
         "allowExternalSpeaker": false,
         "shareMessage": null,
+        "printsStudentSlip": false,
         "isSystem": true
       },
       {
@@ -47,6 +50,7 @@
         "readerLabel": null,
         "allowExternalSpeaker": true,
         "shareMessage": null,
+        "printsStudentSlip": false,
         "isSystem": true
       },
       {
@@ -59,6 +63,7 @@
         "readerLabel": null,
         "allowExternalSpeaker": true,
         "shareMessage": null,
+        "printsStudentSlip": false,
         "isSystem": true
       },
       {
@@ -71,6 +76,7 @@
         "readerLabel": null,
         "allowExternalSpeaker": true,
         "shareMessage": null,
+        "printsStudentSlip": false,
         "isSystem": true
       },
       {
@@ -83,6 +89,7 @@
         "readerLabel": null,
         "allowExternalSpeaker": false,
         "shareMessage": null,
+        "printsStudentSlip": true,
         "isSystem": true
       },
       {
@@ -95,6 +102,7 @@
         "readerLabel": null,
         "allowExternalSpeaker": false,
         "shareMessage": null,
+        "printsStudentSlip": true,
         "isSystem": true
       },
       {
@@ -107,13 +115,14 @@
         "readerLabel": null,
         "allowExternalSpeaker": false,
         "shareMessage": null,
+        "printsStudentSlip": false,
         "isSystem": true
       }
     ],
     "programme-templates": [
       {
         "id": "<id>",
-        "name": "Autre événement",
+        "name": "Autre évènement",
         "key": "freeform",
         "description": "",
         "weekDay": null,
@@ -121,7 +130,8 @@
         "startTime": "19:00",
         "endTime": "21:00",
         "color": "#6366f1",
-        "attendanceKind": "none"
+        "attendanceKind": "none",
+        "responsibleRoleId": null
       },
       {
         "id": "<id>",
@@ -133,7 +143,8 @@
         "startTime": "19:00",
         "endTime": "20:30",
         "color": "#f59e0b",
-        "attendanceKind": "separate"
+        "attendanceKind": "separate",
+        "responsibleRoleId": null
       },
       {
         "id": "<id>",
@@ -145,7 +156,8 @@
         "startTime": "19:00",
         "endTime": "20:45",
         "color": "#3b82f6",
-        "attendanceKind": "midweek"
+        "attendanceKind": "midweek",
+        "responsibleRoleId": null
       },
       {
         "id": "<id>",
@@ -157,7 +169,8 @@
         "startTime": "10:00",
         "endTime": "11:45",
         "color": "#10b981",
-        "attendanceKind": "weekend"
+        "attendanceKind": "weekend",
+        "responsibleRoleId": null
       }
     ],
     "schedule-templates": [
@@ -2714,6 +2727,7 @@
               "color": "#3b82f6",
               "attendanceKind": "midweek",
               "generatedUntil": null,
+              "responsibleRoleId": null,
               "congregationId": "<id>",
               "createdAt": "<time>",
               "updatedAt": "<time>"
@@ -3233,6 +3247,7 @@
               "color": "#10b981",
               "attendanceKind": "weekend",
               "generatedUntil": null,
+              "responsibleRoleId": null,
               "congregationId": "<id>",
               "createdAt": "<time>",
               "updatedAt": "<time>"
@@ -3546,6 +3561,7 @@
               "color": "#3b82f6",
               "attendanceKind": "midweek",
               "generatedUntil": null,
+              "responsibleRoleId": null,
               "congregationId": "<id>",
               "createdAt": "<time>",
               "updatedAt": "<time>"
@@ -4065,6 +4081,7 @@
               "color": "#10b981",
               "attendanceKind": "weekend",
               "generatedUntil": null,
+              "responsibleRoleId": null,
               "congregationId": "<id>",
               "createdAt": "<time>",
               "updatedAt": "<time>"
@@ -4378,6 +4395,7 @@
               "color": "#3b82f6",
               "attendanceKind": "midweek",
               "generatedUntil": null,
+              "responsibleRoleId": null,
               "congregationId": "<id>",
               "createdAt": "<time>",
               "updatedAt": "<time>"
@@ -4832,6 +4850,7 @@
               "color": "#10b981",
               "attendanceKind": "weekend",
               "generatedUntil": null,
+              "responsibleRoleId": null,
               "congregationId": "<id>",
               "createdAt": "<time>",
               "updatedAt": "<time>"
