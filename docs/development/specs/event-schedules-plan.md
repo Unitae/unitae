@@ -1,8 +1,8 @@
 # Implementation plan: event schedules and event documents
 
 **Status:** In progress (2026-11-30) — implementation plan for [event schedules](./event-schedules.md)
-and [event documents](./event-documents.md). PRs 0 to 6 and PR 7's steps 7-0 and 7b-1 have shipped;
-§3 says what is under way. Decisions D1–D72 are in the spec; the plan adds no product decision of its
+and [event documents](./event-documents.md). PRs 0 to 6 and PR 7's steps 7-0, 7a-1, 7b-1, 7b-2 and 7c have
+shipped; §3 says what is under way. Decisions D1–D72 are in the spec; the plan adds no product decision of its
 own, only the technical choices listed in §1.
 **Author:** Nathanaël Cherrier
 **Related:** [Meeting Attendance](../meeting-attendance.md), [Data Transfer](../data-transfer.md),
@@ -150,10 +150,12 @@ about thirty non-test files; the read switch goes feature by feature.
 | 6c | Board configuration per kind — shipped (#715–#717, archive 2.25) | bump | yes |
 | — | Design round B (rules, fields, audiences, list, calendar) | — | canvas |
 | 7-0 | The event kind's responsible: field, rights replacing D28/D50, Réglages for one's own kind (D54, D69, D70) — shipped (#722, #723, archive 2.26) | bump | yes |
-| 7a | Group and text assignees allowed part by part (D61) — 7a-1 (schema, server, archive 2.33) in review; 7a-2 (picker, notices, display) next | bump | yes |
-| 7b | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) — 7b-1 (questions and answers) shipped (#727, archive 2.27); 7b-2 (in-form schedules, archive 2.30) in progress | bump | yes |
-| 7c | Multi-day kinds; a single event may run longer — in review (#728, archive 2.32) | bump | yes |
-| 7d | Repetitions: rules holding the values, the job creating the kind's schedules (D65, D68), « Répétitions » page and form, split, stop, kind deletion and series with warnings (D55–D58, D67), empty meetings filled by the job (D71) | bump | yes |
+| 7a | Group and text assignees allowed part by part (D61) — 7a-1 (schema, server, archive 2.33) shipped (#729); 7a-2 (picker, notices, display) not started | bump | yes |
+| 7b | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) — 7b-1 (questions and answers) shipped (#727, archive 2.27); 7b-2 (in-form schedules, archive 2.30) shipped (#730; follow-ups #732, #733) | bump | yes |
+| 7c | Multi-day kinds; a single event may run longer — shipped (#728, archive 2.32; follow-ups #731) | bump | yes |
+| 7d-1 | Repetitions, expand: rule records, backfill, the job creating events from rules (D65, D68, D71), the untouched-event test replacing `EMPTY_MEETING` (spec §5.1a) | bump | none |
+| 7d-2 | Repetitions: « Répétitions » page and form (« À partir du ») | — | yes |
+| 7d-3 | Repetitions: changing and stopping from a date; deleting a kind or a series, each after a warning (D55–D58, D67) | — | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
 | 7f | Demo seed with the new kinds | — | none |
 | 8a | Redesigned list | — | yes |
@@ -161,6 +163,9 @@ about thirty non-test files; the read switch goes feature by feature.
 | 9 | Schedules — contract | — | none |
 | 10 | Rule contract | — | none |
 | Doc 1–3 | Event documents: Liste d’évènements, Tableau, Semaine type | — | yes |
+
+Outside the table: the dashboard's « Prochaine réunion » counts only the types that are counted in
+attendance (#734, open).
 
 The sections below describe each stage; a stage split above ships its parts in that order, each with
 its own tests.
@@ -629,36 +634,41 @@ touches (D63) and re-reads the help articles of its screens.
 - **7a — Group and text assignees** (D13, D24, D61). `Item.assigneeGroupId` / `assigneeText` with the
   exclusive CHECK; `allowsGroup` / `allowsText` on presets, template items and items, copied like
   allowed roles; the picker lists groups first; notices to the overseer and assistant; dashboard and
-  feed for members. Archive (bump).
+  feed for members. Archive (bump). **7a-1** (schema, server, archive 2.33) shipped in #729; **7a-2**
+  (picker, notices, display) not started.
 - **7b — Fields and the shaped form** (D59, D60). Split in two: **7b-1** (#727) the questions and their
   answers on « Modifier la réunion », « Une seule date » and the event page, the archive, « Dupliquer »
-  copying them; **7b-2** the « Dans le formulaire » switch and the in-form duties. `EventKindField` with types text, long text, choice,
+  copying them; **7b-2** the « Dans le formulaire » switch and the in-form duties, shipped in #730
+  (archive 2.30; follow-ups #732, #733). `EventKindField` with types text, long text, choice,
   link, date, person, and `showOnDocuments`; `EventFieldValue`; `EventKindScheduleTemplate.inForm`. The
   event form built from its kind (fields; in-form schedules' duties filled in place). Archive (bump).
-- **7c — Multi-day kinds** (D14, D23). As built (#728): `EventKind.wholeDays` and `durationDays` (1–31,
+- **7c — Multi-day kinds** (D14, D23). Shipped in #728 (archive 2.32; follow-ups #731): `EventKind.wholeDays` and `durationDays` (1–31,
   more than one only for whole days) and `Event.allDay`; a whole-days event runs from its first day at
   00:00 to its last at 23:59 in the congregation's zone. `durationDays` and its CHECK; a single event's last day may go
   beyond the kind's default.
-- **7d — Repetitions** (D55–D58, D65, D67, D68, D71). `RecurrenceRule` with values, in-form assignees,
-  validity and mark — no audience yet (7e adds it); `Event.recurrenceRuleId`, `occurrenceDay`,
-  `changedOnce`, unique index (T11); one migration for this step. Backfill one rule per recurring
-  template, weekday and weekend meetings included (D58). The job creates each occurrence with the
-  kind's schedules through `giveProgramme`'s copy rules, a schedule filled entirely from the rule being
-  published (D68). **D71 is done by the new image's job, not a migration**: `Event.schedulesGivenAt`
-  (nullable) is set whenever an event gets its kind's schedules — the job, a series, by hand. Each run
-  gives every job-made event of a kind that starts with schedules, holding none, without the marker and
-  without an author (the old `EMPTY_MEETING`: one prepared then emptied before the switch stays empty),
-  its kind's schedules, then sets it — idempotent, so events the previous image's job keeps creating
-  during the rollout are filled too, an event whose schedules were removed on purpose (D65) is never
-  refilled, and the copy rules stay in TypeScript. Test: a job event whose schedules were all removed is
-  not refilled on the next run. The archive (7d's bump) carries `schedulesGivenAt`, so a restore never
-  refills them either. The untouched-event test (spec §5.1a) replaces `EMPTY_MEETING`
-  everywhere it was read: the split and « Arrêter » (move untouched events, offer prepared ones, delete
-  after a warning, never touch changed or counted ones), deleting a kind and a series passing the day
-  (each deletes after a warning, D67), and `reanchorEmptyMeetings` (untouched events only).
-  `createProgrammeSeries` / `createProgrammeOnDay` on a day the job filled point to its event
-  (« Voir cet évènement ») instead of `fillMeeting`. « Répétitions » page under Réunions and the
-  repetition form with « À partir du ». Archive (bump).
+- **7d — Repetitions** (D55–D58, D65, D67, D68, D71). Split in three, each shipping on its own:
+  - **7d-1 — records, backfill, the job** (bump). `RecurrenceRule` with values, in-form assignees,
+    validity and mark — no audience yet (7e adds it); `Event.recurrenceRuleId`, `occurrenceDay`,
+    `changedOnce`, unique index (T11); one migration for this step. Backfill one rule per recurring
+    template, weekday and weekend meetings included (D58). The job creates each occurrence with the
+    kind's schedules through `giveProgramme`'s copy rules, a schedule filled entirely from the rule being
+    published (D68). **D71 is done by the new image's job, not a migration**: `Event.schedulesGivenAt`
+    (nullable) is set whenever an event gets its kind's schedules — the job, a series, by hand. Each run
+    gives every job-made event of a kind that starts with schedules, holding none, without the marker and
+    without an author (the old `EMPTY_MEETING`: one prepared then emptied before the switch stays empty),
+    its kind's schedules, then sets it — idempotent, so events the previous image's job keeps creating
+    during the rollout are filled too, an event whose schedules were removed on purpose (D65) is never
+    refilled, and the copy rules stay in TypeScript. Test: a job event whose schedules were all removed is
+    not refilled on the next run. The archive carries `schedulesGivenAt`, so a restore never refills them
+    either. The untouched-event test (spec §5.1a) replaces `EMPTY_MEETING` wherever it was read: the split
+    and « Arrêter » (move untouched events, offer prepared ones, delete after a warning, never touch
+    changed or counted ones), deleting a kind and a series passing the day (each deletes after a warning,
+    D67), and `reanchorEmptyMeetings` (untouched events only).
+  - **7d-2 — the « Répétitions » page and form.** `createProgrammeSeries` / `createProgrammeOnDay` on a
+    day the job filled point to its event (« Voir cet évènement ») instead of `fillMeeting`. « Répétitions »
+    page under Réunions and the repetition form with « À partir du ».
+  - **7d-3 — changing and stopping from a date; deleting with warnings.** The split and « Arrêter » from a
+    date, and deleting a kind or a series, each after a warning (D55–D58, D67).
 - **7e — Audiences** (D35, D62): §13b, with roles beside groups and people, a default on the kind, and
   the audience added to rules, to the split (D57 moves it with the events) and to the repetition form.
 - **7f — Demo seed** (D26).

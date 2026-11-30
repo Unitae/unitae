@@ -1,6 +1,6 @@
 import { roomLabel } from '~/features/events/model/part-places'
 
-// Parallel rooms (docs/development/specs/parallel-rooms.md), phase R3: the one reading of a programme's parts in
+// Parallel rooms (docs/product/events.md#rooms), phase R3: the one reading of a programme's parts in
 // their rooms, whatever the shape the writers left. Today a part held in several rooms is a copy per room (same
 // schedule, section, order and name), each copy with its one room row; from R4 it is one item with a row per room.
 // Both read as one part with a line per room, and so does a part for everyone (its one row, in the main room).

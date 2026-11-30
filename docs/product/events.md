@@ -10,7 +10,7 @@ Programme templates define the recurring structure of meetings. Each template co
 - **Day of week** — The recurring weekday (left empty for one-time events like the Memorial)
 - **Event type** — An optional event kind (see [Event Kinds](#event-kinds)) automatically applied to all events generated from this template
 - **Parts** — Ordered list of programme parts (spiritual content), each with a name, section grouping, order, optional duration, and a variable flag
-- **Track / Room** — Optional label for parts happening simultaneously. Parts sharing the same order number with different tracks run in parallel (e.g., an adult class in the main hall while children have a separate activity). Leave empty for normal sequential parts
+- **Rooms** — Optional places where parts happen at the same time (e.g., an adult class in the main hall while children meet in a second room). Rooms are declared once on the template, and each part says where it happens. See [Rooms](#rooms)
 - **Service roles** — Service attributions needed during the event (Sound, Stage, Welcome, Cleaning)
 - **Manager** — An optional user designated as manager for this template's programmes
 
@@ -72,11 +72,40 @@ Every release, un-release, and deletion is recorded in the audit log with the ac
 
 Each event's structure (parts and service roles) can be edited independently from its template:
 
-- **Add/remove parts** — Custom parts can be added to any event, even template-based ones. Custom parts can also specify a **track** to run in parallel with other parts at the same order position
+- **Add/remove parts** — Custom parts can be added to any event, even template-based ones. Custom parts can also be held in several **rooms** at once, as template parts can (see [Rooms](#rooms))
 - **Add/remove service roles** — Same flexibility for service attributions
 - **Change the kind** — « Changer le type » moves a meeting to another kind: the schedules kept stay as they are, the ones unticked go with their assignments, and the new kind's suggestions can be added
 
 Parts and service roles are stored inline on each event (with name, section, order, duration), so editing one event's structure does not affect the template or other events.
+
+## Rooms
+
+A part can happen in several rooms at the same time, for example a talk in the main hall while a second room has its own. Rooms are declared once on the programme template and are then used by every meeting made from it.
+
+### Declaring rooms
+
+In the **Salles** panel of a programme template (see [Schedule templates](settings.md#schedule-templates)):
+
+- Every template has a **main room**. It reads « Salle principale » until it is given a name, can be renamed, and cannot be deleted.
+- Adding a room takes its name only. A blank name, a name longer than 80 characters, or a name another room of the template already reads is refused.
+- A room can be moved up or down, and deleted. Deleting a room takes it out of the parts held there: they stay in their other rooms, the main room at least. Meetings already created keep their rooms.
+
+### Holding a part in rooms
+
+Each part, template or meeting, says where it happens with **Où**:
+
+- **Toute l’assemblée** (the default): the part is held once, in the main room, for the whole congregation.
+- **En même temps dans plusieurs salles**: the part is held in the rooms ticked, and always in the main room too. The part keeps its name, duration, part type and allowed roles in every room, but each room has its own people: the speaker, and the second speaker when the part type has that slot. A two-speaker part held in three rooms needs six people.
+
+A room the template does not have yet is added in the template's Salles panel. On a single meeting, **Où** can also create a room for that meeting only.
+
+### On each meeting
+
+- A meeting has the main room and each room its parts are held in. A room of the template that no part uses yet does not appear on the meeting.
+- A room can be renamed or taken out of one meeting only, from **Salles de cette réunion**. Taking a room out cancels the assignments in it, and the people assigned are told. The main room is neither renamed nor taken out there.
+- Assignments are made room by room. Absences and conflicts are checked for each person in their room.
+- A part held in several rooms is shown once on the board and in the programme, with one line per room. Counts (filled slots, open parts) count each room's slots separately.
+- The e-mail sent to an assigned person names the room when the part is held in several rooms, for example « Lecture de la Bible — Salle B ».
 
 ## Event Kinds
 

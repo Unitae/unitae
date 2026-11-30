@@ -133,6 +133,7 @@ When to use each:
 - **Territories**: Territory, Attribution, Building, BuildingEntrance, BuildingAccess, BuildingResidentialData, TerritoryCardOverlay, TerritoryPerimeter
 - **Publishers**: PublisherGroup, PublisherActivity
 - **Events**: Event, EventTemplate, TemplatePart, TemplateServicePart, EventPart, EventServicePart, TemplateResponsible, ExternalSpeaker
+- **Rooms** (parallel parts, [Rooms](../product/events.md#rooms)): ScheduleTemplateRoom and ScheduleRoom (a programme's rooms, the main room first, `key: 'main'`), TemplatePartRoom (the rooms a template part is held in, always including the main room), ItemRoom (a meeting part's people in each room). Readers and writers: `events/server/template-rooms.server.ts`, `meeting-rooms.server.ts`, `meeting-part-rooms.server.ts`, `part-room-writes.server.ts`; the shared reading is `events/model/part-rooms.ts`.
 - **Settings**: Setting
 - **Notifications**: NotificationEvent, NotificationPreference
 - **GDPR / Audit**: AuditLog, DataDeletionRecord, ConsentRecord
