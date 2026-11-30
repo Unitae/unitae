@@ -21,8 +21,11 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 export interface TemplateActor {
   id: number
   congregationId: number
-  /** Manages every template: how it counts, who answers for it, duplicating and deleting it. Otherwise the kind's own
-   * responsible (D70): its other fields and the schedules its events start with. */
+  /**
+   * Manages every template: how it counts, who answers for it, duplicating and deleting it. Otherwise the kind's own
+   * responsible (D70), whom the caller checked with canEditKindSettings: its other fields and the schedules its events
+   * start with.
+   */
   isManager: boolean
   /** The congregation's zone, where its meetings' days and hours are read. */
   timeZone: string
@@ -132,6 +135,9 @@ export async function handleTemplateAction(
 
 const ID = /^[1-9][0-9]*$/
 
+/** A list changed meanwhile (a template gone, an order of other ids): said in the panel, which keeps its place. */
+const stale = () => refused({ status: 'error', error: { '': [m.settings_template_schedules_stale()] } }, 409)
+
 /** The responsible the form sends: a role id, « none » for no one, nothing (or blank) for no change. */
 function responsibleOf(value: FormDataEntryValue | null): number | null | undefined {
   if (value === 'none') return null
@@ -139,9 +145,11 @@ function responsibleOf(value: FormDataEntryValue | null): number | null | undefi
 }
 
 // Why « Utiliser un modèle » was refused; « Autre évènement » never shows the list, so its refusal reads as the sort's.
-const USE_REFUSALS: Record<AddKindScheduleTemplateRefusal, () => string> = {
+const USE_REFUSALS: Record<AddKindScheduleTemplateRefusal, (manager: boolean) => string> = {
   used: () => m.settings_template_schedules_used(),
-  unnamed: () => m.settings_template_schedules_unnamed(),
+  // Naming a template is « Modèles de planning »'s: the type's own responsible is told whom to ask.
+  unnamed: manager =>
+    manager ? m.settings_template_schedules_unnamed() : m.settings_template_schedules_unnamed_responsible(),
   'sort-used': () => m.settings_template_schedules_sort_used(),
   system: () => m.settings_template_schedules_sort_used(),
 }
@@ -171,13 +179,13 @@ async function handleScheduleTemplatesIntent(
   const ids = raw.map(Number)
   const saved: TemplateActionResult = { kind: 'saved', message: m.settings_template_schedules_saved() }
   if (intent === 'order-schedule-templates') {
-    return (await orderKindScheduleTemplates(db, templateId, ids, congregationId, actorId)) ? saved : null
+    return (await orderKindScheduleTemplates(db, templateId, ids, congregationId, actorId)) ? saved : stale()
   }
   if (intent === 'stop-schedule-template') {
-    return (await removeKindScheduleTemplate(db, templateId, ids[0], congregationId, actorId)) ? saved : null
+    return (await removeKindScheduleTemplate(db, templateId, ids[0], congregationId, actorId)) ? saved : stale()
   }
   const used = await addKindScheduleTemplate(db, templateId, ids[0], congregationId, actorId)
-  if (used == null) return null
-  if (!used.ok) return refused({ status: 'error', error: { '': [USE_REFUSALS[used.reason]()] } }, 409)
+  if (used == null) return stale()
+  if (!used.ok) return refused({ status: 'error', error: { '': [USE_REFUSALS[used.reason](actor.isManager)] } }, 409)
   return saved
 }

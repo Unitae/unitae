@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { redirect, useFetcher, useSearchParams } from 'react-router'
+import { data, redirect, useFetcher, useSearchParams } from 'react-router'
 import { isSystemTemplate, type ProgrammeTemplateCounts, programmeTemplate } from '~/features/events'
 import { canEditKindSettings, getTemplates, responsibleKindIds } from '~/features/events/index.server'
 import { setProgrammeShowsAttendance } from '~/features/settings/server/programme-attendance-setting.server'
@@ -64,10 +64,12 @@ export function loader({ request, context }: Route.LoaderArgs) {
       }))
     // The type open in the side panel (`?type=`, 6b-2b): its fields and the schedule templates it uses.
     const open = Number(new URL(request.url).searchParams.get('type'))
-    const type =
+    const panel =
       Number.isInteger(open) && rows.some(row => row.id === open)
         ? await getTypePanel(db, open, { congregationId, timeZone: context.get(congregationContext).timezone })
         : null
+    // Who answers for the type is the managers' to set: a kind's responsible gets no roles to pick from.
+    const type = panel == null || isManager ? panel : { ...panel, roles: [], storedRole: null }
     return {
       type,
       templates: rows.filter(row => !isSystemTemplate(row.key)),
@@ -82,8 +84,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
 }
 
 /**
- * « Afficher l’assistance sur le programme », applied at once, and the intents of the type open in the side panel,
- * named by `typeId` (6b-2b): the template managers decide both.
+ * « Afficher l’assistance sur le programme », applied at once, the templates' managers'; and the intents of the type open
+ * in the side panel, named by `typeId` (6b-2b), the managers' for every kind and a kind's own responsible's for theirs
+ * (D70), told in the panel when refused.
  */
 export async function action({ request, context }: Route.ActionArgs) {
   const isManager = context.get(permissionsContext).has(Permission.CanManageProgramTemplates)
@@ -112,7 +115,13 @@ async function typeAction(
   const { timezone: timeZone } = context.get(congregationContext)
   const can = (permission: Permission) => context.get(permissionsContext).has(permission)
   const result = await withScopeFromContext(context, async (db, congregationId) => {
-    if (!(await canEditKindSettings(db, can, id, typeId, congregationId))) throw redirect('/settings')
+    if (!(await canEditKindSettings(db, can, id, typeId, congregationId))) {
+      // Someone who edits kinds here (another, or one taken from them meanwhile) is told in the open panel.
+      if ((await responsibleKindIds(db, id, congregationId)).length === 0) throw redirect('/settings')
+      return { kind: 'refused', response: data(refusal(m.settings_template_not_yours()), { status: 403 }) } as const
+    }
+    // A kind's own responsible (canEditKindSettings above) acts as a non-manager: never its attendance, its own
+    // responsible, duplicating or deleting it.
     return handleTemplateAction(db, typeId, formData, { id, congregationId, isManager, timeZone })
   })
   if (result == null) throw redirect('/settings/templates')
@@ -154,7 +163,7 @@ export default function TemplateListPage({ loaderData }: Route.ComponentProps) {
     <div className="flex flex-col">
       <SettingsHeader
         title={m.settings_entry_templates()}
-        subtitle={m.settings_templates_subtitle()}
+        subtitle={isManager ? m.settings_templates_subtitle() : m.settings_templates_subtitle_responsible()}
         actions={
           isManager && (
             <Button size="sm" onClick={() => setCreating(true)}>
@@ -212,3 +221,5 @@ export default function TemplateListPage({ loaderData }: Route.ComponentProps) {
 }
 
 export { RouteErrorBoundary as ErrorBoundary } from '~/shared/ui/RouteErrorBoundary'
+
+const refusal = (message: string) => ({ status: 'error', error: { '': [message] } })

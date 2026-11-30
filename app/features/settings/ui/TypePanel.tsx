@@ -143,13 +143,19 @@ function TypePanelContent({
         roles={type.roles}
         storedRole={type.storedRole}
       />
-      {!builtIn && eventCount > 0 && (
+      {manager && !builtIn && eventCount > 0 && (
         <p className="text-faint text-xs">{m.settings_template_delete_in_use({ count: eventCount })}</p>
       )}
       {builtIn ? (
         <p className="text-muted-foreground text-sm">{m.settings_template_system_body_freeform()}</p>
       ) : (
-        <TemplateSchedules typeId={type.id} rows={type.schedules} candidates={type.candidates} editable />
+        <TemplateSchedules
+          typeId={type.id}
+          rows={type.schedules}
+          candidates={type.candidates}
+          editable
+          manager={manager}
+        />
       )}
       <ConfirmDialog
         open={deleting}
