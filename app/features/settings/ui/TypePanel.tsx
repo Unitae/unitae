@@ -17,6 +17,9 @@ const FORM_ID = 'type-panel-form'
 
 interface TypePanelProps {
   type: TypePanelData
+  /** A templates' manager: how it counts, who answers for it, duplicating and deleting it. A kind's own responsible
+   * (D70) edits the rest of their kind. */
+  manager: boolean
   docked: boolean
   onClose: () => void
   /** The type's fields hold changes not saved yet. */
@@ -38,6 +41,7 @@ export function TypePanel(props: TypePanelProps) {
 
 function TypePanelContent({
   type,
+  manager,
   docked,
   onClose,
   onDirtyChange,
@@ -59,7 +63,7 @@ function TypePanelContent({
       : m.settings_template_page_subtitle()
   const intent = (name: string) => ({ intent: name, typeId: String(type.id) })
 
-  const actions = !builtIn && (
+  const actions = manager && !builtIn && (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label={m.common_more_actions()}>
@@ -82,7 +86,7 @@ function TypePanelContent({
   const footer = (
     <>
       {/* Only while nothing is being edited, and for a type no programme uses: the panel says why otherwise. */}
-      {!builtIn && eventCount === 0 && changes === 0 && (
+      {manager && !builtIn && eventCount === 0 && changes === 0 && (
         <Button variant="ghost" size="sm" className="mr-auto text-danger-text" onClick={() => setDeleting(true)}>
           <Trash2 />
           {m.settings_template_delete()}
@@ -102,7 +106,7 @@ function TypePanelContent({
   )
 
   // A built-in type with nothing to save has no footer: an empty bar says nothing.
-  const hasFooter = changes > 0 || (!builtIn && eventCount === 0)
+  const hasFooter = changes > 0 || (manager && !builtIn && eventCount === 0)
   const body: ReactNode = (
     <div className="flex flex-col gap-6">
       {/* Hidden while the day or hours are being edited: the count is for what is saved. */}
@@ -130,7 +134,7 @@ function TypePanelContent({
         typeId={type.id}
         template={template}
         builtIn={builtIn}
-        manager
+        manager={manager}
         editable
         fetcher={infoFetcher}
         roles={type.roles}

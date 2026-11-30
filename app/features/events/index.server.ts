@@ -61,7 +61,12 @@ export { createPartPreset, deletePartPreset, updatePartPreset } from './server/p
 export { clearPartPeopleOnItems } from './server/part-room-writes.server'
 export { extendRecurringEvents, reanchorEmptyMeetings } from './server/recurring-events.server'
 export { reorderTemplateServices } from './server/reorder-services.server'
-export { answersForASchedule, answersForProgrammes } from './server/schedule-rights.server'
+export {
+  answersForASchedule,
+  answersForProgrammes,
+  canEditKindSettings,
+  responsibleKindIds,
+} from './server/schedule-rights.server'
 export {
   listScheduleTemplatesForSettings,
   type ScheduleTemplateSetting,

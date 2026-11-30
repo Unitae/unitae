@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Since 6a-1c a meeting type is the templates' managers' alone (CanManageProgramTemplates): its responsible, a
-// programme reader or a programme manager without that right is sent away from the list, the type's panel and its
+// A meeting type is the templates' managers' (CanManageProgramTemplates), and its own responsible's (D70): a
+// programme reader or a programme manager without either is sent away from the list, the type's panel and its
 // actions, and nothing is written. Services are stubbed: nothing here reaches a database.
 
-const { calls } = vi.hoisted(() => ({ calls: [] as string[] }))
+const { calls, own } = vi.hoisted(() => ({ calls: [] as string[], own: { kinds: [] as number[] } }))
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/route-context.server')>()),
@@ -16,6 +16,12 @@ vi.mock('~/features/events/index.server', () => ({
     return []
   }),
   countMeetingsToMove: vi.fn(async () => 0),
+  // The kinds whose own responsible the caller is (D70): none unless a case says so.
+  responsibleKindIds: vi.fn(async () => own.kinds),
+  canEditKindSettings: vi.fn(
+    async (_db: unknown, can: (p: string) => boolean, _user: number, kindId: number) =>
+      can('can-manage-program-templates') || own.kinds.includes(kindId),
+  ),
 }))
 vi.mock('~/shared/domain/settings.server', () => ({ getBoolSetting: vi.fn(async () => false) }))
 vi.mock('~/features/settings/server/template-page.queries', () => ({
@@ -61,6 +67,7 @@ const OTHER_RIGHTS = [[Permission.CanViewPrograms], [Permission.CanManageProgram
 
 beforeEach(() => {
   calls.length = 0
+  own.kinds = []
 })
 
 describe('the meeting types list', () => {
@@ -79,6 +86,55 @@ describe('the meeting types list', () => {
     )
     expect(response.headers.get('Location')).toBe('/settings')
     expect(calls).toEqual([])
+  })
+})
+
+describe('the meeting types list, for a kind’s own responsible (D70)', () => {
+  it('shows them their kinds alone, never a built-in one', async () => {
+    own.kinds = [4]
+    vi.mocked(getTemplates).mockResolvedValueOnce([
+      { id: 4, key: 'midweek-meeting', name: 'Semaine', _count: {}, scheduleTemplates: [], responsibles: [] },
+      { id: 5, key: 'weekend-meeting', name: 'Week-end', _count: {}, scheduleTemplates: [], responsibles: [] },
+    ] as never)
+    const result = (await list.loader({
+      request: new Request(URL),
+      params: {},
+      context: routeContext([]),
+    } as never)) as { templates: { id: number }[]; builtIn: unknown[]; isManager: boolean; showsAttendance: unknown }
+    expect(result.templates.map(row => row.id)).toEqual([4])
+    expect(result).toMatchObject({ builtIn: [], isManager: false, showsAttendance: null })
+  })
+
+  it('takes their actions on their kind, and refuses another kind', async () => {
+    own.kinds = [4]
+    await list.action({
+      request: formRequest(URL, { intent: 'update-template', typeId: '4', name: 'Renommée' }),
+      params: {},
+      context: routeContext([]),
+    } as never)
+    expect(calls).toEqual(['handleTemplateAction'])
+    calls.length = 0
+    const response = await respond(() =>
+      list.action({
+        request: formRequest(URL, { intent: 'update-template', typeId: '5', name: 'Renommée' }),
+        params: {},
+        context: routeContext([]),
+      } as never),
+    )
+    expect(response.headers.get('Location')).toBe('/settings')
+    expect(calls).toEqual([])
+  })
+
+  it('leaves « Afficher l’assistance sur le programme » to the managers', async () => {
+    own.kinds = [4]
+    const response = await respond(() =>
+      list.action({
+        request: formRequest(URL, { intent: 'programme-attendance', on: 'true' }),
+        params: {},
+        context: routeContext([]),
+      } as never),
+    )
+    expect(response.headers.get('Location')).toBe('/settings')
   })
 })
 

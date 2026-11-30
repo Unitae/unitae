@@ -21,7 +21,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 export interface TemplateActor {
   id: number
   congregationId: number
-  /** Manages every template: the template's own fields, who runs it, duplicating and deleting it. */
+  /** Manages every template: how it counts, who answers for it, duplicating and deleting it. Otherwise the kind's own
+   * responsible (D70): its other fields and the schedules its events start with. */
   isManager: boolean
   /** The congregation's zone, where its meetings' days and hours are read. */
   timeZone: string
@@ -94,10 +95,11 @@ export async function handleTemplateAction(
     return { kind: 'saved', message: message || m.settings_template_move_meetings_none() }
   }
 
-  if (!actor.isManager) return null
-
+  // Which schedules its events start with: the managers', and the kind's own responsible's (D54, D70).
   const scheduleIntent = await handleScheduleTemplatesIntent(db, templateId, formData, actor)
   if (scheduleIntent !== undefined) return scheduleIntent
+
+  if (!actor.isManager) return null
 
   if (intent === 'duplicate') {
     const copy = await duplicateTemplate(db, templateId, congregationId, actorId)

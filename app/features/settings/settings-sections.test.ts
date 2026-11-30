@@ -70,6 +70,13 @@ describe('settingsGroups', () => {
     ])
   })
 
+  // A kind's own responsible edits their kinds there (D70), and only « Types d’évènement ».
+  it('opens « Types d’évènement » alone to a kind’s responsible', () => {
+    expect(keysOf({ permissions: new Set(), answersForKinds: true })).toEqual([['congregation', ['templates']]])
+    expect(mayOpenSettings({ permissions: new Set(), answersForKinds: true })).toBe(true)
+    expect(firstSettingsHref({ permissions: new Set(), answersForKinds: true })).toBe('/settings/templates')
+  })
+
   it('needs the administrator for an import, as the import page does', () => {
     expect(keysOf(access([Permission.CanImportCongregationData]))).toEqual([])
   })

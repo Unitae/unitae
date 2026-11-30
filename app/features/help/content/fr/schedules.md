@@ -14,7 +14,7 @@ Une réunion a ses **plannings** : son planning **spirituel** (les parties, avec
 
 Le responsable d’un planning est le rôle que son modèle nomme : son titulaire et ses adjoints. Ceux qui tiennent ce rôle remplissent et publient ce planning. Un planning sans responsable revient à ceux qui gèrent les programmes.
 
-Un type d’évènement a aussi son responsable, choisi dans **Réglages › Types d’évènement** : son titulaire et ses adjoints créent les évènements de ce type, les changent, changent leur type et les suppriment. Ce rôle ne donne aucun droit sur leurs plannings, qui restent au responsable de chaque modèle. Un type sans responsable revient à ceux qui gèrent les programmes.
+Un type d’évènement a aussi son responsable, choisi dans **Réglages › Types d’évènement** : son titulaire et ses adjoints créent les évènements de ce type, les changent, changent leur type et les suppriment. Ils modifient aussi le type lui-même dans **Réglages › Types d’évènement** : son nom, ses horaires, sa couleur et les plannings créés avec chaque évènement. Ce rôle ne donne aucun droit sur leurs plannings, qui restent au responsable de chaque modèle. Un type sans responsable revient à ceux qui gèrent les programmes.
 
 ## Créer des réunions
 

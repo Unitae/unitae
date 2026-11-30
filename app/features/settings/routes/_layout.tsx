@@ -1,8 +1,9 @@
 import { Outlet, redirect } from 'react-router'
+import { settingsAccessOf } from '~/features/settings/server/settings-access.server'
 import { mayOpenSettings, settingsGroups } from '~/features/settings/settings-sections'
 import { SettingsRail } from '~/features/settings/ui/SettingsRail'
 import * as m from '~/i18n/paraglide/messages'
-import { congregationContext, permissionsContext, type withScopeFromContext } from '~/shared/auth/route-context.server'
+import { congregationContext } from '~/shared/auth/route-context.server'
 import { billingEntryUrl } from '~/shared/domain/billing-link.server'
 import { Permission } from '~/shared/types/permission'
 import type { Route } from './+types/_layout'
@@ -14,20 +15,16 @@ export const meta: Route.MetaFunction = () => {
   return [{ title: m.settings_layout_meta_title() }]
 }
 
-function accessOf(context: Parameters<typeof withScopeFromContext>[0]) {
-  return { permissions: context.get(permissionsContext) }
-}
-
 // Whoever may open one part gets in; each part's page still checks its own right.
 export const middleware: Route.MiddlewareFunction[] = [
   async ({ context }) => {
-    if (!mayOpenSettings(accessOf(context))) throw redirect('/')
+    if (!mayOpenSettings(await settingsAccessOf(context))) throw redirect('/')
   },
 ]
 
 export async function loader({ context }: Route.LoaderArgs) {
   const congregation = context.get(congregationContext)
-  const access = accessOf(context)
+  const access = await settingsAccessOf(context)
   const billingUrl = billingEntryUrl({
     isAdmin: access.permissions.has(Permission.CanConfigureCongregation),
     stripeCustomerId: congregation.stripeCustomerId,

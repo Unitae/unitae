@@ -249,12 +249,18 @@ describe('handleTemplateAction', () => {
     expect(writes).toEqual([])
   })
 
-  it('leaves its schedule templates to the managers, and a built-in template takes none', async () => {
+  // The kind's own responsible decides which schedules its events start with (D54, D70); the route checked the kind.
+  it('lets the kind’s responsible choose its schedule templates, and a built-in template takes none', async () => {
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'use-schedule-template', scheduleTemplateId: '12' }),
+      RESPONSIBLE,
+    )
+    expect(writes).toEqual(['use 4 12'])
+    writes.length = 0
     const intents = ['use-schedule-template', 'stop-schedule-template', 'order-schedule-templates']
     for (const intent of intents) {
-      expect(
-        await handleTemplateAction(dbWith('midweek'), 4, form({ intent, scheduleTemplateId: '12' }), RESPONSIBLE),
-      ).toBeNull()
       expect(
         (await handleTemplateAction(dbWith('freeform'), 4, form({ intent, scheduleTemplateId: '12' }), MANAGER))?.kind,
       ).toBe('refused')

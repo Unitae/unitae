@@ -102,6 +102,21 @@ export async function answersForASchedule(db: TransactionClient, userId: number,
 }
 
 /**
+ * Whether the caller may edit a kind in Réglages › Types d'évènement (D70): the templates' managers every kind, a kind's
+ * own responsible theirs.
+ */
+export async function canEditKindSettings(
+  db: TransactionClient,
+  can: (permission: Permission) => boolean,
+  userId: number,
+  kindId: number,
+  congregationId: number,
+): Promise<boolean> {
+  if (can(Permission.CanManageProgramTemplates)) return true
+  return (await responsibleKindIds(db, userId, congregationId)).includes(kindId)
+}
+
+/**
  * Whether the caller may open bulk publishing (D8, D54): « Publier », « Gérer » (which kept it before the kind's
  * responsible), or a schedule template's responsible. Each event is filtered afterwards (filterEventsByRight).
  */
