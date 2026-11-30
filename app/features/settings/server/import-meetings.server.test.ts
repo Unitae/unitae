@@ -40,16 +40,26 @@ vi.mock('./import-kind-fields.server', () => ({
   importEventFieldValues: step('field values'),
 }))
 vi.mock('./import-duty-holders.server', () => ({ importDutyHolders: step('duty holders') }))
+// Each recurring kind's repetition, in the congregation's own zone (plan 7d-1a).
+const zones: string[] = []
+vi.mock('~/features/events/index.server', () => ({
+  syncRecurringKinds: vi.fn((_db: unknown, ctx: { timeZone: string }) => {
+    calls.push('repetitions')
+    zones.push(ctx.timeZone)
+    return Promise.resolve()
+  }),
+}))
+const db = { congregation: { findFirstOrThrow: vi.fn(() => Promise.resolve({ timezone: 'America/Montreal' })) } }
 
 const { importMeetings } = await import('./import-meetings.server')
 
 describe('importMeetings', () => {
-  it('imports the meeting entities in dependency order, settles the schedules, then the template rooms and the meetings’ rooms last, reporting progress after each step', async () => {
+  it('imports the meeting entities in dependency order, settles the schedules, then the template rooms, the meetings’ rooms and the repetitions last, reporting progress after each step', async () => {
     const progress = vi.fn(async () => {
       calls.push('·')
     })
 
-    await importMeetings({} as never, {} as never, {} as never, 1, progress)
+    await importMeetings({} as never, db as never, {} as never, 1, progress)
 
     expect(calls.join(' ')).toBe(
       [
@@ -68,8 +78,9 @@ describe('importMeetings', () => {
         'event part roles ·',
         'event services duty holders origins ·',
         'event service roles ·',
-        'settle schedules template rooms meeting rooms ·',
+        'settle schedules template rooms meeting rooms repetitions ·',
       ].join(' '),
     )
+    expect(zones).toEqual(['America/Montreal'])
   })
 })

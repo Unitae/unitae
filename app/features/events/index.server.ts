@@ -86,7 +86,7 @@ export { getPartPresetById, listPartPresets, listPartPresetsForSettings } from '
 export { createPartPreset, deletePartPreset, updatePartPreset } from './server/part-presets.server'
 export { clearPartPeopleOnItems } from './server/part-room-writes.server'
 export { answersForProgrammesOf, responsibilitiesOf } from './server/programme-responsibilities-of.server'
-export { extendRecurringEvents, reanchorEmptyMeetings } from './server/recurring-events.server'
+export { extendRecurringEvents, reanchorEmptyMeetings, syncRecurringKinds } from './server/recurring-events.server'
 export { reorderTemplateServices } from './server/reorder-services.server'
 export {
   answersForASchedule,

@@ -1,7 +1,8 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { addDays, dayOf } from '~/shared/utils/calendar-day'
+import { planRecurringEvents } from '~/features/events/model/recurring-events'
+import { addDays, dayOf, startOfDay } from '~/shared/utils/calendar-day'
 
 vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/domain/audit.server')>()),
@@ -27,7 +28,7 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
   })
 }
 
-const { extendRecurringEvents } = await import('./recurring-events.server')
+const { createEmptyMeetings, extendRecurringEvents } = await import('./recurring-events.server')
 const { createProgrammeSeries } = await import('./programme-creation.server')
 
 const PARIS = 'Europe/Paris'
@@ -51,6 +52,7 @@ afterAll(async () => {
     await withScope(congregationId, async tx => {
       await tx.auditLog.deleteMany({})
       await tx.event.deleteMany({})
+      await tx.recurrenceRule.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.userAccount.deleteMany({})
     })
@@ -97,6 +99,75 @@ describe('the recurring-events job and a series, at the same moment', () => {
       const days = events.map(event => dayOf(event.startDate, PARIS))
       expect(days.length).toBeGreaterThan(4)
       expect(new Set(days).size).toBe(days.length)
+    }
+  })
+})
+
+/**
+ * The previous image's job, as it still runs while the new image rolls out (spec §7): it knows only the kind, locks its
+ * row, reads the kind's mark, creates unlinked empty meetings on the kind's weekday and raises the kind's mark.
+ */
+async function previousImageJob(tx: Tx, templateId: number, now: Date) {
+  await tx.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${templateId} AND "congregationId" = ${congregationId} FOR UPDATE`
+  const kind = await tx.eventTemplate.findFirstOrThrow({ where: { id: templateId } })
+  if (kind.weekDay == null) return
+  const today = dayOf(now, PARIS)
+  const upcoming = await tx.event.findMany({
+    where: { templateId, startDate: { gte: startOfDay(today, PARIS) } },
+    select: { startDate: true },
+  })
+  const plan = planRecurringEvents({
+    weekDay: kind.weekDay,
+    generatedUntil: kind.generatedUntil,
+    lastEventDay: null,
+    today,
+    existingDays: new Set(upcoming.map(event => dayOf(event.startDate, PARIS))),
+  })
+  await createEmptyMeetings(tx, kind, plan.days, { congregationId, timeZone: PARIS })
+  await tx.eventTemplate.update({ where: { id: templateId }, data: { generatedUntil: plan.generatedUntil } })
+}
+
+describe('the previous image’s job and the new one, at the same moment (spec §7)', () => {
+  it('never creates a day twice, and the new one links what the previous one made', async () => {
+    for (let round = 0; round < 3; round++) {
+      const templateId = await withScope(congregationId, async tx => {
+        const template = await tx.eventTemplate.create({
+          data: {
+            name: 'Réunion pour la prédication',
+            key: `field-service-${ts}-${round}`,
+            weekDay: (round + 4) % 7,
+            startTime: '09:30',
+            endTime: '10:00',
+            congregationId,
+          },
+        })
+        return template.id
+      })
+      const now = new Date()
+      await Promise.all([
+        withScope(congregationId, tx => previousImageJob(tx, templateId, now)),
+        withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now })),
+      ])
+      const read = () =>
+        withScope(congregationId, tx =>
+          tx.event.findMany({
+            where: { templateId },
+            select: { startDate: true, recurrenceRuleId: true, occurrenceDay: true },
+          }),
+        )
+      const days = (await read()).map(event => dayOf(event.startDate, PARIS))
+      expect(days.length).toBeGreaterThan(7)
+      expect(new Set(days).size).toBe(days.length)
+
+      // The new job's next run creates nothing more and links every one of them to its occurrence.
+      expect(
+        await withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now })),
+      ).toBe(0)
+      const after = await read()
+      expect(after).toHaveLength(days.length)
+      expect(
+        after.every(event => event.recurrenceRuleId != null && event.occurrenceDay === dayOf(event.startDate, PARIS)),
+      ).toBe(true)
     }
   })
 })

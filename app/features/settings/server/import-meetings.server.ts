@@ -1,4 +1,5 @@
 import type JsZip from 'jszip'
+import { syncRecurringKinds } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { importAbsences } from './import-absences.server'
@@ -101,5 +102,13 @@ export async function importMeetings(
   await importTemplateRooms(zip, db, idMap, congregationId)
   // Then each meeting's rooms and its parts' rows (2.24).
   await importMeetingRooms(zip, db, idMap, congregationId)
+  // The archive carries no repetition yet (plan 7d-1b): each recurring kind gets its own and its events their
+  // occurrences now, as the recurring-events job would, creating no event. In the congregation's own zone, which a
+  // restore keeps.
+  const { timezone } = await db.congregation.findFirstOrThrow({
+    where: { id: congregationId },
+    select: { timezone: true },
+  })
+  await syncRecurringKinds(db, { congregationId, timeZone: timezone, now: new Date() })
   await progress()
 }
