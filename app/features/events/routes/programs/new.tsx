@@ -2,8 +2,8 @@ import { parseWithZod } from '@conform-to/zod/v4'
 import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { type ProgrammeCreationInput, programmeCreationSchema } from '~/features/events/schemas/program-new.schema'
-import { createFreeformEvent } from '~/features/events/server/event-parts.server'
 import { canManageAnyProgram } from '~/features/events/server/events-auth.server'
+import { createFreeformProgramme } from '~/features/events/server/freeform-programme.server'
 import { kindFillsInForm } from '~/features/events/server/in-form-schedules.queries'
 import { getProgrammeCreationData } from '~/features/events/server/programme-creation.queries'
 import {
@@ -21,12 +21,11 @@ import {
   permissionsContext,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
-import { NotFoundError } from '~/shared/errors/app-error.server'
+import { NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 import { PageHeader } from '~/shared/ui/PageHeader'
 import { dayOf, isCalendarDay, mondayOf } from '~/shared/utils/calendar-day'
-import { combineLocalDateTime } from '~/shared/utils/event-time'
 import type { Route } from './+types/new'
 import { fieldRefusalErrors, saveEventFieldAnswers } from './events/_event-field-answers.server'
 
@@ -108,6 +107,10 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (error instanceof FieldAnswerRefused) {
       return data({ result: submission.reply({ fieldErrors: fieldRefusalErrors(error.refusal) }) }, { status: 400 })
     }
+    // The last day of « Autre évènement » over whole days refused: under its field, the creation undone.
+    if (error instanceof ValidationError && error.field === 'lastDay') {
+      return data({ result: submission.reply({ fieldErrors: { lastDay: [error.message] } }) }, { status: 400 })
+    }
     if (error instanceof ProgrammeExistsError) {
       const result = submission.reply({ fieldErrors: { day: [m.programs_new_error_exists()] } })
       return data({ result, existingId: error.eventId }, { status: 409 })
@@ -117,6 +120,13 @@ export async function action({ request, context }: Route.ActionArgs) {
     }
     throw error
   }
+}
+
+/** The timing « Autre évènement » was given: a few hours on its day, or whole days (its last day, when sent). */
+function freeformTiming(input: Extract<ProgrammeCreationInput, { mode: 'freeform' }>) {
+  return input.span === 'days'
+    ? { wholeDays: true, lastDay: input.lastDay }
+    : { wholeDays: false, startTime: input.startTime ?? '', endTime: input.endTime ?? '' }
 }
 
 /** `allowed`: the kinds a responsible may create (responsibleKindIds); null for a programme manager. */
@@ -148,13 +158,11 @@ async function create(
     input.mode === 'single'
       ? (await createProgrammeOnDay(db, { templateId: input.templateId, day: input.day }, ctx)).id
       : (
-          await createFreeformEvent(db, {
-            name: input.name,
-            startDate: combineLocalDateTime(input.day, input.startTime, ctx.timezone),
-            endDate: combineLocalDateTime(input.day, input.endTime, ctx.timezone),
-            createdById: ctx.actorId,
-            congregationId: ctx.congregationId,
-          })
+          await createFreeformProgramme(
+            db,
+            { name: input.name, day: input.day, ...freeformTiming(input) },
+            { congregationId: ctx.congregationId, timezone: ctx.timezone, actorId: ctx.actorId },
+          )
         ).id
   // A meeting created on its own answers its kind's questions, all or none (D15, D60): a refusal undoes the creation.
   // The meeting may exist already: a question left blank leaves its answer.

@@ -151,12 +151,19 @@ function PreviewRow({ row, passed, onToggle }: { row: PlannedProgramme; passed: 
   )
 }
 
+/** The last day « Autre évènement » over whole days ends on, when it comes after the first; null otherwise. */
+function freeformLastDay(state: ProgrammeCreationState, day: string | null): string | null {
+  if (state.choice !== 'freeform' || state.span !== 'days' || day == null) return null
+  return isCalendarDay(state.lastDay) && state.lastDay > day ? state.lastDay : null
+}
+
 /** The one programme « Une seule date » will create, and where the page goes next. */
 export function SinglePreview({ state }: { state: ProgrammeCreationState }) {
   const freeform = state.choice === 'freeform'
   const template = state.template
   const name = freeform ? state.name.trim() || m.programs_new_freeform_name() : template?.name
   const day = isCalendarDay(state.day) ? state.day : null
+  const lastDay = freeformLastDay(state, day)
 
   return (
     <Panel title={m.programs_new_preview_title()}>
@@ -175,7 +182,7 @@ export function SinglePreview({ state }: { state: ProgrammeCreationState }) {
               <span className="truncate font-medium text-sm">{name}</span>
               {day != null && (
                 <span className="text-faint text-xs tabular-nums">
-                  {shortDate(day)}
+                  {lastDay != null ? `${shortDate(day)} → ${shortDate(lastDay)}` : shortDate(day)}
                   {template != null && !template.wholeDays && ` · ${template.startTime}`}
                 </span>
               )}

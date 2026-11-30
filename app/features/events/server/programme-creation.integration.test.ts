@@ -177,3 +177,28 @@ describe('programme creation west of UTC (integration)', () => {
     expect(await testDb.event.count({ where: { congregationId: congId, templateId: freeformId } })).toBe(before)
   })
 })
+
+// A type made of whole days keeps its own length: a last day sent for it (never sent by the form) is ignored, since
+// only « Autre évènement » takes one (the server decides, not the client).
+describe('a whole-days type ignores a last day sent for it (integration)', () => {
+  it('creates over the kind’s own days', async () => {
+    const week = await withScope(congId, tx =>
+      tx.eventTemplate.create({
+        data: {
+          name: 'Semaine de circonscription',
+          key: `district-guard-${ts}`,
+          wholeDays: true,
+          durationDays: 3,
+          congregationId: congId,
+        },
+      }),
+    )
+    const sent = { templateId: week.id, day: '2027-10-04', lastDay: '2027-10-20' } as {
+      templateId: number
+      day: string
+    }
+    const created = await withScope(congId, tx => createProgrammeOnDay(tx, sent, ctx()))
+    const event = await testDb.event.findUniqueOrThrow({ where: { id: created.id }, select: { endDate: true } })
+    expect(event.endDate).toEqual(combineLocalDateTime('2027-10-06', '23:59', MARTINIQUE))
+  })
+})
