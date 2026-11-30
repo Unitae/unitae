@@ -2263,6 +2263,7 @@
     "programs_kind_change_unavailable_duty": "Indisponible tant que la réunion garde ses services",
     "programs_kind_change_none": "Ce type n’utilise aucun planning.",
     "programs_kind_change_done": "Type de la réunion changé.",
+    "programs_kind_change_counted": "Un type compté dans l’assistance ne dure qu’un jour : ramenez d’abord cet évènement à un jour dans « Modifier la réunion ».",
     "programs_kind_change_kind_held": "Une réunion n’a qu’un planning spirituel, et chaque modèle une fois : décochez l’ancien avant d’ajouter le nouveau.",
     "programs_kind_change_not_suggested": "Ce type n’utilise plus l’un de ces plannings : rouvrez la boîte de dialogue.",
     "programs_kind_change_assignments": [
@@ -2782,6 +2783,7 @@
     "programs_edit_last_day_label": "Dernier jour",
     "programs_edit_section_days_title": "Dates",
     "programs_edit_section_days_body": "Des jours entiers, sans horaires. Elles ne valent que pour cet évènement ; son type garde sa durée.",
+    "programs_edit_last_day_counted": "Un type compté dans l’assistance ne dure qu’un jour : le dernier jour est le premier.",
     "programs_edit_last_day_required": "Choisissez le dernier jour.",
     "programs_edit_last_day_before": "Le dernier jour ne peut pas précéder le premier.",
     "programs_edit_hours_required": "Indiquez l’heure de début et l’heure de fin.",

@@ -87,11 +87,14 @@ export function handleEditIntent(
   userId: number,
   timezone: string,
   checks: IntentChecks,
-  /** The event as stored: whole days or a moment (D14), what « Modifier la réunion » asks of it whatever a form sends. */
-  stored: { allDay: boolean },
+  /**
+   * The event as stored: whole days or a moment (D14), what « Modifier la réunion » asks of it whatever a form sends;
+   * and whether its kind counts in attendance, when it lasts one day (D23).
+   */
+  stored: { allDay: boolean; counted: boolean },
 ): Promise<IntentResult | null> {
   const handlers: Record<EditIntent, () => Promise<IntentResult | null>> = {
-    'update-event': () => handleUpdateEvent(formData, db, eventId, congregationId, userId, timezone, stored.allDay),
+    'update-event': () => handleUpdateEvent(formData, db, eventId, congregationId, userId, timezone, stored),
     'add-part': () => handleAddPart(formData, db, eventId, congregationId, userId),
     'update-part': () => handleUpdatePart(formData, db, congregationId, userId, checks),
     'delete-part': () => handleDeletePart(formData, db, congregationId, checks),
@@ -113,12 +116,12 @@ async function handleUpdateEvent(
   congregationId: number,
   actorId: number,
   timezone: string,
-  allDay: boolean,
+  { allDay, counted }: { allDay: boolean; counted: boolean },
 ): Promise<IntentResult> {
   const submission = parseWithZod(formData, { schema: updateEventSchema })
   if (submission.status !== 'success') return submission
   // A moment or whole days as the event is stored, before anything is saved.
-  const fields = updateEventRefusals(submission.value, allDay)
+  const fields = updateEventRefusals(submission.value, allDay, counted)
   if (fields != null) return { reply: () => submission.reply({ fieldErrors: fields }) }
 
   // Its kind's questions first, all or none (D15, D60): a refused answer saves nothing of the form.

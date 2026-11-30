@@ -63,11 +63,14 @@ export const updateEventSchema = z.object({
 export function updateEventRefusals(
   value: { date: string; startTime?: string; endTime?: string; lastDay?: string },
   allDay: boolean,
+  counted = false,
 ): Record<string, string[]> | null {
   const refused: Record<string, string[]> = {}
   if (allDay) {
     if (value.lastDay == null) refused.lastDay = [m.programs_edit_last_day_required()]
     else if (value.lastDay < value.date) refused.lastDay = [m.programs_edit_last_day_before()]
+    // A kind counted in attendance lasts one day (D23), and so do its events (user, 2026-11-30).
+    else if (counted && value.lastDay !== value.date) refused.lastDay = [m.programs_edit_last_day_counted()]
   } else {
     if (value.startTime == null) refused.startTime = [m.programs_edit_hours_required()]
     if (value.endTime == null) refused.endTime = [m.programs_edit_hours_required()]

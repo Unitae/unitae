@@ -51,6 +51,7 @@ vi.mock('~/features/authentication/index.server', () => ({
 }))
 vi.mock('~/features/events/server/programme-event.queries', () => ({
   findProgrammeEvent: () => Promise.resolve({ id: 40, templateId: 3, name: 'Réunion', startDate: new Date() }),
+  eventKindCounts: () => Promise.resolve(false),
 }))
 vi.mock('~/features/events/server/events-auth.server', () => ({
   resolveEventItem: (_db: unknown, posted: { itemId: string | null }) =>

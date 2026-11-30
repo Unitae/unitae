@@ -2258,6 +2258,7 @@
     "programs_kind_change_unavailable_duty": "Indisponível enquanto a reunião mantiver os seus serviços",
     "programs_kind_change_none": "Este tipo não utiliza nenhum planeamento.",
     "programs_kind_change_done": "Tipo da reunião alterado.",
+    "programs_kind_change_counted": "Um tipo contabilizado na assistência dura um dia: reduza primeiro este evento a um dia em « Editar a reunião ».",
     "programs_kind_change_kind_held": "Uma reunião só tem um planeamento espiritual, e cada modelo uma vez: desmarque o antigo antes de adicionar o novo.",
     "programs_kind_change_not_suggested": "Este tipo já não utiliza um destes planeamentos: abra novamente a caixa de diálogo.",
     "programs_kind_change_assignments": [
@@ -2774,6 +2775,7 @@
     "programs_edit_last_day_label": "Último dia",
     "programs_edit_section_days_title": "Datas",
     "programs_edit_section_days_body": "Dias inteiros, sem horários. Valem apenas para este evento; o seu tipo mantém a sua duração.",
+    "programs_edit_last_day_counted": "Um tipo contabilizado na assistência dura um dia: o último dia é o primeiro.",
     "programs_edit_last_day_required": "Escolha o último dia.",
     "programs_edit_last_day_before": "O último dia não pode ser anterior ao primeiro.",
     "programs_edit_hours_required": "Indique a hora de início e a hora de fim.",

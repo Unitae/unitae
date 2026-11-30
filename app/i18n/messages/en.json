@@ -2258,6 +2258,7 @@
     "programs_kind_change_unavailable_duty": "Unavailable while the meeting keeps its services",
     "programs_kind_change_none": "This kind uses no schedule.",
     "programs_kind_change_done": "Meeting kind changed.",
+    "programs_kind_change_counted": "A type counted in attendance lasts one day: bring this event back to one day in “Edit the meeting” first.",
     "programs_kind_change_kind_held": "A meeting has only one spiritual schedule, and each template once: untick the old one before adding the new one.",
     "programs_kind_change_not_suggested": "This kind no longer uses one of these schedules: open the dialog again.",
     "programs_kind_change_assignments": [
@@ -2774,6 +2775,7 @@
     "programs_edit_last_day_label": "Last day",
     "programs_edit_section_days_title": "Dates",
     "programs_edit_section_days_body": "Whole days, no times. They apply to this event only; its type keeps its length.",
+    "programs_edit_last_day_counted": "A type counted in attendance lasts one day: the last day is the first.",
     "programs_edit_last_day_required": "Choose the last day.",
     "programs_edit_last_day_before": "The last day can’t come before the first.",
     "programs_edit_hours_required": "Enter the start and end times.",

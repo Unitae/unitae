@@ -34,6 +34,7 @@ vi.mock('./_event-field-answers.server', () => ({
 }))
 
 const { handleEditIntent, kindsFilledBy } = await import('./_edit-event-intents.server')
+const m = await import('~/i18n/paraglide/messages')
 const {
   deletePartAssignment,
   deleteServicePartAssignment,
@@ -60,11 +61,11 @@ const checks = {
   },
 }
 
-function post(fields: Record<string, string>, stored: { allDay?: boolean } = {}) {
+function post(fields: Record<string, string>, stored: { allDay?: boolean; counted?: boolean } = {}) {
   const formData = new FormData()
   for (const [name, value] of Object.entries(fields)) formData.set(name, value)
   // The event as stored: hours unless a case says whole days.
-  const event = { allDay: stored.allDay ?? false }
+  const event = { allDay: stored.allDay ?? false, counted: stored.counted ?? false }
   return handleEditIntent(
     fields.intent,
     formData,
@@ -180,6 +181,23 @@ describe('handleEditIntent — the event’s own fields', () => {
       startDate: new Date('2026-12-03T23:00:00Z'),
       endDate: new Date('2026-12-06T22:59:00Z'),
     })
+  })
+
+  // A kind counted in attendance lasts one day (D23), and so do its events (user, 2026-11-30).
+  it('refuses stretching an event of a counted kind past one day, saving nothing', async () => {
+    const result = await post(
+      { intent: 'update-event', name: 'Assemblée', date: '2026-12-04', lastDay: '2026-12-05' },
+      { allDay: true, counted: true },
+    )
+    expect(updateEvent).not.toHaveBeenCalled()
+    expect(JSON.stringify(result && 'reply' in result ? result.reply() : result)).toContain(
+      JSON.stringify(m.programs_edit_last_day_counted()).slice(1, -1),
+    )
+    await post(
+      { intent: 'update-event', name: 'Assemblée', date: '2026-12-04', lastDay: '2026-12-04' },
+      { allDay: true, counted: true },
+    )
+    expect(updateEvent).toHaveBeenCalledTimes(1)
   })
 
   it('refuses a last day before the first, saving nothing', async () => {
