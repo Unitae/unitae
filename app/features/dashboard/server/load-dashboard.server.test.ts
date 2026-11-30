@@ -205,6 +205,26 @@ describe('loadDashboard', () => {
     expect(data.personal).toBeNull()
   })
 
+  // The reminders of « À traiter » are the record's own parts and services: read by the member's id (42), never the
+  // account's (3). The stub answers whatever id it gets, so a reminder for the account without a record would show.
+  describe('the imminent reminders', () => {
+    const reminderFor = (id: number) => ({
+      part: { name: `Partie de ${String(id)}`, eventName: 'Réunion', eventStartDate: new Date(0), link: '/board' },
+      service: null,
+    })
+    beforeEach(() => {
+      vi.mocked(getImminentAssignments).mockImplementation(async (_db, id) => reminderFor(id))
+    })
+
+    it('reads them for the member record', async () => {
+      expect((await load([Permission.CanViewBoard])).imminent).toEqual(reminderFor(42))
+    })
+
+    it('reads none for an account without a member record', async () => {
+      expect((await load([Permission.CanViewBoard], account(null))).imminent).toBeNull()
+    })
+  })
+
   it('hides « Mes territoires » from someone who never held a territory', async () => {
     expect((await load([Permission.CanViewBoard])).personal?.showTerritories).toBe(false)
 

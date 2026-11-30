@@ -228,9 +228,8 @@ export async function getNextMeeting(db: TransactionClient, userId: number, cong
   const eventServiceParts = serviceItems
 
   // Tag each part with the viewer's role so the UI doesn't have to reverse-
-  // engineer it. `null` means "viewer has no role on this part" — the UI
-  // filters on userPartIds so nulls never render, but keeping the field
-  // present makes the shape uniform and typed.
+  // engineer it: the card highlights the viewer's own parts. `null` means
+  // "viewer has no role on this part".
   const eventParts = itemsPerRoom(partItems).map(({ rooms, ...p }) => ({
     ...p,
     viewerRole:

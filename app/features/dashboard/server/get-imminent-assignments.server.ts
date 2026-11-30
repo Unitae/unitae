@@ -3,7 +3,7 @@ import { VISIBLE_ITEM } from '~/features/events'
 import {
   PART_HELD_BY,
   PART_ITEMS,
-  PART_TIE_BREAK,
+  PART_ITEMS_BY_DATE,
   SERVICE_ITEMS,
   SERVICE_ITEMS_BY_DATE,
 } from '~/features/events/index.server'
@@ -33,15 +33,23 @@ export async function getImminentAssignments(
   congregationId: number,
   now: Date = new Date(),
 ): Promise<ImminentAssignments> {
-  const event = { startDate: { gte: now, lte: new Date(now.getTime() + THREE_DAYS_MS) } }
-  const select = { name: true, event: { select: { id: true, templateId: true, name: true, startDate: true } } }
+  // An event of whole days stays until its last day is over (D14), as in « Mes prochaines attributions ».
+  const event = {
+    startDate: { lte: new Date(now.getTime() + THREE_DAYS_MS) },
+    OR: [{ startDate: { gte: now } }, { allDay: true, endDate: { gte: now } }],
+  }
+  const select = {
+    id: true,
+    name: true,
+    event: { select: { id: true, templateId: true, name: true, startDate: true } },
+  }
 
   const [part, service] = await Promise.all([
     db.item.findFirst({
       // Found by the room that holds them (parallel rooms).
       where: { ...PART_ITEMS, ...VISIBLE_ITEM, ...PART_HELD_BY(userId), event },
       select,
-      orderBy: [{ event: { startDate: 'asc' } }, { order: 'asc' }, ...PART_TIE_BREAK],
+      orderBy: PART_ITEMS_BY_DATE,
     }),
     db.item.findFirst({
       where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, assigneeId: userId, event },
@@ -50,12 +58,19 @@ export async function getImminentAssignments(
     }),
   ])
 
+  // Each by its item, as a notice is: a board document choosing its schedules (6c) shows a part or a duty, not both, so
+  // a part and a duty of one event may lead to different documents, and their links are not shared.
   const reminder = async (row: typeof part): Promise<ImminentAssignment | null> =>
     row && {
       name: row.name,
       eventName: row.event.name,
       eventStartDate: row.event.startDate,
-      link: await resolveProgrammeLink(db, { id: row.event.id, templateId: row.event.templateId }, congregationId),
+      link: await resolveProgrammeLink(
+        db,
+        { id: row.event.id, templateId: row.event.templateId },
+        congregationId,
+        row.id,
+      ),
     }
 
   const [partReminder, serviceReminder] = await Promise.all([reminder(part), reminder(service)])

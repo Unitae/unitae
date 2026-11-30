@@ -67,9 +67,9 @@ If the member has no assigned territories, an empty state is shown with guidance
 
 ## Next meeting
 
-« Prochaine réunion » shows the first upcoming **congregation meeting**: an event whose type is counted in attendance (midweek, weekend or counted separately), with its programme from published schedules only: its parts and service roles, the member's own highlighted. Field service, an « Autre évènement », a type lasting several days and an event without a type are not meetings and never show here; their assignments are under [My upcoming assignments](#my-upcoming-assignments) and still raise the [urgent strip](#urgent-strip)'s reminders.
+« Prochaine réunion » shows the first upcoming **congregation meeting**: an event whose type is counted in attendance (midweek, weekend or counted separately), with the parts of its published programme, the member's own highlighted. Field service, an « Autre évènement », a type lasting several days and an event without a type are not meetings and never show here; their assignments are under [My upcoming assignments](#my-upcoming-assignments) and still raise the [urgent strip](#urgent-strip)'s reminders.
 
-The card shows to those who can read the programme: programme readers, whom it leads to the editor, and board readers when the board shows this programme, whom it leads to the board. Those who can fill the meeting's programme also see its open slots and absence conflicts.
+The card shows to those who can read the programme: programme readers, whom it leads to the editor, and board readers when the board shows this programme, whom it leads to the board. Every viewer of the card sees its open slots; those who can fill the meeting's programme also get « Attribuer » and its absence conflicts.
 
 ## My upcoming assignments
 

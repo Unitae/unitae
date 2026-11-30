@@ -31,7 +31,12 @@ interface Fixture {
   congregationId: number
   memberId: number
   kind: (attendanceKind: string) => Promise<number>
-  event: (name: string, inDays: number, templateId: number, status?: string) => Promise<number>
+  event: (
+    name: string,
+    inDays: number,
+    templateId: number,
+    options?: { status?: string; allDayFor?: number },
+  ) => Promise<number>
   part: (eventId: number, name: string) => Promise<void>
   duty: (eventId: number, name: string) => Promise<void>
 }
@@ -54,10 +59,19 @@ async function inCongregation(fn: (f: Fixture) => Promise<void>) {
               data: { name: attendanceKind, key: `${attendanceKind}-${stamp}`, attendanceKind, congregationId },
             })
           ).id,
-        event: async (name, inDays, templateId, status = 'released') => {
+        event: async (
+          name,
+          inDays,
+          templateId,
+          { status = 'released', allDayFor }: { status?: string; allDayFor?: number } = {},
+        ) => {
           const startDate = new Date(Date.now() + inDays * DAY)
-          const endDate = new Date(startDate.getTime() + 2 * 3_600_000)
-          return (await db.event.create({ data: { name, startDate, endDate, status, templateId, congregationId } })).id
+          if (allDayFor != null) startDate.setHours(0, 0, 0, 0)
+          const endDate = new Date(startDate.getTime() + (allDayFor == null ? 2 * 3_600_000 : allDayFor * DAY - 1))
+          const allDay = allDayFor != null
+          return (
+            await db.event.create({ data: { name, startDate, endDate, allDay, status, templateId, congregationId } })
+          ).id
         },
         part: async (eventId, name) => {
           await db.eventPart.create({ data: { name, eventId, assigneeId: memberId, congregationId } })
@@ -92,24 +106,41 @@ describe('getImminentAssignments', () => {
       await settleFixtureSchedules(db, congregationId)
       const imminent = await getImminentAssignments(db, memberId, congregationId)
       expect(imminent.part).toMatchObject({ name: 'Lecture de la Bible', eventName: 'Réunion de semaine' })
-      expect(imminent.part?.link).toEqual(expect.any(String))
+      // No board document shows the programme here: the board itself.
+      expect(imminent.part?.link).toBe('/board')
     })
   })
 
-  it('takes the soonest across events, and leaves out what is further than three days or still a draft', async () => {
+  it('takes the soonest across events, and leaves out what is past, further than three days or still a draft', async () => {
     await inCongregation(async ({ db, congregationId, memberId, kind, event, part, duty }) => {
       const midweek = await kind('midweek')
+      const past = await event('Réunion passée', -1, midweek)
+      await part(past, 'Discours passé')
+      await duty(past, 'Sono passée')
       const later = await event('Réunion lointaine', 5, midweek)
       await part(later, 'Discours lointain')
       await duty(later, 'Sono lointaine')
-      const draft = await event('Brouillon', 1, midweek, 'draft')
+      const draft = await event('Brouillon', 1, midweek, { status: 'draft' })
       await part(draft, 'Partie en brouillon')
-      const soon = await event('Réunion proche', 2, await kind('none'))
-      await part(soon, 'Discours proche')
+      await duty(draft, 'Sono en brouillon')
+      const second = await event('Réunion du surlendemain', 2, await kind('none'))
+      await part(second, 'Discours du surlendemain')
+      const first = await event('Réunion du lendemain', 1, midweek)
+      await part(first, 'Discours du lendemain')
       await settleFixtureSchedules(db, congregationId)
       const imminent = await getImminentAssignments(db, memberId, congregationId)
-      expect(imminent.part?.name).toBe('Discours proche')
+      expect(imminent.part?.name).toBe('Discours du lendemain')
       expect(imminent.service).toBeNull()
+    })
+  })
+
+  it('reminds of a duty at an event of whole days under way, until its last day is over (D14)', async () => {
+    await inCongregation(async ({ db, congregationId, memberId, kind, event, duty }) => {
+      const cleaning = await event('Semaine de nettoyage', -1, await kind('none'), { allDayFor: 3 })
+      await duty(cleaning, 'Coordination')
+      await settleFixtureSchedules(db, congregationId)
+      const imminent = await getImminentAssignments(db, memberId, congregationId)
+      expect(imminent.service).toMatchObject({ name: 'Coordination', eventName: 'Semaine de nettoyage' })
     })
   })
 })
