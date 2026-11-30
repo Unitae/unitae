@@ -68,11 +68,14 @@ describe('extendRecurringEvents', () => {
     await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
 
     const [[{ where, orderBy }]] = mockDb.eventTemplate.findMany.mock.calls
-    // A kind that lost its weekday is read while its repetition is open, so it ends.
+    // A kind that lost its weekday is read while a repetition of it is in force today, so it ends.
     expect(where).toEqual({
       congregationId: 1,
       key: { notIn: ['freeform'] },
-      OR: [{ weekDay: { not: null } }, { rules: { some: { validUntil: null } } }],
+      OR: [
+        { weekDay: { not: null } },
+        { rules: { some: { OR: [{ validUntil: null }, { validUntil: { gte: '2026-11-16' } }] } } },
+      ],
     })
     // In id order, like series creation, so the two never wait on each other in a cycle.
     expect(orderBy).toEqual({ id: 'asc' })
@@ -241,6 +244,30 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
     )
   })
 
+  it('plans nothing, and moves no mark, for a kind holding several repetitions in force', async () => {
+    const { syncKindRule } = await import('./recurrence-rules.server')
+    vi.mocked(syncKindRule).mockResolvedValueOnce(null)
+    expect(await run()).toBe(0)
+    expect(mockDb.event.createMany).not.toHaveBeenCalled()
+    expect(mockDb.eventTemplate.update).not.toHaveBeenCalled()
+    expect(mockDb.recurrenceRule.update).not.toHaveBeenCalled()
+  })
+
+  it('creates nothing before a repetition that starts later', async () => {
+    const { syncKindRule } = await import('./recurrence-rules.server')
+    vi.mocked(syncKindRule).mockResolvedValueOnce({
+      id: 76,
+      weekDay: 4,
+      startTime: '19:00',
+      endTime: '20:45',
+      validFrom: '2027-01-10',
+      validUntil: null,
+      generatedUntil: null,
+    })
+    await run()
+    expect(createdDays()).toEqual(['2027-01-14'])
+  })
+
   it('creates nothing outside the repetition’s validity', async () => {
     const { syncKindRule } = await import('./recurrence-rules.server')
     vi.mocked(syncKindRule).mockResolvedValueOnce({
@@ -265,7 +292,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
   })
 })
 
-// After a restore (plan 7d-1a): the archive carries no repetition yet (7d-1b), so each recurring kind gets its own and
+// After a restore: archives carry no repetition yet, so each recurring kind gets its own and
 // its events their occurrences at once, never an event created ahead.
 describe('syncRecurringKinds', () => {
   it('keeps each recurring kind’s repetition in step, the kind locked first, and creates no event', async () => {
@@ -274,8 +301,12 @@ describe('syncRecurringKinds', () => {
       order.push('lock')
       return Promise.resolve([])
     })
+    mockDb.eventTemplate.findFirst.mockImplementation(() => {
+      order.push('read')
+      return Promise.resolve({ ...thursday, generatedUntil: mark })
+    })
     await syncRecurringKinds(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
-    expect(order).toEqual(['lock'])
+    expect(order).toEqual(['lock', 'read'])
     expect(synced).toEqual([{ id: 6, weekDay: 4 }])
     expect(mockDb.event.createMany).not.toHaveBeenCalled()
     expect(mockDb.eventTemplate.update).not.toHaveBeenCalled()

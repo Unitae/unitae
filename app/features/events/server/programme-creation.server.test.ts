@@ -100,6 +100,8 @@ function hour(date: Date | undefined): string | undefined {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  // createEmptyMeetings counts what it created.
+  vi.mocked(db.event.createMany).mockResolvedValue({ count: 1 })
   vi.mocked(db.event.findMany).mockResolvedValue([] as never)
   vi.mocked(db.event.findFirst).mockResolvedValue(null as never)
   // A template's services go into a duties schedule of its own (user, 2026-11-27): one here.

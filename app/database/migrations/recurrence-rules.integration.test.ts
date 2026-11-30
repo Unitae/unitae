@@ -26,6 +26,7 @@ class Rollback extends Error {}
 
 const UNIQUE_REFUSAL = /Unique constraint|Event_recurrenceRuleId_occurrenceDay_key/
 const CHECK_NAME = /RecurrenceRule_\w+_check/
+const OCCURRENCE_CHECK = /Event_occurrence_check/
 
 afterAll(async () => {
   await testDb.$disconnect()
@@ -132,6 +133,24 @@ describe('recurrence_rules', () => {
       return out
     })
     expect(refusals).toEqual(['RecurrenceRule_weekDay_check', 'RecurrenceRule_validity_check'])
+  })
+
+  it('refuses an event linked to a repetition without its occurrence', async () => {
+    const refused = await inKind(async (tx, { congregationId, kindId }) => {
+      const { id } = await tx.recurrenceRule.create({ data: rule(congregationId, kindId) })
+      const day = new Date('2026-12-03T18:00:00Z')
+      try {
+        await tx.$executeRawUnsafe('SAVEPOINT linked')
+        await tx.event.create({
+          data: { name: 'R', startDate: day, endDate: day, recurrenceRuleId: id, congregationId },
+        })
+        return 'accepted'
+      } catch (caught) {
+        await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT linked')
+        return OCCURRENCE_CHECK.exec(String(caught instanceof Error ? caught.message : caught))?.[0] ?? '?'
+      }
+    })
+    expect(refused).toBe('Event_occurrence_check')
   })
 
   it('runs again over itself without an error', async () => {

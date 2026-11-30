@@ -102,9 +102,9 @@ export async function importMeetings(
   await importTemplateRooms(zip, db, idMap, congregationId)
   // Then each meeting's rooms and its parts' rows (2.24).
   await importMeetingRooms(zip, db, idMap, congregationId)
-  // The archive carries no repetition yet (plan 7d-1b): each recurring kind gets its own and its events their
-  // occurrences now, as the recurring-events job would, creating no event. In the congregation's own zone, which a
-  // restore keeps.
+  // Archives carry no repetition yet: each recurring kind gets its own, from its first restored event, and its events
+  // their occurrences now, creating no event (importEvents removed the repetitions seeding gave). In the
+  // congregation's own zone, which a restore keeps.
   const { timezone } = await db.congregation.findFirstOrThrow({
     where: { id: congregationId },
     select: { timezone: true },

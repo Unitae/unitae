@@ -1083,14 +1083,17 @@ model Event {
   origin      String       @default("manual")
 
   // The repetition it stands for, and the repetition's day it stands for (kept when it is moved on its own): one event
-  // per occurrence. A deleted repetition leaves its events.
+  // per occurrence, a linked event always naming its day (Event_occurrence_check). A deleted repetition leaves its
+  // events. A kind moved to another weekday in Réglages keeps its moved meetings on their former day here, until a
+  // repetition is changed from a date instead (spec §5.6).
   recurrenceRule   RecurrenceRule? @relation(fields: [recurrenceRuleId], references: [id], onDelete: SetNull)
   recurrenceRuleId Int?
   occurrenceDay    String?
-  // Changed on its own (D21): a later change of its repetition leaves it alone.
+  // Changed on its own (D21): set where an event is linked at other hours than its repetition's. Not honoured yet: moving
+  // or deleting a kind's meetings and a time zone change still read EMPTY_MEETING, not this (spec §5.1a).
   changedOnce      Boolean         @default(false)
   // When it received its kind's schedules (D65, D71): set by whatever gives them, so the job never refills an event
-  // whose schedules were removed on purpose. Not written yet (plan 7d-1c).
+  // whose schedules were removed on purpose. Not written yet: the job gives no schedules so far.
   schedulesGivenAt DateTime?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
@@ -1141,8 +1144,9 @@ model EventTemplate {
   scheduleTemplates EventKindScheduleTemplate[]
   // The questions each of its events answers (spec D15, D59, D60), in order.
   fields            EventKindField[]
-  // Its repetitions (spec D16, D55): the recurring-events job reads them. Until « Répétitions » (7d-2) a recurring kind
-  // has one, kept in step with `weekDay` and its hours by the job (syncKindRule).
+  // Its repetitions (spec D16, D55): the recurring-events job reads them. While the kind carries its own weekday and
+  // hours, a recurring kind has one in force, brought in step with them on each run of the job and after a restore
+  // (syncKindRule); ended ones stay with their past events.
   rules             RecurrenceRule[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id])
@@ -2197,8 +2201,8 @@ model EventFieldValue {
   @@index([memberId])
 }
 
-// A repetition (spec D16, D55): an event kind's events every week on one weekday, at its hours, between two local
-// days. The recurring-events job creates its events two months ahead. Goes with its kind.
+// A repetition (spec D16, D55): an event kind's events every week on one weekday, at its hours, from a local day until
+// another when set. The recurring-events job creates its events two months ahead. Goes with its kind.
 model RecurrenceRule {
   id Int @id @default(autoincrement())
 
@@ -2209,10 +2213,10 @@ model RecurrenceRule {
   weekDay        Int
   startTime      String
   endTime        String
-  // Its events' name when set, else the kind's (D34).
+  // Its events' name when set, else the kind's (D34). Not read yet: the job names its events after the kind.
   name           String?
-  // Copied onto each event it creates: its answers to the kind's questions (D55) and the in-form schedules' assignees
-  // (D59). Empty until « Répétitions » (7d-2) sets them.
+  // To be copied onto each event it creates: its answers to the kind's questions (D55) and the in-form schedules'
+  // assignees (D59). Empty, and not read yet.
   fieldValues    Json    @default("{}")
   assignees      Json    @default("{}")
   // Local days `YYYY-MM-DD`, inclusive (D20); no end while open-ended.

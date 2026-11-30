@@ -7,7 +7,9 @@ import { addDays, dayOf, startOfDay } from '~/shared/utils/calendar-day'
 /**
  * An empty meeting the recurring-events job created ahead: origin « job », no part, no service, no attendance. Every
  * recurring template has some; they are the only events that move with it, or go with it. Not its author: deleting an
- * account clears the author of what it made, which must never turn into something a template may move or delete.
+ * account clears the author of what it made, which must never turn into something a template may move or delete. Nor,
+ * yet, `changedOnce`: an empty meeting linked at other hours than its repetition's still moves and goes like the others,
+ * until the untouched-event test of spec §5.1a takes this one's place.
  */
 export const EMPTY_MEETING = {
   origin: EventOrigin.Job,

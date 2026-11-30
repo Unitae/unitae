@@ -2,6 +2,7 @@ import { type EventKindDays, eventDatesOf } from '~/features/events/model/event-
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { EventStatus } from '~/features/events/model/event-status.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
+import { withinValidity } from '~/features/events/model/recurrence-rule'
 import { planRecurringEvents } from '~/features/events/model/recurring-events'
 import { EMPTY_MEETING } from '~/features/events/server/empty-meetings.queries'
 import { syncKindRule } from '~/features/events/server/recurrence-rules.server'
@@ -19,19 +20,21 @@ interface MeetingTemplate extends EventKindDays {
 }
 
 /**
- * Creates empty meetings of a template on the given local days: its name, and its hours in the congregation's zone or
- * its whole days (D14), draft, no author, origin « job » — a meeting nobody has prepared yet. Shared by the job, which
- * links each to its repetition's occurrence, and by a series that starts beyond the horizon, whose meetings the job links
- * on its next run.
+ * Creates empty meetings of a template on the given local days: the kind's name, and its hours in the congregation's zone
+ * or its whole days (D14), draft, no author, origin « job » — a meeting nobody has prepared yet. Shared by the job, whose
+ * `ruleId` links each to its occurrence (the name and hours stay the kind's, which its repetition mirrors), and by a
+ * series that starts beyond the horizon, whose meetings the job links on its next run. An occurrence already held is
+ * skipped rather than failing the run (plan T11). Returns how many it created.
  */
 export async function createEmptyMeetings(
   db: TransactionClient,
   template: MeetingTemplate,
   days: string[],
   { congregationId, timeZone, ruleId }: { congregationId: number; timeZone: string; ruleId?: number },
-): Promise<void> {
-  if (days.length === 0) return
-  await db.event.createMany({
+): Promise<number> {
+  if (days.length === 0) return 0
+  const { count } = await db.event.createMany({
+    skipDuplicates: ruleId != null,
     data: days.map(day => ({
       name: template.name,
       templateId: template.id,
@@ -44,15 +47,17 @@ export async function createEmptyMeetings(
       congregationId,
     })),
   })
+  return count
 }
 
 /**
- * Keeps one recurring kind's events created ahead (see planRecurringEvents), from its repetition (spec D55): the kind's
- * repetition is first kept in step with it (syncKindRule), then its days within the repetition's validity get their
- * event, linked to its occurrence. The kind's row is locked first and read again after the lock, so this and a series or
- * an edit at the same moment cannot both create the same day, nor create it on a weekday that just changed. While an
- * older worker may still run, the kind's mark is read and raised beside the repetition's (spec §7): each reads the later
- * of the two, so neither refills a day the other passed. Returns how many it created.
+ * Keeps one recurring kind's events created ahead (see planRecurringEvents): the kind's repetition is first kept in step
+ * with it (syncKindRule), then the repetition's weekday within its validity gives the days, each event linked to its
+ * occurrence (its name and hours are still the kind's, which the repetition mirrors). The kind's row is locked first and
+ * read again after the lock, so this and a series or an edit at the same moment cannot both create the same day, nor
+ * create it on a weekday that just changed. While an older worker may still run (spec §7), this reads the later of the
+ * kind's mark and the repetition's and raises both, so neither it nor the older worker, which reads only the kind's,
+ * refills a day the other passed. Returns how many it created.
  */
 async function extendTemplate(
   db: TransactionClient,
@@ -62,7 +67,7 @@ async function extendTemplate(
   const template = await lockedKind(db, templateId, congregationId)
   if (template == null) return 0
   if (template.weekDay == null) {
-    // No longer recurring: its repetition ends.
+    // No longer recurring: its repetition ends, or goes if it never began.
     await syncKindRule(db, template, { congregationId, timeZone, today })
     return 0
   }
@@ -79,7 +84,7 @@ async function extendTemplate(
   }
 
   const rule = await syncKindRule(db, template, { congregationId, timeZone, today })
-  // Several repetitions in force are « Répétitions »' to plan (7d-2); there are none yet.
+  // None in force, or several (syncKindRule names the kind): nothing is planned.
   if (rule == null) return 0
   const generatedUntil = laterMark(template.generatedUntil, rule.generatedUntil)
   const lastEvent =
@@ -112,20 +117,17 @@ async function extendTemplate(
     ]),
   })
   // Only within the repetition's validity.
-  const plan = {
-    ...planned,
-    days: planned.days.filter(day => day >= rule.validFrom && (rule.validUntil == null || day <= rule.validUntil)),
-  }
+  const plan = { ...planned, days: planned.days.filter(day => withinValidity(rule, day)) }
 
-  if (plan.days.length > 0) {
-    await createEmptyMeetings(db, template, plan.days, { congregationId, timeZone, ruleId: rule.id })
+  const created = await createEmptyMeetings(db, template, plan.days, { congregationId, timeZone, ruleId: rule.id })
+  if (created > 0) {
     // In the transaction: the entry stands or falls with the events it counts.
     await auditInTransaction(db, {
       action: AuditAction.RecurringEventsCreated,
       congregationId,
       entityType: 'EventTemplate',
       entityId: templateId,
-      metadata: { count: plan.days.length },
+      metadata: { count: created },
     })
   }
   // Both marks, each only forward.
@@ -141,7 +143,7 @@ async function extendTemplate(
       data: { generatedUntil: laterMark(rule.generatedUntil, plan.generatedUntil) },
     })
   }
-  return plan.days.length
+  return created
 }
 
 /** Locks a kind's row for the rest of the transaction, then reads what its repetition and its events follow. */
@@ -164,15 +166,18 @@ async function lockedKind(db: TransactionClient, templateId: number, congregatio
 
 /**
  * The kinds the job reads, in id order like series creation locks them, so the two never wait on each other in a cycle:
- * every recurring kind (one with a weekday; the system kinds never are), and one that lost its weekday while its
- * repetition is still open, so it ends.
+ * every recurring kind (one with a weekday; the system kinds never are), and one that lost its weekday while a
+ * repetition of it is still in force on `today`, so it ends.
  */
-async function recurringKindIds(db: TransactionClient, congregationId: number): Promise<number[]> {
+async function recurringKindIds(db: TransactionClient, congregationId: number, today: string): Promise<number[]> {
   const kinds = await db.eventTemplate.findMany({
     where: {
       congregationId,
       key: { notIn: [...SYSTEM_TEMPLATE_KEYS] },
-      OR: [{ weekDay: { not: null } }, { rules: { some: { validUntil: null } } }],
+      OR: [
+        { weekDay: { not: null } },
+        { rules: { some: { OR: [{ validUntil: null }, { validUntil: { gte: today } }] } } },
+      ],
     },
     select: { id: true },
     orderBy: { id: 'asc' },
@@ -182,14 +187,15 @@ async function recurringKindIds(db: TransactionClient, congregationId: number): 
 
 /**
  * Gives every recurring kind of a congregation its repetition and links its events to their occurrences
- * (syncKindRule), creating no event: run after a restore, whose archive carries no repetition yet (plan 7d-1b).
+ * (syncKindRule), creating no event: run after a restore, while archives carry no repetition. A kind it cannot read is
+ * skipped and named, as the job does.
  */
 export async function syncRecurringKinds(
   db: TransactionClient,
   { congregationId, timeZone, now }: { congregationId: number; timeZone: string; now: Date },
 ): Promise<void> {
   const today = dayOf(now, timeZone)
-  for (const id of await recurringKindIds(db, congregationId)) {
+  for (const id of await recurringKindIds(db, congregationId, today)) {
     const kind = await lockedKind(db, id, congregationId)
     if (kind) await syncKindRule(db, kind, { congregationId, timeZone, today })
   }
@@ -203,10 +209,10 @@ function laterMark(a: string | null, b: string | null): string | null {
 }
 
 /**
- * Creates the events every recurring template of a congregation still needs, two months ahead: bare draft events with
- * no author, which the people who prepare programmes fill in later. A template is recurring when it has a weekday;
- * the system templates never are. One that no longer has a weekday but still holds a repetition is read too, so it
- * ends. Run daily by the recurring-events job and once when a congregation is created.
+ * Creates the events every recurring kind of a congregation still needs, two months ahead: bare draft events with no
+ * author, which the people who prepare programmes fill in later. A kind is recurring when it has a weekday; the system
+ * kinds never are. One that no longer has a weekday but still holds a repetition in force is read too, so it ends. Run
+ * daily by the recurring-events job and once when a congregation is created.
  */
 export async function extendRecurringEvents(
   db: TransactionClient,
@@ -214,7 +220,7 @@ export async function extendRecurringEvents(
 ): Promise<number> {
   const today = dayOf(now, timeZone)
   let created = 0
-  for (const id of await recurringKindIds(db, congregationId)) {
+  for (const id of await recurringKindIds(db, congregationId, today)) {
     created += await extendTemplate(db, id, { congregationId, timeZone, today })
   }
   return created

@@ -31,7 +31,8 @@ ALTER TABLE "RecurrenceRule" ADD CONSTRAINT "RecurrenceRule_eventKindId_fkey" FO
 ALTER TABLE "RecurrenceRule" DROP CONSTRAINT IF EXISTS "RecurrenceRule_congregationId_fkey";
 ALTER TABLE "RecurrenceRule" ADD CONSTRAINT "RecurrenceRule_congregationId_fkey" FOREIGN KEY ("congregationId") REFERENCES "Congregation"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- A weekday as on the kinds (0 = Sunday), and validity days as local `YYYY-MM-DD`, the end never before the start.
+-- A weekday as on the kinds (0 = Sunday), and validity days (local `YYYY-MM-DD`, a format not checked here) whose end
+-- is never before their start.
 ALTER TABLE "RecurrenceRule" DROP CONSTRAINT IF EXISTS "RecurrenceRule_weekDay_check";
 ALTER TABLE "RecurrenceRule" ADD CONSTRAINT "RecurrenceRule_weekDay_check" CHECK ("weekDay" BETWEEN 0 AND 6);
 ALTER TABLE "RecurrenceRule" DROP CONSTRAINT IF EXISTS "RecurrenceRule_validity_check";
@@ -42,8 +43,11 @@ ALTER TABLE "Event" ADD COLUMN IF NOT EXISTS "occurrenceDay" TEXT;
 ALTER TABLE "Event" ADD COLUMN IF NOT EXISTS "changedOnce" BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE "Event" ADD COLUMN IF NOT EXISTS "schedulesGivenAt" TIMESTAMP(3);
 
--- One event per occurrence (plan T11).
+-- One event per occurrence (plan T11). An event linked to a repetition always says which occurrence, so the key holds
+-- for every linked event; the other way stays open, an event keeping its day when its repetition goes (SET NULL).
 CREATE UNIQUE INDEX IF NOT EXISTS "Event_recurrenceRuleId_occurrenceDay_key" ON "Event"("recurrenceRuleId", "occurrenceDay");
+ALTER TABLE "Event" DROP CONSTRAINT IF EXISTS "Event_occurrence_check";
+ALTER TABLE "Event" ADD CONSTRAINT "Event_occurrence_check" CHECK ("recurrenceRuleId" IS NULL OR "occurrenceDay" IS NOT NULL);
 
 ALTER TABLE "Event" DROP CONSTRAINT IF EXISTS "Event_recurrenceRuleId_fkey";
 ALTER TABLE "Event" ADD CONSTRAINT "Event_recurrenceRuleId_fkey" FOREIGN KEY ("recurrenceRuleId") REFERENCES "RecurrenceRule"("id") ON DELETE SET NULL ON UPDATE CASCADE;

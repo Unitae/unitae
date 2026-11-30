@@ -171,3 +171,52 @@ describe('the previous image’s job and the new one, at the same moment (spec �
     }
   })
 })
+
+// What the two marks protect (spec §7): a day passed and then left empty is never refilled, whichever job runs next.
+describe('a meeting deleted between the previous image’s job and the new one', () => {
+  function kindWithMeetings(name: string, weekDay: number) {
+    return withScope(congregationId, async tx => {
+      const kind = await tx.eventTemplate.create({
+        data: { name, key: `${name}-${ts}`, weekDay, startTime: '09:30', endTime: '10:00', congregationId },
+      })
+      return kind.id
+    })
+  }
+  const days = (templateId: number) =>
+    withScope(congregationId, async tx =>
+      (await tx.event.findMany({ where: { templateId }, select: { startDate: true } })).map(event =>
+        dayOf(event.startDate, PARIS),
+      ),
+    )
+  function deleteLast(templateId: number) {
+    return withScope(congregationId, async tx => {
+      const last = await tx.event.findFirstOrThrow({ where: { templateId }, orderBy: { startDate: 'desc' } })
+      await tx.event.delete({ where: { id: last.id } })
+      return dayOf(last.startDate, PARIS)
+    })
+  }
+
+  it('is not refilled by the previous image’s job after the new one passed it', async () => {
+    const now = new Date()
+    const templateId = await kindWithMeetings('new-then-old', 1)
+    await withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now }))
+    const deleted = await deleteLast(templateId)
+    await withScope(congregationId, tx => previousImageJob(tx, templateId, now))
+    expect(await days(templateId)).not.toContain(deleted)
+  })
+
+  it('is not refilled by the new job after the previous image’s passed it', async () => {
+    const now = new Date()
+    const weekLater = new Date(now.getTime() + 7 * 86_400_000)
+    const templateId = await kindWithMeetings('old-then-new', 3)
+    // The new job gives the kind its repetition; a week later the previous image's job passes one more week, raising
+    // only the kind's mark, and that week's meeting is deleted.
+    await withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now }))
+    await withScope(congregationId, tx => previousImageJob(tx, templateId, weekLater))
+    const deleted = await deleteLast(templateId)
+    await withScope(congregationId, tx =>
+      extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now: weekLater }),
+    )
+    expect(await days(templateId)).not.toContain(deleted)
+  })
+})

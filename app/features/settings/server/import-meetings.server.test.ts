@@ -40,7 +40,7 @@ vi.mock('./import-kind-fields.server', () => ({
   importEventFieldValues: step('field values'),
 }))
 vi.mock('./import-duty-holders.server', () => ({ importDutyHolders: step('duty holders') }))
-// Each recurring kind's repetition, in the congregation's own zone (plan 7d-1a).
+// Each recurring kind's repetition, in the congregation's own zone.
 const zones: string[] = []
 vi.mock('~/features/events/index.server', () => ({
   syncRecurringKinds: vi.fn((_db: unknown, ctx: { timeZone: string }) => {

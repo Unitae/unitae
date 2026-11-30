@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { eventDatesOf } from './event-days'
-import { planKindRule, planOccurrenceLinks, ruleWindow } from './recurrence-rule'
+import { planKindRule, planOccurrenceLinks, unreadableKind, withinValidity } from './recurrence-rule'
 
 const ZONE = 'Europe/Paris'
 // Thursday meetings at 19:00–20:45, seen on Monday 30 November 2026.
@@ -11,7 +11,8 @@ const rule = { id: 7, weekDay: 4, startTime: '19:00', endTime: '20:45', validFro
 describe('planKindRule', () => {
   it('gives a recurring kind without a repetition one, from its first event, carrying its mark', () => {
     expect(planKindRule({ kind, rules: [], today: TODAY, firstEventDay: '2026-09-03' })).toEqual({
-      create: {
+      kind: 'create',
+      rule: {
         weekDay: 4,
         startTime: '19:00',
         endTime: '20:45',
@@ -21,64 +22,95 @@ describe('planKindRule', () => {
     })
   })
 
-  it('starts it today when the kind has no event yet', () => {
+  it('starts it today when the kind has no event yet, or none before today', () => {
     expect(planKindRule({ kind, rules: [], today: TODAY, firstEventDay: null })).toMatchObject({
-      create: { validFrom: TODAY },
+      rule: { validFrom: TODAY },
+    })
+    expect(planKindRule({ kind, rules: [], today: TODAY, firstEventDay: '2026-12-03' })).toMatchObject({
+      rule: { validFrom: TODAY },
     })
   })
 
   it('leaves a repetition already in step with its kind', () => {
-    expect(planKindRule({ kind, rules: [rule], today: TODAY, firstEventDay: '2026-09-03' })).toEqual({})
+    expect(planKindRule({ kind, rules: [rule], today: TODAY, firstEventDay: '2026-09-03' })).toBeNull()
   })
 
-  it('follows its kind’s new day and hours in place (Réglages still sets them until « Répétitions »)', () => {
+  it('follows its kind’s new day and hours in place, while the kind still carries them', () => {
     const moved = { ...kind, weekDay: 3, startTime: '19:30' }
     expect(planKindRule({ kind: moved, rules: [rule], today: TODAY, firstEventDay: null })).toEqual({
-      update: { id: 7, weekDay: 3, startTime: '19:30', endTime: '20:45' },
+      kind: 'update',
+      rule: { id: 7, weekDay: 3, startTime: '19:30', endTime: '20:45' },
     })
+    // Its end time alone.
+    expect(
+      planKindRule({ kind: { ...kind, endTime: '21:00' }, rules: [rule], today: TODAY, firstEventDay: null }),
+    ).toEqual({ kind: 'update', rule: { id: 7, weekDay: 4, startTime: '19:00', endTime: '21:00' } })
   })
 
   it('ends the repetition the day before when its kind stops recurring, or drops one that never began', () => {
     const stopped = { ...kind, weekDay: null }
     expect(planKindRule({ kind: stopped, rules: [rule], today: TODAY, firstEventDay: null })).toEqual({
-      end: { id: 7, validUntil: '2026-11-29' },
+      kind: 'end',
+      id: 7,
+      validUntil: '2026-11-29',
     })
-    const future = { ...rule, validFrom: '2026-12-03' }
-    expect(planKindRule({ kind: stopped, rules: [future], today: TODAY, firstEventDay: null })).toEqual({
-      remove: { id: 7 },
+    // Begun yesterday: it ends, holding that one day.
+    const yesterday = { ...rule, validFrom: '2026-11-29' }
+    expect(planKindRule({ kind: stopped, rules: [yesterday], today: TODAY, firstEventDay: null })).toEqual({
+      kind: 'end',
+      id: 7,
+      validUntil: '2026-11-29',
     })
+    for (const validFrom of [TODAY, '2026-12-03']) {
+      expect(
+        planKindRule({ kind: stopped, rules: [{ ...rule, validFrom }], today: TODAY, firstEventDay: null }),
+      ).toEqual({ kind: 'remove', id: 7 })
+    }
   })
 
   it('reads only the repetitions still in force, and never touches a kind holding several', () => {
     const ended = { ...rule, id: 6, validUntil: '2026-10-31' }
     expect(planKindRule({ kind, rules: [ended], today: TODAY, firstEventDay: '2026-09-03' })).toMatchObject({
-      create: { validFrom: TODAY },
+      kind: 'create',
+      rule: { validFrom: TODAY },
     })
     const other = { ...rule, id: 8, weekDay: 0 }
     expect(
       planKindRule({ kind: { ...kind, weekDay: 2 }, rules: [rule, other], today: TODAY, firstEventDay: null }),
-    ).toEqual({})
+    ).toBeNull()
   })
 
   it('creates nothing for a kind that does not recur', () => {
-    expect(planKindRule({ kind: { ...kind, weekDay: null }, rules: [], today: TODAY, firstEventDay: null })).toEqual({})
+    expect(planKindRule({ kind: { ...kind, weekDay: null }, rules: [], today: TODAY, firstEventDay: null })).toBeNull()
   })
 })
 
-describe('ruleWindow', () => {
-  it('bounds the horizon by the repetition’s validity', () => {
-    expect(ruleWindow({ validFrom: '2026-09-03', validUntil: null }, TODAY, '2027-01-30')).toEqual({
-      from: TODAY,
-      to: '2027-01-30',
-    })
-    expect(ruleWindow({ validFrom: '2026-12-10', validUntil: '2027-01-07' }, TODAY, '2027-01-30')).toEqual({
-      from: '2026-12-10',
-      to: '2027-01-07',
-    })
+describe('withinValidity', () => {
+  it('holds both ends, and no end while open-ended', () => {
+    const bounded = { validFrom: '2026-12-10', validUntil: '2027-01-07' }
+    expect(['2026-12-09', '2026-12-10', '2027-01-07', '2027-01-08'].map(day => withinValidity(bounded, day))).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ])
+    expect(withinValidity({ validFrom: '2026-12-10', validUntil: null }, '2030-01-01')).toBe(true)
+  })
+})
+
+describe('unreadableKind', () => {
+  const hours = { ...kind, wholeDays: false }
+  it('names a weekday outside 0 to 6 and hours that are not HH:MM, never a kind that does not recur', () => {
+    expect(unreadableKind(hours)).toBeNull()
+    expect(unreadableKind({ ...hours, weekDay: 7 })).toBe('weekday')
+    expect(unreadableKind({ ...hours, weekDay: 1.5 })).toBe('weekday')
+    expect(unreadableKind({ ...hours, startTime: '7pm' })).toBe('hours')
+    expect(unreadableKind({ ...hours, endTime: '24:00' })).toBe('hours')
+    expect(unreadableKind({ ...hours, weekDay: null, startTime: '7pm' })).toBeNull()
   })
 
-  it('is empty once the repetition is over', () => {
-    expect(ruleWindow({ validFrom: '2026-09-03', validUntil: '2026-11-29' }, TODAY, '2027-01-30')).toBeNull()
+  it('reads no hours on a kind of whole days', () => {
+    expect(unreadableKind({ ...hours, wholeDays: true, startTime: '', endTime: '' })).toBeNull()
   })
 })
 

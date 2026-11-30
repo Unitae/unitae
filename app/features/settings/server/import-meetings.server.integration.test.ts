@@ -1,0 +1,188 @@
+import { PrismaPg } from '@prisma/adapter-pg'
+import JsZip from 'jszip'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { PrismaClient } from '~/database/generated/client'
+import { addDays, dayOf } from '~/shared/utils/calendar-day'
+import { EntityIdMap } from './data-transfer.type'
+
+vi.mock('~/shared/domain/audit.server', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/shared/domain/audit.server')>()),
+  audit: vi.fn(),
+}))
+
+// A restore into a congregation the recurring-events job already ran for, as on the day it signs up: the seeded kind
+// has its repetition (from today, its mark two months on) and its empty meetings. The archive's kind of the same key
+// meets on Tuesdays, its last meeting a fortnight ago. After the restore, the kind's repetition is the archive's
+// (from its first meeting, every restored Tuesday linked), and the job's next run starts again from today, leaving no
+// week empty. Under the runtime role, against the database.
+
+const adapter = new PrismaPg({
+  connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
+  max: 3,
+  connectionTimeoutMillis: 5000,
+})
+const testDb = new PrismaClient({ adapter })
+type Tx = Parameters<Parameters<typeof testDb.$transaction>[0]>[0]
+
+function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return testDb.$transaction(
+    async tx => {
+      await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+      return fn(tx)
+    },
+    { timeout: 30_000 },
+  )
+}
+
+const { importMeetings } = await import('./import-meetings.server')
+const { buildExportSteps } = await import('./export-congregation.server')
+const { extendRecurringEvents } = await import('~/features/events/index.server')
+
+const PARIS = 'Europe/Paris'
+const ts = Date.now()
+const KEY = 'midweek-meeting'
+let sourceId: number
+let targetId: number
+
+/** The local day of `weekDay` (0 = Sunday) at or before `day`. */
+function onOrBefore(day: string, weekDay: number): string {
+  const back = (new Date(`${day}T12:00:00Z`).getUTCDay() - weekDay + 7) % 7
+  return addDays(day, -back)
+}
+
+const today = dayOf(new Date(), PARIS)
+// The archive's Tuesdays: five weeks, the last a fortnight or more ago.
+const lastArchived = onOrBefore(addDays(today, -14), 2)
+const archived = [28, 21, 14, 7, 0].map(days => addDays(lastArchived, -days))
+
+async function exportZip(congregationId: number): Promise<JsZip> {
+  const zip = new JsZip()
+  const dataDir = zip.folder('data')!
+  await withScope(congregationId, async db => {
+    for (const step of buildExportSteps(db, congregationId, { includeFiles: false, includeAuditLogs: false })) {
+      const lines = await step.export()
+      dataDir.file(`${step.name}.ndjson`, lines.map(line => `${JSON.stringify(line)}\n`).join(''))
+    }
+  })
+  return zip
+}
+
+let outcome: {
+  rules: { validFrom: string; weekDay: number; generatedUntil: string | null }[]
+  restored: { day: string; linked: boolean; occurrenceDay: string | null }[]
+  created: string[]
+}
+
+beforeAll(async () => {
+  sourceId = (
+    await testDb.congregation.create({
+      data: { name: `Restore rules src ${ts}`, slug: `restore-rules-src-${ts}`, active: true, timezone: PARIS },
+    })
+  ).id
+  targetId = (
+    await testDb.congregation.create({
+      data: { name: `Restore rules dst ${ts}`, slug: `restore-rules-dst-${ts}`, active: true, timezone: PARIS },
+    })
+  ).id
+  await withScope(sourceId, async tx => {
+    const kind = await tx.eventTemplate.create({
+      data: {
+        name: 'Réunion de semaine',
+        key: KEY,
+        weekDay: 2,
+        startTime: '19:00',
+        endTime: '20:45',
+        congregationId: sourceId,
+      },
+    })
+    for (const day of archived) {
+      // 19:00 in Paris, whatever the season.
+      const offset = new Date(`${day}T12:00:00Z`).toLocaleString('en-US', {
+        timeZone: PARIS,
+        hour: '2-digit',
+        hour12: false,
+      })
+      const hourUtc = 19 - (Number(offset) - 12)
+      const start = new Date(`${day}T${String(hourUtc).padStart(2, '0')}:00:00Z`)
+      await tx.event.create({
+        data: {
+          name: 'Réunion de semaine',
+          startDate: start,
+          endDate: new Date(start.getTime() + 105 * 60_000),
+          templateId: kind.id,
+          origin: 'manual',
+          status: 'released',
+          congregationId: sourceId,
+        },
+      })
+    }
+  })
+  // The target as on its first day: the seeded kind meets on Thursdays, and the job already ran.
+  await withScope(targetId, async tx => {
+    await tx.eventTemplate.create({
+      data: {
+        name: 'Réunion de semaine',
+        key: KEY,
+        weekDay: 4,
+        startTime: '19:00',
+        endTime: '20:45',
+        congregationId: targetId,
+      },
+    })
+    await extendRecurringEvents(tx, { congregationId: targetId, timeZone: PARIS, now: new Date() })
+  })
+
+  const zip = await exportZip(sourceId)
+  await withScope(targetId, tx => importMeetings(zip, tx, new EntityIdMap(), targetId, async () => undefined))
+  const created = await withScope(targetId, async tx => {
+    const before = new Set((await tx.event.findMany({ select: { id: true } })).map(event => event.id))
+    await extendRecurringEvents(tx, { congregationId: targetId, timeZone: PARIS, now: new Date() })
+    const after = await tx.event.findMany({ orderBy: { startDate: 'asc' }, select: { id: true, startDate: true } })
+    return after.filter(event => !before.has(event.id)).map(event => dayOf(event.startDate, PARIS))
+  })
+  outcome = await withScope(targetId, async tx => {
+    const rules = await tx.recurrenceRule.findMany({ select: { validFrom: true, weekDay: true, generatedUntil: true } })
+    const restored = (
+      await tx.event.findMany({
+        where: { origin: 'manual' },
+        orderBy: { startDate: 'asc' },
+        select: { startDate: true, recurrenceRuleId: true, occurrenceDay: true },
+      })
+    ).map(event => ({
+      day: dayOf(event.startDate, PARIS),
+      linked: event.recurrenceRuleId != null,
+      occurrenceDay: event.occurrenceDay,
+    }))
+    return { rules, restored, created }
+  })
+}, 60_000)
+
+afterAll(async () => {
+  for (const id of [sourceId, targetId].filter(Boolean)) {
+    await withScope(id, async tx => {
+      await tx.auditLog.deleteMany({})
+      await tx.event.deleteMany({})
+      await tx.recurrenceRule.deleteMany({})
+      await tx.eventTemplate.deleteMany({})
+    })
+    await testDb.congregation.deleteMany({ where: { id } })
+  }
+  await testDb.$disconnect()
+})
+
+describe('a restore into a congregation the job already ran for', () => {
+  it('replaces the seeded repetition with the archive’s, from its first meeting, every restored meeting linked', () => {
+    expect(outcome.rules).toHaveLength(1)
+    expect(outcome.rules[0]).toMatchObject({ weekDay: 2, validFrom: archived[0] })
+    expect(outcome.restored).toEqual(archived.map(day => ({ day, linked: true, occurrenceDay: day })))
+  })
+
+  it('starts the job again from today, leaving no week empty', () => {
+    // Every Tuesday from today on, up to the two months ahead: the first within a week of today.
+    expect(outcome.created.length).toBeGreaterThan(7)
+    expect(outcome.created[0]! >= today && outcome.created[0]! <= addDays(today, 6)).toBe(true)
+    for (const [index, day] of outcome.created.entries()) {
+      if (index > 0) expect(day).toBe(addDays(outcome.created[index - 1]!, 7))
+    }
+  })
+})
