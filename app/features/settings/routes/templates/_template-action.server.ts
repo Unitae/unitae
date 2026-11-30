@@ -215,8 +215,8 @@ const USE_REFUSALS: Record<AddKindScheduleTemplateRefusal, (manager: boolean) =>
 }
 
 /**
- * The schedule templates the type uses (6b-2): « Utiliser un modèle », « Retirer », and their order. Undefined for any
- * other intent.
+ * The schedule templates the type uses (6b-2): « Utiliser un modèle », « Retirer », their order, and whether each
+ * duties schedule is filled in the event form (« Dans le formulaire », D59). Undefined for any other intent.
  */
 async function handleScheduleTemplatesIntent(
   db: TransactionClient,

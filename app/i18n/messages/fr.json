@@ -2777,7 +2777,7 @@
     "programs_remove_assignment_success": "Attribution retirée.",
     "programs_view_unassign_confirm_title": "Retirer l’attribution ?",
     "programs_view_unassign_confirm_description": "Retirer {name} de {part} ?",
-    "programs_edit_in_form_body": "Son type le remplit dans ce formulaire. Chaque attribution s’enregistre aussitôt, comme sur la page de l’évènement.",
+    "programs_edit_in_form_body": "Son type le fait remplir dans ce formulaire. Chaque attribution s’enregistre aussitôt, comme sur la page de l’évènement.",
     "programs_edit_in_form_empty": "Ce planning n’a encore aucun service.",
     "programs_edit_meta_title": "Modifier la réunion - Unitae",
     "programs_edit_section_name_title": "La réunion",

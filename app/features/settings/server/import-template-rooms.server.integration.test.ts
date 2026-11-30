@@ -17,9 +17,8 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { importKindScheduleTemplates, importScheduleTemplates, settleImportedSchedules } = await import(
-  './import-schedules.server'
-)
+const { importScheduleTemplates, settleImportedSchedules } = await import('./import-schedules.server')
+const { importKindScheduleTemplates } = await import('./import-kind-schedule-templates.server')
 const { importTemplateParts } = await import('./import-event-templates.server')
 const { importTemplateRooms } = await import('./import-template-rooms.server')
 

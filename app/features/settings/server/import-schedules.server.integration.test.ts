@@ -13,8 +13,10 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { importEventSchedules, importKindScheduleTemplates, importScheduleTemplates, settleImportedSchedules } =
-  await import('./import-schedules.server')
+const { importEventSchedules, importScheduleTemplates, settleImportedSchedules } = await import(
+  './import-schedules.server'
+)
+const { importKindScheduleTemplates } = await import('./import-kind-schedule-templates.server')
 const { importEventParts, importEventServiceParts } = await import('./import-events.server')
 const { importTemplateParts } = await import('./import-event-templates.server')
 const { syncTemplateScheduleTemplates } = await import('~/features/events/index.server')

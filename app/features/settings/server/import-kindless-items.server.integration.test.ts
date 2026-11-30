@@ -17,9 +17,8 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { importKindScheduleTemplates, importScheduleTemplates, settleImportedSchedules } = await import(
-  './import-schedules.server'
-)
+const { importScheduleTemplates, settleImportedSchedules } = await import('./import-schedules.server')
+const { importKindScheduleTemplates } = await import('./import-kind-schedule-templates.server')
 const { importTemplateParts, importTemplateServiceParts } = await import('./import-event-templates.server')
 
 class Rollback extends Error {}

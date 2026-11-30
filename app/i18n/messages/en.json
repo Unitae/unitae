@@ -2769,7 +2769,7 @@
     "programs_remove_assignment_success": "Assignment removed.",
     "programs_view_unassign_confirm_title": "Remove assignment?",
     "programs_view_unassign_confirm_description": "Remove {name} from {part}?",
-    "programs_edit_in_form_body": "Its type fills it in this form. Each assignment is saved at once, as on the event’s page.",
+    "programs_edit_in_form_body": "Its type has it filled in this form. Each assignment is saved at once, as on the event’s page.",
     "programs_edit_in_form_empty": "This schedule has no service yet.",
     "programs_edit_meta_title": "Edit the meeting - Unitae",
     "programs_edit_section_name_title": "The meeting",

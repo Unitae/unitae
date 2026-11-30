@@ -48,7 +48,8 @@ describe('duplicateTemplate', () => {
           const duties = await tx.scheduleTemplate.create({ data: { name: 'Accueil', kind: 'duty', congregationId } })
           await tx.eventKindScheduleTemplate.createMany({
             data: [
-              { eventKindId: kind.id, scheduleTemplateId: duties.id, order: 0, congregationId },
+              // Its duties filled in the event form (D59): the copy keeps it.
+              { eventKindId: kind.id, scheduleTemplateId: duties.id, order: 0, inForm: true, congregationId },
               { eventKindId: kind.id, scheduleTemplateId: programme.id, order: 1, congregationId },
             ],
           })
@@ -86,10 +87,13 @@ describe('duplicateTemplate', () => {
               await tx.eventKindScheduleTemplate.findMany({
                 where: { eventKindId: copyId },
                 orderBy: { order: 'asc' },
-                select: { scheduleTemplateId: true },
+                select: { scheduleTemplateId: true, inForm: true },
               })
-            ).map(each => each.scheduleTemplateId),
-            expected: [duties.id, programme.id],
+            ).map(each => [each.scheduleTemplateId, each.inForm]),
+            expected: [
+              [duties.id, true],
+              [programme.id, false],
+            ],
             later: [await items(kind.id), await items(copyId)],
           }
           throw new Rollback()
