@@ -1,23 +1,50 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A restore's kind questions and event answers (archive 2.27; spec D15, D60): re-pointed through the restored kinds,
-// events and members, matched to a kind's own question of the same name and sort.
+// events and members, matched to a kind's own question of the same name and sort, and held to the checks the forms
+// apply. A row that fails them is left out and logged with its ids.
 
 const files = vi.hoisted(() => ({ content: {} as Record<string, unknown[]> }))
+const logged = vi.hoisted(() => [] as { message: string; meta: unknown }[])
 vi.mock('./ndjson-archive', () => ({ readNdjsonFile: (_zip: unknown, name: string) => files.content[name] ?? [] }))
+vi.mock('~/shared/infra/logger.server', () => ({
+  createLogger: () => ({
+    warn: (message: string, meta: unknown) => logged.push({ message, meta }),
+    info: () => undefined,
+  }),
+}))
 
 const { importKindFields, importEventFieldValues } = await import('./import-kind-fields.server')
 const { EntityIdMap } = await import('./data-transfer.type')
 
 const created: unknown[] = []
 const upserted: unknown[] = []
+// The congregation's kinds: 300 and 301 its own, 310 the built-in « Autre évènement ».
+const KINDS = [
+  { id: 300, key: 'midweek-meeting' },
+  { id: 301, key: 'weekend-meeting' },
+  { id: 310, key: 'freeform' },
+]
+const OWN_FIELDS = [{ id: 50, eventKindId: 300, name: 'Lieu', type: 'text', options: [] as string[] }]
 const db = {
+  eventTemplate: { findMany: vi.fn(() => Promise.resolve(KINDS)) },
   eventKindField: {
-    findMany: vi.fn(() => Promise.resolve([{ id: 50, eventKindId: 300, name: 'Lieu', type: 'text' }])),
-    create: vi.fn(({ data }: { data: unknown }) => {
+    // The kind's own questions, and those this restore created.
+    findMany: vi.fn(() =>
+      Promise.resolve([...OWN_FIELDS, ...created.map((data, index) => ({ id: 61 + index, ...(data as object) }))]),
+    ),
+    create: vi.fn(({ data }: { data: Record<string, unknown> }) => {
       created.push(data)
       return Promise.resolve({ id: 60 + created.length })
     }),
+  },
+  event: {
+    findMany: vi.fn(() =>
+      Promise.resolve([
+        { id: 1000, templateId: 300 },
+        { id: 1001, templateId: 301 },
+      ]),
+    ),
   },
   eventFieldValue: {
     upsert: vi.fn((args: unknown) => {
@@ -27,9 +54,19 @@ const db = {
   },
 }
 
+const question = (overrides: Record<string, unknown>) => ({
+  eventKindId: 3,
+  type: 'text',
+  options: [],
+  order: 0,
+  showOnDocuments: true,
+  ...overrides,
+})
+
 beforeEach(() => {
   created.length = 0
   upserted.length = 0
+  logged.length = 0
   files.content = {}
 })
 
@@ -38,10 +75,10 @@ describe('importKindFields', () => {
     const idMap = new EntityIdMap()
     idMap.set('programme-templates', 3, 300)
     files.content['event-kind-fields'] = [
-      { id: 1, eventKindId: 3, name: 'Lieu', type: 'text', options: [], order: 0, showOnDocuments: true },
-      { id: 2, eventKindId: 3, name: 'Format', type: 'choice', options: ['Hybride'], order: 1, showOnDocuments: false },
-      { id: 3, eventKindId: 9, name: 'Perdu', type: 'text', options: [], order: 0, showOnDocuments: true },
-      { id: 4, eventKindId: 3, name: 'Bizarre', type: 'number', options: [], order: 2, showOnDocuments: true },
+      question({ id: 1, name: 'Lieu' }),
+      question({ id: 2, name: 'Format', type: 'choice', options: ['Hybride'], order: 1, showOnDocuments: false }),
+      question({ id: 3, eventKindId: 9, name: 'Perdu' }),
+      question({ id: 4, name: 'Bizarre', type: 'number', order: 2 }),
     ]
     await importKindFields({} as never, db as never, idMap, 7)
     expect(idMap.getOptional('event-kind-fields', 1)).toBe(50)
@@ -61,25 +98,104 @@ describe('importKindFields', () => {
     expect(idMap.getOptional('event-kind-fields', 3)).toBeNull()
     expect(idMap.getOptional('event-kind-fields', 4)).toBeNull()
   })
+
+  it('keeps apart the same name of another sort, another name of the same sort, and the same in another kind', async () => {
+    const idMap = new EntityIdMap()
+    idMap.set('programme-templates', 3, 300)
+    idMap.set('programme-templates', 4, 301)
+    files.content['event-kind-fields'] = [
+      question({ id: 1, name: 'Lieu', type: 'link' }),
+      question({ id: 2, name: 'Salle' }),
+      question({ id: 3, eventKindId: 4, name: 'Lieu' }),
+    ]
+    await importKindFields({} as never, db as never, idMap, 7)
+    expect(
+      created.map(each => [(each as { eventKindId: number }).eventKindId, (each as { name: string }).name]),
+    ).toEqual([
+      [300, 'Lieu'],
+      [300, 'Salle'],
+      [301, 'Lieu'],
+    ])
+    expect([1, 2, 3].map(id => idMap.getOptional('event-kind-fields', id))).not.toContain(50)
+  })
+
+  it('cleans a question as the form does, and leaves out one the form would refuse, logging its id', async () => {
+    const idMap = new EntityIdMap()
+    idMap.set('programme-templates', 3, 300)
+    idMap.set('programme-templates', 5, 310)
+    files.content['event-kind-fields'] = [
+      question({ id: 1, name: ' Format  ', type: 'choice', options: ['Sur place', 'Sur place', ' '] }),
+      question({ id: 2, name: 'Lien', type: 'link', options: ['parasite'] }),
+      question({ id: 3, name: '  ' }),
+      question({ id: 4, name: 'Vide', type: 'choice', options: [' '] }),
+      question({ id: 5, eventKindId: 5, name: 'Motif' }),
+    ]
+    await importKindFields({} as never, db as never, idMap, 7)
+    expect(created.map(each => [(each as { name: string }).name, (each as { options: string[] }).options])).toEqual([
+      ['Format', ['Sur place']],
+      ['Lien', []],
+    ])
+    expect([3, 4, 5].map(id => idMap.getOptional('event-kind-fields', id))).toEqual([null, null, null])
+    expect(logged).toEqual([{ message: expect.any(String), meta: { congregationId: 7, ids: [3, 4, 5] } }])
+  })
 })
 
 describe('importEventFieldValues', () => {
-  it('restores each answer through the restored event, question and member; drops one that cannot point', async () => {
+  async function restore(records: unknown[]) {
     const idMap = new EntityIdMap()
     idMap.set('events', 10, 1000)
-    idMap.set('event-kind-fields', 1, 50)
-    idMap.set('event-kind-fields', 2, 61)
+    idMap.set('events', 11, 1001)
     idMap.set('members', 5, 500)
-    files.content['event-field-values'] = [
-      { eventId: 10, fieldId: 1, value: 'Annexe', memberId: null },
-      { eventId: 10, fieldId: 2, value: '', memberId: 5 },
-      { eventId: 11, fieldId: 1, value: 'x', memberId: null },
-      { eventId: 10, fieldId: 2, value: '', memberId: 6 },
+    idMap.set('programme-templates', 3, 300)
+    files.content['event-kind-fields'] = [
+      question({ id: 1, name: 'Lieu' }),
+      question({ id: 2, name: 'Contact', type: 'person' }),
+      question({ id: 3, name: 'Format', type: 'choice', options: ['Hybride'] }),
+      question({ id: 4, name: 'Lien', type: 'link' }),
+      question({ id: 5, name: 'Jusqu’au', type: 'date' }),
     ]
+    await importKindFields({} as never, db as never, idMap, 7)
+    files.content['event-field-values'] = records
     await importEventFieldValues({} as never, db as never, idMap, 7)
-    expect(upserted.map(each => (each as { create: unknown }).create)).toEqual([
+    return upserted.map(each => (each as { create: unknown }).create)
+  }
+
+  it('restores each answer through the restored event, question and member; drops one that cannot point', async () => {
+    expect(
+      await restore([
+        { eventId: 10, fieldId: 1, value: 'Annexe', memberId: null },
+        { eventId: 10, fieldId: 2, value: '', memberId: 5 },
+        { eventId: 12, fieldId: 1, value: 'x', memberId: null },
+        { eventId: 10, fieldId: 2, value: '', memberId: 6 },
+      ]),
+    ).toEqual([
       { eventId: 1000, fieldId: 50, value: 'Annexe', memberId: null, congregationId: 7 },
       { eventId: 1000, fieldId: 61, value: '', memberId: 500, congregationId: 7 },
     ])
+  })
+
+  it('leaves out an answer the form would refuse, or one to another kind’s question, logging its ids', async () => {
+    expect(
+      await restore([
+        { eventId: 10, fieldId: 3, value: 'Visio', memberId: null },
+        { eventId: 10, fieldId: 4, value: 'javascript:alert(1)', memberId: null },
+        { eventId: 10, fieldId: 5, value: '2027-02-30', memberId: null },
+        { eventId: 10, fieldId: 1, value: 'x'.repeat(501), memberId: null },
+        { eventId: 11, fieldId: 1, value: 'Annexe', memberId: null },
+        { eventId: 10, fieldId: 2, value: 'Paul', memberId: null },
+        { eventId: 10, fieldId: 1, value: ' Salle A ', memberId: 5 },
+      ]),
+    ).toEqual([{ eventId: 1000, fieldId: 50, value: 'Salle A', memberId: null, congregationId: 7 }])
+    expect(logged.at(-1)?.meta).toEqual({
+      congregationId: 7,
+      answers: [
+        [10, 3],
+        [10, 4],
+        [10, 5],
+        [10, 1],
+        [11, 1],
+        [10, 2],
+      ],
+    })
   })
 })
