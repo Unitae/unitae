@@ -260,7 +260,7 @@ describe('20261121090000_drop_day_off_events', () => {
   // A table added later that cascades from Event would be deleted with a day-off that has rows in it, unless guarded.
   // Schedule and Item are the exceptions: add_schedules (20261124090000) and add_items (20261125090000) run after this
   // migration, so neither exists when it does; a schedule only holds parts, services and their item mirrors, and an
-  // item only mirrors a guarded row. EventFieldValue too (event_kind_fields, 20261209090000): it holds answers to a kind's
+  // item only mirrors a guarded row. EventFieldValue too (event_kind_fields, 20261209100000): it holds answers to a kind's
   // questions, which no day-off event ever had.
   it('guards every table that cascades from an event', async () => {
     const cascading = await testDb.$queryRaw<{ table_name: string }[]>`

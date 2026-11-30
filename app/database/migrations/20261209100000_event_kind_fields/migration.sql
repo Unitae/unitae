@@ -1,5 +1,7 @@
 -- An event kind's questions and each event's answers (spec D15, D59, D60): « Lieu », « Format »… asked on the
--- event form. New tables only; nothing existing changes.
+-- event form. Expand only: two new tables, nothing existing changes, so the previous image runs on it unaware.
+-- Idempotent (IF NOT EXISTS, constraints dropped before they are added). A question goes with its kind, an answer with
+-- its question, its event or the member it names (ON DELETE CASCADE).
 
 CREATE TABLE IF NOT EXISTS "EventKindField" (
     "id" SERIAL NOT NULL,
