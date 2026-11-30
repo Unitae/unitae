@@ -9,6 +9,10 @@ const { state } = vi.hoisted(() => ({
   state: {
     /** The schedules the caller is responsible for, by their items' kind. */
     responsibleFor: [] as ('part' | 'service')[],
+    /** The duties schedules the caller may change, when a case names them (else by `responsibleFor`). */
+    duties: null as number[] | null,
+    /** The schedule the posted items are in, when a case names it. */
+    itemsIn: null as number | null,
     event: { id: 40, templateId: 3 } as { id: number; templateId: number | null } | null,
     written: [] as { kind: 'parts' | 'services'; eventId: number; orderedIds: number[] }[],
   },
@@ -19,12 +23,16 @@ vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   // The meeting holds its programme (1) and one duties schedule (2).
   withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) =>
     fn({
-      item: { findMany: () => Promise.resolve([]) },
+      item: {
+        findMany: () =>
+          Promise.resolve(state.itemsIn == null ? [] : [{ scheduleId: state.itemsIn }, { scheduleId: state.itemsIn }]),
+      },
       schedule: {
         findMany: () =>
           Promise.resolve([
             { id: 1, kind: 'programme' },
             { id: 2, kind: 'duty' },
+            { id: 3, kind: 'duty' },
           ]),
       },
     }),
@@ -52,7 +60,7 @@ vi.mock('~/features/events/server/schedule-changes.server', () => ({
           id =>
             can('can-manage-programs') ||
             (id === 1 && state.responsibleFor.includes('part')) ||
-            (id === 2 && state.responsibleFor.includes('service')),
+            (id !== 1 && (state.duties?.includes(id) ?? state.responsibleFor.includes('service'))),
         ),
       ),
     ),
@@ -97,6 +105,8 @@ function post(action: Action, permissions: Granted[], body: unknown) {
 
 beforeEach(() => {
   state.responsibleFor = []
+  state.duties = null
+  state.itemsIn = null
   state.event = { id: 40, templateId: 3 }
   state.written = []
 })
@@ -168,6 +178,22 @@ describe.each([
     const result = await post(action, [Permission.CanManagePrograms], { orderedIds: [2, 1] })
 
     expect(result).toEqual({ ok: false })
+    expect(state.written).toEqual([])
+  })
+})
+
+// A meeting holding two duties schedules (2 and 3), each its own template's responsible's: reordering services of 2 asks
+// for 2 alone.
+describe('the event’s reorder-services action, beside another duties schedule', () => {
+  it('lets the responsible of the services’ schedule reorder them, never the other one’s', async () => {
+    state.responsibleFor = ['service']
+    state.itemsIn = 2
+    state.duties = [2]
+    expect(await post(reorderServices.action, [], { itemIds: [21, 22] })).toEqual({ ok: true })
+    state.written = []
+    state.duties = [3]
+    const response = await respond(() => post(reorderServices.action, [], { itemIds: [21, 22] }))
+    expect(response.headers.get('Location')).toBe('/programs')
     expect(state.written).toEqual([])
   })
 })
