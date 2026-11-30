@@ -37,6 +37,7 @@ export {
   splitItems,
 } from './server/item-projection.server'
 export { ITEM_ROOMS, PART_CONFLICT_OF, PART_HELD_BY } from './server/item-rooms.queries'
+export { type KindDurationRefusal, MAX_KIND_DAYS, setKindDuration } from './server/kind-duration.server'
 export { type KindResponsibleRefusal, setEventKindResponsible } from './server/kind-responsible.server'
 export {
   type AddKindScheduleTemplateRefusal,

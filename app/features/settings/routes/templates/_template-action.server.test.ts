@@ -49,6 +49,11 @@ vi.mock('~/features/events/index.server', () => {
       writes.push(`order ${id} ${ids.join(',')}`)
       return Promise.resolve(ids.includes(68) ? null : { ok: true })
     }),
+    MAX_KIND_DAYS: 31,
+    setKindDuration: vi.fn(async (_db: unknown, id: number, duration: { wholeDays: boolean; durationDays: number }) => {
+      writes.push(`duration ${id} ${duration.wholeDays} ${duration.durationDays}`)
+      return duration.durationDays > 31 ? { ok: false, reason: 'days' } : { ok: true }
+    }),
     setEventKindResponsible: vi.fn(async (_db: unknown, id: number, roleId: number | null) => {
       writes.push(`responsible ${id} ${roleId}`)
       return roleId === 66 ? { ok: false, reason: 'role' } : { ok: true }
@@ -65,6 +70,13 @@ const m = await import('~/i18n/paraglide/messages')
 
 const MANAGER = { id: 7, congregationId: 1, isManager: true, timeZone: 'Europe/Paris' }
 const RESPONSIBLE = { id: 8, congregationId: 1, isManager: false, timeZone: 'Europe/Paris' }
+
+/** A kind as saved: its length and how it counts in attendance. */
+function kindWith(saved: { durationDays: number; attendanceKind: string }) {
+  return {
+    eventTemplate: { findFirst: vi.fn(async () => ({ key: 'midweek', wholeDays: saved.durationDays > 1, ...saved })) },
+  } as never
+}
 
 function dbWith(key: string | null) {
   return { eventTemplate: { findFirst: vi.fn(async () => (key == null ? null : { key })) } } as never
@@ -316,5 +328,67 @@ describe('handleTemplateAction', () => {
       ).toBe('refused')
     }
     expect(writes).toEqual([])
+  })
+
+  // Its length (D14, D59), the kind's responsible's call too (D70); several days never on a counted kind (D23).
+  describe('its length', () => {
+    it('makes an uncounted kind last whole days, after its other fields, for a manager or its responsible', async () => {
+      for (const actor of [MANAGER, RESPONSIBLE]) {
+        writes.length = 0
+        const result = await handleTemplateAction(
+          kindWith({ durationDays: 1, attendanceKind: 'none' }),
+          4,
+          form({ intent: 'update-template', wholeDays: 'true', durationDays: '7' }),
+          actor,
+        )
+        expect(result?.kind).toBe('saved')
+        expect(writes).toEqual(['update 4', 'duration 4 true 7'])
+      }
+    })
+
+    it('refuses several days to a kind counted, or about to be, writing nothing', async () => {
+      for (const [saved, posted] of [
+        [
+          { durationDays: 1, attendanceKind: 'midweek' },
+          { wholeDays: 'true', durationDays: '3' },
+        ],
+        [
+          { durationDays: 1, attendanceKind: 'none' },
+          { wholeDays: 'true', durationDays: '3', attendanceKind: 'midweek' },
+        ],
+        [{ durationDays: 3, attendanceKind: 'none' }, { attendanceKind: 'weekend' }],
+      ] as const) {
+        writes.length = 0
+        const result = await handleTemplateAction(
+          kindWith(saved),
+          4,
+          form({ intent: 'update-template', ...posted }),
+          MANAGER,
+        )
+        expect(result?.kind).toBe('refused')
+        expect(writes).toEqual([])
+      }
+    })
+
+    it('shortens to one day before attendance counts, so the database accepts each step', async () => {
+      const result = await handleTemplateAction(
+        kindWith({ durationDays: 7, attendanceKind: 'none' }),
+        4,
+        form({ intent: 'update-template', wholeDays: 'false', attendanceKind: 'midweek' }),
+        MANAGER,
+      )
+      expect(result?.kind).toBe('saved')
+      expect(writes).toEqual(['duration 4 false 1', 'update 4 midweek'])
+    })
+
+    it('says why a number of days out of range is refused', async () => {
+      const result = await handleTemplateAction(
+        kindWith({ durationDays: 1, attendanceKind: 'none' }),
+        4,
+        form({ intent: 'update-template', wholeDays: 'true', durationDays: '40' }),
+        MANAGER,
+      )
+      expect(result?.kind).toBe('refused')
+    })
   })
 })

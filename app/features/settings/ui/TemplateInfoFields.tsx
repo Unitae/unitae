@@ -6,10 +6,14 @@ import * as m from '~/i18n/paraglide/messages'
 import { ColorSwatches } from '~/shared/ui/ColorSwatches'
 import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
+import { RadioGroup, RadioGroupItem } from '~/shared/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select'
+import { cn } from '~/shared/utils/utils'
 
 const NONE = 'none'
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
+// The most days a kind lasts by default (MAX_KIND_DAYS on the server).
+const MAX_DAYS = 31
 
 export interface TemplateInfo {
   name: string
@@ -20,6 +24,9 @@ export interface TemplateInfo {
   attendanceKind: string
   /** The type's own responsible (D54). */
   responsibleRoleId: number | null
+  /** Its events last whole days, this many by default (D14, D59). */
+  wholeDays: boolean
+  durationDays: number
 }
 
 interface TemplateInfoFieldsProps {
@@ -57,6 +64,8 @@ export function TemplateInfoFields({
   typeId?: number
 }) {
   const [color, setColor] = useState(template.color)
+  // Whole days have no hours: the hours give way to the number of days.
+  const [wholeDays, setWholeDays] = useState(template.wholeDays)
   return (
     <fetcher.Form id={formId} ref={formRef} method="post" className="@container flex flex-col gap-4">
       <input type="hidden" name="intent" value="update-template" />
@@ -87,29 +96,41 @@ export function TemplateInfoFields({
               </SelectContent>
             </Select>
           </div>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor="template-start">{m.settings_template_edit_start_time_label()}</Label>
-            <Input
-              id="template-start"
-              name="startTime"
-              type="time"
-              defaultValue={template.startTime}
-              required
-              disabled={!editable}
-            />
-          </div>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor="template-end">{m.settings_template_edit_end_time_label()}</Label>
-            <Input
-              id="template-end"
-              name="endTime"
-              type="time"
-              defaultValue={template.endTime}
-              required
-              disabled={!editable}
-            />
-          </div>
+          {!wholeDays && (
+            <>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="template-start">{m.settings_template_edit_start_time_label()}</Label>
+                <Input
+                  id="template-start"
+                  name="startTime"
+                  type="time"
+                  defaultValue={template.startTime}
+                  required
+                  disabled={!editable}
+                />
+              </div>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="template-end">{m.settings_template_edit_end_time_label()}</Label>
+                <Input
+                  id="template-end"
+                  name="endTime"
+                  type="time"
+                  defaultValue={template.endTime}
+                  required
+                  disabled={!editable}
+                />
+              </div>
+            </>
+          )}
         </div>
+      )}
+      {!builtIn && (
+        <DurationField
+          wholeDays={wholeDays}
+          onWholeDaysChange={setWholeDays}
+          durationDays={template.durationDays}
+          disabled={!editable}
+        />
       )}
       <div className="flex flex-col gap-1.5">
         <span className="font-medium text-sm">{m.settings_template_edit_color_label()}</span>
@@ -176,5 +197,74 @@ function TypeResponsibleField({
       </Select>
       <p className="text-faint text-xs">{m.settings_template_responsible_hint()}</p>
     </div>
+  )
+}
+
+/** Its length (D14, D59): a moment in the day, or whole days with a default number a single event may extend. */
+function DurationField({
+  wholeDays,
+  onWholeDaysChange,
+  durationDays,
+  disabled,
+}: {
+  wholeDays: boolean
+  onWholeDaysChange: (wholeDays: boolean) => void
+  durationDays: number
+  disabled: boolean
+}) {
+  return (
+    <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0" disabled={disabled}>
+      <legend className="mb-1.5 font-medium text-sm">{m.settings_template_duration()}</legend>
+      <RadioGroup
+        name="wholeDays"
+        value={String(wholeDays)}
+        onValueChange={value => onWholeDaysChange(value === 'true')}
+        aria-label={m.settings_template_duration()}
+        className="gap-1.5"
+      >
+        {[
+          {
+            value: 'false',
+            label: m.settings_template_duration_moment(),
+            hint: m.settings_template_duration_moment_hint(),
+          },
+          {
+            value: 'true',
+            label: m.settings_template_duration_whole(),
+            hint: m.settings_template_duration_whole_hint(),
+          },
+        ].map(choice => (
+          <label
+            key={choice.value}
+            htmlFor={`template-duration-${choice.value}`}
+            className={cn(
+              'flex cursor-pointer items-start gap-2.5 rounded-md border border-border px-3 py-2.5 transition-colors duration-(--u-duration-fast) hover:bg-hover',
+              'has-[[data-state=checked]]:border-brand has-[[data-state=checked]]:bg-brand-soft',
+            )}
+          >
+            <RadioGroupItem id={`template-duration-${choice.value}`} value={choice.value} className="mt-0.5" />
+            <span className="flex flex-1 flex-col gap-0.5">
+              <span className="font-medium text-sm">{choice.label}</span>
+              <span className="text-muted-foreground text-sm">{choice.hint}</span>
+            </span>
+          </label>
+        ))}
+      </RadioGroup>
+      {wholeDays && (
+        <div className="flex max-w-40 flex-col gap-1.5 pt-1.5">
+          <Label htmlFor="template-days">{m.settings_template_duration_count()}</Label>
+          <Input
+            id="template-days"
+            name="durationDays"
+            type="number"
+            min={1}
+            max={MAX_DAYS}
+            defaultValue={durationDays}
+            required
+          />
+          <p className="text-faint text-xs">{m.settings_template_duration_count_hint()}</p>
+        </div>
+      )}
+    </fieldset>
   )
 }

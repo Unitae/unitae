@@ -6,10 +6,13 @@ import {
   addKindScheduleTemplate,
   deleteTemplate,
   duplicateTemplate,
+  type KindDurationRefusal,
+  MAX_KIND_DAYS,
   moveEmptyMeetings,
   orderKindScheduleTemplates,
   removeKindScheduleTemplate,
   setEventKindResponsible,
+  setKindDuration,
   updateTemplate,
 } from '~/features/events/index.server'
 import { updateTemplateSchema } from '~/features/settings/schemas/template.schema'
@@ -50,7 +53,7 @@ export async function handleTemplateAction(
   const { congregationId, id: actorId } = actor
   const template = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
-    select: { key: true },
+    select: { key: true, wholeDays: true, durationDays: true, attendanceKind: true },
   })
   if (!template) return null
   if (isSystemTemplate(template.key) && intent !== 'update-template') {
@@ -60,9 +63,28 @@ export async function handleTemplateAction(
   if (intent === 'update-template') {
     const submission = parseWithZod(formData, { schema: updateTemplateSchema })
     if (submission.status !== 'success') return refused(submission.reply())
-    const { name, weekDay, color, startTime, endTime, attendanceKind } = submission.value
+    const { name, weekDay, color, startTime, endTime, attendanceKind, wholeDays, durationDays } = submission.value
     // How a template counts in attendance is the managers' call, like who runs it.
     const counting = actor.isManager ? { attendanceKind } : {}
+    // Its length (D14, D59), the kind's responsible's call too (D70). A kind counted in attendance never lasts several
+    // days (D23): the saved result is checked whole, then written in an order the database accepts at each step.
+    const duration =
+      wholeDays === undefined
+        ? undefined
+        : { wholeDays: wholeDays === 'true', durationDays: wholeDays === 'true' ? (durationDays ?? 1) : 1 }
+    const days = duration?.durationDays ?? template.durationDays
+    if (days > 1 && (counting.attendanceKind ?? template.attendanceKind) !== 'none') {
+      return refused({ status: 'error', error: { '': [m.settings_template_duration_counted()] } })
+    }
+    const setDuration = async () => {
+      if (duration === undefined) return null
+      const set = await setKindDuration(db, templateId, duration, congregationId, actorId)
+      return set?.ok === false ? set.reason : null
+    }
+    // Down to one day first, before attendance may count; several days only once it no longer does.
+    const shortens = duration !== undefined && duration.durationDays <= template.durationDays
+    const first = shortens ? await setDuration() : null
+    if (first != null) return refused({ status: 'error', error: { '': [DURATION_REFUSALS[first]()] } })
     // The type's own responsible (D54), the managers' call too; a role left unoffered (« ») changes nothing.
     const responsible = actor.isManager ? responsibleOf(formData.get('responsibleRoleId')) : undefined
     if (responsible !== undefined) {
@@ -78,6 +100,8 @@ export async function handleTemplateAction(
       congregationId,
       actorId,
     )
+    const later = shortens ? null : await setDuration()
+    if (later != null) return refused({ status: 'error', error: { '': [DURATION_REFUSALS[later]()] } })
     return { kind: 'saved', message: m.settings_template_saved() }
   }
 
@@ -134,6 +158,13 @@ export async function handleTemplateAction(
 }
 
 const ID = /^[1-9][0-9]*$/
+
+// Why a length was refused: the result is checked whole above, so « counted » only comes from a race.
+const DURATION_REFUSALS: Record<KindDurationRefusal, () => string> = {
+  counted: () => m.settings_template_duration_counted(),
+  days: () => m.settings_template_duration_days({ max: MAX_KIND_DAYS }),
+  system: () => m.settings_template_system_locked_intent(),
+}
 
 /** A list changed meanwhile (a template gone, an order of other ids): said in the panel, which keeps its place. */
 const stale = () => refused({ status: 'error', error: { '': [m.settings_template_schedules_stale()] } }, 409)

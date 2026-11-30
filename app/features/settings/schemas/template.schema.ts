@@ -40,6 +40,9 @@ export const updateTemplateSchema = z.object({
   endTime: z.string().regex(TIME_REGEX).optional(),
   /** How its meetings count in attendance: sent by the managers' form only. */
   attendanceKind: z.enum(ATTENDANCE_KINDS as [AttendanceKind, ...AttendanceKind[]]).optional(),
+  /** Its length (D14, D59): « true » for whole days, then how many by default. Left out: unchanged. */
+  wholeDays: z.enum(['true', 'false']).optional(),
+  durationDays: z.coerce.number().int().optional(),
 })
 
 const roleIdsField = z.preprocess(
