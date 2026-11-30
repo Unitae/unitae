@@ -25,9 +25,11 @@ vi.mock('./import-events.server', () => ({
   importEventServicePartAllowedRoles: step('event service roles'),
 }))
 vi.mock('./import-part-presets.server', () => ({ importPartPresets: step('presets') }))
+vi.mock('./import-kind-schedule-templates.server', () => ({
+  importKindScheduleTemplates: step('kind schedule templates'),
+}))
 vi.mock('./import-schedules.server', () => ({
   importScheduleTemplates: step('schedule templates'),
-  importKindScheduleTemplates: step('kind schedule templates'),
   importEventSchedules: step('schedules'),
   settleImportedSchedules: step('settle schedules'),
 }))

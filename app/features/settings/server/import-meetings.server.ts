@@ -20,14 +20,10 @@ import {
   settleImportedEventOrigins,
 } from './import-events.server'
 import { importEventFieldValues, importKindFields } from './import-kind-fields.server'
+import { importKindScheduleTemplates } from './import-kind-schedule-templates.server'
 import { importMeetingRooms } from './import-meeting-rooms.server'
 import { importPartPresets } from './import-part-presets.server'
-import {
-  importEventSchedules,
-  importKindScheduleTemplates,
-  importScheduleTemplates,
-  settleImportedSchedules,
-} from './import-schedules.server'
+import { importEventSchedules, importScheduleTemplates, settleImportedSchedules } from './import-schedules.server'
 import { importTemplateRooms } from './import-template-rooms.server'
 
 /**
