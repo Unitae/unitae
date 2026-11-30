@@ -5,8 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // handleEditIntent (_edit-event-intents.server.test.ts).
 
 vi.mock('~/features/events/server/event-parts.server', () => ({ updateEvent: vi.fn() }))
+const saveEventFieldAnswers = vi.hoisted(() => vi.fn())
 vi.mock('./_event-field-answers.server', () => ({
-  saveEventFieldAnswers: () => Promise.resolve(null),
+  saveEventFieldAnswers,
   fieldRefusalErrors: () => ({}),
 }))
 
@@ -22,6 +23,7 @@ function update(fields: Record<string, string>, stored: { allDay: boolean; count
 
 beforeEach(() => {
   vi.resetAllMocks()
+  saveEventFieldAnswers.mockResolvedValue(null)
 })
 
 describe('handleUpdateEvent', () => {
@@ -49,6 +51,8 @@ describe('handleUpdateEvent', () => {
       { allDay: true, counted: true },
     )
     expect(result).not.toHaveProperty('message')
+    // Refused before its kind's questions are answered: nothing of the form is saved.
+    expect(saveEventFieldAnswers).not.toHaveBeenCalled()
     expect(updateEvent).not.toHaveBeenCalled()
   })
 })

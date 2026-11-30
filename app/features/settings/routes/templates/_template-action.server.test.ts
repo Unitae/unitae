@@ -53,7 +53,8 @@ vi.mock('~/features/events/index.server', () => {
     MAX_WEEKLY_KIND_DAYS: 7,
     setKindDuration: vi.fn(async (_db: unknown, id: number, duration: { wholeDays: boolean; durationDays: number }) => {
       writes.push(`duration ${id} ${duration.wholeDays} ${duration.durationDays}`)
-      return duration.durationDays > 31 ? { ok: false, reason: 'days' } : { ok: true }
+      // 13 days: the type changed meanwhile, refused after the other fields are written.
+      return duration.durationDays > 31 || duration.durationDays === 13 ? { ok: false, reason: 'days' } : { ok: true }
     }),
     setKindScheduleTemplateInForm: vi.fn((_db: unknown, id: number, scheduleTemplateId: number, inForm: boolean) => {
       writes.push(`in-form ${id} ${scheduleTemplateId} ${inForm}`)
@@ -86,7 +87,8 @@ function kindWith(saved: { durationDays: number; attendanceKind: string }) {
     eventTemplate: { findFirst: vi.fn(async () => ({ key: 'midweek', wholeDays: saved.durationDays > 1, ...saved })) },
     // The savepoint a type's save runs in: a refusal half way rolls its writes back.
     $executeRawUnsafe: vi.fn(async (sql: string) => {
-      statements.push(sql.replace(SAVEPOINT_NAME, ''))
+      // With how many writes came before, so a rollback shows which writes it undoes.
+      statements.push(`${sql.replace(SAVEPOINT_NAME, '')} after ${writes.length}`)
     }),
   } as never
 }
@@ -516,6 +518,7 @@ describe('handleTemplateAction', () => {
     // Every refusal leaves the type as it was: what was written before it is rolled back with it.
     it('rolls back a length already written when the responsible is refused after it', async () => {
       statements.length = 0
+      writes.length = 0
       const result = await handleTemplateAction(
         kindWith({ durationDays: 7, attendanceKind: 'none' }),
         4,
@@ -523,7 +526,55 @@ describe('handleTemplateAction', () => {
         MANAGER,
       )
       expect(result?.kind).toBe('refused')
-      expect(statements).toEqual(['SAVEPOINT', 'ROLLBACK TO SAVEPOINT'])
+      // The shorter length and the refused responsible, both inside the savepoint it rolls back to.
+      expect(writes).toEqual(['duration 4 false 1', 'responsible 4 66'])
+      expect(statements).toEqual(['SAVEPOINT after 0', 'ROLLBACK TO SAVEPOINT after 2'])
+    })
+
+    it('rolls back the other fields when a longer length is refused after them', async () => {
+      statements.length = 0
+      writes.length = 0
+      const result = await handleTemplateAction(
+        kindWith({ durationDays: 1, attendanceKind: 'none' }),
+        4,
+        form({ intent: 'update-template', name: 'Nettoyage', wholeDays: 'true', durationDays: '13' }),
+        MANAGER,
+      )
+      expect(result?.kind).toBe('refused')
+      expect(writes).toEqual(['update 4 Nettoyage', 'duration 4 true 13'])
+      expect(statements).toEqual(['SAVEPOINT after 0', 'ROLLBACK TO SAVEPOINT after 2'])
+    })
+
+    it('saves in one savepoint it releases', async () => {
+      statements.length = 0
+      writes.length = 0
+      await handleTemplateAction(
+        kindWith({ durationDays: 1, attendanceKind: 'none' }),
+        4,
+        form({ intent: 'update-template', wholeDays: 'true', durationDays: '3' }),
+        MANAGER,
+      )
+      expect(statements).toEqual(['SAVEPOINT after 0', 'RELEASE SAVEPOINT after 2'])
+    })
+
+    // A type made to come back every week, keeping more than 7 days: refused as saved, whichever changed.
+    it('refuses a weekday to a type of more than 7 days, writing nothing', async () => {
+      const oneOff = {
+        eventTemplate: {
+          findFirst: vi.fn(async () => ({
+            key: 'convention',
+            weekDay: null,
+            wholeDays: true,
+            durationDays: 10,
+            attendanceKind: 'none',
+          })),
+        },
+        $executeRawUnsafe: vi.fn(async () => undefined),
+      } as never
+      writes.length = 0
+      const result = await handleTemplateAction(oneOff, 4, form({ intent: 'update-template', weekDay: '1' }), MANAGER)
+      expect(result?.kind).toBe('refused')
+      expect(writes).toEqual([])
     })
   })
 })

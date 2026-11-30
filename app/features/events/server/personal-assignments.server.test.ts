@@ -2,12 +2,18 @@ import { describe, expect, it, vi } from 'vitest'
 import { withItemMock } from '~/tests/helpers/item-mock'
 import { getPersonalAssignments } from './personal-assignments.server'
 
-function makeDb(rows: { parts?: unknown[]; serviceParts?: unknown[]; daysOff?: unknown[]; memberId?: number }) {
+function makeDb(rows: {
+  parts?: unknown[]
+  serviceParts?: unknown[]
+  daysOff?: unknown[]
+  memberId?: number
+  timezone?: string
+}) {
   // Mirror the new id-resolution: getPersonalAssignments looks up the linked
   // member id from the UserAccount before issuing member-bound queries.
   return withItemMock({
     userAccount: { findUnique: vi.fn().mockResolvedValue({ memberId: rows.memberId ?? 42 }) },
-    congregation: { findUnique: vi.fn().mockResolvedValue({ timezone: 'Europe/Paris' }) },
+    congregation: { findUnique: vi.fn().mockResolvedValue({ timezone: rows.timezone ?? 'Europe/Paris' }) },
     eventPart: { findMany: vi.fn().mockResolvedValue(rows.parts ?? []) },
     eventServicePart: { findMany: vi.fn().mockResolvedValue(rows.serviceParts ?? []) },
     absence: { findMany: vi.fn().mockResolvedValue(rows.daysOff ?? []) },
@@ -138,6 +144,40 @@ describe('getPersonalAssignments', () => {
         end: new Date('2026-12-09T00:00:00Z'),
       })
     }
+  })
+
+  // West of UTC, midnight is the day's morning in UTC: the days must stay the congregation's.
+  it('gives whole days their days in a zone west of UTC too', async () => {
+    const event = {
+      name: 'Nettoyage',
+      allDay: true,
+      startDate: new Date('2026-12-07T05:00:00Z'),
+      endDate: new Date('2026-12-09T04:59:00Z'),
+    }
+    const db = makeDb({
+      timezone: 'America/New_York',
+      parts: [
+        {
+          id: 10,
+          assigneeId: 42,
+          assistantId: null,
+          name: 'Prière',
+          section: '',
+          topic: '',
+          note: '',
+          updatedAt: new Date(),
+          event,
+        },
+      ],
+    })
+
+    const items = await getPersonalAssignments(db, 42, 7, since)
+
+    expect(items.find(i => i.uid === 'programme-part-assignee-10')).toMatchObject({
+      allDay: true,
+      start: new Date('2026-12-07T00:00:00Z'),
+      end: new Date('2026-12-09T00:00:00Z'),
+    })
   })
 
   it('flattens all sources into one list', async () => {

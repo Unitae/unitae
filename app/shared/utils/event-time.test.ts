@@ -66,6 +66,16 @@ describe('combineLocalDateTime', () => {
   })
 })
 
+// Times the clocks skip or repeat, beyond midnight: the refined offset holds (only a skipped midnight stays on its day).
+describe('combineLocalDateTime, around clock changes', () => {
+  it('reads each time at the offset it falls in', () => {
+    expect(combineLocalDateTime('2026-03-08', '03:30', 'America/New_York')).toEqual(new Date('2026-03-08T07:30:00Z'))
+    expect(combineLocalDateTime('2026-09-06', '01:00', 'America/Santiago')).toEqual(new Date('2026-09-06T04:00:00Z'))
+    expect(combineLocalDateTime('2026-10-25', '02:30', 'Europe/Paris')).toEqual(new Date('2026-10-25T01:30:00Z'))
+    expect(combineLocalDateTime('2026-11-01', '01:30', 'America/New_York')).toEqual(new Date('2026-11-01T05:30:00Z'))
+  })
+})
+
 describe('setHoursInTimezone', () => {
   it('sets the wall-clock hours in the target timezone, preserving the local date', () => {
     const reference = new Date('2026-07-15T10:00:00Z')
