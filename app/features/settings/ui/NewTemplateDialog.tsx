@@ -1,5 +1,6 @@
 import { getFormProps, getInputProps, type SubmissionResult, useForm } from '@conform-to/react'
 import { parseWithZod } from '@conform-to/zod/v4'
+import { useEffect, useRef } from 'react'
 import { useFetcher } from 'react-router'
 import { dayLabel } from '~/features/events'
 import { createTemplateSchema } from '~/features/settings/schemas/template.schema'
@@ -12,7 +13,7 @@ import { SettingsField } from './SettingsField'
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 
-/** Creates a template from its name, day and times; its page opens to fill it in. */
+/** Creates a type from its name, day and times; its side panel opens to fill it in, and the dialog closes. */
 export function NewTemplateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const fetcher = useFetcher<SubmissionResult<string[]>>()
   const [form, fields] = useForm({
@@ -20,6 +21,14 @@ export function NewTemplateDialog({ open, onOpenChange }: { open: boolean; onOpe
     shouldValidate: 'onBlur',
     onValidate: ({ formData }) => parseWithZod(formData, { schema: createTemplateSchema }),
   })
+  // Created: the action redirects to the type's panel on the same page, so the dialog closes itself, or it stays open
+  // over the panel and a second click makes a second type. Refused: it stays open with its errors.
+  const was = useRef(fetcher.state)
+  useEffect(() => {
+    const done = was.current !== 'idle' && fetcher.state === 'idle'
+    was.current = fetcher.state
+    if (done && fetcher.data?.status !== 'error') onOpenChange(false)
+  }, [fetcher.state, fetcher.data, onOpenChange])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
