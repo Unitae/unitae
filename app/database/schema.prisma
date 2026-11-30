@@ -1728,6 +1728,9 @@ model EventKindScheduleTemplate {
 
   order Int @default(0)
 
+  // D59: its duties are filled in the event form (« Dans le formulaire »), like the kind's questions.
+  inForm Boolean @default(false)
+
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
   congregationId Int
 

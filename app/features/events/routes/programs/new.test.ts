@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   refused: null as { fieldId: number; reason: string } | null,
   outcome: '' as '' | 'committed' | 'rolled back',
   saved: [] as { keepGiven?: boolean }[],
+  fillsInForm: false,
 }))
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
@@ -29,6 +30,9 @@ vi.mock('~/features/authentication/index.server', () => ({
   commitSession: () => Promise.resolve('session'),
 }))
 vi.mock('~/features/events/server/events-auth.server', () => ({ canManageAnyProgram: () => Promise.resolve(true) }))
+vi.mock('~/features/events/server/in-form-schedules.queries', () => ({
+  kindFillsInForm: () => Promise.resolve(state.fillsInForm),
+}))
 vi.mock('~/features/events/server/programme-creation.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/features/events/server/programme-creation.server')>()),
   createProgrammeOnDay: () => Promise.resolve({ id: 50 }),
@@ -60,6 +64,7 @@ beforeEach(() => {
   state.refused = null
   state.outcome = ''
   state.saved = []
+  state.fillsInForm = false
 })
 
 describe('creating a single meeting with its answers', () => {
@@ -77,5 +82,12 @@ describe('creating a single meeting with its answers', () => {
     expect(Object.keys(reply.data.result.error)).toEqual(['field-12'])
     expect(reply.data.result.error['field-12'][0]).toContain('https://')
     expect(state.outcome).toBe('rolled back')
+  })
+
+  // D59: a kind filling a schedule in the event form opens that form, where its duties are given next.
+  it('goes to « Modifier la réunion » when its kind fills a schedule there', async () => {
+    state.fillsInForm = true
+    const response = await respond(post)
+    expect(response.headers.get('Location')).toBe('/programs/events/50/edit')
   })
 })

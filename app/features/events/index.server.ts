@@ -62,6 +62,7 @@ export {
   addKindScheduleTemplate,
   orderKindScheduleTemplates,
   removeKindScheduleTemplate,
+  setKindScheduleTemplateInForm,
 } from './server/kind-schedule-templates.server'
 export {
   findLastAssignmentsForMembers,
