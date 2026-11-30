@@ -161,7 +161,9 @@ When assigning a programme part — typically the public talk — managers pick 
 
 ## Schedule template responsibility
 
-Each schedule template can name a **responsible role** (Settings › Schedule templates). Whoever holds it, its leader and deputies, fills and publishes the schedules made from that template, on every meeting, without the full Program Manager permission. A meeting whose every schedule is theirs they may also change, publish whole or delete.
+Each schedule template can name a **responsible role** (Settings › Schedule templates). Whoever holds it, its leader and deputies, fills and publishes the schedules made from that template, and changes their parts or duties, on every meeting, without the full Program Manager permission. The meeting itself is its event type's.
+
+Each event type can also name a **responsible role** (Settings › Event types). Whoever holds it creates the type's meetings, changes their date, hours and type, and deletes them, without any right over their schedules.
 
 This is useful for delegating: "this elder runs the midweek programme, that brother the services."
 
@@ -176,7 +178,8 @@ A schedule template with no responsible is left to those with the Program Manage
 | Program Manager          | Create, edit, release, un-release, and delete events. Assign publishers. Manage templates                        |
 | External Speaker Viewer  | Open the external speaker registry and pick from it                                                              |
 | External Speaker Manager | Add and edit external speakers and their congregations, update a list, retire and delete, edit and send our list |
-| Schedule responsible     | Fill and publish the schedules of their schedule template; change, publish or delete a meeting all theirs        |
+| Schedule responsible     | Fill, publish and change the schedules of their schedule template                                                |
+| Event type responsible   | Create, change, change the type of, and delete the meetings of their event type                                  |
 | Admin                    | Everything, including creating new templates                                                                     |
 
 See [Roles and Permissions](roles-and-permissions.md) for the full list of permissions across all features.

@@ -33,8 +33,8 @@ type Session = Awaited<ReturnType<typeof getSession>>
 export const meta: Route.MetaFunction = () => [{ title: m.programs_new_meta_title() }]
 
 /**
- * Who creates what (D28, D48): a programme manager any kind, and « Autre évènement »; a responsible of a schedule
- * template some kinds suggest, the duties' included, those kinds only. Nobody else reaches the page.
+ * Who creates what (D48, D54): a programme manager any kind, and « Autre évènement »; a kind's own responsible, their
+ * kinds only. Nobody else reaches the page.
  */
 export function loader({ context, request }: Route.LoaderArgs) {
   const canManage = context.get(permissionsContext).has(Permission.CanManagePrograms)
@@ -46,7 +46,7 @@ export function loader({ context, request }: Route.LoaderArgs) {
   const week = new URL(request.url).searchParams.get('week')
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    // The kinds suggesting a schedule template the caller answers for (D28).
+    // The kinds whose own responsible the caller is (D54).
     const templateIds = canManage ? null : await responsibleKindIds(db, accountId, congregationId)
     if (templateIds?.length === 0) throw redirect('/programs')
     const { templates, existing, ahead } = await getProgrammeCreationData(db, {
