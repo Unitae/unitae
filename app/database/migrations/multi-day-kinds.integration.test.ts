@@ -15,8 +15,11 @@ afterAll(async () => {
   await testDb.$disconnect()
 })
 
-/** Whether the database accepts a kind with these fields, in a congregation of its own, rolled back. */
-async function accepts(fields: { wholeDays: boolean; durationDays: number; attendanceKind: string }) {
+/** A constraint of the kinds' table, named in the database's refusal. */
+const CONSTRAINT = /EventTemplate_\w+_check/
+
+/** The constraint that refuses a kind with these fields, null when accepted; in a congregation of its own, rolled back. */
+async function refusedBy(fields: { wholeDays: boolean; durationDays: number; attendanceKind: string }) {
   let error: unknown = null
   try {
     await testDb.$transaction(async tx => {
@@ -32,8 +35,11 @@ async function accepts(fields: { wholeDays: boolean; durationDays: number; atten
   } catch (caught) {
     if (!(caught instanceof Rollback)) throw caught
   }
-  return error == null
+  if (error == null) return null
+  return CONSTRAINT.exec(String(error instanceof Error ? error.message : error))?.[0] ?? String(error)
 }
+
+const accepts = async (fields: Parameters<typeof refusedBy>[0]) => (await refusedBy(fields)) == null
 
 describe('multi_day_kinds', () => {
   it('defaults every kind to a moment in the day, and every event to its hours', async () => {
@@ -57,9 +63,20 @@ describe('multi_day_kinds', () => {
   })
 
   it('refuses several days counted (D23), several days of a moment, and a length out of range', async () => {
-    expect(await accepts({ wholeDays: true, durationDays: 2, attendanceKind: 'weekend' })).toBe(false)
-    expect(await accepts({ wholeDays: false, durationDays: 3, attendanceKind: 'none' })).toBe(false)
-    expect(await accepts({ wholeDays: true, durationDays: 0, attendanceKind: 'none' })).toBe(false)
-    expect(await accepts({ wholeDays: true, durationDays: 32, attendanceKind: 'none' })).toBe(false)
+    // Each by the constraint that says why: counted in attendance (every kind of it, « separate » too), or the length.
+    for (const attendanceKind of ['midweek', 'weekend', 'separate']) {
+      expect(await refusedBy({ wholeDays: true, durationDays: 2, attendanceKind })).toBe(
+        'EventTemplate_attendance_one_day_check',
+      )
+    }
+    expect(await refusedBy({ wholeDays: false, durationDays: 3, attendanceKind: 'none' })).toBe(
+      'EventTemplate_durationDays_check',
+    )
+    expect(await refusedBy({ wholeDays: true, durationDays: 0, attendanceKind: 'none' })).toBe(
+      'EventTemplate_durationDays_check',
+    )
+    expect(await refusedBy({ wholeDays: true, durationDays: 32, attendanceKind: 'none' })).toBe(
+      'EventTemplate_durationDays_check',
+    )
   })
 })

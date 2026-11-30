@@ -251,6 +251,28 @@ describe('bare events, edge cases', () => {
     expect(hour(vi.mocked(db.event.update).mock.calls[0]?.[0]?.data?.startDate as Date)).toBe('19:00')
   })
 
+  // A type of whole days (D14): the meeting the job created ahead takes its days again, never hours.
+  it('sets a reused meeting over its type’s whole days again', async () => {
+    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([
+      { ...WITH_PART, wholeDays: true, durationDays: 3 },
+    ] as never)
+    vi.mocked(db.event.findMany).mockResolvedValue([
+      { id: 55, templateId: 270, startDate: new Date('2026-11-19T23:00:00Z'), ...BARE },
+    ] as never)
+    recordEvents()
+
+    await createProgrammeSeries(db, { templateIds: [270], from: '2026-11-16', to: '2026-11-22' }, CTX)
+
+    expect(vi.mocked(db.event.update).mock.calls[0]?.[0]).toMatchObject({
+      where: { id_congregationId: { id: 55, congregationId: 7 } },
+      data: {
+        allDay: true,
+        startDate: new Date('2026-11-19T04:00:00Z'),
+        endDate: new Date('2026-11-22T03:59:00Z'),
+      },
+    })
+  })
+
   // Asked for a programme, a meeting without one gets it — even one someone emptied, or one already counted.
   it('fills a meeting whose programme was removed, and one with counts, when asked for the series', async () => {
     vi.mocked(db.eventTemplate.findMany).mockResolvedValue([WITH_PART] as never)
