@@ -197,9 +197,12 @@ describe('extendRecurringEvents, a kind lasting whole days (D14)', () => {
 describe('reanchorEmptyMeetings', () => {
   it('moves the empty meetings created ahead to the same local day and hours in the new zone', async () => {
     // Created at 19:00 Paris on Thursday 19 November; the congregation is in fact in Réunion (UTC+4).
-    mockDb.event.findMany.mockResolvedValue([
-      { id: 40, startDate: new Date('2026-11-19T18:00:00Z'), template: { startTime: '19:00', endTime: '20:45' } },
-    ])
+    mockDb.event.findMany
+      .mockResolvedValueOnce([
+        { id: 40, startDate: new Date('2026-11-19T18:00:00Z'), template: { startTime: '19:00', endTime: '20:45' } },
+      ])
+      // No other event of whole days ahead.
+      .mockResolvedValueOnce([])
 
     await reanchorEmptyMeetings(mockDb as never, {
       congregationId: 1,

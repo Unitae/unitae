@@ -147,7 +147,8 @@ export async function extendRecurringEvents(
 /**
  * When the congregation's time zone changes, the empty meetings created ahead keep their local day but take their
  * template's hours in the new zone — they were created in the old one. Prepared programmes, and meetings with counts,
- * are left as they are.
+ * keep their hours. Every event of whole days ahead keeps its own days, prepared or made by hand too (user,
+ * 2026-11-30): a day has no hours to keep, only its place in the calendar. Events with counts are left as they are.
  */
 export async function reanchorEmptyMeetings(
   db: TransactionClient,
@@ -175,4 +176,26 @@ export async function reanchorEmptyMeetings(
       data: eventDatesOf(meeting.template, day, input.timeZone),
     })
   }
+  // The other events of whole days ahead: their own first and last day (D59), in the new zone.
+  const wholeDays = await db.event.findMany({
+    where: {
+      congregationId,
+      allDay: true,
+      attendance: { is: null },
+      startDate: { gte: input.now },
+      id: { notIn: meetings.map(meeting => meeting.id) },
+    },
+    select: { id: true, startDate: true, endDate: true },
+  })
+  for (const event of wholeDays) {
+    const first = dayOf(event.startDate, input.previousTimeZone)
+    const last = dayOf(event.endDate, input.previousTimeZone)
+    await db.event.update({
+      where: { id_congregationId: { id: event.id, congregationId } },
+      data: eventDatesOf(WHOLE_DAYS, first, input.timeZone, last),
+    })
+  }
 }
+
+/** Whole days, whatever the kind: an event's own first and last. */
+const WHOLE_DAYS = { wholeDays: true, durationDays: 1, startTime: '', endTime: '' }
