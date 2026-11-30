@@ -52,7 +52,7 @@ function TypePanelContent({
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
 
   const { template, builtIn, eventCount, meetingsToMove } = type
-  // Why the save was refused (a responsible no longer allowed, a field out of range): said, the fields kept as typed.
+  // Why the save was refused (a responsible no longer allowed): said, the fields kept as typed.
   const refusal = infoFetcher.state === 'idle' ? infoFetcher.data?.error?.['']?.join(' ') : undefined
   const description = builtIn
     ? m.settings_template_built_in_subtitle()

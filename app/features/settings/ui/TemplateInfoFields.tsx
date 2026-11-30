@@ -157,11 +157,12 @@ function TypeResponsibleField({
   storedRole: { id: number; label: string } | null
 }) {
   const saved = template.responsibleRoleId == null ? NONE : String(template.responsibleRoleId)
-  // Sent from a hidden input, as « Modèles de planning » does: a stored role the list does not offer is never lost.
+  // Sent from a hidden input, blank while unchanged (the action leaves it alone): a stored role the list does not
+  // offer is never lost.
   const [role, setRole] = useState(saved)
   return (
     <div className="flex flex-col gap-1.5 border-t pt-4">
-      <input type="hidden" name="responsibleRoleId" value={role} />
+      <input type="hidden" name="responsibleRoleId" value={role === saved ? '' : role} />
       <Label htmlFor="template-responsible">{m.settings_template_responsible()}</Label>
       <Select value={role} onValueChange={setRole}>
         <SelectTrigger id="template-responsible" className="w-full">

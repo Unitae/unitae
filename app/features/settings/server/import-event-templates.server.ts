@@ -48,26 +48,29 @@ function hours(record: { startTime?: string; endTime?: string }) {
 
 /**
  * The type's own responsible an archive restores (2.26, D54), by the rules Réglages sets it with
- * (setEventKindResponsible): none on a built-in type, only a role the congregation may delegate (else none). A role
- * that did not come back leaves an existing type's responsible as it is. An older archive says nothing: left alone.
+ * (setEventKindResponsible): never on a built-in type, and only a role the congregation may delegate — any other
+ * (an identity role, say) clears it, as Réglages would refuse it. A role that did not come back leaves an existing
+ * type's responsible as it is, and gives a new one none. An older archive says nothing: left alone.
  */
 async function restoredResponsible(
   record: { key: string; responsibleRoleId?: number | null },
-  idMap: EntityIdMap,
-  delegatable: () => Promise<Set<number>>,
-  congregationId: number,
+  context: { idMap: EntityIdMap; delegatable: () => Promise<Set<number>>; congregationId: number; exists: boolean },
 ): Promise<{ responsibleRoleId?: number | null }> {
+  const { idMap, delegatable, congregationId, exists } = context
   if (record.responsibleRoleId === undefined) return {}
   if (record.responsibleRoleId === null || isSystemTemplate(record.key)) return { responsibleRoleId: null }
-  const roleId = idMap.getOptional('roles', record.responsibleRoleId)
+  const archivedRoleId = record.responsibleRoleId
+  const roleId = idMap.getOptional('roles', archivedRoleId)
   if (roleId == null) {
-    logger.warn(`The responsible of type "${record.key}" did not come back with the roles: left as it is`, {
-      congregationId,
-    })
+    const left = `The responsible of type "${record.key}" did not come back with the roles: left as it is`
+    if (exists) logger.warn(left, { congregationId, archivedRoleId })
     return {}
   }
   if (!(await delegatable()).has(roleId)) {
-    logger.warn(`The responsible of type "${record.key}" may not be one: named no one`, { congregationId })
+    logger.warn(`The responsible of type "${record.key}" may not be one: named no one`, {
+      congregationId,
+      archivedRoleId,
+    })
     return { responsibleRoleId: null }
   }
   return { responsibleRoleId: roleId }
@@ -109,7 +112,8 @@ export async function importEventTemplates(
     const record = { ...archived, name: restoredName(archived) }
     const kind = archivedKind(record.attendanceKind, record.key, congregationId)
     const existing = await db.eventTemplate.findFirst({ where: { key: record.key, congregationId } })
-    const responsible = await restoredResponsible(record, idMap, delegatable, congregationId)
+    const exists = existing != null
+    const responsible = await restoredResponsible(record, { idMap, delegatable, congregationId, exists })
     if (existing) {
       await db.eventTemplate.update({
         where: { id_congregationId: { id: existing.id, congregationId } },

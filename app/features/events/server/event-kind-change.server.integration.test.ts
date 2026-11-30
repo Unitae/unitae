@@ -521,6 +521,25 @@ describe('changeEventKind: the kind’s own responsible', () => {
     })
   })
 
+  // A programme the meeting holds out of their sight stays (D40): the dialog offers no second one (D9).
+  it('offers no programme to a kind’s responsible on a meeting holding one they cannot see', async () => {
+    await withMeeting(async ({ db, congregationId, meetingId, weekendId }) => {
+      const midweek = await db.eventTemplate.findFirstOrThrow({
+        where: { key: 'midweek-meeting' },
+        select: { id: true },
+      })
+      const kindLead = await kindLeadOf(db, congregationId, [midweek.id, weekendId])
+      // They answer for the weekend's programme template too, which they could otherwise add.
+      const { roleId } = await db.userRoleAssignment.findFirstOrThrow({ where: { userId: kindLead } })
+      const { programme } = await suggestedBy(db, weekendId)
+      await db.scheduleTemplate.update({ where: { id: programme }, data: { responsibleRoleId: roleId } })
+      const weekend = (await kindChangeOptions(db, nothing, kindLead, meetingId, congregationId)).find(
+        kind => kind.id === weekendId,
+      )
+      expect(weekend?.suggested.map(template => template.kind)).not.toContain('programme')
+    })
+  })
+
   // T1: the target kind's responsible alone may not pull a meeting of another kind into theirs.
   it('refuses the responsible of the target kind alone', async () => {
     await withMeeting(async ({ db, congregationId, meetingId, weekendId, programme, duties }) => {

@@ -43,9 +43,14 @@ const programme = (
 // Each meeting's schedules, as scheduleSlotCounts reads them (its integration test): its programme and its services, of
 // the meeting's status, and `extraDraft`'s second duties schedule, a draft, on the meetings it names.
 const extraDraft = vi.hoisted(() => ({ events: [] as number[] }))
+// What « has the congregation any programme » was asked (withDrafts), and whether the period holds any programme.
+const period = vi.hoisted(() => ({ empty: false, withDrafts: [] as boolean[] }))
 const dutiesOf = (eventId: number) => eventId * 10 + 2
 vi.mock('~/features/events/server/programme-list.queries', () => ({
-  congregationHasProgrammes: () => Promise.resolve(true),
+  congregationHasProgrammes: (_db: unknown, _congregationId: number, options: { withDrafts: boolean }) => {
+    period.withDrafts.push(options.withDrafts)
+    return Promise.resolve(true)
+  },
   scheduleSlotCounts: (_db: unknown, eventIds: number[]) =>
     Promise.resolve(
       new Map(
@@ -66,15 +71,19 @@ vi.mock('~/features/events/server/programme-list.queries', () => ({
       ),
     ),
   listProgrammes: () =>
-    Promise.resolve([
-      // Already held: nothing left to review on it.
-      programme(30, 4, 'released', '2026-11-05', { parts: 1, services: 0 }),
-      programme(31, 4, 'released', '2026-11-12', { parts: 1, services: 1 }),
-      programme(32, 5, 'draft', '2026-11-15', { parts: 1, services: 2 }),
-      programme(33, null, 'draft', '2026-11-19', { parts: 0, services: 0 }),
-      // Created ahead by the recurring-events job, its programme still to come.
-      programme(34, 4, 'draft', '2026-11-26', { parts: 0, services: 0 }),
-    ]),
+    Promise.resolve(
+      period.empty
+        ? []
+        : [
+            // Already held: nothing left to review on it.
+            programme(30, 4, 'released', '2026-11-05', { parts: 1, services: 0 }),
+            programme(31, 4, 'released', '2026-11-12', { parts: 1, services: 1 }),
+            programme(32, 5, 'draft', '2026-11-15', { parts: 1, services: 2 }),
+            programme(33, null, 'draft', '2026-11-19', { parts: 0, services: 0 }),
+            // Created ahead by the recurring-events job, its programme still to come.
+            programme(34, 4, 'draft', '2026-11-26', { parts: 0, services: 0 }),
+          ],
+    ),
 }))
 
 // The rules by schedule are scheduleRightsFor's own integration test: faked here as they answer, from the kinds whose
@@ -301,5 +310,19 @@ describe('/programs — what the list receives', () => {
     const data = await load([])
 
     expect(data.period).toEqual({ from: '2026-11-09', to: '2026-12-31' })
+  })
+
+  // Asked only for an empty period: whether the congregation has any programme, counting drafts for whoever may act on
+  // some draft, a schedule template's responsible among them.
+  it('counts drafts for a schedule’s responsible when the period is empty', async () => {
+    period.empty = true
+    period.withDrafts = []
+    try {
+      await load([], { service: [5] })
+      await load([])
+      expect(period.withDrafts).toEqual([true, false])
+    } finally {
+      period.empty = false
+    }
   })
 })
