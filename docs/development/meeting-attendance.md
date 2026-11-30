@@ -23,7 +23,7 @@ and a line on the board's programme document.
 
 ## Which meetings count
 
-The template's `attendanceKind` (Réglages › Programmes, « Assistance »), constrained in SQL:
+The event type's `attendanceKind` (Réglages › Types d’évènement, « Assistance »), constrained in SQL:
 
 | Value | Effect |
 |---|---|

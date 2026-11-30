@@ -1,6 +1,7 @@
 # Spec: Event schedules — programmes and duty schedules, each published on its own
 
-**Status:** Draft — direction agreed with the author; design level. Meeting attendance has shipped
+**Status:** Being built (2026-11-30) — direction agreed with the author; the plan's §3 says which
+steps have shipped. Meeting attendance has shipped
 ([Meeting Attendance](../meeting-attendance.md)); the implementation plan is
 [event-schedules-plan.md](./event-schedules-plan.md).
 **Author:** Nathanaël Cherrier
@@ -200,6 +201,7 @@ Today's `EventTemplate` mixes two things that D7 separates:
 model EventKind {                   // today's EventTemplate, minus its content and its single weekday
   id, key, name, colour
   attendanceKind String @default("none") // as shipped; 'none' whenever durationDays > 1 (D23, CHECK)
+  wholeDays    Boolean @default(false) // D59: whole days, no hours (as built, #728)
   durationDays Int @default(1)      // D14: 7 for « Semaine de nettoyage », Monday to Sunday; a single
                                     // event may run longer (D59)
   defaultStartTime, defaultEndTime  // prefilled on new events and rules
@@ -262,6 +264,7 @@ model Event {                       // anything on the calendar, one day or seve
   recurrenceRuleId Int?             // SetNull: a deleted rule leaves its events
   occurrenceDay    String?          // the rule's day this event stands for, kept when it is moved once;
                                     // unique (recurrenceRuleId, occurrenceDay) — one event per occurrence
+  allDay      Boolean @default(false) // a whole-days event: first day 00:00 to last day 23:59 (#728)
   changedOnce Boolean @default(false) // D21 — edited on its own; later rule changes leave it alone
   fieldValues EventFieldValue[]     // D15
   schedules   Schedule[]

@@ -1,8 +1,9 @@
 # Implementation plan: event schedules and event documents
 
-**Status:** Draft — implementation plan for [event schedules](./event-schedules.md) and
-[event documents](./event-documents.md). Decisions D1–D35 are in the spec; the plan adds no product
-decision of its own, only the technical choices listed in §1.
+**Status:** In progress (2026-11-30) — implementation plan for [event schedules](./event-schedules.md)
+and [event documents](./event-documents.md). PRs 0 to 6 and PR 7's steps 7-0 and 7b-1 have shipped;
+§3 says what is under way. Decisions D1–D72 are in the spec; the plan adds no product decision of its
+own, only the technical choices listed in §1.
 **Author:** Nathanaël Cherrier
 **Related:** [Meeting Attendance](../meeting-attendance.md), [Data Transfer](../data-transfer.md),
 [Architecture Conventions](../architecture-conventions.md), [Permissions & Roles](../permissions-and-roles.md)
@@ -144,14 +145,14 @@ about thirty non-test files; the read switch goes feature by feature.
 | 5a | Rights per schedule (server) | — | none |
 | 5b | Per-schedule publishing (server, routes, bulk) | — | small |
 | 5c | Event view, editor and creation form by schedule | — | yes |
-| 6a | Réglages: schedule templates | — | yes |
-| 6b | Réglages: event kinds | — | yes |
-| 6c | Board configuration per kind | bump | yes |
+| 6a | Réglages: schedule templates — shipped (#632–#642) | — | yes |
+| 6b | Réglages: event kinds — shipped (#666, #672, #678) | — | yes |
+| 6c | Board configuration per kind — shipped (#715–#717, archive 2.25) | bump | yes |
 | — | Design round B (rules, fields, audiences, list, calendar) | — | canvas |
-| 7-0 | The event kind's responsible: field, rights replacing D28/D50, Réglages for one's own kind (D54, D69, D70) | bump | yes |
-| 7a | Group and text assignees allowed part by part (D61) | bump | yes |
-| 7b | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) | bump | yes |
-| 7c | Multi-day kinds; a single event may run longer | — | yes |
+| 7-0 | The event kind's responsible: field, rights replacing D28/D50, Réglages for one's own kind (D54, D69, D70) — shipped (#722, #723, archive 2.26) | bump | yes |
+| 7a | Group and text assignees allowed part by part (D61) — 7a-1 (schema, server, archive 2.28) in review; 7a-2 (picker, notices, display) next | bump | yes |
+| 7b | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) — 7b-1 (questions and answers) shipped (#727, archive 2.27); 7b-2 (in-form schedules, archive 2.30) in progress | bump | yes |
+| 7c | Multi-day kinds; a single event may run longer — in review (#728, archive 2.29) | bump | yes |
 | 7d | Repetitions: rules holding the values, the job creating the kind's schedules (D65, D68), « Répétitions » page and form, split, stop, kind deletion and series with warnings (D55–D58, D67), empty meetings filled by the job (D71) | bump | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
 | 7f | Demo seed with the new kinds | — | none |
@@ -617,7 +618,7 @@ keep the pre-round-B technical notes where they still hold.
 Each step ships and deploys on its own, in this order; every step uses « évènement » in the UI it
 touches (D63) and re-reads the help articles of its screens.
 
-- **7-0 — The kind's responsible** (D54, D69, D70). Migration: `EventKind.responsibleRoleId` (nullable,
+- **7-0 — The kind's responsible** (D54, D69, D70), shipped in #722 and #723. Migration: `EventKind.responsibleRoleId` (nullable,
   SetNull), no backfill (existing kinds get none). Rights, TDD in `schedule-rights.server.ts`:
   `canChangeEventsOfKind`, `canDeleteEvent`, changing a kind (D69) and creation read the kind's
   responsible (or « Gérer ») instead of « responsible of a suggested template »; `responsibleKindIds`
@@ -629,10 +630,14 @@ touches (D63) and re-reads the help articles of its screens.
   exclusive CHECK; `allowsGroup` / `allowsText` on presets, template items and items, copied like
   allowed roles; the picker lists groups first; notices to the overseer and assistant; dashboard and
   feed for members. Archive (bump).
-- **7b — Fields and the shaped form** (D59, D60). `EventKindField` with types text, long text, choice,
+- **7b — Fields and the shaped form** (D59, D60). Split in two: **7b-1** (#727) the questions and their
+  answers on « Modifier la réunion », « Une seule date » and the event page, the archive, « Dupliquer »
+  copying them; **7b-2** the « Dans le formulaire » switch and the in-form duties. `EventKindField` with types text, long text, choice,
   link, date, person, and `showOnDocuments`; `EventFieldValue`; `EventKindScheduleTemplate.inForm`. The
   event form built from its kind (fields; in-form schedules' duties filled in place). Archive (bump).
-- **7c — Multi-day kinds** (D14, D23). `durationDays` and its CHECK; a single event's last day may go
+- **7c — Multi-day kinds** (D14, D23). As built (#728): `EventKind.wholeDays` and `durationDays` (1–31,
+  more than one only for whole days) and `Event.allDay`; a whole-days event runs from its first day at
+  00:00 to its last at 23:59 in the congregation's zone. `durationDays` and its CHECK; a single event's last day may go
   beyond the kind's default.
 - **7d — Repetitions** (D55–D58, D65, D67, D68, D71). `RecurrenceRule` with values, in-form assignees,
   validity and mark — no audience yet (7e adds it); `Event.recurrenceRuleId`, `occurrenceDay`,
