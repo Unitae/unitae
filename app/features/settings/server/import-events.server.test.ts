@@ -10,6 +10,7 @@ const { EntityIdMap } = await import('./data-transfer.type')
 
 const db = {
   eventTemplate: { findFirst: vi.fn(), updateMany: vi.fn() },
+  recurrenceRule: { deleteMany: vi.fn() },
   event: { create: vi.fn(), deleteMany: vi.fn() },
   userAccount: { findFirstOrThrow: vi.fn() },
   absence: { create: vi.fn() },
@@ -100,6 +101,8 @@ describe('importEvents', () => {
       where: { congregationId: 1 },
       data: { generatedUntil: null },
     })
+    // The repetitions seeding gave it go with their marks: each kind gets its own from the archive's events.
+    expect(db.recurrenceRule.deleteMany).toHaveBeenCalledWith({ where: { congregationId: 1 } })
     expect(db.event.create).toHaveBeenCalledTimes(1)
   })
 

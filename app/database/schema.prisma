@@ -152,6 +152,7 @@ model Congregation {
   scheduleTemplates               ScheduleTemplate[]
   eventKindScheduleTemplates      EventKindScheduleTemplate[]
   eventKindFields                 EventKindField[]
+  recurrenceRules                 RecurrenceRule[]
   eventFieldValues                EventFieldValue[]
   schedules                       Schedule[]
   templatePartAllowedRoles        TemplatePartAllowedRole[]
@@ -1080,13 +1081,28 @@ model Event {
   // Who created it: the recurring-events job (« job »), a person (« manual ») or a restore (« import »). Only the
   // job's empty meetings move with their template or go with it; the author says who prepared it.
   origin      String       @default("manual")
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+
+  // The repetition it stands for, and the repetition's day it stands for (kept when it is moved on its own): one event
+  // per occurrence, a linked event always naming its day (Event_occurrence_check). A deleted repetition leaves its
+  // events. A kind moved to another weekday in Réglages keeps its moved meetings on their former day here, until a
+  // repetition is changed from a date instead (spec §5.6).
+  recurrenceRule   RecurrenceRule? @relation(fields: [recurrenceRuleId], references: [id], onDelete: SetNull)
+  recurrenceRuleId Int?
+  occurrenceDay    String?
+  // Changed on its own (D21): set where an event is linked at other hours than its repetition's. Not honoured yet: moving
+  // or deleting a kind's meetings and a time zone change still read EMPTY_MEETING, not this (spec §5.1a).
+  changedOnce      Boolean         @default(false)
+  // When it received its kind's schedules (D65, D71): set by whatever gives them, so the job never refills an event
+  // whose schedules were removed on purpose. Not written yet: the job gives no schedules so far.
+  schedulesGivenAt DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   congregation   Congregation @relation(fields: [congregationId], references: [id])
   congregationId Int
 
   @@unique([id, congregationId])
+  @@unique([recurrenceRuleId, occurrenceDay])
   // Programme and calendar views select a congregation's events by date range.
   @@index([congregationId, startDate])
 }
@@ -1128,6 +1144,10 @@ model EventTemplate {
   scheduleTemplates EventKindScheduleTemplate[]
   // The questions each of its events answers (spec D15, D59, D60), in order.
   fields            EventKindField[]
+  // Its repetitions (spec D16, D55): the recurring-events job reads them. While the kind carries its own weekday and
+  // hours, a recurring kind has one in force, brought in step with them on each run of the job and after a restore
+  // (syncKindRule); ended ones stay with their past events.
+  rules             RecurrenceRule[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id])
   congregationId Int
@@ -2179,4 +2199,41 @@ model EventFieldValue {
   @@unique([id, congregationId])
   @@index([fieldId])
   @@index([memberId])
+}
+
+// A repetition (spec D16, D55): an event kind's events every week on one weekday, at its hours, from a local day until
+// another when set. The recurring-events job creates its events two months ahead. Goes with its kind.
+model RecurrenceRule {
+  id Int @id @default(autoincrement())
+
+  eventKind   EventTemplate @relation(fields: [eventKindId], references: [id], onDelete: Cascade)
+  eventKindId Int
+
+  // 0 = Sunday, as on the kinds.
+  weekDay        Int
+  startTime      String
+  endTime        String
+  // Its events' name when set, else the kind's (D34). Not read yet: the job names its events after the kind.
+  name           String?
+  // To be copied onto each event it creates: its answers to the kind's questions (D55) and the in-form schedules'
+  // assignees (D59). Empty, and not read yet.
+  fieldValues    Json    @default("{}")
+  assignees      Json    @default("{}")
+  // Local days `YYYY-MM-DD`, inclusive (D20); no end while open-ended.
+  validFrom      String
+  validUntil     String?
+  // How far its events exist or were deliberately left out, like the kind's own mark, which the job keeps raising
+  // beside it while an older worker may still read it (spec §7).
+  generatedUntil String?
+
+  events Event[]
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, congregationId])
+  @@index([eventKindId])
 }

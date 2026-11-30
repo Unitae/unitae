@@ -53,13 +53,13 @@ export async function importEvents(
       .filter(template => template.key === EventTemplateKey.DayOff)
       .map(template => template.id),
   )
-  // A fresh congregation already has empty meetings from seeding, on the seeded weekdays. The archive's meetings
-  // replace them all — never one with attendance — and every template's mark is reset, so the recurring-events job
-  // starts again after the last imported meeting, on the archive's own weekdays.
+  // A fresh congregation's seeded empty meetings go — never one with attendance — with every kind's mark and seeded
+  // repetition: the job starts again after the last imported meeting, on the archive's weekdays (see importMeetings).
   await db.event.deleteMany({
     where: { congregationId, ...EMPTY_MEETING },
   })
   await db.eventTemplate.updateMany({ where: { congregationId }, data: { generatedUntil: null } })
+  await db.recurrenceRule.deleteMany({ where: { congregationId } })
 
   // From 2.19 the absences come from their own file (importAbsences); a day-off it does not cover, and every day-off of
   // an older archive, gets its absence from its author.
