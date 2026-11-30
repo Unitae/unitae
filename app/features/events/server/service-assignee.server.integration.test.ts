@@ -33,6 +33,8 @@ interface Fixture {
   /** A duty allowing a group only, one allowing a text only, one allowing neither, and a programme part allowing both. */
   groupOnly: number
   textOnly: number
+  /** A duty allowing both. */
+  both: number
   closed: number
   part: number
   groupId: number
@@ -40,9 +42,9 @@ interface Fixture {
   /** A group of another congregation, made under that congregation's scope. */
   foreignGroupId: number
   memberId: number
+  /** A real account: who asks. */
+  actorId: number
 }
-
-const ACTOR = 1
 const ASSIGNEE_CHECK = /Item_assignee_check/
 
 async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
@@ -96,12 +98,15 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
         congregationId,
         groupOnly: await item(duties.id, 'Confluence', true, false),
         textOnly: await item(duties.id, 'Marché', false, true),
+        both: await item(duties.id, 'Gare', true, true),
         closed: await item(duties.id, 'Accueil', false, false),
         part: await item(programme.id, 'Discours', true, true),
         groupId: await group('NORD'),
         otherGroupId: await group('SUD'),
         foreignGroupId,
         memberId: await member('Paul'),
+        actorId: (await tx.userAccount.create({ data: { email: `${stamp}@test.com`, password: 'x', congregationId } }))
+          .id,
       })
       throw new Rollback()
     })
@@ -127,13 +132,13 @@ async function allowPerson(db: TransactionClient, itemId: number, memberId: numb
 
 describe('assignServiceGroup and assignServiceText', () => {
   it('gives a duty to a group where it allows a group, and to a text where it allows a text', async () => {
-    await inCongregation(async ({ db, congregationId, groupOnly, textOnly, groupId }) => {
-      expect(await assignServiceGroup(db, groupOnly, groupId, congregationId, ACTOR)).toMatchObject({
+    await inCongregation(async ({ db, congregationId, groupOnly, textOnly, groupId, actorId }) => {
+      expect(await assignServiceGroup(db, groupOnly, groupId, congregationId, actorId)).toMatchObject({
         previousAssigneeId: null,
         previous: NOBODY,
       })
       expect(await holderOf(db, groupOnly)).toEqual({ ...NOBODY, assigneeGroupId: groupId, hasConflict: false })
-      await assignServiceText(db, textOnly, '  Assemblée\u200B de Vénissieux  ', congregationId, ACTOR)
+      await assignServiceText(db, textOnly, '  Assemblée\u200B de Vénissieux  ', congregationId, actorId)
       expect(await holderOf(db, textOnly)).toEqual({
         ...NOBODY,
         assigneeText: 'Assemblée de Vénissieux',
@@ -143,52 +148,66 @@ describe('assignServiceGroup and assignServiceText', () => {
   })
 
   it('refuses each with its own message, writing nothing', async () => {
-    await inCongregation(async ({ db, congregationId, groupOnly, textOnly, closed, part, groupId, foreignGroupId }) => {
-      const refusals: [Promise<unknown>, string][] = [
-        [assignServiceGroup(db, textOnly, groupId, congregationId, ACTOR), PROGRAMME_ASSIGNMENT_ERRORS.groupNotAllowed],
-        [
-          assignServiceText(db, groupOnly, 'Vénissieux', congregationId, ACTOR),
-          PROGRAMME_ASSIGNMENT_ERRORS.textNotAllowed,
-        ],
-        [assignServiceGroup(db, closed, groupId, congregationId, ACTOR), PROGRAMME_ASSIGNMENT_ERRORS.groupNotAllowed],
-        [
-          assignServiceText(db, closed, 'Vénissieux', congregationId, ACTOR),
-          PROGRAMME_ASSIGNMENT_ERRORS.textNotAllowed,
-        ],
-        [assignServiceGroup(db, part, groupId, congregationId, ACTOR), PROGRAMME_ASSIGNMENT_ERRORS.assignmentNotFound],
-        [
-          assignServiceText(db, part, 'Vénissieux', congregationId, ACTOR),
-          PROGRAMME_ASSIGNMENT_ERRORS.assignmentNotFound,
-        ],
-        [assignServiceText(db, textOnly, ' \u200B ', congregationId, ACTOR), PROGRAMME_ASSIGNMENT_ERRORS.textRequired],
-        [
-          assignServiceText(db, textOnly, 'x'.repeat(ASSIGNEE_TEXT_MAX + 1), congregationId, ACTOR),
-          PROGRAMME_ASSIGNMENT_ERRORS.textTooLong,
-        ],
-        [
-          assignServiceGroup(db, groupOnly, foreignGroupId, congregationId, ACTOR),
-          PROGRAMME_ASSIGNMENT_ERRORS.groupNotFound,
-        ],
-      ]
-      for (const [outcome, message] of refusals) expect(await outcome).toEqual({ error: message })
-      for (const id of [groupOnly, textOnly, closed, part]) {
-        expect(await holderOf(db, id)).toEqual({ ...NOBODY, hasConflict: false })
-      }
-    })
+    await inCongregation(
+      async ({ db, congregationId, groupOnly, textOnly, closed, part, groupId, foreignGroupId, actorId }) => {
+        const refusals: [Promise<unknown>, string][] = [
+          [
+            assignServiceGroup(db, textOnly, groupId, congregationId, actorId),
+            PROGRAMME_ASSIGNMENT_ERRORS.groupNotAllowed,
+          ],
+          [
+            assignServiceText(db, groupOnly, 'Vénissieux', congregationId, actorId),
+            PROGRAMME_ASSIGNMENT_ERRORS.textNotAllowed,
+          ],
+          [
+            assignServiceGroup(db, closed, groupId, congregationId, actorId),
+            PROGRAMME_ASSIGNMENT_ERRORS.groupNotAllowed,
+          ],
+          [
+            assignServiceText(db, closed, 'Vénissieux', congregationId, actorId),
+            PROGRAMME_ASSIGNMENT_ERRORS.textNotAllowed,
+          ],
+          [
+            assignServiceGroup(db, part, groupId, congregationId, actorId),
+            PROGRAMME_ASSIGNMENT_ERRORS.assignmentNotFound,
+          ],
+          [
+            assignServiceText(db, part, 'Vénissieux', congregationId, actorId),
+            PROGRAMME_ASSIGNMENT_ERRORS.assignmentNotFound,
+          ],
+          [
+            assignServiceText(db, textOnly, ' \u200B ', congregationId, actorId),
+            PROGRAMME_ASSIGNMENT_ERRORS.textRequired,
+          ],
+          [
+            assignServiceText(db, textOnly, 'x'.repeat(ASSIGNEE_TEXT_MAX + 1), congregationId, actorId),
+            PROGRAMME_ASSIGNMENT_ERRORS.textTooLong,
+          ],
+          [
+            assignServiceGroup(db, groupOnly, foreignGroupId, congregationId, actorId),
+            PROGRAMME_ASSIGNMENT_ERRORS.groupNotFound,
+          ],
+        ]
+        for (const [outcome, message] of refusals) expect(await outcome).toEqual({ error: message })
+        for (const id of [groupOnly, textOnly, closed, part]) {
+          expect(await holderOf(db, id)).toEqual({ ...NOBODY, hasConflict: false })
+        }
+      },
+    )
   })
 
   it('takes a text of exactly the longest length, as written', async () => {
-    await inCongregation(async ({ db, congregationId, textOnly }) => {
+    await inCongregation(async ({ db, congregationId, textOnly, actorId }) => {
       const longest = 'x'.repeat(ASSIGNEE_TEXT_MAX)
-      expect(await assignServiceText(db, textOnly, longest, congregationId, ACTOR)).not.toHaveProperty('error')
+      expect(await assignServiceText(db, textOnly, longest, congregationId, actorId)).not.toHaveProperty('error')
       expect((await holderOf(db, textOnly)).assigneeText).toBe(longest)
     })
   })
 
   it('reports the person a group replaces and clears their conflict, and the duty opens when its group is deleted', async () => {
-    await inCongregation(async ({ db, congregationId, groupOnly, otherGroupId, memberId }) => {
+    await inCongregation(async ({ db, congregationId, groupOnly, otherGroupId, memberId, actorId }) => {
       await db.item.update({ where: { id: groupOnly }, data: { assigneeId: memberId, hasConflict: true } })
-      expect(await assignServiceGroup(db, groupOnly, otherGroupId, congregationId, ACTOR)).toMatchObject({
+      expect(await assignServiceGroup(db, groupOnly, otherGroupId, congregationId, actorId)).toMatchObject({
         previousAssigneeId: memberId,
         previous: { ...NOBODY, assigneeId: memberId },
       })
@@ -199,10 +218,39 @@ describe('assignServiceGroup and assignServiceText', () => {
   })
 })
 
+describe('switching a duty between holders', () => {
+  it('goes person → text → group → text on a duty allowing both, one holder at a time, reporting each', async () => {
+    await inCongregation(async ({ db, congregationId, both, groupId, memberId, actorId }) => {
+      await db.item.update({ where: { id: both }, data: { assigneeId: memberId, hasConflict: true } })
+      const steps: [() => Promise<unknown>, object, object][] = [
+        [
+          () => assignServiceText(db, both, 'Vénissieux', congregationId, actorId),
+          { ...NOBODY, assigneeText: 'Vénissieux', hasConflict: false },
+          { ...NOBODY, assigneeId: memberId },
+        ],
+        [
+          () => assignServiceGroup(db, both, groupId, congregationId, actorId),
+          { ...NOBODY, assigneeGroupId: groupId, hasConflict: false },
+          { ...NOBODY, assigneeText: 'Vénissieux' },
+        ],
+        [
+          () => assignServiceText(db, both, 'Saint-Fons', congregationId, actorId),
+          { ...NOBODY, assigneeText: 'Saint-Fons', hasConflict: false },
+          { ...NOBODY, assigneeGroupId: groupId },
+        ],
+      ]
+      for (const [write, holder, previous] of steps) {
+        expect(await write()).toMatchObject({ previous })
+        expect(await holderOf(db, both)).toEqual(holder)
+      }
+    })
+  })
+})
+
 describe('the person writers and a group or text holder', () => {
   it('frees a duty a group holds, reporting the group', async () => {
-    await inCongregation(async ({ db, congregationId, groupOnly, groupId }) => {
-      await assignServiceGroup(db, groupOnly, groupId, congregationId, ACTOR)
+    await inCongregation(async ({ db, congregationId, groupOnly, groupId, actorId }) => {
+      await assignServiceGroup(db, groupOnly, groupId, congregationId, actorId)
       expect(await unassignServicePart(db, groupOnly, congregationId)).toMatchObject({
         previous: { ...NOBODY, assigneeGroupId: groupId },
       })
@@ -211,8 +259,8 @@ describe('the person writers and a group or text holder', () => {
   })
 
   it('gives a duty a text holds to a person, clearing the text and reporting it', async () => {
-    await inCongregation(async ({ db, congregationId, textOnly, memberId }) => {
-      await assignServiceText(db, textOnly, 'Vénissieux', congregationId, ACTOR)
+    await inCongregation(async ({ db, congregationId, textOnly, memberId, actorId }) => {
+      await assignServiceText(db, textOnly, 'Vénissieux', congregationId, actorId)
       await allowPerson(db, textOnly, memberId, congregationId)
       expect(await assignServicePart(db, textOnly, memberId, congregationId)).toMatchObject({
         previous: { ...NOBODY, assigneeText: 'Vénissieux' },
@@ -222,8 +270,8 @@ describe('the person writers and a group or text holder', () => {
   })
 
   it('gives a duty a group holds to a person, clearing the group', async () => {
-    await inCongregation(async ({ db, congregationId, groupOnly, groupId, memberId }) => {
-      await assignServiceGroup(db, groupOnly, groupId, congregationId, ACTOR)
+    await inCongregation(async ({ db, congregationId, groupOnly, groupId, memberId, actorId }) => {
+      await assignServiceGroup(db, groupOnly, groupId, congregationId, actorId)
       await allowPerson(db, groupOnly, memberId, congregationId)
       expect(await assignServicePart(db, groupOnly, memberId, congregationId)).not.toHaveProperty('error')
       expect(await holderOf(db, groupOnly)).toMatchObject({ ...NOBODY, assigneeId: memberId })
