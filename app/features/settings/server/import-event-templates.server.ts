@@ -87,7 +87,11 @@ export async function importEventTemplates(
     const existing = await db.eventTemplate.findFirst({ where: { key: record.key, congregationId } })
     const exists = existing != null
     const responsible = await restoredResponsible(record, { idMap, delegatable, congregationId, exists })
-    const length = restoredLength(record, kind ?? existing?.attendanceKind ?? defaultAttendanceKind(record.key))
+    const length = restoredLength(
+      record,
+      kind ?? existing?.attendanceKind ?? defaultAttendanceKind(record.key),
+      existing,
+    )
     if (existing) {
       await db.eventTemplate.update({
         where: { id_congregationId: { id: existing.id, congregationId } },

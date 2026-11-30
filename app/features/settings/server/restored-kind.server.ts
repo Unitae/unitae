@@ -47,14 +47,35 @@ export async function restoredResponsible(
 /**
  * The type's length an archive restores (2.29, D14), by the rules Réglages sets it with (setKindDuration): a moment in
  * the day is one day, whole days 1 to 31, and a type counted in attendance never lasts several days (D23): it comes back
- * as one day. An older archive says nothing: left alone.
+ * as one day. A built-in type keeps its own. An older archive says nothing of the length, but may count the type in
+ * attendance: a type that lasts several days here then comes back as one day too. Every adjustment is logged.
  */
 export function restoredLength(
-  record: { wholeDays?: boolean; durationDays?: number },
+  record: { id?: number; key: string; wholeDays?: boolean; durationDays?: unknown },
   attendanceKind: string,
+  existing?: { wholeDays: boolean; durationDays: number } | null,
 ): { wholeDays?: boolean; durationDays?: number } {
-  if (record.wholeDays === undefined) return {}
-  if (!record.wholeDays) return { wholeDays: false, durationDays: 1 }
-  const days = Math.min(MAX_DAYS, Math.max(1, Math.trunc(record.durationDays ?? 1)))
-  return { wholeDays: true, durationDays: attendanceKind === 'none' ? days : 1 }
+  const counted = attendanceKind !== 'none'
+  const adjusted = (reason: string, length: { wholeDays?: boolean; durationDays?: number }) => {
+    logger.warn('Archive type length adjusted', { reason, archivedId: record.id, key: record.key, ...length })
+    return length
+  }
+  if (isSystemTemplate(record.key)) {
+    return record.wholeDays === undefined ? {} : adjusted('built-in type keeps its own', {})
+  }
+  if (record.wholeDays === undefined) {
+    // An older archive: the length stays, unless it now counts a type that lasts several days.
+    return counted && existing != null && existing.durationDays > 1
+      ? adjusted('counted type lasts one day', { durationDays: 1 })
+      : {}
+  }
+  if (record.wholeDays !== true) {
+    if (record.wholeDays !== false) return adjusted('not a yes or no', { wholeDays: false, durationDays: 1 })
+    return { wholeDays: false, durationDays: 1 }
+  }
+  const asked = typeof record.durationDays === 'number' ? Math.trunc(record.durationDays) : Number.NaN
+  const days = Number.isFinite(asked) ? Math.min(MAX_DAYS, Math.max(1, asked)) : 1
+  if (counted && days > 1) return adjusted('counted type lasts one day', { wholeDays: true, durationDays: 1 })
+  if (days !== asked) return adjusted('days out of range', { wholeDays: true, durationDays: days })
+  return { wholeDays: true, durationDays: days }
 }
