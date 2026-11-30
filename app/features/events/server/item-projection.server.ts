@@ -118,6 +118,12 @@ const ORIGIN_KEYS = [
   'templateItem',
   'templateItemId',
   'schedule',
+  // A duty's group or text holder (spec D13), which the old rows never had: read from the item itself.
+  'allowsGroup',
+  'allowsText',
+  'assigneeGroupId',
+  'assigneeText',
+  'assigneeGroup',
 ] as const satisfies readonly (keyof Prisma.ItemSelect)[]
 // What a part has and a service does not, the relations included.
 const PROGRAMME_KEYS = [
