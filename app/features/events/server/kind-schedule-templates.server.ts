@@ -131,3 +131,31 @@ export async function orderKindScheduleTemplates(
   changed(kindId, congregationId, actorId, { order: scheduleTemplateIds })
   return { ok: true }
 }
+
+/**
+ * Whether the duties of a schedule template the type uses are filled in the event form (D59, « Dans le formulaire »),
+ * like the type's questions. A programme is prepared on its own page (D38): refused. Null for a template the type does
+ * not use, or a type of another congregation.
+ */
+export async function setKindScheduleTemplateInForm(
+  db: TransactionClient,
+  kindId: number,
+  scheduleTemplateId: number,
+  inForm: boolean,
+  congregationId: number,
+  actorId: number,
+): Promise<{ ok: true } | { ok: false; reason: 'programme' } | null> {
+  const link = await db.eventKindScheduleTemplate.findFirst({
+    where: { eventKindId: kindId, scheduleTemplateId, congregationId },
+    select: { inForm: true, scheduleTemplate: { select: { kind: true } } },
+  })
+  if (link == null) return null
+  if (link.scheduleTemplate.kind === ScheduleKind.Programme) return { ok: false, reason: 'programme' }
+  if (link.inForm === inForm) return { ok: true }
+  await db.eventKindScheduleTemplate.updateMany({
+    where: { eventKindId: kindId, scheduleTemplateId, congregationId },
+    data: { inForm },
+  })
+  changed(kindId, congregationId, actorId, { inForm: { scheduleTemplateId, to: inForm } })
+  return { ok: true }
+}

@@ -16,7 +16,7 @@ export async function getTemplatePage(db: TransactionClient, templateId: number,
     db.event.count({ where: { templateId, congregationId, NOT: EMPTY_MEETING } }),
     db.eventKindScheduleTemplate.findMany({
       where: { eventKindId: templateId, congregationId },
-      select: { scheduleTemplateId: true },
+      select: { scheduleTemplateId: true, inForm: true },
       orderBy: [{ order: 'asc' }, { id: 'asc' }],
     }),
     listScheduleTemplatesForSettings(db, congregationId),
@@ -27,7 +27,11 @@ export async function getTemplatePage(db: TransactionClient, templateId: number,
   return {
     template,
     eventCount,
-    scheduleTemplates: links.flatMap(link => byId.get(link.scheduleTemplateId) ?? []),
+    // Each with whether its duties are filled in the event form (D59).
+    scheduleTemplates: links.flatMap(link => {
+      const template = byId.get(link.scheduleTemplateId)
+      return template == null ? [] : [{ ...template, inForm: link.inForm }]
+    }),
     // Every template, for « Utiliser un modèle » (6b-2).
     allScheduleTemplates: scheduleTemplates,
     roles: delegatable.map(role => ({ id: role.id, label: getRoleDisplayName(role) })),

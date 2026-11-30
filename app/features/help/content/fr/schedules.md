@@ -18,6 +18,8 @@ Un type d’évènement a aussi son responsable, choisi dans **Réglages › Typ
 
 Un type peut aussi poser des questions à chacun de ses évènements. Ceux qui gèrent les types d’évènement et le responsable du type les choisissent : dans **Réglages › Types d’évènement**, ouvrez le type et, sous **Informations**, choisissez **Ajouter une information**. Donnez-lui un nom, sa sorte (texte court, texte long, choix, lien, date ou personne) et dites si elle est affichée sur les documents du tableau. Les flèches changent leur ordre, le crayon change une information, la croix la retire avec les réponses déjà données. **Modifier la réunion** pose ensuite ces questions, comme **Une seule date** quand on crée un évènement. Une **personne** désigne quelqu’un de l’assemblée sans lui confier de tâche : elle n’est pas prévenue. Les réponses paraissent sous le titre de l’évènement.
 
+Un planning de services peut aussi se remplir dans le formulaire de l’évènement, comme les conducteurs d’une réunion pour la prédication. Sous **Plannings utilisés**, activez **Dans le formulaire** sur ce modèle. **Modifier la réunion** montre alors ses services, chacun avec la personne qui le fait : cliquez sur un service pour la choisir, comme sur la page de l’évènement. Chaque attribution s’enregistre aussitôt, avec les mêmes avertissements et la même vérification des absences. Seul celui qui peut remplir ce planning le voit dans le formulaire. **Une seule date** ouvre ce formulaire juste après la création. Un programme se prépare toujours sur sa propre page.
+
 ## Créer des réunions
 
 Dans **Réunions › Programmes**, **Nouveau** ouvre **Créer des réunions**. Chaque réunion créée arrive avec les plannings qu’utilise son type : la page les montre sous chaque type, avec ce qu’ils contiennent. Les réunions déjà créées d’avance, encore vides, reçoivent les leurs au lieu d’être créées une seconde fois ; celles déjà préparées ne changent pas.
@@ -72,7 +74,7 @@ Le menu **…** de son bloc propose :
 
 **Modifier le planning**, dans son bloc, ouvre ses parties ou ses services sur leur propre page : en ajouter, les modifier, les réordonner. Attribuer les personnes se fait sur la page de la réunion.
 
-**Modifier la réunion**, en haut de la page, change son nom, sa date, ses horaires et les réponses aux questions de son type.
+**Modifier la réunion**, en haut de la page, change son nom, sa date, ses horaires et les réponses aux questions de son type, et attribue les services des plannings remplis dans le formulaire.
 
 ## Changer le type d’une réunion
 

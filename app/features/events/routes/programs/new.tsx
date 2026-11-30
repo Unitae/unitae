@@ -4,6 +4,7 @@ import { commitSession, getSession } from '~/features/authentication/index.serve
 import { type ProgrammeCreationInput, programmeCreationSchema } from '~/features/events/schemas/program-new.schema'
 import { createFreeformEvent } from '~/features/events/server/event-parts.server'
 import { canManageAnyProgram } from '~/features/events/server/events-auth.server'
+import { kindFillsInForm } from '~/features/events/server/in-form-schedules.queries'
 import { getProgrammeCreationData } from '~/features/events/server/programme-creation.queries'
 import {
   type CreationContext,
@@ -162,6 +163,10 @@ async function create(
     if (refused != null) throw new FieldAnswerRefused(refused)
   }
   session.flash('success', m.programs_new_flash_single())
+  // A kind filling a schedule in the event form (D59, « Conducteur(s) »): that form, where the duties are given next.
+  if (input.mode === 'single' && (await kindFillsInForm(db, input.templateId, ctx.congregationId))) {
+    return `/programs/events/${id}/edit`
+  }
   // The meeting's page: its schedules, their « Modifier le planning » and the assignments (D38).
   return `/programs/events/${id}`
 }

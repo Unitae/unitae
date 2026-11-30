@@ -2,7 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 
-// 20261210090000_multi_day_kinds adds no data, only columns and two rules, asserted against the applied database (CI
+// 20261214090000_multi_day_kinds adds no data, only columns and two rules, asserted against the applied database (CI
 // runs `prisma migrate deploy` first): a kind lasts 1 to 31 days, several only as whole days, and a kind lasting several
 // days is never counted in attendance (D23). Against DB_URL, the schema owner, rolled back.
 const testDb = new PrismaClient({

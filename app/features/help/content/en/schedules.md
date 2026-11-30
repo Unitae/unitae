@@ -18,6 +18,8 @@ An event kind also has its person in charge, chosen in **Settings › Event type
 
 A type can also ask questions of each of its events. Those who manage event types and the type’s person in charge choose them: in **Settings › Event types**, open the type and, under **Information**, choose **Add a question**. Give it a name, its answer type (short text, long text, choice, link, date or person) and say whether it is shown on board documents. The arrows change their order, the pencil changes a question, the cross removes it with the answers already given. **Edit the meeting** then asks these questions, as does **A single date** when you create an event. A **person** names someone of the congregation without giving them a task: they are not told. The answers show under the event’s title.
 
+A services schedule can also be filled in the event form, like the conductors of a meeting for field service. Under **Schedules used**, turn on **In the form** for that template. **Edit the meeting** then shows its services, each with the person who does it: click a service to choose them, as on the event’s page. Each assignment is saved at once, with the same notices and the same check for absences. Only someone who may fill that schedule sees it in the form. **A single date** opens that form right after creating the event. A program is still prepared on its own page.
+
 ## Create meetings
 
 In **Meetings › Programs**, **New** opens **Create meetings**. Each meeting created comes with the schedules its kind uses: the page shows them under each kind, with what they hold. Meetings already created ahead, still empty, receive theirs instead of being created again; those already prepared do not change.
@@ -72,7 +74,7 @@ The **…** menu of its block offers:
 
 **Edit the schedule**, in its block, opens its parts or services on their own page: add them, change them, reorder them. Assigning people is done on the meeting’s page.
 
-**Edit the meeting**, at the top of the page, changes its name, its date, its times and the answers to its type’s questions.
+**Edit the meeting**, at the top of the page, changes its name, its date, its times and the answers to its type’s questions, and assigns the services of schedules filled in the form.
 
 ## Change a meeting’s kind
 

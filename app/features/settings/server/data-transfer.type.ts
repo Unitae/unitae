@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.29'
+export const ARCHIVE_VERSION = '2.32'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -105,9 +105,12 @@ export const ARCHIVE_VERSION = '2.29'
 // and `event-field-values.ndjson` (each event's answers, a person by member), re-pointed through the restored types,
 // events and members; a question matches the type's own of the same name and sort. A 2.26 or older archive restores
 // none.
-// v2.29 (2.28 is taken by the group and text assignees): `programme-templates.ndjson` gains `wholeDays` and
+// v2.30: `kind-schedule-templates.ndjson` gains `inForm`, whether a duties template's duties are filled in the event
+// form (D59); never on a programme template. 2.31 and 2.32 are taken by work landing beside this one. A 2.27 or older
+// archive leaves a link as it is, and a new one out of the form.
+// v2.32 (2.31 is taken by the group and text assignees): `programme-templates.ndjson` gains `wholeDays` and
 // `durationDays`, a type's length (spec D14): restored by Réglages' rules (a counted type comes back as one day, D23).
-// `events.ndjson` gains `allDay`. A 2.28 or older archive leaves an existing type's length as it is, and its events
+// `events.ndjson` gains `allDay`. A 2.31 or older archive leaves an existing type's length as it is, and its events
 // keep their hours.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
@@ -142,7 +145,9 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.25',
   '2.26',
   '2.27',
-  '2.29',
+  '2.30',
+  '2.31',
+  '2.32',
 ] as const
 
 export interface ManifestJson {

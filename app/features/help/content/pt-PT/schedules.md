@@ -18,6 +18,8 @@ Um tipo de evento também tem o seu responsável, escolhido em **Definições �
 
 Um tipo também pode fazer perguntas a cada um dos seus eventos. Quem gere os tipos de evento e o responsável do tipo escolhem-nas: em **Definições › Tipos de evento**, abra o tipo e, em **Informações**, escolha **Adicionar uma informação**. Dê-lhe um nome, o seu tipo de resposta (texto curto, texto longo, escolha, ligação, data ou pessoa) e diga se é mostrada nos documentos do quadro. As setas mudam a sua ordem, o lápis altera uma informação, a cruz retira-a com as respostas já dadas. **Editar a reunião** faz depois estas perguntas, tal como **Uma data específica** quando se cria um evento. Uma **pessoa** indica alguém da congregação sem lhe confiar uma tarefa: não é avisada. As respostas aparecem sob o título do evento.
 
+Um planeamento de serviços também pode ser preenchido no formulário do evento, como os dirigentes de uma reunião para o serviço de campo. Em **Planeamentos utilizados**, ative **No formulário** nesse modelo. **Editar a reunião** mostra então os seus serviços, cada um com a pessoa que o faz: clique num serviço para a escolher, como na página do evento. Cada designação é guardada de imediato, com os mesmos avisos e a mesma verificação das ausências. Só quem pode preencher esse planeamento o vê no formulário. **Uma data específica** abre esse formulário logo após a criação. Um programa continua a preparar-se na sua própria página.
+
 ## Criar reuniões
 
 Em **Reuniões › Programas**, **Novo** abre **Criar reuniões**. Cada reunião criada vem com os planeamentos que o seu tipo utiliza: a página mostra-os sob cada tipo, com o que contêm. As reuniões já criadas antecipadamente, ainda vazias, recebem os seus em vez de serem criadas outra vez; as que já estão preparadas não mudam.
@@ -72,7 +74,7 @@ O menu **…** do seu bloco propõe:
 
 **Editar o planeamento**, no seu bloco, abre as partes ou serviços na sua própria página: adicioná-los, alterá-los, reordená-los. Designar as pessoas faz-se na página da reunião.
 
-**Editar a reunião**, no topo da página, altera o nome, a data, o horário e as respostas às perguntas do seu tipo.
+**Editar a reunião**, no topo da página, altera o nome, a data, o horário e as respostas às perguntas do seu tipo, e designa os serviços dos planeamentos preenchidos no formulário.
 
 ## Alterar o tipo de uma reunião
 

@@ -14,6 +14,7 @@ import {
   removeKindScheduleTemplate,
   setEventKindResponsible,
   setKindDuration,
+  setKindScheduleTemplateInForm,
   updateTemplate,
 } from '~/features/events/index.server'
 import { updateTemplateSchema } from '~/features/settings/schemas/template.schema'
@@ -226,7 +227,8 @@ async function handleScheduleTemplatesIntent(
   if (
     intent !== 'use-schedule-template' &&
     intent !== 'stop-schedule-template' &&
-    intent !== 'order-schedule-templates'
+    intent !== 'order-schedule-templates' &&
+    intent !== 'in-form-schedule-template'
   )
     return undefined
   const { congregationId, id: actorId } = actor
@@ -239,11 +241,36 @@ async function handleScheduleTemplatesIntent(
   if (intent === 'order-schedule-templates') {
     return (await orderKindScheduleTemplates(db, templateId, ids, congregationId, actorId)) ? saved : stale()
   }
+  if (intent === 'in-form-schedule-template') return inFormIntent(db, templateId, ids[0], formData, actor, saved)
   if (intent === 'stop-schedule-template') {
     return (await removeKindScheduleTemplate(db, templateId, ids[0], congregationId, actorId)) ? saved : stale()
   }
   const used = await addKindScheduleTemplate(db, templateId, ids[0], congregationId, actorId)
   if (used == null) return stale()
   if (!used.ok) return refused({ status: 'error', error: { '': [USE_REFUSALS[used.reason](actor.isManager)] } }, 409)
+  return saved
+}
+
+/** D59: its duties filled in the event form; a programme is prepared on its own page (D38), refused. */
+async function inFormIntent(
+  db: TransactionClient,
+  templateId: number,
+  scheduleTemplateId: number,
+  formData: FormData,
+  actor: TemplateActor,
+  saved: TemplateActionResult,
+): Promise<TemplateActionResult> {
+  const inForm = formData.get('inForm') === 'true'
+  const set = await setKindScheduleTemplateInForm(
+    db,
+    templateId,
+    scheduleTemplateId,
+    inForm,
+    actor.congregationId,
+    actor.id,
+  )
+  if (set == null) return stale()
+  if (!set.ok)
+    return refused({ status: 'error', error: { '': [m.settings_template_schedules_in_form_programme()] } }, 409)
   return saved
 }

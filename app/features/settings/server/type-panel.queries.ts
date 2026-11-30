@@ -29,9 +29,10 @@ export async function getTypePanel(
     const tag = kindTag(each.kind)
     return { id, title, detail: tag === title ? '' : tag, suggestedBy }
   }
+  // A duties template says whether it is filled in the event form (D59); a programme has its own page (D38).
   const schedules = page.scheduleTemplates.map(each => {
     const { suggestedBy: _, ...shown } = row(each)
-    return shown
+    return each.kind === ScheduleKind.Duty ? { ...shown, inForm: each.inForm } : shown
   })
   // A programme template while it uses none (a meeting holds one), every duties template it does not use yet (one
   // schedule each, user 2026-11-27).

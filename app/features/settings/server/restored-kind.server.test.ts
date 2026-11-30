@@ -5,7 +5,7 @@ vi.mock('~/shared/infra/logger.server', () => ({ createLogger: () => ({ warn, in
 
 const { restoredLength } = await import('./restored-kind.server')
 
-// The type's length an archive restores (2.29, D14, D23), by Réglages' rules. Its responsible is covered through
+// The type's length an archive restores (2.32, D14, D23), by Réglages' rules. Its responsible is covered through
 // importEventTemplates (import-event-templates.server.test.ts).
 
 const kind = (record: object = {}) => ({ id: 5, key: 'cleaning', ...record })

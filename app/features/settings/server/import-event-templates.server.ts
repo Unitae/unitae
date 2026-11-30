@@ -67,7 +67,7 @@ export async function importEventTemplates(
     endTime?: string
     /** From archive 2.26 on: the type's own responsible (D54). An older archive leaves an existing type's alone. */
     responsibleRoleId?: number | null
-    /** From archive 2.29 on: its length (D14). An older archive leaves an existing type's alone. */
+    /** From archive 2.32 on: its length (D14). An older archive leaves an existing type's alone. */
     wholeDays?: boolean
     durationDays?: number
   }>(zip, 'programme-templates')

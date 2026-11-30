@@ -20,6 +20,7 @@ import type { EventFieldFormData } from './EventFieldInputs'
 import { EventInfoPanel } from './EventInfoPanel'
 import { EventProgrammePanel, type PartAssignment, reorderPartIds } from './EventProgrammePanel'
 import { EventServicesPanel, type ServicePartAssignment } from './EventServicesPanel'
+import { type InFormData, InFormSchedules } from './InFormSchedules'
 import { InlineDeleteDialog } from './InlineDeleteDialog'
 import { MeetingRoomsBlock } from './MeetingRoomsBlock'
 import {
@@ -63,6 +64,8 @@ interface EventEditorProps {
   focus?: { id: number; kind: ScheduleKind; name: string | null }
   /** The kind's questions and the event's answers (D15, D60), on « Modifier la réunion ». */
   fieldForm?: EventFieldFormData
+  /** Its kind's in-form schedules the reader fills (D59), on « Modifier la réunion ». */
+  inForm?: InFormData
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: the page wires three panels, a docked or sheet editor and their guards
@@ -79,6 +82,7 @@ export function EventEditor({
   canFillServices,
   focus,
   fieldForm,
+  inForm,
 }: EventEditorProps) {
   const infoFetcher = useFetcher()
   const partFetcher = useFetcher()
@@ -218,6 +222,9 @@ export function EventEditor({
               onDirtyChange={setInfoDirty}
               fieldForm={fieldForm}
             />
+          )}
+          {focus == null && inForm != null && (
+            <InFormSchedules eventId={event.id} startDate={event.startDate} timezone={timezone} inForm={inForm} />
           )}
           {shows(ScheduleKind.Programme) && canFillParts && meetingRooms != null && programmeId != null && (
             <MeetingRoomsBlock

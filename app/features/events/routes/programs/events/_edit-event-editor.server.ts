@@ -4,8 +4,10 @@ import {
   getPartAssignmentAllowedRoleIdsForParts,
   getServicePartAssignmentAllowedRoleIdsForParts,
 } from '~/features/events/server/allowed-roles.queries'
+import { buildAssignmentCandidates } from '~/features/events/server/assignment-candidates.server'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { meetingPartPlaces } from '~/features/events/server/event-part-rooms.queries'
+import { inFormScheduleIds } from '~/features/events/server/in-form-schedules.queries'
 import { eventFieldForm } from '~/features/events/server/kind-fields.queries'
 import { listPartPresets } from '~/features/events/server/part-presets.queries'
 import { canChangeSchedule } from '~/features/events/server/schedule-changes.server'
@@ -48,8 +50,10 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
     const focused = await editedPart(db, can, { userId: currentUser.id, congregationId }, whole, focusId)
     const event = { ...whole, schedules: focused == null ? [] : [focused], ...itemsOf(whole, focused) }
     const isProgramme = focused?.kind === ScheduleKind.Programme
-    // « Modifier la réunion » asks its kind's questions (D15, D60); a schedule's own page asks none.
-    const fieldForm = focused == null ? await eventFieldForm(db, whole, congregationId) : null
+    const { fieldForm, inForm } =
+      focused == null
+        ? await meetingForm(db, can, { userId: currentUser.id, congregationId }, whole)
+        : { fieldForm: null, inForm: null }
 
     const [allRoles, partRoles, serviceRoles, presets] = await Promise.all([
       listRoles(db, congregationId),
@@ -97,6 +101,7 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
       ...(places == null ? {} : { meetingRooms: { rooms: places.rooms, published: places.published } }),
       timezone: context.get(congregationContext).timezone,
       ...(fieldForm == null ? {} : { fieldForm }),
+      ...(inForm == null ? {} : { inForm }),
       // Changing a schedule's structure fills it too: its own section is the one shown and editable.
       canFillParts: isProgramme,
       canFillServices: focused != null && !isProgramme,
@@ -123,6 +128,49 @@ function itemsOf(event: EventProgramme, focused: { id: number; kind: string } | 
 }
 
 type Asked = { userId: number; congregationId: number }
+
+/**
+ * What « Modifier la réunion » asks besides the event's own fields: its kind's questions (D15, D60) and its in-form
+ * schedules the reader fills (D59), assigned in place as on the event page. A schedule's own page asks neither.
+ */
+async function meetingForm(db: Parameters<typeof inFormScheduleIds>[0], can: Can, asked: Asked, event: EventProgramme) {
+  const [fieldForm, inForm] = await Promise.all([
+    eventFieldForm(db, event, asked.congregationId),
+    inFormOf(db, can, asked, event),
+  ])
+  return { fieldForm, inForm }
+}
+
+/**
+ * The schedules « Modifier la réunion » fills in place (D59): those inFormScheduleIds names, each with its duties, the
+ * members who may be picked and who may take each duty, as the event page has them. Null when there is none.
+ */
+async function inFormOf(db: Parameters<typeof inFormScheduleIds>[0], can: Can, asked: Asked, event: EventProgramme) {
+  const ids = await inFormScheduleIds(db, can, asked.userId, event, asked.congregationId)
+  if (ids.length === 0) return null
+  // A duty of no schedule (written before schedules) is the first duties schedule's.
+  const firstDuties = event.schedules.find(schedule => schedule.kind === ScheduleKind.Duty)?.id
+  const services = event.eventServiceParts.filter(service => ids.includes(service.scheduleId ?? firstDuties ?? -1))
+  const users = await db.member.findMany({
+    where: { congregationId: asked.congregationId, leftAt: null },
+    orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }],
+    select: { id: true, firstname: true, lastname: true },
+  })
+  const { serviceCandidates } = await buildAssignmentCandidates(
+    db,
+    { eventParts: [], eventServiceParts: services },
+    users,
+    asked.congregationId,
+  )
+  return {
+    schedules: event.schedules
+      .filter(schedule => ids.includes(schedule.id))
+      .map(schedule => ({ id: schedule.id, name: schedule.name })),
+    services,
+    users,
+    serviceCandidates,
+  }
+}
 type Can = (permission: Permission) => boolean
 
 /**

@@ -26,7 +26,7 @@ afterAll(async () => {
 })
 
 describe('importEventTemplates against the database', () => {
-  // An archive from before 2.29 says nothing of a type's length but may count it in attendance: a type that lasts several
+  // An archive from before 2.32 says nothing of a type's length but may count it in attendance: a type that lasts several
   // days here comes back as one day, as Réglages would have it (D23), never a refused write.
   it('brings a several-day type back to one day when an older archive counts it in attendance', async () => {
     let after: { wholeDays: boolean; durationDays: number; attendanceKind: string } | undefined

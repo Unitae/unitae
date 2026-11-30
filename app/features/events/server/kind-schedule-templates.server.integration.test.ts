@@ -16,9 +16,12 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { addKindScheduleTemplate, removeKindScheduleTemplate, orderKindScheduleTemplates } = await import(
-  './kind-schedule-templates.server'
-)
+const {
+  addKindScheduleTemplate,
+  removeKindScheduleTemplate,
+  orderKindScheduleTemplates,
+  setKindScheduleTemplateInForm,
+} = await import('./kind-schedule-templates.server')
 const { kindTemplate, TEMPLATE_INCLUDE } = await import('./give-programme.server')
 const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
 const { deleteTemplate } = await import('./delete-template.server')
@@ -219,5 +222,47 @@ describe('orderKindScheduleTemplates', () => {
     expect(read.wrong).toBeNull()
     expect(read.result).toEqual({ ok: true })
     expect(read.links).toEqual(read.expected)
+  })
+})
+
+// D59: a duties template the type uses may be filled in the event form (« Dans le formulaire »).
+describe('setKindScheduleTemplateInForm', () => {
+  it('puts a duties template the type uses in the event form, and takes it out', async () => {
+    await inCongregation(async ({ db, congregationId, actorId, kindId, loose }) => {
+      await addKindScheduleTemplate(db, kindId, loose.duty, congregationId, actorId)
+      const inForm = async () =>
+        (
+          await db.eventKindScheduleTemplate.findFirstOrThrow({
+            where: { eventKindId: kindId, scheduleTemplateId: loose.duty },
+          })
+        ).inForm
+      expect(await inForm()).toBe(false)
+      expect(await setKindScheduleTemplateInForm(db, kindId, loose.duty, true, congregationId, actorId)).toEqual({
+        ok: true,
+      })
+      expect(await inForm()).toBe(true)
+      expect(await setKindScheduleTemplateInForm(db, kindId, loose.duty, false, congregationId, actorId)).toEqual({
+        ok: true,
+      })
+      expect(await inForm()).toBe(false)
+    })
+  })
+
+  it('refuses a programme template: a programme is prepared on its own page (D38)', async () => {
+    await inCongregation(async ({ db, congregationId, actorId, kindId, own }) => {
+      expect(await setKindScheduleTemplateInForm(db, kindId, own, true, congregationId, actorId)).toEqual({
+        ok: false,
+        reason: 'programme',
+      })
+    })
+  })
+
+  it('answers null for a template the type does not use, or a type of another congregation', async () => {
+    await inCongregation(async ({ db, congregationId, actorId, kindId, loose }) => {
+      expect(await setKindScheduleTemplateInForm(db, kindId, loose.duty, true, congregationId, actorId)).toBeNull()
+      expect(
+        await setKindScheduleTemplateInForm(db, 2_000_000_000, loose.duty, true, congregationId, actorId),
+      ).toBeNull()
+    })
   })
 })
