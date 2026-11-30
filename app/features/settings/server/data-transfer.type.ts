@@ -106,8 +106,8 @@ export const ARCHIVE_VERSION = '2.32'
 // events and members; a question matches the type's own of the same name and sort. A 2.26 or older archive restores
 // none.
 // v2.30: `kind-schedule-templates.ndjson` gains `inForm`, whether a duties template's duties are filled in the event
-// form (D59); never on a programme template. 2.28 and 2.29 were held for work that landed as 2.31 and 2.32. A 2.27 or
-// older archive leaves a link as it is, and a new one out of the form.
+// form (D59); never on a programme template. 2.31 and 2.32 are taken by work landing beside this one. A 2.27 or older
+// archive leaves a link as it is, and a new one out of the form.
 // v2.32 (2.31 is taken by the group and text assignees): `programme-templates.ndjson` gains `wholeDays` and
 // `durationDays`, a type's length (spec D14): restored by Réglages' rules (a counted type comes back as one day, D23; a
 // weekly one as 7 days at most). `events.ndjson` gains `allDay`. A 2.31 or older archive leaves an existing type's
