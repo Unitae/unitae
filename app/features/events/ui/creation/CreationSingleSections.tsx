@@ -37,6 +37,18 @@ export function CreationSingleSections(props: SectionsProps) {
   const freeform = state.choice === FREEFORM
   const weekDay = isCalendarDay(state.day) ? new Date(`${state.day}T12:00:00Z`).getUTCDay() : null
   const moved = template?.weekDay != null && weekDay != null && weekDay !== template.weekDay
+  const wholeDays = template?.wholeDays === true
+  const dateField = (
+    <DayField
+      id="creation-day"
+      name="day"
+      label={m.programs_new_day_label()}
+      value={state.day}
+      onChange={state.setDay}
+      min={today}
+      errors={errors.day}
+    />
+  )
   // A responsible of one kind only has nothing to choose: the kind is stated, not offered as a lone radio.
   const lone = templates.length === 1 && !canFreeform ? templates[0] : undefined
 
@@ -96,7 +108,11 @@ export function CreationSingleSections(props: SectionsProps) {
         <FormSection
           title={m.programs_new_date_title()}
           description={
-            freeform ? m.programs_new_date_description_freeform() : m.programs_new_date_description_template()
+            freeform
+              ? m.programs_new_date_description_freeform()
+              : wholeDays
+                ? m.programs_new_date_description_days()
+                : m.programs_new_date_description_template()
           }
         >
           {freeform && (
@@ -112,15 +128,23 @@ export function CreationSingleSections(props: SectionsProps) {
               <FieldError messages={errors.name} />
             </div>
           )}
-          <DayField
-            id="creation-day"
-            name="day"
-            label={m.programs_new_day_label()}
-            value={state.day}
-            onChange={state.setDay}
-            min={today}
-            errors={errors.day}
-          />
+          {wholeDays ? (
+            // A type of whole days: its first and last day side by side, no hours (D59).
+            <div className="col-span-full grid grid-cols-2 items-start gap-3">
+              {dateField}
+              <DayField
+                id="creation-last-day"
+                name="lastDay"
+                label={m.programs_edit_last_day_label()}
+                value={state.lastDay}
+                onChange={state.setLastDay}
+                min={isCalendarDay(state.day) ? state.day : today}
+                errors={errors.lastDay}
+              />
+            </div>
+          ) : (
+            dateField
+          )}
           {existingId != null && errors.day != null && (
             <Link
               to={`/programs/events/${existingId}`}
@@ -132,7 +156,8 @@ export function CreationSingleSections(props: SectionsProps) {
           {freeform ? (
             <FreeformHours errors={errors} />
           ) : (
-            template != null && (
+            template != null &&
+            !wholeDays && (
               <p className="col-span-full flex items-center gap-2 justify-self-start rounded-md bg-sidebar px-2.5 py-2 text-muted-foreground text-sm tabular-nums">
                 <Clock aria-hidden="true" className="size-4 text-faint" />
                 {m.programs_new_template_hours({ hours: hoursLabel(template) })}

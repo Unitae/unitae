@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   saved: [] as { keepGiven?: boolean }[],
   fillsInForm: false,
   asked: [] as unknown[][],
+  created: [] as unknown[],
+  dayRefusal: null as unknown,
 }))
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
@@ -39,7 +41,10 @@ vi.mock('~/features/events/server/in-form-schedules.queries', () => ({
 }))
 vi.mock('~/features/events/server/programme-creation.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/features/events/server/programme-creation.server')>()),
-  createProgrammeOnDay: () => Promise.resolve({ id: 50 }),
+  createProgrammeOnDay: (...args: unknown[]) => {
+    state.created.push(args[1])
+    return state.dayRefusal != null ? Promise.reject(state.dayRefusal) : Promise.resolve({ id: 50 })
+  },
 }))
 vi.mock('./events/_event-field-answers.server', async importOriginal => ({
   ...(await importOriginal<typeof import('./events/_event-field-answers.server')>()),
@@ -70,7 +75,24 @@ beforeEach(() => {
   state.saved = []
   state.fillsInForm = false
   state.asked = []
+  state.created = []
+  state.dayRefusal = null
 })
+
+const { ValidationError } = await import('~/shared/errors/app-error.server')
+
+// « Une seule date » over several days (D59): the last day chosen reaches the server; its refusal lands under the field.
+const postDays = (lastDay: string) =>
+  action({
+    request: formRequest('http://localhost/programs/new', {
+      mode: 'single',
+      templateId: '3',
+      day: '2099-03-04',
+      lastDay,
+    }),
+    context: routeContext([Permission.CanManagePrograms]),
+    params: {},
+  } as never)
 
 describe('creating a single meeting with its answers', () => {
   it('creates it and goes to its page, leaving the answers already given when a question is left blank', async () => {
@@ -96,5 +118,24 @@ describe('creating a single meeting with its answers', () => {
     expect(response.headers.get('Location')).toBe('/programs/events/50/edit')
     // Asked of the kind chosen, in the caller's congregation.
     expect(state.asked).toEqual([[{}, 3, 1]])
+  })
+})
+
+describe('creating a single meeting over several days', () => {
+  it('creates it over the first and last days chosen, and goes to its page', async () => {
+    const response = await respond(() => postDays('2099-03-06'))
+    expect(response.headers.get('Location')).toBe('/programs/events/50')
+    expect(state.created).toEqual([{ templateId: 3, day: '2099-03-04', lastDay: '2099-03-06' }])
+  })
+
+  it('answers 400 under the last day when the server refuses it, and rolls the creation back', async () => {
+    state.dayRefusal = new ValidationError('lastDay', 'Le dernier jour ne peut pas précéder le premier.')
+    const reply = (await postDays('2099-03-01')) as {
+      data: { result: { error: Record<string, string[]> } }
+      init: { status: number }
+    }
+    expect(reply.init.status).toBe(400)
+    expect(reply.data.result.error).toEqual({ lastDay: ['Le dernier jour ne peut pas précéder le premier.'] })
+    expect(state.outcome).toBe('rolled back')
   })
 })

@@ -60,6 +60,17 @@ export const updateEventSchema = z.object({
   lastDay: calendarDay.optional(),
 })
 
+/**
+ * The last day of whole days, as the edit form and « Une seule date » both refuse it: named, never missing, never before
+ * the first day, and one day only for a kind counted in attendance (D23, user 2026-11-30). Null when it is right.
+ */
+export function lastDayRefusal(date: string, lastDay: string | undefined, counted: boolean): string | null {
+  if (lastDay == null) return m.programs_edit_last_day_required()
+  if (lastDay < date) return m.programs_edit_last_day_before()
+  if (counted && lastDay !== date) return m.programs_edit_last_day_counted()
+  return null
+}
+
 /** The fields a moment or whole days need, as the event is stored; the refused ones by name, or none. */
 export function updateEventRefusals(
   value: { date: string; startTime?: string; endTime?: string; lastDay?: string },
@@ -68,10 +79,8 @@ export function updateEventRefusals(
 ): Record<string, string[]> | null {
   const refused: Record<string, string[]> = {}
   if (allDay) {
-    if (value.lastDay == null) refused.lastDay = [m.programs_edit_last_day_required()]
-    else if (value.lastDay < value.date) refused.lastDay = [m.programs_edit_last_day_before()]
-    // A kind counted in attendance lasts one day (D23), and so do its events (user, 2026-11-30).
-    else if (counted && value.lastDay !== value.date) refused.lastDay = [m.programs_edit_last_day_counted()]
+    const lastDay = lastDayRefusal(value.date, value.lastDay, counted)
+    if (lastDay != null) refused.lastDay = [lastDay]
   } else {
     if (value.startTime == null) refused.startTime = [m.programs_edit_hours_required()]
     if (value.endTime == null) refused.endTime = [m.programs_edit_hours_required()]

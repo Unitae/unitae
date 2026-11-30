@@ -1,6 +1,8 @@
 import { z } from 'zod'
+import { MAX_KIND_DAYS } from '~/features/events/model/event-days'
 import * as m from '~/i18n/paraglide/messages'
 import { daysBetween, isCalendarDay } from '~/shared/utils/calendar-day'
+import { lastDayRefusal } from './program-edit.schema'
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 /** A series reaches a year at most: the page lists every week of it. */
@@ -35,6 +37,16 @@ export function programmeCreationSchema(today: string) {
       error: () => m.programs_new_error_too_long(),
     })
 
+  // The last day of a type of whole days (D59), sent only for one: whether it is needed, and whether it is right, is the
+  // server's to say, since the type is read there (lastDayRefusal). Blank counts as not sent.
+  const lastDay = z.preprocess(
+    value => (value === '' ? undefined : value),
+    z
+      .string()
+      .refine(value => isCalendarDay(value), { error: () => m.programs_new_error_day() })
+      .optional(),
+  )
+
   const single = z.object({
     mode: z.literal('single'),
     templateId: z.coerce
@@ -42,6 +54,7 @@ export function programmeCreationSchema(today: string) {
       .int()
       .positive(),
     day,
+    lastDay,
   })
 
   const time = z
@@ -68,3 +81,14 @@ export function programmeCreationSchema(today: string) {
 }
 
 export type ProgrammeCreationInput = z.infer<ReturnType<typeof programmeCreationSchema>>
+
+/**
+ * The last day « Une seule date » gives a whole-days event (D59): the edit form's rules (lastDayRefusal), and at most
+ * MAX_KIND_DAYS days in all, a kind's own limit. Null when it is right.
+ */
+export function singleLastDayRefusal(day: string, lastDay: string, counted: boolean): string | null {
+  const refused = lastDayRefusal(day, lastDay, counted)
+  if (refused != null) return refused
+  if (daysBetween(day, lastDay) + 1 > MAX_KIND_DAYS) return m.programs_new_last_day_too_long({ max: MAX_KIND_DAYS })
+  return null
+}

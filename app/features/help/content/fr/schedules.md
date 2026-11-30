@@ -28,7 +28,7 @@ Une date décochée est passée ; si une réunion avait été créée d’avance
 
 ## Les évènements de plusieurs jours
 
-Dans **Réglages › Types d’évènement**, la **Durée** d’un type dit si ses évènements occupent un moment de la journée, avec une heure de début et de fin, ou un ou plusieurs jours entiers, sans horaires : une semaine de nettoyage, une assemblée de circonscription. Le **nombre de jours** est celui de chaque nouvel évènement ; un évènement peut durer plus longtemps, en changeant son dernier jour dans **Modifier la réunion**. Un type qui revient chaque semaine dure au plus 7 jours. Un type compté dans l’assistance ne dure qu’un jour, et ses évènements aussi : choisissez d’abord **Non comptée** ; le responsable du type, qui ne voit pas ce réglage, le demande à ceux qui gèrent les types d’évènement.
+Dans **Réglages › Types d’évènement**, la **Durée** d’un type dit si ses évènements occupent un moment de la journée, avec une heure de début et de fin, ou un ou plusieurs jours entiers, sans horaires : une semaine de nettoyage, une assemblée de circonscription. Le **nombre de jours** est celui de chaque nouvel évènement ; un évènement peut durer plus longtemps : choisissez son dernier jour sous **Une seule date** à la création, ou changez-le dans **Modifier la réunion**. Un type qui revient chaque semaine dure au plus 7 jours. Un type compté dans l’assistance ne dure qu’un jour, et ses évènements aussi : choisissez d’abord **Non comptée** ; le responsable du type, qui ne voit pas ce réglage, le demande à ceux qui gèrent les types d’évènement.
 
 Dans la liste des programmes, un évènement de plusieurs jours se lit du premier au dernier jour, en tête de chaque semaine qu’il touche.
 

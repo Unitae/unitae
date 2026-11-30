@@ -157,6 +157,9 @@ export function SinglePreview({ state }: { state: ProgrammeCreationState }) {
   const template = state.template
   const name = freeform ? state.name.trim() || m.programs_new_freeform_name() : template?.name
   const day = isCalendarDay(state.day) ? state.day : null
+  // Whole days read from the first to the last day, when the last comes after the first (D59).
+  const lastDay =
+    template?.wholeDays && day != null && isCalendarDay(state.lastDay) && state.lastDay > day ? state.lastDay : null
 
   return (
     <Panel title={m.programs_new_preview_title()}>
@@ -175,7 +178,7 @@ export function SinglePreview({ state }: { state: ProgrammeCreationState }) {
               <span className="truncate font-medium text-sm">{name}</span>
               {day != null && (
                 <span className="text-faint text-xs tabular-nums">
-                  {shortDate(day)}
+                  {lastDay != null ? `${shortDate(day)} → ${shortDate(lastDay)}` : shortDate(day)}
                   {template != null && !template.wholeDays && ` · ${template.startTime}`}
                 </span>
               )}

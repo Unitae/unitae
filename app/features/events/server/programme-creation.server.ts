@@ -1,7 +1,9 @@
-import { eventDatesOf } from '~/features/events/model/event-days'
+import { AttendanceKind } from '~/features/events/model/attendance-kind.type'
+import { eventDatesOf, lastDayOf } from '~/features/events/model/event-days'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { daysOnWeekday, programmeKey } from '~/features/events/model/programme-dates'
+import { singleLastDayRefusal } from '~/features/events/schemas/program-new.schema'
 import { EMPTY_MEETING } from '~/features/events/server/empty-meetings.queries'
 import {
   giveProgramme,
@@ -12,7 +14,7 @@ import {
 } from '~/features/events/server/give-programme.server'
 import { createEmptyMeetings } from '~/features/events/server/recurring-events.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
-import { ConflictError, NotFoundError } from '~/shared/errors/app-error.server'
+import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays, dayOf, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
 
@@ -163,6 +165,7 @@ async function fillMeeting(
   event: { id: number; createdById?: number | null; origin?: string },
   day: string,
   ctx: CreationContext,
+  lastDay?: string,
 ): Promise<CreatedProgramme> {
   const eventId = event.id
   if (event.origin !== EventOrigin.Job) {
@@ -180,8 +183,8 @@ async function fillMeeting(
     where: { id_congregationId: { id: eventId, congregationId: ctx.congregationId } },
     data: {
       name: template.name,
-      // At the hours of its kind, or over its days (D14).
-      ...eventDatesOf(template, day, ctx.timezone),
+      // At the hours of its kind, or over its days (D14), up to the last day chosen (D59).
+      ...eventDatesOf(template, day, ctx.timezone, lastDay),
       // Whoever gives it its programme prepares it: the meeting is no longer the job’s.
       createdById: ctx.actorId,
       origin: EventOrigin.Manual,
@@ -193,10 +196,11 @@ async function fillMeeting(
 /**
  * Creates one programme from any template the congregation plans programmes with, on that day: the Memorial, or a
  * regular meeting moved to another day for a week. Refuses a day the template already has a programme on.
+ * A type of whole days takes its last day from `lastDay` (D59, singleLastDayRefusal); a timed type keeps its hours.
  */
 export async function createProgrammeOnDay(
   db: TransactionClient,
-  input: { templateId: number; day: string },
+  input: { templateId: number; day: string; lastDay?: string },
   ctx: CreationContext,
 ): Promise<CreatedProgramme> {
   const loaded = await db.eventTemplate.findFirst({
@@ -205,6 +209,9 @@ export async function createProgrammeOnDay(
   })
   const template: TemplateWithRelations | null = loaded && kindTemplate(loaded)
   if (!template) throw new NotFoundError('EventTemplate', input.templateId)
+  // A kind counted in attendance stays one day (D23).
+  const counted = loaded?.attendanceKind !== AttendanceKind.None
+  const lastDay = template.wholeDays ? checkedLastDay(template, input.day, input.lastDay, counted) : undefined
 
   await lockTemplates(db, [template.id], ctx.congregationId)
   const sameDay = await db.event.findMany({
@@ -224,8 +231,21 @@ export async function createProgrammeOnDay(
   const unprepared = sameDay[0]
   // The mark stays: one day far ahead says nothing about the weeks before it.
   return unprepared
-    ? await fillMeeting(db, template, unprepared, input.day, ctx)
-    : await createProgramme(db, template, input.day, ctx)
+    ? await fillMeeting(db, template, unprepared, input.day, ctx, lastDay)
+    : await createProgramme(db, template, input.day, ctx, lastDay)
+}
+
+/** The last day a whole-days event is created with: the one chosen, or the kind's own when none is sent (D14). */
+function checkedLastDay(
+  kind: TemplateWithRelations,
+  day: string,
+  lastDay: string | undefined,
+  counted: boolean,
+): string {
+  const chosen = lastDay ?? lastDayOf(kind, day)
+  const refused = singleLastDayRefusal(day, chosen, counted)
+  if (refused != null) throw new ValidationError('lastDay', refused)
+  return chosen
 }
 
 const EVENT_STATE = {
@@ -310,12 +330,13 @@ async function createProgramme(
   template: TemplateWithRelations,
   day: string,
   ctx: CreationContext,
+  lastDay?: string,
 ): Promise<CreatedProgramme> {
   const event = await db.event.create({
     data: {
       name: template.name,
-      // At the hours of its kind, or over its days (D14).
-      ...eventDatesOf(template, day, ctx.timezone),
+      // At the hours of its kind, or over its days (D14), up to the last day chosen (D59).
+      ...eventDatesOf(template, day, ctx.timezone, lastDay),
       templateId: template.id,
       createdById: ctx.actorId,
       congregationId: ctx.congregationId,
