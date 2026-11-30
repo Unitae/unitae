@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.27'
+export const ARCHIVE_VERSION = '2.30'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -105,6 +105,9 @@ export const ARCHIVE_VERSION = '2.27'
 // and `event-field-values.ndjson` (each event's answers, a person by member), re-pointed through the restored types,
 // events and members; a question matches the type's own of the same name and sort. A 2.26 or older archive restores
 // none.
+// v2.30: `kind-schedule-templates.ndjson` gains `inForm`, whether a duties template's duties are filled in the event
+// form (D59); never on a programme template. 2.28 and 2.29 are taken by work landing beside this one. A 2.27 or older
+// archive leaves a link as it is, and a new one out of the form.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
@@ -138,6 +141,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.25',
   '2.26',
   '2.27',
+  '2.30',
 ] as const
 
 export interface ManifestJson {

@@ -11,6 +11,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { readNdjsonFile } from './ndjson-archive'
+import { carryInForm } from './restored-in-form.server'
 
 const logger = createLogger('import-schedules')
 
@@ -31,6 +32,8 @@ interface KindScheduleTemplateRecord {
   eventKindId: number
   scheduleTemplateId: number
   order: number
+  /** From archive 2.30 on (D59): its duties filled in the event form. Never on a programme template (D38). */
+  inForm?: boolean
 }
 
 interface ScheduleRecord {
@@ -117,7 +120,13 @@ export async function importKindScheduleTemplates(
   const merged = new Set<number>()
   const replaced = new Set<number>()
   const renamed = new Set<number>()
-  const links: { eventKindId: number; scheduleTemplateId: number; order: number; congregationId: number }[] = []
+  const links: {
+    eventKindId: number
+    scheduleTemplateId: number
+    order: number
+    inForm: boolean
+    congregationId: number
+  }[] = []
   for (const link of resolved) {
     const archived = kinds.get(link.scheduleTemplateId)
     const own = present.find(
@@ -139,6 +148,7 @@ export async function importKindScheduleTemplates(
         renamed.add(own.scheduleTemplate.id)
       }
       idMap.set('schedule-templates', link.archived, own.scheduleTemplate.id)
+      await carryInForm(db, link, own.scheduleTemplate, congregationId)
       replaced.add(link.scheduleTemplateId)
       merged.add(link.eventKindId)
     } else {
@@ -146,6 +156,7 @@ export async function importKindScheduleTemplates(
         eventKindId: link.eventKindId,
         scheduleTemplateId: link.scheduleTemplateId,
         order: link.order,
+        inForm: link.inForm === true && archived?.kind === ScheduleKind.Duty,
         congregationId,
       })
     }

@@ -592,11 +592,12 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
-      // Which schedule templates each template suggests, in order (2.21).
+      // Which schedule templates each template suggests, in order (2.21), and whether each is filled in the event form
+      // (2.30, D59).
       name: 'kind-schedule-templates',
       export: () =>
         db.eventKindScheduleTemplate.findMany({
-          select: { eventKindId: true, scheduleTemplateId: true, order: true },
+          select: { eventKindId: true, scheduleTemplateId: true, order: true, inForm: true },
           orderBy: [{ eventKindId: 'asc' }, { order: 'asc' }],
         }),
     },
