@@ -16,6 +16,7 @@ import {
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
 import { listRoles } from '~/shared/domain/roles.server'
+import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { distinct } from '~/shared/utils/distinct'
 import { requireParamId } from '~/shared/utils/params.server'
@@ -23,6 +24,8 @@ import type { Route } from './+types/edit'
 
 // The event editor's data, for « Modifier la réunion » (edit.tsx) and « Modifier le planning » (schedule-edit.tsx):
 // server-only, so a route exports nothing that would pull it into the client bundle.
+
+const logger = createLogger('event-editor')
 
 /**
  * The editor's data. « Modifier la réunion » (no focus) edits the event's own fields, for whoever may change the event
@@ -131,11 +134,17 @@ async function editedPart(
   focusId: number | null,
 ): Promise<EventProgramme['schedules'][number] | null> {
   if (focusId == null) {
-    if (!(await canChangeEvent(db, can, asked.userId, event, asked.congregationId))) throw redirect('/programs')
+    if (!(await canChangeEvent(db, can, asked.userId, event, asked.congregationId))) {
+      logger.warn('editor refused: may not change the event', { eventId: event.id, ...asked })
+      throw redirect('/programs')
+    }
     return null
   }
   const focused = event.schedules.find(schedule => schedule.id === focusId)
   const changes = focused != null && (await canChangeSchedule(db, can, asked.userId, focused.id, asked.congregationId))
-  if (!changes || focused == null) throw redirect(`/programs/events/${event.id}`)
+  if (!changes || focused == null) {
+    logger.warn('editor refused: may not change the schedule', { eventId: event.id, focusId, ...asked })
+    throw redirect(`/programs/events/${event.id}`)
+  }
   return focused
 }

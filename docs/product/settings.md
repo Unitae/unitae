@@ -30,7 +30,7 @@ The meetings that repeat from one week to the next: their day, their hours, thei
 
 Built-in templates are listed apart. They can be adjusted but not deleted. A template can be duplicated from its page.
 
-Permission required: _Can create and configure meeting templates_. Who answers for its schedules is set on each schedule template (below). A schedule template's responsible fills and publishes its schedules on the meetings; changing a template needs this permission too.
+Permission required: _Can create and configure meeting templates_. Who answers for its schedules is set on each schedule template (below): its responsible fills, publishes and changes them on the meetings. Changing a template needs this permission too.
 
 ## Schedule templates
 

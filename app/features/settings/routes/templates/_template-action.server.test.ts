@@ -156,6 +156,17 @@ describe('handleTemplateAction', () => {
     expect(writes).toEqual(['update 4'])
   })
 
+  // The form sends the field blank while unchanged, so a stored role the list no longer offers is never touched.
+  it('leaves the type’s responsible alone when the field comes blank', async () => {
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', responsibleRoleId: '' }),
+      MANAGER,
+    )
+    expect(writes).toEqual(['update 4'])
+  })
+
   it('refuses a role that may not be a type’s responsible, saving nothing else', async () => {
     const result = await handleTemplateAction(
       dbWith('midweek'),

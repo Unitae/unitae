@@ -13,6 +13,7 @@ import {
   permissionsContext,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import { createLogger } from '~/shared/infra/logger.server'
 import type { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
 import { loadEditor } from './_edit-event-editor.server'
@@ -20,6 +21,8 @@ import { handleEditIntent, kindsFilledBy } from './_edit-event-intents.server'
 import { writesItems } from './_edit-event-rights.server'
 
 import type { Route } from './+types/edit'
+
+const logger = createLogger('event-editor')
 
 export const meta: Route.MetaFunction = () => {
   return [{ title: m.programs_edit_meta_title() }]
@@ -54,7 +57,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       kindsFilledBy(intent).length === 0
         ? await canChangeEvent(db, can, currentUser.id, event, congregationId)
         : await writesItems(db, can, asked, event, { intent, formData }, checks)
-    if (!allowed) throw redirect('/programs')
+    if (!allowed) {
+      logger.warn('editor refused an intent', { eventId, intent: String(intent), ...asked })
+      throw redirect('/programs')
+    }
 
     const { timezone, locale } = context.get(congregationContext)
     const result = await handleEditIntent(

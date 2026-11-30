@@ -27,7 +27,7 @@ vi.mock('~/features/events/server/schedule-changes.server', () => ({
 }))
 const state = vi.hoisted(() => ({ changeable: [1, 7] as number[] }))
 
-const { changesWhatIntentWrites, fillsWhatIntentWrites, serviceScheduleNamed } = await import(
+const { changesWhatIntentWrites, fillsWhatIntentWrites, serviceScheduleNamed, writesItems } = await import(
   './_edit-event-rights.server'
 )
 
@@ -132,5 +132,21 @@ describe('changesWhatIntentWrites', () => {
     expect(await changes({ intent: 'add-service' })).toBe(true)
     state.changeable = [1, 7]
     expect(await changes({ intent: 'update-event' })).toBe(true)
+  })
+})
+
+describe('writesItems', () => {
+  // The event's own fields ask for the event's right, in the route: never let through here.
+  it('refuses an intent writing no item', async () => {
+    expect(
+      await writesItems(
+        db,
+        () => true,
+        { userId: 3, congregationId: 1 },
+        { id: 40, templateId: 2 },
+        { intent: 'update-event', formData: form({ intent: 'update-event' }) },
+        checks,
+      ),
+    ).toBe(false)
   })
 })
