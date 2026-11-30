@@ -2543,7 +2543,6 @@
     "programs_new_freeform_description": "Un nom et des horaires ; les parties s’ajoutent ensuite",
     "programs_new_date_title": "Date",
     "programs_new_date_description_template": "Les horaires viennent du type ; ils se changent ensuite sur la réunion.",
-    "programs_new_date_description_days": "La durée vient du type ; le dernier jour se change pour cet évènement.",
     "programs_new_date_description_freeform": "Son nom dans la liste et au tableau d’affichage, son jour et ses horaires.",
     "programs_new_name_label": "Nom",
     "programs_new_day_label": "Date",

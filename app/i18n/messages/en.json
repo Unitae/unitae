@@ -2538,7 +2538,6 @@
     "programs_new_freeform_description": "A name and hours; parts are added afterwards",
     "programs_new_date_title": "Date",
     "programs_new_date_description_template": "The hours come from the kind; they can be changed on the meeting afterwards.",
-    "programs_new_date_description_days": "The length comes from the kind; the last day can be changed for this event.",
     "programs_new_date_description_freeform": "Its name in the list and on the board, its day and its hours.",
     "programs_new_name_label": "Name",
     "programs_new_day_label": "Date",

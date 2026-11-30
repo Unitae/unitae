@@ -21,7 +21,7 @@ import {
   permissionsContext,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
-import { NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
+import { NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 import { PageHeader } from '~/shared/ui/PageHeader'
@@ -108,10 +108,6 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (error instanceof FieldAnswerRefused) {
       return data({ result: submission.reply({ fieldErrors: fieldRefusalErrors(error.refusal) }) }, { status: 400 })
     }
-    // The last day of a type of whole days refused: under its field, the creation undone.
-    if (error instanceof ValidationError && error.field === 'lastDay') {
-      return data({ result: submission.reply({ fieldErrors: { lastDay: [error.message] } }) }, { status: 400 })
-    }
     if (error instanceof ProgrammeExistsError) {
       const result = submission.reply({ fieldErrors: { day: [m.programs_new_error_exists()] } })
       return data({ result, existingId: error.eventId }, { status: 409 })
@@ -150,8 +146,7 @@ async function create(
 
   const id =
     input.mode === 'single'
-      ? (await createProgrammeOnDay(db, { templateId: input.templateId, day: input.day, lastDay: input.lastDay }, ctx))
-          .id
+      ? (await createProgrammeOnDay(db, { templateId: input.templateId, day: input.day }, ctx)).id
       : (
           await createFreeformEvent(db, {
             name: input.name,

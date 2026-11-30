@@ -2538,7 +2538,6 @@
     "programs_new_freeform_description": "Um nome e um horário; as partes podem ser adicionadas depois",
     "programs_new_date_title": "Data",
     "programs_new_date_description_template": "As horas vêm do tipo, mas podem ser alteradas depois na reunião.",
-    "programs_new_date_description_days": "A duração vem do tipo; o último dia pode ser alterado para este evento.",
     "programs_new_date_description_freeform": "Nome que aparece na lista e no quadro de anúncios, dia e horário.",
     "programs_new_name_label": "Nome",
     "programs_new_day_label": "Data",

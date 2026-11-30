@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { lastDayOf } from '~/features/events/model/event-days'
+
 import {
   type CreationTemplate,
   countSeries,
@@ -43,12 +43,8 @@ export function useProgrammeCreation({ templates, existing, ahead, today, canFre
   const [choice, setChoice] = useState<SingleChoice>(templates[0]?.id ?? (canFreeform ? 'freeform' : null))
   const [day, setDay] = useState('')
   const [name, setName] = useState('')
-  // The last day of « Une seule date » over whole days: the kind's own, until the person changes it (D59).
-  const [lastDayEdit, setLastDayEdit] = useState<string | null>(null)
 
   const chosen = recurring.filter(template => selected.has(template.id))
-  const singleTemplate = templates.find(template => template.id === choice) ?? null
-  const lastDayDefault = singleTemplate?.wholeDays && isCalendarDay(day) ? lastDayOf(singleTemplate, day) : ''
   const periodOk = isCalendarDay(from) && isCalendarDay(to) && to >= from && daysBetween(from, to) < LONGEST_SERIES_DAYS
   const planned = periodOk ? plannedSeries(chosen, from, to, existing, ahead) : []
   const count = countSeries(planned, skipped)
@@ -85,11 +81,9 @@ export function useProgrammeCreation({ templates, existing, ahead, today, canFre
       }),
     choice,
     setChoice,
-    template: singleTemplate,
+    template: templates.find(template => template.id === choice) ?? null,
     day,
     setDay,
-    lastDay: lastDayEdit ?? lastDayDefault,
-    setLastDay: setLastDayEdit,
     name,
     setName,
   }
