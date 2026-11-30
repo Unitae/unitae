@@ -6,6 +6,8 @@ import { E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, login } from './helpers/auth'
 const REMOVE_RE = /^Retirer « (.+) »$/
 const UP_RE = /^Monter /
 const DOWN_RE = /^Descendre /
+// A candidate's line: the one type using it, « aucun type » or « N types ».
+const USED_BY_RE = /Réunion de semaine|type/
 const TYPE_PAGE_RE = /\/settings\/templates\?type=\d+/
 
 const saved = (page: Page) =>
@@ -183,8 +185,8 @@ test.describe('Meeting type: the schedule templates it uses', () => {
     const greyed = dialog.locator('button[disabled][data-schedule-template-id]')
     if ((await greyed.count()) === 0) test.skip()
     await expect(greyed.first()).toContainText('nommez-le d’abord dans « Modèles de planning »')
-    // Its line stays: it tells two unnamed templates apart.
-    await expect(greyed.first()).toContainText('service')
+    // Its line names the type using it (« aucun type », « N types »): it tells two unnamed templates apart.
+    await expect(greyed.first()).toContainText(USED_BY_RE)
     if ((await dialog.locator('button:not([disabled])[data-schedule-template-id]').count()) === 0) {
       await expect(dialog.getByRole('link', { name: 'Ouvrir « Modèles de planning »' })).toBeVisible()
     }

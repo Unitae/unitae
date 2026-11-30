@@ -204,7 +204,7 @@ export function TemplateSchedules({
                   >
                     <span className="font-medium">{row.title}</span>
                     <span className="text-faint text-xs">{rowLine(row)}</span>
-                    {/* Under its line, which tells two unnamed templates apart: the one to go and name. */}
+                    {/* Under its line, whose type tells two unnamed templates apart: the one to go and name. */}
                     {row.unavailable === 'unnamed' && (
                       <span className="text-muted-foreground text-xs">
                         {manager
