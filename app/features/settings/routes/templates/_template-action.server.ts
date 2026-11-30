@@ -19,6 +19,7 @@ import { updateTemplateSchema } from '~/features/settings/schemas/template.schem
 import type { TemplateActionResult } from '~/features/settings/server/template-item-action.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { inSavepoint } from '~/shared/infra/savepoint.server'
 import { handleKindFieldIntent } from './_kind-field-action.server'
 
 export interface TemplateActor {
@@ -74,34 +75,42 @@ export async function handleTemplateAction(
         : { wholeDays: wholeDays === 'true', durationDays: wholeDays === 'true' ? (durationDays ?? 1) : 1 }
     const days = duration?.durationDays ?? template.durationDays
     if (days > 1 && (counting.attendanceKind ?? template.attendanceKind) !== 'none') {
-      return refused({ status: 'error', error: { '': [m.settings_template_duration_counted()] } })
+      // The kind's responsible doesn't set how it counts, and can't see « Assistance »: they're told who can.
+      const counted = actor.isManager
+        ? m.settings_template_duration_counted()
+        : m.settings_template_duration_counted_responsible()
+      return refused({ status: 'error', error: { '': [counted] } })
     }
-    const setDuration = async () => {
-      if (duration === undefined) return null
-      const set = await setKindDuration(db, templateId, duration, congregationId, actorId)
-      return set?.ok === false ? set.reason : null
-    }
-    // Down to one day first, before attendance may count; several days only once it no longer does.
-    const shortens = duration !== undefined && duration.durationDays <= template.durationDays
-    const first = shortens ? await setDuration() : null
-    if (first != null) return refused({ status: 'error', error: { '': [DURATION_REFUSALS[first]()] } })
     // The type's own responsible (D54), the managers' call too; a role left unoffered (« ») changes nothing.
     const responsible = actor.isManager ? responsibleOf(formData.get('responsibleRoleId')) : undefined
-    if (responsible !== undefined) {
-      const named = await setEventKindResponsible(db, templateId, responsible, congregationId, actorId)
-      if (named?.ok === false) {
-        return refused({ status: 'error', error: { '': [m.settings_template_responsible_refused()] } })
-      }
+    // All or nothing: a refusal half way rolls back what was written before it, in its savepoint.
+    try {
+      await inSavepoint(db, async () => {
+        const setDuration = async () => {
+          if (duration === undefined) return
+          const set = await setKindDuration(db, templateId, duration, congregationId, actorId)
+          if (set?.ok === false) throw new KindSaveRefused(DURATION_REFUSALS[set.reason]())
+        }
+        // Down to one day first, before attendance may count; several days only once it no longer does.
+        const shortens = duration !== undefined && duration.durationDays <= template.durationDays
+        if (shortens) await setDuration()
+        if (responsible !== undefined) {
+          const named = await setEventKindResponsible(db, templateId, responsible, congregationId, actorId)
+          if (named?.ok === false) throw new KindSaveRefused(m.settings_template_responsible_refused())
+        }
+        await updateTemplate(
+          db,
+          templateId,
+          { name, weekDay, color, startTime, endTime, ...counting },
+          congregationId,
+          actorId,
+        )
+        if (!shortens) await setDuration()
+      })
+    } catch (error) {
+      if (error instanceof KindSaveRefused) return refused({ status: 'error', error: { '': [error.message] } })
+      throw error
     }
-    await updateTemplate(
-      db,
-      templateId,
-      { name, weekDay, color, startTime, endTime, ...counting },
-      congregationId,
-      actorId,
-    )
-    const later = shortens ? null : await setDuration()
-    if (later != null) return refused({ status: 'error', error: { '': [DURATION_REFUSALS[later]()] } })
     return { kind: 'saved', message: m.settings_template_saved() }
   }
 
@@ -161,6 +170,9 @@ export async function handleTemplateAction(
 }
 
 const ID = /^[1-9][0-9]*$/
+
+/** A type's save refused half way: its savepoint rolls back what came before, and the panel says why. */
+class KindSaveRefused extends Error {}
 
 // Why a length was refused: the result is checked whole above, so « counted » only comes from a race.
 const DURATION_REFUSALS: Record<KindDurationRefusal, () => string> = {

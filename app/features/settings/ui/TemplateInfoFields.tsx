@@ -1,6 +1,6 @@
 import { type Ref, useState } from 'react'
 import type { useFetcher } from 'react-router'
-import { dayLabel, parseAttendanceKind } from '~/features/events'
+import { dayLabel, MAX_KIND_DAYS, parseAttendanceKind } from '~/features/events'
 import { AttendanceKindField } from '~/features/settings/ui/AttendanceKindField'
 import * as m from '~/i18n/paraglide/messages'
 import { ColorSwatches } from '~/shared/ui/ColorSwatches'
@@ -12,8 +12,6 @@ import { cn } from '~/shared/utils/utils'
 
 const NONE = 'none'
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
-// The most days a kind lasts by default (MAX_KIND_DAYS on the server).
-const MAX_DAYS = 31
 
 export interface TemplateInfo {
   name: string
@@ -258,7 +256,7 @@ function DurationField({
             name="durationDays"
             type="number"
             min={1}
-            max={MAX_DAYS}
+            max={MAX_KIND_DAYS}
             defaultValue={durationDays}
             required
           />

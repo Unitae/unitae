@@ -3,6 +3,9 @@ import { combineLocalDateTime, formatEventDate, formatEventTime } from '~/shared
 // An event's dates from its kind (spec D14, D59): a moment in the day at the kind's hours, or whole days, from 00:00 on
 // its first day to 23:59 on its last, in the congregation's zone. Days are local `YYYY-MM-DD` strings.
 
+/** The most days a kind lasts by default (D14): an event of it may run longer (D59). */
+export const MAX_KIND_DAYS = 31
+
 /** What an event's dates are read from: its kind's length and hours. */
 export interface EventKindDays {
   wholeDays: boolean

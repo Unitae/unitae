@@ -26,7 +26,7 @@ An unticked date is skipped; if a meeting had been created ahead that day, it is
 
 ## Events lasting several days
 
-In **Settings › Event types**, a type's **Length** says whether its events take a time of day, with a start and an end time, or one or more whole days, with no times: a cleaning week, a circuit assembly. The **number of days** is each new event's; an event may last longer by changing its last day in **Edit the meeting**. A type counted in attendance lasts one day: choose **Not counted** first.
+In **Settings › Event types**, a type's **Length** says whether its events take a time of day, with a start and an end time, or one or more whole days, with no times: a cleaning week, a circuit assembly. The **number of days** is each new event's; an event may last longer by changing its last day in **Edit the meeting**. A type counted in attendance lasts one day: choose **Not counted** first; the type’s person in charge, who doesn’t see that setting, asks whoever manages the templates.
 
 In the programs list, an event lasting several days reads from its first to its last day, at the top of each week it touches.
 

@@ -26,7 +26,7 @@ Uma data desmarcada é ignorada; se uma reunião tinha sido criada antecipadamen
 
 ## Eventos de vários dias
 
-Em **Definições › Tipos de evento**, a **Duração** de um tipo diz se os seus eventos ocupam um momento do dia, com hora de início e de fim, ou um ou vários dias inteiros, sem horários: uma semana de limpeza, uma assembleia de circuito. O **número de dias** é o de cada novo evento; um evento pode durar mais, mudando o seu último dia em **Editar a reunião**. Um tipo contabilizado na assistência dura um dia: escolha primeiro **Não contabilizada**.
+Em **Definições › Tipos de evento**, a **Duração** de um tipo diz se os seus eventos ocupam um momento do dia, com hora de início e de fim, ou um ou vários dias inteiros, sem horários: uma semana de limpeza, uma assembleia de circuito. O **número de dias** é o de cada novo evento; um evento pode durar mais, mudando o seu último dia em **Editar a reunião**. Um tipo contabilizado na assistência dura um dia: escolha primeiro **Não contabilizada**; o responsável pelo tipo, que não vê essa definição, pede-o a quem gere os modelos.
 
 Na lista de programas, um evento de vários dias lê-se do primeiro ao último dia, no topo de cada semana que abrange.
 

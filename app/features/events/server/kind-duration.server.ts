@@ -1,9 +1,10 @@
+import { MAX_KIND_DAYS } from '~/features/events/model/event-days'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /** The most days a kind may last by default. */
-export const MAX_KIND_DAYS = 31
+export { MAX_KIND_DAYS } from '~/features/events/model/event-days'
 
 /** A kind's length (D14, D59): a moment in the day, or whole days, this many by default. */
 export interface KindDuration {

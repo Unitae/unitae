@@ -6473,6 +6473,7 @@
     "settings_template_duration_count": "Número de dias",
     "settings_template_duration_count_hint": "Por predefinição; um evento pode durar mais.",
     "settings_template_duration_counted": "Um tipo contabilizado na assistência dura um dia: escolha primeiro « Não contabilizada ».",
+    "settings_template_duration_counted_responsible": "Um tipo contabilizado na assistência dura um dia: peça a quem gere os modelos que o passe primeiro para « Não contabilizada ».",
     "settings_template_duration_days": "Entre 1 e {max} dias.",
     "settings_template_color_hint": "A cor escolhida facilita a leitura das listas de eventos.",
     "settings_template_attendance_label": "Assistência",

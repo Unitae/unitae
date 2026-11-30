@@ -65,6 +65,9 @@ vi.mock('~/features/events/index.server', () => {
   }
 })
 
+/** A savepoint's generated name, left out of what a save is recorded running. */
+const SAVEPOINT_NAME = / best_effort_\d+$/
+
 const { handleTemplateAction } = await import('./_template-action.server')
 const m = await import('~/i18n/paraglide/messages')
 
@@ -75,11 +78,21 @@ const RESPONSIBLE = { id: 8, congregationId: 1, isManager: false, timeZone: 'Eur
 function kindWith(saved: { durationDays: number; attendanceKind: string }) {
   return {
     eventTemplate: { findFirst: vi.fn(async () => ({ key: 'midweek', wholeDays: saved.durationDays > 1, ...saved })) },
+    // The savepoint a type's save runs in: a refusal half way rolls its writes back.
+    $executeRawUnsafe: vi.fn(async (sql: string) => {
+      statements.push(sql.replace(SAVEPOINT_NAME, ''))
+    }),
   } as never
 }
 
+/** The savepoint statements a save ran, without their names. */
+const statements: string[] = []
+
 function dbWith(key: string | null) {
-  return { eventTemplate: { findFirst: vi.fn(async () => (key == null ? null : { key })) } } as never
+  return {
+    eventTemplate: { findFirst: vi.fn(async () => (key == null ? null : { key })) },
+    $executeRawUnsafe: vi.fn(async () => undefined),
+  } as never
 }
 
 function form(fields: Record<string, string>): FormData {
@@ -381,14 +394,60 @@ describe('handleTemplateAction', () => {
       expect(writes).toEqual(['duration 4 false 1', 'update 4 midweek'])
     })
 
-    it('says why a number of days out of range is refused', async () => {
+    it('refuses a number of days out of range before writing anything', async () => {
+      for (const durationDays of ['40', '0', '-2']) {
+        writes.length = 0
+        const result = await handleTemplateAction(
+          kindWith({ durationDays: 1, attendanceKind: 'none' }),
+          4,
+          form({ intent: 'update-template', name: 'Nettoyage', wholeDays: 'true', durationDays }),
+          MANAGER,
+        )
+        expect(result?.kind).toBe('refused')
+        expect(writes).toEqual([])
+      }
+    })
+
+    // The kind's responsible doesn't decide how it counts: posting « Non comptée » doesn't get round D23.
+    it('refuses its responsible several days on a counted kind, whatever attendance they post', async () => {
       const result = await handleTemplateAction(
-        kindWith({ durationDays: 1, attendanceKind: 'none' }),
+        kindWith({ durationDays: 1, attendanceKind: 'midweek' }),
         4,
-        form({ intent: 'update-template', wholeDays: 'true', durationDays: '40' }),
+        form({ intent: 'update-template', wholeDays: 'true', durationDays: '3', attendanceKind: 'none' }),
+        RESPONSIBLE,
+      )
+      expect(result?.kind).toBe('refused')
+      expect(writes).toEqual([])
+    })
+
+    // They can't see « Assistance »: their refusal says who can change it, not to change it themselves.
+    it('words the counted refusal for who may change attendance', async () => {
+      const text = async (actor: typeof MANAGER) =>
+        JSON.stringify(
+          await handleTemplateAction(
+            kindWith({ durationDays: 1, attendanceKind: 'midweek' }),
+            4,
+            form({ intent: 'update-template', wholeDays: 'true', durationDays: '3' }),
+            actor,
+          ),
+        )
+      expect(await text(MANAGER)).toContain(JSON.stringify(m.settings_template_duration_counted()).slice(1, -1))
+      expect(await text(RESPONSIBLE)).toContain(
+        JSON.stringify(m.settings_template_duration_counted_responsible()).slice(1, -1),
+      )
+    })
+
+    // Every refusal leaves the type as it was: what was written before it is rolled back with it.
+    it('rolls back a length already written when the responsible is refused after it', async () => {
+      statements.length = 0
+      const result = await handleTemplateAction(
+        kindWith({ durationDays: 7, attendanceKind: 'none' }),
+        4,
+        form({ intent: 'update-template', wholeDays: 'false', responsibleRoleId: '66' }),
         MANAGER,
       )
       expect(result?.kind).toBe('refused')
+      expect(statements).toEqual(['SAVEPOINT', 'ROLLBACK TO SAVEPOINT'])
     })
   })
 })

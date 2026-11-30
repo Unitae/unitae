@@ -1,4 +1,4 @@
-import { isSystemTemplate } from '~/features/events'
+import { isSystemTemplate, MAX_KIND_DAYS } from '~/features/events'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 
@@ -6,9 +6,6 @@ import type { EntityIdMap } from './data-transfer.type'
 // rules Réglages sets them with.
 
 const logger = createLogger('import-event-templates')
-
-/** The most days a type lasts by default (MAX_KIND_DAYS in events). */
-const MAX_DAYS = 31
 
 /**
  * The type's own responsible an archive restores (2.26, D54), by the rules Réglages sets it with
@@ -74,7 +71,7 @@ export function restoredLength(
     return { wholeDays: false, durationDays: 1 }
   }
   const asked = typeof record.durationDays === 'number' ? Math.trunc(record.durationDays) : Number.NaN
-  const days = Number.isFinite(asked) ? Math.min(MAX_DAYS, Math.max(1, asked)) : 1
+  const days = Number.isFinite(asked) ? Math.min(MAX_KIND_DAYS, Math.max(1, asked)) : 1
   if (counted && days > 1) return adjusted('counted type lasts one day', { wholeDays: true, durationDays: 1 })
   if (days !== asked) return adjusted('days out of range', { wholeDays: true, durationDays: days })
   return { wholeDays: true, durationDays: days }

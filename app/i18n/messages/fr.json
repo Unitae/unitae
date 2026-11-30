@@ -6473,6 +6473,7 @@
     "settings_template_duration_count": "Nombre de jours",
     "settings_template_duration_count_hint": "Par défaut ; un évènement peut durer plus longtemps.",
     "settings_template_duration_counted": "Un type compté dans l’assistance ne dure qu’un jour : choisissez d’abord « Non comptée ».",
+    "settings_template_duration_counted_responsible": "Un type compté dans l’assistance ne dure qu’un jour : demandez à qui gère les modèles de le passer d’abord en « Non comptée ».",
     "settings_template_duration_days": "Entre 1 et {max} jours.",
     "settings_template_color_hint": "La couleur choisie sera utilisée pour faciliter la lecture des listes d’évènements.",
     "settings_template_attendance_label": "Assistance",
