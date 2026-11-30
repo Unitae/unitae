@@ -13,6 +13,7 @@ import {
 import { ITEM_ROOMS, PART_HELD_BY } from '~/features/events/server/item-rooms.queries'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { formatDateForInput } from '~/shared/utils/event-time'
 
 export type PersonalCalendarItem = {
   uid: string
@@ -43,6 +44,9 @@ export async function getPersonalAssignments(
     select: { memberId: true },
   })
   const memberId = account?.memberId ?? null
+  // Whole days are read as days in the congregation's zone.
+  const congregation = await db.congregation.findUnique({ where: { id: congregationId }, select: { timezone: true } })
+  const when = eventSpan(congregation?.timezone ?? 'Europe/Paris')
 
   const [parts, serviceParts, daysOff] = await Promise.all([
     memberId != null
@@ -79,13 +83,13 @@ export async function getPersonalAssignments(
   ])
 
   return [
-    ...parts.map(p => partAssignmentToItem(asEventPart(heldBy(p, memberId ?? userId)), memberId ?? userId)),
-    ...serviceParts.map(s => servicePartAssignmentToItem(asEventServicePart(s))),
+    ...parts.map(p => partAssignmentToItem(asEventPart(heldBy(p, memberId ?? userId)), memberId ?? userId, when)),
+    ...serviceParts.map(s => servicePartAssignmentToItem(asEventServicePart(s), when)),
     ...daysOff.map(dayOffToItem),
   ]
 }
 
-function partAssignmentToItem(assignment: PartWithEvent, userId: number): PersonalCalendarItem {
+function partAssignmentToItem(assignment: PartWithEvent, userId: number, when: EventSpan): PersonalCalendarItem {
   const isAssistant = assignment.assistantId === userId
   const role = isAssistant ? m.calendar_feed_role_reader() : m.calendar_feed_role_speaker()
   const summaryParts = [assignment.event.name, assignment.name].filter(Boolean)
@@ -99,14 +103,12 @@ function partAssignmentToItem(assignment: PartWithEvent, userId: number): Person
     kind: isAssistant ? 'programme-part-assistant' : 'programme-part',
     summary: `${role} — ${summaryParts.join(' · ')}`,
     description: descriptionLines.join('\n'),
-    start: assignment.event.startDate,
-    end: assignment.event.endDate,
-    allDay: false,
+    ...when(assignment.event),
     updatedAt: assignment.updatedAt,
   }
 }
 
-function servicePartAssignmentToItem(assignment: ServicePartWithEvent): PersonalCalendarItem {
+function servicePartAssignmentToItem(assignment: ServicePartWithEvent, when: EventSpan): PersonalCalendarItem {
   const role = m.calendar_feed_role_service()
   const summaryParts = [assignment.event.name, assignment.name].filter(Boolean)
 
@@ -118,10 +120,24 @@ function servicePartAssignmentToItem(assignment: ServicePartWithEvent): Personal
     kind: 'programme-service-role',
     summary: `${role} — ${summaryParts.join(' · ')}`,
     description: descriptionLines.join('\n'),
-    start: assignment.event.startDate,
-    end: assignment.event.endDate,
-    allDay: false,
+    ...when(assignment.event),
     updatedAt: assignment.updatedAt,
+  }
+}
+
+type EventSpan = (event: Event) => Pick<PersonalCalendarItem, 'start' | 'end' | 'allDay'>
+
+/**
+ * An assignment's span in the calendar: its event's hours, or for an event of whole days (D14) its days, all day. The
+ * calendar writes an all-day date from its UTC day, so each day is handed over at UTC midnight, the end the day after
+ * the last.
+ */
+function eventSpan(timeZone: string): EventSpan {
+  return event => {
+    if (!event.allDay) return { start: event.startDate, end: event.endDate, allDay: false }
+    const first = new Date(`${formatDateForInput(event.startDate, timeZone)}T00:00:00Z`)
+    const last = new Date(`${formatDateForInput(event.endDate ?? event.startDate, timeZone)}T00:00:00Z`)
+    return { start: first, end: new Date(last.getTime() + 86_400_000), allDay: true }
   }
 }
 

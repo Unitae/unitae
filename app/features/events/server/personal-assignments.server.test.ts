@@ -7,6 +7,7 @@ function makeDb(rows: { parts?: unknown[]; serviceParts?: unknown[]; daysOff?: u
   // member id from the UserAccount before issuing member-bound queries.
   return withItemMock({
     userAccount: { findUnique: vi.fn().mockResolvedValue({ memberId: rows.memberId ?? 42 }) },
+    congregation: { findUnique: vi.fn().mockResolvedValue({ timezone: 'Europe/Paris' }) },
     eventPart: { findMany: vi.fn().mockResolvedValue(rows.parts ?? []) },
     eventServicePart: { findMany: vi.fn().mockResolvedValue(rows.serviceParts ?? []) },
     absence: { findMany: vi.fn().mockResolvedValue(rows.daysOff ?? []) },
@@ -112,6 +113,31 @@ describe('getPersonalAssignments', () => {
 
     expect(items.find(i => i.uid === 'programme-part-assignee-10')?.kind).toBe('programme-part')
     expect(items.find(i => i.uid === 'programme-part-assistant-11')?.kind).toBe('programme-part-assistant')
+  })
+
+  // Whole days (D14) are whole days in the calendar too: their days in the congregation's zone, the end exclusive.
+  it('gives a part and a duty on an event of whole days its days, all day', async () => {
+    const event = {
+      name: 'Nettoyage',
+      allDay: true,
+      startDate: new Date('2026-12-06T23:00:00Z'),
+      endDate: new Date('2026-12-08T22:59:00Z'),
+    }
+    const row = { assistantId: null, section: '', topic: '', note: '', updatedAt: new Date(), event }
+    const db = makeDb({
+      parts: [{ ...row, id: 10, assigneeId: 42, name: 'Prière' }],
+      serviceParts: [{ ...row, id: 20, assigneeId: 42, name: 'Sono' }],
+    })
+
+    const items = await getPersonalAssignments(db, 42, 7, since)
+
+    for (const uid of ['programme-part-assignee-10', 'programme-service-role-20']) {
+      expect(items.find(i => i.uid === uid)).toMatchObject({
+        allDay: true,
+        start: new Date('2026-12-07T00:00:00Z'),
+        end: new Date('2026-12-09T00:00:00Z'),
+      })
+    }
   })
 
   it('flattens all sources into one list', async () => {
