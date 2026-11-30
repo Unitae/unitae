@@ -5,8 +5,9 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
  * « Dupliquer » on a meeting type: another type using the same schedule templates, in their order, not copies of them
- * (user, 2026-11-27). Its meetings get the same items, and what « Modèles de planning » changes in a template reaches
- * both types. Its own fields and its questions (no answers) are copied; its name says it is a copy.
+ * (user, 2026-11-27), each one in the event form or not as there (D59). Its meetings get the same items, and what
+ * « Modèles de planning » changes in a template reaches both types. Its own fields and its questions (no answers) are
+ * copied; its name says it is a copy.
  */
 export async function duplicateTemplate(
   db: TransactionClient,
@@ -19,7 +20,7 @@ export async function duplicateTemplate(
     include: {
       scheduleTemplates: {
         orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
-        select: { scheduleTemplateId: true, order: true },
+        select: { scheduleTemplateId: true, order: true, inForm: true },
       },
       fields: {
         orderBy: [{ order: 'asc' }, { id: 'asc' }],
@@ -53,6 +54,7 @@ export async function duplicateTemplate(
         eventKindId: duplicated.id,
         scheduleTemplateId: link.scheduleTemplateId,
         order: link.order,
+        inForm: link.inForm,
         congregationId,
       })),
     })
