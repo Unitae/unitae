@@ -33,6 +33,7 @@ vi.mock('./import-schedules.server', () => ({
 }))
 vi.mock('./import-template-rooms.server', () => ({ importTemplateRooms: step('template rooms') }))
 vi.mock('./import-meeting-rooms.server', () => ({ importMeetingRooms: step('meeting rooms') }))
+vi.mock('./import-duty-holders.server', () => ({ importDutyHolders: step('duty holders') }))
 
 const { importMeetings } = await import('./import-meetings.server')
 
@@ -59,7 +60,7 @@ describe('importMeetings', () => {
         'schedules ·',
         'event parts ·',
         'event part roles ·',
-        'event services origins ·',
+        'event services duty holders origins ·',
         'event service roles ·',
         'settle schedules template rooms meeting rooms ·',
       ].join(' '),

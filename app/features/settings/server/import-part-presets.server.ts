@@ -51,6 +51,9 @@ export async function importPartPresets(
     shareMessage: string
     isSystem: boolean
     printsStudentSlip?: boolean
+    /** From archive 2.27 on: whether its duties may go to a group or to free text. */
+    allowsGroup?: boolean
+    allowsText?: boolean
   }>(zip, 'part-presets')
 
   let midweekTalkId: number | null = null
@@ -86,6 +89,8 @@ export async function importPartPresets(
         speakerLabel: record.speakerLabel,
         readerLabel: record.readerLabel,
         allowExternalSpeaker: record.allowExternalSpeaker,
+        allowsGroup: record.allowsGroup === true,
+        allowsText: record.allowsText === true,
         shareMessage: record.shareMessage,
         printsStudentSlip: record.printsStudentSlip ?? (record.isSystem && STUDENT_SLIP_KEYS.has(record.key)),
         // Carried rather than recomputed: a congregation may have edited a
