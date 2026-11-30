@@ -1,4 +1,4 @@
-import { combineLocalDateTime, formatEventDate } from '~/shared/utils/event-time'
+import { combineLocalDateTime, formatEventDate, formatEventTime } from '~/shared/utils/event-time'
 
 // An event's dates from its kind (spec D14, D59): a moment in the day at the kind's hours, or whole days, from 00:00 on
 // its first day to 23:59 on its last, in the congregation's zone. Days are local `YYYY-MM-DD` strings.
@@ -59,4 +59,16 @@ export function formatDays(
   const first = formatEventDate(startDate, timeZone, locale, options)
   const last = formatEventDate(endDate, timeZone, locale, options)
   return first === last ? first : `${first} → ${last}`
+}
+
+/** When an event takes place, as its page writes it: its day and hours, or its whole days as a range (D14). */
+export function formatEventWhen(
+  event: { startDate: Date | string; endDate: Date | string; allDay?: boolean },
+  timeZone: string,
+  locale: string,
+): string[] {
+  const long = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const
+  if (event.allDay) return [formatDays(event.startDate, event.endDate, timeZone, locale, long)]
+  const hours = `${formatEventTime(event.startDate, timeZone, locale)} – ${formatEventTime(event.endDate, timeZone, locale)}`
+  return [formatEventDate(event.startDate, timeZone, locale, long), hours]
 }

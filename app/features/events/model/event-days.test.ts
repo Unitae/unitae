@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, eventDatesOf, formatDays, lastDayOf } from './event-days'
+import { addDays, eventDatesOf, formatDays, formatEventWhen, lastDayOf } from './event-days'
 
 // An event's dates from its kind (D14, D59): a moment in the day at the kind's hours, or whole days from 00:00 on its
 // first day to 23:59 on its last, in the congregation's zone.
@@ -54,5 +54,15 @@ describe('formatDays', () => {
     expect(formatDays(week.startDate, week.endDate, PARIS, 'fr', short)).toBe('lun. 30 nov. → dim. 6 déc.')
     const one = eventDatesOf({ wholeDays: true, durationDays: 1, startTime: '', endTime: '' }, '2027-02-07', PARIS)
     expect(formatDays(one.startDate, one.endDate, PARIS, 'fr', short)).toBe('dim. 7 févr.')
+  })
+})
+
+describe('formatEventWhen', () => {
+  it('writes a moment’s day and hours, and whole days as their range alone', () => {
+    const meeting = eventDatesOf(moment, '2026-12-03', PARIS)
+    expect(formatEventWhen(meeting, PARIS, 'fr')).toEqual(['jeudi 3 décembre 2026', '19:00 – 20:45'])
+    expect(formatEventWhen(eventDatesOf(week, '2026-11-30', PARIS), PARIS, 'fr')).toEqual([
+      'lundi 30 novembre 2026 → dimanche 6 décembre 2026',
+    ])
   })
 })

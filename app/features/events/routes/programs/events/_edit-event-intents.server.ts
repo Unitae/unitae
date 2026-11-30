@@ -99,6 +99,9 @@ export function handleEditIntent(
   return isEditIntent(name) ? handlers[name]() : Promise.resolve(null)
 }
 
+/** Whole days, whatever the kind: the form names the first and the last. */
+const WHOLE_DAYS = { wholeDays: true, durationDays: 1, startTime: '', endTime: '' }
+
 async function handleUpdateEvent(
   formData: FormData,
   db: TransactionClient,
@@ -115,26 +118,13 @@ async function handleUpdateEvent(
 
   // Whole days (D14, D59): from the first day's start to the last day's end, in the congregation's zone.
   if (lastDay != null) {
-    const days = eventDatesOf(
-      { wholeDays: true, durationDays: 1, startTime: '', endTime: '' },
-      dateStr,
-      timezone,
-      lastDay,
-    )
-    await updateEvent(
-      db,
-      eventId,
-      congregationId,
-      { ...payload, startDate: days.startDate, endDate: days.endDate },
-      actorId,
-    )
-    return { message: m.programs_edit_event_updated() }
-  }
-  if (dateStr && startTimeStr) {
+    const { startDate, endDate } = eventDatesOf(WHOLE_DAYS, dateStr, timezone, lastDay)
+    Object.assign(payload, { startDate, endDate })
+  } else if (dateStr && startTimeStr) {
     const startDate = combineLocalDateTime(dateStr, startTimeStr, timezone)
     if (!Number.isNaN(startDate.getTime())) payload.startDate = startDate
   }
-  if (dateStr && endTimeStr) {
+  if (lastDay == null && dateStr && endTimeStr) {
     const endDate = combineLocalDateTime(dateStr, endTimeStr, timezone)
     if (!Number.isNaN(endDate.getTime())) payload.endDate = endDate
   }

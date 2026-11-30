@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
-import { formatDays } from '~/features/events/model/event-days'
+import { formatEventWhen } from '~/features/events/model/event-days'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
 import type { EventPartRooms } from '~/features/events/model/part-room-view'
 import { schedulePublishAction } from '~/features/events/model/programme-access'
@@ -16,7 +16,6 @@ import { useOpenParam } from '~/shared/ui/hooks/use-open-param'
 import { useSideEditor } from '~/shared/ui/hooks/use-side-editor'
 import { useUnsavedChanges } from '~/shared/ui/hooks/use-unsaved-changes'
 import { DiscardChangesDialog, UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
-import { formatEventDate, formatEventTime } from '~/shared/utils/event-time'
 import type { PersonOption } from './AssignPartEditor'
 import { assignEditors } from './assign-editors'
 import { DeleteEventDialog } from './DeleteEventDialog'
@@ -264,14 +263,8 @@ export function EventView({
   const programmeAssignments =
     event.eventParts.filter(item => item.assigneeId != null).length +
     event.eventParts.filter(item => item.assistantId != null).length
-  const long = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const
-  // Whole days read as a range with no hours (D14).
-  const date = event.allDay
-    ? formatDays(event.startDate, event.endDate, timezone, getLocale(), long)
-    : formatEventDate(event.startDate, timezone, getLocale(), long)
-  const times = event.allDay
-    ? null
-    : `${formatEventTime(event.startDate, timezone)} – ${formatEventTime(event.endDate, timezone)}`
+  // Its day and hours, or its whole days as a range (D14).
+  const when = formatEventWhen(event, timezone, getLocale())
 
   return (
     // The marker lets the app shell stop clipping as a scroll container, so the docked editor can stick.
@@ -280,11 +273,9 @@ export function EventView({
       <EventHeader
         event={{ id: event.id, name: event.name, status: event.status, startDate: event.startDate }}
         timeZone={timezone}
-        subtitle={[
-          date,
-          ...(times == null ? [] : [times]),
-          ...(bySchedule ? [m.programs_schedule_count({ count: event.schedules.length })] : []),
-        ].join(' · ')}
+        subtitle={[...when, ...(bySchedule ? [m.programs_schedule_count({ count: event.schedules.length })] : [])].join(
+          ' · ',
+        )}
         awaitingProgramme={awaitingProgramme}
         // With schedules, each section carries its status and its « Publier »; the header publishes them all (D43).
         publishAll={bySchedule ? { ...publishAll, unfilled: draftsUnfilled } : null}
@@ -391,7 +382,7 @@ export function EventView({
       />
       {canDelete && (
         <DeleteEventDialog
-          event={{ id: event.id, name: event.name, date }}
+          event={{ id: event.id, name: event.name, date: when[0] }}
           outcome={hasAttendance ? 'programme-only' : awaitingProgramme ? 'empty-meeting' : 'everything'}
           open={deleting}
           onClose={() => setDeleting(false)}

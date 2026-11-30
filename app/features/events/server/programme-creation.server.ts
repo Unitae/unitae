@@ -180,7 +180,7 @@ async function fillMeeting(
     where: { id_congregationId: { id: eventId, congregationId: ctx.congregationId } },
     data: {
       name: template.name,
-      // At its kind's hours, or over its days (D14).
+      // At the hours of its kind, or over its days (D14).
       ...eventDatesOf(template, day, ctx.timezone),
       // Whoever gives it its programme prepares it: the meeting is no longer the job’s.
       createdById: ctx.actorId,
@@ -311,7 +311,7 @@ async function createProgramme(
   const event = await db.event.create({
     data: {
       name: template.name,
-      // At its kind's hours, or over its days (D14).
+      // At the hours of its kind, or over its days (D14).
       ...eventDatesOf(template, day, ctx.timezone),
       templateId: template.id,
       createdById: ctx.actorId,
