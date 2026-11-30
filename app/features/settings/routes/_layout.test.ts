@@ -7,11 +7,16 @@ vi.mock('~/shared/infra/db.server', () => ({
   withScope: (_congregationId: number, run: (db: unknown, congregationId: number) => unknown) => run({}, 1),
 }))
 const state = vi.hoisted(() => ({ kinds: [] as number[], fails: false }))
-vi.mock('~/features/events/index.server', () => ({
-  responsibilitiesOf: () =>
+// What the caller answers for, read by the events feature's own helper (with its fallback) over a faked read.
+vi.mock('~/features/events/server/programme-responsibilities.server', () => ({
+  programmeResponsibilities: () =>
     state.fails
-      ? Promise.resolve({ schedules: false, kinds: false })
+      ? Promise.reject(new Error('down'))
       : Promise.resolve({ schedules: false, kinds: state.kinds.length > 0 }),
+}))
+vi.mock('~/features/events/index.server', async () => ({
+  responsibilitiesOf: (await import('~/features/events/server/programme-responsibilities-of.server'))
+    .responsibilitiesOf,
 }))
 const { loader, middleware } = await import('./_layout')
 
