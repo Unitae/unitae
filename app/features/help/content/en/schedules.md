@@ -22,6 +22,12 @@ In **Meetings › Programs**, **New** opens **Create meetings**. Each meeting cr
 
 An unticked date is skipped; if a meeting had been created ahead that day, it is removed. A schedule a meeting does not need can be deleted afterwards from that meeting. A meeting has one spiritual schedule, and as many services schedules as needed: another services template (a videoconference, a cleaning…) is added with **Add a schedule**.
 
+## Events lasting several days
+
+In **Settings › Event types**, a type's **Length** says whether its events take a time of day, with a start and an end time, or one or more whole days, with no times: a cleaning week, a circuit assembly. The **number of days** is each new event's; an event may last longer by changing its last day in **Edit the meeting**. A type counted in attendance lasts one day: choose **Not counted** first.
+
+In the programs list, an event lasting several days reads from its first to its last day, at the top of each week it touches.
+
 ## Publish a schedule
 
 Each schedule is published at its own pace: the services can go out before the spiritual schedule.

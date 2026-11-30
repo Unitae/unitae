@@ -22,6 +22,12 @@ Dans **Réunions › Programmes**, **Nouveau** ouvre **Créer des réunions**. C
 
 Une date décochée est passée ; si une réunion avait été créée d’avance ce jour-là, elle est retirée. Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services (une visioconférence, un nettoyage…) s’ajoute avec **Ajouter un planning**.
 
+## Les évènements de plusieurs jours
+
+Dans **Réglages › Types d’évènement**, la **Durée** d’un type dit si ses évènements occupent un moment de la journée, avec une heure de début et de fin, ou un ou plusieurs jours entiers, sans horaires : une semaine de nettoyage, une assemblée de circonscription. Le **nombre de jours** est celui de chaque nouvel évènement ; un évènement peut durer plus longtemps, en changeant son dernier jour dans **Modifier la réunion**. Un type compté dans l’assistance ne dure qu’un jour : choisissez d’abord **Non comptée**.
+
+Dans la liste des programmes, un évènement de plusieurs jours se lit du premier au dernier jour, en tête de chaque semaine qu’il touche.
+
 ## Publier un planning
 
 Chaque planning se publie à son rythme : les services peuvent partir avant le planning spirituel.
