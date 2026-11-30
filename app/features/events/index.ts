@@ -23,12 +23,18 @@ export { EventStatus } from './model/event-status.type'
 export { EventTemplateKey, isSystemTemplate } from './model/event-template.type'
 export { groupPartsBySlot } from './model/group-parts-by-slot'
 export {
+  type AnswerRefusal,
+  checkTextAnswer,
   cleanOptions,
   type EventFieldValue,
+  FIELD_NAME_MAX,
+  FIELD_VALUE_MAX,
   isKindFieldType,
+  isLocalDay,
   KIND_FIELD_TYPES,
   type KindField,
   type KindFieldType,
+  normalisedLine,
 } from './model/kind-field.type'
 export type { MemberAbsence, MemberAssignment } from './model/member-engagement.type'
 export { resolvePartCapability } from './model/part-capability'

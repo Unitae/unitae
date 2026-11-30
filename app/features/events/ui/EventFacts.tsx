@@ -1,4 +1,5 @@
 import { FactList } from '@unitae/ui'
+import { isLocalDay, isWebLink } from '~/features/events/model/kind-field.type'
 import { getLocale } from '~/i18n/paraglide/runtime'
 
 /** An answered question as the event's page shows it (D15): a person by their name. */
@@ -8,8 +9,9 @@ export interface EventFact {
   value: string
 }
 
-/** A local day `YYYY-MM-DD` written out, in the reader's language. */
+/** A local day `YYYY-MM-DD` written out, in the reader's language; anything else as it is. */
 function dayOf(value: string) {
+  if (!isLocalDay(value)) return value
   const [year, month, day] = value.split('-').map(Number)
   return new Intl.DateTimeFormat(getLocale(), { dateStyle: 'long', timeZone: 'UTC' }).format(
     new Date(Date.UTC(year, month - 1, day)),
@@ -24,7 +26,7 @@ export function EventFacts({ facts }: { facts: EventFact[] }) {
       facts={facts.map(fact => ({
         label: fact.name,
         value:
-          fact.type === 'link' ? (
+          fact.type === 'link' && isWebLink(fact.value) ? (
             <a href={fact.value} target="_blank" rel="noreferrer" className="text-brand-text break-all hover:underline">
               {fact.value}
             </a>

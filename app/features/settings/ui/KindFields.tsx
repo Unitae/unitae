@@ -1,8 +1,8 @@
 import { Callout } from '@unitae/ui'
 import { ChevronDown, ChevronUp, Eye, Pencil, Plus, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
-import { KIND_FIELD_TYPES, type KindField, type KindFieldType } from '~/features/events'
+import { FIELD_NAME_MAX, KIND_FIELD_TYPES, type KindField, type KindFieldType } from '~/features/events'
 import { ConfirmDialog } from '~/features/settings/ui/ConfirmDialog'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -34,8 +34,27 @@ export function KindFields({ typeId, fields }: { typeId: number; fields: KindFie
   const fetcher = useFetcher<Reply>()
   const [editing, setEditing] = useState<KindField | 'new' | null>(null)
   const [removing, setRemoving] = useState<KindField | null>(null)
+  // The dialog waits for the server: it closes once saved, and keeps what was typed beside a refusal.
+  const [awaiting, setAwaiting] = useState<'sent' | 'answering' | null>(null)
+  const [dialogRefusal, setDialogRefusal] = useState<string>()
   const busy = fetcher.state !== 'idle'
   const refusal = fetcher.state === 'idle' ? fetcher.data?.error?.['']?.join(' ') : undefined
+  useEffect(() => {
+    if (awaiting == null) return
+    if (busy) {
+      if (awaiting === 'sent') setAwaiting('answering')
+      return
+    }
+    // Idle again after the dialog's own request: its answer.
+    if (awaiting !== 'answering') return
+    setAwaiting(null)
+    setDialogRefusal(refusal)
+    if (refusal == null) setEditing(null)
+  }, [awaiting, busy, refusal])
+  const open = (field: KindField | 'new') => {
+    setDialogRefusal(undefined)
+    setEditing(field)
+  }
   const submit = (fields: Record<string, string | string[]>) => {
     const form = new FormData()
     form.set('typeId', String(typeId))
@@ -57,7 +76,7 @@ export function KindFields({ typeId, fields }: { typeId: number; fields: KindFie
         <h3 className="font-medium text-sm">{m.settings_template_fields_title()}</h3>
         <p className="text-faint text-xs">{m.settings_template_fields_hint()}</p>
       </div>
-      {refusal && <Callout tone="danger" role="alert" title={refusal} />}
+      {refusal && editing == null && <Callout tone="danger" role="alert" title={refusal} />}
       {fields.length === 0 ? (
         <p className="text-muted-foreground text-sm">{m.settings_template_fields_empty()}</p>
       ) : (
@@ -99,7 +118,7 @@ export function KindFields({ typeId, fields }: { typeId: number; fields: KindFie
                 size="icon"
                 disabled={busy}
                 aria-label={m.settings_template_fields_edit({ name: field.name })}
-                onClick={() => setEditing(field)}
+                onClick={() => open(field)}
               >
                 <Pencil />
               </Button>
@@ -116,7 +135,7 @@ export function KindFields({ typeId, fields }: { typeId: number; fields: KindFie
           ))}
         </ul>
       )}
-      <Button variant="outline" size="sm" className="self-start" disabled={busy} onClick={() => setEditing('new')}>
+      <Button variant="outline" size="sm" className="self-start" disabled={busy} onClick={() => open('new')}>
         <Plus aria-hidden="true" />
         {m.settings_template_fields_add()}
       </Button>
@@ -124,10 +143,11 @@ export function KindFields({ typeId, fields }: { typeId: number; fields: KindFie
         <KindFieldDialog
           field={editing === 'new' ? null : editing}
           busy={busy}
+          refusal={dialogRefusal}
           onClose={() => setEditing(null)}
           onSubmit={values => {
             submit(values)
-            setEditing(null)
+            setAwaiting('sent')
           }}
         />
       )}
@@ -151,11 +171,13 @@ export function KindFields({ typeId, fields }: { typeId: number; fields: KindFie
 function KindFieldDialog({
   field,
   busy,
+  refusal,
   onClose,
   onSubmit,
 }: {
   field: KindField | null
   busy: boolean
+  refusal: string | undefined
   onClose: () => void
   onSubmit: (values: Record<string, string>) => void
 }) {
@@ -185,7 +207,13 @@ function KindFieldDialog({
         >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="kind-field-name">{m.settings_template_fields_name()}</Label>
-            <Input id="kind-field-name" value={name} onChange={event => setName(event.target.value)} required />
+            <Input
+              id="kind-field-name"
+              value={name}
+              onChange={event => setName(event.target.value)}
+              maxLength={FIELD_NAME_MAX}
+              required
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="kind-field-type">{m.settings_template_fields_type()}</Label>
@@ -219,6 +247,7 @@ function KindFieldDialog({
             <Checkbox id="kind-field-shown" checked={shown} onCheckedChange={checked => setShown(checked === true)} />
             <Label htmlFor="kind-field-shown">{m.settings_template_fields_show()}</Label>
           </div>
+          {refusal && <Callout tone="danger" role="alert" title={refusal} />}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
               {m.common_cancel()}

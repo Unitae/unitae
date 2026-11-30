@@ -1,5 +1,5 @@
 import { FormSection } from '@unitae/ui'
-import type { EventFieldValue, KindField } from '~/features/events'
+import { type EventFieldValue, FIELD_VALUE_MAX, type KindField } from '~/features/events/model/kind-field.type'
 import * as m from '~/i18n/paraglide/messages'
 import { DateInput } from '~/shared/ui/DateInput'
 import { Input } from '~/shared/ui/input'
@@ -19,8 +19,8 @@ export interface EventFieldFormData {
 const NO_CHOICE = '__none__'
 
 /**
- * « Informations » on « Modifier la réunion » (board « TourB-Type »): one input per question of the event's kind, by its
- * sort, named `field-<id>`. A « person » answer only names someone: no assignment, no notice (D60). Nothing when the
+ * « Informations » on « Modifier la réunion » and « Une seule date » (board « TourB-Type »): one input per question of
+ * the event's kind, by its sort, named `field-<id>`. A « person » answer only names someone: no assignment, no notice (D60). Nothing when the
  * kind asks nothing.
  */
 export function EventFieldInputs({ form, errors }: { form: EventFieldFormData; errors?: Record<string, string[]> }) {
@@ -62,12 +62,22 @@ function FieldInput({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <Label htmlFor={id}>{field.name}</Label>
-      {field.type === 'longText' && <Textarea id={id} name={id} rows={3} defaultValue={value} {...invalid} />}
-      {(field.type === 'text' || field.type === 'link') && (
-        <Input id={id} name={id} type={field.type === 'link' ? 'url' : 'text'} defaultValue={value} {...invalid} />
+      {field.type === 'longText' && (
+        <Textarea id={id} name={id} rows={3} maxLength={FIELD_VALUE_MAX.longText} defaultValue={value} {...invalid} />
       )}
-      {field.type === 'date' && <DateInput id={id} name={id} defaultValue={value} />}
-      {field.type === 'choice' && <ChoiceInput id={id} field={field} value={value} />}
+      {(field.type === 'text' || field.type === 'link') && (
+        <Input
+          id={id}
+          name={id}
+          type={field.type === 'link' ? 'url' : 'text'}
+          maxLength={FIELD_VALUE_MAX[field.type]}
+          defaultValue={value}
+          {...invalid}
+        />
+      )}
+      {/* No answer yet is no date: the field cannot read an empty one. */}
+      {field.type === 'date' && <DateInput id={id} name={id} defaultValue={value === '' ? null : value} {...invalid} />}
+      {field.type === 'choice' && <ChoiceInput id={id} field={field} value={value} invalid={invalid} />}
       {field.type === 'person' && (
         <PersonDropdown
           id={id}
@@ -88,10 +98,20 @@ function FieldInput({
 }
 
 /** A choice among the question's options, or none. */
-function ChoiceInput({ id, field, value }: { id: string; field: KindField; value: string }) {
+function ChoiceInput({
+  id,
+  field,
+  value,
+  invalid,
+}: {
+  id: string
+  field: KindField
+  value: string
+  invalid: { 'aria-invalid': boolean; 'aria-describedby': string | undefined }
+}) {
   return (
     <Select name={id} defaultValue={value === '' ? NO_CHOICE : value}>
-      <SelectTrigger id={id} className="w-full">
+      <SelectTrigger id={id} className="w-full" {...invalid}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
