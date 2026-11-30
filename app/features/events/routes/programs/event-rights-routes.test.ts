@@ -158,6 +158,8 @@ vi.mock('~/features/events/server/schedule-add.server', () => ({
 
 // Renaming and deleting one schedule ask canChangeSchedule, faked through `answers.schedule`.
 vi.mock('~/features/events/server/schedule-changes.server', () => ({
+  // Changing a schedule's structure (its rooms): faked through `answers.change`.
+  canChangeSchedule: () => Promise.resolve(state.answers.change),
   renameEventSchedule: (_db: unknown, _can: unknown, _user: number, _event: number, _id: number, name: string) => {
     if (!state.answers.schedule) return Promise.resolve({ refused: true })
     state.done.push(`schedule-rename:${name}`)
@@ -431,7 +433,7 @@ describe('a meeting’s rooms', () => {
   const rooms = (fields: Record<string, string>) =>
     postForm(scheduleRooms.action as Action, '/programs/events/40/schedules/7/rooms', fields)
 
-  it('renames a room for whoever may change the meeting and fill the programme, and says so', async () => {
+  it('renames a room for whoever may change and fill the programme, and says so', async () => {
     state.answers.change = true
     state.answers.schedule = true
     await rooms({ intent: 'rename-room', roomId: '52', name: 'Salle 2' })
@@ -460,7 +462,7 @@ describe('a meeting’s rooms', () => {
   })
 
   // As « Modifier le planning » (#703 review): assigning parts alone never changes a meeting's rooms.
-  it('refuses whoever fills the programme but may not change the meeting', async () => {
+  it('refuses whoever fills the programme but may not change it', async () => {
     state.answers.schedule = true
     const response = await respond(() => rooms({ intent: 'remove-room', roomId: '52' }))
     expect(response.headers.get('Location')).toBe('/programs')

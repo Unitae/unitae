@@ -464,6 +464,16 @@ describe('Delete it: « Gérer », or the kind’s responsible (D54, replacing D
     })
   })
 
+  // The kind gives no right over its schedules (D54): neither publishing nor filling them.
+  it('gives the kind’s responsible neither publishing nor filling', async () => {
+    await inCongregation(async ({ db, congregationId, kindLead, meeting }) => {
+      expect(await canPublishEvent(db, nothing, kindLead, meeting, congregationId)).toBe(false)
+      expect(await filterEventsByRight(db, nothing, [meeting.id], kindLead, congregationId, 'publish')).toEqual([])
+      expect(await canFillSchedule(db, nothing, kindLead, meeting, 'part', congregationId)).toBe(false)
+      expect(await canFillSchedule(db, nothing, kindLead, meeting, 'service', congregationId)).toBe(false)
+    })
+  })
+
   it('asks for the kind: an event of none is the managers’', async () => {
     await inCongregation(async fixture => {
       const { db, congregationId, kindLead } = fixture
