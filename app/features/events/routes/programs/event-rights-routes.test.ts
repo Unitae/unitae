@@ -85,7 +85,7 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
   canDeleteEvent: () => Promise.resolve(state.answers.delete),
   canPublishEvent: () => Promise.resolve(state.answers.publish),
   // Bulk publishing opens to a schedule template's responsible (D54).
-  answersForASchedule: () => Promise.resolve(true),
+  mayPublishInBulk: () => Promise.resolve(true),
   filterEventsByRight: (
     _db: unknown,
     _can: unknown,

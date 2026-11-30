@@ -31,6 +31,7 @@ const {
   scheduleRightsFor,
   answersForASchedule,
   answersForProgrammes,
+  mayPublishInBulk,
 } = await import('./schedule-rights.server')
 const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
 
@@ -343,6 +344,18 @@ describe('answersForASchedule: what opens bulk publishing', () => {
       expect(await answersForASchedule(db, programmeLead, congregationId)).toBe(true)
       expect(await answersForASchedule(db, kindLead, congregationId)).toBe(false)
       expect(await answersForASchedule(db, nobody, congregationId)).toBe(false)
+    })
+  })
+})
+
+describe('mayPublishInBulk: « Publier », « Gérer », or a schedule template’s responsible', () => {
+  it('opens to them, never to a kind’s responsible alone or someone answering for none', async () => {
+    await inCongregation(async ({ db, congregationId, programmeLead, kindLead, nobody }) => {
+      expect(await mayPublishInBulk(db, only(Permission.CanPublishPrograms), nobody, congregationId)).toBe(true)
+      expect(await mayPublishInBulk(db, only(Permission.CanManagePrograms), nobody, congregationId)).toBe(true)
+      expect(await mayPublishInBulk(db, nothing, programmeLead, congregationId)).toBe(true)
+      expect(await mayPublishInBulk(db, nothing, kindLead, congregationId)).toBe(false)
+      expect(await mayPublishInBulk(db, only(Permission.CanAssignProgramParts), nobody, congregationId)).toBe(false)
     })
   })
 })

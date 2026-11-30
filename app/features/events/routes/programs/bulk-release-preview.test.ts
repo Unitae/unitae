@@ -11,7 +11,8 @@ vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) => fn({}),
 }))
 vi.mock('~/features/events/server/schedule-rights.server', () => ({
-  answersForASchedule: () => Promise.resolve(state.managesSome),
+  mayPublishInBulk: (_db: unknown, can: (p: Permission) => boolean) =>
+    Promise.resolve(can(Permission.CanPublishPrograms) || can(Permission.CanManagePrograms) || state.managesSome),
 }))
 vi.mock('~/features/events/server/bulk-publish-preview.queries', () => ({
   bulkPublishPreview: (_db: unknown, _can: unknown, _userId: number, ids: number[]) => {

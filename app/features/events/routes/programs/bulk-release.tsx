@@ -2,7 +2,7 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { bulkEventIdsSchema } from '~/features/events/schemas/bulk-event-ids.schema'
 import { bulkReleaseEvents } from '~/features/events/server/event-status-bulk.server'
-import { answersForASchedule } from '~/features/events/server/schedule-rights.server'
+import { mayPublishInBulk } from '~/features/events/server/schedule-rights.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -11,7 +11,7 @@ import {
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
 import logger from '~/shared/infra/logger.server'
-import { Permission } from '~/shared/types/permission'
+import type { Permission } from '~/shared/types/permission'
 import { joinMessages } from '~/shared/utils/join-messages'
 
 import type { Route } from './+types/bulk-release'
@@ -41,11 +41,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   const can = (p: Permission) => permissions.has(p)
   await withScopeFromContext(context, async db => {
     // « Publier » publishes any event; otherwise a schedule template's responsible publishes the schedules of their
-    // template (each event filtered below). « Gérer » keeps the page, as before the kind's responsible (D54).
-    const mayPublishAny =
-      can(Permission.CanPublishPrograms) ||
-      can(Permission.CanManagePrograms) ||
-      (await answersForASchedule(db, currentUser.id, congregationId))
+    // template (each event filtered below).
+    const mayPublishAny = await mayPublishInBulk(db, can, currentUser.id, congregationId)
     if (!mayPublishAny) throw redirect('/programs')
   })
 

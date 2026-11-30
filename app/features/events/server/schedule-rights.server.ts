@@ -102,6 +102,20 @@ export async function answersForASchedule(db: TransactionClient, userId: number,
 }
 
 /**
+ * Whether the caller may open bulk publishing (D8, D54): « Publier », « Gérer » (which kept it before the kind's
+ * responsible), or a schedule template's responsible. Each event is filtered afterwards (filterEventsByRight).
+ */
+export async function mayPublishInBulk(
+  db: TransactionClient,
+  can: (permission: Permission) => boolean,
+  userId: number,
+  congregationId: number,
+): Promise<boolean> {
+  if (can(Permission.CanPublishPrograms) || can(Permission.CanManagePrograms)) return true
+  return answersForASchedule(db, userId, congregationId)
+}
+
+/**
  * Whether the caller answers for some schedule template or some event kind (D54), through a role it names: what opens
  * the schedules' help.
  */
