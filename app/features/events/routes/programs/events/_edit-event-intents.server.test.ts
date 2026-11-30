@@ -17,8 +17,13 @@ vi.mock('~/features/events/server/meeting-part-rooms.server', () => ({
 }))
 
 const { handleEditIntent, kindsFilledBy } = await import('./_edit-event-intents.server')
-const { deletePartAssignment, deleteServicePartAssignment, updatePartAssignment, updateServicePartAssignment } =
-  await import('~/features/events/server/event-parts.server')
+const {
+  deletePartAssignment,
+  deleteServicePartAssignment,
+  updateEvent,
+  updatePartAssignment,
+  updateServicePartAssignment,
+} = await import('~/features/events/server/event-parts.server')
 
 const db = {} as Parameters<typeof handleEditIntent>[2]
 const EVENT_ID = 31
@@ -125,6 +130,38 @@ describe('handleEditIntent — « Où » on a meeting part', () => {
 })
 
 // The schedules an intent fills, whose right the route checks on top of the event's (plan §10, D31).
+// « Modifier la réunion » on an event of whole days (D14, D59): a first and a last day, no hours.
+describe('handleEditIntent — the event’s own fields', () => {
+  it('saves a moment at its hours on its day, in the congregation’s zone', async () => {
+    await post({ intent: 'update-event', name: 'Réunion', date: '2026-12-03', startTime: '19:00', endTime: '20:45' })
+    expect(vi.mocked(updateEvent).mock.calls[0][3]).toEqual({
+      name: 'Réunion',
+      startDate: new Date('2026-12-03T18:00:00Z'),
+      endDate: new Date('2026-12-03T19:45:00Z'),
+    })
+  })
+
+  it('saves whole days from the first day’s start to the last day’s end', async () => {
+    await post({ intent: 'update-event', name: 'Congrès', date: '2026-12-04', lastDay: '2026-12-06' })
+    expect(vi.mocked(updateEvent).mock.calls[0][3]).toEqual({
+      name: 'Congrès',
+      startDate: new Date('2026-12-03T23:00:00Z'),
+      endDate: new Date('2026-12-06T22:59:00Z'),
+    })
+  })
+
+  it('refuses a last day before the first, saving nothing', async () => {
+    const result = await post({ intent: 'update-event', name: 'Congrès', date: '2026-12-04', lastDay: '2026-12-01' })
+    expect(updateEvent).not.toHaveBeenCalled()
+    expect(result).not.toHaveProperty('message')
+  })
+
+  it('refuses a moment without its hours', async () => {
+    await post({ intent: 'update-event', name: 'Réunion', date: '2026-12-03' })
+    expect(updateEvent).not.toHaveBeenCalled()
+  })
+})
+
 describe('kindsFilledBy', () => {
   it('names the schedule a part or a duty intent fills', () => {
     expect(['add-part', 'update-part', 'delete-part'].map(kindsFilledBy)).toEqual([['part'], ['part'], ['part']])

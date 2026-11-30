@@ -14,7 +14,8 @@ import { formatDateForInput, formatTimeForInput } from '~/shared/utils/event-tim
 const FORM_ID = 'event-info-form'
 
 interface EventInfoPanelProps {
-  event: { name: string; startDate: Date | string; endDate: Date | string }
+  /** `allDay`: whole days, a first and a last day with no hours (D14, D59). */
+  event: { name: string; startDate: Date | string; endDate: Date | string; allDay?: boolean }
   timezone: string
   fetcher: ReturnType<typeof useFetcher>
   /** Whether the fields hold changes not saved yet: the page guards leaving and makes room for the save bar. */
@@ -53,35 +54,65 @@ function EventInfoForm({
             <Input id="name" name="name" defaultValue={event.name} required />
           </div>
         </FormSection>
-        <FormSection title={m.programs_edit_section_when_title()} description={m.programs_edit_section_when_body()}>
-          {/* The date on its own row, the two times beside each other: the section's field column is narrow. */}
-          <div className="grid grid-cols-2 items-end gap-3">
-            <div className="col-span-2 flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor="date">{m.programs_edit_date_label()}</Label>
-              <DateInput id="date" name="date" defaultValue={formatDateForInput(event.startDate, timezone)} required />
+        {event.allDay ? (
+          <FormSection title={m.programs_edit_section_days_title()} description={m.programs_edit_section_days_body()}>
+            <div className="grid grid-cols-2 items-end gap-3">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="date">{m.programs_edit_first_day_label()}</Label>
+                <DateInput
+                  id="date"
+                  name="date"
+                  defaultValue={formatDateForInput(event.startDate, timezone)}
+                  required
+                />
+              </div>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="lastDay">{m.programs_edit_last_day_label()}</Label>
+                <DateInput
+                  id="lastDay"
+                  name="lastDay"
+                  defaultValue={formatDateForInput(event.endDate, timezone)}
+                  required
+                />
+              </div>
             </div>
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor="startTime">{m.programs_edit_start_time_label()}</Label>
-              <Input
-                id="startTime"
-                name="startTime"
-                type="time"
-                defaultValue={formatTimeForInput(event.startDate, timezone)}
-                required
-              />
+          </FormSection>
+        ) : (
+          <FormSection title={m.programs_edit_section_when_title()} description={m.programs_edit_section_when_body()}>
+            {/* The date on its own row, the two times beside each other: the section's field column is narrow. */}
+            <div className="grid grid-cols-2 items-end gap-3">
+              <div className="col-span-2 flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="date">{m.programs_edit_date_label()}</Label>
+                <DateInput
+                  id="date"
+                  name="date"
+                  defaultValue={formatDateForInput(event.startDate, timezone)}
+                  required
+                />
+              </div>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="startTime">{m.programs_edit_start_time_label()}</Label>
+                <Input
+                  id="startTime"
+                  name="startTime"
+                  type="time"
+                  defaultValue={formatTimeForInput(event.startDate, timezone)}
+                  required
+                />
+              </div>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="endTime">{m.programs_edit_end_time_label()}</Label>
+                <Input
+                  id="endTime"
+                  name="endTime"
+                  type="time"
+                  defaultValue={formatTimeForInput(event.endDate, timezone)}
+                  required
+                />
+              </div>
             </div>
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor="endTime">{m.programs_edit_end_time_label()}</Label>
-              <Input
-                id="endTime"
-                name="endTime"
-                type="time"
-                defaultValue={formatTimeForInput(event.endDate, timezone)}
-                required
-              />
-            </div>
-          </div>
-        </FormSection>
+          </FormSection>
+        )}
       </fetcher.Form>
       {changes > 0 && (
         <FormSaveBar changes={changes}>

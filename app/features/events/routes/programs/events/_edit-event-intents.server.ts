@@ -1,5 +1,6 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { partAllowedRolesToWrite } from '~/features/events/model/allowed-roles-write'
+import { eventDatesOf } from '~/features/events/model/event-days'
 import {
   addPartSchema,
   addServiceSchema,
@@ -109,9 +110,26 @@ async function handleUpdateEvent(
   const submission = parseWithZod(formData, { schema: updateEventSchema })
   if (submission.status !== 'success') return submission
 
-  const { name, date: dateStr, startTime: startTimeStr, endTime: endTimeStr } = submission.value
+  const { name, date: dateStr, startTime: startTimeStr, endTime: endTimeStr, lastDay } = submission.value
   const payload: UpdateEventFields = { name }
 
+  // Whole days (D14, D59): from the first day's start to the last day's end, in the congregation's zone.
+  if (lastDay != null) {
+    const days = eventDatesOf(
+      { wholeDays: true, durationDays: 1, startTime: '', endTime: '' },
+      dateStr,
+      timezone,
+      lastDay,
+    )
+    await updateEvent(
+      db,
+      eventId,
+      congregationId,
+      { ...payload, startDate: days.startDate, endDate: days.endDate },
+      actorId,
+    )
+    return { message: m.programs_edit_event_updated() }
+  }
   if (dateStr && startTimeStr) {
     const startDate = combineLocalDateTime(dateStr, startTimeStr, timezone)
     if (!Number.isNaN(startDate.getTime())) payload.startDate = startDate

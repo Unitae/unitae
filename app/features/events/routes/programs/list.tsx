@@ -106,6 +106,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
           name: item.name,
           startDate: item.startDate,
           endDate: item.endDate,
+          allDay: item.allDay,
           status: item.status,
           kind: item.kind,
           parts: { total: parts.total, filled: parts.filled },

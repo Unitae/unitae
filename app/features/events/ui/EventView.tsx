@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
+import { formatDays } from '~/features/events/model/event-days'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
 import type { EventPartRooms } from '~/features/events/model/part-room-view'
 import { schedulePublishAction } from '~/features/events/model/programme-access'
@@ -45,6 +46,8 @@ interface EventViewProps {
     status: string
     startDate: Date | string
     endDate: Date | string
+    /** Whole days (D14): a range, no hours. */
+    allDay?: boolean
     eventParts: AssignedPart[]
     eventServiceParts: AssignedService[]
     /** The schedules this reader may see: the others never reach the page (maySeeSchedule, D45). */
@@ -261,13 +264,14 @@ export function EventView({
   const programmeAssignments =
     event.eventParts.filter(item => item.assigneeId != null).length +
     event.eventParts.filter(item => item.assistantId != null).length
-  const date = formatEventDate(event.startDate, timezone, getLocale(), {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-  const times = `${formatEventTime(event.startDate, timezone)} – ${formatEventTime(event.endDate, timezone)}`
+  const long = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const
+  // Whole days read as a range with no hours (D14).
+  const date = event.allDay
+    ? formatDays(event.startDate, event.endDate, timezone, getLocale(), long)
+    : formatEventDate(event.startDate, timezone, getLocale(), long)
+  const times = event.allDay
+    ? null
+    : `${formatEventTime(event.startDate, timezone)} – ${formatEventTime(event.endDate, timezone)}`
 
   return (
     // The marker lets the app shell stop clipping as a scroll container, so the docked editor can stick.
@@ -278,7 +282,7 @@ export function EventView({
         timeZone={timezone}
         subtitle={[
           date,
-          times,
+          ...(times == null ? [] : [times]),
           ...(bySchedule ? [m.programs_schedule_count({ count: event.schedules.length })] : []),
         ].join(' · ')}
         awaitingProgramme={awaitingProgramme}

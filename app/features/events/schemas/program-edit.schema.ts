@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { MANAGED_ROLE_SLOTS_FIELD } from '~/features/events/model/allowed-roles-write'
+import * as m from '~/i18n/paraglide/messages'
 
 const roleIdsField = z.preprocess(
   v => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]),
@@ -39,13 +40,27 @@ const partPresetField = z.preprocess(
   z.coerce.number().int().positive().nullable(),
 )
 
-export const updateEventSchema = z.object({
-  intent: z.literal('update-event'),
-  name: z.string().min(1),
-  date: z.string().min(1),
-  startTime: z.string().min(1),
-  endTime: z.string().min(1),
-})
+// « Modifier la réunion »: a moment at its hours on its date, or whole days from its date to `lastDay`, no hours (D14,
+// D59).
+export const updateEventSchema = z
+  .object({
+    intent: z.literal('update-event'),
+    name: z.string().min(1),
+    date: z.string().min(1),
+    startTime: z.string().min(1).optional(),
+    endTime: z.string().min(1).optional(),
+    lastDay: z.string().min(1).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.lastDay == null) {
+      if (value.startTime == null)
+        ctx.addIssue({ code: 'custom', path: ['startTime'], message: m.programs_edit_hours_required() })
+      if (value.endTime == null)
+        ctx.addIssue({ code: 'custom', path: ['endTime'], message: m.programs_edit_hours_required() })
+    } else if (value.lastDay < value.date) {
+      ctx.addIssue({ code: 'custom', path: ['lastDay'], message: m.programs_edit_last_day_before() })
+    }
+  })
 
 // « Où » on a meeting's part (design « TourA-Salles-Planning »): the rooms ticked besides the main one (one field per
 // room, so one value or several), sent with `partRoomsManaged` so none ticked tells « toute l’assemblée » from a form

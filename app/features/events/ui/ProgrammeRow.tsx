@@ -1,5 +1,6 @@
 import { ProgressRing, Status } from '@unitae/ui'
 import { Link } from 'react-router'
+import { formatDays } from '~/features/events/model/event-days'
 
 import { EventStatus } from '~/features/events/model/event-status.type'
 import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
@@ -24,13 +25,16 @@ interface ProgrammeRowProps {
   timeZone: string
 }
 
-/** « jeu. 12 nov. · 19:00 », and the time alone; the time is left out when the programme has none. */
+/**
+ * « jeu. 12 nov. · 19:00 », and the time alone; the time is left out when the programme has none. Whole days read
+ * « lun. 30 nov. → dim. 6 déc. », with no time (D14).
+ */
 function when(programme: ProgrammeRowData, timeZone: string): { full: string; time: string | null } {
-  const day = formatEventDate(programme.startDate, timeZone, getLocale(), {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  })
+  const short = { weekday: 'short', day: 'numeric', month: 'short' } as const
+  if (programme.allDay) {
+    return { full: formatDays(programme.startDate, programme.endDate, timeZone, getLocale(), short), time: null }
+  }
+  const day = formatEventDate(programme.startDate, timeZone, getLocale(), short)
   const time = formatEventTime(programme.startDate, timeZone)
   return time === '00:00' ? { full: day, time: null } : { full: `${day} · ${time}`, time }
 }
@@ -49,7 +53,8 @@ export function ProgrammeRow({ programme, selectionColumn, selected, onToggle, t
       onClick={openRowOnClick}
       className={cn(
         'group relative cursor-pointer transition-colors duration-(--u-duration-fast)',
-        selected ? 'bg-selected' : 'hover:bg-hover',
+        // Whole days on a light ground, at the top of their week (D66).
+        selected ? 'bg-selected' : programme.allDay ? 'bg-subtle hover:bg-hover' : 'hover:bg-hover',
       )}
     >
       {selectionColumn && (

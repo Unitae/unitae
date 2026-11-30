@@ -8,6 +8,8 @@ export function weekOf(date: Date | string, timeZone: string): string {
 interface Dated {
   startDate: Date | string
   endDate: Date | string
+  /** Whole days: listed first in each week it touches (D66). */
+  allDay?: boolean
 }
 
 export interface PeriodWeek<T> {
@@ -19,7 +21,7 @@ export interface PeriodWeek<T> {
 
 /**
  * Every week of the period, Monday to Sunday in the congregation's zone, with what touches it: an absence lasting
- * three weeks shows in each. A week with nothing comes back empty, so the page can say so.
+ * three weeks shows in each, and an event of whole days leads each week it touches. A week with nothing comes back empty, so the page can say so.
  */
 export function periodWeeks<T extends Dated>(
   items: T[],
@@ -37,6 +39,10 @@ export function periodWeeks<T extends Dated>(
     for (const week of weeks) {
       if (week.monday >= first && week.monday <= end) week.items.push({ item, continued: week.monday > first })
     }
+  }
+  // Whole days lead their week (D66), each group in the order given.
+  for (const week of weeks) {
+    week.items = [...week.items.filter(row => row.item.allDay), ...week.items.filter(row => !row.item.allDay)]
   }
   return weeks
 }

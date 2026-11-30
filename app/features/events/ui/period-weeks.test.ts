@@ -108,3 +108,13 @@ describe('matchesName', () => {
     expect(matchesName('Élodie MARTIN', 'roux')).toBe(false)
   })
 })
+
+// The programmes list puts an event of whole days at the top of its week (D66), the others in date order.
+describe('periodWeeks, whole days first', () => {
+  it('lists whole-day events first in each week they touch', () => {
+    const meeting = { id: 1, startDate: '2026-12-01T18:00:00Z', endDate: '2026-12-01T19:45:00Z', allDay: false }
+    const week = { id: 2, startDate: '2026-12-02T23:00:00Z', endDate: '2026-12-09T22:59:00Z', allDay: true }
+    const weeks = periodWeeks([meeting, week], { from: '2026-11-30', to: '2026-12-13' }, 'Europe/Paris')
+    expect(weeks.map(each => each.items.map(row => row.item.id))).toEqual([[2, 1], [2]])
+  })
+})
