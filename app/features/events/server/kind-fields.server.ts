@@ -1,8 +1,13 @@
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
-import { cleanOptions, isKindFieldType, type KindFieldType } from '~/features/events/model/kind-field.type'
+import {
+  cleanOptions,
+  FIELD_NAME_MAX,
+  isKindFieldType,
+  type KindFieldType,
+  normalisedLine,
+} from '~/features/events/model/kind-field.type'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { sanitizeText } from '~/shared/utils/sanitize-text'
 
 // An event kind's questions (spec D15, D59, D60), set in Réglages › Types d'évènement by its managers and its own
 // responsible (D70, the route checks canEditKindSettings). Each change is logged on the kind.
@@ -16,8 +21,6 @@ export interface KindFieldInput {
   options?: string[]
   showOnDocuments?: boolean
 }
-
-const NAME_MAX = 100
 
 async function logged(
   db: TransactionClient,
@@ -42,7 +45,7 @@ function checked(
   type: KindFieldType,
   options: readonly string[] | undefined,
 ): { name: string; options: string[] } | KindFieldRefusal {
-  const clean = sanitizeText(name).trim().slice(0, NAME_MAX)
+  const clean = normalisedLine(name).slice(0, FIELD_NAME_MAX).trim()
   if (clean.length === 0) return 'name'
   if (!isKindFieldType(type)) return 'type'
   const kept = type === 'choice' ? cleanOptions(options ?? []) : []
@@ -83,19 +86,25 @@ export async function createKindField(
   return { ok: true }
 }
 
-/** Changes a question's name, options or whether documents show it; its type stays. Null when it is not found. */
+/**
+ * Changes one of the kind's questions: its name, options or whether documents show it; its type stays. Null for a kind
+ * of another congregation; a question that is not the kind's (removed meanwhile, or another kind's) reads as stale.
+ */
 export async function updateKindField(
   db: TransactionClient,
+  kindId: number,
   fieldId: number,
   change: { name?: string; options?: string[]; showOnDocuments?: boolean },
   congregationId: number,
   actorId: number,
 ): Promise<Outcome | null> {
+  if (!(await kindExists(db, kindId, congregationId))) return null
+  // That kind's question only: the route checked the right on the kind named, never on another kind's question.
   const field = await db.eventKindField.findFirst({
-    where: { id: fieldId, congregationId },
+    where: { id: fieldId, eventKindId: kindId, congregationId },
     select: { eventKindId: true, name: true, type: true, options: true, showOnDocuments: true },
   })
-  if (field == null) return null
+  if (field == null) return { ok: false, reason: 'stale' }
   const type = field.type as KindFieldType
   const valid = checked(change.name ?? field.name, type, change.options ?? field.options)
   if (typeof valid === 'string') return { ok: false, reason: valid }
@@ -113,18 +122,20 @@ export async function updateKindField(
   return { ok: true }
 }
 
-/** Removes a question, and every event's answer to it. Null when it is not found. */
+/** Removes one of the kind's questions, and every event's answer to it; null and stale as updateKindField. */
 export async function deleteKindField(
   db: TransactionClient,
+  kindId: number,
   fieldId: number,
   congregationId: number,
   actorId: number,
 ): Promise<Outcome | null> {
+  if (!(await kindExists(db, kindId, congregationId))) return null
   const field = await db.eventKindField.findFirst({
-    where: { id: fieldId, congregationId },
+    where: { id: fieldId, eventKindId: kindId, congregationId },
     select: { eventKindId: true, name: true },
   })
-  if (field == null) return null
+  if (field == null) return { ok: false, reason: 'stale' }
   const answers = await db.eventFieldValue.count({ where: { fieldId, congregationId } })
   await db.eventKindField.delete({ where: { id_congregationId: { id: fieldId, congregationId } } })
   await logged(db, field.eventKindId, congregationId, actorId, { removed: { id: fieldId, name: field.name, answers } })
@@ -155,4 +166,8 @@ export async function orderKindFields(
   }
   await logged(db, kindId, congregationId, actorId, { ordered: fieldIds })
   return { ok: true }
+}
+
+async function kindExists(db: TransactionClient, kindId: number, congregationId: number) {
+  return (await db.eventTemplate.findFirst({ where: { id: kindId, congregationId }, select: { id: true } })) != null
 }

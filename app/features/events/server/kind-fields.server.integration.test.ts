@@ -29,14 +29,14 @@ describe('a kind’s questions', () => {
       ])
       const ids = (await kindFieldsOf(db, kindId, congregationId)).map(f => f.id)
       expect(
-        await updateKindField(db, ids[0], { name: 'Adresse', showOnDocuments: false }, congregationId, actorId),
+        await updateKindField(db, kindId, ids[0], { name: 'Adresse', showOnDocuments: false }, congregationId, actorId),
       ).toEqual({ ok: true })
       expect(await orderKindFields(db, kindId, [ids[1], ids[0]], congregationId, actorId)).toEqual({ ok: true })
       expect((await kindFieldsOf(db, kindId, congregationId)).map(f => [f.name, f.showOnDocuments])).toEqual([
         ['Format', true],
         ['Adresse', false],
       ])
-      expect(await deleteKindField(db, ids[1], congregationId, actorId)).toEqual({ ok: true })
+      expect(await deleteKindField(db, kindId, ids[1], congregationId, actorId)).toEqual({ ok: true })
       expect((await kindFieldsOf(db, kindId, congregationId)).map(f => f.name)).toEqual(['Adresse'])
       expect(
         await db.auditLog.count({
@@ -72,8 +72,32 @@ describe('a kind’s questions', () => {
       expect(
         await createKindField(db, 2_000_000_000, { name: 'Lieu', type: 'text' }, congregationId, actorId),
       ).toBeNull()
-      expect(await updateKindField(db, 2_000_000_000, { name: 'X' }, congregationId, actorId)).toBeNull()
-      expect(await deleteKindField(db, 2_000_000_000, congregationId, actorId)).toBeNull()
+      expect(await updateKindField(db, 2_000_000_000, 1, { name: 'X' }, congregationId, actorId)).toBeNull()
+      expect(await deleteKindField(db, 2_000_000_000, 1, congregationId, actorId)).toBeNull()
+    })
+  })
+
+  it('reads another kind’s question as stale, changing nothing', async () => {
+    await inCongregation(async ({ db, congregationId, actorId, kindId, otherKindId }) => {
+      await createKindField(db, otherKindId, { name: 'Lieu', type: 'text' }, congregationId, actorId)
+      const [theirs] = await kindFieldsOf(db, otherKindId, congregationId)
+      expect(await updateKindField(db, kindId, theirs.id, { name: 'Pris' }, congregationId, actorId)).toEqual({
+        ok: false,
+        reason: 'stale',
+      })
+      expect(await deleteKindField(db, kindId, theirs.id, congregationId, actorId)).toEqual({
+        ok: false,
+        reason: 'stale',
+      })
+      expect((await kindFieldsOf(db, otherKindId, congregationId)).map(f => f.name)).toEqual(['Lieu'])
+    })
+  })
+
+  it('normalises a choice’s options as answers are, without repeats, and caps them', async () => {
+    await inCongregation(async ({ db, congregationId, actorId, kindId }) => {
+      const options = ['Sur\u00a0place', 'Sur place ', 'x'.repeat(250)]
+      await createKindField(db, kindId, { name: 'Format', type: 'choice', options }, congregationId, actorId)
+      expect((await kindFieldsOf(db, kindId, congregationId))[0].options).toEqual(['Sur place', 'x'.repeat(200)])
     })
   })
 

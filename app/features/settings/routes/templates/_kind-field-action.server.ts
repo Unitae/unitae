@@ -63,12 +63,12 @@ export async function handleKindFieldIntent(
     const fieldId = idOf(formData.get('fieldId'))
     if (fieldId == null) return refused(m.common_generic_error())
     const change = { name, options: optionsOf(formData), showOnDocuments }
-    return answered(await updateKindField(db, fieldId, change, congregationId, actorId))
+    return answered(await updateKindField(db, kindId, fieldId, change, congregationId, actorId))
   }
   if (intent === 'delete-field') {
     const fieldId = idOf(formData.get('fieldId'))
     if (fieldId == null) return refused(m.common_generic_error())
-    return answered(await deleteKindField(db, fieldId, congregationId, actorId))
+    return answered(await deleteKindField(db, kindId, fieldId, congregationId, actorId))
   }
   if (intent === 'order-fields') {
     const ids = formData.getAll('fieldId').map(idOf)

@@ -14,11 +14,11 @@ vi.mock('~/features/events/index.server', () => ({
     return Promise.resolve(state.outcome)
   }),
   updateKindField: vi.fn((...args: unknown[]) => {
-    writes.push(['update', ...args.slice(1, 3)])
+    writes.push(['update', ...args.slice(1, 4)])
     return Promise.resolve(state.outcome)
   }),
   deleteKindField: vi.fn((...args: unknown[]) => {
-    writes.push(['delete', args[1]])
+    writes.push(['delete', ...args.slice(1, 3)])
     return Promise.resolve(state.outcome)
   }),
   orderKindFields: vi.fn((...args: unknown[]) => {
@@ -72,14 +72,14 @@ describe('handleKindFieldIntent', () => {
   it('changes a question, unticking « sur les documents » when the box is left out', async () => {
     await handleKindFieldIntent({} as never, 4, form({ intent: 'update-field', fieldId: '9', name: 'Lieu' }), ACTOR)
     // No options sent (not a choice): they stay as they are.
-    expect(writes).toEqual([['update', 9, { name: 'Lieu', options: undefined, showOnDocuments: false }]])
+    expect(writes).toEqual([['update', 4, 9, { name: 'Lieu', options: undefined, showOnDocuments: false }]])
   })
 
   it('removes and orders questions', async () => {
     await handleKindFieldIntent({} as never, 4, form({ intent: 'delete-field', fieldId: '9' }), ACTOR)
     await handleKindFieldIntent({} as never, 4, form({ intent: 'order-fields', fieldId: ['3', '2'] }), ACTOR)
     expect(writes).toEqual([
-      ['delete', 9],
+      ['delete', 4, 9],
       ['order', 4, [3, 2]],
     ])
   })
@@ -96,8 +96,14 @@ describe('handleKindFieldIntent', () => {
     expect(writes).toEqual([])
   })
 
-  it('says why a question is refused', async () => {
-    for (const reason of ['name', 'type', 'options', 'stale']) {
+  it('says why a question is refused: a question removed meanwhile is a conflict, anything else a bad request', async () => {
+    for (const [reason, status] of [
+      ['name', 400],
+      ['type', 400],
+      ['options', 400],
+      ['system', 400],
+      ['stale', 409],
+    ] as const) {
       state.outcome = { ok: false, reason }
       const result = await handleKindFieldIntent(
         {} as never,
@@ -105,7 +111,7 @@ describe('handleKindFieldIntent', () => {
         form({ intent: 'add-field', name: '', type: 'text' }),
         ACTOR,
       )
-      expect(result).toMatchObject({ kind: 'refused' })
+      expect(result).toMatchObject({ kind: 'refused', response: { init: { status } } })
     }
   })
 
