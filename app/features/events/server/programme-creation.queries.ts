@@ -38,6 +38,8 @@ export async function getProgrammeCreationData(
       color: true,
       weekDay: true,
       startTime: true,
+      wholeDays: true,
+      durationDays: true,
       endTime: true,
       // Its rows not placed in a schedule template yet: a new meeting copies them too (kindTemplate).
       // biome-ignore lint/style/useNamingConvention: Prisma's relation count key
@@ -101,6 +103,8 @@ export async function getProgrammeCreationData(
       color: row.color,
       weekDay: row.weekDay,
       startTime: row.startTime,
+      wholeDays: row.wholeDays,
+      durationDays: row.durationDays,
       endTime: row.endTime,
       // What a new meeting copies (kindTemplate): its first programme template, every duties template (one schedule
       // each), and the kind's rows not placed.

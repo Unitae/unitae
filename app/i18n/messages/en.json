@@ -2464,6 +2464,19 @@
     "programs_new_meetings_description": "Tick the meetings to create. Each comes with the schedules its kind uses; a schedule a meeting does not need can be deleted afterwards from that meeting.",
     "programs_new_every": "Every {weekday} · {hours}",
     "programs_new_usually": "Usually on {weekday} · {hours}",
+    "events_kind_days": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} day",
+                "countPlural=*": "{count} days"
+            }
+        }
+    ],
     "programs_new_parts": [
         {
             "declarations": [

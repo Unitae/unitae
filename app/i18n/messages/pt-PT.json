@@ -2464,6 +2464,19 @@
     "programs_new_meetings_description": "Assinale as reuniões a criar. Cada uma vem com os planeamentos que o seu tipo utiliza; um planeamento de que uma reunião não precisa elimina-se depois nessa reunião.",
     "programs_new_every": "Todas as {weekday} · {hours}",
     "programs_new_usually": "Habitualmente às {weekday} · {hours}",
+    "events_kind_days": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} dia",
+                "countPlural=*": "{count} dias"
+            }
+        }
+    ],
     "programs_new_parts": [
         {
             "declarations": [

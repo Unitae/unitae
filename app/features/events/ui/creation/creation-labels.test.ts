@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SeriesCount } from '~/features/events/model/programme-creation'
 import * as m from '~/i18n/paraglide/messages'
-import { meetingsCount, restLabel, submitLabel } from './creation-labels'
+import { hoursLabel, meetingsCount, restLabel, submitLabel } from './creation-labels'
 
 const count = (over: Partial<SeriesCount>): SeriesCount => ({
   create: 0,
@@ -40,5 +40,18 @@ describe('meetingsCount and restLabel, the head of « Ce qui sera créé »', ()
       [m.programs_new_fill({ count: 7 }), m.programs_new_existing({ count: 1 })].join(' · '),
     )
     expect(restLabel(count({ create: 5 }))).toBe(m.programs_new_all_new())
+  })
+})
+
+// A type made of whole days has no hours (D14): it reads as its number of days.
+describe('hoursLabel', () => {
+  it('reads a moment as its hours and whole days as their number', () => {
+    expect(hoursLabel({ startTime: '19:00', endTime: '20:45' })).toBe('19:00 – 20:45')
+    expect(hoursLabel({ startTime: '19:00', endTime: '20:45', wholeDays: false, durationDays: 1 })).toBe(
+      '19:00 – 20:45',
+    )
+    expect(hoursLabel({ startTime: '19:00', endTime: '20:45', wholeDays: true, durationDays: 7 })).toBe(
+      m.events_kind_days({ count: 7 }),
+    )
   })
 })

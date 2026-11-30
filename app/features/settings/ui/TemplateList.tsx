@@ -14,6 +14,9 @@ export interface TemplateRow {
   weekDay: number | null
   startTime: string
   endTime: string
+  /** A type made of whole days, and how many (D14): no hours. */
+  wholeDays: boolean
+  durationDays: number
   parts: number
   services: number
   /** The type's own responsible role (D54); none leaves it to « Gérer les programmes ». */
@@ -26,6 +29,7 @@ const wideOnly = 'max-md:hidden'
 
 function when(row: TemplateRow): string {
   if (row.weekDay == null) return m.settings_templates_one_time()
+  if (row.wholeDays) return `${dayLabel(row.weekDay)} · ${m.events_kind_days({ count: row.durationDays })}`
   return m.settings_templates_when({ day: dayLabel(row.weekDay), start: row.startTime, end: row.endTime })
 }
 

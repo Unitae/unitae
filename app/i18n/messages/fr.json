@@ -2469,6 +2469,19 @@
     "programs_new_meetings_description": "Cochez les réunions à créer. Chacune arrive avec les plannings qu’utilise son type ; un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci.",
     "programs_new_every": "Chaque {weekday} · {hours}",
     "programs_new_usually": "Habituellement le {weekday} · {hours}",
+    "events_kind_days": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} jour",
+                "countPlural=*": "{count} jours"
+            }
+        }
+    ],
     "programs_new_parts": [
         {
             "declarations": [

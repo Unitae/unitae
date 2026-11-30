@@ -12,7 +12,14 @@ export function weekdayName(weekDay: number): string {
   return formatDay(addDays(A_SUNDAY, weekDay), { weekday: 'long' })
 }
 
-export function hoursLabel(template: { startTime: string; endTime: string }): string {
+/** Its hours, « 19:00 – 20:45 », or for a type made of whole days its number of days, « 7 jours » (D14). */
+export function hoursLabel(template: {
+  startTime: string
+  endTime: string
+  wholeDays?: boolean
+  durationDays?: number
+}): string {
+  if (template.wholeDays) return m.events_kind_days({ count: template.durationDays ?? 1 })
   return `${template.startTime} – ${template.endTime}`
 }
 
