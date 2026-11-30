@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// A duty's group or text holder, and whether a duty may take one (archive 2.28, spec D13, D61), restored onto the
+// A duty's group or text holder, and whether a duty may take one (archive 2.31, spec D13, D61), restored onto the
 // rows the import has just made: template items through their template service, items through their meeting service.
 
 const files: Record<string, unknown[]> = {}

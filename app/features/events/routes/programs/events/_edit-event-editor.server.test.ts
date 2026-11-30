@@ -8,14 +8,15 @@ const currentAccountContext = Symbol('currentAccountContext')
 const permissionsContext = Symbol('permissionsContext')
 const congregationContext = Symbol('congregationContext')
 
-const state = vi.hoisted(() => ({ changesEvent: true, changeable: [] as number[] }))
+const state = vi.hoisted(() => ({ changesEvent: true, changeable: [] as number[], inForm: [] as number[] }))
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/route-context.server')>()),
   currentAccountContext,
   permissionsContext,
   congregationContext,
-  withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) => fn({}),
+  withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) =>
+    fn({ member: { findMany: () => Promise.resolve([{ id: 90, firstname: 'Alain', lastname: 'DUBOIS' }]) } }),
 }))
 vi.mock('~/features/events/server/event-part-assignments.server', () => ({
   getEventProgramme: () =>
@@ -61,6 +62,17 @@ const FIELD_FORM = {
   people: [],
 }
 vi.mock('~/features/events/server/kind-fields.queries', () => ({ eventFieldForm: () => Promise.resolve(FIELD_FORM) }))
+// The schedules its kind fills in the form (D59) that the reader fills: the query's own test owns the rule.
+vi.mock('~/features/events/server/in-form-schedules.queries', () => ({
+  inFormScheduleIds: () => Promise.resolve(state.inForm),
+}))
+vi.mock('~/features/events/server/assignment-candidates.server', () => ({
+  buildAssignmentCandidates: (_db: unknown, event: { eventServiceParts: { id: number }[] }) =>
+    Promise.resolve({
+      partCandidates: {},
+      serviceCandidates: Object.fromEntries(event.eventServiceParts.map(s => [s.id, [90]])),
+    }),
+}))
 
 const { loadEditor } = await import('./_edit-event-editor.server')
 const { respond } = await import('~/tests/helpers/route-action')
@@ -93,6 +105,40 @@ describe('the event editor', () => {
     expect(data.event.schedules).toEqual([])
     expect(data).not.toHaveProperty('meetingRooms')
     expect(data).toMatchObject({ canFillParts: false, canFillServices: false, fieldForm: FIELD_FORM })
+  })
+
+  // D59: an in-form schedule's duties are filled in place, its own and nothing of the others'.
+  it('sends « Modifier la réunion » the duties of each in-form schedule the reader fills, alone', async () => {
+    state.inForm = [3]
+    try {
+      const data = (await load(null)) as Editor & {
+        inForm?: { schedules: { id: number; name: string | null }[]; services: { id: number }[] }
+        serviceCandidates?: unknown
+      }
+      expect(data.inForm?.schedules).toEqual([{ id: 3, name: 'Visioconférence' }])
+      expect(data.inForm?.services.map(each => each.id)).toEqual([31])
+      expect(data.inForm).toMatchObject({ users: [{ id: 90 }], serviceCandidates: { 31: [90] } })
+      // The event's own items stay empty: the in-form duties go apart.
+      expect(items(data)).toEqual({ parts: [], services: [] })
+      // A duty of no schedule is the first duties schedule's.
+      state.inForm = [2]
+      const first = (await load(null)) as { inForm?: { services: { id: number }[] } }
+      expect(first.inForm?.services.map(each => each.id)).toEqual([21, 22])
+    } finally {
+      state.inForm = []
+    }
+  })
+
+  it('sends no in-form section when the reader fills none, nor on « Modifier le planning »', async () => {
+    expect(await load(null)).not.toHaveProperty('inForm')
+    state.inForm = [3]
+    state.changeable = [3]
+    try {
+      expect(await load(3)).not.toHaveProperty('inForm')
+    } finally {
+      state.inForm = []
+      state.changeable = []
+    }
   })
 
   it('refuses « Modifier la réunion » to whoever may not change the event', async () => {

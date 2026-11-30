@@ -51,7 +51,7 @@ export async function importPartPresets(
     shareMessage: string
     isSystem: boolean
     printsStudentSlip?: boolean
-    /** From archive 2.28 on: whether its duties may go to a group or to free text. */
+    /** From archive 2.31 on: whether its duties may go to a group or to free text. */
     allowsGroup?: boolean
     allowsText?: boolean
   }>(zip, 'part-presets')

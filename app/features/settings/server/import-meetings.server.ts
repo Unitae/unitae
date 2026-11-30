@@ -91,7 +91,7 @@ export async function importMeetings(
   await progress()
 
   await importEventServiceParts(zip, db, idMap, congregationId)
-  // Once template and meeting services are mirrored: their group or text holders (2.28).
+  // Once template and meeting services are mirrored: their group or text holders (2.31).
   await importDutyHolders(zip, db, idMap, congregationId)
   await settleImportedEventOrigins(db, withoutOrigin, congregationId)
   await progress()

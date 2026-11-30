@@ -49,6 +49,11 @@ vi.mock('~/features/events/index.server', () => {
       writes.push(`order ${id} ${ids.join(',')}`)
       return Promise.resolve(ids.includes(68) ? null : { ok: true })
     }),
+    setKindScheduleTemplateInForm: vi.fn((_db: unknown, id: number, scheduleTemplateId: number, inForm: boolean) => {
+      writes.push(`in-form ${id} ${scheduleTemplateId} ${inForm}`)
+      if (scheduleTemplateId === 68) return Promise.resolve(null)
+      return Promise.resolve(scheduleTemplateId === 69 ? { ok: false, reason: 'programme' } : { ok: true })
+    }),
     setEventKindResponsible: vi.fn(async (_db: unknown, id: number, roleId: number | null) => {
       writes.push(`responsible ${id} ${roleId}`)
       return roleId === 66 ? { ok: false, reason: 'role' } : { ok: true }
@@ -283,6 +288,44 @@ describe('handleTemplateAction', () => {
       expect(init.status).toBe(409)
       expect(data.error['']).toEqual([m.settings_template_schedules_stale()])
     }
+  })
+
+  // D59: « Dans le formulaire », the managers' and the kind's own responsible's, as the rest of the list.
+  it('puts a duties template in the event form and takes it out, for a manager or the kind’s responsible', async () => {
+    for (const actor of [MANAGER, RESPONSIBLE]) {
+      writes.length = 0
+      const on = await handleTemplateAction(
+        dbWith('midweek'),
+        4,
+        form({ intent: 'in-form-schedule-template', scheduleTemplateId: '12', inForm: 'true' }),
+        actor,
+      )
+      expect(on?.kind).toBe('saved')
+      await handleTemplateAction(
+        dbWith('midweek'),
+        4,
+        form({ intent: 'in-form-schedule-template', scheduleTemplateId: '12', inForm: 'false' }),
+        actor,
+      )
+      expect(writes).toEqual(['in-form 4 12 true', 'in-form 4 12 false'])
+    }
+  })
+
+  it('refuses « Dans le formulaire » on a programme template, says a list changed meanwhile, never on a built-in type', async () => {
+    const status = async (id: string, key = 'midweek') => {
+      const result = await handleTemplateAction(
+        dbWith(key),
+        4,
+        form({ intent: 'in-form-schedule-template', scheduleTemplateId: id, inForm: 'true' }),
+        MANAGER,
+      )
+      return (result as { response?: { init: { status: number } } } | null)?.response?.init.status
+    }
+    expect(await status('69')).toBe(409)
+    expect(await status('68')).toBe(409)
+    writes.length = 0
+    expect(await status('12', 'freeform')).toBe(403)
+    expect(writes).toEqual([])
   })
 
   it('tells the kind’s responsible whom to ask about an unnamed template, and a manager to name it', async () => {

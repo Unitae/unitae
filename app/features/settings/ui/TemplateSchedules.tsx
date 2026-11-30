@@ -6,12 +6,15 @@ import type { ScheduleTemplateView } from '~/features/settings/model/schedule-te
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/shared/ui/dialog'
+import { Switch } from '~/shared/ui/switch'
 
 export type TemplateScheduleRow = Pick<ScheduleTemplateView, 'id' | 'title' | 'detail'> &
   // The types using it, for a template it may come to use: unnamed templates all read « Services ».
   Partial<Pick<ScheduleTemplateView, 'suggestedBy'>> & {
     /** A candidate it would refuse: unnamed beside the unnamed services template the type uses. */
     unavailable?: 'unnamed'
+    /** A duties template the type uses: whether its duties are filled in the event form (D59). None for a programme. */
+    inForm?: boolean
   }
 
 // Its sort, and for a template it may come to use the types using it: no responsible nor contents (user, 2026-11-30).
@@ -54,12 +57,13 @@ export function TemplateSchedules({
     refocus.current = false
     list.current?.focus()
   }, [fetcher.state])
-  const submit = (intent: string, ids: number[]) => {
-    refocus.current = intent !== 'use-schedule-template'
+  const submit = (intent: string, ids: number[], extra: Record<string, string> = {}) => {
+    refocus.current = intent !== 'use-schedule-template' && intent !== 'in-form-schedule-template'
     const form = new FormData()
     form.set('intent', intent)
     form.set('typeId', String(typeId))
     for (const id of ids) form.append('scheduleTemplateId', String(id))
+    for (const [name, value] of Object.entries(extra)) form.set(name, value)
     fetcher.submit(form, { method: 'post' })
   }
   const move = (from: number, to: number) => {
@@ -106,6 +110,14 @@ export function TemplateSchedules({
                   >
                     <RowText row={row} />
                   </div>
+                )}
+                {row.inForm != null && (
+                  <InFormSwitch
+                    row={row}
+                    editable={editable}
+                    busy={busy}
+                    onChange={inForm => submit('in-form-schedule-template', [row.id], { inForm: String(inForm) })}
+                  />
                 )}
                 {editable && (
                   <>
@@ -238,5 +250,32 @@ function RowText({ row }: { row: TemplateScheduleRow }) {
       <span className="font-medium">{row.title}</span>
       <span className="text-faint text-xs">{rowLine(row)}</span>
     </span>
+  )
+}
+
+/** « Dans le formulaire » (D59): the duties template's duties are filled in the event form, like the type's questions. */
+function InFormSwitch({
+  row,
+  editable,
+  busy,
+  onChange,
+}: {
+  row: TemplateScheduleRow
+  editable: boolean
+  busy: boolean
+  onChange: (inForm: boolean) => void
+}) {
+  const id = `in-form-${row.id}`
+  return (
+    <label htmlFor={id} className="flex min-h-11 shrink-0 items-center gap-2 px-1.5 text-faint text-xs">
+      <span aria-hidden="true">{m.settings_template_schedules_in_form()}</span>
+      <Switch
+        id={id}
+        checked={row.inForm === true}
+        disabled={!editable || busy}
+        aria-label={m.settings_template_schedules_in_form_label({ name: row.title })}
+        onCheckedChange={onChange}
+      />
+    </label>
   )
 }

@@ -671,3 +671,38 @@ describe('restoring a 2.21 archive that a real export could not have written', (
     })
   })
 })
+
+// 2.30 (D59): a link says whether its duties are filled in the event form; never a programme's (D38), and an older
+// archive's links are not.
+describe('restoring the « Dans le formulaire » of a kind’s schedule templates', () => {
+  it('keeps it on a duties template, never on a programme template, and an older archive says nothing', async () => {
+    await restored(async ({ db, congregationId, templateId }) => {
+      const zip = new JsZip()
+      writeNdjsonFile(zip, 'schedule-templates', [
+        { id: 11, name: 'Réunion', key: null, kind: 'programme', responsibleRoleId: null },
+        { id: 12, name: 'Conducteurs', key: null, kind: 'duty', responsibleRoleId: null },
+        { id: 13, name: 'Nettoyage', key: null, kind: 'duty', responsibleRoleId: null },
+      ])
+      writeNdjsonFile(zip, 'kind-schedule-templates', [
+        { eventKindId: 2, scheduleTemplateId: 11, order: 0, inForm: true },
+        { eventKindId: 2, scheduleTemplateId: 12, order: 1, inForm: true },
+        // An older archive's link: no field.
+        { eventKindId: 2, scheduleTemplateId: 13, order: 2 },
+      ])
+      const idMap = new EntityIdMap()
+      idMap.set('programme-templates', 2, templateId)
+      await importScheduleTemplates(zip, db, idMap, congregationId)
+      await importKindScheduleTemplates(zip, db, idMap, congregationId)
+      const links = await db.eventKindScheduleTemplate.findMany({
+        where: { eventKindId: templateId },
+        select: { inForm: true, scheduleTemplate: { select: { name: true } } },
+        orderBy: { order: 'asc' },
+      })
+      expect(links.map(link => [link.scheduleTemplate.name, link.inForm])).toEqual([
+        ['Réunion', false],
+        ['Conducteurs', true],
+        ['Nettoyage', false],
+      ])
+    })
+  })
+})

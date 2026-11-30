@@ -5,7 +5,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { EntityIdMap } from './data-transfer.type'
 
-// A duty's group or text holder survives an archive round trip (2.28, spec D13, D61): part types allowing a text or a group,
+// A duty's group or text holder survives an archive round trip (2.31, spec D13, D61): part types allowing a text or a group,
 // a template duty allowing a group only, and two meeting duties, one held by a group and one by a text, exported from
 // one congregation and restored into another, then read back. In one transaction, rolled back.
 

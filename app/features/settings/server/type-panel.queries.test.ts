@@ -139,4 +139,18 @@ describe('getTypePanel', () => {
     expect((await getTypePanel(db, 4, context))?.storedRole).toBeNull()
     expect(findFirst).toHaveBeenCalledTimes(1)
   })
+
+  // D59: a duties template says whether its duties are filled in the event form; a programme has its own page (D38).
+  it('says of each duties template it uses whether it is in the form, and nothing of the programme', async () => {
+    const used = [
+      { ...listed(9, 'programme'), inForm: false },
+      { ...listed(7, 'duty'), inForm: true },
+    ]
+    vi.mocked(getTemplatePage).mockResolvedValueOnce(page('midweek-meeting', used as never, used as never) as never)
+    const panel = await getTypePanel({} as never, 4, context)
+    expect(panel?.schedules.map(row => [row.id, 'inForm' in row ? row.inForm : 'none'])).toEqual([
+      [9, 'none'],
+      [7, true],
+    ])
+  })
 })
