@@ -11,6 +11,25 @@ import {
 } from './event-time'
 
 describe('combineLocalDateTime', () => {
+  // Zones that skip midnight itself (D14): 00:00 does not exist, so the day starts at the first instant that does, on
+  // that day, never the day before.
+  it.each([
+    ['America/Santiago', '2026-09-06'],
+    ['America/Havana', '2026-03-08'],
+  ])('starts a day with no midnight in %s on that day, at its first instant', (zone, day) => {
+    const start = combineLocalDateTime(day, '00:00', zone)
+    expect(formatDateForInput(start, zone)).toBe(day)
+    expect(formatTimeForInput(start, zone)).toBe('01:00')
+  })
+
+  it('keeps midnight and 23:59 on their day in Paris across both changes of hour', () => {
+    for (const day of ['2026-03-29', '2026-10-25']) {
+      expect(formatDateForInput(combineLocalDateTime(day, '00:00', 'Europe/Paris'), 'Europe/Paris')).toBe(day)
+      expect(formatTimeForInput(combineLocalDateTime(day, '00:00', 'Europe/Paris'), 'Europe/Paris')).toBe('00:00')
+      expect(formatTimeForInput(combineLocalDateTime(day, '23:59', 'Europe/Paris'), 'Europe/Paris')).toBe('23:59')
+    }
+  })
+
   it('returns the UTC instant matching the wall clock in Europe/Paris during summer (CEST, +02:00)', () => {
     const result = combineLocalDateTime('2026-07-15', '17:00', 'Europe/Paris')
     expect(result.toISOString()).toBe('2026-07-15T15:00:00.000Z')

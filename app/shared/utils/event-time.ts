@@ -20,7 +20,13 @@ export function combineLocalDateTime(dateStr: string, timeStr: string, timezone:
   const candidate = new Date(`${dateStr}T${timeStr}:00${offset}`)
   const refinedOffset = formatOffset(candidate, timezone)
   if (refinedOffset === offset) return candidate
-  return new Date(`${dateStr}T${timeStr}:00${refinedOffset}`)
+  const refined = new Date(`${dateStr}T${timeStr}:00${refinedOffset}`)
+  // A time the zone skips (its clocks jump over it, midnight itself in some zones): the first instant after the jump,
+  // which stays on the day asked, never the instant before it, which falls on the day before.
+  if (formatDateForInput(refined, timezone) !== dateStr && formatDateForInput(candidate, timezone) === dateStr) {
+    return candidate
+  }
+  return refined
 }
 
 export function setHoursInTimezone(date: Date, hour: number, minute: number, timezone: string): Date {
