@@ -33,7 +33,7 @@ describe('formatMeetingWhen', () => {
       'lun. 7 déc.',
     )
     expect(formatMeetingWhen(start, PARIS, { allDay: true, endDate: new Date(Date.UTC(2026, 11, 13, 22, 59)) })).toBe(
-      'lun. 7 déc. – dim. 13 déc.',
+      'lun. 7 déc. → dim. 13 déc.',
     )
   })
 })
