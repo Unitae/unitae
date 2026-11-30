@@ -168,6 +168,7 @@ export async function getNextMeeting(db: TransactionClient, userId: number, cong
       name: true,
       startDate: true,
       endDate: true,
+      allDay: true,
       template: { select: { name: true, color: true } },
     },
     orderBy: { startDate: 'asc' },
