@@ -50,6 +50,7 @@ vi.mock('~/features/events/index.server', () => {
       return Promise.resolve(ids.includes(68) ? null : { ok: true })
     }),
     MAX_KIND_DAYS: 31,
+    MAX_WEEKLY_KIND_DAYS: 7,
     setKindDuration: vi.fn(async (_db: unknown, id: number, duration: { wholeDays: boolean; durationDays: number }) => {
       writes.push(`duration ${id} ${duration.wholeDays} ${duration.durationDays}`)
       return duration.durationDays > 31 ? { ok: false, reason: 'days' } : { ok: true }
@@ -406,6 +407,34 @@ describe('handleTemplateAction', () => {
         expect(result?.kind).toBe('refused')
         expect(writes).toEqual([])
       }
+    })
+
+    // A type coming back every week fits in its week (user, 2026-11-30): more than 7 days is refused, as saved.
+    it('refuses more than 7 days to a type coming back every week, writing nothing', async () => {
+      const weekly = {
+        eventTemplate: {
+          findFirst: vi.fn(async () => ({
+            key: 'cleaning',
+            weekDay: 1,
+            wholeDays: true,
+            durationDays: 7,
+            attendanceKind: 'none',
+          })),
+        },
+        $executeRawUnsafe: vi.fn(async () => undefined),
+      } as never
+      writes.length = 0
+      const result = await handleTemplateAction(
+        weekly,
+        4,
+        form({ intent: 'update-template', wholeDays: 'true', durationDays: '8' }),
+        MANAGER,
+      )
+      expect(result?.kind).toBe('refused')
+      expect(JSON.stringify(result)).toContain(
+        JSON.stringify(m.settings_template_duration_week({ max: 7 })).slice(1, -1),
+      )
+      expect(writes).toEqual([])
     })
 
     // The kind's responsible doesn't decide how it counts: posting « Non comptée » doesn't get round D23.

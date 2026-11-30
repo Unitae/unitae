@@ -109,9 +109,41 @@ describe('setKindDuration', () => {
         await setKindDuration(db, midweek.id, { wholeDays: false, durationDays: 1 }, congregationId, actorId),
       ).toEqual({ ok: true })
       expect(await db.auditLog.count({ where: { congregationId, entityType: 'EventTemplate' } })).toBe(0)
+      // A real kind of another congregation, made under its own scope, then asked for under this one.
+      const other = (
+        await db.congregation.create({
+          data: { name: `o-${congregationId}`, slug: `o-${congregationId}`, active: true },
+        })
+      ).id
+      await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(other)}'`)
+      const foreign = await db.eventTemplate.create({
+        data: { name: 'Autre', key: `other-${other}`, congregationId: other },
+      })
+      await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
       expect(
-        await setKindDuration(db, 2_000_000_000, { wholeDays: false, durationDays: 1 }, congregationId, actorId),
+        await setKindDuration(db, foreign.id, { wholeDays: true, durationDays: 3 }, congregationId, actorId),
       ).toBeNull()
+    })
+  })
+
+  // A type that comes back every week fits in its week (user, 2026-11-30): at most 7 days.
+  it('refuses more than 7 days to a type with a weekday, never to a one-off type', async () => {
+    await inCongregation(async ({ db, congregationId, actorId }) => {
+      const weekly = await db.eventTemplate.create({
+        data: { name: 'Nettoyage', key: `cleaning-${congregationId}`, weekDay: 1, congregationId },
+      })
+      expect(
+        await setKindDuration(db, weekly.id, { wholeDays: true, durationDays: 8 }, congregationId, actorId),
+      ).toEqual({ ok: false, reason: 'week' })
+      expect(
+        await setKindDuration(db, weekly.id, { wholeDays: true, durationDays: 7 }, congregationId, actorId),
+      ).toEqual({ ok: true })
+      const oneOff = await db.eventTemplate.create({
+        data: { name: 'Congrès', key: `convention-${congregationId}`, weekDay: null, congregationId },
+      })
+      expect(
+        await setKindDuration(db, oneOff.id, { wholeDays: true, durationDays: 10 }, congregationId, actorId),
+      ).toEqual({ ok: true })
     })
   })
 })

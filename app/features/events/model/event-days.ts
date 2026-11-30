@@ -6,6 +6,9 @@ import { combineLocalDateTime, formatEventDate, formatEventTime } from '~/shared
 /** The most days a kind lasts by default (D14): an event of it may run longer (D59). */
 export const MAX_KIND_DAYS = 31
 
+/** The most days a kind coming back every week lasts: it fits in its week (user, 2026-11-30). */
+export const MAX_WEEKLY_KIND_DAYS = 7
+
 /** What an event's dates are read from: its kind's length and hours. */
 export interface EventKindDays {
   wholeDays: boolean

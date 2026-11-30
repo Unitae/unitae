@@ -8,6 +8,7 @@ import {
   duplicateTemplate,
   type KindDurationRefusal,
   MAX_KIND_DAYS,
+  MAX_WEEKLY_KIND_DAYS,
   moveEmptyMeetings,
   orderKindScheduleTemplates,
   removeKindScheduleTemplate,
@@ -54,7 +55,7 @@ export async function handleTemplateAction(
   const { congregationId, id: actorId } = actor
   const template = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
-    select: { key: true, wholeDays: true, durationDays: true, attendanceKind: true },
+    select: { key: true, weekDay: true, wholeDays: true, durationDays: true, attendanceKind: true },
   })
   if (!template) return null
   if (isSystemTemplate(template.key) && intent !== 'update-template') {
@@ -74,6 +75,11 @@ export async function handleTemplateAction(
         ? undefined
         : { wholeDays: wholeDays === 'true', durationDays: wholeDays === 'true' ? (durationDays ?? 1) : 1 }
     const days = duration?.durationDays ?? template.durationDays
+    // A type coming back every week fits in its week (user, 2026-11-30), as it will be once saved.
+    const comesBack = (weekDay === undefined ? template.weekDay : weekDay) != null
+    if (comesBack && days > MAX_WEEKLY_KIND_DAYS) {
+      return refused({ status: 'error', error: { '': [DURATION_REFUSALS.week()] } })
+    }
     if (days > 1 && (counting.attendanceKind ?? template.attendanceKind) !== 'none') {
       // The kind's responsible doesn't set how it counts, and can't see « Assistance »: they're told who can.
       const counted = actor.isManager
@@ -178,6 +184,7 @@ class KindSaveRefused extends Error {}
 const DURATION_REFUSALS: Record<KindDurationRefusal, () => string> = {
   counted: () => m.settings_template_duration_counted(),
   days: () => m.settings_template_duration_days({ max: MAX_KIND_DAYS }),
+  week: () => m.settings_template_duration_week({ max: MAX_WEEKLY_KIND_DAYS }),
   system: () => m.settings_template_system_locked_intent(),
 }
 

@@ -1,6 +1,6 @@
 import { type Ref, useState } from 'react'
 import type { useFetcher } from 'react-router'
-import { dayLabel, MAX_KIND_DAYS, parseAttendanceKind } from '~/features/events'
+import { dayLabel, MAX_KIND_DAYS, MAX_WEEKLY_KIND_DAYS, parseAttendanceKind } from '~/features/events'
 import { AttendanceKindField } from '~/features/settings/ui/AttendanceKindField'
 import * as m from '~/i18n/paraglide/messages'
 import { ColorSwatches } from '~/shared/ui/ColorSwatches'
@@ -127,6 +127,7 @@ export function TemplateInfoFields({
           wholeDays={wholeDays}
           onWholeDaysChange={setWholeDays}
           durationDays={template.durationDays}
+          maxDays={template.weekDay == null ? MAX_KIND_DAYS : MAX_WEEKLY_KIND_DAYS}
           disabled={!editable}
         />
       )}
@@ -203,11 +204,14 @@ function DurationField({
   wholeDays,
   onWholeDaysChange,
   durationDays,
+  maxDays,
   disabled,
 }: {
   wholeDays: boolean
   onWholeDaysChange: (wholeDays: boolean) => void
   durationDays: number
+  /** 7 for a type coming back every week, which fits in its week. */
+  maxDays: number
   disabled: boolean
 }) {
   return (
@@ -256,7 +260,7 @@ function DurationField({
             name="durationDays"
             type="number"
             min={1}
-            max={MAX_KIND_DAYS}
+            max={maxDays}
             defaultValue={durationDays}
             required
           />

@@ -53,6 +53,18 @@ describe('restoredLength', () => {
     expect(warn).toHaveBeenCalledTimes(3)
   })
 
+  it('brings a weekly type back to 7 days at most, and logs it', () => {
+    expect(restoredLength(kind({ weekDay: 1, wholeDays: true, durationDays: 10 }), 'none')).toEqual({
+      wholeDays: true,
+      durationDays: 7,
+    })
+    expect(restoredLength(kind({ weekDay: null, wholeDays: true, durationDays: 10 }), 'none')).toEqual({
+      wholeDays: true,
+      durationDays: 10,
+    })
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
   it('brings a counted type back as one day (D23), and logs it', () => {
     expect(restoredLength(kind({ wholeDays: true, durationDays: 3 }), 'midweek')).toEqual({
       wholeDays: true,
