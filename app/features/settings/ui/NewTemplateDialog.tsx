@@ -5,7 +5,7 @@ import { dayLabel } from '~/features/events'
 import { createTemplateSchema } from '~/features/settings/schemas/template.schema'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '~/shared/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '~/shared/ui/dialog'
 import { Input } from '~/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select'
 import { SettingsField } from './SettingsField'
@@ -23,10 +23,10 @@ export function NewTemplateDialog({ open, onOpenChange }: { open: boolean; onOpe
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      {/* No description: the title and the fields say it all (user, 2026-11-30). */}
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{m.settings_templates_new_button()}</DialogTitle>
-          <DialogDescription>{m.settings_templates_new_description()}</DialogDescription>
         </DialogHeader>
         <fetcher.Form
           method="post"
