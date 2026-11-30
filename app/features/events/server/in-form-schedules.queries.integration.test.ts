@@ -16,7 +16,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { inFormScheduleIds, kindFillsInForm } = await import('./in-form-schedules.queries')
+const { inFormSchedules, kindFillsInForm } = await import('./in-form-schedules.queries')
 
 class Rollback extends Error {}
 
@@ -35,9 +35,10 @@ interface Fixture {
   /** Schedules of the event: from an in-form duties template, from one not in form, from the in-form one of another kind. */
   ids: { inForm: number; notInForm: number; foreign: number; programme: number }
   otherKind: number
-  /** An account holding the in-form template's responsible role, and one holding the other's. */
+  /** An account holding the in-form template's responsible role, one holding the other's, one the kind's (D54). */
   inFormLead: number
   otherLead: number
+  kindLead: number
 }
 
 async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
@@ -62,7 +63,9 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
         (await tx.scheduleTemplate.create({ data: { name, kind: kindOf, responsibleRoleId, congregationId } })).id
       const leadRole = await role('conducteurs')
       const otherRole = await role('nettoyage')
+      const kindRole = await role('predication')
       const kindId = await kind('Prédication')
+      await tx.eventTemplate.update({ where: { id: kindId }, data: { responsibleRoleId: kindRole } })
       const otherKind = await kind('Autre')
       const conductors = await template('Conducteurs', 'duty', leadRole)
       const cleaning = await template('Nettoyage', 'duty', otherRole)
@@ -73,7 +76,8 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
         })
       await link(kindId, conductors, true, 0)
       await link(kindId, cleaning, false, 1)
-      await link(kindId, reunion, false, 2)
+      // Planted: a programme marked in form, which the settings refuse (D38). Its schedule is never filled in the form.
+      await link(kindId, reunion, true, 2)
       // In form for another kind only: this event's kind doesn't mark it.
       const visio = await template('Visio', 'duty', leadRole)
       await link(otherKind, visio, true, 0)
@@ -101,6 +105,7 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
         otherKind: await kind('Sans'),
         inFormLead: await account('lead', leadRole),
         otherLead: await account('other', otherRole),
+        kindLead: await account('kind', kindRole),
       })
       throw new Rollback()
     })
@@ -109,23 +114,43 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
   }
 }
 
-describe('inFormScheduleIds', () => {
+describe('inFormSchedules', () => {
   it('names the event’s duties schedules from a template its kind marks in form, for whoever fills every schedule', async () => {
     await inCongregation(async ({ db, congregationId, event, ids, otherLead }) => {
-      expect(await inFormScheduleIds(db, assigns, otherLead, event, congregationId)).toEqual([ids.inForm])
+      expect((await inFormSchedules(db, assigns, otherLead, event, congregationId)).map(each => each.id)).toEqual([
+        ids.inForm,
+      ])
     })
   })
 
   it('gives a schedule template’s responsible their own in-form schedule only, never another’s (D45)', async () => {
-    await inCongregation(async ({ db, congregationId, event, ids, inFormLead, otherLead }) => {
-      expect(await inFormScheduleIds(db, nothing, inFormLead, event, congregationId)).toEqual([ids.inForm])
-      expect(await inFormScheduleIds(db, nothing, otherLead, event, congregationId)).toEqual([])
+    await inCongregation(async ({ db, congregationId, event, ids, inFormLead, otherLead, kindLead }) => {
+      expect((await inFormSchedules(db, nothing, inFormLead, event, congregationId)).map(each => each.id)).toEqual([
+        ids.inForm,
+      ])
+      expect((await inFormSchedules(db, nothing, otherLead, event, congregationId)).map(each => each.id)).toEqual([])
+      // The kind's responsible changes the event, not its schedules: none to fill in the form.
+      expect((await inFormSchedules(db, nothing, kindLead, event, congregationId)).map(each => each.id)).toEqual([])
+    })
+  })
+
+  it('titles a schedule of no name with its template’s name', async () => {
+    await inCongregation(async ({ db, congregationId, event, ids, otherLead }) => {
+      // A name or a key, never neither (Schedule_label_check): the catalogue's key, as an unnamed schedule has.
+      await db.schedule.update({ where: { id: ids.inForm }, data: { name: null, key: 'services' } })
+      expect(await inFormSchedules(db, assigns, otherLead, event, congregationId)).toEqual([
+        { id: ids.inForm, name: 'Conducteurs' },
+      ])
     })
   })
 
   it('names none for an event with no kind', async () => {
     await inCongregation(async ({ db, congregationId, event }) => {
-      expect(await inFormScheduleIds(db, assigns, 0, { id: event.id, templateId: null }, congregationId)).toEqual([])
+      expect(
+        (await inFormSchedules(db, assigns, 0, { id: event.id, templateId: null }, congregationId)).map(
+          each => each.id,
+        ),
+      ).toEqual([])
     })
   })
 

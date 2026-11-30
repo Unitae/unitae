@@ -62,7 +62,11 @@ interface EventEditorProps {
   focus?: { id: number; kind: ScheduleKind; name: string | null }
   /** The kind's questions and the event's answers (D15, D60), on « Modifier la réunion ». */
   fieldForm?: EventFieldFormData
-  /** Its kind's in-form schedules the reader fills (D59), on « Modifier la réunion ». */
+  /**
+   * Its kind's in-form schedules the reader fills (D59), on « Modifier la réunion »: each duty assigned in place. Only
+   * the schedules the reader fills are sent, so canFillServices (false there, the event's items being none) never gates
+   * them.
+   */
   inForm?: InFormData
 }
 
