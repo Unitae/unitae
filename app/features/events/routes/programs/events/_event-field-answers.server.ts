@@ -1,4 +1,4 @@
-import type { KindFieldType } from '~/features/events'
+import { type KindFieldType, normalisedLine } from '~/features/events'
 import {
   eventFieldForm,
   type FieldAnswer,
@@ -42,7 +42,8 @@ export function answersFrom(formData: FormData, fields: readonly { id: number; t
   })
 }
 
-const isBlank = (answer: FieldAnswer) => answer.memberId === null || answer.value?.trim() === ''
+const isBlank = (answer: FieldAnswer) =>
+  answer.memberId === null || (answer.value != null && normalisedLine(answer.value) === '')
 
 /**
  * Saves the event's answers, all or none: the question an answer is refused for and why, or null once saved.

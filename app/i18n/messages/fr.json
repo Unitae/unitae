@@ -6478,6 +6478,7 @@
     "settings_template_fields_saved": "Informations enregistrées.",
     "settings_template_fields_refused_name": "Donnez un nom à cette information.",
     "settings_template_fields_refused_options": "Ajoutez au moins un choix.",
+    "settings_template_fields_refused_option_long": "Un choix fait 200 caractères au plus.",
     "settings_template_fields_remove_title": "Retirer « {name} » ?",
     "settings_template_fields_remove_description": "Les réponses déjà données à cette information, sur tous les évènements de ce type, sont supprimées.",
     "event_field_type_text": "Texte court",

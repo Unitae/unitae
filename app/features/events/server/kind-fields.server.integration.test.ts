@@ -95,11 +95,18 @@ describe('a kind’s questions', () => {
     })
   })
 
-  it('normalises a choice’s options as answers are, without repeats, and caps them', async () => {
+  it('normalises a choice’s options as answers are, without repeats, and refuses one longer than an answer', async () => {
     await inCongregation(async ({ db, congregationId, actorId, kindId }) => {
-      const options = ['Sur\u00a0place', 'Sur place ', 'x'.repeat(250)]
+      const options = ['Sur\u00a0place', 'Sur place ', 'x'.repeat(200)]
       await createKindField(db, kindId, { name: 'Format', type: 'choice', options }, congregationId, actorId)
-      expect((await kindFieldsOf(db, kindId, congregationId))[0].options).toEqual(['Sur place', 'x'.repeat(200)])
+      const [format] = await kindFieldsOf(db, kindId, congregationId)
+      expect(format.options).toEqual(['Sur place', 'x'.repeat(200)])
+      const long = { name: 'Long', type: 'choice' as const, options: ['x'.repeat(201)] }
+      expect(await createKindField(db, kindId, long, congregationId, actorId)).toEqual({ ok: false, reason: 'option' })
+      expect(
+        await updateKindField(db, kindId, format.id, { options: ['y'.repeat(201)] }, congregationId, actorId),
+      ).toEqual({ ok: false, reason: 'option' })
+      expect((await kindFieldsOf(db, kindId, congregationId)).map(f => f.options)).toEqual([format.options])
     })
   })
 

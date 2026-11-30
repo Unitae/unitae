@@ -31,6 +31,7 @@ export {
   FIELD_VALUE_MAX,
   isKindFieldType,
   isLocalDay,
+  isOptionTooLong,
   KIND_FIELD_TYPES,
   type KindField,
   type KindFieldType,

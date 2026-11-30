@@ -3,6 +3,7 @@ import {
   cleanOptions,
   FIELD_NAME_MAX,
   isKindFieldType,
+  isOptionTooLong,
   type KindFieldType,
   normalisedLine,
 } from '~/features/events/model/kind-field.type'
@@ -12,7 +13,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 // An event kind's questions (spec D15, D59, D60), set in Réglages › Types d'évènement by its managers and its own
 // responsible (D70, the route checks canEditKindSettings). Each change is logged on the kind.
 
-export type KindFieldRefusal = 'name' | 'type' | 'options' | 'system' | 'stale'
+export type KindFieldRefusal = 'name' | 'type' | 'options' | 'option' | 'system' | 'stale'
 type Outcome = { ok: true } | { ok: false; reason: KindFieldRefusal }
 
 export interface KindFieldInput {
@@ -50,6 +51,7 @@ function checked(
   if (!isKindFieldType(type)) return 'type'
   const kept = type === 'choice' ? cleanOptions(options ?? []) : []
   if (type === 'choice' && kept.length === 0) return 'options'
+  if (kept.some(isOptionTooLong)) return 'option'
   return { name: clean, options: kept }
 }
 

@@ -55,12 +55,16 @@ export function normalisedLine(value: string): string {
 }
 
 /**
- * A choice's options as the kind keeps them: normalised as an answer is, capped like a choice answer, without blanks or
- * repeats, in their order.
+ * A choice's options as the kind keeps them: normalised as an answer is, without blanks or repeats, in their order. One
+ * longer than a choice answer may be is the setters' to refuse (isOptionTooLong), never cut.
  */
 export function cleanOptions(options: readonly string[]): string[] {
-  const kept = options.map(option => normalisedLine(option).slice(0, FIELD_VALUE_MAX.choice).trim())
-  return [...new Set(kept.filter(option => option.length > 0))]
+  return [...new Set(options.map(normalisedLine).filter(option => option.length > 0))]
+}
+
+/** Whether a cleaned option is longer than a choice answer may hold. */
+export function isOptionTooLong(option: string): boolean {
+  return option.length > FIELD_VALUE_MAX.choice
 }
 
 /** Why an answer does not fit its question. */

@@ -97,6 +97,7 @@ describe('an event’s answers', () => {
         { fieldId: q['Jusqu’au'], value: '2027-02-30', reason: 'date' },
         // No member of the congregation (RLS hides another's, which reads the same).
         { fieldId: q.Contact, memberId: 2_000_000_000, reason: 'person' },
+        { fieldId: q.Contact, memberId: Number.NaN, reason: 'person' },
         { fieldId: q.Lieu, value: 'x'.repeat(501), reason: 'long' },
         { fieldId: other.id, value: 'x', reason: 'field' },
       ]) {

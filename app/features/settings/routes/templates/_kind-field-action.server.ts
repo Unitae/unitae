@@ -21,6 +21,7 @@ const REFUSALS: Record<KindFieldRefusal, () => string> = {
   name: () => m.settings_template_fields_refused_name(),
   type: () => m.common_generic_error(),
   options: () => m.settings_template_fields_refused_options(),
+  option: () => m.settings_template_fields_refused_option_long(),
   system: () => m.settings_template_system_locked_intent(),
   stale: () => m.settings_template_schedules_stale(),
 }

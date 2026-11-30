@@ -6478,6 +6478,7 @@
     "settings_template_fields_saved": "Information saved.",
     "settings_template_fields_refused_name": "Give this question a name.",
     "settings_template_fields_refused_options": "Add at least one choice.",
+    "settings_template_fields_refused_option_long": "A choice can be 200 characters at most.",
     "settings_template_fields_remove_title": "Remove “{name}”?",
     "settings_template_fields_remove_description": "The answers already given to this question, on every event of this type, are deleted.",
     "event_field_type_text": "Short text",

@@ -101,6 +101,7 @@ describe('handleKindFieldIntent', () => {
       ['name', 400],
       ['type', 400],
       ['options', 400],
+      ['option', 400],
       ['system', 400],
       ['stale', 409],
     ] as const) {

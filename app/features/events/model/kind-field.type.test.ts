@@ -8,11 +8,11 @@ describe('normalisedLine', () => {
 })
 
 describe('cleanOptions', () => {
-  it('normalises each option, drops blanks, de-duplicates after normalising and caps each at 200 characters', () => {
+  it('normalises each option, drops blanks, de-duplicates after normalising, leaving the length to the setters', () => {
     expect(cleanOptions([' Hybride', 'Hybride ', '', 'Sur  place', 'x'.repeat(250)])).toEqual([
       'Hybride',
       'Sur place',
-      'x'.repeat(200),
+      'x'.repeat(250),
     ])
   })
 })
