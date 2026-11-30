@@ -41,6 +41,8 @@ interface EventEditorProps {
     name: string
     startDate: Date | string
     endDate: Date | string
+    /** Whole days (D14): the subtitle reads its first and last day. */
+    allDay?: boolean
     eventParts: (PartAssignment & Pick<PartData, 'speakerLabel' | 'readerLabel'>)[]
     eventServiceParts: ServicePartAssignment[]
     schedules: { id: number; kind: string }[]
@@ -174,11 +176,11 @@ export function EventEditor({
   )
   // That schedule's panel alone, on its « Modifier le planning » page; none on « Modifier la réunion ».
   const shows = (kind: ScheduleKind) => focus?.kind === kind
-  const date = formatEventDate(event.startDate, timezone, getLocale(), {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  })
+  const dayOf = (instant: Date | string) =>
+    formatEventDate(instant, timezone, getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
+  const first = dayOf(event.startDate)
+  const last = event.allDay ? dayOf(event.endDate) : first
+  const date = last === first ? first : `${first} – ${last}`
 
   return (
     // The marker lets the app shell stop clipping as a scroll container, so the docked editor can stick.
