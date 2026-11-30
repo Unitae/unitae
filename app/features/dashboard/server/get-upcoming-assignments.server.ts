@@ -68,7 +68,11 @@ export async function getUpcomingAssignments(
   const horizon = new Date(now.getTime() + FOUR_WEEKS_MS)
 
   // Drafts stay off the publisher-facing dashboard: the item queries read published schedules only (VISIBLE_ITEM).
-  const eventFilter = { startDate: { gte: now, lte: horizon } }
+  // An event of whole days stays until its last day is over (D14): a cleaning week under way is still to do.
+  const eventFilter = {
+    startDate: { lte: horizon },
+    OR: [{ startDate: { gte: now } }, { allDay: true, endDate: { gte: now } }],
+  }
   const eventSelect = {
     select: { id: true, templateId: true, name: true, startDate: true, endDate: true, allDay: true },
   }
