@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Dragging a part or a duty on an event posts its new order, which fills that schedule (plan §10): « Attribuer »,
-// « Gérer », or the responsible of that schedule's template; the other schedule's responsible is refused (D31). Who may
-// fill which schedule is faked (canFillSchedule has its own integration test); the route must ask about the schedule it
-// reorders. Reorders land in an in-memory list, so the tests assert on whether one was written.
+// Dragging a part or a duty on an event posts its new order, which changes that schedule (D38, user 2026-11-30):
+// « Gérer », or the responsible of that schedule's template, never « Attribuer » alone; the other schedule's responsible
+// is refused (D31). Who may fill and change which schedule is faked (their own integration tests); the route must ask
+// about the schedule it reorders. Reorders land in an in-memory list, so the tests assert on whether one was written.
 
 const { state } = vi.hoisted(() => ({
   state: {
@@ -16,8 +16,18 @@ const { state } = vi.hoisted(() => ({
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/route-context.server')>()),
+  // The meeting holds its programme (1) and one duties schedule (2).
   withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) =>
-    fn({ item: { findMany: () => Promise.resolve([]) } }),
+    fn({
+      item: { findMany: () => Promise.resolve([]) },
+      schedule: {
+        findMany: () =>
+          Promise.resolve([
+            { id: 1, kind: 'programme' },
+            { id: 2, kind: 'duty' },
+          ]),
+      },
+    }),
 }))
 
 vi.mock('~/features/events/server/schedule-rights.server', () => ({
@@ -30,6 +40,21 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
   ) =>
     Promise.resolve(
       can('can-assign-program-parts') || can('can-manage-programs') || state.responsibleFor.includes(kind),
+    ),
+}))
+
+// Changing a schedule: « Gérer », or its template's responsible (1 the programme's, 2 the duties').
+vi.mock('~/features/events/server/schedule-changes.server', () => ({
+  changeableScheduleIds: (_db: unknown, can: (permission: string) => boolean, _user: number, ids: number[]) =>
+    Promise.resolve(
+      new Set(
+        ids.filter(
+          id =>
+            can('can-manage-programs') ||
+            (id === 1 && state.responsibleFor.includes('part')) ||
+            (id === 2 && state.responsibleFor.includes('service')),
+        ),
+      ),
     ),
 }))
 
@@ -90,11 +115,19 @@ describe.each([
     action: reorderServices.action as Action,
   },
 ])('the event’s reorder-$kind action', ({ kind, schedule, other, action }) => {
-  it('writes the order for a caller who may assign the programme', async () => {
-    const result = await post(action, [Permission.CanAssignProgramParts], { itemIds: [2, 1] })
+  it('writes the order for a programmes manager', async () => {
+    const result = await post(action, [Permission.CanManagePrograms], { itemIds: [2, 1] })
 
     expect(result).toEqual({ ok: true })
     expect(state.written).toEqual([{ kind, eventId: 40, orderedIds: [2, 1] }])
+  })
+
+  // Ordering is the schedule's structure (user, 2026-11-30): assigning alone never reorders it.
+  it('refuses « Attribuer » alone', async () => {
+    const response = await respond(() => post(action, [Permission.CanAssignProgramParts], { itemIds: [2, 1] }))
+
+    expect(response.headers.get('Location')).toBe('/programs')
+    expect(state.written).toEqual([])
   })
 
   it('writes the order for the responsible of this schedule, without the right', async () => {
@@ -116,15 +149,15 @@ describe.each([
   it('refuses a caller with neither, and an event that is not a programme', async () => {
     const refused = await respond(() => post(action, [], { itemIds: [2, 1] }))
     state.event = null
-    const missing = await respond(() => post(action, [Permission.CanAssignProgramParts], { itemIds: [2, 1] }))
+    const missing = await respond(() => post(action, [Permission.CanManagePrograms], { itemIds: [2, 1] }))
 
     expect([refused.headers.get('Location'), missing.headers.get('Location')]).toEqual(['/programs', '/programs'])
     expect(state.written).toEqual([])
   })
 
   it('answers no, writing nothing, to an empty or malformed list', async () => {
-    const empty = await post(action, [Permission.CanAssignProgramParts], { itemIds: [] })
-    const notAList = await post(action, [Permission.CanAssignProgramParts], { itemIds: '2,1' })
+    const empty = await post(action, [Permission.CanManagePrograms], { itemIds: [] })
+    const notAList = await post(action, [Permission.CanManagePrograms], { itemIds: '2,1' })
 
     expect([empty, notAList]).toEqual([{ ok: false }, { ok: false }])
     expect(state.written).toEqual([])
@@ -132,7 +165,7 @@ describe.each([
 
   // A page the previous image rendered posts the old rows' ids under the old name (plan T12): never read as items.
   it('answers no, writing nothing, to the old rows’ ids of a previous page', async () => {
-    const result = await post(action, [Permission.CanAssignProgramParts], { orderedIds: [2, 1] })
+    const result = await post(action, [Permission.CanManagePrograms], { orderedIds: [2, 1] })
 
     expect(result).toEqual({ ok: false })
     expect(state.written).toEqual([])

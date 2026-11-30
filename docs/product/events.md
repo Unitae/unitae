@@ -161,7 +161,7 @@ When assigning a programme part — typically the public talk — managers pick 
 
 ## Schedule template responsibility
 
-Each schedule template can name a **responsible role** (Settings › Schedule templates). Whoever holds it, its leader and deputies, fills and publishes the schedules made from that template, and changes their parts or duties, on every meeting, without the full Program Manager permission. The meeting itself is its event type's.
+Each schedule template can name a **responsible role** (Settings › Schedule templates). Whoever holds it, its leader and deputies, fills and publishes the schedules made from that template, and changes their parts or duties (adding, editing, deleting and reordering them), on every meeting, without the full Program Manager permission. The meeting itself is its event type's.
 
 Each event type can also name a **responsible role** (Settings › Event types). Whoever holds it creates the type's meetings, changes their date, hours and type, and deletes them, without any right over their schedules.
 

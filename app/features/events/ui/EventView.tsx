@@ -193,9 +193,9 @@ export function EventView({
   const showsProgramme = awaitingProgramme || shownKinds.has(ScheduleKind.Programme)
   // Each schedule its own section: its title and kind, its responsible (D37), its status and its « Publier ».
   const programmeSchedule = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)
-  // « Modifier le planning » (adding, editing, deleting its parts or duties) is « Gérer »'s or its template's
-  // responsible's (mayChange, D38, D54), never the event's right nor assigning alone; reordering stays on the fill right,
-  // but its drag lives in that editor. Changing the event is its kind's responsible's.
+  // « Modifier le planning » (adding, editing, deleting and reordering its parts or duties) is « Gérer »'s or its
+  // template's responsible's (mayChange, D38, D54), never the event's right nor assigning alone. Changing the event is
+  // its kind's responsible's.
   const mayEditStructure = (schedule: EventScheduleView) => schedule.mayChange
   const editLink = (schedule: EventScheduleView, className: string) =>
     mayEditStructure(schedule) && <ScheduleEditLink eventId={event.id} scheduleId={schedule.id} className={className} />
