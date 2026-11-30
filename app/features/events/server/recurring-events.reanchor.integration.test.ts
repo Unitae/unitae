@@ -49,7 +49,7 @@ const PARIS_DAYS = {
 const REUNION_DAYS = { startDate: new Date('2026-12-06T20:00:00Z'), endDate: new Date('2026-12-09T19:59:00Z') }
 
 describe('reanchorEmptyMeetings, for events of whole days', () => {
-  it('keeps every event of whole days ahead on its days, never a past one or one with counts', async () => {
+  it('keeps every event of whole days not yet over on its days, never a past one or one with counts', async () => {
     await inCongregation(async ({ db, congregationId }) => {
       const kind = await db.eventTemplate.create({
         data: {
@@ -72,6 +72,11 @@ describe('reanchorEmptyMeetings, for events of whole days', () => {
         startDate: new Date('2026-11-01T23:00:00Z'),
         endDate: new Date('2026-11-03T22:59:00Z'),
       })
+      // Under way: Sunday 15 to Tuesday 17 November, its last days still ahead.
+      const underWay = await event('En cours', 'manual', {
+        startDate: new Date('2026-11-14T23:00:00Z'),
+        endDate: new Date('2026-11-17T22:59:00Z'),
+      })
       const counted = await event('Compté', 'manual', {})
       await db.attendance.create({ data: { eventId: counted.id, congregationId, inPerson: 40 } })
 
@@ -89,6 +94,11 @@ describe('reanchorEmptyMeetings, for events of whole days', () => {
       expect(await read(handMade.id)).toEqual({
         startDate: REUNION_DAYS.startDate,
         endDate: new Date('2026-12-10T19:59:00Z'),
+        allDay: true,
+      })
+      expect(await read(underWay.id)).toEqual({
+        startDate: new Date('2026-11-14T20:00:00Z'),
+        endDate: new Date('2026-11-17T19:59:00Z'),
         allDay: true,
       })
       expect(await read(past.id)).toMatchObject({ startDate: new Date('2026-11-01T23:00:00Z') })
