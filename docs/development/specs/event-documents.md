@@ -1,8 +1,8 @@
 # Spec: Event documents — printed sheets built from events
 
-**Status:** Draft — direction agreed with the author; design level. Depends on the target model of
-[event schedules](./event-schedules.md) (multi-day events, group assignees, custom fields, repetition
-rules).
+**Status:** Being built (2026-11-30) — direction agreed with the author. The Liste d’évènements shipped
+(#736); the Tableau and the Semaine type are not started. They read parts of the target model of
+[event schedules](./event-schedules.md) still being built (group assignees, repetition rules, audiences).
 **Author:** Nathanaël Cherrier
 **Feature area:** `features/display-board` (dynamic documents) reading `features/events` through its
 barrels
@@ -118,11 +118,11 @@ the layout. Plain paragraphs and lists, no formatting beyond that.
 
 | PR | Content |
 |---|---|
-| 1 | Liste d’évènements (screen + PDF) |
-| 2 | Tableau |
-| 3 | Semaine type |
+| 1 | Liste d’évènements (screen + PDF) — shipped (#736) |
+| 2 | Tableau — not started; its group cells read group assignees (plan 7a-2) |
+| 3 | Semaine type — not started; reads repetitions with their names, fields and conductors (plan 7d-2) and audiences (7e) |
 
-After event schedules' custom fields, rules and group assignees have landed (plan PR 7); see
+The Liste d’évènements shipped ahead of the rest of plan PR 7: it reads only kinds and their fields. See
 [event-schedules-plan.md](./event-schedules-plan.md) §17.
 
 ## 7. Open questions
