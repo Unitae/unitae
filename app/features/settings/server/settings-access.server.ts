@@ -13,8 +13,8 @@ const logger = createLogger('settings-access')
 const read = new WeakMap<object, Promise<Responsibilities>>()
 
 /**
- * What the caller answers for: some schedule template, some event kind (D54). One query per request; a failure is
- * logged and answers nothing (its own scoped read fails alone, never the caller's transaction).
+ * What the caller answers for: some schedule template, some event kind (D54). One scoped transaction per request; a
+ * failure is logged and answers nothing (its own scoped read fails alone, never the caller's transaction).
  */
 export function responsibilitiesOf(context: Context): Promise<Responsibilities> {
   const known = read.get(context)

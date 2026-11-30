@@ -53,7 +53,8 @@ describe('responsibilitiesOf', () => {
   it('reads once per request, whoever asks', async () => {
     const context = contextWith([])
     state.schedules = true
-    await settingsAccessOf(context)
+    // A schedule template's responsible answers for no kind: « Types d’évènement » stays closed to them.
+    expect((await settingsAccessOf(context)).answersForKinds).toBe(false)
     await settingsAccessOf(context)
     expect(await responsibilitiesOf(context)).toEqual({ schedules: true, kinds: false })
     expect(state.asked).toBe(1)

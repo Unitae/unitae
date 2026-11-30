@@ -35,7 +35,7 @@ const addService = () => {
 }
 
 describe('changesWhatIntentWrites, starting a duties schedule', () => {
-  it('asks the responsible of the kind’s first duties template, never of a later one', async () => {
+  it('asks the responsible of the kind’s first duties template in its order, never of another', async () => {
     try {
       await testDb.$transaction(async tx => {
         const stamp = `edit-rights-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
@@ -49,10 +49,14 @@ describe('changesWhatIntentWrites, starting a duties schedule', () => {
           where: { eventKindId: kind.id, scheduleTemplate: { kind: 'duty' } },
           orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
         })
-        // A second duties template, after the first in the kind's order.
+        // A second duties template, after the first in the kind's order, and a third linked ahead of both.
         const second = await tx.scheduleTemplate.create({ data: { name: 'Nettoyage', kind: 'duty', congregationId } })
-        await tx.eventKindScheduleTemplate.create({
-          data: { eventKindId: kind.id, scheduleTemplateId: second.id, order: 99, congregationId },
+        const ahead = await tx.scheduleTemplate.create({ data: { name: 'Accueil', kind: 'duty', congregationId } })
+        await tx.eventKindScheduleTemplate.createMany({
+          data: [
+            { eventKindId: kind.id, scheduleTemplateId: second.id, order: 99, congregationId },
+            { eventKindId: kind.id, scheduleTemplateId: ahead.id, order: -1, congregationId },
+          ],
         })
         const lead = async (name: string, scheduleTemplateId: number) => {
           const role = await tx.role.create({ data: { key: `${name}-${stamp}`, name, congregationId } })
@@ -65,6 +69,7 @@ describe('changesWhatIntentWrites, starting a duties schedule', () => {
         }
         const firstLead = await lead('first', first.scheduleTemplateId)
         const secondLead = await lead('second', second.id)
+        const aheadLead = await lead('ahead', ahead.id)
         // A meeting of the kind holding no duties schedule yet.
         const event = await tx.event.create({
           data: {
@@ -77,8 +82,10 @@ describe('changesWhatIntentWrites, starting a duties schedule', () => {
         })
         const asks = (userId: number) =>
           changesWhatIntentWrites(db, nothing, { userId, congregationId }, event, addService(), checks)
+        // The kind now starts its duties from the template linked ahead: only its responsible may.
+        expect(await asks(aheadLead)).toBe(true)
+        expect(await asks(firstLead)).toBe(false)
         expect(await asks(secondLead)).toBe(false)
-        expect(await asks(firstLead)).toBe(true)
         throw new Rollback()
       })
     } catch (error) {

@@ -13,7 +13,9 @@ const { calls, own, actors } = vi.hoisted(() => ({
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/route-context.server')>()),
-  withScopeFromContext: (_context: unknown, run: (db: unknown, congregationId: number) => unknown) => run({}, 1),
+  // A stored responsible (99) the list does not offer: its name is read for the panel.
+  withScopeFromContext: (_context: unknown, run: (db: unknown, congregationId: number) => unknown) =>
+    run({ role: { findFirst: async () => ({ id: 99, key: 'brother', name: null, isBuiltIn: true }) } }, 1),
 }))
 vi.mock('~/features/events/index.server', () => ({
   getTemplates: vi.fn(async () => {
@@ -43,6 +45,7 @@ vi.mock('~/features/settings/server/template-page.queries', () => ({
         startTime: '19:00',
         endTime: '20:45',
         attendanceKind: 'midweek',
+        responsibleRoleId: 99,
         parts: [{ id: 1, name: 'Joyaux' }],
         serviceParts: [{ id: 2, name: 'Sono' }],
         responsibles: [],
@@ -50,7 +53,7 @@ vi.mock('~/features/settings/server/template-page.queries', () => ({
       eventCount: 3,
       scheduleTemplates: [],
       allScheduleTemplates: [],
-      roles: [],
+      roles: [{ id: 6, label: 'Prédication' }],
     }
   }),
 }))
@@ -164,6 +167,18 @@ describe('the meeting types list, for a kind’s own responsible (D70)', () => {
     // Who answers for it is the managers' to set: no role to pick from.
     expect((await open(4)).type).toMatchObject({ roles: [], storedRole: null })
     expect(calls).toContain('getTemplatePage')
+  })
+
+  it('tells them in the panel when they move the meetings of another kind', async () => {
+    own.kinds = [4]
+    const refused = (await list.action({
+      request: formRequest(URL, { intent: 'move-meetings', typeId: '5' }),
+      params: {},
+      context: routeContext([]),
+    } as never)) as { data: { error: Record<string, string[]> }; init: { status: number } }
+    expect(refused.init.status).toBe(403)
+    expect(refused.data.error['']).toEqual([expect.any(String)])
+    expect(calls).toEqual([])
   })
 
   it('leaves « Afficher l’assistance sur le programme » to the managers', async () => {

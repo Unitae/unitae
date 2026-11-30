@@ -30,7 +30,6 @@ const {
   responsibleKindIds,
   scheduleRightsFor,
   answersForASchedule,
-  answersForProgrammes,
   mayPublishInBulk,
   canEditKindSettings,
 } = await import('./schedule-rights.server')
@@ -371,16 +370,6 @@ describe('canEditKindSettings: Réglages › Types d’évènement (D70)', () =>
       expect(await canEditKindSettings(db, nothing, programmeLead, midweekId, congregationId)).toBe(false)
       const managesPrograms = only(Permission.CanManagePrograms)
       expect(await canEditKindSettings(db, managesPrograms, nobody, midweekId, congregationId)).toBe(false)
-    })
-  })
-})
-
-describe('answersForProgrammes: what opens the schedules’ help', () => {
-  it('says so of a schedule template’s responsible and a kind’s, never of someone answering for none', async () => {
-    await inCongregation(async ({ db, congregationId, programmeLead, kindLead, nobody }) => {
-      expect(await answersForProgrammes(db, programmeLead, congregationId)).toBe(true)
-      expect(await answersForProgrammes(db, kindLead, congregationId)).toBe(true)
-      expect(await answersForProgrammes(db, nobody, congregationId)).toBe(false)
     })
   })
 })

@@ -10,7 +10,9 @@ vi.mock('~/shared/auth/route-context.server', () => ({
   withScopeFromContext: (_context: unknown, fn: (db: unknown, congregationId: number) => unknown) => fn({}, 1),
 }))
 // Whether the reader answers for a schedule template is the events feature's: none here.
-vi.mock('~/features/events/index.server', () => ({ answersForProgrammes: () => Promise.resolve(false) }))
+vi.mock('~/features/settings/index.server', () => ({
+  responsibilitiesOf: () => Promise.resolve({ schedules: false, kinds: false }),
+}))
 
 // An account whose record leads no group.
 const ACCOUNT = { member: null }

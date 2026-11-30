@@ -35,15 +35,19 @@ vi.mock('~/features/events/index.server', () => {
     }),
     addKindScheduleTemplate: vi.fn((_db: unknown, id: number, scheduleTemplateId: number) => {
       writes.push(`use ${id} ${scheduleTemplateId}`)
+      // 66 would be a second programme, 67 a second unnamed duties template, 68 a template gone meanwhile.
+      if (scheduleTemplateId === 68) return Promise.resolve(null)
+      if (scheduleTemplateId === 67) return Promise.resolve({ ok: false, reason: 'unnamed' })
       return Promise.resolve(scheduleTemplateId === 66 ? { ok: false, reason: 'sort-used' } : { ok: true })
     }),
+    // 68 is gone meanwhile: nothing removed, an order naming it no longer the type's.
     removeKindScheduleTemplate: vi.fn((_db: unknown, id: number, scheduleTemplateId: number) => {
       writes.push(`stop ${id} ${scheduleTemplateId}`)
-      return Promise.resolve({ ok: true })
+      return Promise.resolve(scheduleTemplateId === 68 ? null : { ok: true })
     }),
     orderKindScheduleTemplates: vi.fn((_db: unknown, id: number, ids: number[]) => {
       writes.push(`order ${id} ${ids.join(',')}`)
-      return Promise.resolve({ ok: true })
+      return Promise.resolve(ids.includes(68) ? null : { ok: true })
     }),
     setEventKindResponsible: vi.fn(async (_db: unknown, id: number, roleId: number | null) => {
       writes.push(`responsible ${id} ${roleId}`)
@@ -57,6 +61,7 @@ vi.mock('~/features/events/index.server', () => {
 })
 
 const { handleTemplateAction } = await import('./_template-action.server')
+const m = await import('~/i18n/paraglide/messages')
 
 const MANAGER = { id: 7, congregationId: 1, isManager: true, timeZone: 'Europe/Paris' }
 const RESPONSIBLE = { id: 8, congregationId: 1, isManager: false, timeZone: 'Europe/Paris' }
@@ -72,6 +77,7 @@ function form(fields: Record<string, string>): FormData {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   writes.length = 0
   state.ownParts = new Set([11])
 })
@@ -258,6 +264,39 @@ describe('handleTemplateAction', () => {
       ),
     ).toMatchObject({ kind: 'refused' })
     expect(writes).toEqual([])
+  })
+
+  // A list changed meanwhile is said in the panel (409), never taken for a type of another congregation.
+  it('says a schedules list changed meanwhile, for each of its intents', async () => {
+    for (const [intent, ids] of [
+      ['use-schedule-template', ['68']],
+      ['stop-schedule-template', ['68']],
+      ['order-schedule-templates', ['12', '68']],
+    ] as const) {
+      const formData = form({ intent })
+      for (const id of ids) formData.append('scheduleTemplateId', id)
+      const result = await handleTemplateAction(dbWith('midweek'), 4, formData, MANAGER)
+      expect(result?.kind).toBe('refused')
+      const { data, init } = (
+        result as { response: { data: { error: Record<string, string[]> }; init: { status: number } } }
+      ).response
+      expect(init.status).toBe(409)
+      expect(data.error['']).toEqual([m.settings_template_schedules_stale()])
+    }
+  })
+
+  it('tells the kind’s responsible whom to ask about an unnamed template, and a manager to name it', async () => {
+    const said = async (actor: typeof MANAGER) => {
+      const result = await handleTemplateAction(
+        dbWith('midweek'),
+        4,
+        form({ intent: 'use-schedule-template', scheduleTemplateId: '67' }),
+        actor,
+      )
+      return (result as { response: { data: { error: Record<string, string[]> } } }).response.data.error['']
+    }
+    expect(await said(RESPONSIBLE)).toEqual([m.settings_template_schedules_unnamed_responsible()])
+    expect(await said(MANAGER)).toEqual([m.settings_template_schedules_unnamed()])
   })
 
   // The kind's own responsible decides which schedules its events start with (D54, D70); the route checked the kind.

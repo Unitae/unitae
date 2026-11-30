@@ -133,30 +133,6 @@ export async function mayPublishInBulk(
   return await answersForASchedule(db, userId, congregationId)
 }
 
-/**
- * What the caller answers for through the roles they hold: some schedule template, some event kind (D54). One read of
- * their roles for both, which the shell, the help and Réglages share.
- */
-export async function programmeResponsibilities(
-  db: TransactionClient,
-  userId: number,
-  congregationId: number,
-): Promise<{ schedules: boolean; kinds: boolean }> {
-  const roleIds = await resolveEffectiveRoleIds(db, userId, congregationId)
-  if (roleIds.length === 0) return { schedules: false, kinds: false }
-  const [templates, kinds] = await Promise.all([
-    db.scheduleTemplate.count({ where: { congregationId, responsibleRoleId: { in: roleIds } } }),
-    db.eventTemplate.count({ where: { congregationId, responsibleRoleId: { in: roleIds } } }),
-  ])
-  return { schedules: templates > 0, kinds: kinds > 0 }
-}
-
-/** Whether the caller answers for some schedule template or some event kind (D54): what opens the schedules' help. */
-export async function answersForProgrammes(db: TransactionClient, userId: number, congregationId: number) {
-  const { schedules, kinds } = await programmeResponsibilities(db, userId, congregationId)
-  return schedules || kinds
-}
-
 async function kindsAnsweredFor(db: TransactionClient, roleIds: number[], congregationId: number): Promise<number[]> {
   if (roleIds.length === 0) return []
   const kinds = await db.eventTemplate.findMany({

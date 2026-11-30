@@ -15,6 +15,9 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 
 const FORM_ID = 'type-panel-form'
 
+/** What the list's action answers a refused intent: its message under `''`. */
+type Answer = { error?: Record<string, string[]> }
+
 interface TypePanelProps {
   type: TypePanelData
   /** A templates' manager: how it counts, who answers for it, duplicating and deleting it. A kind's own responsible
@@ -47,17 +50,20 @@ function TypePanelContent({
   onDirtyChange,
   onCancel,
 }: TypePanelProps & { onCancel: () => void }) {
-  const infoFetcher = useFetcher<{ error?: Record<string, string[]> }>()
-  const menuFetcher = useFetcher()
-  const moveFetcher = useFetcher()
+  const infoFetcher = useFetcher<Answer>()
+  const menuFetcher = useFetcher<Answer>()
+  const moveFetcher = useFetcher<Answer>()
   const { ref, changes } = useFormChanges()
   const [deleting, setDeleting] = useState(false)
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
 
   const { template, builtIn, eventCount, meetingsToMove } = type
-  // Why the save was refused (a responsible no longer allowed): said, the fields kept as typed.
-  const refusal = infoFetcher.state === 'idle' ? infoFetcher.data?.error?.['']?.join(' ') : undefined
+  // Why the save, the move or the menu's action was refused (a responsible no longer allowed, the kind no longer
+  // theirs): said, the fields kept as typed.
+  const refusal = [infoFetcher, moveFetcher, menuFetcher]
+    .map(fetcher => (fetcher.state === 'idle' ? fetcher.data?.error?.['']?.join(' ') : undefined))
+    .find(Boolean)
   const description = builtIn
     ? m.settings_template_built_in_subtitle()
     : eventCount > 0
