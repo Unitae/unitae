@@ -1,5 +1,5 @@
 import { type Ref, useState } from 'react'
-import { Link, type useFetcher } from 'react-router'
+import type { useFetcher } from 'react-router'
 import { dayLabel, parseAttendanceKind } from '~/features/events'
 import { AttendanceKindField } from '~/features/settings/ui/AttendanceKindField'
 import * as m from '~/i18n/paraglide/messages'
@@ -132,15 +132,6 @@ export function TemplateInfoFields({
       )}
       {manager && !builtIn && (
         <TypeResponsibleField template={template} roles={roles} storedRole={storedRole ?? null} />
-      )}
-      {/* Who answers for its schedules moved to each schedule template (6a-1b, plan §11). */}
-      {manager && !builtIn && (
-        <p className="border-t pt-4 text-muted-foreground text-sm">
-          {m.settings_template_responsibles_moved()}{' '}
-          <Link to="/settings/schedule-templates" className="text-brand-text underline-offset-4 hover:underline">
-            {m.settings_entry_schedule_templates()}
-          </Link>
-        </p>
       )}
     </fetcher.Form>
   )

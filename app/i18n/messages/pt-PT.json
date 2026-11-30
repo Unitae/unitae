@@ -6438,38 +6438,24 @@
         }
     ],
     "settings_template_built_in_subtitle": "Tipo integrado",
-    "settings_template_color_hint": "Um ponto desta cor identifica o tipo nas listas e no calendário.",
+    "settings_template_color_hint": "A cor escolhida facilita a leitura das listas de eventos.",
     "settings_template_attendance_label": "Assistência",
     "settings_template_attendance_none": "Não contabilizada",
     "settings_template_attendance_midweek": "Reunião de semana",
     "settings_template_attendance_weekend": "Reunião de fim de semana",
     "settings_template_attendance_separate": "Contabilizada à parte",
-    "settings_template_attendance_hint": "Só as reuniões de semana e de fim de semana contam para as médias e para o S-88. “Contabilizada à parte” regista a assistência fora das médias e do S-88 (por exemplo, à Celebração).",
+    "settings_template_attendance_hint": "Para preencher o cartão S-88, o Unitae precisa de saber que eventos considerar como reunião de semana, reunião de fim de semana ou evento contabilizado à parte, ou seja, não incluído no cálculo das médias.",
     "settings_template_parts_empty": "Ainda não há partes. Adicione a primeira.",
     "settings_template_duplicate": "Duplicar",
     "settings_template_delete": "Eliminar…",
     "settings_template_delete_title": "Eliminar este tipo?",
     "settings_template_delete_description": "“{name}” será removido, com os modelos de planeamento que só ele utiliza. Os que outro tipo utiliza ficam. Ainda não foi criado nenhum programa com este tipo.",
-    "settings_template_delete_in_use": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Usado por {count} programa: não pode ser eliminado.",
-                "countPlural=*": "Usado por {count} programas: não pode ser eliminado."
-            }
-        }
-    ],
     "settings_template_saved": "Tipo guardado.",
     "settings_template_responsible": "Responsável pelo tipo",
     "settings_template_not_yours": "Não pode alterar este tipo.",
     "settings_template_responsible_none": "Nenhum: apenas quem gere os programas",
-    "settings_template_responsible_hint": "O titular e os ajudantes deste papel criam, alteram e eliminam os eventos deste tipo. Não dá nenhum direito sobre os seus planeamentos: cada um tem o responsável do seu modelo.",
+    "settings_template_responsible_hint": "O responsável por um tipo de evento e os seus ajudantes podem criar, alterar e eliminar eventos deste tipo.",
     "settings_template_responsible_refused": "Este papel não pode ser responsável por um tipo.",
-    "settings_template_responsibles_moved": "Quem preenche, publica e altera os seus planeamentos define-se em cada modelo de planeamento:",
     "settings_presets_form_has_reader_hint": "Uma segunda pessoa na parte.",
     "settings_presets_form_student_slip": "Designação de estudante (S-89)",
     "settings_presets_form_student_slip_hint": "Num programa de meio de semana publicado, quem preenche o programa pode imprimir a designação do estudante.",

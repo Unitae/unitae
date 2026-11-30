@@ -149,9 +149,6 @@ function TypePanelContent({
         roles={type.roles}
         storedRole={type.storedRole}
       />
-      {manager && !builtIn && eventCount > 0 && (
-        <p className="text-faint text-xs">{m.settings_template_delete_in_use({ count: eventCount })}</p>
-      )}
       {builtIn ? (
         <p className="text-muted-foreground text-sm">{m.settings_template_system_body_freeform()}</p>
       ) : (
