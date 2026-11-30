@@ -6361,7 +6361,6 @@
             }
         }
     ],
-    "settings_templates_managers": "Os responsáveis pelo programa",
     "settings_templates_built_in": "Tipos integrados",
     "settings_templates_built_in_hint": "só a cor",
     "settings_templates_freeform_content": "Nome e horário livres",

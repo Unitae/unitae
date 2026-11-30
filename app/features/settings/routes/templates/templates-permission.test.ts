@@ -113,17 +113,30 @@ describe('the meeting types list, for a kind’s own responsible (D70)', () => {
   it('shows them their kinds alone, never a built-in one', async () => {
     own.kinds = [4, 6]
     vi.mocked(getTemplates).mockResolvedValueOnce([
-      { id: 4, key: 'midweek-meeting', name: 'Semaine', _count: {}, scheduleTemplates: [], responsibles: [] },
-      { id: 5, key: 'weekend-meeting', name: 'Week-end', _count: {}, scheduleTemplates: [], responsibles: [] },
+      {
+        id: 4,
+        key: 'midweek-meeting',
+        name: 'Semaine',
+        _count: {},
+        scheduleTemplates: [],
+        responsibleRole: { id: 3, key: 'coordinator', name: null },
+      },
+      { id: 5, key: 'weekend-meeting', name: 'Week-end', _count: {}, scheduleTemplates: [], responsibleRole: null },
       // A built-in kind they would somehow answer for: never listed to them.
-      { id: 6, key: 'freeform', name: 'Autre évènement', _count: {}, scheduleTemplates: [], responsibles: [] },
+      { id: 6, key: 'freeform', name: 'Autre évènement', _count: {}, scheduleTemplates: [], responsibleRole: null },
     ] as never)
     const result = (await list.loader({
       request: new Request(URL),
       params: {},
       context: routeContext([]),
-    } as never)) as { templates: { id: number }[]; builtIn: unknown[]; isManager: boolean; showsAttendance: unknown }
-    expect(result.templates.map(row => row.id)).toEqual([4])
+    } as never)) as {
+      templates: { id: number; responsible: unknown }[]
+      builtIn: unknown[]
+      isManager: boolean
+      showsAttendance: unknown
+    }
+    // Its row names the kind's own responsible (D54).
+    expect(result.templates).toMatchObject([{ id: 4, responsible: { id: 3, key: 'coordinator', name: null } }])
     expect(result).toMatchObject({ builtIn: [], isManager: false, showsAttendance: null })
   })
 
@@ -152,8 +165,8 @@ describe('the meeting types list, for a kind’s own responsible (D70)', () => {
   it('opens their kind in the panel, never another', async () => {
     own.kinds = [4]
     const rows = [
-      { id: 4, key: 'midweek-meeting', name: 'Semaine', _count: {}, scheduleTemplates: [], responsibles: [] },
-      { id: 5, key: 'weekend-meeting', name: 'Week-end', _count: {}, scheduleTemplates: [], responsibles: [] },
+      { id: 4, key: 'midweek-meeting', name: 'Semaine', _count: {}, scheduleTemplates: [], responsibleRole: null },
+      { id: 5, key: 'weekend-meeting', name: 'Week-end', _count: {}, scheduleTemplates: [], responsibleRole: null },
     ]
     const open = async (typeId: number) => {
       vi.mocked(getTemplates).mockResolvedValueOnce(rows as never)

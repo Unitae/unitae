@@ -6333,7 +6333,7 @@
     "settings_templates_col_template": "Type",
     "settings_templates_col_when": "Quand",
     "settings_templates_col_content": "Contenu",
-    "settings_templates_col_responsibles": "Responsables",
+    "settings_templates_col_responsibles": "Responsable",
     "settings_templates_when": "{day} · {start} – {end}",
     "settings_templates_parts": [
         {
@@ -6361,7 +6361,6 @@
             }
         }
     ],
-    "settings_templates_managers": "Les gestionnaires des programmes",
     "settings_templates_built_in": "Types intégrés",
     "settings_templates_built_in_hint": "leur couleur seulement",
     "settings_templates_freeform_content": "Nom et heures libres",

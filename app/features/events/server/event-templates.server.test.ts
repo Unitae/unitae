@@ -58,32 +58,16 @@ beforeEach(() => {
 })
 
 describe('getTemplates', () => {
-  it('names each template’s responsibles from its first programme template and every duties template', async () => {
-    const role = (id: number) => ({ id, key: null, name: `R${id}` })
-    const link = (kind: string, id: number | null) => ({
-      scheduleTemplate: { kind, _count: { parts: 0, serviceParts: 0 }, responsibleRole: id == null ? null : role(id) },
-    })
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([
-      // Every duties template's role, each once; the first programme template's alone.
-      {
-        id: 1,
-        name: 'Semaine',
-        scheduleTemplates: [
-          link('duty', 2),
-          link('programme', 1),
-          link('programme', 3),
-          link('duty', 4),
-          link('duty', 2),
-        ],
-      },
-      { id: 2, name: 'Vide', scheduleTemplates: [link('programme', null)] },
-    ] as never)
+  it('reads each type’s own responsible role (D54), never its schedule templates’ ones', async () => {
+    const rows = [{ id: 1, name: 'Semaine', responsibleRole: { id: 3, key: null, name: 'Coordinateur' } }]
+    vi.mocked(db.eventTemplate.findMany).mockResolvedValue(rows as never)
 
-    const result = await getTemplates(db, 1)
-    expect(result.map(each => [each.name, each.responsibles])).toEqual([
-      ['Semaine', [role(1), role(2), role(4)]],
-      ['Vide', []],
-    ])
+    expect(await getTemplates(db, 1)).toEqual(rows)
+    const query = vi.mocked(db.eventTemplate.findMany).mock.calls[0]?.[0] as {
+      include: { responsibleRole: unknown; scheduleTemplates: { select: { scheduleTemplate: { select: object } } } }
+    }
+    expect(query.include.responsibleRole).toEqual({ select: { id: true, key: true, name: true } })
+    expect(query.include.scheduleTemplates.select.scheduleTemplate.select).not.toHaveProperty('responsibleRole')
   })
 })
 

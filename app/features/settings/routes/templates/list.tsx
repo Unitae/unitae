@@ -60,7 +60,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
         endTime: template.endTime,
         // What its schedule templates hold (6b-0).
         ...countsOf(template),
-        responsibles: template.responsibles,
+        responsible: template.responsibleRole,
       }))
     // The type open in the side panel (`?type=`, 6b-2b): its fields and the schedule templates it uses.
     const open = Number(new URL(request.url).searchParams.get('type'))

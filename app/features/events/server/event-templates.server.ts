@@ -20,50 +20,23 @@ const responsibleInclude = {
 const RESPONSIBLE_ROLE = { select: { id: true, key: true, name: true } } as const
 
 /**
- * A type's responsibles as its schedule templates hold them: its first programme template's, then every duties
- * template's (one schedule each, user 2026-11-27), each role once.
+ * The event types, each with what its schedule templates hold (6b-0) and its own responsible role (D54), never its
+ * schedule templates' ones.
  */
-function responsiblesOf(
-  links: {
-    scheduleTemplate: { kind: string; responsibleRole: { id: number; key: string; name: string | null } | null }
-  }[],
-) {
-  const programme = links.find(link => link.scheduleTemplate.kind === ScheduleKind.Programme)
-  const duties = links.filter(link => link.scheduleTemplate.kind === ScheduleKind.Duty)
-  const roles = [programme, ...duties].flatMap(link =>
-    link?.scheduleTemplate.responsibleRole ? [link.scheduleTemplate.responsibleRole] : [],
-  )
-  return roles.filter((role, index) => roles.findIndex(other => other.id === role.id) === index)
-}
-
-/**
- * The meeting types, each with what its schedule templates hold (6b-0) and its responsibles as they hold them (6b-1b):
- * its first programme template's, then every duties template's.
- */
-export async function getTemplates(db: TransactionClient, congregationId: number) {
-  const templates = await db.eventTemplate.findMany({
+export function getTemplates(db: TransactionClient, congregationId: number) {
+  return db.eventTemplate.findMany({
     where: { congregationId },
     include: {
       // Its items: those of the schedule templates it uses (6b-0), beside its events.
       _count: { select: { events: true, ...TEMPLATE_PROGRAMME_COUNT._count.select } },
       scheduleTemplates: {
         orderBy: TEMPLATE_PROGRAMME_COUNT.scheduleTemplates.orderBy,
-        select: {
-          scheduleTemplate: {
-            select: {
-              ...TEMPLATE_PROGRAMME_COUNT.scheduleTemplates.select.scheduleTemplate.select,
-              responsibleRole: RESPONSIBLE_ROLE,
-            },
-          },
-        },
+        select: TEMPLATE_PROGRAMME_COUNT.scheduleTemplates.select,
       },
+      responsibleRole: RESPONSIBLE_ROLE,
     },
     orderBy: { name: 'asc' },
   })
-  return templates.map(template => ({
-    ...template,
-    responsibles: responsiblesOf(template.scheduleTemplates),
-  }))
 }
 
 export function getTemplateById(db: TransactionClient, templateId: number, congregationId: number) {

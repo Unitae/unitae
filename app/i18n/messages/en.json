@@ -6361,7 +6361,6 @@
             }
         }
     ],
-    "settings_templates_managers": "The program managers",
     "settings_templates_built_in": "Built-in types",
     "settings_templates_built_in_hint": "their colour only",
     "settings_templates_freeform_content": "Free name and times",
