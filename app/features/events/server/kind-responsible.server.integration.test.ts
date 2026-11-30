@@ -94,7 +94,7 @@ describe('setEventKindResponsible', () => {
     })
   })
 
-  // A role no longer offered (an identity role an import left, say) stays as stored when the form sends it back.
+  // A role no longer offered (old data, a role made an identity one since) stays as stored when the form sends it back.
   it('keeps a stored role it would refuse today, sent back unchanged, logging nothing', async () => {
     await inCongregation(async ({ db, congregationId, actorId }) => {
       const identity = await db.role.create({ data: { key: 'brother', name: null, isBuiltIn: true, congregationId } })

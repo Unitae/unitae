@@ -98,7 +98,8 @@ export const ARCHIVE_VERSION = '2.26'
 // archive restores as before, those `dutyTemplates` re-pointed.
 // v2.26: `programme-templates.ndjson` gains `responsibleRoleId`, the type's own responsible (spec D54), restored through
 // the archive's roles by the rules Réglages sets it with: never on a built-in type; a role the congregation may not
-// delegate clears it; a role that did not come back leaves an existing type's as it is and gives a new one none. A 2.25
+// delegate is cleared (where Réglages refuses it new and keeps it stored); a role that did not come back leaves an
+// existing type's as it is and gives a new one none. A 2.25
 // or older archive leaves an existing type's responsible as it is, and a new type gets none.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.

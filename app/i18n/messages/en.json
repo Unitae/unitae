@@ -6462,7 +6462,7 @@
     "settings_template_responsible_none": "None: only those who manage programs",
     "settings_template_responsible_hint": "The holder and assistants of this role create, change and delete this type’s events. It gives no right on their schedules: each has its template’s person in charge.",
     "settings_template_responsible_refused": "This role can’t be in charge of a type.",
-    "settings_template_responsibles_moved": "Who fills and publishes its schedules is set on each schedule template:",
+    "settings_template_responsibles_moved": "Who fills, publishes and changes its schedules is set on each schedule template:",
     "settings_presets_form_has_reader_hint": "A second person on the part.",
     "settings_presets_form_student_slip": "Student assignment slip (S-89)",
     "settings_presets_form_student_slip_hint": "On a published midweek program, whoever fills the program can print the student’s slip.",

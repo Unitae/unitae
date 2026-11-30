@@ -48,9 +48,10 @@ function hours(record: { startTime?: string; endTime?: string }) {
 
 /**
  * The type's own responsible an archive restores (2.26, D54), by the rules Réglages sets it with
- * (setEventKindResponsible): never on a built-in type, and only a role the congregation may delegate — any other
- * (an identity role, say) clears it, as Réglages would refuse it. A role that did not come back leaves an existing
- * type's responsible as it is, and gives a new one none. An older archive says nothing: left alone.
+ * (setEventKindResponsible): never on a built-in type, and only a role the congregation may delegate. Where the
+ * setter refuses a new role and keeps one already stored, the import clears it: an archive's role is always new here.
+ * A role that did not come back leaves an existing type's responsible as it is, and gives a new one none; both are
+ * logged. An older archive says nothing: left alone.
  */
 async function restoredResponsible(
   record: { key: string; responsibleRoleId?: number | null },
@@ -62,8 +63,11 @@ async function restoredResponsible(
   const archivedRoleId = record.responsibleRoleId
   const roleId = idMap.getOptional('roles', archivedRoleId)
   if (roleId == null) {
-    const left = `The responsible of type "${record.key}" did not come back with the roles: left as it is`
-    if (exists) logger.warn(left, { congregationId, archivedRoleId })
+    const outcome = exists ? 'left as it is' : 'named no one'
+    logger.warn(`The responsible of type "${record.key}" did not come back with the roles: ${outcome}`, {
+      congregationId,
+      archivedRoleId,
+    })
     return {}
   }
   if (!(await delegatable()).has(roleId)) {
