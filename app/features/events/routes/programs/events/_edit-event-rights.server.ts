@@ -1,16 +1,18 @@
 import { ScheduleKind } from '~/features/events/model/schedule.type'
+import { canAddSchedule } from '~/features/events/server/schedule-add.server'
 import { changeableScheduleIds } from '~/features/events/server/schedule-changes.server'
 import { canFillSchedule } from '~/features/events/server/schedule-rights.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import type { Permission } from '~/shared/types/permission'
+import { Permission } from '~/shared/types/permission'
 import { type IntentChecks, kindsFilledBy } from './_edit-event-intents.server'
 
-// The editor's rights over the schedules its intents write (plan §10, D31), on top of the event right the route
-// checks: a meeting may hold several duties schedules, and a service intent names the one it writes.
+// The editor's rights over the schedules its intents write (plan §10, D31, D38, D54): filling them and changing their
+// structure, never the event's right (an intent writing no item asks for that one, in the route). A meeting may hold
+// several duties schedules, and a service intent names the one it writes.
 
 /**
- * Whether the caller may fill every schedule the intent writes (plan §10, D31), on top of the event right the route
- * checked: a service intent names its duties schedule (a meeting may hold several), whose responsible alone is asked.
+ * Whether the caller may fill every schedule the intent writes (plan §10, D31): a service intent names its duties
+ * schedule (a meeting may hold several), whose responsible alone is asked.
  */
 export async function fillsWhatIntentWrites(
   db: TransactionClient,
@@ -38,7 +40,7 @@ export async function changesWhatIntentWrites(
   db: TransactionClient,
   can: (permission: Permission) => boolean,
   asked: { userId: number; congregationId: number },
-  event: { id: number },
+  event: { id: number; templateId: number | null },
   posted: { intent: FormDataEntryValue | null; formData: FormData },
   checks: IntentChecks,
 ): Promise<boolean> {
@@ -50,16 +52,48 @@ export async function changesWhatIntentWrites(
     where: { eventId: event.id, congregationId },
     select: { id: true, kind: true },
   })
-  const targets = kinds.flatMap(kind =>
-    kind === 'part'
-      ? schedules.filter(schedule => schedule.kind === ScheduleKind.Programme)
-      : schedules.filter(schedule => schedule.kind === ScheduleKind.Duty && (named == null || schedule.id === named)),
-  )
-  // A schedule the intent would start (none of its kind yet) is the fill right's to judge, as adding one is.
+  const targets: number[] = []
+  for (const kind of kinds) {
+    const scheduleKind = kind === 'part' ? ScheduleKind.Programme : ScheduleKind.Duty
+    const ofKind = schedules.filter(
+      schedule => schedule.kind === scheduleKind && (kind === 'part' || named == null || schedule.id === named),
+    )
+    // None of its kind yet: the intent starts it, which is what « Ajouter un planning » asks (canAddSchedule) of the
+    // schedule template it would be made from; « Attribuer » alone never starts one.
+    if (ofKind.length === 0 && !(await startsSchedule(db, can, userId, event, scheduleKind, congregationId))) {
+      return false
+    }
+    targets.push(...ofKind.map(schedule => schedule.id))
+  }
   if (targets.length === 0) return true
-  const ids = targets.map(schedule => schedule.id)
+  const ids = targets
   const changeable = await changeableScheduleIds(db, can, userId, ids, congregationId)
   return ids.every(id => changeable.has(id))
+}
+
+/**
+ * Whether the caller may start the event's schedule of that kind: « Gérer », or the responsible of the schedule
+ * template its kind would make it from (its first of that kind, as the writer picks it). With no such template, only
+ * « Gérer ».
+ */
+async function startsSchedule(
+  db: TransactionClient,
+  can: (permission: Permission) => boolean,
+  userId: number,
+  event: { templateId: number | null },
+  kind: ScheduleKind,
+  congregationId: number,
+): Promise<boolean> {
+  const link =
+    event.templateId == null
+      ? null
+      : await db.eventKindScheduleTemplate.findFirst({
+          where: { eventKindId: event.templateId, congregationId, scheduleTemplate: { kind } },
+          orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
+          select: { scheduleTemplateId: true },
+        })
+  if (link == null) return can(Permission.CanManagePrograms)
+  return canAddSchedule(db, can, userId, { scheduleTemplateId: link.scheduleTemplateId }, congregationId)
 }
 
 /**
@@ -88,6 +122,32 @@ export async function serviceScheduleNamed(
     legacyId: field('serviceAssignmentId'),
   })
   if (itemId == null) return null
-  const item = await db.item.findFirst({ where: { id: itemId, congregationId }, select: { scheduleId: true } })
-  return item?.scheduleId ?? null
+  const item = await db.item.findFirst({
+    where: { id: itemId, congregationId },
+    select: { scheduleId: true, eventId: true },
+  })
+  if (item == null) return null
+  if (item.scheduleId != null) return item.scheduleId
+  // A service of no schedule (written before schedules) is the first duties schedule's, as the editor shows it.
+  const first = await db.schedule.findFirst({
+    where: { eventId: item.eventId, kind: ScheduleKind.Duty, congregationId },
+    orderBy: [{ order: 'asc' }, { id: 'asc' }],
+    select: { id: true },
+  })
+  return first?.id ?? null
+}
+
+/** Whether the caller may fill and change every schedule an item intent writes (plan §10, D31, D38). */
+export async function writesItems(
+  db: TransactionClient,
+  can: (permission: Permission) => boolean,
+  asked: { userId: number; congregationId: number },
+  event: { id: number; templateId: number | null },
+  posted: { intent: FormDataEntryValue | null; formData: FormData },
+  checks: IntentChecks,
+): Promise<boolean> {
+  return (
+    (await fillsWhatIntentWrites(db, can, asked, event, posted, checks)) &&
+    (await changesWhatIntentWrites(db, can, asked, event, posted, checks))
+  )
 }

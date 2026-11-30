@@ -5,27 +5,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({ asked: [] as (number | null)[], refuse: false }))
 
-vi.mock('./edit', () => ({
+vi.mock('./_edit-event-editor.server', () => ({
+  // The editor sends the focused schedule alone (and refuses by redirecting).
   loadEditor: (_args: unknown, focusId: number | null) => {
     state.asked.push(focusId)
     if (state.refuse)
       return Promise.reject(new Response(null, { status: 302, headers: { Location: '/programs/events/40' } }))
-    return Promise.resolve({
-      event: {
-        id: 40,
-        schedules: [
-          { id: 1, kind: 'programme', name: null },
-          { id: 2, kind: 'duty', name: 'Services' },
-          { id: 3, kind: 'duty', name: 'Visioconférence' },
-        ],
-      },
-      canFillParts: true,
-      canFillServices: true,
-      fillableSchedules: [2, 3],
-    })
+    const schedules = [
+      { id: 1, kind: 'programme', name: null },
+      { id: 2, kind: 'duty', name: 'Services' },
+      { id: 3, kind: 'duty', name: 'Visioconférence' },
+    ].filter(schedule => schedule.id === focusId)
+    return Promise.resolve({ event: { id: 40, schedules } })
   },
-  action: vi.fn(),
 }))
+vi.mock('./edit', () => ({ action: vi.fn() }))
 
 const { loader } = await import('./schedule-edit')
 const { respond } = await import('~/tests/helpers/route-action')
@@ -38,17 +32,9 @@ beforeEach(() => {
 })
 
 describe('« Modifier le planning »', () => {
-  it('asks the editor for that schedule, and narrows the page to it', async () => {
-    expect(await load('1')).toMatchObject({
-      focus: { id: 1, kind: 'programme', name: null },
-      canFillParts: true,
-      canFillServices: false,
-    })
-    expect(await load('3')).toMatchObject({
-      focus: { id: 3, kind: 'duty', name: 'Visioconférence' },
-      canFillParts: false,
-      canFillServices: true,
-    })
+  it('asks the editor for that schedule, and names it on the page', async () => {
+    expect(await load('1')).toMatchObject({ focus: { id: 1, kind: 'programme', name: null } })
+    expect(await load('3')).toMatchObject({ focus: { id: 3, kind: 'duty', name: 'Visioconférence' } })
     expect(state.asked).toEqual([1, 3])
   })
 

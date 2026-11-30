@@ -12,7 +12,7 @@ order: 2
 
 A meeting has its **schedules**: its **spiritual** schedule (the parts, with their speaker and reader) and its **services** (attendants, audio and video, stage…). Each has its own block on the meeting’s page, in **Meetings › Programs**: its name, its kind, its person in charge, its status and its buttons.
 
-A schedule’s person in charge is the role its template names: its holder and its assistants. Whoever holds that role fills and publishes the schedule. A schedule with no one in charge is left to those who manage the programs.
+A schedule’s person in charge is the role its template names: its holder and its assistants. Whoever holds that role fills and publishes the schedule, and changes its parts or services (**Edit the schedule**). A schedule with no one in charge is left to those who manage the programs.
 
 An event kind also has its person in charge, chosen in **Settings › Event types**: its holder and its assistants create the kind’s events, change them, change their kind and delete them. They also edit the kind itself in **Settings › Event types**: its name, hours, colour and the schedules created with each event. That role gives no right on their schedules, which stay with each template’s person in charge. A kind with no one in charge is left to those who manage the programs.
 

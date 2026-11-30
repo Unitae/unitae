@@ -94,6 +94,18 @@ describe('setEventKindResponsible', () => {
     })
   })
 
+  // A role no longer offered (an identity role an import left, say) stays as stored when the form sends it back.
+  it('keeps a stored role it would refuse today, sent back unchanged, logging nothing', async () => {
+    await inCongregation(async ({ db, congregationId, actorId }) => {
+      const identity = await db.role.create({ data: { key: 'brother', name: null, isBuiltIn: true, congregationId } })
+      const kind = await kindOf(db, 'midweek-meeting')
+      await db.eventTemplate.update({ where: { id: kind.id }, data: { responsibleRoleId: identity.id } })
+      expect(await setEventKindResponsible(db, kind.id, identity.id, congregationId, actorId)).toEqual({ ok: true })
+      expect((await kindOf(db, 'midweek-meeting')).responsibleRoleId).toBe(identity.id)
+      expect(await db.auditLog.count({ where: { congregationId, entityType: 'EventTemplate' } })).toBe(0)
+    })
+  })
+
   it('refuses a role of another congregation', async () => {
     await inCongregation(async ({ db, congregationId, actorId }) => {
       const stamp = `other-${congregationId}`

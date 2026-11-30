@@ -99,8 +99,9 @@ D31, D47, D49, D54). The rules live in `app/features/events/server/schedule-righ
   (`EventTemplate.responsibleRoleId`, set in Réglages › Types d'évènement; `responsibleKindIds`,
   `canChangeEventsOfKind`, `canDeleteEvent`). Moving to another kind asks for both kinds. A schedule template's
   responsible gets no event right from it, and a kind's responsible no right over its schedules.
-- **Changing a schedule's structure** (« Modifier le planning », its parts or duties, its rooms): « Gérer », or the
-  responsible of its template (`canChangeSchedule`); assigning alone never changes it.
+- **Changing a schedule's structure** (« Modifier le planning »: adding, editing, deleting its parts or duties; its
+  rooms): « Gérer », or the responsible of its template (`canChangeSchedule`); assigning alone never changes it.
+  Reordering its items stays with whoever fills it.
 - **Publishing and withdrawing a schedule**: « Publier », or the responsible of its template (`canPublishSchedule`),
   each schedule on its own. « Tout publier » / « Tout retirer » on an event act on every schedule the person may and
   say how many they left to others (`publishEvent`, `unpublishEvent`); an event holding no schedule publishes as a

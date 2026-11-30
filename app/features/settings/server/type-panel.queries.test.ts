@@ -94,4 +94,22 @@ describe('getTypePanel', () => {
     vi.mocked(getTemplatePage).mockResolvedValueOnce(null)
     expect(await getTypePanel({} as never, 5, context)).toBeNull()
   })
+
+  // A stored responsible the list no longer offers shows as it is, so a save keeps it (D54).
+  it('names a stored responsible the list does not offer, and none for one it offers', async () => {
+    const stored = { ...page('midweek-meeting', [], []), roles: [{ id: 6, label: 'Prédication' }] }
+    const findFirst = vi.fn().mockResolvedValue({ id: 9, key: 'brother', name: null, isBuiltIn: true })
+    const db = { role: { findFirst } } as never
+    vi.mocked(getTemplatePage).mockResolvedValueOnce({
+      ...stored,
+      template: { ...stored.template, responsibleRoleId: 9 },
+    } as never)
+    expect((await getTypePanel(db, 4, context))?.storedRole).toMatchObject({ id: 9 })
+    vi.mocked(getTemplatePage).mockResolvedValueOnce({
+      ...stored,
+      template: { ...stored.template, responsibleRoleId: 6 },
+    } as never)
+    expect((await getTypePanel(db, 4, context))?.storedRole).toBeNull()
+    expect(findFirst).toHaveBeenCalledTimes(1)
+  })
 })

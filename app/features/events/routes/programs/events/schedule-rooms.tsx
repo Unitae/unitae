@@ -34,7 +34,8 @@ const roomFormSchema = z.discriminatedUnion('intent', [
 
 /**
  * « Salles de cette réunion » (design « TourA-Salles-Planning »): renames a room of this programme for this meeting
- * only, or takes it out of the meeting, telling who held it on a published programme. Whoever may fill the programme.
+ * only, or takes it out of the meeting, telling who held it on a published programme. Whoever may change the
+ * programme's structure (« Gérer » or its template's responsible) and fill it; never the event's right (D54).
  */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const session = await getSession(request.headers.get('Cookie'))
