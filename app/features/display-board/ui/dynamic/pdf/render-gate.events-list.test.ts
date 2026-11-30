@@ -64,6 +64,7 @@ function eventsOf(count: number): EventsListEvent[] {
 const CONFIG = {
   kinds: [10, 20],
   horizon: 'all' as const,
+  showHours: true,
   text: 'Consignes pour tous\n\nLa salle ouvre à 18:30.\n\n- Apporter sa bible\n- Arriver tôt',
 }
 

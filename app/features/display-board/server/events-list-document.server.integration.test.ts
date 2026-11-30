@@ -175,7 +175,7 @@ afterAll(async () => {
 })
 
 function configOf(overrides: Partial<EventsListConfig> = {}): EventsListConfig {
-  return { kinds: [convention, memorial], horizon: 'all', text: '', ...overrides }
+  return { kinds: [convention, memorial], horizon: 'all', showHours: true, text: '', ...overrides }
 }
 
 function namesOf(plan: { groups: { entries: { title: string | null }[] }[] }): (string | null)[] {

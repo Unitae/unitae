@@ -16,7 +16,7 @@ La **liste d’évènements** montre les évènements des types que vous choisis
 ## Ce qu’elle montre
 
 - Les évènements à venir, à partir d’aujourd’hui, regroupés par type, puis classés par date.
-- Pour chaque évènement : sa date, ou sa période pour un évènement de plusieurs jours, son heure, ses réponses affichées, comme « Lieu » ou « Salle », et son nom quand il n’est pas celui de son type, déjà écrit en tête du groupe.
+- Pour chaque évènement : sa date, ou sa période pour un évènement de plusieurs jours, son heure si le document l’affiche, ses réponses affichées, comme « Lieu » ou « Salle », et son nom quand il n’est pas celui de son type, déjà écrit en tête du groupe.
 - Seuls les évènements dont un planning est publié apparaissent. Un évènement sans planning n’apparaît que s’il est libéré.
 - Une réponse n’apparaît que si sa question, dans les réglages de son type d’évènement, est affichée sur les documents (l’œil). Les réponses sont imprimées avec le document, pour les personnes sans compte.
 
@@ -27,7 +27,8 @@ La **liste d’évènements** montre les évènements des types que vous choisis
 3. Donnez-lui un **Titre** et choisissez sa **Section**.
 4. Dans **Types d’évènements**, cochez les types à lister.
 5. Dans **Jusqu’à**, choisissez 3, 6 ou 12 mois, ou **Tous les évènements créés**.
-6. Dans **Texte sous la liste**, écrivez les consignes, la légende ou les accès : des paragraphes, et des lignes qui commencent par un tiret pour une liste.
-7. Dans **Apparence**, choisissez la police et la couleur d’accent, puis cliquez sur **Ajouter au tableau**.
+6. Décochez **Afficher les heures** pour ne garder que le jour de chaque évènement.
+7. Dans **Texte sous la liste**, écrivez les consignes, la légende ou les accès : des paragraphes, et des lignes qui commencent par un tiret pour une liste.
+8. Dans **Apparence**, choisissez la police et la couleur d’accent, puis cliquez sur **Ajouter au tableau**.
 
 Tant qu’aucun évènement n’est à venir, le document le dit et ne peut pas être téléchargé. Les lecteurs le voient comme une page, et le téléchargent en PDF avec la même mise en page.

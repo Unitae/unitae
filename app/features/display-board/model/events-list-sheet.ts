@@ -14,6 +14,8 @@ export interface EventsListConfig {
   /** The event kinds the document lists, in the order it shows them. */
   kinds: number[]
   horizon: EventsListHorizon
+  /** Whether a timed event shows its hours under its day; a whole-day event never has any. */
+  showHours: boolean
   /** A text printed under the list: plain paragraphs and « - » lines. Empty when none. */
   text: string
 }
@@ -135,11 +137,13 @@ function ownName(event: EventsListEvent): string | null {
   return name === '' || name === event.kindName.trim() ? null : sanitizeText(name)
 }
 
-function entryOf(event: EventsListEvent, options: PlanOptions): EventsListEntry {
+function entryOf(event: EventsListEvent, options: PlanOptions, showHours: boolean): EventsListEntry {
+  const when = formatEventWhen(event, options.timeZone, options.locale).map(sanitizeText)
   return {
     id: event.id,
     title: ownName(event),
-    when: formatEventWhen(event, options.timeZone, options.locale).map(sanitizeText),
+    // Its day first, then its hours: hidden, the day stays.
+    when: showHours ? when : when.slice(0, 1),
     fields: event.answers
       .map(answer => ({
         label: sanitizeText(answer.label),
@@ -169,7 +173,7 @@ export function planEventsList(
     groups.push({
       kindId,
       name: sanitizeText(first.kindName),
-      entries: own.map(event => entryOf(event, options)),
+      entries: own.map(event => entryOf(event, options, config.showHours)),
     })
   }
   return { groups, text: textBlockOf(config.text) }

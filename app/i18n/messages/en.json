@@ -583,6 +583,7 @@
     "board_events_list_kinds_description": "The events of these kinds, from today, with their answers shown on documents.",
     "board_events_list_kinds_empty": "Tick at least one event kind.",
     "board_events_list_horizon_label": "Up to",
+    "board_events_list_show_hours": "Show the times",
     "board_events_list_horizon_3": "3 months",
     "board_events_list_horizon_6": "6 months",
     "board_events_list_horizon_12": "12 months",

@@ -585,6 +585,7 @@
     "board_events_list_kinds_description": "Les évènements de ces types, à partir d’aujourd’hui, avec leurs réponses affichées sur les documents.",
     "board_events_list_kinds_empty": "Cochez au moins un type d’évènement.",
     "board_events_list_horizon_label": "Jusqu’à",
+    "board_events_list_show_hours": "Afficher les heures",
     "board_events_list_horizon_3": "3 mois",
     "board_events_list_horizon_6": "6 mois",
     "board_events_list_horizon_12": "12 mois",

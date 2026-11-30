@@ -27,7 +27,7 @@ describe('planEventsList', () => {
         event({ id: 2, kindId: 10, kindName: 'Convention', startDate: new Date('2027-08-01T06:00:00Z') }),
         event({ id: 3, kindId: 10, kindName: 'Convention', startDate: new Date('2027-06-01T06:00:00Z') }),
       ],
-      { kinds: [10, 20, 30], horizon: 'all', text: '' },
+      { kinds: [10, 20, 30], horizon: 'all', showHours: true, text: '' },
       { timeZone: TZ, locale: LOCALE },
     )
 
@@ -70,7 +70,7 @@ describe('planEventsList', () => {
           startDate: new Date('2027-01-28T08:00:00Z'),
         }),
       ],
-      { kinds: [10], horizon: 12, text: '' },
+      { kinds: [10], horizon: 12, showHours: true, text: '' },
       { timeZone: TZ, locale: LOCALE },
     )
     expect(plan.groups[0]?.entries.map(entry => entry.title)).toEqual([
@@ -82,7 +82,11 @@ describe('planEventsList', () => {
   })
 
   it('leaves out a chosen kind with no event to show', () => {
-    const plan = planEventsList([], { kinds: [10], horizon: 'all', text: '' }, { timeZone: TZ, locale: LOCALE })
+    const plan = planEventsList(
+      [],
+      { kinds: [10], horizon: 'all', showHours: true, text: '' },
+      { timeZone: TZ, locale: LOCALE },
+    )
     expect(plan.groups).toEqual([])
   })
 
@@ -96,7 +100,7 @@ describe('planEventsList', () => {
           endDate: new Date('2026-12-05T10:00:00Z'), // 21:00
         }),
       ],
-      { kinds: [10], horizon: 'all', text: '' },
+      { kinds: [10], horizon: 'all', showHours: true, text: '' },
       { timeZone: TZ, locale: LOCALE },
     )
 
@@ -105,6 +109,18 @@ describe('planEventsList', () => {
     expect(entry?.when[0]).toContain('5 décembre 2026')
     expect(entry?.when[1]).toContain('19:00')
     expect(entry?.when[1]).toContain('21:00')
+  })
+
+  it('prints a timed event as its day alone when the document hides the hours', () => {
+    const plan = planEventsList(
+      [event({ id: 1, kindId: 10, startDate: new Date('2026-12-05T08:00:00Z') })],
+      { kinds: [10], horizon: 'all', showHours: false, text: '' },
+      { timeZone: TZ, locale: LOCALE },
+    )
+    const [entry] = plan.groups[0]?.entries ?? []
+    expect(entry?.when).toHaveLength(1)
+    expect(entry?.when[0]).toContain('5 décembre 2026')
+    expect(entry?.when[0]).not.toContain('19:00')
   })
 
   it('prints a whole-day event as one range of days and no hours', () => {
@@ -118,7 +134,7 @@ describe('planEventsList', () => {
           endDate: new Date('2026-12-13T12:59:00Z'), // 23:59 on 13 December
         }),
       ],
-      { kinds: [10], horizon: 'all', text: '' },
+      { kinds: [10], horizon: 'all', showHours: true, text: '' },
       { timeZone: TZ, locale: LOCALE },
     )
 
@@ -148,7 +164,7 @@ describe('planEventsList', () => {
           ],
         }),
       ],
-      { kinds: [10], horizon: 'all', text: '' },
+      { kinds: [10], horizon: 'all', showHours: true, text: '' },
       { timeZone: TZ, locale: LOCALE },
     )
 
@@ -178,7 +194,7 @@ describe('planEventsList', () => {
           ],
         }),
       ],
-      { kinds: [10], horizon: 'all', text: '' },
+      { kinds: [10], horizon: 'all', showHours: true, text: '' },
       { timeZone: TZ, locale: LOCALE },
     )
 
@@ -191,7 +207,7 @@ describe('planEventsList', () => {
   it('puts the text block, paragraphs and list items, after the groups', () => {
     const plan = planEventsList(
       [],
-      { kinds: [10], horizon: 'all', text: 'Legende\n\n- Un\n- Deux' },
+      { kinds: [10], horizon: 'all', showHours: true, text: 'Legende\n\n- Un\n- Deux' },
       { timeZone: TZ, locale: LOCALE },
     )
     expect(plan.text).toEqual([

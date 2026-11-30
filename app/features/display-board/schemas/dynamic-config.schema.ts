@@ -104,6 +104,8 @@ const eventsListConfigSchema = z.object({
     .min(1)
     .refine(kinds => new Set(kinds).size === kinds.length, 'a kind listed twice'),
   horizon: z.union([z.literal(3), z.literal(6), z.literal(12), z.literal('all')]),
+  // Shown unless the document says otherwise: one saved before the setting keeps its hours.
+  showHours: z.boolean().default(true),
   text: z.string().max(EVENTS_LIST_TEXT_MAX).default(''),
 })
 

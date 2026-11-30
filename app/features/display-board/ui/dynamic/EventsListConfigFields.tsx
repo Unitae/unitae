@@ -30,11 +30,13 @@ export function EventsListConfigFields({
   const [chosen, setChosen] = useState<number[]>(stored?.kinds ?? [])
   const [horizon, setHorizon] = useState<string>(String(stored?.horizon ?? 12))
   const [text, setText] = useState(stored?.text ?? '')
+  const [showHours, setShowHours] = useState(stored?.showHours ?? true)
 
   const config: EventsListConfig = {
     // In the order the kinds are listed, whatever the order they were ticked in.
     kinds: kinds.filter(kind => chosen.includes(kind.id)).map(kind => kind.id),
     horizon: (horizon === 'all' ? 'all' : Number(horizon)) as EventsListHorizon,
+    showHours,
     text,
   }
 
@@ -76,6 +78,13 @@ export function EventsListConfigFields({
             ))}
           </SelectContent>
         </Select>
+      </div>
+
+      <div className="flex min-h-11 items-center gap-3 text-sm">
+        <Checkbox id={`${id}-hours`} checked={showHours} onCheckedChange={checked => setShowHours(checked === true)} />
+        <label htmlFor={`${id}-hours`} className="flex min-h-11 flex-1 items-center">
+          {m.board_events_list_show_hours()}
+        </label>
       </div>
 
       <div className="flex flex-col gap-2">

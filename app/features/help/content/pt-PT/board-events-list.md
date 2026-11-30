@@ -16,7 +16,7 @@ A **lista de eventos** mostra os eventos dos tipos que escolher: convenções, o
 ## O que mostra
 
 - Os próximos eventos, a partir de hoje, agrupados por tipo e ordenados por data.
-- Para cada evento: a data, ou o intervalo de dias de um evento que dura vários dias, a hora, as respostas mostradas, como « Lugar » ou « Sala », e o nome quando não é o do seu tipo, já escrito no topo do grupo.
+- Para cada evento: a data, ou o intervalo de dias de um evento que dura vários dias, a hora se o documento a mostrar, as respostas mostradas, como « Lugar » ou « Sala », e o nome quando não é o do seu tipo, já escrito no topo do grupo.
 - Só aparecem os eventos cujo planeamento está publicado. Um evento sem planeamento só aparece quando estiver libertado.
 - Uma resposta só aparece se a sua pergunta, nas definições do seu tipo de evento, estiver mostrada nos documentos (o olho). As respostas são impressas com o documento, para as pessoas sem conta.
 
@@ -27,7 +27,8 @@ A **lista de eventos** mostra os eventos dos tipos que escolher: convenções, o
 3. Dê-lhe um **Título** e escolha a sua **Secção**.
 4. Em **Tipos de evento**, marque os tipos a listar.
 5. Em **Até**, escolha 3, 6 ou 12 meses, ou **Todos os eventos criados**.
-6. Em **Texto sob a lista**, escreva as instruções, a legenda ou os acessos: parágrafos, e linhas que começam por um travessão para uma lista.
-7. Em **Aspeto**, escolha o tipo de letra e a cor de destaque, e clique em **Adicionar ao quadro de anúncios**.
+6. Desmarque **Mostrar as horas** para manter apenas o dia de cada evento.
+7. Em **Texto sob a lista**, escreva as instruções, a legenda ou os acessos: parágrafos, e linhas que começam por um travessão para uma lista.
+8. Em **Aspeto**, escolha o tipo de letra e a cor de destaque, e clique em **Adicionar ao quadro de anúncios**.
 
 Enquanto não houver evento para vir, o documento di-lo e não pode ser transferido. Os leitores veem-no como uma página e transferem-no em PDF com o mesmo esquema.
