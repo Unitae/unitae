@@ -6489,7 +6489,7 @@
     "settings_template_attendance_midweek": "Réunion de semaine",
     "settings_template_attendance_weekend": "Réunion de week-end",
     "settings_template_attendance_separate": "Comptée à part",
-    "settings_template_attendance_hint": "Pour remplir la fiche S-88, Unitae doit savoir quels évènements considérer comme une réunion de semaine, une réunion du week-end, ou comme un évènement compté séparément, c’est-à-dire non inclus dans le calcul des moyennes.",
+    "settings_template_attendance_hint": "Pour remplir la fiche S-88, Unitae doit savoir quels évènements considérer comme une réunion de semaine, une réunion du week-end, ou comme un évènement compté séparément, c’est-à-dire non inclus dans le calcul des moyennes. Seuls ces évènements s’affichent comme prochaine réunion sur « Accueil ».",
     "settings_template_parts_empty": "Aucune partie. Ajoutez la première.",
     "settings_template_duplicate": "Dupliquer",
     "settings_template_delete": "Supprimer…",

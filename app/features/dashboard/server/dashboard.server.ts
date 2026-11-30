@@ -1,6 +1,6 @@
 // Intentional cross-feature import: dashboard aggregates data from events and the board for the overview
 import { listBoardItems, resolveProgrammeLink } from '~/features/display-board/index.server'
-import { itemsPerRoom, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
+import { COUNTED_EVENT, itemsPerRoom, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
 import {
   getNextDaysOffs,
   ITEM_ROOMS,
@@ -157,6 +157,10 @@ export async function getNextMeeting(db: TransactionClient, userId: number, cong
   const event = await db.event.findFirst({
     where: {
       startDate: { gte: now },
+      // A congregation meeting (COUNTED_EVENT). Field service, a type lasting several days and an event without a type
+      // are not: their assignments show in « Mes prochaines attributions », and the reminders of « À traiter » read
+      // every event (getImminentAssignments).
+      ...COUNTED_EVENT,
       // Publisher-facing dashboard: only what members may see (D46).
       ...VISIBLE_EVENT,
     },
@@ -224,9 +228,8 @@ export async function getNextMeeting(db: TransactionClient, userId: number, cong
   const eventServiceParts = serviceItems
 
   // Tag each part with the viewer's role so the UI doesn't have to reverse-
-  // engineer it. `null` means "viewer has no role on this part" — the UI
-  // filters on userPartIds so nulls never render, but keeping the field
-  // present makes the shape uniform and typed.
+  // engineer it: the card highlights the viewer's own parts. `null` means
+  // "viewer has no role on this part".
   const eventParts = itemsPerRoom(partItems).map(({ rooms, ...p }) => ({
     ...p,
     viewerRole:

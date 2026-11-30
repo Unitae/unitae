@@ -6489,7 +6489,7 @@
     "settings_template_attendance_midweek": "Reunião de semana",
     "settings_template_attendance_weekend": "Reunião de fim de semana",
     "settings_template_attendance_separate": "Contabilizada à parte",
-    "settings_template_attendance_hint": "Para preencher o cartão S-88, o Unitae precisa de saber que eventos considerar como reunião de semana, reunião de fim de semana ou evento contabilizado à parte, ou seja, não incluído no cálculo das médias.",
+    "settings_template_attendance_hint": "Para preencher o cartão S-88, o Unitae precisa de saber que eventos considerar como reunião de semana, reunião de fim de semana ou evento contabilizado à parte, ou seja, não incluído no cálculo das médias. Só estes eventos aparecem como próxima reunião em “Início”.",
     "settings_template_parts_empty": "Ainda não há partes. Adicione a primeira.",
     "settings_template_duplicate": "Duplicar",
     "settings_template_delete": "Eliminar…",

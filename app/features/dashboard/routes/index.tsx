@@ -59,7 +59,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const urgentItems = buildUrgentItems({
     territories: personal?.territories ?? null,
     unreadDocumentCount: data.documents?.data?.unread ?? null,
-    nextMeeting: data.meeting?.meeting ?? null,
+    imminent: data.imminent,
     dayoffConflict: personal?.dayoffConflict ?? null,
     responsibleConflicts: data.responsibleConflicts,
     openSlots: data.programmes?.data ?? null,

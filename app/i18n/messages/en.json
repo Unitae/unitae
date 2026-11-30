@@ -6489,7 +6489,7 @@
     "settings_template_attendance_midweek": "Midweek meeting",
     "settings_template_attendance_weekend": "Weekend meeting",
     "settings_template_attendance_separate": "Counted separately",
-    "settings_template_attendance_hint": "To fill in the S-88 card, Unitae needs to know which events to count as a midweek meeting, a weekend meeting, or an event counted separately, that is, left out of the averages.",
+    "settings_template_attendance_hint": "To fill in the S-88 card, Unitae needs to know which events to count as a midweek meeting, a weekend meeting, or an event counted separately, that is, left out of the averages. Only these events show as the next meeting on “Home”.",
     "settings_template_parts_empty": "No part yet. Add the first one.",
     "settings_template_duplicate": "Duplicate",
     "settings_template_delete": "Delete…",

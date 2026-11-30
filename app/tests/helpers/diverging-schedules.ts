@@ -23,7 +23,7 @@ export async function divergingMeeting(db: TransactionClient, stamp: string): Pr
   const member = await db.member.create({ data: { firstname: 'Paul', lastname: 'MARTIN', congregationId } })
   const templateKey = `midweek-${stamp}`
   const template = await db.eventTemplate.create({
-    data: { name: 'Réunion de semaine', key: templateKey, congregationId },
+    data: { name: 'Réunion de semaine', key: templateKey, attendanceKind: 'midweek', congregationId },
   })
   const startDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
   const event = await db.event.create({
