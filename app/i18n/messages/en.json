@@ -2258,7 +2258,7 @@
     "programs_kind_change_unavailable_duty": "Unavailable while the meeting keeps its services",
     "programs_kind_change_none": "This kind uses no schedule.",
     "programs_kind_change_done": "Meeting kind changed.",
-    "programs_kind_change_counted": "A type counted in attendance lasts one day: bring this event back to one day in “Edit the meeting” first.",
+    "programs_kind_change_counted": "A meeting lasting several days doesn’t move to a type counted in attendance: bring it back to one day in “Edit the meeting” first.",
     "programs_kind_change_kind_held": "A meeting has only one spiritual schedule, and each template once: untick the old one before adding the new one.",
     "programs_kind_change_not_suggested": "This kind no longer uses one of these schedules: open the dialog again.",
     "programs_kind_change_assignments": [
@@ -6407,8 +6407,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} upcoming event is not on the type’s day and time.",
-                "countPlural=*": "{count} upcoming events are not on the type’s day and time."
+                "countPlural=one": "{count} upcoming event is not on the type’s day, time or length.",
+                "countPlural=*": "{count} upcoming events are not on the type’s day, time or length."
             }
         }
     ],
@@ -6476,7 +6476,7 @@
     "settings_template_duration_count_hint": "By default; an event may last longer.",
     "settings_template_duration_week": "A type that comes back every week lasts at most {max} days.",
     "settings_template_duration_counted": "A type counted in attendance lasts one day: choose “Not counted” first.",
-    "settings_template_duration_counted_responsible": "A type counted in attendance lasts one day: ask whoever manages the templates to set it to “Not counted” first.",
+    "settings_template_duration_counted_responsible": "A type counted in attendance lasts one day: ask those who manage event types to set it to “Not counted” first.",
     "settings_template_duration_days": "Between 1 and {max} days.",
     "settings_template_color_hint": "The chosen colour makes event lists easier to read.",
     "settings_template_attendance_label": "Attendance",

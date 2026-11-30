@@ -3,7 +3,10 @@ import { combineLocalDateTime, formatEventDate, formatEventTime } from '~/shared
 // An event's dates from its kind (spec D14, D59): a moment in the day at the kind's hours, or whole days, from 00:00 on
 // its first day to 23:59 on its last, in the congregation's zone. Days are local `YYYY-MM-DD` strings.
 
-/** The most days a kind lasts by default (D14): an event of it may run longer (D59). */
+/**
+ * The most days a kind lasts by default (D14): an event of it may run longer (D59), unless the kind counts in attendance,
+ * whose events stay one day (D23). A kind coming back every week lasts 7 at most (MAX_WEEKLY_KIND_DAYS).
+ */
 export const MAX_KIND_DAYS = 31
 
 /** The most days a kind coming back every week lasts: it fits in its week (user, 2026-11-30). */

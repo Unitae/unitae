@@ -64,6 +64,10 @@ export function TemplateInfoFields({
   const [color, setColor] = useState(template.color)
   // Whole days have no hours: the hours give way to the number of days.
   const [wholeDays, setWholeDays] = useState(template.wholeDays)
+  // What the days depend on, as picked: 7 at most for a type coming back every week, and a counted type lasts one day
+  // (D23), so a single event of it can't be extended either.
+  const [weekDay, setWeekDay] = useState(template.weekDay == null ? NONE : String(template.weekDay))
+  const [counted, setCounted] = useState(parseAttendanceKind(template.attendanceKind) !== 'none')
   return (
     <fetcher.Form id={formId} ref={formRef} method="post" className="@container flex flex-col gap-4">
       <input type="hidden" name="intent" value="update-template" />
@@ -76,11 +80,7 @@ export function TemplateInfoFields({
           </div>
           <div className="col-span-2 flex min-w-0 flex-col gap-1.5 @md:col-span-1">
             <Label htmlFor="template-weekday">{m.settings_template_edit_weekday_label()}</Label>
-            <Select
-              name="weekDay"
-              defaultValue={template.weekDay == null ? NONE : String(template.weekDay)}
-              disabled={!editable}
-            >
+            <Select name="weekDay" value={weekDay} onValueChange={setWeekDay} disabled={!editable}>
               <SelectTrigger id="template-weekday" className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -127,7 +127,8 @@ export function TemplateInfoFields({
           wholeDays={wholeDays}
           onWholeDaysChange={setWholeDays}
           durationDays={template.durationDays}
-          maxDays={template.weekDay == null ? MAX_KIND_DAYS : MAX_WEEKLY_KIND_DAYS}
+          maxDays={counted ? 1 : weekDay === NONE ? MAX_KIND_DAYS : MAX_WEEKLY_KIND_DAYS}
+          counted={counted}
           disabled={!editable}
         />
       )}
@@ -147,7 +148,10 @@ export function TemplateInfoFields({
       </div>
       {manager && !builtIn && (
         <div className="grid gap-3 @md:grid-cols-2">
-          <AttendanceKindField value={parseAttendanceKind(template.attendanceKind)} />
+          <AttendanceKindField
+            value={parseAttendanceKind(template.attendanceKind)}
+            onValueChange={kind => setCounted(kind !== 'none')}
+          />
         </div>
       )}
       {manager && !builtIn && (
@@ -199,12 +203,16 @@ function TypeResponsibleField({
   )
 }
 
-/** Its length (D14, D59): a moment in the day, or whole days with a default number a single event may extend. */
+/**
+ * Its length (D14, D59): a moment in the day, or whole days with a default number a single event may extend: 7 at most
+ * for a type coming back every week; one for a type counted in attendance, whose events stay one day too (D23).
+ */
 function DurationField({
   wholeDays,
   onWholeDaysChange,
   durationDays,
   maxDays,
+  counted,
   disabled,
 }: {
   wholeDays: boolean
@@ -212,6 +220,8 @@ function DurationField({
   durationDays: number
   /** 7 for a type coming back every week, which fits in its week. */
   maxDays: number
+  /** Counted in attendance: one day, its events too, so no word of extending one. */
+  counted: boolean
   disabled: boolean
 }) {
   return (
@@ -264,7 +274,7 @@ function DurationField({
             defaultValue={durationDays}
             required
           />
-          <p className="text-faint text-xs">{m.settings_template_duration_count_hint()}</p>
+          {!counted && <p className="text-faint text-xs">{m.settings_template_duration_count_hint()}</p>}
         </div>
       )}
     </fieldset>

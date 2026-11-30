@@ -2258,7 +2258,7 @@
     "programs_kind_change_unavailable_duty": "Indisponível enquanto a reunião mantiver os seus serviços",
     "programs_kind_change_none": "Este tipo não utiliza nenhum planeamento.",
     "programs_kind_change_done": "Tipo da reunião alterado.",
-    "programs_kind_change_counted": "Um tipo contabilizado na assistência dura um dia: reduza primeiro este evento a um dia em « Editar a reunião ».",
+    "programs_kind_change_counted": "Uma reunião de vários dias não passa para um tipo contabilizado na assistência: reduza-a primeiro a um dia em « Editar a reunião ».",
     "programs_kind_change_kind_held": "Uma reunião só tem um planeamento espiritual, e cada modelo uma vez: desmarque o antigo antes de adicionar o novo.",
     "programs_kind_change_not_suggested": "Este tipo já não utiliza um destes planeamentos: abra novamente a caixa de diálogo.",
     "programs_kind_change_assignments": [
@@ -6407,8 +6407,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} próximo evento não corresponde ao dia e horário do tipo.",
-                "countPlural=*": "{count} próximos eventos não correspondem ao dia e horário do tipo."
+                "countPlural=one": "{count} próximo evento não corresponde ao dia, horário ou duração do tipo.",
+                "countPlural=*": "{count} próximos eventos não correspondem ao dia, horário ou duração do tipo."
             }
         }
     ],
@@ -6476,7 +6476,7 @@
     "settings_template_duration_count_hint": "Por predefinição; um evento pode durar mais.",
     "settings_template_duration_week": "Um tipo que se repete todas as semanas dura no máximo {max} dias.",
     "settings_template_duration_counted": "Um tipo contabilizado na assistência dura um dia: escolha primeiro « Não contabilizada ».",
-    "settings_template_duration_counted_responsible": "Um tipo contabilizado na assistência dura um dia: peça a quem gere os modelos que o passe primeiro para « Não contabilizada ».",
+    "settings_template_duration_counted_responsible": "Um tipo contabilizado na assistência dura um dia: peça a quem gere os tipos de evento que o passe primeiro para « Não contabilizada ».",
     "settings_template_duration_days": "Entre 1 e {max} dias.",
     "settings_template_color_hint": "A cor escolhida facilita a leitura das listas de eventos.",
     "settings_template_attendance_label": "Assistência",

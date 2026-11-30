@@ -26,7 +26,7 @@ Uma data desmarcada é ignorada; se uma reunião tinha sido criada antecipadamen
 
 ## Eventos de vários dias
 
-Em **Definições › Tipos de evento**, a **Duração** de um tipo diz se os seus eventos ocupam um momento do dia, com hora de início e de fim, ou um ou vários dias inteiros, sem horários: uma semana de limpeza, uma assembleia de circuito. O **número de dias** é o de cada novo evento; um evento pode durar mais, mudando o seu último dia em **Editar a reunião**. Um tipo contabilizado na assistência dura um dia: escolha primeiro **Não contabilizada**; o responsável pelo tipo, que não vê essa definição, pede-o a quem gere os modelos.
+Em **Definições › Tipos de evento**, a **Duração** de um tipo diz se os seus eventos ocupam um momento do dia, com hora de início e de fim, ou um ou vários dias inteiros, sem horários: uma semana de limpeza, uma assembleia de circuito. O **número de dias** é o de cada novo evento; um evento pode durar mais, mudando o seu último dia em **Editar a reunião**. Um tipo que se repete todas as semanas dura no máximo 7 dias. Um tipo contabilizado na assistência dura um dia, e os seus eventos também: escolha primeiro **Não contabilizada**; o responsável pelo tipo, que não vê essa definição, pede-o a quem gere os tipos de evento.
 
 Na lista de programas, um evento de vários dias lê-se do primeiro ao último dia, no topo de cada semana que abrange.
 
@@ -83,4 +83,4 @@ Uma reunião muda de natureza, o Memorial em vez da reunião de semana por exemp
 3. Marque os planeamentos que o novo tipo utiliza. Um planeamento espiritual só fica disponível depois de desmarcar o anterior, e desmarcar o anterior marca-o; um modelo que a reunião já mantém não se adiciona uma segunda vez.
 4. Clique em **Alterar o tipo**.
 
-Os planeamentos mantidos ficam com o seu responsável. Os números de assistência já introduzidos seguem o novo tipo no cartão S-88, ou deixam de contar se este não os tiver.
+Os planeamentos mantidos ficam com o seu responsável. Os números de assistência já introduzidos seguem o novo tipo no cartão S-88, ou deixam de contar se este não os tiver. Uma reunião de vários dias não passa para um tipo contabilizado na assistência: reduza-a primeiro a um dia em **Editar a reunião**.

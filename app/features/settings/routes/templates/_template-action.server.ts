@@ -64,7 +64,12 @@ export async function handleTemplateAction(
 
   if (intent === 'update-template') {
     const submission = parseWithZod(formData, { schema: updateTemplateSchema })
-    if (submission.status !== 'success') return refused(submission.reply())
+    if (submission.status !== 'success') {
+      // Said where the panel says refusals: a number of days out of range is no field the panel marks.
+      const reply = submission.reply()
+      const reasons = Object.values(reply.error ?? {}).flatMap(each => each ?? [])
+      return refused({ ...reply, error: { ...reply.error, '': reasons } })
+    }
     const { name, weekDay, color, startTime, endTime, attendanceKind, wholeDays, durationDays } = submission.value
     // How a template counts in attendance is the managers' call, like who runs it.
     const counting = actor.isManager ? { attendanceKind } : {}

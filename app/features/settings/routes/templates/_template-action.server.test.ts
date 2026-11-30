@@ -405,6 +405,10 @@ describe('handleTemplateAction', () => {
           MANAGER,
         )
         expect(result?.kind).toBe('refused')
+        // Said where the panel says refusals.
+        expect(JSON.stringify(result)).toContain(
+          `"":[${JSON.stringify(m.settings_template_duration_days({ max: 31 }))}`,
+        )
         expect(writes).toEqual([])
       }
     })

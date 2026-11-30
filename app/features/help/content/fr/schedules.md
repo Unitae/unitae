@@ -26,7 +26,7 @@ Une date décochée est passée ; si une réunion avait été créée d’avance
 
 ## Les évènements de plusieurs jours
 
-Dans **Réglages › Types d’évènement**, la **Durée** d’un type dit si ses évènements occupent un moment de la journée, avec une heure de début et de fin, ou un ou plusieurs jours entiers, sans horaires : une semaine de nettoyage, une assemblée de circonscription. Le **nombre de jours** est celui de chaque nouvel évènement ; un évènement peut durer plus longtemps, en changeant son dernier jour dans **Modifier la réunion**. Un type compté dans l’assistance ne dure qu’un jour : choisissez d’abord **Non comptée** ; le responsable du type, qui ne voit pas ce réglage, le demande à qui gère les modèles.
+Dans **Réglages › Types d’évènement**, la **Durée** d’un type dit si ses évènements occupent un moment de la journée, avec une heure de début et de fin, ou un ou plusieurs jours entiers, sans horaires : une semaine de nettoyage, une assemblée de circonscription. Le **nombre de jours** est celui de chaque nouvel évènement ; un évènement peut durer plus longtemps, en changeant son dernier jour dans **Modifier la réunion**. Un type qui revient chaque semaine dure au plus 7 jours. Un type compté dans l’assistance ne dure qu’un jour, et ses évènements aussi : choisissez d’abord **Non comptée** ; le responsable du type, qui ne voit pas ce réglage, le demande à ceux qui gèrent les types d’évènement.
 
 Dans la liste des programmes, un évènement de plusieurs jours se lit du premier au dernier jour, en tête de chaque semaine qu’il touche.
 
@@ -83,4 +83,4 @@ Une réunion change de nature, le Mémorial à la place de la réunion de semain
 3. Cochez les plannings qu’utilise le nouveau type. Un planning spirituel n’est disponible qu’une fois l’ancien décoché, et décocher l’ancien le coche ; un modèle que la réunion garde déjà ne s’ajoute pas une seconde fois.
 4. Cliquez sur **Changer le type**.
 
-Les plannings gardés restent à leur responsable. Les chiffres d’assistance déjà saisis suivent le nouveau type sur la carte S-88, ou n’y comptent plus s’il n’en relève pas.
+Les plannings gardés restent à leur responsable. Les chiffres d’assistance déjà saisis suivent le nouveau type sur la carte S-88, ou n’y comptent plus s’il n’en relève pas. Une réunion de plusieurs jours ne passe pas à un type compté dans l’assistance : ramenez-la d’abord à un jour dans **Modifier la réunion**.

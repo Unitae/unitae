@@ -2263,7 +2263,7 @@
     "programs_kind_change_unavailable_duty": "Indisponible tant que la réunion garde ses services",
     "programs_kind_change_none": "Ce type n’utilise aucun planning.",
     "programs_kind_change_done": "Type de la réunion changé.",
-    "programs_kind_change_counted": "Un type compté dans l’assistance ne dure qu’un jour : ramenez d’abord cet évènement à un jour dans « Modifier la réunion ».",
+    "programs_kind_change_counted": "Une réunion de plusieurs jours ne passe pas à un type compté dans l’assistance : ramenez-la d’abord à un jour dans « Modifier la réunion ».",
     "programs_kind_change_kind_held": "Une réunion n’a qu’un planning spirituel, et chaque modèle une fois : décochez l’ancien avant d’ajouter le nouveau.",
     "programs_kind_change_not_suggested": "Ce type n’utilise plus l’un de ces plannings : rouvrez la boîte de dialogue.",
     "programs_kind_change_assignments": [
@@ -6407,8 +6407,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} évènement à venir n’est pas au jour et à l’heure du type.",
-                "countPlural=*": "{count} évènements à venir ne sont pas au jour et à l’heure du type."
+                "countPlural=one": "{count} évènement à venir n’est pas au jour, à l’heure ou sur la durée du type.",
+                "countPlural=*": "{count} évènements à venir ne sont pas au jour, à l’heure ou sur la durée du type."
             }
         }
     ],
@@ -6476,7 +6476,7 @@
     "settings_template_duration_count_hint": "Par défaut ; un évènement peut durer plus longtemps.",
     "settings_template_duration_week": "Un type qui revient chaque semaine dure au plus {max} jours.",
     "settings_template_duration_counted": "Un type compté dans l’assistance ne dure qu’un jour : choisissez d’abord « Non comptée ».",
-    "settings_template_duration_counted_responsible": "Un type compté dans l’assistance ne dure qu’un jour : demandez à qui gère les modèles de le passer d’abord en « Non comptée ».",
+    "settings_template_duration_counted_responsible": "Un type compté dans l’assistance ne dure qu’un jour : demandez à ceux qui gèrent les types d’évènement de le passer d’abord en « Non comptée ».",
     "settings_template_duration_days": "Entre 1 et {max} jours.",
     "settings_template_color_hint": "La couleur choisie sera utilisée pour faciliter la lecture des listes d’évènements.",
     "settings_template_attendance_label": "Assistance",
