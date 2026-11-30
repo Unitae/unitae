@@ -55,7 +55,7 @@ vi.mock('~/features/events/server/event-part-rooms.queries', () => ({
 vi.mock('~/features/events/server/part-presets.queries', () => ({ listPartPresets: () => Promise.resolve([]) }))
 vi.mock('~/shared/domain/roles.server', () => ({ listRoles: () => Promise.resolve([]) }))
 
-const { loadEditor } = await import('./edit')
+const { loadEditor } = await import('./_edit-event-editor.server')
 const { respond } = await import('~/tests/helpers/route-action')
 
 const context = {
@@ -67,7 +67,12 @@ const context = {
         : { timezone: 'Europe/Paris' },
 } as never
 
-type Editor = { event: { eventParts: { id: number }[]; eventServiceParts: { id: number }[] } }
+type Editor = {
+  event: { schedules: { id: number }[]; eventParts: { id: number }[]; eventServiceParts: { id: number }[] }
+  meetingRooms?: unknown
+  canFillParts: boolean
+  canFillServices: boolean
+}
 const items = (data: unknown) => {
   const { event } = data as Editor
   return { parts: event.eventParts.map(part => part.id), services: event.eventServiceParts.map(each => each.id) }
@@ -75,8 +80,12 @@ const items = (data: unknown) => {
 const load = (focusId: number | null) => loadEditor({ params: { eventId: '40' }, context } as never, focusId)
 
 describe('the event editor', () => {
-  it('sends « Modifier la réunion » no item of any schedule', async () => {
-    expect(items(await load(null))).toEqual({ parts: [], services: [] })
+  it('sends « Modifier la réunion » no schedule, no item and no room', async () => {
+    const data = (await load(null)) as Editor
+    expect(items(data)).toEqual({ parts: [], services: [] })
+    expect(data.event.schedules).toEqual([])
+    expect(data).not.toHaveProperty('meetingRooms')
+    expect(data).toMatchObject({ canFillParts: false, canFillServices: false })
   })
 
   it('refuses « Modifier la réunion » to whoever may not change the event', async () => {
@@ -93,8 +102,15 @@ describe('the event editor', () => {
     state.changesEvent = false
     state.changeable = [1, 2, 3]
     try {
-      expect(items(await load(1))).toEqual({ parts: [11], services: [] })
-      expect(items(await load(2))).toEqual({ parts: [], services: [21, 22] })
+      const programme = (await load(1)) as Editor
+      expect(items(programme)).toEqual({ parts: [11], services: [] })
+      expect(programme.event.schedules.map(schedule => schedule.id)).toEqual([1])
+      expect(programme).toMatchObject({ canFillParts: true, canFillServices: false, meetingRooms: {} })
+      const duties = (await load(2)) as Editor
+      expect(items(duties)).toEqual({ parts: [], services: [21, 22] })
+      expect(duties.event.schedules.map(schedule => schedule.id)).toEqual([2])
+      expect(duties).not.toHaveProperty('meetingRooms')
+      expect(duties).toMatchObject({ canFillParts: false, canFillServices: true })
       expect(items(await load(3))).toEqual({ parts: [], services: [31] })
     } finally {
       state.changesEvent = true

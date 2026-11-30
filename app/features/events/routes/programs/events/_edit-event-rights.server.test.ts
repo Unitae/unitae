@@ -33,6 +33,7 @@ const { changesWhatIntentWrites, fillsWhatIntentWrites, serviceScheduleNamed } =
 
 const db = {
   schedule: {
+    findFirst: () => Promise.resolve({ id: 7 }),
     findMany: () =>
       Promise.resolve([
         { id: 1, kind: 'programme' },
@@ -40,14 +41,23 @@ const db = {
         { id: 8, kind: 'duty' },
       ]),
   },
+  // Item 90 carries no schedule (written before schedules): the first duties schedule's.
   item: {
     findFirst: ({ where }: { where: { id: number } }) =>
-      Promise.resolve(where.id === 70 ? { scheduleId: 7 } : where.id === 80 ? { scheduleId: 8 } : null),
+      Promise.resolve(
+        where.id === 70
+          ? { scheduleId: 7, eventId: 40 }
+          : where.id === 80
+            ? { scheduleId: 8, eventId: 40 }
+            : where.id === 90
+              ? { scheduleId: null, eventId: 40 }
+              : null,
+      ),
   },
 } as never
 const checks = {
   itemInEvent: (_kind: string, { itemId }: { itemId?: string }) =>
-    Promise.resolve(itemId === '70' || itemId === '80' ? Number(itemId) : null),
+    Promise.resolve(['70', '80', '90'].includes(itemId ?? '') ? Number(itemId) : null),
 }
 const form = (fields: Record<string, string>) => {
   const formData = new FormData()
@@ -63,6 +73,7 @@ describe('serviceScheduleNamed', () => {
     expect(await named({ intent: 'add-service', scheduleId: 'abc' })).toBeNull()
     expect(await named({ intent: 'update-service', serviceItemId: '80' })).toBe(8)
     expect(await named({ intent: 'delete-service', serviceItemId: '70' })).toBe(7)
+    expect(await named({ intent: 'update-service', serviceItemId: '90' })).toBe(7)
     // An item of another event, and an intent writing no service, name none.
     expect(await named({ intent: 'update-service', serviceItemId: '99' })).toBeNull()
     expect(await named({ intent: 'add-part', scheduleId: '7' })).toBeNull()
@@ -101,7 +112,7 @@ describe('changesWhatIntentWrites', () => {
       db,
       () => false,
       { userId: 3, congregationId: 1 },
-      { id: 40 },
+      { id: 40, templateId: 2 },
       { intent: fields.intent ?? null, formData: form(fields) },
       checks,
     )
