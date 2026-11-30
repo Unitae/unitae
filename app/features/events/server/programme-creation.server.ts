@@ -301,7 +301,10 @@ async function existingProgrammes(
   return byDay
 }
 
-/** One programme from its template: the event at the template's hours that day, with its parts and services. */
+/**
+ * One programme from its template: the event at the template's hours that day, or over its whole days (D14), with its
+ * parts and services.
+ */
 async function createProgramme(
   db: TransactionClient,
   template: TemplateWithRelations,

@@ -2782,7 +2782,7 @@
     "programs_edit_first_day_label": "Premier jour",
     "programs_edit_last_day_label": "Dernier jour",
     "programs_edit_section_days_title": "Dates",
-    "programs_edit_section_days_body": "Des jours entiers, sans horaires. Elles ne valent que pour cet évènement ; son type garde sa durée.",
+    "programs_edit_section_days_body": "Des jours entiers, sans horaires. Ces dates ne valent que pour cet évènement ; son type garde sa durée.",
     "programs_edit_last_day_counted": "Un type compté dans l’assistance ne dure qu’un jour : le dernier jour est le premier.",
     "programs_edit_last_day_required": "Choisissez le dernier jour.",
     "programs_edit_last_day_before": "Le dernier jour ne peut pas précéder le premier.",

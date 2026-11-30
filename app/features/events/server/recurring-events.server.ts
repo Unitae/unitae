@@ -18,8 +18,8 @@ interface MeetingTemplate extends EventKindDays {
 }
 
 /**
- * Creates empty meetings of a template on the given local days: its name and hours in the congregation's zone, draft,
- * no author, origin « job » — a meeting nobody has prepared yet. Shared by the job and by a series that starts beyond
+ * Creates empty meetings of a template on the given local days: its name, and its hours in the congregation's zone or
+ * its whole days (D14), draft, no author, origin « job » — a meeting nobody has prepared yet. Shared by the job and by a series that starts beyond
  * the horizon.
  */
 export async function createEmptyMeetings(

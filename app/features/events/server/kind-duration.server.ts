@@ -19,8 +19,9 @@ export interface KindDuration {
 export type KindDurationRefusal = 'counted' | 'days' | 'week' | 'system'
 
 /**
- * Sets an event kind's length (spec D14, D23, D59). A moment in the day is one day. A kind counted in attendance never
- * lasts several days: it is set « Non comptée » first. Logged when it changes; null for a kind of another congregation.
+ * Sets an event kind's length (spec D14, D23, D59): a moment in the day, which is one day, or whole days. A kind
+ * counted in attendance never lasts several days: it is set « Non comptée » first. A kind coming back every week lasts
+ * 7 days at most. Logged when it changes; null for a kind of another congregation.
  * Events already created keep their dates (D53).
  */
 export async function setKindDuration(

@@ -21,7 +21,8 @@ export interface PeriodWeek<T> {
 
 /**
  * Every week of the period, Monday to Sunday in the congregation's zone, with what touches it: an absence lasting
- * three weeks shows in each, and an event of whole days leads each week it touches. A week with nothing comes back empty, so the page can say so.
+ * three weeks shows in each, and an event of whole days leads each week it touches. A week with nothing comes back
+ * empty, so the page can say so.
  */
 export function periodWeeks<T extends Dated>(
   items: T[],

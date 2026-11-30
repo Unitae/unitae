@@ -162,8 +162,8 @@ describe('handleEditIntent — « Où » on a meeting part', () => {
   })
 })
 
-// The schedules an intent fills, whose right the route checks on top of the event's (plan §10, D31).
-// « Modifier la réunion » on an event of whole days (D14, D59): a first and a last day, no hours.
+// « Modifier la réunion » on the event itself: a moment's day and hours, or whole days' first and last day (D14, D59),
+// as the event is stored.
 describe('handleEditIntent — the event’s own fields', () => {
   it('saves a moment at its hours on its day, in the congregation’s zone', async () => {
     await post({ intent: 'update-event', name: 'Réunion', date: '2026-12-03', startTime: '19:00', endTime: '20:45' })
@@ -250,6 +250,7 @@ describe('handleEditIntent — the event’s own fields', () => {
   })
 })
 
+// The schedules an intent fills, whose right the route checks on top of the event's (plan §10, D31).
 describe('kindsFilledBy', () => {
   it('names the schedule a part or a duty intent fills', () => {
     expect(['add-part', 'update-part', 'delete-part'].map(kindsFilledBy)).toEqual([['part'], ['part'], ['part']])
