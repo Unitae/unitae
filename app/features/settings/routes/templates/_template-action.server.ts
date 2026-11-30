@@ -81,7 +81,7 @@ export async function handleTemplateAction(
     return { kind: 'saved', message: m.settings_template_saved() }
   }
 
-  // « Déplacer les N réunions à venir »: whoever may change the template's day may bring its meetings along.
+  // « Déplacer les N évènements à venir »: whoever may change the template's day may bring its meetings along.
   if (intent === 'move-meetings') {
     const { moved, removed } = await moveEmptyMeetings(db, templateId, {
       congregationId,

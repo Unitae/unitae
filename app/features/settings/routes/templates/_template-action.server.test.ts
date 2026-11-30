@@ -209,7 +209,7 @@ describe('handleTemplateAction', () => {
     const result = await handleTemplateAction(dbWith('study'), 4, form({ intent: 'move-meetings' }), RESPONSIBLE)
 
     expect(writes).toEqual(['move-meetings 4 Europe/Paris 8'])
-    expect(result).toEqual({ kind: 'saved', message: '2 réunions déplacées.' })
+    expect(result).toEqual({ kind: 'saved', message: '2 évènements déplacés.' })
   })
 
   it('never moves the meetings of a built-in template', async () => {

@@ -1013,7 +1013,7 @@
     "settings_general_password_security_scope_everyone": "Tout le monde",
     "settings_general_password_security_scope_everyone_hint": "Tous les comptes de l’assemblée.",
     "settings_templates_meta_title": "Types d’évènement - Réglages - Unitae",
-    "settings_templates_subtitle": "Ce qui se répète d’une réunion à l’autre : jour, heures, assistance et plannings utilisés.",
+    "settings_templates_subtitle": "Ce qui se répète d’un évènement à l’autre : jour, heures, assistance et plannings utilisés.",
     "settings_templates_subtitle_responsible": "Ce qui se répète d’un évènement à l’autre : jour, heures et plannings utilisés.",
     "settings_templates_new_button": "Nouveau type",
     "settings_templates_one_time": "Ponctuel",
@@ -1029,7 +1029,7 @@
     "settings_template_schedules_use_open": "Ouvrir « Modèles de planning »",
     "settings_template_schedules_use_empty": "Aucun modèle à ajouter. Les modèles se créent dans « Modèles de planning ».",
     "settings_template_schedules_use_empty_responsible": "Aucun modèle à ajouter. Pour en créer un, demandez à qui gère les modèles de planning.",
-    "settings_template_schedules_use_hint": "Un modèle spirituel au plus, et autant de modèles de services que voulu : chacun devient un planning des nouvelles réunions.",
+    "settings_template_schedules_use_hint": "Un modèle spirituel au plus, et autant de modèles de services que voulu : chacun devient un planning des nouveaux évènements.",
     "settings_template_schedules_use_title": "Utiliser un modèle de planning",
     "settings_template_schedules_use": "Utiliser un modèle",
     "settings_template_schedules_sort_used": "Ce type utilise déjà un modèle spirituel : retirez-le d’abord.",
@@ -1040,9 +1040,9 @@
     "settings_template_schedules_unnamed_hint_responsible": "Sans nom, comme celui que le type utilise déjà : demandez à qui gère les modèles de planning de le nommer",
     "settings_template_schedules_stale": "La liste a changé entre-temps. Rechargez la page.",
     "settings_template_schedules_saved": "Plannings mis à jour.",
-    "settings_template_schedules_hint": "Les nouvelles réunions de ce type reçoivent ces plannings. Leurs parties et leurs services se règlent dans « Modèles de planning ».",
+    "settings_template_schedules_hint": "Les nouveaux évènements de ce type reçoivent ces plannings. Leurs parties et leurs services se règlent dans « Modèles de planning ».",
     "settings_template_schedules_hint_responsible": "Les nouveaux évènements de ce type reçoivent ces plannings. Pour changer leurs parties ou leurs services, demandez à qui gère les modèles de planning.",
-    "settings_template_schedules_empty": "Aucun planning : les nouvelles réunions de ce type commencent vides.",
+    "settings_template_schedules_empty": "Aucun planning : les nouveaux évènements de ce type commencent vides.",
     "settings_template_system_locked_intent": "Ce type est géré par l’application — seule la couleur est modifiable.",
     "settings_template_edit_part_updated": "Partie mise à jour.",
     "settings_template_edit_part_added": "Partie ajoutée.",
@@ -6366,7 +6366,7 @@
     "settings_templates_built_in_hint": "leur couleur seulement",
     "settings_templates_freeform_content": "Nom et heures libres",
     "settings_templates_empty": "Aucun type. Créez-en un pour préparer les programmes plus vite.",
-    "settings_templates_new_description": "Le jour et les heures de la réunion ; ses parties, services et responsables se règlent ensuite sur sa page.",
+    "settings_templates_new_description": "Le jour et les heures de l’évènement ; ses parties, services et responsables se règlent ensuite sur sa page.",
     "settings_templates_new_submit": "Créer le type",
     "settings_templates_name_required": "Saisissez le nom du type.",
     "settings_template_page_subtitle": "Type d’évènement",
@@ -6378,12 +6378,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} réunion à venir n’est pas au jour et à l’heure du type.",
-                "countPlural=*": "{count} réunions à venir ne sont pas au jour et à l’heure du type."
+                "countPlural=one": "{count} évènement à venir n’est pas au jour et à l’heure du type.",
+                "countPlural=*": "{count} évènements à venir ne sont pas au jour et à l’heure du type."
             }
         }
     ],
-    "settings_template_move_meetings_body": "Chaque réunion sans programme va au jour du type dans sa propre semaine. Une semaine qui a déjà sa réunion ce jour-là garde la sienne, et les semaines supprimées le restent.",
+    "settings_template_move_meetings_body": "Chaque évènement sans programme va au jour du type dans sa propre semaine. Une semaine qui a déjà son évènement ce jour-là garde le sien, et les semaines supprimées le restent.",
     "settings_template_move_meetings_button": [
         {
             "declarations": [
@@ -6392,8 +6392,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Déplacer la réunion à venir",
-                "countPlural=*": "Déplacer les {count} réunions à venir"
+                "countPlural=one": "Déplacer l’évènement à venir",
+                "countPlural=*": "Déplacer les {count} évènements à venir"
             }
         }
     ],
@@ -6405,8 +6405,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} réunion déplacée.",
-                "countPlural=*": "{count} réunions déplacées."
+                "countPlural=one": "{count} évènement déplacé.",
+                "countPlural=*": "{count} évènements déplacés."
             }
         }
     ],
@@ -6418,12 +6418,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} réunion supprimée : sa semaine avait déjà la sienne.",
-                "countPlural=*": "{count} réunions supprimées : leur semaine avait déjà la sienne."
+                "countPlural=one": "{count} évènement supprimé : sa semaine avait déjà le sien.",
+                "countPlural=*": "{count} évènements supprimés : leur semaine avait déjà le sien."
             }
         }
     ],
-    "settings_template_move_meetings_none": "Les réunions à venir sont déjà au jour et à l’heure du type.",
+    "settings_template_move_meetings_none": "Les évènements à venir sont déjà au jour et à l’heure du type.",
     "settings_template_page_used": [
         {
             "declarations": [
