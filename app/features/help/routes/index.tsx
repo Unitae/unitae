@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { answersForProgrammesOf } from '~/features/events/index.server'
 import type { HelpArticle } from '~/features/help/model/help.type'
 import { visibleHelpArticles } from '~/features/help/model/help-access'
 import { helpArticlesIn, helpLocaleFor, helpPagePath } from '~/features/help/model/help-links'
@@ -8,7 +9,6 @@ import { loadHelpArticles } from '~/features/help/server/help-content.server'
 import { helpReaderFor } from '~/features/help/server/help-reader.server'
 import { HelpFallback } from '~/features/help/ui/HelpFallback'
 import { helpModuleLabel } from '~/features/help/ui/help-module-label'
-import { responsibilitiesOf } from '~/features/settings/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { currentAccountContext, permissionsContext } from '~/shared/auth/route-context.server'
@@ -35,8 +35,7 @@ export const meta: Route.MetaFunction = () => [{ title: m.help_meta_title() }]
 // Only the articles the reader may see are listed, grouped or searched: the rest does not exist for them.
 export async function loader({ request, context }: Route.LoaderArgs) {
   const account = context.get(currentAccountContext)
-  const { schedules, kinds } = await responsibilitiesOf(context)
-  const answers = schedules || kinds
+  const answers = await answersForProgrammesOf(context)
   const reader = helpReaderFor(context.get(permissionsContext), account, answers)
   const locale = helpLocaleFor(getLocale())
   const query = new URL(request.url).searchParams.get('q') ?? ''

@@ -8,9 +8,9 @@ vi.mock('~/shared/infra/db.server', () => ({
 }))
 const state = vi.hoisted(() => ({ kinds: [] as number[], fails: false }))
 vi.mock('~/features/events/index.server', () => ({
-  programmeResponsibilities: () =>
+  responsibilitiesOf: () =>
     state.fails
-      ? Promise.reject(new Error('down'))
+      ? Promise.resolve({ schedules: false, kinds: false })
       : Promise.resolve({ schedules: false, kinds: state.kinds.length > 0 }),
 }))
 const { loader, middleware } = await import('./_layout')

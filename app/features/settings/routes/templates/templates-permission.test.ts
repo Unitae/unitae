@@ -68,6 +68,7 @@ vi.mock('./_template-action.server', () => ({
 const { Permission } = await import('~/shared/types/permission')
 const { formRequest, respond, routeContext } = await import('~/tests/helpers/route-action')
 const list = await import('./list')
+const m = await import('~/i18n/paraglide/messages')
 const { getTemplates } = await import('~/features/events/index.server')
 const template = await import('./template')
 
@@ -177,7 +178,7 @@ describe('the meeting types list, for a kind’s own responsible (D70)', () => {
       context: routeContext([]),
     } as never)) as { data: { error: Record<string, string[]> }; init: { status: number } }
     expect(refused.init.status).toBe(403)
-    expect(refused.data.error['']).toEqual([expect.any(String)])
+    expect(refused.data.error['']).toEqual([m.settings_template_not_yours()])
     expect(calls).toEqual([])
   })
 
@@ -259,11 +260,13 @@ describe('a meeting type’s side panel', () => {
       request: new Request(`${URL}?type=4`),
       params: {},
       context: routeContext([Permission.CanManageProgramTemplates]),
-    } as never)) as { type: { template: Record<string, unknown>; eventCount: number } }
+    } as never)) as { type: { template: Record<string, unknown>; eventCount: number; roles: unknown } }
     expect(Object.keys(result.type.template).sort()).toEqual(
       ['attendanceKind', 'color', 'endTime', 'key', 'name', 'responsibleRoleId', 'startTime', 'weekDay'].sort(),
     )
     expect(result.type.eventCount).toBe(3)
+    // Who answers for it is the managers' to set: the roles to pick from, and the stored one the list no longer offers.
+    expect(result.type).toMatchObject({ roles: [{ id: 6 }], storedRole: { id: 99 } })
   })
 
   it('opens no panel for a type the list does not hold', async () => {

@@ -1,12 +1,12 @@
 import { Link } from 'react-router'
 import { demoHelpLimit } from '~/features/demo'
+import { answersForProgrammesOf } from '~/features/events/index.server'
 import type { HelpArticleView } from '~/features/help/model/help.type'
 import { helpLocaleFor, helpPagePath } from '~/features/help/model/help-links'
 import { helpArticleView } from '~/features/help/server/help-article-view.server'
 import { loadHelpArticles } from '~/features/help/server/help-content.server'
 import { helpReaderFor } from '~/features/help/server/help-reader.server'
 import { HelpArticleBody } from '~/features/help/ui/HelpArticleBody'
-import { responsibilitiesOf } from '~/features/settings/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { congregationContext, currentAccountContext, permissionsContext } from '~/shared/auth/route-context.server'
@@ -30,8 +30,7 @@ export const meta: Route.MetaFunction = ({ loaderData }) => {
 export async function loader({ params, context }: Route.LoaderArgs): Promise<HelpArticleView> {
   try {
     const account = context.get(currentAccountContext)
-    const { schedules, kinds } = await responsibilitiesOf(context)
-    const answers = schedules || kinds
+    const answers = await answersForProgrammesOf(context)
     const reader = helpReaderFor(context.get(permissionsContext), account, answers)
     const view = helpArticleView(loadHelpArticles(), params.slug, helpLocaleFor(getLocale()), reader)
     if (view.kind !== 'found' || !isDemoCongregation(context.get(congregationContext))) return view

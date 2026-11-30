@@ -5,7 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 // Starting a schedule from the editor (an item added to a meeting holding none of its sort) asks what « Ajouter un
 // planning » asks of the schedule template the kind starts that sort from: its first, in the kind's order. A kind
-// using two duties templates gives the first's responsible that right, never the second's. Against the database, in a
+// using several duties templates gives that one's responsible the right, never another's. Against the database, in a
 // congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
@@ -49,14 +49,15 @@ describe('changesWhatIntentWrites, starting a duties schedule', () => {
           where: { eventKindId: kind.id, scheduleTemplate: { kind: 'duty' } },
           orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
         })
-        // A second duties template, after the first in the kind's order, and a third linked ahead of both.
-        const second = await tx.scheduleTemplate.create({ data: { name: 'Nettoyage', kind: 'duty', congregationId } })
-        const ahead = await tx.scheduleTemplate.create({ data: { name: 'Accueil', kind: 'duty', congregationId } })
-        await tx.eventKindScheduleTemplate.createMany({
-          data: [
-            { eventKindId: kind.id, scheduleTemplateId: second.id, order: 99, congregationId },
-            { eventKindId: kind.id, scheduleTemplateId: ahead.id, order: -1, congregationId },
-          ],
+        // A third duties template linked ahead of the kind's others, made (and linked) before a second one linked after
+        // them, and named after it: neither the newest id nor the first name, only the kind's order picks it.
+        const ahead = await tx.scheduleTemplate.create({ data: { name: 'Nettoyage', kind: 'duty', congregationId } })
+        await tx.eventKindScheduleTemplate.create({
+          data: { eventKindId: kind.id, scheduleTemplateId: ahead.id, order: -1, congregationId },
+        })
+        const second = await tx.scheduleTemplate.create({ data: { name: 'Accueil', kind: 'duty', congregationId } })
+        await tx.eventKindScheduleTemplate.create({
+          data: { eventKindId: kind.id, scheduleTemplateId: second.id, order: 99, congregationId },
         })
         const lead = async (name: string, scheduleTemplateId: number) => {
           const role = await tx.role.create({ data: { key: `${name}-${stamp}`, name, congregationId } })
