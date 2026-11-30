@@ -1,6 +1,6 @@
+import { eventDatesOf } from '~/features/events/model/event-days'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { addDays, dayOf } from '~/shared/utils/calendar-day'
-import { combineLocalDateTime } from '~/shared/utils/event-time'
 import { ScheduleKind } from './schedule.type'
 
 /**
@@ -74,11 +74,13 @@ export interface MeetingToPlace {
   id: number
   startDate: Date
   endDate: Date
+  /** Whole days (D14); hours when absent. */
+  allDay?: boolean
 }
 
 /**
- * Where the empty meetings of a template go once its day or hours change: each to the template's day of its own week
- * (dayInSameWeek) at its hours. A meeting already in place stays and holds its day; one whose week already has a
+ * Where the empty meetings of a template go once its day, hours or length change: each to the template's day of its own
+ * week (dayInSameWeek), at its hours or, for a type made of whole days, over its days (eventDatesOf, D14). A meeting already in place stays and holds its day; one whose week already has a
  * meeting there — `taken`, the local days of the template's other events — is redundant and deleted; one whose new
  * hour is already past is left. A template without a day plans nothing.
  */
@@ -88,28 +90,38 @@ export function planMeetingMoves(input: {
   weekDay: number | null
   startTime: string
   endTime: string
+  /** A type made of whole days, and how many (D14); hours when absent. */
+  wholeDays?: boolean
+  durationDays?: number
   timeZone: string
   now: Date
-}): { move: MeetingToPlace[]; remove: number[] } {
+}): { move: Required<MeetingToPlace>[]; remove: number[] } {
   const { weekDay, timeZone } = input
   if (weekDay == null) return { move: [], remove: [] }
+  const kind = {
+    wholeDays: input.wholeDays ?? false,
+    durationDays: input.durationDays ?? 1,
+    startTime: input.startTime,
+    endTime: input.endTime,
+  }
   const placed = input.meetings.map(meeting => {
     const day = dayInSameWeek(dayOf(meeting.startDate, timeZone), weekDay)
-    const startDate = combineLocalDateTime(day, input.startTime, timeZone)
-    const endDate = combineLocalDateTime(day, input.endTime, timeZone)
+    const { startDate, endDate, allDay } = eventDatesOf(kind, day, timeZone)
     const inPlace =
-      startDate.getTime() === meeting.startDate.getTime() && endDate.getTime() === meeting.endDate.getTime()
-    return { id: meeting.id, day, startDate, endDate, inPlace }
+      startDate.getTime() === meeting.startDate.getTime() &&
+      endDate.getTime() === meeting.endDate.getTime() &&
+      allDay === (meeting.allDay ?? false)
+    return { id: meeting.id, day, startDate, endDate, allDay, inPlace }
   })
   const held = new Set([...input.taken, ...placed.filter(meeting => meeting.inPlace).map(meeting => meeting.day)])
-  const move: MeetingToPlace[] = []
+  const move: Required<MeetingToPlace>[] = []
   const remove: number[] = []
   for (const meeting of placed) {
     if (meeting.inPlace) continue
     if (held.has(meeting.day)) remove.push(meeting.id)
     else if (meeting.startDate >= input.now) {
       held.add(meeting.day)
-      move.push({ id: meeting.id, startDate: meeting.startDate, endDate: meeting.endDate })
+      move.push({ id: meeting.id, startDate: meeting.startDate, endDate: meeting.endDate, allDay: meeting.allDay })
     }
   }
   return { move, remove }

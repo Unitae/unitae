@@ -32,13 +32,13 @@ export async function planTemplateMeetingMoves(
 ) {
   const template = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
-    select: { weekDay: true, startTime: true, endTime: true },
+    select: { weekDay: true, startTime: true, endTime: true, wholeDays: true, durationDays: true },
   })
   if (template?.weekDay == null) return null
   const [meetings, others] = await Promise.all([
     db.event.findMany({
       where: { templateId, congregationId, status: EventStatus.Draft, startDate: { gte: now }, ...EMPTY_MEETING },
-      select: { id: true, startDate: true, endDate: true },
+      select: { id: true, startDate: true, endDate: true, allDay: true },
       orderBy: { startDate: 'asc' },
     }),
     // From a week back: a week whose meeting already happened earlier in it is not given a second one.
@@ -58,6 +58,8 @@ export async function planTemplateMeetingMoves(
     weekDay: template.weekDay,
     startTime: template.startTime,
     endTime: template.endTime,
+    wholeDays: template.wholeDays,
+    durationDays: template.durationDays,
     timeZone,
     now,
   })

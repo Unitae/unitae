@@ -41,7 +41,7 @@ describe('moveEmptyMeetings', () => {
     // Only while still empty: written as the plan was made, never over a programme or counts that came meanwhile.
     expect(db.event.updateMany).toHaveBeenCalledWith({
       where: { id: 1, congregationId: 1, ...EMPTY_MEETING },
-      data: { startDate: new Date('2026-11-19T18:00:00Z'), endDate: new Date('2026-11-19T19:45:00Z') },
+      data: { startDate: new Date('2026-11-19T18:00:00Z'), endDate: new Date('2026-11-19T19:45:00Z'), allDay: false },
     })
     expect(db.event.deleteMany).toHaveBeenCalledWith({
       where: { id: { in: [2] }, congregationId: 1, ...EMPTY_MEETING },
