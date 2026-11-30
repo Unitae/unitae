@@ -221,32 +221,38 @@
       {
         "eventKindId": "<id>",
         "scheduleTemplateId": "<id>",
-        "order": 0
+        "order": 0,
+        "inForm": false
       },
       {
         "eventKindId": "<id>",
         "scheduleTemplateId": "<id>",
-        "order": 0
+        "order": 0,
+        "inForm": false
       },
       {
         "eventKindId": "<id>",
         "scheduleTemplateId": "<id>",
-        "order": 0
+        "order": 0,
+        "inForm": false
       },
       {
         "eventKindId": "<id>",
         "scheduleTemplateId": "<id>",
-        "order": 1
+        "order": 1,
+        "inForm": false
       },
       {
         "eventKindId": "<id>",
         "scheduleTemplateId": "<id>",
-        "order": 1
+        "order": 1,
+        "inForm": false
       },
       {
         "eventKindId": "<id>",
         "scheduleTemplateId": "<id>",
-        "order": 1
+        "order": 1,
+        "inForm": false
       }
     ],
     "programme-template-parts": [
