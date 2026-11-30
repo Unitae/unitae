@@ -6365,7 +6365,6 @@
     "settings_templates_built_in_hint": "leur couleur seulement",
     "settings_templates_freeform_content": "Nom et heures libres",
     "settings_templates_empty": "Aucun type. Créez-en un pour préparer les programmes plus vite.",
-    "settings_templates_new_description": "Le jour et les heures de ses évènements ; son responsable et les plannings créés avec chaque évènement se choisissent ensuite dans le panneau du type.",
     "settings_templates_new_submit": "Créer le type",
     "settings_templates_name_required": "Saisissez le nom du type.",
     "settings_template_page_subtitle": "Type d’évènement",
