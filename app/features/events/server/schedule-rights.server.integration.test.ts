@@ -578,9 +578,10 @@ describe('Bulk publish and delete: per selected event, by the rule above', () =>
   })
 })
 
-// The screens list many events at once (plan §10, 5a-3): scheduleRightsFor reads them together and must answer exactly
-// what each single rule answers, for every reader and every shape of event.
-/** For each duties schedule of the event: the batch's rights fill it exactly when canFillSchedule, named by it, does. */
+/**
+ * For each duties schedule of the event: the batch's rights fill it exactly when canFillSchedule, named by it, does.
+ * Answers how many it compared.
+ */
 async function agreesPerDutySchedule(
   db: TransactionClient,
   can: Can,
@@ -603,8 +604,11 @@ async function agreesPerDutySchedule(
       fills: await canFillSchedule(db, can, userId, event, 'service', congregationId, id),
     })
   }
+  return duties.length
 }
 
+// The screens list many events at once (plan §10, 5a-3): scheduleRightsFor reads them together and must answer exactly
+// what each single rule answers, for every reader and every shape of event.
 describe('The rights of many events at once agree with each rule', () => {
   it('gives every account, on every event, what canChangeEvent, canDeleteEvent, canPublishEvent, canFillSchedule and canFillSomeSchedule give', async () => {
     await inCongregation(async fixture => {
@@ -649,7 +653,10 @@ describe('The rights of many events at once agree with each rule', () => {
           congregationId,
         },
       })
-      events.push(untemplated, borrowed, dutyOnly, twoDuties)
+      // Duties without a template (D47).
+      const untemplatedDuties = await midweekEventWith(fixture, ['duty'], '2027-10-07')
+      await db.schedule.updateMany({ where: { eventId: untemplatedDuties.id }, data: { scheduleTemplateId: null } })
+      events.push(untemplated, borrowed, dutyOnly, twoDuties, untemplatedDuties)
       // Someone holding both midweek roles.
       const both = await db.userAccount.create({
         data: { email: `both-${congregationId}@test.com`, password: 'x', congregationId },
@@ -673,6 +680,7 @@ describe('The rights of many events at once agree with each rule', () => {
         [dutyLead, only(Permission.CanPublishPrograms)],
         [nobody, only(Permission.CanManagePrograms, Permission.CanPublishPrograms)],
       ]
+      let compared = 0
       for (const [userId, can] of readers) {
         const { rightsOf: batch, kindIds } = await scheduleRightsFor(db, can, userId, events, congregationId)
         if (!can(Permission.CanManagePrograms))
@@ -691,9 +699,10 @@ describe('The rights of many events at once agree with each rule', () => {
             fillsDuties: expect.any(Array),
           })
           // Each duties schedule alone, as « Modifier la réunion » reads it (D59): every one, or those answered for.
-          await agreesPerDutySchedule(db, can, userId, event, batch.get(event.id), congregationId)
+          compared += await agreesPerDutySchedule(db, can, userId, event, batch.get(event.id), congregationId)
         }
       }
+      expect(compared).toBeGreaterThan(0)
     })
   })
 })

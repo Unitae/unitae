@@ -2775,7 +2775,7 @@
     "programs_edit_section_name_title": "A reunião",
     "programs_edit_section_name_body": "O seu nome, tal como aparece no quadro e nos e-mails.",
     "programs_edit_section_when_title": "Data e horário",
-    "programs_edit_section_when_body": "Valem só para esta reunião; o seu tipo mantém os seus.",
+    "programs_edit_section_when_body": "Valem só para esta reunião; o tipo do evento mantém os seus.",
     "programs_edit_first_day_label": "Primeiro dia",
     "programs_edit_last_day_label": "Último dia",
     "programs_edit_section_days_title": "Datas",

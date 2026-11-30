@@ -9,9 +9,10 @@ const currentAccountContext = Symbol('currentAccountContext')
 const permissionsContext = Symbol('permissionsContext')
 const congregationContext = Symbol('congregationContext')
 
-// The congregation's members as the database holds them: a query gets what its select names, the whole row without one,
-// and a member who left only when it does not ask for leftAt: null.
-type MemberQuery = { where?: { leftAt?: null }; select?: Record<string, boolean> }
+// The congregation's members as the database holds them: a query gets every key its select turns on (a sentinel where
+// the fixture has none, so selecting more than the names shows), the whole row without one, and a member who left
+// unless it asks for leftAt: null (leftAt: undefined filters nothing in Prisma).
+type MemberQuery = { where?: { leftAt?: null | undefined }; select?: Record<string, unknown> }
 const members = vi.hoisted(() => (args: MemberQuery) => {
   const rows = [
     { id: 90, firstname: 'Alain', lastname: 'DUBOIS', phone: '0611111111', email: 'alain@example.test', leftAt: null },
@@ -24,11 +25,15 @@ const members = vi.hoisted(() => (args: MemberQuery) => {
       leftAt: new Date('2026-01-01'),
     },
   ]
-  const kept = args.where && 'leftAt' in args.where ? rows.filter(row => row.leftAt === null) : rows
+  const kept = args.where?.leftAt === null ? rows.filter(row => row.leftAt === null) : rows
   const select = args.select
-  return select == null
-    ? kept
-    : kept.map(row => Object.fromEntries(Object.entries(row).filter(([key]) => select[key] === true)))
+  if (select == null) return kept
+  const keys = Object.keys(select).filter(key => select[key] != null && select[key] !== false)
+  return kept.map(row =>
+    Object.fromEntries(
+      keys.map(key => [key, key in row ? (row as Record<string, unknown>)[key] : `unexpected-${key}`]),
+    ),
+  )
 })
 
 const state = vi.hoisted(() => ({

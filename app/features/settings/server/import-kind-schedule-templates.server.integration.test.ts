@@ -56,7 +56,10 @@ describe('restoring « Dans le formulaire » onto a duties template the archive 
     it(label, async () => {
       await matched(async (db, congregationId, templateId) => {
         // Another kind of the congregation using the same duties template, out of the form: the restore leaves it.
-        const duties = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'duty' }, select: { id: true } })
+        const duties = await db.scheduleTemplate.findFirstOrThrow({
+          where: { kind: 'duty', eventKinds: { some: { eventKindId: templateId } } },
+          select: { id: true },
+        })
         const other = await db.eventTemplate.create({
           data: { name: 'Autre', key: `other-${String(templateId)}`, congregationId },
         })
@@ -91,6 +94,37 @@ describe('restoring « Dans le formulaire » onto a duties template the archive 
       })
     })
   }
+})
+
+describe('restoring a 2.30 archive whose links are all out of the form', () => {
+  it('takes the kind’s own duties template out of the form', async () => {
+    await matched(async (db, congregationId, templateId) => {
+      await db.eventKindScheduleTemplate.updateMany({
+        where: { eventKindId: templateId, scheduleTemplate: { kind: 'duty' } },
+        data: { inForm: true },
+      })
+      const zip = new JsZip()
+      writeNdjsonFile(zip, 'schedule-templates', [
+        { id: 12, name: 'Accueil', key: null, kind: 'duty', responsibleRoleId: null },
+        { id: 13, name: 'Nettoyage', key: null, kind: 'duty', responsibleRoleId: null },
+      ])
+      writeNdjsonFile(zip, 'kind-schedule-templates', [
+        { eventKindId: 2, scheduleTemplateId: 12, order: 0, inForm: false },
+        { eventKindId: 2, scheduleTemplateId: 13, order: 1, inForm: false },
+      ])
+      const idMap = new EntityIdMap()
+      idMap.set('programme-templates', 2, templateId)
+
+      await importScheduleTemplates(zip, db, idMap, congregationId)
+      await importKindScheduleTemplates(zip, db, idMap, congregationId)
+
+      const links = await db.eventKindScheduleTemplate.findMany({
+        where: { eventKindId: templateId, scheduleTemplate: { kind: 'duty' } },
+        select: { inForm: true },
+      })
+      expect(links).toEqual([{ inForm: false }])
+    })
+  })
 })
 
 describe('restoring an archive that says nothing of « Dans le formulaire », or says it of a programme', () => {
