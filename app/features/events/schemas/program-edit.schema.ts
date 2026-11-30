@@ -48,7 +48,8 @@ const calendarDay = z
 
 /**
  * « Modifier la réunion »: a moment at its hours on its date, or whole days from its date to `lastDay`, no hours (D14,
- * D59). Which one the event is comes from the event itself (eventTimesFrom), never from the fields a form sends.
+ * D59). Which one the event is comes from the event as stored (updateEventRefusals' `allDay`), never from the fields a
+ * form sends; an event of a counted kind stays one day (D23).
  */
 export const updateEventSchema = z.object({
   intent: z.literal('update-event'),

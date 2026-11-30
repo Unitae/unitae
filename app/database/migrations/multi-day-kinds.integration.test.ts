@@ -3,8 +3,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 
 // 20261214090000_multi_day_kinds adds no data, only columns and two rules, asserted against the applied database (CI
-// runs `prisma migrate deploy` first): a kind lasts 1 to 31 days, several only as whole days, and a kind lasting several
-// days is never counted in attendance (D23). Against DB_URL, the schema owner, rolled back.
+// runs `prisma migrate deploy` first): a kind lasts 1 to 31 days, several only as whole days, and a kind lasting
+// several days is never counted in attendance (D23). Against DB_URL, the schema owner, rolled back.
 const testDb = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 3, connectionTimeoutMillis: 5000 }),
 })
@@ -18,7 +18,9 @@ afterAll(async () => {
 /** A constraint of the kinds' table, named in the database's refusal. */
 const CONSTRAINT = /EventTemplate_\w+_check/
 
-/** The constraint that refuses a kind with these fields, null when accepted; in a congregation of its own, rolled back. */
+/**
+ * The constraint that refuses a kind with these fields, null when accepted; in a congregation of its own, rolled back.
+ */
 async function refusedBy(fields: { wholeDays: boolean; durationDays: number; attendanceKind: string }) {
   let error: unknown = null
   try {

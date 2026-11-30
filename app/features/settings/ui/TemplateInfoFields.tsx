@@ -42,8 +42,8 @@ interface TemplateInfoFieldsProps {
 }
 
 /**
- * A type's name, day, length or hours, colour and attendance as a form of their own: the side panel of « Types d’évènement »
- * draws its save (6b-2b), and `typeId` names the type the list's action writes.
+ * A type's name, day, length or hours, colour and attendance as a form of their own: the side panel of « Types
+ * d’évènement » draws its save (6b-2b), and `typeId` names the type the list's action writes.
  */
 export function TemplateInfoFields({
   formId,

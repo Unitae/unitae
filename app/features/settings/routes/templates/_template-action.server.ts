@@ -186,7 +186,8 @@ const ID = /^[1-9][0-9]*$/
 /** A type's save refused half way: its savepoint rolls back what came before, and the panel says why. */
 class KindSaveRefused extends Error {}
 
-// Why a length was refused: the result is checked whole above, so « counted » only comes from a race.
+// Why setKindDuration refused a length. The result is checked whole above (« counted », « week ») and by the schema
+// (« days »), so those only come from a type changed meanwhile; « system » is a built-in type's.
 const DURATION_REFUSALS: Record<KindDurationRefusal, () => string> = {
   counted: () => m.settings_template_duration_counted(),
   days: () => m.settings_template_duration_days({ max: MAX_KIND_DAYS }),

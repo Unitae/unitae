@@ -11,7 +11,9 @@ import { fieldRefusalErrors, saveEventFieldAnswers } from './_event-field-answer
 /** Whole days, whatever the kind: the form names the first and the last. */
 const WHOLE_DAYS = { wholeDays: true, durationDays: 1, startTime: '', endTime: '' }
 
-/** « Modifier la réunion » on the event itself: its name, and its day and hours or its first and last day (D14, D59). */
+/**
+ * « Modifier la réunion » on the event itself: its name, and its day and hours or its first and last day (D14, D59).
+ */
 export async function handleUpdateEvent(
   formData: FormData,
   db: TransactionClient,

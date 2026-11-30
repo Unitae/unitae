@@ -35,9 +35,10 @@ export interface KindChange {
 }
 
 /**
- * Why a change is refused though the caller may make it: two programmes, or a template the meeting keeps added again
- * (`kind-held`), a template the kind does not
- * suggest (or that brings nothing of its kind), or a meeting that changed since the dialog listed its schedules.
+ * Why a change is refused though the caller may make it: a meeting of several days moved onto a kind counted in
+ * attendance, whose events last one day (`counted`, D23); two programmes, or a template the meeting keeps added again
+ * (`kind-held`); a template the kind does not suggest, or that brings nothing of its kind (`not-suggested`); or a
+ * meeting that changed since the dialog listed its schedules (`stale`).
  */
 export type KindChangeRefusal = 'counted' | 'kind-held' | 'not-suggested' | 'stale'
 

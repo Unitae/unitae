@@ -4,10 +4,11 @@ import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
- * « Déplacer les N évènements à venir », after a template changed day, hours or length: each empty meeting ahead goes to
- * the new day of its own week at the new hours, or over its whole days (D14), so a deleted week stays deleted; one
- * whose week already has its meeting there is deleted. Meetings with a programme, an author or attendance never move. The template is locked first, like
- * the recurring-events job and series creation, so none of them creates a day this is emptying.
+ * « Déplacer les N évènements à venir », after a template changed day, hours or length: each empty meeting ahead goes
+ * to the new day of its own week at the new hours, or over its whole days (D14), so a deleted week stays deleted; one
+ * whose week already has its meeting there is deleted. Meetings with a programme, an author or attendance never move.
+ * The template is locked first, like the recurring-events job and series creation, so none of them creates a day this
+ * is emptying.
  */
 export async function moveEmptyMeetings(
   db: TransactionClient,

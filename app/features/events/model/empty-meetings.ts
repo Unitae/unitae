@@ -80,9 +80,10 @@ export interface MeetingToPlace {
 
 /**
  * Where the empty meetings of a template go once its day, hours or length change: each to the template's day of its own
- * week (dayInSameWeek), at its hours or, for a type made of whole days, over its days (eventDatesOf, D14). A meeting already in place stays and holds its day; one whose week already has a
- * meeting there — `taken`, the local days of the template's other events — is redundant and deleted; one whose new
- * hour is already past is left. A template without a day plans nothing.
+ * week (dayInSameWeek), at its hours or, for a type made of whole days, over its days (eventDatesOf, D14). A meeting
+ * already in place stays and holds its day; one whose week already has a meeting there — `taken`, the local days of the
+ * template's other events — is redundant and deleted; one whose new hour is already past is left. A template without a
+ * day plans nothing.
  */
 export function planMeetingMoves(input: {
   meetings: MeetingToPlace[]

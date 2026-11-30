@@ -109,9 +109,10 @@ export const ARCHIVE_VERSION = '2.32'
 // form (D59); never on a programme template. 2.31 and 2.32 are taken by work landing beside this one. A 2.27 or older
 // archive leaves a link as it is, and a new one out of the form.
 // v2.32 (2.31 is taken by the group and text assignees): `programme-templates.ndjson` gains `wholeDays` and
-// `durationDays`, a type's length (spec D14): restored by Réglages' rules (a counted type comes back as one day, D23).
-// `events.ndjson` gains `allDay`. A 2.31 or older archive leaves an existing type's length as it is, and its events
-// keep their hours.
+// `durationDays`, a type's length (spec D14): restored by Réglages' rules (a counted type comes back as one day, D23; a
+// weekly one as 7 days at most). `events.ndjson` gains `allDay`. A 2.31 or older archive leaves an existing type's
+// length as it is, unless it counts the type (one day) or brings it back every week past 7 days (7), each logged; its
+// events keep their hours.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [

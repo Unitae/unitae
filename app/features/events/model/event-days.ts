@@ -4,8 +4,8 @@ import { combineLocalDateTime, formatEventDate, formatEventTime } from '~/shared
 // its first day to 23:59 on its last, in the congregation's zone. Days are local `YYYY-MM-DD` strings.
 
 /**
- * The most days a kind lasts by default (D14): an event of it may run longer (D59), unless the kind counts in attendance,
- * whose events stay one day (D23). A kind coming back every week lasts 7 at most (MAX_WEEKLY_KIND_DAYS).
+ * The most days a kind lasts by default (D14): an event of it may run longer (D59), unless the kind counts in
+ * attendance, whose events stay one day (D23). A kind coming back every week lasts 7 at most (MAX_WEEKLY_KIND_DAYS).
  */
 export const MAX_KIND_DAYS = 31
 
@@ -33,8 +33,8 @@ export function lastDayOf(kind: Pick<EventKindDays, 'wholeDays' | 'durationDays'
 }
 
 /**
- * The dates of an event of the kind on `day`. Whole days end on `lastDay` when given (a single event may run longer than
- * its kind, D59), never before they start; otherwise on the kind's last day.
+ * The dates of an event of the kind on `day`. Whole days end on `lastDay` when given (a single event may run longer
+ * than its kind, D59), never before they start; otherwise on the kind's last day.
  */
 export function eventDatesOf(
   kind: EventKindDays,
