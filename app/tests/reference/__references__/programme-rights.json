@@ -2,7 +2,7 @@
   "paul, an elder: midweek programme responsible": {
     "templates": {
       "midweek": {
-        "manageAsProgramme": true,
+        "manageAsProgramme": false,
         "assignAsProgramme": true,
         "assignAsService": false
       },
@@ -17,10 +17,8 @@
         "assignAsService": false
       }
     },
-    "applicableTemplates": [
-      "midweek"
-    ],
-    "managesAnyProgramme": true,
+    "applicableTemplates": [],
+    "managesAnyProgramme": false,
     "manageableEvents": [],
     "assignableEvents": [
       "midweek-1",
@@ -43,7 +41,7 @@
         "assignAsService": false
       },
       "weekend": {
-        "manageAsProgramme": true,
+        "manageAsProgramme": false,
         "assignAsProgramme": false,
         "assignAsService": true
       },
@@ -53,10 +51,8 @@
         "assignAsService": false
       }
     },
-    "applicableTemplates": [
-      "weekend"
-    ],
-    "managesAnyProgramme": true,
+    "applicableTemplates": [],
+    "managesAnyProgramme": false,
     "manageableEvents": [],
     "assignableEvents": [],
     "readsFactsOfAMidweekPart": false,
