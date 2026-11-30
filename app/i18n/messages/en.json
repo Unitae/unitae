@@ -2774,7 +2774,7 @@
     "programs_edit_first_day_label": "First day",
     "programs_edit_last_day_label": "Last day",
     "programs_edit_section_days_title": "Dates",
-    "programs_edit_section_days_body": "Whole days, no times. They apply to this event only; its type keeps its length.",
+    "programs_edit_section_days_body": "Whole days, no times. These dates apply to this event only; its type keeps its length.",
     "programs_edit_last_day_counted": "A type counted in attendance lasts one day: the last day is the first.",
     "programs_edit_last_day_required": "Choose the last day.",
     "programs_edit_last_day_before": "The last day can’t come before the first.",

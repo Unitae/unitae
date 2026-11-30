@@ -5,7 +5,7 @@ title: How do I prepare and publish a meeting’s schedules?
 summary: Publish each schedule at its own pace, add one, rename it, delete it, change the meeting’s kind.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: schedule, schedules, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge
+keywords: schedule, schedules, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge, length, several days, whole days
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -14,7 +14,7 @@ A meeting has its **schedules**: its **spiritual** schedule (the parts, with the
 
 A schedule’s person in charge is the role its template names: its holder and its assistants. Whoever holds that role fills and publishes the schedule, and changes its parts or services (**Edit the schedule**). A schedule with no one in charge is left to those who manage the programs.
 
-An event kind also has its person in charge, chosen in **Settings › Event types**: its holder and its assistants create the kind’s events, change them, change their kind and delete them. They also edit the kind itself in **Settings › Event types**: its name, day, hours, colour and the schedules created with each event, and find **Move the upcoming events** there when the day or hours change. Under **Schedules used**, **Use a template** adds a template to the schedules new events get, the arrows change their order and the cross removes one: events already created keep theirs. That role gives no right on their schedules, which stay with each template’s person in charge. A kind with no one in charge is left to those who manage the programs.
+An event kind also has its person in charge, chosen in **Settings › Event types**: its holder and its assistants create the kind’s events, change them, change their kind and delete them. They also edit the kind itself in **Settings › Event types**: its name, day, length or hours, colour and the schedules created with each event, and find **Move the upcoming events** there when the day, length or hours change. Under **Schedules used**, **Use a template** adds a template to the schedules new events get, the arrows change their order and the cross removes one: events already created keep theirs. That role gives no right on their schedules, which stay with each template’s person in charge. A kind with no one in charge is left to those who manage the programs.
 
 A type can also ask questions of each of its events. Those who manage event types and the type’s person in charge choose them: in **Settings › Event types**, open the type and, under **Information**, choose **Add a question**. Give it a name, its answer type (short text, long text, choice, link, date or person) and say whether it is shown on board documents. The arrows change their order, the pencil changes a question, the cross removes it with the answers already given. **Edit the meeting** then asks these questions, as does **A single date** when you create an event. A **person** names someone of the congregation without giving them a task: they are not told. The answers show under the event’s title.
 
@@ -26,7 +26,7 @@ An unticked date is skipped; if a meeting had been created ahead that day, it is
 
 ## Events lasting several days
 
-In **Settings › Event types**, a type's **Length** says whether its events take a time of day, with a start and an end time, or one or more whole days, with no times: a cleaning week, a circuit assembly. The **number of days** is each new event's; an event may last longer by changing its last day in **Edit the meeting**. A type counted in attendance lasts one day: choose **Not counted** first; the type’s person in charge, who doesn’t see that setting, asks whoever manages the templates.
+In **Settings › Event types**, a type’s **Length** says whether its events take a time of day, with a start and an end time, or one or more whole days, with no times: a cleaning week, a circuit assembly. The **number of days** is each new event’s; an event may last longer by changing its last day in **Edit the meeting**. A type counted in attendance lasts one day: choose **Not counted** first; the type’s person in charge, who doesn’t see that setting, asks whoever manages the templates.
 
 In the programs list, an event lasting several days reads from its first to its last day, at the top of each week it touches.
 

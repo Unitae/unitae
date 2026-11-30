@@ -2774,7 +2774,7 @@
     "programs_edit_first_day_label": "Primeiro dia",
     "programs_edit_last_day_label": "Último dia",
     "programs_edit_section_days_title": "Datas",
-    "programs_edit_section_days_body": "Dias inteiros, sem horários. Valem apenas para este evento; o seu tipo mantém a sua duração.",
+    "programs_edit_section_days_body": "Dias inteiros, sem horários. Estas datas valem apenas para este evento; o seu tipo mantém a sua duração.",
     "programs_edit_last_day_counted": "Um tipo contabilizado na assistência dura um dia: o último dia é o primeiro.",
     "programs_edit_last_day_required": "Escolha o último dia.",
     "programs_edit_last_day_before": "O último dia não pode ser anterior ao primeiro.",
