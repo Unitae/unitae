@@ -38,6 +38,8 @@ const TEMPLATE = {
   name: 'Réunion de semaine',
   weekDay: 4,
   startTime: '19:00',
+  wholeDays: false,
+  durationDays: 1,
   endTime: '20:45',
   parts: [
     {

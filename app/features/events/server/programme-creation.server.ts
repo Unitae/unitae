@@ -1,3 +1,4 @@
+import { eventDatesOf } from '~/features/events/model/event-days'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { daysOnWeekday, programmeKey } from '~/features/events/model/programme-dates'
@@ -14,7 +15,6 @@ import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import { ConflictError, NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays, dayOf, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
-import { combineLocalDateTime } from '~/shared/utils/event-time'
 
 /** Who creates, for which congregation, and the zone its days are counted in. */
 export interface CreationContext {
@@ -180,8 +180,8 @@ async function fillMeeting(
     where: { id_congregationId: { id: eventId, congregationId: ctx.congregationId } },
     data: {
       name: template.name,
-      startDate: combineLocalDateTime(day, template.startTime, ctx.timezone),
-      endDate: combineLocalDateTime(day, template.endTime, ctx.timezone),
+      // At its kind's hours, or over its days (D14).
+      ...eventDatesOf(template, day, ctx.timezone),
       // Whoever gives it its programme prepares it: the meeting is no longer the job’s.
       createdById: ctx.actorId,
       origin: EventOrigin.Manual,
@@ -311,8 +311,8 @@ async function createProgramme(
   const event = await db.event.create({
     data: {
       name: template.name,
-      startDate: combineLocalDateTime(day, template.startTime, ctx.timezone),
-      endDate: combineLocalDateTime(day, template.endTime, ctx.timezone),
+      // At its kind's hours, or over its days (D14).
+      ...eventDatesOf(template, day, ctx.timezone),
       templateId: template.id,
       createdById: ctx.actorId,
       congregationId: ctx.congregationId,
