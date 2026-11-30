@@ -42,7 +42,13 @@ export {
   splitItems,
 } from './server/item-projection.server'
 export { ITEM_ROOMS, PART_CONFLICT_OF, PART_HELD_BY } from './server/item-rooms.queries'
-export { eventFieldForm, eventFieldValuesOf, kindFieldsOf } from './server/kind-fields.queries'
+export {
+  type EventFact,
+  eventFactsOf,
+  eventFieldForm,
+  eventFieldValuesOf,
+  kindFieldsOf,
+} from './server/kind-fields.queries'
 export {
   createKindField,
   deleteKindField,

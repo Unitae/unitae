@@ -55,3 +55,35 @@ export async function eventFieldForm(
     : []
   return { fields, answers, people }
 }
+
+/** An answered question as the event's page shows it (D15): a person by their name. */
+export interface EventFact {
+  name: string
+  type: KindFieldType
+  value: string
+}
+
+/** The event's answered questions, in its kind's order, for its page. */
+export async function eventFactsOf(
+  db: TransactionClient,
+  eventId: number,
+  congregationId: number,
+): Promise<EventFact[]> {
+  const answers = await db.eventFieldValue.findMany({
+    where: { eventId, congregationId },
+    orderBy: [{ field: { order: 'asc' } }, { fieldId: 'asc' }],
+    select: {
+      value: true,
+      field: { select: { name: true, type: true } },
+      member: { select: { firstname: true, lastname: true } },
+    },
+  })
+  return answers.map(answer => ({
+    name: answer.field.name,
+    type: answer.field.type as KindFieldType,
+    value:
+      answer.member == null
+        ? answer.value
+        : [answer.member.firstname, answer.member.lastname].filter(Boolean).join(' '),
+  }))
+}

@@ -4,7 +4,7 @@ import { disconnect, inCongregation } from './kind-fields.test-fixture'
 // What a kind's questions and an event's answers read back: in the kind's order, the congregation's only. Against the
 // database, rolled back.
 
-const { kindFieldsOf, eventFieldValuesOf, eventFieldForm } = await import('./kind-fields.queries')
+const { kindFieldsOf, eventFieldValuesOf, eventFieldForm, eventFactsOf } = await import('./kind-fields.queries')
 
 afterAll(disconnect)
 
@@ -51,6 +51,28 @@ describe('eventFieldForm', () => {
         answers: [],
         people: [],
       })
+    })
+  })
+})
+
+describe('eventFactsOf', () => {
+  it('gives the answered questions in order, a person by their name', async () => {
+    await inCongregation(async ({ db, congregationId, kindId, eventId, memberId }) => {
+      const contact = await db.eventKindField.create({
+        data: { eventKindId: kindId, name: 'Contact', type: 'person', order: 1, congregationId },
+      })
+      const lieu = await db.eventKindField.create({
+        data: { eventKindId: kindId, name: 'Lieu', type: 'text', order: 0, congregationId },
+      })
+      await db.eventKindField.create({
+        data: { eventKindId: kindId, name: 'Vide', type: 'text', order: 2, congregationId },
+      })
+      await db.eventFieldValue.create({ data: { eventId, fieldId: contact.id, memberId, congregationId } })
+      await db.eventFieldValue.create({ data: { eventId, fieldId: lieu.id, value: 'Annexe', congregationId } })
+      expect(await eventFactsOf(db, eventId, congregationId)).toEqual([
+        { name: 'Lieu', type: 'text', value: 'Annexe' },
+        { name: 'Contact', type: 'person', value: 'Alain DUBOIS' },
+      ])
     })
   })
 })
