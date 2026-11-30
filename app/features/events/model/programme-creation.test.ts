@@ -24,6 +24,7 @@ const MIDWEEK: CreationTemplate = {
     { name: 'Services', kind: 'duty', items: 4 },
   ],
   lastDay: '2026-12-31',
+  fields: [],
 }
 const WEEKEND: CreationTemplate = {
   ...MIDWEEK,

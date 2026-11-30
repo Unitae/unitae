@@ -33,6 +33,10 @@ vi.mock('./import-schedules.server', () => ({
 }))
 vi.mock('./import-template-rooms.server', () => ({ importTemplateRooms: step('template rooms') }))
 vi.mock('./import-meeting-rooms.server', () => ({ importMeetingRooms: step('meeting rooms') }))
+vi.mock('./import-kind-fields.server', () => ({
+  importKindFields: step('kind fields'),
+  importEventFieldValues: step('field values'),
+}))
 
 const { importMeetings } = await import('./import-meetings.server')
 
@@ -47,7 +51,7 @@ describe('importMeetings', () => {
     expect(calls.join(' ')).toBe(
       [
         'presets ·',
-        'templates ·',
+        'templates kind fields ·',
         'schedule templates ·',
         'kind schedule templates ·',
         'template parts ·',
@@ -55,7 +59,7 @@ describe('importMeetings', () => {
         'template services ·',
         'template service roles ·',
         'template responsibles ·',
-        'events absences attendance ·',
+        'events absences attendance field values ·',
         'schedules ·',
         'event parts ·',
         'event part roles ·',

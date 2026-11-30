@@ -1,3 +1,4 @@
+import type { KindField } from '~/features/events/model/kind-field.type'
 import { addDays, mondayOf } from '~/shared/utils/calendar-day'
 import { daysOnWeekday, programmeKey } from './programme-dates'
 
@@ -26,6 +27,8 @@ export interface CreationTemplate {
   schedules: CreationSchedule[]
   /** The day of its latest programme, in the congregation's zone. */
   lastDay: string | null
+  /** Its questions (D15, D60), asked of a meeting created on its own. */
+  fields: KindField[]
 }
 
 /** A meeting a template already has on a day to come: with its programme, or (for `ahead`) created ahead, empty. */
