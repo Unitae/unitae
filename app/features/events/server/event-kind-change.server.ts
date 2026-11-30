@@ -35,11 +35,12 @@ export interface KindChange {
 }
 
 /**
- * Why a change is refused though the caller may make it: two programmes, or a template the meeting keeps added again
- * (`kind-held`), a template the kind does not
- * suggest (or that brings nothing of its kind), or a meeting that changed since the dialog listed its schedules.
+ * Why a change is refused though the caller may make it: a meeting of several days moved onto a kind counted in
+ * attendance, whose events last one day (`counted`, D23); two programmes, or a template the meeting keeps added again
+ * (`kind-held`); a template the kind does not suggest, or that brings nothing of its kind (`not-suggested`); or a
+ * meeting that changed since the dialog listed its schedules (`stale`).
  */
-export type KindChangeRefusal = 'kind-held' | 'not-suggested' | 'stale'
+export type KindChangeRefusal = 'counted' | 'kind-held' | 'not-suggested' | 'stale'
 
 const TEMPLATE_COUNTS = { parts: true, serviceParts: true } as const
 
@@ -167,7 +168,11 @@ export async function changeEventKind(
     logger.warn('kind change refused', { eventId, kindId: kind.id, offered, userId, congregationId })
     return { refused: true }
   }
-  const reason = refusalOf(event.schedules, asked, kept, added)
+  // A kind counted in attendance lasts one day (D23), and so do its events (user, 2026-11-30).
+  const reason =
+    kind.attendanceKind !== 'none' && spansSeveralDays(event)
+      ? 'counted'
+      : refusalOf(event.schedules, asked, kept, added)
   if (reason != null) {
     logger.info('kind change refused', { reason, eventId, kindId: kind.id, userId, congregationId })
     return { reason }
@@ -222,7 +227,10 @@ export async function changeEventKind(
 async function lockForChange(db: TransactionClient, eventId: number, kindId: number, congregationId: number) {
   const [current, kind] = await Promise.all([
     db.event.findFirst({ where: { id: eventId, congregationId }, select: { templateId: true } }),
-    db.eventTemplate.findFirst({ where: { id: kindId, congregationId }, select: { id: true, name: true } }),
+    db.eventTemplate.findFirst({
+      where: { id: kindId, congregationId },
+      select: { id: true, name: true, attendanceKind: true },
+    }),
   ])
   if (current == null || kind == null) return null
   const kindIds = [...new Set([current.templateId, kind.id].filter((id): id is number => id != null))].sort(
@@ -236,12 +244,22 @@ async function lockForChange(db: TransactionClient, eventId: number, kindId: num
       id: true,
       name: true,
       startDate: true,
+      endDate: true,
+      allDay: true,
       templateId: true,
       origin: true,
       schedules: { select: { id: true, kind: true, status: true, scheduleTemplateId: true } },
     },
   })
   return { event, kind }
+}
+
+/**
+ * Whole days running past one: one day, 00:00 to 23:59, is under 25 hours even on a clock change, and two are 47 or
+ * more.
+ */
+function spansSeveralDays(event: { allDay: boolean; startDate: Date; endDate: Date | null }): boolean {
+  return event.allDay && event.endDate != null && event.endDate.getTime() - event.startDate.getTime() > 36 * 3_600_000
 }
 
 /** Why the change cannot be made as sent, once the caller may make it; null when it can. */

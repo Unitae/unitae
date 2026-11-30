@@ -59,7 +59,11 @@ export function UpcomingAssignmentsSection({
                       </span>
                     )}
                     <span className="truncate text-faint text-xs">
-                      {assignment.eventName} · {formatMeetingWhen(assignment.eventStartDate, timeZone)}
+                      {assignment.eventName} ·{' '}
+                      {formatMeetingWhen(assignment.eventStartDate, timeZone, {
+                        allDay: assignment.eventAllDay,
+                        endDate: assignment.eventEndDate,
+                      })}
                     </span>
                     {assignment.topic && <span className="truncate text-faint text-xs">{assignment.topic}</span>}
                   </span>

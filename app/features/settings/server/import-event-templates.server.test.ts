@@ -267,3 +267,38 @@ describe('importEventTemplates — the type’s own responsible (2.26)', () => {
     expect(db.eventTemplate.update.mock.calls[0][0].data).not.toHaveProperty('responsibleRoleId')
   })
 })
+
+describe('importEventTemplates — its length (2.32)', () => {
+  it('restores whole days and their number, on an existing type and a new one', async () => {
+    db.eventTemplate.findFirst.mockResolvedValueOnce({ id: 30 }).mockResolvedValueOnce(null)
+    readNdjsonFile.mockResolvedValue([
+      template({ wholeDays: true, durationDays: 7, attendanceKind: 'none' }),
+      template({ id: 4, key: 'cleaning', wholeDays: true, durationDays: 7, attendanceKind: 'none' }),
+    ])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data).toMatchObject({ wholeDays: true, durationDays: 7 })
+    expect(db.eventTemplate.create.mock.calls[0][0].data).toMatchObject({ wholeDays: true, durationDays: 7 })
+  })
+
+  it('leaves an existing type’s length alone when the archive predates it', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template()])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data).not.toHaveProperty('wholeDays')
+    expect(db.eventTemplate.update.mock.calls[0][0].data).not.toHaveProperty('durationDays')
+  })
+
+  // A counted type lasting several days would break the database's rule (D23): it comes back as one day.
+  it('brings a counted type back as one day, whatever the archive says', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template({ wholeDays: true, durationDays: 3, attendanceKind: 'midweek' })])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data).toMatchObject({ wholeDays: true, durationDays: 1 })
+  })
+})

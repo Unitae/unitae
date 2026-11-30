@@ -70,8 +70,8 @@ describe('planMeetingMoves', () => {
     })
 
     expect(plan.move).toEqual([
-      { id: 1, startDate: new Date('2026-11-19T18:30:00Z'), endDate: new Date('2026-11-19T20:15:00Z') },
-      { id: 2, startDate: new Date('2026-11-26T18:30:00Z'), endDate: new Date('2026-11-26T20:15:00Z') },
+      { id: 1, startDate: new Date('2026-11-19T18:30:00Z'), endDate: new Date('2026-11-19T20:15:00Z'), allDay: false },
+      { id: 2, startDate: new Date('2026-11-26T18:30:00Z'), endDate: new Date('2026-11-26T20:15:00Z'), allDay: false },
     ])
     expect(plan.remove).toEqual([])
   })
@@ -84,7 +84,12 @@ describe('planMeetingMoves', () => {
   })
 
   it('leaves alone a meeting already at the right day and hours, and lets it hold its day', () => {
-    const inPlace = { id: 3, startDate: new Date('2026-11-19T18:30:00Z'), endDate: new Date('2026-11-19T20:15:00Z') }
+    const inPlace = {
+      id: 3,
+      startDate: new Date('2026-11-19T18:30:00Z'),
+      endDate: new Date('2026-11-19T20:15:00Z'),
+      allDay: false,
+    }
 
     const plan = planMeetingMoves({ ...rule, meetings: [tuesday(1, '2026-11-17'), inPlace], taken: [] })
 
@@ -103,7 +108,12 @@ describe('planMeetingMoves', () => {
 
   // Clocks go back on Sunday 25 October 2026: 10:00 in Paris is 08:00 UTC on the Saturday, 09:00 UTC on the Sunday.
   it('keeps the local hour across a change of time', () => {
-    const saturday = { id: 1, startDate: new Date('2026-10-24T08:00:00Z'), endDate: new Date('2026-10-24T09:45:00Z') }
+    const saturday = {
+      id: 1,
+      startDate: new Date('2026-10-24T08:00:00Z'),
+      endDate: new Date('2026-10-24T09:45:00Z'),
+      allDay: false,
+    }
     const sunday = {
       weekDay: 0,
       startTime: '10:00',
@@ -113,7 +123,7 @@ describe('planMeetingMoves', () => {
     }
 
     expect(planMeetingMoves({ ...sunday, meetings: [saturday], taken: [] }).move).toEqual([
-      { id: 1, startDate: new Date('2026-10-25T09:00:00Z'), endDate: new Date('2026-10-25T10:45:00Z') },
+      { id: 1, startDate: new Date('2026-10-25T09:00:00Z'), endDate: new Date('2026-10-25T10:45:00Z'), allDay: false },
     ])
   })
 
@@ -122,6 +132,56 @@ describe('planMeetingMoves', () => {
       move: [],
       remove: [],
     })
+  })
+  // A type made of whole days (D14): its empty meetings move to whole days, and back to hours when it stops being one.
+  it('moves a meeting with hours to whole days when its type becomes made of them', () => {
+    const plan = planMeetingMoves({
+      ...rule,
+      weekDay: 1,
+      wholeDays: true,
+      durationDays: 7,
+      meetings: [tuesday(1, '2026-11-24')],
+      taken: [],
+    })
+    expect(plan.move).toEqual([
+      {
+        id: 1,
+        startDate: new Date('2026-11-22T23:00:00Z'),
+        endDate: new Date('2026-11-29T22:59:00Z'),
+        allDay: true,
+      },
+    ])
+  })
+
+  it('moves a whole-days meeting back to hours when its type stops being made of them', () => {
+    const week = {
+      id: 1,
+      startDate: new Date('2026-11-22T23:00:00Z'),
+      endDate: new Date('2026-11-29T22:59:00Z'),
+      allDay: true,
+    }
+    const plan = planMeetingMoves({ ...rule, meetings: [week], taken: [] })
+    expect(plan.move).toEqual([
+      { id: 1, startDate: new Date('2026-11-26T18:30:00Z'), endDate: new Date('2026-11-26T20:15:00Z'), allDay: false },
+    ])
+  })
+
+  it('leaves a whole-days meeting already in place', () => {
+    const week = {
+      id: 1,
+      startDate: new Date('2026-11-22T23:00:00Z'),
+      endDate: new Date('2026-11-29T22:59:00Z'),
+      allDay: true,
+    }
+    const plan = planMeetingMoves({
+      ...rule,
+      weekDay: 1,
+      wholeDays: true,
+      durationDays: 7,
+      meetings: [week],
+      taken: [],
+    })
+    expect(plan).toEqual({ move: [], remove: [] })
   })
 })
 

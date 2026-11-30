@@ -56,6 +56,12 @@ describe('getUpcomingAssignments', () => {
   // The card is a forward view: only published schedules between now and four
   // weeks out. Parts match the member as
   // either the speaker (assignee) or the assistant (assistant).
+  // Within four weeks, and an event of whole days under way until its last day is over (D14).
+  const WINDOW = {
+    startDate: { lte: FOUR_WEEKS_LATER },
+    OR: [{ startDate: { gte: NOW } }, { allDay: true, endDate: { gte: NOW } }],
+  }
+
   it('scopes the part query to my published parts within the four-week window', async () => {
     await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
 
@@ -63,7 +69,7 @@ describe('getUpcomingAssignments', () => {
     // Found by the room that holds me (parallel rooms).
     expect(where.rooms).toEqual({ some: { OR: [{ assigneeId: 100 }, { assistantId: 100 }] } })
     expect(where.schedule).toEqual({ status: 'published' })
-    expect(where.event).toEqual({ startDate: { gte: NOW, lte: FOUR_WEEKS_LATER } })
+    expect(where.event).toEqual(WINDOW)
   })
 
   it('scopes the service-role query to my published duties within the four-week window', async () => {
@@ -72,7 +78,7 @@ describe('getUpcomingAssignments', () => {
     const where = vi.mocked(db.eventServicePart.findMany).mock.calls[0][0]?.where as Record<string, unknown>
     expect(where.assigneeId).toBe(100)
     expect(where.schedule).toEqual({ status: 'published' })
-    expect(where.event).toEqual({ startDate: { gte: NOW, lte: FOUR_WEEKS_LATER } })
+    expect(where.event).toEqual(WINDOW)
   })
 
   // A demonstration is prepared with someone: the speaker needs to know the assistant, and the

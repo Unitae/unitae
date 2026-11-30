@@ -2261,6 +2261,7 @@
     "programs_kind_change_unavailable_duty": "Indisponível enquanto a reunião mantiver os seus serviços",
     "programs_kind_change_none": "Este tipo não utiliza nenhum planeamento.",
     "programs_kind_change_done": "Tipo da reunião alterado.",
+    "programs_kind_change_counted": "Uma reunião de vários dias não passa para um tipo contabilizado na assistência: reduza-a primeiro a um dia em « Editar a reunião ».",
     "programs_kind_change_kind_held": "Uma reunião só tem um planeamento espiritual, e cada modelo uma vez: desmarque o antigo antes de adicionar o novo.",
     "programs_kind_change_not_suggested": "Este tipo já não utiliza um destes planeamentos: abra novamente a caixa de diálogo.",
     "programs_kind_change_assignments": [
@@ -2467,6 +2468,19 @@
     "programs_new_meetings_description": "Assinale as reuniões a criar. Cada uma vem com os planeamentos que o seu tipo utiliza; um planeamento de que uma reunião não precisa elimina-se depois nessa reunião.",
     "programs_new_every": "Todas as {weekday} · {hours}",
     "programs_new_usually": "Habitualmente às {weekday} · {hours}",
+    "events_kind_days": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} dia",
+                "countPlural=*": "{count} dias"
+            }
+        }
+    ],
     "programs_new_parts": [
         {
             "declarations": [
@@ -2762,6 +2776,14 @@
     "programs_edit_section_name_body": "O seu nome, tal como aparece no quadro e nos e-mails.",
     "programs_edit_section_when_title": "Data e horário",
     "programs_edit_section_when_body": "Valem só para esta reunião; o seu tipo mantém os seus.",
+    "programs_edit_first_day_label": "Primeiro dia",
+    "programs_edit_last_day_label": "Último dia",
+    "programs_edit_section_days_title": "Datas",
+    "programs_edit_section_days_body": "Dias inteiros, sem horários. Estas datas valem apenas para este evento; o seu tipo mantém a sua duração.",
+    "programs_edit_last_day_counted": "Um tipo contabilizado na assistência dura um dia: o último dia é o primeiro.",
+    "programs_edit_last_day_required": "Escolha o último dia.",
+    "programs_edit_last_day_before": "O último dia não pode ser anterior ao primeiro.",
+    "programs_edit_hours_required": "Indique a hora de início e a hora de fim.",
     "programs_edit_date_label": "Data",
     "programs_edit_start_time_label": "Início",
     "programs_edit_end_time_label": "Fim",
@@ -6390,8 +6412,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} próximo evento não corresponde ao dia e horário do tipo.",
-                "countPlural=*": "{count} próximos eventos não correspondem ao dia e horário do tipo."
+                "countPlural=one": "{count} próximo evento não corresponde ao dia, horário ou duração do tipo.",
+                "countPlural=*": "{count} próximos eventos não correspondem ao dia, horário ou duração do tipo."
             }
         }
     ],
@@ -6450,6 +6472,17 @@
         }
     ],
     "settings_template_built_in_subtitle": "Tipo integrado",
+    "settings_template_duration": "Duração",
+    "settings_template_duration_moment": "Um momento do dia",
+    "settings_template_duration_moment_hint": "Uma data, uma hora de início e de fim: uma reunião, uma reunião para o serviço de campo.",
+    "settings_template_duration_whole": "Um ou vários dias inteiros",
+    "settings_template_duration_whole_hint": "Um primeiro e um último dia, sem horários: uma semana de limpeza, uma assembleia de circuito.",
+    "settings_template_duration_count": "Número de dias",
+    "settings_template_duration_count_hint": "Por predefinição; um evento pode durar mais.",
+    "settings_template_duration_week": "Um tipo que se repete todas as semanas dura no máximo {max} dias.",
+    "settings_template_duration_counted": "Um tipo contabilizado na assistência dura um dia: escolha primeiro « Não contabilizada ».",
+    "settings_template_duration_counted_responsible": "Um tipo contabilizado na assistência dura um dia: peça a quem gere os tipos de evento que o passe primeiro para « Não contabilizada ».",
+    "settings_template_duration_days": "Entre 1 e {max} dias.",
     "settings_template_color_hint": "A cor escolhida facilita a leitura das listas de eventos.",
     "settings_template_attendance_label": "Assistência",
     "settings_template_attendance_none": "Não contabilizada",

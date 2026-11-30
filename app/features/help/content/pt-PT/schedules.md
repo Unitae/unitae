@@ -5,7 +5,7 @@ title: Como preparar e publicar os planeamentos de uma reunião?
 summary: Publicar cada planeamento ao seu ritmo, adicionar um, renomeá-lo, eliminá-lo, alterar o tipo da reunião.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: planeamento, planeamentos, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável
+keywords: planeamento, planeamentos, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável, duração, vários dias, dias inteiros
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -14,7 +14,7 @@ Uma reunião tem os seus **planeamentos**: o seu planeamento **espiritual** (as 
 
 O responsável de um planeamento é a função que o seu modelo indica: o seu titular e os seus ajudantes. Quem tem essa função preenche e publica o planeamento, e altera as suas partes ou serviços (**Editar o planeamento**). Um planeamento sem responsável fica a cargo de quem gere os programas.
 
-Um tipo de evento também tem o seu responsável, escolhido em **Definições › Tipos de evento**: o seu titular e os seus ajudantes criam os eventos desse tipo, alteram-nos, mudam o seu tipo e eliminam-nos. Também alteram o próprio tipo em **Definições › Tipos de evento**: o seu nome, dia, horários, cor e os planeamentos criados com cada evento, e encontram aí **Transferir os próximos eventos** quando o dia ou os horários mudam. Em **Planeamentos utilizados**, **Usar um modelo** acrescenta um modelo aos planeamentos que os novos eventos recebem, as setas mudam a sua ordem e a cruz retira um: os eventos já criados mantêm os seus. Essa função não dá nenhum direito sobre os seus planeamentos, que ficam com o responsável de cada modelo. Um tipo sem responsável fica a cargo de quem gere os programas.
+Um tipo de evento também tem o seu responsável, escolhido em **Definições › Tipos de evento**: o seu titular e os seus ajudantes criam os eventos desse tipo, alteram-nos, mudam o seu tipo e eliminam-nos. Também alteram o próprio tipo em **Definições › Tipos de evento**: o seu nome, dia, duração ou horários, cor e os planeamentos criados com cada evento, e encontram aí **Transferir os próximos eventos** quando o dia, a duração ou os horários mudam. Em **Planeamentos utilizados**, **Usar um modelo** acrescenta um modelo aos planeamentos que os novos eventos recebem, as setas mudam a sua ordem e a cruz retira um: os eventos já criados mantêm os seus. Essa função não dá nenhum direito sobre os seus planeamentos, que ficam com o responsável de cada modelo. Um tipo sem responsável fica a cargo de quem gere os programas.
 
 Um tipo também pode fazer perguntas a cada um dos seus eventos. Quem gere os tipos de evento e o responsável do tipo escolhem-nas: em **Definições › Tipos de evento**, abra o tipo e, em **Informações**, escolha **Adicionar uma informação**. Dê-lhe um nome, o seu tipo de resposta (texto curto, texto longo, escolha, ligação, data ou pessoa) e diga se é mostrada nos documentos do quadro. As setas mudam a sua ordem, o lápis altera uma informação, a cruz retira-a com as respostas já dadas. **Editar a reunião** faz depois estas perguntas, tal como **Uma data específica** quando se cria um evento. Uma **pessoa** indica alguém da congregação sem lhe confiar uma tarefa: não é avisada. As respostas aparecem sob o título do evento.
 
@@ -25,6 +25,12 @@ Um planeamento de serviços também pode ser preenchido no formulário do evento
 Em **Reuniões › Programas**, **Novo** abre **Criar reuniões**. Cada reunião criada vem com os planeamentos que o seu tipo utiliza: a página mostra-os sob cada tipo, com o que contêm. As reuniões já criadas antecipadamente, ainda vazias, recebem os seus em vez de serem criadas outra vez; as que já estão preparadas não mudam.
 
 Uma data desmarcada é ignorada; se uma reunião tinha sido criada antecipadamente nesse dia, é retirada. Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa reunião. Uma reunião tem um planeamento espiritual e tantos planeamentos de serviços quantos precisar: outro modelo de serviços (uma videoconferência, uma limpeza…) adiciona-se com **Adicionar um planeamento**.
+
+## Eventos de vários dias
+
+Em **Definições › Tipos de evento**, a **Duração** de um tipo diz se os seus eventos ocupam um momento do dia, com hora de início e de fim, ou um ou vários dias inteiros, sem horários: uma semana de limpeza, uma assembleia de circuito. O **número de dias** é o de cada novo evento; um evento pode durar mais, mudando o seu último dia em **Editar a reunião**. Um tipo que se repete todas as semanas dura no máximo 7 dias. Um tipo contabilizado na assistência dura um dia, e os seus eventos também: escolha primeiro **Não contabilizada**; o responsável pelo tipo, que não vê essa definição, pede-o a quem gere os tipos de evento.
+
+Na lista de programas, um evento de vários dias lê-se do primeiro ao último dia, no topo de cada semana que abrange.
 
 ## Publicar um planeamento
 
@@ -79,4 +85,4 @@ Uma reunião muda de natureza, o Memorial em vez da reunião de semana por exemp
 3. Marque os planeamentos que o novo tipo utiliza. Um planeamento espiritual só fica disponível depois de desmarcar o anterior, e desmarcar o anterior marca-o; um modelo que a reunião já mantém não se adiciona uma segunda vez.
 4. Clique em **Alterar o tipo**.
 
-Os planeamentos mantidos ficam com o seu responsável. Os números de assistência já introduzidos seguem o novo tipo no cartão S-88, ou deixam de contar se este não os tiver.
+Os planeamentos mantidos ficam com o seu responsável. Os números de assistência já introduzidos seguem o novo tipo no cartão S-88, ou deixam de contar se este não os tiver. Uma reunião de vários dias não passa para um tipo contabilizado na assistência: reduza-a primeiro a um dia em **Editar a reunião**.

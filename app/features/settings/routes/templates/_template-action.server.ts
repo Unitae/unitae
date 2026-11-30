@@ -6,10 +6,14 @@ import {
   addKindScheduleTemplate,
   deleteTemplate,
   duplicateTemplate,
+  type KindDurationRefusal,
+  MAX_KIND_DAYS,
+  MAX_WEEKLY_KIND_DAYS,
   moveEmptyMeetings,
   orderKindScheduleTemplates,
   removeKindScheduleTemplate,
   setEventKindResponsible,
+  setKindDuration,
   setKindScheduleTemplateInForm,
   updateTemplate,
 } from '~/features/events/index.server'
@@ -17,6 +21,7 @@ import { updateTemplateSchema } from '~/features/settings/schemas/template.schem
 import type { TemplateActionResult } from '~/features/settings/server/template-item-action.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { inSavepoint } from '~/shared/infra/savepoint.server'
 import { handleKindFieldIntent } from './_kind-field-action.server'
 
 export interface TemplateActor {
@@ -51,7 +56,7 @@ export async function handleTemplateAction(
   const { congregationId, id: actorId } = actor
   const template = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
-    select: { key: true },
+    select: { key: true, weekDay: true, wholeDays: true, durationDays: true, attendanceKind: true },
   })
   if (!template) return null
   if (isSystemTemplate(template.key) && intent !== 'update-template') {
@@ -60,25 +65,64 @@ export async function handleTemplateAction(
 
   if (intent === 'update-template') {
     const submission = parseWithZod(formData, { schema: updateTemplateSchema })
-    if (submission.status !== 'success') return refused(submission.reply())
-    const { name, weekDay, color, startTime, endTime, attendanceKind } = submission.value
+    if (submission.status !== 'success') {
+      // Said where the panel says refusals: a number of days out of range is no field the panel marks.
+      const reply = submission.reply()
+      const reasons = Object.values(reply.error ?? {}).flatMap(each => each ?? [])
+      return refused({ ...reply, error: { ...reply.error, '': reasons } })
+    }
+    const { name, weekDay, color, startTime, endTime, attendanceKind, wholeDays, durationDays } = submission.value
     // How a template counts in attendance is the managers' call, like who runs it.
     const counting = actor.isManager ? { attendanceKind } : {}
+    // Its length (D14, D59), the kind's responsible's call too (D70). A kind counted in attendance never lasts several
+    // days (D23): the saved result is checked whole, then written in an order the database accepts at each step.
+    const duration =
+      wholeDays === undefined
+        ? undefined
+        : { wholeDays: wholeDays === 'true', durationDays: wholeDays === 'true' ? (durationDays ?? 1) : 1 }
+    const days = duration?.durationDays ?? template.durationDays
+    // A type coming back every week fits in its week (user, 2026-11-30), as it will be once saved.
+    const comesBack = (weekDay === undefined ? template.weekDay : weekDay) != null
+    if (comesBack && days > MAX_WEEKLY_KIND_DAYS) {
+      return refused({ status: 'error', error: { '': [DURATION_REFUSALS.week()] } })
+    }
+    if (days > 1 && (counting.attendanceKind ?? template.attendanceKind) !== 'none') {
+      // The kind's responsible doesn't set how it counts, and can't see « Assistance »: they're told who can.
+      const counted = actor.isManager
+        ? m.settings_template_duration_counted()
+        : m.settings_template_duration_counted_responsible()
+      return refused({ status: 'error', error: { '': [counted] } })
+    }
     // The type's own responsible (D54), the managers' call too; a role left unoffered (« ») changes nothing.
     const responsible = actor.isManager ? responsibleOf(formData.get('responsibleRoleId')) : undefined
-    if (responsible !== undefined) {
-      const named = await setEventKindResponsible(db, templateId, responsible, congregationId, actorId)
-      if (named?.ok === false) {
-        return refused({ status: 'error', error: { '': [m.settings_template_responsible_refused()] } })
-      }
+    // All or nothing: a refusal half way rolls back what was written before it, in its savepoint.
+    try {
+      await inSavepoint(db, async () => {
+        const setDuration = async () => {
+          if (duration === undefined) return
+          const set = await setKindDuration(db, templateId, duration, congregationId, actorId)
+          if (set?.ok === false) throw new KindSaveRefused(DURATION_REFUSALS[set.reason]())
+        }
+        // Down to one day first, before attendance may count; several days only once it no longer does.
+        const shortens = duration !== undefined && duration.durationDays <= template.durationDays
+        if (shortens) await setDuration()
+        if (responsible !== undefined) {
+          const named = await setEventKindResponsible(db, templateId, responsible, congregationId, actorId)
+          if (named?.ok === false) throw new KindSaveRefused(m.settings_template_responsible_refused())
+        }
+        await updateTemplate(
+          db,
+          templateId,
+          { name, weekDay, color, startTime, endTime, ...counting },
+          congregationId,
+          actorId,
+        )
+        if (!shortens) await setDuration()
+      })
+    } catch (error) {
+      if (error instanceof KindSaveRefused) return refused({ status: 'error', error: { '': [error.message] } })
+      throw error
     }
-    await updateTemplate(
-      db,
-      templateId,
-      { name, weekDay, color, startTime, endTime, ...counting },
-      congregationId,
-      actorId,
-    )
     return { kind: 'saved', message: m.settings_template_saved() }
   }
 
@@ -138,6 +182,18 @@ export async function handleTemplateAction(
 }
 
 const ID = /^[1-9][0-9]*$/
+
+/** A type's save refused half way: its savepoint rolls back what came before, and the panel says why. */
+class KindSaveRefused extends Error {}
+
+// Why setKindDuration refused a length. The result is checked whole above (« counted », « week ») and by the schema
+// (« days »), so those only come from a type changed meanwhile; « system » is a built-in type's.
+const DURATION_REFUSALS: Record<KindDurationRefusal, () => string> = {
+  counted: () => m.settings_template_duration_counted(),
+  days: () => m.settings_template_duration_days({ max: MAX_KIND_DAYS }),
+  week: () => m.settings_template_duration_week({ max: MAX_WEEKLY_KIND_DAYS }),
+  system: () => m.settings_template_system_locked_intent(),
+}
 
 /** A list changed meanwhile (a template gone, an order of other ids): said in the panel, which keeps its place. */
 const stale = () => refused({ status: 'error', error: { '': [m.settings_template_schedules_stale()] } }, 409)

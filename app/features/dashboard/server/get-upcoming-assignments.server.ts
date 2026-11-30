@@ -23,6 +23,9 @@ export interface UpcomingAssignment {
   readerLabel: string | null
   eventName: string
   eventStartDate: Date
+  /** Its event's end and whether it runs whole days (D14): days, no hours. */
+  eventEndDate: Date | null
+  eventAllDay: boolean
   /** Who holds the part with the viewer (assistant or speaker), to prepare it together. */
   partner: { firstname: string | null; lastname: string | null } | null
   link: string
@@ -65,8 +68,14 @@ export async function getUpcomingAssignments(
   const horizon = new Date(now.getTime() + FOUR_WEEKS_MS)
 
   // Drafts stay off the publisher-facing dashboard: the item queries read published schedules only (VISIBLE_ITEM).
-  const eventFilter = { startDate: { gte: now, lte: horizon } }
-  const eventSelect = { select: { id: true, templateId: true, name: true, startDate: true } }
+  // An event of whole days stays until its last day is over (D14): a cleaning week under way is still to do.
+  const eventFilter = {
+    startDate: { lte: horizon },
+    OR: [{ startDate: { gte: now } }, { allDay: true, endDate: { gte: now } }],
+  }
+  const eventSelect = {
+    select: { id: true, templateId: true, name: true, startDate: true, endDate: true, allDay: true },
+  }
 
   const [partRows, serviceRows] = await Promise.all([
     db.item.findMany({
@@ -125,6 +134,8 @@ export async function getUpcomingAssignments(
           ...slotLabels(part),
           eventName: part.event.name,
           eventStartDate: part.event.startDate,
+          eventEndDate: part.event.endDate,
+          eventAllDay: part.event.allDay,
           eventId: part.event.id,
           templateId: part.event.templateId,
         }),
@@ -140,6 +151,8 @@ export async function getUpcomingAssignments(
         readerLabel: null,
         eventName: role.event.name,
         eventStartDate: role.event.startDate,
+        eventEndDate: role.event.endDate,
+        eventAllDay: role.event.allDay,
         eventId: role.event.id,
         templateId: role.event.templateId,
       }),

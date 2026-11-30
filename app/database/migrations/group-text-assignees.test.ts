@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 // The group and text holders' migration (spec D13, D61) is expand-only and idempotent: read from the shipped file, so
 // a later edit of it is what this checks. Its drops are never run here: the shape says what a second run would do.
 
-const sql = readFileSync(join(import.meta.dirname, '20261213090000_group_text_assignees', 'migration.sql'), 'utf8')
+const sql = readFileSync(join(import.meta.dirname, '20261215090000_group_text_assignees', 'migration.sql'), 'utf8')
 const statements = sql
   .split('\n')
   .filter(line => !line.trimStart().startsWith('--'))
@@ -18,7 +18,7 @@ const ADD_COLUMN = /ADD COLUMN/
 const ADD_CONSTRAINT = /ADD CONSTRAINT "([^"]+)"/
 const DESTRUCTIVE = /DROP (TABLE|COLUMN)|DELETE FROM|UPDATE "|TRUNCATE/i
 
-describe('20261213090000_group_text_assignees', () => {
+describe('20261215090000_group_text_assignees', () => {
   it('adds each column only if missing', () => {
     const columns = statements.filter(statement => ADD_COLUMN.test(statement))
     expect(columns).toHaveLength(8)

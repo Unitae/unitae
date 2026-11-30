@@ -1054,6 +1054,9 @@ model Event {
   description String   @default("")
   startDate   DateTime
   endDate     DateTime
+  // Whole days (D14, D59): startDate is its first day at 00:00 and endDate its last day at 23:59, in the congregation's
+  // zone, and no hours show. Copied from its kind at creation (D53); a single event may run longer than its kind.
+  allDay      Boolean  @default(false)
   status      String   @default("draft")
 
   template   EventTemplate? @relation("templateEvents", fields: [templateId], references: [id])
@@ -1102,6 +1105,11 @@ model EventTemplate {
   // How its events count in attendance: 'none' | 'midweek' | 'weekend' | 'separate' (kept apart from averages and
   // the S-88, e.g. the Mémorial). Constrained in SQL by EventTemplate_attendanceKind_check.
   attendanceKind String  @default("none")
+  // Its events last whole days (D14, D59), `durationDays` of them by default, with no hours. Constrained in SQL:
+  // EventTemplate_durationDays_check (1 to 31, more than one only for whole days) and
+  // EventTemplate_attendance_one_day_check (a kind lasting several days is never counted, D23).
+  wholeDays      Boolean @default(false)
+  durationDays   Int     @default(1)
   // How far recurring events exist for this template: a local day `YYYY-MM-DD`, inclusive. A string like every other
   // day in the events model, never a timestamp read through the zone helpers.
   generatedUntil String?

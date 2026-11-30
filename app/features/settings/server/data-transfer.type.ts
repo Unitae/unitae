@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.31'
+export const ARCHIVE_VERSION = '2.33'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -108,12 +108,17 @@ export const ARCHIVE_VERSION = '2.31'
 // v2.30: `kind-schedule-templates.ndjson` gains `inForm`, whether a duties template's duties are filled in the event
 // form (D59); never on a programme template. 2.28 and 2.29 were never released. A 2.27 or older
 // archive leaves a link as it is, and a new one out of the form.
-// v2.31: a duty may be held by a publisher group or by free text (spec D13, D61). `part-presets.ndjson` and
+// v2.32 (2.31 was held for the group and text assignees, and no archive was ever written at it):
+// `programme-templates.ndjson` gains `wholeDays` and `durationDays`, a type's length (spec D14): restored by Réglages'
+// rules (a counted type comes back as one day, D23; a weekly one as 7 days at most). `events.ndjson` gains `allDay`. A
+// 2.30 or older archive leaves an existing type's length as it is, unless it counts the type (one day) or brings it
+// back every week past 7 days (7), each logged; its events keep their hours.
+// v2.33: a duty may be held by a publisher group or by free text (spec D13, D61). `part-presets.ndjson` and
 // `programme-template-service-roles.ndjson` gain `allowsGroup` and `allowsText`; `programme-service-role-assignments.ndjson`
 // gains those, `assigneeGroupId` (re-pointed through the archive's groups) and `assigneeText`. A restore keeps what the
 // app would save: a group or a text only on a duty that allows it, never beside a person, a group only if it came back,
 // a text cleaned as the form cleans it and no longer than it takes; a blank or non-text value is dropped. Whatever is
-// left out is named in one log line, and the import goes on. A 2.30 or older archive restores every duty as before.
+// left out is named in one log line, and the import goes on. A 2.32 or older archive restores every duty as before.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
@@ -148,7 +153,8 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.26',
   '2.27',
   '2.30',
-  '2.31',
+  '2.32',
+  '2.33',
 ] as const
 
 export interface ManifestJson {

@@ -57,6 +57,8 @@ export function loader({ request, context }: Route.LoaderArgs) {
         color: template.color,
         weekDay: template.weekDay,
         startTime: template.startTime,
+        wholeDays: template.wholeDays,
+        durationDays: template.durationDays,
         endTime: template.endTime,
         // What its schedule templates hold (6b-0).
         ...countsOf(template),

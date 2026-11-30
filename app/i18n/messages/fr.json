@@ -2266,6 +2266,7 @@
     "programs_kind_change_unavailable_duty": "Indisponible tant que la réunion garde ses services",
     "programs_kind_change_none": "Ce type n’utilise aucun planning.",
     "programs_kind_change_done": "Type de la réunion changé.",
+    "programs_kind_change_counted": "Une réunion de plusieurs jours ne passe pas à un type compté dans l’assistance : ramenez-la d’abord à un jour dans « Modifier la réunion ».",
     "programs_kind_change_kind_held": "Une réunion n’a qu’un planning spirituel, et chaque modèle une fois : décochez l’ancien avant d’ajouter le nouveau.",
     "programs_kind_change_not_suggested": "Ce type n’utilise plus l’un de ces plannings : rouvrez la boîte de dialogue.",
     "programs_kind_change_assignments": [
@@ -2472,6 +2473,19 @@
     "programs_new_meetings_description": "Cochez les réunions à créer. Chacune arrive avec les plannings qu’utilise son type ; un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci.",
     "programs_new_every": "Chaque {weekday} · {hours}",
     "programs_new_usually": "Habituellement le {weekday} · {hours}",
+    "events_kind_days": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} jour",
+                "countPlural=*": "{count} jours"
+            }
+        }
+    ],
     "programs_new_parts": [
         {
             "declarations": [
@@ -2770,6 +2784,14 @@
     "programs_edit_section_name_body": "Son nom, tel qu’il paraît sur le tableau et dans les e-mails.",
     "programs_edit_section_when_title": "Date et horaires",
     "programs_edit_section_when_body": "Ils ne valent que pour cette réunion ; son type garde les siens.",
+    "programs_edit_first_day_label": "Premier jour",
+    "programs_edit_last_day_label": "Dernier jour",
+    "programs_edit_section_days_title": "Dates",
+    "programs_edit_section_days_body": "Des jours entiers, sans horaires. Ces dates ne valent que pour cet évènement ; son type garde sa durée.",
+    "programs_edit_last_day_counted": "Un type compté dans l’assistance ne dure qu’un jour : le dernier jour est le premier.",
+    "programs_edit_last_day_required": "Choisissez le dernier jour.",
+    "programs_edit_last_day_before": "Le dernier jour ne peut pas précéder le premier.",
+    "programs_edit_hours_required": "Indiquez l’heure de début et l’heure de fin.",
     "programs_edit_date_label": "Date",
     "programs_edit_start_time_label": "Début",
     "programs_edit_end_time_label": "Fin",
@@ -6390,8 +6412,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} évènement à venir n’est pas au jour et à l’heure du type.",
-                "countPlural=*": "{count} évènements à venir ne sont pas au jour et à l’heure du type."
+                "countPlural=one": "{count} évènement à venir n’est pas au jour, à l’heure ou sur la durée du type.",
+                "countPlural=*": "{count} évènements à venir ne sont pas au jour, à l’heure ou sur la durée du type."
             }
         }
     ],
@@ -6450,6 +6472,17 @@
         }
     ],
     "settings_template_built_in_subtitle": "Type intégré",
+    "settings_template_duration": "Durée",
+    "settings_template_duration_moment": "Un moment dans la journée",
+    "settings_template_duration_moment_hint": "Une date, une heure de début et de fin : une réunion, une réunion pour la prédication.",
+    "settings_template_duration_whole": "Un ou plusieurs jours entiers",
+    "settings_template_duration_whole_hint": "Un premier et un dernier jour, sans horaires : une semaine de nettoyage, une assemblée de circonscription.",
+    "settings_template_duration_count": "Nombre de jours",
+    "settings_template_duration_count_hint": "Par défaut ; un évènement peut durer plus longtemps.",
+    "settings_template_duration_week": "Un type qui revient chaque semaine dure au plus {max} jours.",
+    "settings_template_duration_counted": "Un type compté dans l’assistance ne dure qu’un jour : choisissez d’abord « Non comptée ».",
+    "settings_template_duration_counted_responsible": "Un type compté dans l’assistance ne dure qu’un jour : demandez à ceux qui gèrent les types d’évènement de le passer d’abord en « Non comptée ».",
+    "settings_template_duration_days": "Entre 1 et {max} jours.",
     "settings_template_color_hint": "La couleur choisie sera utilisée pour faciliter la lecture des listes d’évènements.",
     "settings_template_attendance_label": "Assistance",
     "settings_template_attendance_none": "Non comptée",

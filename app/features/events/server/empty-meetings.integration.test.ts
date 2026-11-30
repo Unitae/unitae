@@ -199,6 +199,72 @@ describe('empty meetings against the database', () => {
     expect(await withScope(congregationId, tx => countMeetingsToMove(tx, templateId, ctx()))).toBe(0)
   })
 
+  // A type made of whole days (D14): its empty meetings move to whole days, and back to hours, and then stay put.
+  it('moves the empty meetings to whole days when the type becomes made of them, and back to hours', async () => {
+    const kindId = await withScope(congregationId, async tx => {
+      const kind = await tx.eventTemplate.create({
+        data: {
+          name: 'Nettoyage',
+          key: `cleaning-${ts}`,
+          weekDay: 2,
+          startTime: '19:00',
+          endTime: '20:45',
+          congregationId,
+        },
+      })
+      for (const day of ['2026-11-24', '2026-12-01']) {
+        await tx.event.create({
+          data: {
+            name: 'Nettoyage',
+            templateId: kind.id,
+            status: 'draft',
+            origin: 'job',
+            congregationId,
+            ...tuesday(day),
+          },
+        })
+      }
+      await tx.eventTemplate.update({
+        where: { id: kind.id },
+        data: { weekDay: 1, wholeDays: true, durationDays: 7 },
+      })
+      return kind.id
+    })
+    const count = () => withScope(congregationId, tx => countMeetingsToMove(tx, kindId, ctx()))
+    const move = () => withScope(congregationId, tx => moveEmptyMeetings(tx, kindId, { ...ctx(), actorId }))
+    const read = () =>
+      withScope(congregationId, tx =>
+        tx.event.findMany({
+          where: { templateId: kindId },
+          orderBy: { startDate: 'asc' },
+          select: { startDate: true, endDate: true, allDay: true },
+        }),
+      )
+
+    expect(await count()).toBe(2)
+    expect(await move()).toEqual({ moved: 2, removed: 0 })
+    expect(
+      (await read()).map(event => [dayOf(event.startDate, PARIS), dayOf(event.endDate, PARIS), event.allDay]),
+    ).toEqual([
+      ['2026-11-23', '2026-11-29', true],
+      ['2026-11-30', '2026-12-06', true],
+    ])
+    expect(await count()).toBe(0)
+
+    await withScope(congregationId, tx =>
+      tx.eventTemplate.update({ where: { id: kindId }, data: { weekDay: 4, wholeDays: false, durationDays: 1 } }),
+    )
+    expect(await count()).toBe(2)
+    expect(await move()).toEqual({ moved: 2, removed: 0 })
+    expect(
+      (await read()).map(event => [dayOf(event.startDate, PARIS), dayOf(event.endDate, PARIS), event.allDay]),
+    ).toEqual([
+      ['2026-11-26', '2026-11-26', false],
+      ['2026-12-03', '2026-12-03', false],
+    ])
+    expect(await count()).toBe(0)
+  })
+
   it('creates a meeting’s programme once, recording who prepared it', async () => {
     const created = await withScope(congregationId, tx =>
       createMeetingProgramme(tx, ids.week1, { congregationId, timezone: PARIS, actorId }),

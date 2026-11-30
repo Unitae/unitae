@@ -5,7 +5,6 @@ import {
   addServiceSchema,
   deletePartSchema,
   deleteServiceSchema,
-  updateEventSchema,
   updatePartSchema,
   updateServiceSchema,
 } from '~/features/events/schemas/program-edit.schema'
@@ -14,8 +13,6 @@ import {
   addServicePartAssignment,
   deletePartAssignment,
   deleteServicePartAssignment,
-  type UpdateEventFields,
-  updateEvent,
   updatePartAssignment,
   updateServicePartAssignment,
 } from '~/features/events/server/event-parts.server'
@@ -23,8 +20,7 @@ import type { ItemKind } from '~/features/events/server/item-projection.server'
 import { type FreedPart, setMeetingPartRooms } from '~/features/events/server/meeting-part-rooms.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { combineLocalDateTime } from '~/shared/utils/event-time'
-import { fieldRefusalErrors, saveEventFieldAnswers } from './_event-field-answers.server'
+import { handleUpdateEvent } from './_update-event-intent.server'
 
 export type IntentResult = { message: string | null; freed?: FreedPart } | { reply: () => unknown }
 
@@ -85,9 +81,14 @@ export function handleEditIntent(
   userId: number,
   timezone: string,
   checks: IntentChecks,
+  /**
+   * The event as stored: whole days or a moment (D14), what « Modifier la réunion » asks of it whatever a form sends;
+   * and whether its kind counts in attendance, when it lasts one day (D23).
+   */
+  stored: { allDay: boolean; counted: boolean },
 ): Promise<IntentResult | null> {
   const handlers: Record<EditIntent, () => Promise<IntentResult | null>> = {
-    'update-event': () => handleUpdateEvent(formData, db, eventId, congregationId, userId, timezone),
+    'update-event': () => handleUpdateEvent(formData, db, eventId, congregationId, userId, timezone, stored),
     'add-part': () => handleAddPart(formData, db, eventId, congregationId, userId),
     'update-part': () => handleUpdatePart(formData, db, congregationId, userId, checks),
     'delete-part': () => handleDeletePart(formData, db, congregationId, checks),
@@ -97,36 +98,6 @@ export function handleEditIntent(
   }
   const name = String(intent)
   return isEditIntent(name) ? handlers[name]() : Promise.resolve(null)
-}
-
-async function handleUpdateEvent(
-  formData: FormData,
-  db: TransactionClient,
-  eventId: number,
-  congregationId: number,
-  actorId: number,
-  timezone: string,
-): Promise<IntentResult> {
-  const submission = parseWithZod(formData, { schema: updateEventSchema })
-  if (submission.status !== 'success') return submission
-
-  // Its kind's questions first, all or none (D15, D60): a refused answer saves nothing of the form.
-  const refused = await saveEventFieldAnswers(db, eventId, formData, congregationId, actorId)
-  if (refused != null) return { reply: () => submission.reply({ fieldErrors: fieldRefusalErrors(refused) }) }
-  const { name, date: dateStr, startTime: startTimeStr, endTime: endTimeStr } = submission.value
-  const payload: UpdateEventFields = { name }
-
-  if (dateStr && startTimeStr) {
-    const startDate = combineLocalDateTime(dateStr, startTimeStr, timezone)
-    if (!Number.isNaN(startDate.getTime())) payload.startDate = startDate
-  }
-  if (dateStr && endTimeStr) {
-    const endDate = combineLocalDateTime(dateStr, endTimeStr, timezone)
-    if (!Number.isNaN(endDate.getTime())) payload.endDate = endDate
-  }
-
-  await updateEvent(db, eventId, congregationId, payload, actorId)
-  return { message: m.programs_edit_event_updated() }
 }
 
 async function handleAddPart(

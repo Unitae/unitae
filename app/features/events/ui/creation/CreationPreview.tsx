@@ -102,7 +102,8 @@ function PreviewRow({ row, passed, onToggle }: { row: PlannedProgramme; passed: 
         </span>
         <span className="flex items-center gap-1.5 text-faint text-xs tabular-nums">
           <span aria-hidden="true" className="size-1.5 rounded-full" style={{ backgroundColor: row.template.color }} />
-          {date} · {row.template.startTime}
+          {date}
+          {!row.template.wholeDays && ` · ${row.template.startTime}`}
           {row.aheadId != null && ` · ${m.programs_new_row_ahead()}`}
         </span>
       </span>
@@ -175,7 +176,7 @@ export function SinglePreview({ state }: { state: ProgrammeCreationState }) {
               {day != null && (
                 <span className="text-faint text-xs tabular-nums">
                   {shortDate(day)}
-                  {template != null && ` · ${template.startTime}`}
+                  {template != null && !template.wholeDays && ` · ${template.startTime}`}
                 </span>
               )}
             </span>

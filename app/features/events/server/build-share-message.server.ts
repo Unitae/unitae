@@ -26,7 +26,8 @@ export interface ShareablePart {
 
 export interface BuildShareTextArgs {
   part: ShareablePart
-  event: { name: string; startDate: Date }
+  /** Whole days (D14) share their day, or their first and last, and no time. */
+  event: { name: string; startDate: Date; allDay?: boolean; endDate?: Date | null }
   /** Path from resolveProgrammeLink — relative, and made absolute here. */
   link: string
   /** CongregationInfo.baseUrl: honours a custom domain or tenant subdomain. */
@@ -76,12 +77,8 @@ export function buildAssignmentShareText(args: BuildShareTextArgs): string | nul
     section: part.section,
     topic: part.topic,
     duration: part.durationMin == null ? null : `${part.durationMin} min`,
-    date: formatEventDate(event.startDate, timezone, locale, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    }),
-    time: formatEventTime(event.startDate, timezone, locale),
+    date: shareDate(event, timezone, locale),
+    time: event.allDay ? null : formatEventTime(event.startDate, timezone, locale),
     eventName: event.name,
     note: part.note,
     congregation: congregationName,
@@ -95,6 +92,15 @@ export function buildAssignmentShareText(args: BuildShareTextArgs): string | nul
   return text === '' ? null : text
 }
 
+/** « jeudi 3 septembre », or for whole days running past one, « lundi 7 décembre – mardi 8 décembre ». */
+function shareDate(event: BuildShareTextArgs['event'], timezone: string, locale: string): string {
+  const dayOf = (date: Date) =>
+    formatEventDate(date, timezone, locale, { weekday: 'long', day: 'numeric', month: 'long' })
+  const first = dayOf(event.startDate)
+  const last = event.allDay && event.endDate != null ? dayOf(event.endDate) : first
+  return last === first ? first : `${first} – ${last}`
+}
+
 export interface ShareableEventPart extends ShareablePart {
   id: number
 }
@@ -104,6 +110,8 @@ export interface ShareableEvent {
   templateId: number | null
   name: string
   startDate: Date
+  allDay?: boolean
+  endDate?: Date | null
   /** Its schedules' statuses: what is shared is the programme's parts, so the programme's own decides. */
   schedules: { kind: string; status: string }[]
   eventParts: ShareableEventPart[]

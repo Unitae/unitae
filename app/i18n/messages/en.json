@@ -2261,6 +2261,7 @@
     "programs_kind_change_unavailable_duty": "Unavailable while the meeting keeps its services",
     "programs_kind_change_none": "This kind uses no schedule.",
     "programs_kind_change_done": "Meeting kind changed.",
+    "programs_kind_change_counted": "A meeting lasting several days doesn’t move to a type counted in attendance: bring it back to one day in “Edit the meeting” first.",
     "programs_kind_change_kind_held": "A meeting has only one spiritual schedule, and each template once: untick the old one before adding the new one.",
     "programs_kind_change_not_suggested": "This kind no longer uses one of these schedules: open the dialog again.",
     "programs_kind_change_assignments": [
@@ -2467,6 +2468,19 @@
     "programs_new_meetings_description": "Tick the meetings to create. Each comes with the schedules its kind uses; a schedule a meeting does not need can be deleted afterwards from that meeting.",
     "programs_new_every": "Every {weekday} · {hours}",
     "programs_new_usually": "Usually on {weekday} · {hours}",
+    "events_kind_days": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} day",
+                "countPlural=*": "{count} days"
+            }
+        }
+    ],
     "programs_new_parts": [
         {
             "declarations": [
@@ -2762,6 +2776,14 @@
     "programs_edit_section_name_body": "Its name, as it shows on the board and in e-mails.",
     "programs_edit_section_when_title": "Date and times",
     "programs_edit_section_when_body": "They hold for this meeting only; its kind keeps its own.",
+    "programs_edit_first_day_label": "First day",
+    "programs_edit_last_day_label": "Last day",
+    "programs_edit_section_days_title": "Dates",
+    "programs_edit_section_days_body": "Whole days, no times. These dates apply to this event only; its type keeps its length.",
+    "programs_edit_last_day_counted": "A type counted in attendance lasts one day: the last day is the first.",
+    "programs_edit_last_day_required": "Choose the last day.",
+    "programs_edit_last_day_before": "The last day can’t come before the first.",
+    "programs_edit_hours_required": "Enter the start and end times.",
     "programs_edit_date_label": "Date",
     "programs_edit_start_time_label": "Start",
     "programs_edit_end_time_label": "End",
@@ -6390,8 +6412,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} upcoming event is not on the type’s day and time.",
-                "countPlural=*": "{count} upcoming events are not on the type’s day and time."
+                "countPlural=one": "{count} upcoming event is not on the type’s day, time or length.",
+                "countPlural=*": "{count} upcoming events are not on the type’s day, time or length."
             }
         }
     ],
@@ -6450,6 +6472,17 @@
         }
     ],
     "settings_template_built_in_subtitle": "Built-in type",
+    "settings_template_duration": "Length",
+    "settings_template_duration_moment": "A time of day",
+    "settings_template_duration_moment_hint": "A date, a start and an end time: a meeting, a meeting for field service.",
+    "settings_template_duration_whole": "One or more whole days",
+    "settings_template_duration_whole_hint": "A first and a last day, no times: a cleaning week, a circuit assembly.",
+    "settings_template_duration_count": "Number of days",
+    "settings_template_duration_count_hint": "By default; an event may last longer.",
+    "settings_template_duration_week": "A type that comes back every week lasts at most {max} days.",
+    "settings_template_duration_counted": "A type counted in attendance lasts one day: choose “Not counted” first.",
+    "settings_template_duration_counted_responsible": "A type counted in attendance lasts one day: ask those who manage event types to set it to “Not counted” first.",
+    "settings_template_duration_days": "Between 1 and {max} days.",
     "settings_template_color_hint": "The chosen colour makes event lists easier to read.",
     "settings_template_attendance_label": "Attendance",
     "settings_template_attendance_none": "Not counted",

@@ -79,16 +79,14 @@ describe('ARCHIVE_VERSION', () => {
     expect(SUPPORTED_ARCHIVE_VERSIONS).toContain(ARCHIVE_VERSION)
   })
 
-  // 2.30 shipped before group and text holders (2.31); 2.28 and 2.29 never shipped, so they are not listed.
-  it('reads a 2.30 archive, and lists no version that never shipped', () => {
-    expect(SUPPORTED_ARCHIVE_VERSIONS).toContain('2.30')
-    expect(SUPPORTED_ARCHIVE_VERSIONS.slice(-2)).toEqual(['2.30', '2.31'])
-    expect(SUPPORTED_ARCHIVE_VERSIONS).not.toContain('2.28')
-    expect(SUPPORTED_ARCHIVE_VERSIONS).not.toContain('2.29')
+  // 2.30 and 2.32 shipped before group and text holders (2.33); 2.28, 2.29 and 2.31 were never written.
+  it('reads a 2.30 and a 2.32 archive, and lists no version never written', () => {
+    expect(SUPPORTED_ARCHIVE_VERSIONS.slice(-3)).toEqual(['2.30', '2.32', '2.33'])
+    for (const never of ['2.28', '2.29', '2.31']) expect(SUPPORTED_ARCHIVE_VERSIONS).not.toContain(never)
   })
 
-  it('is the current 2.31 schema version', () => {
-    expect(ARCHIVE_VERSION).toBe('2.31')
+  it('is the current 2.33 schema version', () => {
+    expect(ARCHIVE_VERSION).toBe('2.33')
   })
 
   it('still imports 2.22 archives, whose template items all belong to a kind', () => {

@@ -556,7 +556,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             speakerLabel: true,
             readerLabel: true,
             allowExternalSpeaker: true,
-            // Whether its duties may go to a group or to free text (2.31).
+            // Whether its duties may go to a group or to free text (2.33).
             allowsGroup: true,
             allowsText: true,
             shareMessage: true,
@@ -582,6 +582,9 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             attendanceKind: true,
             // The type's own responsible (2.26, D54).
             responsibleRoleId: true,
+            // Its length (2.32, D14).
+            wholeDays: true,
+            durationDays: true,
           },
         }),
     },
@@ -681,7 +684,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
           // In order: an import creates them in file order, so services sharing an order keep theirs.
           orderBy: [{ templateId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
         })
-        // Whether each may go to a group or to free text, which its mirror holds (2.31).
+        // Whether each may go to a group or to free text, which its mirror holds (2.33).
         const mirrors = await db.templateItem.findMany({
           where: { legacyServiceId: { in: services.map(service => service.id) } },
           select: { legacyServiceId: true, allowsGroup: true, allowsText: true },
@@ -717,6 +720,8 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             description: true,
             startDate: true,
             endDate: true,
+            // Whole days (2.32, D14).
+            allDay: true,
             templateId: true,
             createdById: true,
             createdAt: true,
@@ -896,7 +901,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             presetId: true,
             assigneeId: true,
             scheduleId: true,
-            // A group or text holder, and whether it may take one (2.31).
+            // A group or text holder, and whether it may take one (2.33).
             allowsGroup: true,
             allowsText: true,
             assigneeGroupId: true,
