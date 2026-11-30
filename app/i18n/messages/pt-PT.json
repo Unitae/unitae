@@ -6365,7 +6365,7 @@
     "settings_templates_built_in_hint": "só a cor",
     "settings_templates_freeform_content": "Nome e horário livres",
     "settings_templates_empty": "Ainda não há tipos. Crie um para preparar programas mais depressa.",
-    "settings_templates_new_description": "O dia e o horário do evento; as partes, os serviços e os responsáveis são definidos depois na página do evento.",
+    "settings_templates_new_description": "O dia e o horário dos seus eventos; o responsável e os planeamentos criados com cada evento escolhem-se depois no painel do tipo.",
     "settings_templates_new_submit": "Criar tipo",
     "settings_templates_name_required": "Introduza o nome do tipo.",
     "settings_template_page_subtitle": "Tipo de evento",
