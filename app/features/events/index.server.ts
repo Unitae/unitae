@@ -65,6 +65,7 @@ export {
   answersForASchedule,
   answersForProgrammes,
   canEditKindSettings,
+  programmeResponsibilities,
   responsibleKindIds,
 } from './server/schedule-rights.server'
 export {

@@ -6,9 +6,14 @@ import { routeContext } from '~/tests/helpers/route-action'
 vi.mock('~/shared/infra/db.server', () => ({
   withScope: (_congregationId: number, run: (db: unknown, congregationId: number) => unknown) => run({}, 1),
 }))
-const state = vi.hoisted(() => ({ kinds: [] as number[] }))
-vi.mock('~/features/events/index.server', () => ({ responsibleKindIds: () => Promise.resolve(state.kinds) }))
-const { middleware } = await import('./_layout')
+const state = vi.hoisted(() => ({ kinds: [] as number[], fails: false }))
+vi.mock('~/features/events/index.server', () => ({
+  programmeResponsibilities: () =>
+    state.fails
+      ? Promise.reject(new Error('down'))
+      : Promise.resolve({ schedules: false, kinds: state.kinds.length > 0 }),
+}))
+const { loader, middleware } = await import('./_layout')
 
 // The settings gate runs as middleware so it covers every child's action, not only page loads.
 describe('settings layout gate', () => {
@@ -40,5 +45,28 @@ describe('settings layout gate', () => {
     expect(await passesGate(middleware, routeContext([Permission.CanViewPublishers, Permission.CanViewPrograms]))).toBe(
       false,
     )
+  })
+})
+
+// The column lists « Types d’évènement » to a kind's responsible; a failed read lists only what their rights open.
+describe('settings layout column', () => {
+  const keys = async () => {
+    const { groups } = (await loader({ context: routeContext([Permission.CanManageUsers]) } as never)) as {
+      groups: { entries: { key: string }[] }[]
+    }
+    return groups.flatMap(group => group.entries.map(entry => entry.key))
+  }
+
+  it('lists the types to a kind’s responsible, and falls back to their rights when the read fails', async () => {
+    state.kinds = [4]
+    try {
+      expect(await keys()).toContain('templates')
+      state.fails = true
+      expect(await keys()).not.toContain('templates')
+      expect(await keys()).toContain('users')
+    } finally {
+      state.kinds = []
+      state.fails = false
+    }
   })
 })

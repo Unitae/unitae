@@ -4,12 +4,11 @@ import { toast } from 'sonner'
 import { commitSession, getSession } from '~/features/authentication/server/session.server'
 import { DemoBanner } from '~/features/demo'
 import { demoRoleOf, isDemoCongregation, refusedInDemoCopy, touchDemoCopy } from '~/features/demo/index.server'
-import { answersForProgrammes } from '~/features/events/index.server'
 import { HelpAccessProvider, HelpPanel } from '~/features/help'
 import { helpReaderFor, visibleHelpSlugsFor } from '~/features/help/index.server'
 import { helpLocaleFor } from '~/features/help/model/help-links'
 import { settingsLinksFor } from '~/features/settings'
-import { settingsAccessOf } from '~/features/settings/index.server'
+import { responsibilitiesOf, settingsAccessOf } from '~/features/settings/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { requireAuth } from '~/shared/auth/middleware.server'
@@ -178,9 +177,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
           !can(Permission.CanManagePrograms) &&
             !can(Permission.CanPublishPrograms) &&
             !can(Permission.CanAssignProgramParts) &&
-            (await withScopeFromContext(context, (db, congregationId) =>
-              answersForProgrammes(db, currentUser.id, congregationId),
-            )),
+            (await responsibilitiesOf(context).then(({ schedules, kinds }) => schedules || kinds)),
         ),
         helpLocaleFor(getLocale()),
       ),
