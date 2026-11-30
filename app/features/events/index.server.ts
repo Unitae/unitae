@@ -11,6 +11,11 @@ export { duplicateScheduleTemplate } from './server/duplicate-schedule-template.
 export { duplicateTemplate } from './server/duplicate-template.server'
 export { countMeetingsToMove, EMPTY_MEETING } from './server/empty-meetings.queries'
 export {
+  type FieldAnswer,
+  type FieldAnswerRefusal,
+  setEventFieldValues,
+} from './server/event-field-values.server'
+export {
   getTemplateById,
   getTemplates,
   removeTemplateResponsible,
@@ -38,6 +43,20 @@ export {
 } from './server/item-projection.server'
 export { ITEM_ROOMS, PART_CONFLICT_OF, PART_HELD_BY } from './server/item-rooms.queries'
 export { type KindDurationRefusal, MAX_KIND_DAYS, setKindDuration } from './server/kind-duration.server'
+export {
+  type EventFact,
+  eventFactsOf,
+  eventFieldForm,
+  eventFieldValuesOf,
+  kindFieldsOf,
+} from './server/kind-fields.queries'
+export {
+  createKindField,
+  deleteKindField,
+  type KindFieldRefusal,
+  orderKindFields,
+  updateKindField,
+} from './server/kind-fields.server'
 export { type KindResponsibleRefusal, setEventKindResponsible } from './server/kind-responsible.server'
 export {
   type AddKindScheduleTemplateRefusal,

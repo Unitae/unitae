@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.27'
+export const ARCHIVE_VERSION = '2.29'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -101,9 +101,14 @@ export const ARCHIVE_VERSION = '2.27'
 // delegate is cleared (where Réglages refuses it new and keeps it stored); a role that did not come back leaves an
 // existing type's as it is and gives a new one none. A 2.25
 // or older archive leaves an existing type's responsible as it is, and a new type gets none.
-// v2.27: `programme-templates.ndjson` gains `wholeDays` and `durationDays`, a type's length (spec D14): restored by
-// Réglages' rules (a counted type comes back as one day, D23). `events.ndjson` gains `allDay`. A 2.26 or older archive
-// leaves an existing type's length as it is, and its events keep their hours.
+// v2.27: `event-kind-fields.ndjson` (each type's questions: name, sort, options, order, whether documents show it)
+// and `event-field-values.ndjson` (each event's answers, a person by member), re-pointed through the restored types,
+// events and members; a question matches the type's own of the same name and sort. A 2.26 or older archive restores
+// none.
+// v2.29 (2.28 is taken by the group and text assignees): `programme-templates.ndjson` gains `wholeDays` and
+// `durationDays`, a type's length (spec D14): restored by Réglages' rules (a counted type comes back as one day, D23).
+// `events.ndjson` gains `allDay`. A 2.28 or older archive leaves an existing type's length as it is, and its events
+// keep their hours.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
@@ -137,6 +142,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.25',
   '2.26',
   '2.27',
+  '2.29',
 ] as const
 
 export interface ManifestJson {
@@ -199,6 +205,7 @@ export const ENTITY_FILES = [
   'programme-templates',
   'schedule-templates',
   'kind-schedule-templates',
+  'event-kind-fields',
   'programme-template-parts',
   'programme-template-part-allowed-roles',
   'schedule-template-rooms',
@@ -209,6 +216,7 @@ export const ENTITY_FILES = [
   'events',
   'absences',
   'attendance',
+  'event-field-values',
   'schedules',
   'schedule-rooms',
   'programme-part-assignments',

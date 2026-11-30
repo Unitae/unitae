@@ -2,7 +2,7 @@ import { isSystemTemplate } from '~/features/events'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 
-// What an archive restores of a type beyond its plain fields: its own responsible (2.26) and its length (2.27), by the
+// What an archive restores of a type beyond its plain fields: its own responsible (2.26) and its length (2.29), by the
 // rules Réglages sets them with.
 
 const logger = createLogger('import-event-templates')
@@ -45,7 +45,7 @@ export async function restoredResponsible(
 }
 
 /**
- * The type's length an archive restores (2.27, D14), by the rules Réglages sets it with (setKindDuration): a moment in
+ * The type's length an archive restores (2.29, D14), by the rules Réglages sets it with (setKindDuration): a moment in
  * the day is one day, whole days 1 to 31, and a type counted in attendance never lasts several days (D23): it comes back
  * as one day. An older archive says nothing: left alone.
  */

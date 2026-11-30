@@ -51,6 +51,7 @@ interface EventViewProps {
     eventServiceParts: AssignedService[]
     /** The schedules this reader may see: the others never reach the page (maySeeSchedule, D45). */
     schedules: EventScheduleView[]
+    facts?: { name: string; type: string; value: string }[]
   }
   /** A meeting created ahead with no programme yet: « Créer le programme » replaces publishing it. */
   awaitingProgramme: boolean
@@ -271,7 +272,7 @@ export function EventView({
     <div data-sticky-content="">
       <UnsavedChangesDialog blocker={blocker} />
       <EventHeader
-        event={{ id: event.id, name: event.name, status: event.status, startDate: event.startDate }}
+        event={{ id: event.id, name: event.name, status: event.status, startDate: event.startDate, facts: event.facts }}
         timeZone={timezone}
         subtitle={[...when, ...(bySchedule ? [m.programs_schedule_count({ count: event.schedules.length })] : [])].join(
           ' · ',

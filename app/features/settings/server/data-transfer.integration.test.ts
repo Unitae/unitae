@@ -246,6 +246,20 @@ beforeAll(async () => {
       },
     })
 
+    // The kind's questions and the event's answers (archive 2.27): a text, and a person naming Alice's record.
+    const lieu = await tx.eventKindField.create({
+      data: { eventKindId: template.id, name: 'Lieu', type: 'text', congregationId: sourceId },
+    })
+    const contact = await tx.eventKindField.create({
+      data: { eventKindId: template.id, name: 'Contact', type: 'person', order: 1, congregationId: sourceId },
+    })
+    await tx.eventFieldValue.create({
+      data: { eventId: event.id, fieldId: lieu.id, value: 'Annexe', congregationId: sourceId },
+    })
+    await tx.eventFieldValue.create({
+      data: { eventId: event.id, fieldId: contact.id, memberId: aliceMember.id, congregationId: sourceId },
+    })
+
     // Half entered: the hall count by Alice, the videoconference one still to come.
     await tx.attendance.create({
       data: {
@@ -683,6 +697,8 @@ describe('Export/Import round-trip', () => {
     expect(entityCounts['pioneer-goals']).toBe(1)
     expect(entityCounts.events).toBe(1)
     expect(entityCounts.attendance).toBe(1)
+    expect(entityCounts['event-kind-fields']).toBe(2)
+    expect(entityCounts['event-field-values']).toBe(2)
     // Written even with none: its presence tells a 2.19 archive's restore to take the absences from it.
     expect(entityCounts.absences).toBe(0)
     expect(entityCounts['board-sections']).toBe(1)
@@ -956,6 +972,17 @@ describe('Export/Import round-trip', () => {
       ])
       const [counted] = await tx.eventTemplate.findMany({ where: { id: events[0].templateId ?? -1 } })
       expect(counted?.attendanceKind).toBe('weekend')
+      // The kind's questions come back on the restored kind, the answers on the restored event and record.
+      const questions = await tx.eventKindField.findMany({ orderBy: { order: 'asc' } })
+      expect(questions.map(q => [q.eventKindId, q.name, q.type])).toEqual([
+        [events[0].templateId, 'Lieu', 'text'],
+        [events[0].templateId, 'Contact', 'person'],
+      ])
+      const restoredAnswers = await tx.eventFieldValue.findMany({ orderBy: { fieldId: 'asc' } })
+      expect(restoredAnswers.map(a => [a.eventId, a.fieldId, a.value, a.memberId])).toEqual([
+        [events[0].id, questions[0].id, 'Annexe', null],
+        [events[0].id, questions[1].id, '', aliceMember.id],
+      ])
       const eventParts = await tx.eventPart.findMany({})
       expect(eventParts).toHaveLength(1)
       expect(eventParts[0].assigneeId).toBe(aliceMember.id)

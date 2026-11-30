@@ -9,8 +9,8 @@ import {
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { FormSaveBar } from '~/shared/ui/FormSaveBar'
+import type { PersonOption } from '~/shared/ui/PersonDropdown'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
-
 import { SeriesPreview, SinglePreview } from './CreationPreview'
 import { CreationSeriesSections, FieldError } from './CreationSeriesSections'
 import { CreationSingleSections } from './CreationSingleSections'
@@ -27,6 +27,8 @@ interface ProgrammeCreationFormProps {
   templates: CreationTemplate[]
   existing: ExistingProgramme[]
   ahead: ExistingProgramme[]
+  /** Whom a « person » question may name (D60). */
+  people: PersonOption[]
   today: string
   /** Manages every programme: « Autre évènement ». */
   canManage: boolean
@@ -44,6 +46,7 @@ export function ProgrammeCreationForm({
   templates,
   existing,
   ahead,
+  people,
   today,
   canManage,
   mayEditTemplates,
@@ -84,6 +87,7 @@ export function ProgrammeCreationForm({
               today={today}
               canFreeform={canManage}
               existingId={result?.existingId}
+              people={people}
             />
           )}
           <FieldError messages={errors['']} />

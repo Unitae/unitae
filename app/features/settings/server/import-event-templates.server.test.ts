@@ -268,7 +268,7 @@ describe('importEventTemplates — the type’s own responsible (2.26)', () => {
   })
 })
 
-describe('importEventTemplates — its length (2.27)', () => {
+describe('importEventTemplates — its length (2.29)', () => {
   it('restores whole days and their number, on an existing type and a new one', async () => {
     db.eventTemplate.findFirst.mockResolvedValueOnce({ id: 30 }).mockResolvedValueOnce(null)
     readNdjsonFile.mockResolvedValue([

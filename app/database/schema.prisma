@@ -151,6 +151,8 @@ model Congregation {
   templateResponsibles            TemplateResponsible[]
   scheduleTemplates               ScheduleTemplate[]
   eventKindScheduleTemplates      EventKindScheduleTemplate[]
+  eventKindFields                 EventKindField[]
+  eventFieldValues                EventFieldValue[]
   schedules                       Schedule[]
   templatePartAllowedRoles        TemplatePartAllowedRole[]
   eventPartAllowedRoles           EventPartAllowedRole[]
@@ -279,9 +281,11 @@ model Member {
   // On the list of speakers we send to other congregations, when he gives public talks there.
   ourSpeaker        OurSpeaker?
 
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  absences  Absence[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  absences         Absence[]
+  // The events naming them in a « person » question (D60): a name, no assignment.
+  eventFieldValues EventFieldValue[]
 
   @@unique([id, congregationId])
   @@index([congregationId, leftAt])
@@ -1063,6 +1067,8 @@ model Event {
   // until the readers move to them.
   schedules         Schedule[]
   attendance        Attendance?
+  // Its answers to its kind's questions (spec D15).
+  fieldValues       EventFieldValue[]
 
   // Who prepared it: null for a meeting the job created that nobody has prepared yet, a restored event whose author did
   // not come, or once its author's account is deleted. `origin` says who created it, so losing the author changes
@@ -1118,6 +1124,8 @@ model EventTemplate {
   responsibles      TemplateResponsible[]
   // The schedule templates its events start with, in order: the event kind's suggestions (plan T2: this row is the kind).
   scheduleTemplates EventKindScheduleTemplate[]
+  // The questions each of its events answers (spec D15, D59, D60), in order.
+  fields            EventKindField[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id])
   congregationId Int
@@ -2091,4 +2099,61 @@ model DemoSignInToken {
   congregationId Int
 
   @@index([congregationId])
+}
+
+// A question an event kind asks of each of its events (spec D15, D59, D60): « Lieu », « Format »… Removed, its answers
+// go with it.
+model EventKindField {
+  id Int @id @default(autoincrement())
+
+  eventKind   EventTemplate @relation(fields: [eventKindId], references: [id], onDelete: Cascade)
+  eventKindId Int
+
+  name            String
+  // 'text' | 'longText' | 'choice' | 'link' | 'date' | 'person' (EventKindField_type_check).
+  type            String
+  // A choice's options, in order; empty for the other types.
+  options         String[] @default([])
+  order           Int      @default(0)
+  // Whether board documents show its answer, on screen and on paper (D15).
+  showOnDocuments Boolean  @default(true)
+
+  values EventFieldValue[]
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, congregationId])
+  @@index([eventKindId])
+}
+
+// An event's answer to one of its kind's questions (D15). A « person » answer names a member, with no assignment and no
+// notice (D60); a deleted member leaves no answer.
+model EventFieldValue {
+  id Int @id @default(autoincrement())
+
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId Int
+
+  field   EventKindField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  fieldId Int
+
+  // The answer as written: text, a link, a choice, a local day `YYYY-MM-DD`; empty for a person.
+  value    String  @default("")
+  member   Member? @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  memberId Int?
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([eventId, fieldId])
+  @@unique([id, congregationId])
+  @@index([fieldId])
+  @@index([memberId])
 }

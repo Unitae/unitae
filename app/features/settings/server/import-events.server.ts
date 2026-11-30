@@ -42,7 +42,7 @@ export async function importEvents(
     createdAt: string
     status?: string // Since v2.16.
     origin?: string // Since v2.18.
-    allDay?: boolean // Since v2.27: whole days (D14); an older archive's events have hours.
+    allDay?: boolean // Since v2.29: whole days (D14); an older archive's events have hours.
   }>(zip, 'events')
   if (records.length === 0) return []
 

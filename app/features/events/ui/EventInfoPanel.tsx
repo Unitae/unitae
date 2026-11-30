@@ -10,6 +10,9 @@ import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { formatDateForInput, formatTimeForInput } from '~/shared/utils/event-time'
+import { type EventFieldFormData, EventFieldInputs } from './EventFieldInputs'
+
+type FormReply = { error?: Record<string, string[]> }
 
 const FORM_ID = 'event-info-form'
 
@@ -20,6 +23,8 @@ interface EventInfoPanelProps {
   fetcher: ReturnType<typeof useFetcher>
   /** Whether the fields hold changes not saved yet: the page guards leaving and makes room for the save bar. */
   onDirtyChange: (dirty: boolean) => void
+  /** Its kind's questions and its answers (D15, D60). */
+  fieldForm?: EventFieldFormData
 }
 
 /**
@@ -30,7 +35,8 @@ export function EventInfoPanel(props: EventInfoPanelProps) {
   const [version, setVersion] = useState(0)
   const { event } = props
   // A new starting point after « Annuler », and once a save brings the saved values back.
-  const key = `${version}|${event.name}|${String(event.startDate)}|${String(event.endDate)}`
+  const answers = JSON.stringify(props.fieldForm?.answers ?? [])
+  const key = `${version}|${event.name}|${String(event.startDate)}|${String(event.endDate)}|${answers}`
   return <EventInfoForm key={key} {...props} onCancel={() => setVersion(current => current + 1)} />
 }
 
@@ -40,6 +46,7 @@ function EventInfoForm({
   fetcher,
   onDirtyChange,
   onCancel,
+  fieldForm,
 }: EventInfoPanelProps & { onCancel: () => void }) {
   const { ref, changes } = useFormChanges()
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
@@ -112,6 +119,9 @@ function EventInfoForm({
               </div>
             </div>
           </FormSection>
+        )}
+        {fieldForm != null && (
+          <EventFieldInputs form={fieldForm} errors={(fetcher.data as FormReply | undefined)?.error} />
         )}
       </fetcher.Form>
       {changes > 0 && (

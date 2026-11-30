@@ -9,6 +9,10 @@ const permissionsContext = Symbol('permissionsContext')
 const congregationContext = Symbol('congregationContext')
 
 // Its parts held in several rooms: none here (event-part-rooms.queries' own integration test reads them).
+// Its answered questions (D15): event-level, shown to whoever opens the page.
+vi.mock('~/features/events/server/kind-fields.queries', () => ({
+  eventFactsOf: () => Promise.resolve([{ name: 'Lieu', type: 'text', value: 'Annexe' }]),
+}))
 vi.mock('~/features/events/server/event-part-rooms.queries', () => ({
   listEventPartRooms: () => Promise.resolve({ rooms: {}, joined: [] }),
 }))
@@ -476,5 +480,14 @@ describe('the event page’s schedules', () => {
     state.statuses.duty = 'draft'
     state.rights = { change: true, publish: false, part: false, service: false }
     expect(await load()).toMatchObject({ parts: [], services: [] })
+  })
+})
+
+describe('the event’s answered questions', () => {
+  it('reach whoever opens the page, with the event', async () => {
+    const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
+      event: { facts: unknown }
+    }
+    expect(data.event.facts).toEqual([{ name: 'Lieu', type: 'text', value: 'Annexe' }])
   })
 })

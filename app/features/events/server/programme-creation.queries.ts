@@ -1,5 +1,6 @@
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
+import type { KindFieldType } from '~/features/events/model/kind-field.type'
 import type { CreationTemplate, ExistingProgramme } from '~/features/events/model/programme-creation'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -11,6 +12,8 @@ export interface ProgrammeCreationData {
   existing: ExistingProgramme[]
   /** Meetings to come created ahead without a programme: a series fills them rather than creating others. */
   ahead: ExistingProgramme[]
+  /** Whom a « person » question may name (D60): the congregation's people, when a kind asks for one. */
+  people: { id: number; firstname: string | null; lastname: string | null }[]
 }
 
 /**
@@ -54,9 +57,13 @@ export async function getProgrammeCreationData(
         // The same « first » as the copy and the counts (TEMPLATE_INCLUDE, TEMPLATE_PROGRAMME_COUNT).
         orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
       },
+      fields: {
+        select: { id: true, name: true, type: true, options: true, showOnDocuments: true },
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
+      },
     },
   })
-  if (rows.length === 0) return { templates: [], existing: [], ahead: [] }
+  if (rows.length === 0) return { templates: [], existing: [], ahead: [], people: [] }
 
   const ids = rows.map(row => row.id)
   // Only events with a programme: a meeting the recurring-events job created ahead is a day still to prepare, which
@@ -99,6 +106,7 @@ export async function getProgrammeCreationData(
       // each), and the kind's rows not placed.
       ...copiedBy(row),
       lastDay: lastDays.get(row.id) ?? null,
+      fields: row.fields.map(field => ({ ...field, type: field.type as KindFieldType })),
     }))
     .sort(byWeekThenName)
   const onDays = (events: { id: number; templateId: number | null; startDate: Date }[]) =>
@@ -112,7 +120,15 @@ export async function getProgrammeCreationData(
     ...event,
     removable: waiting[index]?.origin === EventOrigin.Job && waiting[index]?.attendance == null,
   }))
-  return { templates, existing: onDays(upcoming), ahead }
+  const asksPerson = templates.some(template => template.fields.some(field => field.type === 'person'))
+  const people = asksPerson
+    ? await db.member.findMany({
+        where: { congregationId, leftAt: null },
+        select: { id: true, firstname: true, lastname: true },
+        orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
+      })
+    : []
+  return { templates, existing: onDays(upcoming), ahead, people }
 }
 
 /** Monday first, as the weeks of the programmes list; templates without a day of their own last. */

@@ -13,6 +13,7 @@ import { getEventProgramme } from '~/features/events/server/event-part-assignmen
 import { listEventPartRooms } from '~/features/events/server/event-part-rooms.queries'
 import { publishActionsFor, publishableScheduleIds } from '~/features/events/server/event-publishing.server'
 import { listExternalSpeakerOptions } from '~/features/events/server/external-speakers.queries'
+import { eventFactsOf } from '~/features/events/server/kind-fields.queries'
 import { scheduleAddOptions } from '~/features/events/server/schedule-add.server'
 import { changeableScheduleIds } from '~/features/events/server/schedule-changes.server'
 import { listScheduleResponsibles } from '~/features/events/server/schedule-responsibles.queries'
@@ -246,7 +247,8 @@ export function loader({ params, context }: Route.LoaderArgs) {
     logger.info(`Loading event programme. User ID: ${currentUser.id}. Event ID: ${eventId}.`)
 
     return {
-      event: { ...shown, schedules },
+      // Its answered questions (D15): event-level, shown to whoever opens the page.
+      event: { ...shown, schedules, facts: await eventFactsOf(db, event.id, congregationId) },
       // « Tout publier » (D43): the drafts the reader may publish, all of them for « Publier ».
       publishAll: { count: myDrafts, everyone: can(Permission.CanPublishPrograms) },
       // « Ajouter un planning » (D39): what the reader may add of a kind the event lacks.

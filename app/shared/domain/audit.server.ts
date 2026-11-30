@@ -48,6 +48,7 @@ export const AuditAction = {
   TemplateDeleted: 'event_template.deleted',
   TemplateDuplicated: 'event_template.duplicated',
   TemplateScheduleTemplatesChanged: 'event_template.schedule_templates.changed',
+  TemplateFieldsChanged: 'event_template.fields.changed',
   TemplateResponsiblesChanged: 'event_template.responsibles.changed',
   ServicePartAllowedRolesChanged: 'service_role.allowed_roles.changed',
   ScheduleTemplateCreated: 'schedule_template.created',
@@ -200,6 +201,7 @@ export const AuditAction = {
   ScheduleDeleted: 'schedule.deleted',
   EventDeleted: 'event.deleted',
   EventUpdated: 'event.updated',
+  EventFieldValuesChanged: 'event.field_values.changed',
 
   // Absences
   DayOffCreated: 'day_off.created',

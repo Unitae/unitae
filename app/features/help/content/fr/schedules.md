@@ -16,6 +16,8 @@ Le responsable d’un planning est le rôle que son modèle nomme : son titulair
 
 Un type d’évènement a aussi son responsable, choisi dans **Réglages › Types d’évènement** : son titulaire et ses adjoints créent les évènements de ce type, les changent, changent leur type et les suppriment. Ils modifient aussi le type lui-même dans **Réglages › Types d’évènement** : son nom, son jour, ses horaires, sa couleur et les plannings créés avec chaque évènement, et ils y trouvent **Déplacer les évènements à venir** quand le jour ou les horaires changent. Sous **Plannings utilisés**, **Utiliser un modèle** ajoute un modèle aux plannings que reçoivent les nouveaux évènements, les flèches changent leur ordre et la croix en retire un : les évènements déjà créés gardent les leurs. Ce rôle ne donne aucun droit sur leurs plannings, qui restent au responsable de chaque modèle. Un type sans responsable revient à ceux qui gèrent les programmes.
 
+Un type peut aussi poser des questions à chacun de ses évènements. Ceux qui gèrent les types d’évènement et le responsable du type les choisissent : dans **Réglages › Types d’évènement**, ouvrez le type et, sous **Informations**, choisissez **Ajouter une information**. Donnez-lui un nom, sa sorte (texte court, texte long, choix, lien, date ou personne) et dites si elle est affichée sur les documents du tableau. Les flèches changent leur ordre, le crayon change une information, la croix la retire avec les réponses déjà données. **Modifier la réunion** pose ensuite ces questions, comme **Une seule date** quand on crée un évènement. Une **personne** désigne quelqu’un de l’assemblée sans lui confier de tâche : elle n’est pas prévenue. Les réponses paraissent sous le titre de l’évènement.
+
 ## Créer des réunions
 
 Dans **Réunions › Programmes**, **Nouveau** ouvre **Créer des réunions**. Chaque réunion créée arrive avec les plannings qu’utilise son type : la page les montre sous chaque type, avec ce qu’ils contiennent. Les réunions déjà créées d’avance, encore vides, reçoivent les leurs au lieu d’être créées une seconde fois ; celles déjà préparées ne changent pas.
@@ -70,7 +72,7 @@ Le menu **…** de son bloc propose :
 
 **Modifier le planning**, dans son bloc, ouvre ses parties ou ses services sur leur propre page : en ajouter, les modifier, les réordonner. Attribuer les personnes se fait sur la page de la réunion.
 
-**Modifier la réunion**, en haut de la page, change son nom, sa date et ses horaires.
+**Modifier la réunion**, en haut de la page, change son nom, sa date, ses horaires et les réponses aux questions de son type.
 
 ## Changer le type d’une réunion
 

@@ -112,7 +112,7 @@ describe('importEvents', () => {
     expect(db.event.create.mock.calls.map(([{ data }]) => data.status)).toEqual(['released', 'draft'])
   })
 
-  // Since v2.27 an event says whether it lasts whole days (D14); an older archive's events have hours.
+  // Since v2.29 an event says whether it lasts whole days (D14); an older archive's events have hours.
   it('keeps an event of whole days as the archive says, and none for an older archive', async () => {
     files([record({ allDay: true }), record({ id: 2 })])
 

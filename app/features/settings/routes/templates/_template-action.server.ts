@@ -17,9 +17,9 @@ import {
 } from '~/features/events/index.server'
 import { updateTemplateSchema } from '~/features/settings/schemas/template.schema'
 import type { TemplateActionResult } from '~/features/settings/server/template-item-action.server'
-
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { handleKindFieldIntent } from './_kind-field-action.server'
 
 export interface TemplateActor {
   id: number
@@ -125,6 +125,9 @@ export async function handleTemplateAction(
   // Which schedules its events start with: the managers', and the kind's own responsible's (D54, D70).
   const scheduleIntent = await handleScheduleTemplatesIntent(db, templateId, formData, actor)
   if (scheduleIntent !== undefined) return scheduleIntent
+  // Its questions (D15, D59, D60): the same two.
+  const fieldIntent = await handleKindFieldIntent(db, templateId, formData, actor)
+  if (fieldIntent !== undefined) return fieldIntent
 
   if (!actor.isManager) return null
 

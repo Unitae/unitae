@@ -18,6 +18,7 @@ vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
     run({ role: { findFirst: async () => ({ id: 99, key: 'brother', name: null, isBuiltIn: true }) } }, 1),
 }))
 vi.mock('~/features/events/index.server', () => ({
+  kindFieldsOf: vi.fn(async () => []),
   getTemplates: vi.fn(async () => {
     calls.push('getTemplates')
     return []

@@ -96,6 +96,8 @@ export const TENANT_MODELS = [
   'templateResponsible',
   'scheduleTemplate',
   'eventKindScheduleTemplate',
+  'eventKindField',
+  'eventFieldValue',
   'schedule',
   'templateItem',
   'templateItemAllowedRole',
