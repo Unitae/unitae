@@ -44,6 +44,8 @@ export async function importEvents(
     status?: string
     // Since v2.18.
     origin?: string
+    // Since v2.27: whole days (D14). An older archive's events have hours.
+    allDay?: boolean
   }>(zip, 'events')
   if (records.length === 0) return []
 
@@ -96,6 +98,7 @@ export async function importEvents(
         description: record.description,
         startDate,
         endDate: new Date(record.endDate),
+        allDay: record.allDay === true,
         templateId,
         createdById,
         status: importedStatus(record.status, () => unknownStatus++),

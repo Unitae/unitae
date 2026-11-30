@@ -4,7 +4,6 @@ import {
   defaultAttendanceKind,
   EventTemplateKey,
   isAttendanceKind,
-  isSystemTemplate,
   RESPONSIBILITY_SCOPES,
   ResponsibilityScope,
 } from '~/features/events'
@@ -13,6 +12,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { fallbackServiceOrders, readNdjsonFile } from './ndjson-archive'
+import { restoredLength, restoredResponsible } from './restored-kind.server'
 
 const logger = createLogger('import-event-templates')
 
@@ -46,40 +46,6 @@ function hours(record: { startTime?: string; endTime?: string }) {
   }
 }
 
-/**
- * The type's own responsible an archive restores (2.26, D54), by the rules Réglages sets it with
- * (setEventKindResponsible): never on a built-in type, and only a role the congregation may delegate. Where the
- * setter refuses a new role and keeps one already stored, the import clears it: an archive's role is always new here.
- * A role that did not come back leaves an existing type's responsible as it is, and gives a new one none; both are
- * logged. An older archive says nothing: left alone.
- */
-async function restoredResponsible(
-  record: { key: string; responsibleRoleId?: number | null },
-  context: { idMap: EntityIdMap; delegatable: () => Promise<Set<number>>; congregationId: number; exists: boolean },
-): Promise<{ responsibleRoleId?: number | null }> {
-  const { idMap, delegatable, congregationId, exists } = context
-  if (record.responsibleRoleId === undefined) return {}
-  if (record.responsibleRoleId === null || isSystemTemplate(record.key)) return { responsibleRoleId: null }
-  const archivedRoleId = record.responsibleRoleId
-  const roleId = idMap.getOptional('roles', archivedRoleId)
-  if (roleId == null) {
-    const outcome = exists ? 'left as it is' : 'named no one'
-    logger.warn(`The responsible of type "${record.key}" did not come back with the roles: ${outcome}`, {
-      congregationId,
-      archivedRoleId,
-    })
-    return {}
-  }
-  if (!(await delegatable()).has(roleId)) {
-    logger.warn(`The responsible of type "${record.key}" may not be one: named no one`, {
-      congregationId,
-      archivedRoleId,
-    })
-    return { responsibleRoleId: null }
-  }
-  return { responsibleRoleId: roleId }
-}
-
 export async function importEventTemplates(
   zip: JsZip,
   db: TransactionClient,
@@ -101,6 +67,9 @@ export async function importEventTemplates(
     endTime?: string
     /** From archive 2.26 on: the type's own responsible (D54). An older archive leaves an existing type's alone. */
     responsibleRoleId?: number | null
+    /** From archive 2.27 on: its length (D14). An older archive leaves an existing type's alone. */
+    wholeDays?: boolean
+    durationDays?: number
   }>(zip, 'programme-templates')
   // Read once, when an archive names a responsible.
   let roles: Promise<Set<number>> | null = null
@@ -118,6 +87,7 @@ export async function importEventTemplates(
     const existing = await db.eventTemplate.findFirst({ where: { key: record.key, congregationId } })
     const exists = existing != null
     const responsible = await restoredResponsible(record, { idMap, delegatable, congregationId, exists })
+    const length = restoredLength(record, kind ?? existing?.attendanceKind ?? defaultAttendanceKind(record.key))
     if (existing) {
       await db.eventTemplate.update({
         where: { id_congregationId: { id: existing.id, congregationId } },
@@ -131,6 +101,7 @@ export async function importEventTemplates(
           // An archive from before attendance says nothing: the template keeps how it counts here.
           ...(kind != null ? { attendanceKind: kind } : {}),
           ...responsible,
+          ...length,
         },
       })
       idMap.set('programme-templates', record.id, existing.id)
@@ -147,6 +118,7 @@ export async function importEventTemplates(
           // Same default as the migration gave existing templates.
           attendanceKind: kind ?? defaultAttendanceKind(record.key),
           ...responsible,
+          ...length,
           congregationId,
         },
       })
