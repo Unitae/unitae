@@ -37,8 +37,9 @@ type EditIntent =
   | 'delete-service'
 
 /**
- * The schedule each intent fills, whose right the route checks on top of the event's (plan §10, D31). Complete over
- * the intents, so a new one does not compile until someone decides it; changing the event itself fills none. Moving
+ * The schedule each intent fills, whose fill and change rights the route checks (plan §10, D31, D38); an intent filling
+ * none changes the event itself, which asks for the event's right (D54). Complete over the intents, so a new one does
+ * not compile until someone decides it. Moving
  * the event to another kind is « Changer le type » on the event page (D40), never an intent of the editor.
  */
 const FILL_INTENT_KINDS: Readonly<Record<EditIntent, readonly ItemKind[]>> = {

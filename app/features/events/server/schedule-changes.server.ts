@@ -16,8 +16,9 @@ import { lockScheduleEvent, type ScheduleRef, settleEventStatus } from './schedu
 const logger = createLogger('schedule-changes')
 
 /**
- * Whether the caller may rename or delete a schedule: « Gérer » reaches every one; otherwise the
- * responsible of its template, through the role it names. A schedule without a template is the managers' (D47). A
+ * Whether the caller may change a schedule — rename or delete it, change its structure (« Modifier le planning », its
+ * parts or duties, its rooms, D38, D54): « Gérer » reaches every one; otherwise the responsible of its template, through
+ * the role it names. A schedule without a template is the managers' (D47). A
  * schedule outside the congregation is refused whatever the rights: it is looked up first.
  */
 export async function canChangeSchedule(
