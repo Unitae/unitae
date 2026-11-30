@@ -1011,7 +1011,8 @@
     "settings_general_password_security_scope_everyone": "Todos",
     "settings_general_password_security_scope_everyone_hint": "Todas as contas da congregação.",
     "settings_templates_meta_title": "Tipos de evento - Definições - Unitae",
-    "settings_templates_subtitle": "O que se repete de uma reunião para a seguinte: dia, horas, assistência e planeamentos utilizados.",
+    "settings_templates_subtitle": "O que se repete de um evento para o seguinte: dia, horas, assistência e planeamentos utilizados.",
+    "settings_templates_subtitle_responsible": "O que se repete de um evento para o seguinte: dia, horas e planeamentos utilizados.",
     "settings_templates_new_button": "Novo tipo",
     "settings_templates_one_time": "Pontual",
     "settings_template_edit_weekday_label": "Dia da semana",
@@ -1025,16 +1026,21 @@
     "settings_template_schedules_remove": "Retirar “{name}”",
     "settings_template_schedules_use_open": "Abrir “Modelos de planeamento”",
     "settings_template_schedules_use_empty": "Nenhum modelo para adicionar. Os modelos criam-se em “Modelos de planeamento”.",
-    "settings_template_schedules_use_hint": "No máximo um modelo espiritual e tantos modelos de serviços quantos quiser: cada um torna-se um planeamento das novas reuniões.",
+    "settings_template_schedules_use_empty_responsible": "Nenhum modelo para adicionar. Para criar um, peça a quem gere os modelos de planeamento.",
+    "settings_template_schedules_use_hint": "No máximo um modelo espiritual e tantos modelos de serviços quantos quiser: cada um torna-se um planeamento dos novos eventos.",
     "settings_template_schedules_use_title": "Usar um modelo de planeamento",
     "settings_template_schedules_use": "Usar um modelo",
     "settings_template_schedules_sort_used": "Este tipo já utiliza um modelo espiritual: retire-o primeiro.",
     "settings_template_schedules_used": "Este tipo já utiliza este modelo.",
     "settings_template_schedules_unnamed": "Este tipo já utiliza um modelo de serviços sem nome: dê primeiro um nome a este em “Modelos de planeamento”, para que os seus planeamentos se distingam.",
+    "settings_template_schedules_unnamed_responsible": "Este tipo já utiliza um modelo de serviços sem nome: peça a quem gere os modelos de planeamento que dê um nome a este, para que os seus planeamentos se distingam.",
     "settings_template_schedules_unnamed_hint": "Sem nome, como o que o tipo já utiliza: dê-lhe primeiro um nome em “Modelos de planeamento”",
+    "settings_template_schedules_unnamed_hint_responsible": "Sem nome, como o que o tipo já utiliza: peça a quem gere os modelos de planeamento que lhe dê um nome",
+    "settings_template_schedules_stale": "A lista mudou entretanto. Recarregue a página.",
     "settings_template_schedules_saved": "Planeamentos atualizados.",
-    "settings_template_schedules_hint": "As novas reuniões deste tipo recebem estes planeamentos. As respetivas partes e serviços definem-se em “Modelos de planeamento”.",
-    "settings_template_schedules_empty": "Nenhum planeamento: as novas reuniões deste tipo começam vazias.",
+    "settings_template_schedules_hint": "Os novos eventos deste tipo recebem estes planeamentos. As respetivas partes e serviços definem-se em “Modelos de planeamento”.",
+    "settings_template_schedules_hint_responsible": "Os novos eventos deste tipo recebem estes planeamentos. Para alterar as suas partes ou serviços, peça a quem gere os modelos de planeamento.",
+    "settings_template_schedules_empty": "Nenhum planeamento: os novos eventos deste tipo começam vazios.",
     "settings_template_system_locked_intent": "Este tipo é gerido pela aplicação — só pode alterar a cor.",
     "settings_template_edit_part_updated": "Parte atualizada.",
     "settings_template_edit_part_added": "Parte adicionada.",
@@ -6355,12 +6361,11 @@
             }
         }
     ],
-    "settings_templates_managers": "Os responsáveis pelo programa",
     "settings_templates_built_in": "Tipos integrados",
     "settings_templates_built_in_hint": "só a cor",
     "settings_templates_freeform_content": "Nome e horário livres",
     "settings_templates_empty": "Ainda não há tipos. Crie um para preparar programas mais depressa.",
-    "settings_templates_new_description": "O dia e o horário da reunião; as partes, os serviços e os responsáveis são definidos depois na página da reunião.",
+    "settings_templates_new_description": "O dia e o horário do evento; as partes, os serviços e os responsáveis são definidos depois na página do evento.",
     "settings_templates_new_submit": "Criar tipo",
     "settings_templates_name_required": "Introduza o nome do tipo.",
     "settings_template_page_subtitle": "Tipo de evento",
@@ -6372,12 +6377,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} próxima reunião não corresponde ao dia e horário do tipo.",
-                "countPlural=*": "{count} próximas reuniões não correspondem ao dia e horário do tipo."
+                "countPlural=one": "{count} próximo evento não corresponde ao dia e horário do tipo.",
+                "countPlural=*": "{count} próximos eventos não correspondem ao dia e horário do tipo."
             }
         }
     ],
-    "settings_template_move_meetings_body": "Cada reunião futura sem programa passa para o dia do tipo na respetiva semana. Uma semana que já tenha reunião nesse dia mantém-na; as semanas eliminadas continuam eliminadas.",
+    "settings_template_move_meetings_body": "Cada evento futuro sem programa passa para o dia do tipo na respetiva semana. Uma semana que já tenha evento nesse dia mantém-no; as semanas eliminadas continuam eliminadas.",
     "settings_template_move_meetings_button": [
         {
             "declarations": [
@@ -6386,8 +6391,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Transferir a próxima reunião",
-                "countPlural=*": "Transferir as {count} próximas reuniões"
+                "countPlural=one": "Transferir o próximo evento",
+                "countPlural=*": "Transferir os {count} próximos eventos"
             }
         }
     ],
@@ -6399,8 +6404,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} reunião transferida.",
-                "countPlural=*": "{count} reuniões transferidas."
+                "countPlural=one": "{count} evento transferido.",
+                "countPlural=*": "{count} eventos transferidos."
             }
         }
     ],
@@ -6412,12 +6417,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} reunião eliminada: já havia uma nessa semana.",
-                "countPlural=*": "{count} reuniões eliminadas: já havia uma nessas semanas."
+                "countPlural=one": "{count} evento eliminado: já havia um nessa semana.",
+                "countPlural=*": "{count} eventos eliminados: já havia um nessas semanas."
             }
         }
     ],
-    "settings_template_move_meetings_none": "As próximas reuniões já estão no dia e horário do tipo.",
+    "settings_template_move_meetings_none": "Os próximos eventos já estão no dia e horário do tipo.",
     "settings_template_page_used": [
         {
             "declarations": [
@@ -6432,37 +6437,24 @@
         }
     ],
     "settings_template_built_in_subtitle": "Tipo integrado",
-    "settings_template_color_hint": "Um ponto desta cor identifica o tipo nas listas e no calendário.",
+    "settings_template_color_hint": "A cor escolhida facilita a leitura das listas de eventos.",
     "settings_template_attendance_label": "Assistência",
     "settings_template_attendance_none": "Não contabilizada",
     "settings_template_attendance_midweek": "Reunião de semana",
     "settings_template_attendance_weekend": "Reunião de fim de semana",
     "settings_template_attendance_separate": "Contabilizada à parte",
-    "settings_template_attendance_hint": "Só as reuniões de semana e de fim de semana contam para as médias e para o S-88. “Contabilizada à parte” regista a assistência fora das médias e do S-88 (por exemplo, à Celebração).",
+    "settings_template_attendance_hint": "Para preencher o cartão S-88, o Unitae precisa de saber que eventos considerar como reunião de semana, reunião de fim de semana ou evento contabilizado à parte, ou seja, não incluído no cálculo das médias.",
     "settings_template_parts_empty": "Ainda não há partes. Adicione a primeira.",
     "settings_template_duplicate": "Duplicar",
     "settings_template_delete": "Eliminar…",
     "settings_template_delete_title": "Eliminar este tipo?",
     "settings_template_delete_description": "“{name}” será removido, com os modelos de planeamento que só ele utiliza. Os que outro tipo utiliza ficam. Ainda não foi criado nenhum programa com este tipo.",
-    "settings_template_delete_in_use": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Usado por {count} programa: não pode ser eliminado.",
-                "countPlural=*": "Usado por {count} programas: não pode ser eliminado."
-            }
-        }
-    ],
     "settings_template_saved": "Tipo guardado.",
     "settings_template_responsible": "Responsável pelo tipo",
-    "settings_template_responsible_none": "Nenhum: apenas quem gere os programas",
-    "settings_template_responsible_hint": "O titular e os ajudantes deste papel criam, alteram e eliminam os eventos deste tipo. Não dá nenhum direito sobre os seus planeamentos: cada um tem o responsável do seu modelo.",
+    "settings_template_not_yours": "Não pode alterar este tipo.",
+    "settings_template_responsible_none": "Nenhum responsável designado",
+    "settings_template_responsible_hint": "O responsável por um tipo de evento e os seus ajudantes podem criar, alterar e eliminar eventos deste tipo.",
     "settings_template_responsible_refused": "Este papel não pode ser responsável por um tipo.",
-    "settings_template_responsibles_moved": "Quem preenche, publica e altera os seus planeamentos define-se em cada modelo de planeamento:",
     "settings_presets_form_has_reader_hint": "Uma segunda pessoa na parte.",
     "settings_presets_form_student_slip": "Designação de estudante (S-89)",
     "settings_presets_form_student_slip_hint": "Num programa de meio de semana publicado, quem preenche o programa pode imprimir a designação do estudante.",

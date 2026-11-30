@@ -15,8 +15,14 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 
 const FORM_ID = 'type-panel-form'
 
+/** What the list's action answers a refused intent: its message under `''`. */
+type Answer = { error?: Record<string, string[]> }
+
 interface TypePanelProps {
   type: TypePanelData
+  /** A templates' manager: how it counts, who answers for it, duplicating and deleting it. A kind's own responsible
+   * (D70) edits the rest of their kind. */
+  manager: boolean
   docked: boolean
   onClose: () => void
   /** The type's fields hold changes not saved yet. */
@@ -38,22 +44,26 @@ export function TypePanel(props: TypePanelProps) {
 
 function TypePanelContent({
   type,
+  manager,
   docked,
   onClose,
   onDirtyChange,
   onCancel,
 }: TypePanelProps & { onCancel: () => void }) {
-  const infoFetcher = useFetcher<{ error?: Record<string, string[]> }>()
-  const menuFetcher = useFetcher()
-  const moveFetcher = useFetcher()
+  const infoFetcher = useFetcher<Answer>()
+  const menuFetcher = useFetcher<Answer>()
+  const moveFetcher = useFetcher<Answer>()
   const { ref, changes } = useFormChanges()
   const [deleting, setDeleting] = useState(false)
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
 
   const { template, builtIn, eventCount, meetingsToMove } = type
-  // Why the save was refused (a responsible no longer allowed): said, the fields kept as typed.
-  const refusal = infoFetcher.state === 'idle' ? infoFetcher.data?.error?.['']?.join(' ') : undefined
+  // Why the save, the move or the menu's action was refused (a responsible no longer allowed, the kind no longer
+  // theirs): said, the fields kept as typed.
+  const refusal = [infoFetcher, moveFetcher, menuFetcher]
+    .map(fetcher => (fetcher.state === 'idle' ? fetcher.data?.error?.['']?.join(' ') : undefined))
+    .find(Boolean)
   const description = builtIn
     ? m.settings_template_built_in_subtitle()
     : eventCount > 0
@@ -61,7 +71,7 @@ function TypePanelContent({
       : m.settings_template_page_subtitle()
   const intent = (name: string) => ({ intent: name, typeId: String(type.id) })
 
-  const actions = !builtIn && (
+  const actions = manager && !builtIn && (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label={m.common_more_actions()}>
@@ -84,7 +94,7 @@ function TypePanelContent({
   const footer = (
     <>
       {/* Only while nothing is being edited, and for a type no programme uses: the panel says why otherwise. */}
-      {!builtIn && eventCount === 0 && changes === 0 && (
+      {manager && !builtIn && eventCount === 0 && changes === 0 && (
         <Button variant="ghost" size="sm" className="mr-auto text-danger-text" onClick={() => setDeleting(true)}>
           <Trash2 />
           {m.settings_template_delete()}
@@ -104,7 +114,7 @@ function TypePanelContent({
   )
 
   // A built-in type with nothing to save has no footer: an empty bar says nothing.
-  const hasFooter = changes > 0 || (!builtIn && eventCount === 0)
+  const hasFooter = changes > 0 || (manager && !builtIn && eventCount === 0)
   const body: ReactNode = (
     <div className="flex flex-col gap-6">
       {/* Hidden while the day or hours are being edited: the count is for what is saved. */}
@@ -133,19 +143,22 @@ function TypePanelContent({
         typeId={type.id}
         template={template}
         builtIn={builtIn}
-        manager
+        manager={manager}
         editable
         fetcher={infoFetcher}
         roles={type.roles}
         storedRole={type.storedRole}
       />
-      {!builtIn && eventCount > 0 && (
-        <p className="text-faint text-xs">{m.settings_template_delete_in_use({ count: eventCount })}</p>
-      )}
       {builtIn ? (
         <p className="text-muted-foreground text-sm">{m.settings_template_system_body_freeform()}</p>
       ) : (
-        <TemplateSchedules typeId={type.id} rows={type.schedules} candidates={type.candidates} editable />
+        <TemplateSchedules
+          typeId={type.id}
+          rows={type.schedules}
+          candidates={type.candidates}
+          editable
+          manager={manager}
+        />
       )}
       <ConfirmDialog
         open={deleting}

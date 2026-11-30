@@ -1,9 +1,9 @@
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { Link, redirect, useRouteLoaderData } from 'react-router'
+import { settingsAccessOf } from '~/features/settings/server/settings-access.server'
 import { firstSettingsHref } from '~/features/settings/settings-sections'
 import { SETTINGS_GROUP_LABEL } from '~/features/settings/ui/SettingsRail'
 import * as m from '~/i18n/paraglide/messages'
-import { permissionsContext } from '~/shared/auth/route-context.server'
 import { PageHeader } from '~/shared/ui/PageHeader'
 import { SETTINGS_ENTRY_DISPLAY } from '~/shared/ui/settings-entries'
 import type { loader as layoutLoader } from './_layout'
@@ -11,8 +11,8 @@ import type { Route } from './+types/index'
 
 const WIDE = '(min-width: 48rem)'
 
-export function loader({ context }: Route.LoaderArgs) {
-  return { first: firstSettingsHref({ permissions: context.get(permissionsContext) }) }
+export async function loader({ context }: Route.LoaderArgs) {
+  return { first: firstSettingsHref(await settingsAccessOf(context)) }
 }
 
 // A wide screen has the column beside every part, so Réglages opens straight on the first part the viewer may open;

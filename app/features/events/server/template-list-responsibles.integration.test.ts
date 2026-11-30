@@ -3,9 +3,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// The meeting types list names each type's responsibles as its schedule templates hold them (6b-1b): its first
-// programme template's, then its first duties template's, whatever TemplateResponsible rows it still has. In a
-// congregation of its own, rolled back.
+// The event types list names each type's own responsible role (D54), never its schedule templates' ones nor the
+// TemplateResponsible rows it may still have. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -24,8 +23,8 @@ afterAll(async () => {
 })
 
 describe('getTemplates', () => {
-  it('names the responsibles its schedule templates hold, not the rows of the kind', async () => {
-    let read: Record<string, string[]> | undefined
+  it('names the kind’s own responsible, not its schedule templates’ ones nor its old rows', async () => {
+    let read: Record<string, string | null> | undefined
     try {
       await testDb.$transaction(
         async tx => {
@@ -35,9 +34,19 @@ describe('getTemplates', () => {
           const db = tx as unknown as TransactionClient
           const role = async (name: string) =>
             (await tx.role.create({ data: { key: `${stamp}-${name}`, name, congregationId } })).id
-          const [stale, programme, duties] = [await role('Ancien'), await role('Programme'), await role('Services')]
-          const kind = async (name: string, roles: { programme: number | null; duty: number | null }) => {
-            const id = (await tx.eventTemplate.create({ data: { name, key: `${stamp}-${name}`, congregationId } })).id
+          const [stale, programme, duties, own] = [
+            await role('Ancien'),
+            await role('Programme'),
+            await role('Services'),
+            await role('Coordinateur'),
+          ]
+          const kind = async (name: string, responsibleRoleId: number | null) => {
+            const roles = { programme, duty: duties }
+            const id = (
+              await tx.eventTemplate.create({
+                data: { name, key: `${stamp}-${name}`, responsibleRoleId, congregationId },
+              })
+            ).id
             // A row the page no longer follows.
             await tx.templateResponsible.create({ data: { templateId: id, roleId: stale, congregationId } })
             for (const [order, sort] of (['programme', 'duty'] as const).entries()) {
@@ -49,14 +58,11 @@ describe('getTemplates', () => {
               })
             }
           }
-          await kind('Both', { programme, duty: duties })
-          await kind('None', { programme: null, duty: null })
+          await kind('Own', own)
+          await kind('None', null)
 
           read = Object.fromEntries(
-            (await getTemplates(db, congregationId)).map(each => [
-              each.name,
-              each.responsibles.map(responsible => responsible.name ?? ''),
-            ]),
+            (await getTemplates(db, congregationId)).map(each => [each.name, each.responsibleRole?.name ?? null]),
           )
           throw new Rollback()
         },
@@ -65,6 +71,6 @@ describe('getTemplates', () => {
     } catch (error) {
       if (!(error instanceof Rollback)) throw error
     }
-    expect(read).toEqual({ Both: ['Programme', 'Services'], None: [] })
+    expect(read).toEqual({ Own: 'Coordinateur', None: null })
   })
 })

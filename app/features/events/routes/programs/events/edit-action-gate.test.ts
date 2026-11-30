@@ -26,13 +26,15 @@ vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/route-context.server')>()),
   withScopeFromContext: (_context: unknown, run: (db: unknown) => unknown) =>
     run({
-      schedule: {
-        findMany: () => Promise.resolve(state.schedules),
-        findFirst: () => Promise.resolve(state.schedules.find(schedule => schedule.kind === 'duty') ?? null),
-      },
+      schedule: { findMany: () => Promise.resolve(state.schedules) },
+      // The meeting's kind (3) starts each sort from its template; another kind's never answers.
       eventKindScheduleTemplate: {
-        findFirst: ({ where }: { where: { scheduleTemplate: { kind: 'programme' | 'duty' } } }) =>
-          Promise.resolve(state.link == null ? null : { scheduleTemplateId: state.link[where.scheduleTemplate.kind] }),
+        findFirst: ({ where }: { where: { eventKindId: number; scheduleTemplate: { kind: 'programme' | 'duty' } } }) =>
+          Promise.resolve(
+            state.link == null || where.eventKindId !== 3
+              ? null
+              : { scheduleTemplateId: state.link[where.scheduleTemplate.kind] },
+          ),
       },
       // Item 80 is in duties schedule 8, item 70 in 7.
       item: {
@@ -121,9 +123,9 @@ describe('the editor’s action gate', () => {
     await refused({ intent: 'update-event', name: 'Réunion' })
   })
 
-  it('refuses an intent it does not know, whatever the rights', async () => {
+  // An unknown intent writes no item, so it asks for the event's right like the event's own fields.
+  it('refuses an intent it does not know to whoever may not change the event', async () => {
     state.responsible = true
-    state.changesEvent = false
     await refused({ intent: 'reorder-everything' })
   })
 
@@ -138,6 +140,12 @@ describe('the editor’s action gate', () => {
     state.schedules = [{ id: 1, kind: 'programme' }]
     state.responsible = true
     await taken({ intent: 'add-part', name: 'Discours' })
+  })
+
+  it('refuses deleting a service to whoever fills it but may not change it, even changing the meeting', async () => {
+    state.schedules = [{ id: 7, kind: 'duty' }]
+    state.changesEvent = true
+    await refused({ intent: 'delete-service', serviceItemId: '70' }, [Permission.CanAssignProgramParts])
   })
 
   it('refuses a service of a duties schedule the caller may not change, beside one they may', async () => {

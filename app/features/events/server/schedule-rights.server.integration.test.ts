@@ -30,8 +30,8 @@ const {
   responsibleKindIds,
   scheduleRightsFor,
   answersForASchedule,
-  answersForProgrammes,
   mayPublishInBulk,
+  canEditKindSettings,
 } = await import('./schedule-rights.server')
 const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
 
@@ -360,12 +360,16 @@ describe('mayPublishInBulk: « Publier », « Gérer », or a schedule template�
   })
 })
 
-describe('answersForProgrammes: what opens the schedules’ help', () => {
-  it('says so of a schedule template’s responsible and a kind’s, never of someone answering for none', async () => {
-    await inCongregation(async ({ db, congregationId, programmeLead, kindLead, nobody }) => {
-      expect(await answersForProgrammes(db, programmeLead, congregationId)).toBe(true)
-      expect(await answersForProgrammes(db, kindLead, congregationId)).toBe(true)
-      expect(await answersForProgrammes(db, nobody, congregationId)).toBe(false)
+describe('canEditKindSettings: Réglages › Types d’évènement (D70)', () => {
+  it('opens every kind to the templates’ managers, and a kind to its own responsible alone', async () => {
+    await inCongregation(async ({ db, congregationId, kindLead, programmeLead, nobody, midweekId, weekendId }) => {
+      const managesTemplates = only(Permission.CanManageProgramTemplates)
+      expect(await canEditKindSettings(db, managesTemplates, nobody, weekendId, congregationId)).toBe(true)
+      expect(await canEditKindSettings(db, nothing, kindLead, midweekId, congregationId)).toBe(true)
+      expect(await canEditKindSettings(db, nothing, kindLead, weekendId, congregationId)).toBe(false)
+      expect(await canEditKindSettings(db, nothing, programmeLead, midweekId, congregationId)).toBe(false)
+      const managesPrograms = only(Permission.CanManagePrograms)
+      expect(await canEditKindSettings(db, managesPrograms, nobody, midweekId, congregationId)).toBe(false)
     })
   })
 })

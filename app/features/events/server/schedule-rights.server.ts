@@ -102,6 +102,23 @@ export async function answersForASchedule(db: TransactionClient, userId: number,
 }
 
 /**
+ * Whether the caller may edit a kind in Réglages › Types d'évènement (D70): the templates' managers every kind, a kind's
+ * own responsible theirs.
+ */
+export async function canEditKindSettings(
+  db: TransactionClient,
+  can: (permission: Permission) => boolean,
+  userId: number,
+  kindId: number,
+  congregationId: number,
+): Promise<boolean> {
+  if (can(Permission.CanManageProgramTemplates)) return true
+  const allowed = (await responsibleKindIds(db, userId, congregationId)).includes(kindId)
+  if (!allowed) logger.warn('canEditKindSettings: refused', { userId, kindId, congregationId })
+  return allowed
+}
+
+/**
  * Whether the caller may open bulk publishing (D8, D54): « Publier », « Gérer » (which kept it before the kind's
  * responsible), or a schedule template's responsible. Each selected event then publishes or withdraws, schedule by
  * schedule, what the caller may (publishEvent, unpublishEvent).
@@ -114,20 +131,6 @@ export async function mayPublishInBulk(
 ): Promise<boolean> {
   if (can(Permission.CanPublishPrograms) || can(Permission.CanManagePrograms)) return true
   return await answersForASchedule(db, userId, congregationId)
-}
-
-/**
- * Whether the caller answers for some schedule template or some event kind (D54), through a role it names: what opens
- * the schedules' help.
- */
-export async function answersForProgrammes(db: TransactionClient, userId: number, congregationId: number) {
-  const roleIds = await resolveEffectiveRoleIds(db, userId, congregationId)
-  if (roleIds.length === 0) return false
-  const [templates, kinds] = await Promise.all([
-    db.scheduleTemplate.count({ where: { congregationId, responsibleRoleId: { in: roleIds } } }),
-    db.eventTemplate.count({ where: { congregationId, responsibleRoleId: { in: roleIds } } }),
-  ])
-  return templates + kinds > 0
 }
 
 async function kindsAnsweredFor(db: TransactionClient, roleIds: number[], congregationId: number): Promise<number[]> {

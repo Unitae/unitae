@@ -16,7 +16,8 @@ export interface TemplateRow {
   endTime: string
   parts: number
   services: number
-  responsibles: { id: number; key: string; name: string | null }[]
+  /** The type's own responsible role (D54); none leaves it to « Gérer les programmes ». */
+  responsible: { id: number; key: string; name: string | null } | null
 }
 
 const headClass = 'h-10 whitespace-nowrap border-border border-b px-3.5 text-left font-medium text-faint text-sm'
@@ -118,14 +119,10 @@ export function TemplateTable({
               <td className={`${cellClass} ${wideOnly} truncate text-muted-foreground tabular-nums`}>{when(row)}</td>
               <td className={`${cellClass} ${hide} truncate text-muted-foreground`}>{content(row)}</td>
               <td className={`${cellClass} ${hide}`}>
-                {row.responsibles.length > 0 ? (
-                  <span className="flex flex-wrap gap-1">
-                    {row.responsibles.map(role => (
-                      <Tag key={role.id}>{getRoleDisplayName(role)}</Tag>
-                    ))}
-                  </span>
+                {row.responsible ? (
+                  <Tag>{getRoleDisplayName(row.responsible)}</Tag>
                 ) : (
-                  <span className="text-faint">{m.settings_templates_managers()}</span>
+                  <span className="text-faint">{m.settings_template_responsible_none()}</span>
                 )}
               </td>
             </tr>

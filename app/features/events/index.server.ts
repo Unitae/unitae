@@ -59,9 +59,14 @@ export { removeOurSpeakerEntry } from './server/our-speakers.server'
 export { getPartPresetById, listPartPresets, listPartPresetsForSettings } from './server/part-presets.queries'
 export { createPartPreset, deletePartPreset, updatePartPreset } from './server/part-presets.server'
 export { clearPartPeopleOnItems } from './server/part-room-writes.server'
+export { answersForProgrammesOf, responsibilitiesOf } from './server/programme-responsibilities-of.server'
 export { extendRecurringEvents, reanchorEmptyMeetings } from './server/recurring-events.server'
 export { reorderTemplateServices } from './server/reorder-services.server'
-export { answersForASchedule, answersForProgrammes } from './server/schedule-rights.server'
+export {
+  answersForASchedule,
+  canEditKindSettings,
+  responsibleKindIds,
+} from './server/schedule-rights.server'
 export {
   listScheduleTemplatesForSettings,
   type ScheduleTemplateSetting,

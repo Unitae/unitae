@@ -14,7 +14,7 @@ A meeting has its **schedules**: its **spiritual** schedule (the parts, with the
 
 A schedule’s person in charge is the role its template names: its holder and its assistants. Whoever holds that role fills and publishes the schedule, and changes its parts or services (**Edit the schedule**). A schedule with no one in charge is left to those who manage the programs.
 
-An event kind also has its person in charge, chosen in **Settings › Event types**: its holder and its assistants create the kind’s events, change them, change their kind and delete them. That role gives no right on their schedules, which stay with each template’s person in charge. A kind with no one in charge is left to those who manage the programs.
+An event kind also has its person in charge, chosen in **Settings › Event types**: its holder and its assistants create the kind’s events, change them, change their kind and delete them. They also edit the kind itself in **Settings › Event types**: its name, day, hours, colour and the schedules created with each event, and find **Move the upcoming events** there when the day or hours change. Under **Schedules used**, **Use a template** adds a template to the schedules new events get, the arrows change their order and the cross removes one: events already created keep theirs. That role gives no right on their schedules, which stay with each template’s person in charge. A kind with no one in charge is left to those who manage the programs.
 
 ## Create meetings
 

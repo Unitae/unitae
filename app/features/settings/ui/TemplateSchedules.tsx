@@ -7,28 +7,29 @@ import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/shared/ui/dialog'
 
-export type TemplateScheduleRow = Pick<ScheduleTemplateView, 'id' | 'title' | 'detail' | 'responsible'> &
+export type TemplateScheduleRow = Pick<ScheduleTemplateView, 'id' | 'title' | 'detail'> &
   // The types using it, for a template it may come to use: unnamed templates all read « Services ».
   Partial<Pick<ScheduleTemplateView, 'suggestedBy'>> & {
     /** A candidate it would refuse: unnamed beside the unnamed services template the type uses. */
     unavailable?: 'unnamed'
   }
 
-const rowLine = (row: TemplateScheduleRow) =>
-  [row.detail, row.responsible ?? m.settings_schedule_templates_responsible_none(), row.suggestedBy]
-    .filter(Boolean)
-    .join(' · ')
+// Its sort, and for a template it may come to use the types using it: no responsible nor contents (user, 2026-11-30).
+const rowLine = (row: TemplateScheduleRow) => [row.detail, row.suggestedBy].filter(Boolean).join(' · ')
 
 /**
- * The schedule templates a meeting type uses (« TourA-Reglages-Types »'s « Plannings »), in their order: each opens in
- * « Modèles de planning », where its parts or services are set. A manager adds one (« Utiliser un modèle »: one
+ * The schedule templates a meeting type uses (« TourA-Reglages-Types »'s « Plannings »), in their order. Whoever may
+ * edit the type (a templates' manager, or the type's own responsible, D70) adds one (« Utiliser un modèle »: one
  * programme, any duties templates, each a schedule of its own on new meetings), removes one and moves it up or down.
+ * A manager also opens each in « Modèles de planning », where its parts or services are set; the type's responsible,
+ * who cannot open that page, is told whom to ask.
  */
 export function TemplateSchedules({
   typeId,
   rows,
   candidates,
   editable,
+  manager,
 }: {
   /** The type whose templates these are: the list's action writes it (6b-2b). */
   typeId: number
@@ -36,6 +37,8 @@ export function TemplateSchedules({
   /** The templates it may come to use: a programme one while it uses none, every duties template it does not use. */
   candidates: TemplateScheduleRow[] | null
   editable: boolean
+  /** A templates' manager, who opens « Modèles de planning »; otherwise the type's own responsible. */
+  manager: boolean
 }) {
   const fetcher = useFetcher<{ status?: string; error?: Record<string, string[]> }>()
   const [picking, setPicking] = useState(false)
@@ -70,7 +73,9 @@ export function TemplateSchedules({
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <h3 className="font-medium text-sm">{m.settings_template_schedules_title()}</h3>
-        <p className="text-faint text-xs">{m.settings_template_schedules_hint()}</p>
+        <p className="text-faint text-xs">
+          {manager ? m.settings_template_schedules_hint() : m.settings_template_schedules_hint_responsible()}
+        </p>
       </div>
       {refusal && <Callout tone="danger" role="alert" title={refusal} />}
       <section
@@ -85,17 +90,23 @@ export function TemplateSchedules({
           <ul className="flex flex-col rounded-md border border-border">
             {rows.map((row, index) => (
               <li key={row.id} className="flex items-center gap-1 border-border border-b pr-1.5 last:border-b-0">
-                <Link
-                  to={`/settings/schedule-templates?template=${row.id}`}
-                  data-schedule-template-id={row.id}
-                  className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm outline-none transition-colors duration-(--u-duration-fast) hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-medium">{row.title}</span>
-                    <span className="text-faint text-xs">{rowLine(row)}</span>
-                  </span>
-                  {!editable && <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-faint" />}
-                </Link>
+                {manager ? (
+                  <Link
+                    to={`/settings/schedule-templates?template=${row.id}`}
+                    data-schedule-template-id={row.id}
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm outline-none transition-colors duration-(--u-duration-fast) hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <RowText row={row} />
+                    {!editable && <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-faint" />}
+                  </Link>
+                ) : (
+                  <div
+                    data-schedule-template-id={row.id}
+                    className="flex min-h-11 min-w-0 flex-1 items-center px-2.5 py-1.5 text-sm"
+                  >
+                    <RowText row={row} />
+                  </div>
+                )}
                 {editable && (
                   <>
                     {rows.length > 1 && (
@@ -165,10 +176,16 @@ export function TemplateSchedules({
           </DialogHeader>
           {candidates == null || candidates.length === 0 ? (
             <div className="flex flex-col items-start gap-3">
-              <p className="text-muted-foreground text-sm">{m.settings_template_schedules_use_empty()}</p>
-              <Button variant="outline" size="sm" asChild>
-                <Link to="/settings/schedule-templates">{m.settings_template_schedules_use_open()}</Link>
-              </Button>
+              <p className="text-muted-foreground text-sm">
+                {manager
+                  ? m.settings_template_schedules_use_empty()
+                  : m.settings_template_schedules_use_empty_responsible()}
+              </p>
+              {manager && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link to="/settings/schedule-templates">{m.settings_template_schedules_use_open()}</Link>
+                </Button>
+              )}
             </div>
           ) : (
             <ul className="flex flex-col rounded-md border border-border">
@@ -187,10 +204,12 @@ export function TemplateSchedules({
                   >
                     <span className="font-medium">{row.title}</span>
                     <span className="text-faint text-xs">{rowLine(row)}</span>
-                    {/* Under its line, which tells two unnamed templates apart: the one to go and name. */}
+                    {/* Under its line, whose type tells two unnamed templates apart: the one to go and name. */}
                     {row.unavailable === 'unnamed' && (
                       <span className="text-muted-foreground text-xs">
-                        {m.settings_template_schedules_unnamed_hint()}
+                        {manager
+                          ? m.settings_template_schedules_unnamed_hint()
+                          : m.settings_template_schedules_unnamed_hint_responsible()}
                       </span>
                     )}
                   </button>
@@ -199,13 +218,25 @@ export function TemplateSchedules({
             </ul>
           )}
           {/* Every one greyed: where they are named is one click away, as when there is none. */}
-          {candidates != null && candidates.length > 0 && candidates.every(row => row.unavailable != null) && (
-            <Button variant="outline" size="sm" className="self-start" asChild>
-              <Link to="/settings/schedule-templates">{m.settings_template_schedules_use_open()}</Link>
-            </Button>
-          )}
+          {manager &&
+            candidates != null &&
+            candidates.length > 0 &&
+            candidates.every(row => row.unavailable != null) && (
+              <Button variant="outline" size="sm" className="self-start" asChild>
+                <Link to="/settings/schedule-templates">{m.settings_template_schedules_use_open()}</Link>
+              </Button>
+            )}
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+function RowText({ row }: { row: TemplateScheduleRow }) {
+  return (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="font-medium">{row.title}</span>
+      <span className="text-faint text-xs">{rowLine(row)}</span>
+    </span>
   )
 }

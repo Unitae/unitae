@@ -4,8 +4,8 @@ import type { Permission } from '~/shared/types/permission'
 
 /**
  * The reader the help checks articles against: the account's permissions, whether its record leads a group, and
- * whether it answers for a schedule template or an event kind (the caller asks the events feature:
- * answersForProgrammes).
+ * whether it answers for a schedule template or an event kind (the caller reads it once per request:
+ * answersForProgrammesOf).
  */
 export function helpReaderFor(
   permissions: ReadonlySet<Permission>,
