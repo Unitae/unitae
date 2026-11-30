@@ -6453,7 +6453,7 @@
     "settings_template_saved": "Tipo guardado.",
     "settings_template_responsible": "Responsável pelo tipo",
     "settings_template_not_yours": "Não pode alterar este tipo.",
-    "settings_template_responsible_none": "Nenhum: apenas quem gere os programas",
+    "settings_template_responsible_none": "Nenhum responsável designado",
     "settings_template_responsible_hint": "O responsável por um tipo de evento e os seus ajudantes podem criar, alterar e eliminar eventos deste tipo.",
     "settings_template_responsible_refused": "Este papel não pode ser responsável por um tipo.",
     "settings_presets_form_has_reader_hint": "Uma segunda pessoa na parte.",

@@ -6453,7 +6453,7 @@
     "settings_template_saved": "Type enregistré.",
     "settings_template_responsible": "Responsable du type",
     "settings_template_not_yours": "Vous ne pouvez pas modifier ce type.",
-    "settings_template_responsible_none": "Aucun : seuls ceux qui gèrent les programmes",
+    "settings_template_responsible_none": "Aucun responsable désigné",
     "settings_template_responsible_hint": "Le responsable d’un type d’évènement et ses adjoints peuvent créer, modifier et supprimer des évènements de ce type.",
     "settings_template_responsible_refused": "Ce rôle ne peut pas être responsable d’un type.",
     "settings_presets_form_has_reader_hint": "Une seconde personne sur la partie.",

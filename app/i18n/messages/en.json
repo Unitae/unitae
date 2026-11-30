@@ -6453,7 +6453,7 @@
     "settings_template_saved": "Type saved.",
     "settings_template_responsible": "Person in charge of the type",
     "settings_template_not_yours": "You can’t edit this type.",
-    "settings_template_responsible_none": "None: only those who manage programs",
+    "settings_template_responsible_none": "No person in charge assigned",
     "settings_template_responsible_hint": "An event type’s person in charge and their assistants can create, change and delete events of this type.",
     "settings_template_responsible_refused": "This role can’t be in charge of a type.",
     "settings_presets_form_has_reader_hint": "A second person on the part.",
