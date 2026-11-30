@@ -488,6 +488,57 @@ describe('changeEventKind: each right asked', () => {
   })
 })
 
+/** An account holding a role of its own, made the own responsible of these kinds (D54) and of none of their schedules. */
+const kindLeadOf = async (db: TransactionClient, congregationId: number, kindIds: number[]) => {
+  const stamp = `${congregationId}-${kindIds.join('-')}`
+  const role = await db.role.create({ data: { key: `kind-${stamp}`, name: 'kind', congregationId } })
+  const user = await db.userAccount.create({ data: { email: `kind-${stamp}@test.com`, password: 'x', congregationId } })
+  await db.userRoleAssignment.create({ data: { userId: user.id, roleId: role.id, congregationId } })
+  await db.eventTemplate.updateMany({ where: { id: { in: kindIds } }, data: { responsibleRoleId: role.id } })
+  return user.id
+}
+
+// D69: the responsible of the meeting's kind, who sees none of its drafts (D45).
+describe('changeEventKind: the kind’s own responsible', () => {
+  it('moves a meeting whose drafts they cannot see, which stay on it untouched', async () => {
+    await withMeeting(async ({ db, congregationId, meetingId, weekendId, programme, duties }) => {
+      const midweek = await db.eventTemplate.findFirstOrThrow({
+        where: { key: 'midweek-meeting' },
+        select: { id: true },
+      })
+      const kindLead = await kindLeadOf(db, congregationId, [midweek.id, weekendId])
+      const result = await changeEventKind(
+        db,
+        nothing,
+        kindLead,
+        meetingId,
+        { kindId: weekendId, keep: [], remove: [], add: [] },
+        congregationId,
+      )
+      expect(result).toMatchObject({ notifyTargets: [] })
+      expect((await db.event.findFirstOrThrow({ where: { id: meetingId } })).templateId).toBe(weekendId)
+      expect(await db.schedule.count({ where: { id: { in: [programme.id, duties.id] } } })).toBe(2)
+    })
+  })
+
+  // T1: the target kind's responsible alone may not pull a meeting of another kind into theirs.
+  it('refuses the responsible of the target kind alone', async () => {
+    await withMeeting(async ({ db, congregationId, meetingId, weekendId, programme, duties }) => {
+      const weekendLead = await kindLeadOf(db, congregationId, [weekendId])
+      const result = await changeEventKind(
+        db,
+        nothing,
+        weekendLead,
+        meetingId,
+        { kindId: weekendId, keep: [programme.id, duties.id], remove: [], add: [] },
+        congregationId,
+      )
+      expect(result).toEqual({ refused: true })
+      expect((await db.event.findFirstOrThrow({ where: { id: meetingId } })).templateId).not.toBe(weekendId)
+    })
+  })
+})
+
 describe('kindChangeOptions', () => {
   it('offers « Gérer » every other kind, each with the schedule templates it suggests', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, weekendId }) => {

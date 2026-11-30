@@ -92,8 +92,6 @@ export function loader({ params, context }: Route.LoaderArgs) {
       fill('part'),
       fill('service'),
     ])
-    // As create-programme: an empty meeting of a kind takes its programme from whoever may change it (D28).
-    const canCreateProgramme = canEdit && event.templateId != null
     const canAssignAnything = canAssign || canAssignService
     // Each duties schedule is filled by its own responsible (a meeting may hold several, one per template its kind
     // uses): asked of each, by its id.
@@ -163,14 +161,8 @@ export function loader({ params, context }: Route.LoaderArgs) {
       shown.schedules.flatMap(schedule => roleOf(schedule) ?? []),
       congregationId,
     )
-    // From what this reader sees: a programme hidden from them is, for them, still to come.
-    const awaitingProgramme = isAwaitingProgramme({
-      parts: shown.eventParts.length,
-      services: shown.eventServiceParts.length,
-      template: programmeTemplate(event.template),
-    })
-    // Publishing goes by the meeting itself, not by what this reader sees of it: a duties responsible who cannot see the
-    // draft programme still publishes their duties beside it.
+    // By the meeting itself, never by what this reader sees of it: a programme hidden from them (D45) is not one still
+    // to come, nor one to create or a meeting to delete as empty; publishing goes by it too.
     const awaitsInFact = isAwaitingProgramme({
       parts: event.eventParts.length,
       services: event.eventServiceParts.length,
@@ -262,11 +254,12 @@ export function loader({ params, context }: Route.LoaderArgs) {
       // « Changer le type » (D40): the kinds the reader may move it to, none for whoever may not change it.
       kindChange: await kindChangeOptions(db, can, currentUser.id, event.id, congregationId),
       // Created ahead and still empty: the page offers « Créer le programme » instead of publishing it.
-      awaitingProgramme,
+      awaitingProgramme: awaitsInFact,
       hasAttendance,
       canEdit,
       canDelete,
-      canCreateProgramme,
+      // As create-programme: an empty meeting of a kind takes its programme from whoever may change it (D54).
+      canCreateProgramme: canEdit && event.templateId != null && awaitsInFact,
       canRelease: actions.canRelease,
       canUnrelease: actions.canUnrelease,
       canAssign,

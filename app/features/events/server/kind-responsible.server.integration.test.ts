@@ -94,6 +94,22 @@ describe('setEventKindResponsible', () => {
     })
   })
 
+  it('refuses a role of another congregation', async () => {
+    await inCongregation(async ({ db, congregationId, actorId }) => {
+      const stamp = `other-${congregationId}`
+      const other = (await db.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+      // Written as the other congregation (RLS), then back to this one.
+      await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(other)}'`)
+      const foreign = await db.role.create({ data: { key: `f-${stamp}`, name: 'f', congregationId: other } })
+      await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+      const kind = await kindOf(db, 'midweek-meeting')
+      expect(await setEventKindResponsible(db, kind.id, foreign.id, congregationId, actorId)).toEqual({
+        ok: false,
+        reason: 'role',
+      })
+    })
+  })
+
   it('is null for a kind of another congregation', async () => {
     await inCongregation(async ({ db, congregationId, actorId }) => {
       expect(await setEventKindResponsible(db, 2_000_000_000, null, congregationId, actorId)).toBeNull()

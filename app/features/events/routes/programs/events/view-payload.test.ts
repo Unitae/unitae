@@ -417,6 +417,36 @@ describe('a duties responsible’s publishing', () => {
   })
 })
 
+// The kind's responsible changes the meeting without seeing its draft programme (D45, D54): a programme hidden from
+// them is not one still to come, to create, or a meeting to delete as empty.
+describe('a meeting whose programme is hidden from the reader', () => {
+  it('never says it awaits its programme, nor offers to create one', async () => {
+    state.statuses = { programme: 'draft', duty: 'draft' }
+    state.rights = { change: true, publish: false, part: false, service: false }
+    const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
+      awaitingProgramme: boolean
+      canCreateProgramme: boolean
+      event: { schedules: unknown[] }
+    }
+    expect(data.event.schedules).toEqual([])
+    expect(data.awaitingProgramme).toBe(false)
+    expect(data.canCreateProgramme).toBe(false)
+  })
+
+  it('offers to create it once the meeting really has none', async () => {
+    state.statuses = { programme: 'draft', duty: 'draft' }
+    state.rights = { change: true, publish: false, part: false, service: false }
+    state.parts = []
+    state.services = []
+    const data = (await loader({ params: { eventId: '40' }, context: readerContext() } as never)) as {
+      awaitingProgramme: boolean
+      canCreateProgramme: boolean
+    }
+    expect(data.awaitingProgramme).toBe(true)
+    expect(data.canCreateProgramme).toBe(true)
+  })
+})
+
 describe('the event page’s schedules', () => {
   it('sends a reader the published duties and nothing of the draft programme', async () => {
     expect(await load()).toEqual({ parts: [], services: [2], schedules: ['duty'] })

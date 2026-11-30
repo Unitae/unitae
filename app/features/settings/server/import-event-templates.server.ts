@@ -4,9 +4,11 @@ import {
   defaultAttendanceKind,
   EventTemplateKey,
   isAttendanceKind,
+  isSystemTemplate,
   RESPONSIBILITY_SCOPES,
   ResponsibilityScope,
 } from '~/features/events'
+import { listDelegatableRoles } from '~/shared/domain/roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
@@ -44,6 +46,33 @@ function hours(record: { startTime?: string; endTime?: string }) {
   }
 }
 
+/**
+ * The type's own responsible an archive restores (2.26, D54), by the rules Réglages sets it with
+ * (setEventKindResponsible): none on a built-in type, only a role the congregation may delegate (else none). A role
+ * that did not come back leaves an existing type's responsible as it is. An older archive says nothing: left alone.
+ */
+async function restoredResponsible(
+  record: { key: string; responsibleRoleId?: number | null },
+  idMap: EntityIdMap,
+  delegatable: () => Promise<Set<number>>,
+  congregationId: number,
+): Promise<{ responsibleRoleId?: number | null }> {
+  if (record.responsibleRoleId === undefined) return {}
+  if (record.responsibleRoleId === null || isSystemTemplate(record.key)) return { responsibleRoleId: null }
+  const roleId = idMap.getOptional('roles', record.responsibleRoleId)
+  if (roleId == null) {
+    logger.warn(`The responsible of type "${record.key}" did not come back with the roles: left as it is`, {
+      congregationId,
+    })
+    return {}
+  }
+  if (!(await delegatable()).has(roleId)) {
+    logger.warn(`The responsible of type "${record.key}" may not be one: named no one`, { congregationId })
+    return { responsibleRoleId: null }
+  }
+  return { responsibleRoleId: roleId }
+}
+
 export async function importEventTemplates(
   zip: JsZip,
   db: TransactionClient,
@@ -66,6 +95,12 @@ export async function importEventTemplates(
     /** From archive 2.26 on: the type's own responsible (D54). An older archive leaves an existing type's alone. */
     responsibleRoleId?: number | null
   }>(zip, 'programme-templates')
+  // Read once, when an archive names a responsible.
+  let roles: Promise<Set<number>> | null = null
+  const delegatable = () => {
+    roles ??= listDelegatableRoles(db, congregationId).then(each => new Set(each.map(role => role.id)))
+    return roles
+  }
 
   for (const archived of records) {
     // An archive from before the day-off events were dropped has their template: it is not restored, and its events
@@ -74,11 +109,7 @@ export async function importEventTemplates(
     const record = { ...archived, name: restoredName(archived) }
     const kind = archivedKind(record.attendanceKind, record.key, congregationId)
     const existing = await db.eventTemplate.findFirst({ where: { key: record.key, congregationId } })
-    // Through the restored roles; one that did not come back names no one.
-    const responsible =
-      record.responsibleRoleId === undefined
-        ? {}
-        : { responsibleRoleId: idMap.getOptional('roles', record.responsibleRoleId) }
+    const responsible = await restoredResponsible(record, idMap, delegatable, congregationId)
     if (existing) {
       await db.eventTemplate.update({
         where: { id_congregationId: { id: existing.id, congregationId } },

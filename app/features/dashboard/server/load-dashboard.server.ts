@@ -92,7 +92,7 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
   }
   const forMember = <T>(label: string, run: (id: number) => Promise<T>) =>
     memberId == null ? Promise.resolve(null) : safe(label, () => run(memberId))
-  // A responsible of some kind creates its events (D28), as the programmes list offers; a failed lookup offers nothing.
+  // A kind's own responsible creates its events (D54), as the programmes list offers; a failed lookup offers nothing.
   const createsProgrammes =
     permissions.has(Permission.CanViewPrograms) &&
     !permissions.has(Permission.CanManagePrograms) &&

@@ -47,7 +47,7 @@ function TypePanelContent({
   onDirtyChange,
   onCancel,
 }: TypePanelProps & { onCancel: () => void }) {
-  const infoFetcher = useFetcher()
+  const infoFetcher = useFetcher<{ error?: Record<string, string[]> }>()
   const menuFetcher = useFetcher()
   const moveFetcher = useFetcher()
   const { ref, changes } = useFormChanges()
@@ -56,6 +56,8 @@ function TypePanelContent({
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
 
   const { template, builtIn, eventCount, meetingsToMove } = type
+  // Why the save was refused (a responsible no longer allowed, a field out of range): said, the fields kept as typed.
+  const refusal = infoFetcher.state === 'idle' ? infoFetcher.data?.error?.['']?.join(' ') : undefined
   const description = builtIn
     ? m.settings_template_built_in_subtitle()
     : eventCount > 0
@@ -128,6 +130,7 @@ function TypePanelContent({
           {m.settings_template_move_meetings_body()}
         </Callout>
       )}
+      {refusal && <Callout tone="danger" role="alert" title={refusal} />}
       <TemplateInfoFields
         formId={FORM_ID}
         formRef={ref}
@@ -138,6 +141,7 @@ function TypePanelContent({
         editable
         fetcher={infoFetcher}
         roles={type.roles}
+        storedRole={type.storedRole}
       />
       {!builtIn && eventCount > 0 && (
         <p className="text-faint text-xs">{m.settings_template_delete_in_use({ count: eventCount })}</p>

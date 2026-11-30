@@ -19,9 +19,27 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
   ),
 }))
 
-const { fillsWhatIntentWrites, serviceScheduleNamed } = await import('./_edit-event-rights.server')
+// The schedules the caller may change the structure of (« Gérer » or their template's responsible): 1 (the programme)
+// and 7 (a duties schedule), never 8.
+vi.mock('~/features/events/server/schedule-changes.server', () => ({
+  changeableScheduleIds: (_db: unknown, _can: unknown, _user: number, ids: number[]) =>
+    Promise.resolve(new Set(ids.filter(id => state.changeable.includes(id)))),
+}))
+const state = vi.hoisted(() => ({ changeable: [1, 7] as number[] }))
+
+const { changesWhatIntentWrites, fillsWhatIntentWrites, serviceScheduleNamed } = await import(
+  './_edit-event-rights.server'
+)
 
 const db = {
+  schedule: {
+    findMany: () =>
+      Promise.resolve([
+        { id: 1, kind: 'programme' },
+        { id: 7, kind: 'duty' },
+        { id: 8, kind: 'duty' },
+      ]),
+  },
   item: {
     findFirst: ({ where }: { where: { id: number } }) =>
       Promise.resolve(where.id === 70 ? { scheduleId: 7 } : where.id === 80 ? { scheduleId: 8 } : null),
@@ -72,5 +90,36 @@ describe('fillsWhatIntentWrites', () => {
   it('lets through an intent writing no schedule, and refuses a service naming none', async () => {
     expect(await fills({ intent: 'update-event' })).toBe(true)
     expect(await fills({ intent: 'add-service' })).toBe(false)
+  })
+})
+
+// Adding, editing or deleting an item changes its schedule's structure (D38, D54): « Gérer »'s or that schedule's
+// template responsible's, never the event's right nor assigning alone.
+describe('changesWhatIntentWrites', () => {
+  const changes = (fields: Record<string, string>) =>
+    changesWhatIntentWrites(
+      db,
+      () => false,
+      { userId: 3, congregationId: 1 },
+      { id: 40 },
+      { intent: fields.intent ?? null, formData: form(fields) },
+      checks,
+    )
+
+  it('asks for the programme of a part intent, and the named duties schedule of a service intent', async () => {
+    expect(await changes({ intent: 'add-part' })).toBe(true)
+    expect(await changes({ intent: 'update-service', serviceItemId: '70' })).toBe(true)
+    expect(await changes({ intent: 'update-service', serviceItemId: '80' })).toBe(false)
+    state.changeable = [7]
+    expect(await changes({ intent: 'delete-part' })).toBe(false)
+    state.changeable = [1, 7]
+  })
+
+  it('asks for every duties schedule when a service intent names none, and nothing of the event’s own fields', async () => {
+    expect(await changes({ intent: 'add-service' })).toBe(false)
+    state.changeable = [1, 7, 8]
+    expect(await changes({ intent: 'add-service' })).toBe(true)
+    state.changeable = [1, 7]
+    expect(await changes({ intent: 'update-event' })).toBe(true)
   })
 })

@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// « Modifier le planning » (D38): the editor's loader narrowed to one schedule, for whoever fills it. The editor
-// guards changing the event (its own loader, faked here); the page adds the schedule's, tested here.
+// « Modifier le planning » (D38): the editor's loader narrowed to one schedule. The editor checks the right to change
+// that schedule (loadEditor, faked here: it refuses by redirecting); the page names the schedule and its section.
 
-// The duties schedules the reader fills, each its own responsible's (a meeting may hold several).
-const state = vi.hoisted(() => ({ canFillParts: true, canFillServices: false, fillable: [] as number[] }))
+const state = vi.hoisted(() => ({ asked: [] as (number | null)[], refuse: false }))
 
 vi.mock('./edit', () => ({
-  loader: () =>
-    Promise.resolve({
+  loadEditor: (_args: unknown, focusId: number | null) => {
+    state.asked.push(focusId)
+    if (state.refuse)
+      return Promise.reject(new Response(null, { status: 302, headers: { Location: '/programs/events/40' } }))
+    return Promise.resolve({
       event: {
         id: 40,
         schedules: [
@@ -17,10 +19,11 @@ vi.mock('./edit', () => ({
           { id: 3, kind: 'duty', name: 'Visioconférence' },
         ],
       },
-      canFillParts: state.canFillParts,
-      canFillServices: state.canFillServices,
-      fillableSchedules: state.fillable,
-    }),
+      canFillParts: true,
+      canFillServices: true,
+      fillableSchedules: [2, 3],
+    })
+  },
   action: vi.fn(),
 }))
 
@@ -30,38 +33,33 @@ const { respond } = await import('~/tests/helpers/route-action')
 const load = (scheduleId: string) => loader({ params: { eventId: '40', scheduleId }, context: {} } as never)
 
 beforeEach(() => {
-  state.canFillParts = true
-  state.canFillServices = false
-  state.fillable = []
+  state.asked = []
+  state.refuse = false
 })
 
 describe('« Modifier le planning »', () => {
-  it('narrows the editor to the schedule the reader fills', async () => {
-    expect(await load('1')).toMatchObject({ focus: { id: 1, kind: 'programme', name: null } })
-    state.canFillParts = false
-    state.fillable = [2]
-    expect(await load('2')).toMatchObject({ focus: { id: 2, kind: 'duty', name: 'Services' }, canFillServices: true })
+  it('asks the editor for that schedule, and narrows the page to it', async () => {
+    expect(await load('1')).toMatchObject({
+      focus: { id: 1, kind: 'programme', name: null },
+      canFillParts: true,
+      canFillServices: false,
+    })
+    expect(await load('3')).toMatchObject({
+      focus: { id: 3, kind: 'duty', name: 'Visioconférence' },
+      canFillParts: false,
+      canFillServices: true,
+    })
+    expect(state.asked).toEqual([1, 3])
   })
 
-  it('opens a duties schedule to its own responsible alone', async () => {
-    state.canFillParts = false
-    state.fillable = [3]
-    expect(await load('3')).toMatchObject({ focus: { id: 3, name: 'Visioconférence' } })
+  it('goes where the editor sends a caller who may not change that schedule', async () => {
+    state.refuse = true
     const response = await respond(() => load('2'))
     expect(response.headers.get('Location')).toBe('/programs/events/40')
   })
 
-  it('sends a duties filler back from the programme’s page', async () => {
-    state.canFillParts = false
-    state.fillable = [2]
-    const response = await respond(() => load('1'))
+  it('sends back to the event a schedule that is not the event’s', async () => {
+    const response = await respond(() => load('99'))
     expect(response.headers.get('Location')).toBe('/programs/events/40')
-  })
-
-  it('sends back to the event a schedule the reader does not fill, or one that is not the event’s', async () => {
-    for (const scheduleId of ['2', '99']) {
-      const response = await respond(() => load(scheduleId))
-      expect(response.headers.get('Location')).toBe('/programs/events/40')
-    }
   })
 })

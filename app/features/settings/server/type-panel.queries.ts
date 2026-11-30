@@ -3,6 +3,7 @@ import { countMeetingsToMove } from '~/features/events/index.server'
 import { scheduleTemplateView } from '~/features/settings/model/schedule-template-view'
 import { getTemplatePage } from '~/features/settings/server/template-page.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { getRoleDisplayName } from '~/shared/types/role'
 
 /**
  * What a meeting type's side panel shows on « Types d’évènement » (6b-2b): its own fields, how many programmes use it,
@@ -44,11 +45,20 @@ export async function getTypePanel(
     .map(each => ({ ...row(each), ...(usesUnnamed && unnamedDuty(each) ? { unavailable: 'unnamed' as const } : {}) }))
   // What the panel reads of the type, and no more: its parts and services are « Modèles de planning »'s.
   const { name, key, color, weekDay, startTime, endTime, attendanceKind, responsibleRoleId } = page.template
+  // A stored responsible the list no longer offers (not delegatable, or an archive's) shows as it is, kept on save.
+  const offered = responsibleRoleId == null || page.roles.some(role => role.id === responsibleRoleId)
+  const stored = offered
+    ? null
+    : await db.role.findFirst({
+        where: { id: responsibleRoleId, congregationId },
+        select: { id: true, key: true, name: true, isBuiltIn: true },
+      })
   return {
     id: templateId,
     template: { name, key, color, weekDay, startTime, endTime, attendanceKind, responsibleRoleId },
     // The roles the type's own responsible may be (D54): those a schedule template may have.
     roles: page.roles,
+    storedRole: stored == null ? null : { id: stored.id, label: getRoleDisplayName(stored) },
     eventCount: page.eventCount,
     builtIn,
     meetingsToMove,

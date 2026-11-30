@@ -14,9 +14,9 @@ import { Permission } from '~/shared/types/permission'
 const logger = createLogger('events-auth')
 
 /**
- * The kinds the caller may move an event to: all of them for a programme manager, otherwise the kinds suggesting a
- * schedule template they answer for, the duties' included (D28, D49). Offering any other would let a responsible hand
- * their event to kinds they cannot change; « Changer le type » offers these (kindChangeOptions), never a system one.
+ * The kinds the caller may move an event to: all of them for a programme manager, otherwise the kinds whose own
+ * responsible they are (D54, D69). Offering any other would let a responsible hand their event to kinds they cannot
+ * change; « Changer le type » offers these (kindChangeOptions), never a system one.
  */
 export async function listApplicableTemplates(
   db: TransactionClient,

@@ -12,6 +12,7 @@ import type { ItemKind } from '~/features/events/server/item-projection.server'
 import { notifyFreedRooms } from '~/features/events/server/notify-assignment.server'
 import { listPartPresets } from '~/features/events/server/part-presets.queries'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
+import { canChangeSchedule } from '~/features/events/server/schedule-changes.server'
 import { canChangeEvent, canFillSchedule } from '~/features/events/server/schedule-rights.server'
 import { EventEditor } from '~/features/events/ui/EventEditor'
 import * as m from '~/i18n/paraglide/messages'
@@ -25,8 +26,8 @@ import { listRoles } from '~/shared/domain/roles.server'
 import { Permission } from '~/shared/types/permission'
 import { distinct } from '~/shared/utils/distinct'
 import { requireParamId } from '~/shared/utils/params.server'
-import { handleEditIntent } from './_edit-event-intents.server'
-import { fillsWhatIntentWrites } from './_edit-event-rights.server'
+import { handleEditIntent, kindsFilledBy } from './_edit-event-intents.server'
+import { changesWhatIntentWrites, fillsWhatIntentWrites } from './_edit-event-rights.server'
 
 import type { Route } from './+types/edit'
 
@@ -34,7 +35,17 @@ export const meta: Route.MetaFunction = () => {
   return [{ title: m.programs_edit_meta_title() }]
 }
 
-export function loader({ params, context }: Route.LoaderArgs) {
+export function loader(args: Route.LoaderArgs) {
+  return loadEditor(args, null)
+}
+
+/**
+ * The editor's data. « Modifier la réunion » (no focus) edits the event's own fields: changing the event (its kind's
+ * responsible, D54), and no item of any schedule, whose drafts the caller may not see (D45). « Modifier le planning »
+ * (`focusId`, D38) edits one schedule's structure: filling that schedule, whoever changes the event, and that
+ * schedule's items alone.
+ */
+export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' | 'context'>, focusId: number | null) {
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
 
@@ -43,12 +54,10 @@ export function loader({ params, context }: Route.LoaderArgs) {
   return withScopeFromContext(context, async db => {
     const { congregationId } = currentUser
     const can = (role: Permission) => permissions.has(role)
-    const event = await getEventProgramme(db, eventId, congregationId)
-    if (!event) throw redirect('/programs')
-
-    if (!(await canChangeEvent(db, can, currentUser.id, event, congregationId))) {
-      throw redirect('/programs')
-    }
+    const whole = await getEventProgramme(db, eventId, congregationId)
+    if (!whole) throw redirect('/programs')
+    const focused = await editedPart(db, can, { userId: currentUser.id, congregationId }, whole, focusId)
+    const event = { ...whole, ...itemsOf(whole, focused) }
 
     const [canFillParts, canFillServices, allRoles, partRoles, serviceRoles, presets] = await Promise.all([
       // Each schedule's section is editable by whoever may fill it (plan §10, D31): the action refuses the others.
@@ -136,19 +145,18 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const event = await findProgrammeEvent(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
 
-    if (!(await canChangeEvent(db, can, currentUser.id, event, congregationId))) {
-      throw redirect('/programs')
-    }
-    // On top of the event right above, an intent that writes items must also be allowed to fill their schedule (plan
-    // §10, D31: a programme responsible no longer fills the duties of a template that names another).
     const checks = {
       itemInEvent: (kind: ItemKind, { itemId, legacyId }: { itemId?: string; legacyId?: string }) =>
         resolveEventItem(db, { itemId: itemId ?? null, legacyId: legacyId ?? null }, kind, eventId, congregationId),
     }
     const asked = { userId: currentUser.id, congregationId }
-    if (!(await fillsWhatIntentWrites(db, can, asked, event, { intent, formData }, checks))) {
-      throw redirect('/programs')
-    }
+    // An intent writing no item changes the event itself: its kind's responsible's (D54). One writing items asks for
+    // filling and changing their schedule (plan §10, D31, D38), never the event's right.
+    const allowed =
+      kindsFilledBy(intent).length === 0
+        ? await canChangeEvent(db, can, currentUser.id, event, congregationId)
+        : await writesItems(db, can, asked, event, { intent, formData }, checks)
+    if (!allowed) throw redirect('/programs')
 
     const { timezone, locale } = context.get(congregationContext)
     const result = await handleEditIntent(
@@ -176,4 +184,60 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function EditEventPage({ loaderData }: Route.ComponentProps) {
   return <EventEditor {...loaderData} />
+}
+
+type EventProgramme = NonNullable<Awaited<ReturnType<typeof getEventProgramme>>>
+
+/**
+ * The items the editor receives: none for the event's own fields, the focused schedule's alone otherwise (a meeting may
+ * hold several duties schedules, each its own responsible's; an item of the first duties schedule may carry none).
+ */
+function itemsOf(event: EventProgramme, focused: { id: number; kind: string } | null) {
+  if (focused == null) return { eventParts: [], eventServiceParts: [] }
+  if (focused.kind === ScheduleKind.Programme) return { eventParts: event.eventParts, eventServiceParts: [] }
+  const firstDuties = event.schedules.find(schedule => schedule.kind === ScheduleKind.Duty)?.id
+  return {
+    eventParts: [],
+    eventServiceParts: event.eventServiceParts.filter(service => (service.scheduleId ?? firstDuties) === focused.id),
+  }
+}
+
+type Asked = { userId: number; congregationId: number }
+type Can = (permission: Permission) => boolean
+
+/**
+ * What the editor edits, refused otherwise: the event's own fields (no focus) for whoever may change the event (its
+ * kind's responsible, D54); a schedule's structure (`focusId`) for « Gérer » or its template's responsible, who fill it
+ * too: assigning alone never changes it. Null for the event's own fields, the schedule otherwise.
+ */
+async function editedPart(
+  db: Parameters<typeof canChangeEvent>[0],
+  can: Can,
+  asked: Asked,
+  event: EventProgramme,
+  focusId: number | null,
+): Promise<{ id: number; kind: string } | null> {
+  if (focusId == null) {
+    if (!(await canChangeEvent(db, can, asked.userId, event, asked.congregationId))) throw redirect('/programs')
+    return null
+  }
+  const focused = event.schedules.find(schedule => schedule.id === focusId)
+  const changes = focused != null && (await canChangeSchedule(db, can, asked.userId, focused.id, asked.congregationId))
+  if (!changes || focused == null) throw redirect(`/programs/events/${event.id}`)
+  return focused
+}
+
+/** Whether the caller may fill and change every schedule an item intent writes (plan §10, D31, D38). */
+async function writesItems(
+  db: Parameters<typeof canChangeEvent>[0],
+  can: Can,
+  asked: Asked,
+  event: { id: number; templateId: number | null },
+  posted: { intent: FormDataEntryValue | null; formData: FormData },
+  checks: Parameters<typeof fillsWhatIntentWrites>[5],
+): Promise<boolean> {
+  return (
+    (await fillsWhatIntentWrites(db, can, asked, event, posted, checks)) &&
+    (await changesWhatIntentWrites(db, can, asked, event, posted, checks))
+  )
 }

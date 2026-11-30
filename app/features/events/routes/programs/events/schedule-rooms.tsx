@@ -8,7 +8,8 @@ import {
 } from '~/features/events/server/meeting-rooms.server'
 import { notifyFreedRooms } from '~/features/events/server/notify-assignment.server'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
-import { canChangeEvent, canFillSchedule } from '~/features/events/server/schedule-rights.server'
+import { canChangeSchedule } from '~/features/events/server/schedule-changes.server'
+import { canFillSchedule } from '~/features/events/server/schedule-rights.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -48,10 +49,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const { congregationId } = currentUser
     const can = (p: Permission) => permissions.has(p)
     const event = await findProgrammeEvent(db, eventId, congregationId)
-    // As « Modifier le planning »: changing the meeting, and filling this programme.
+    // As « Modifier le planning »: changing this programme (« Gérer » or its template's responsible, never the event's
+    // right, D54) and filling it; assigning parts alone never changes its rooms.
     const allowed =
       event != null &&
-      (await canChangeEvent(db, can, currentUser.id, event, congregationId)) &&
+      (await canChangeSchedule(db, can, currentUser.id, scheduleId, congregationId)) &&
       (await canFillSchedule(db, can, currentUser.id, event, 'part', congregationId, scheduleId))
     if (!allowed || event == null) throw redirect('/programs')
     const ref = { scheduleId, roomId: parsed.data.roomId }
