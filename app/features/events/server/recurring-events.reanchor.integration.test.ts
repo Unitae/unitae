@@ -3,8 +3,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A change of the congregation's time zone (user, 2026-11-30): every event of whole days ahead keeps its days in the
-// new zone, prepared or made by hand too; past events and events with counts stay as they are. Against the database,
+// A change of the congregation's time zone (user, 2026-11-30): every event of whole days not yet over (under way too)
+// keeps its days in the new zone, prepared or made by hand too; past events and events with counts stay as they are. Against the database,
 // in a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({

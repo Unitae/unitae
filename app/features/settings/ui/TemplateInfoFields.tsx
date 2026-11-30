@@ -218,7 +218,7 @@ function DurationField({
   wholeDays: boolean
   onWholeDaysChange: (wholeDays: boolean) => void
   durationDays: number
-  /** 7 for a type coming back every week, which fits in its week. */
+  /** 1 for a type counted in attendance (D23), 7 for one coming back every week, which fits in its week. */
   maxDays: number
   /** Counted in attendance: one day, its events too, so no word of extending one. */
   counted: boolean

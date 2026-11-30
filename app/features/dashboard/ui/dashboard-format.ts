@@ -15,7 +15,7 @@ export function formatTodayLabel(date: Date, timeZone: string): string {
 }
 
 // « jeu. 12 nov. · 19:00 », next to the meeting's name; whole days (D14) are their day, « lun. 7 déc. », or their
-// first and last, « lun. 7 déc. – dim. 13 déc. ».
+// first and last, « lun. 7 déc. → dim. 13 déc. ».
 export function formatMeetingWhen(
   date: Date | string,
   timeZone: string,
@@ -26,7 +26,7 @@ export function formatMeetingWhen(
   const day = dayOf(date)
   if (span?.allDay) {
     const last = span.endDate == null ? day : dayOf(span.endDate)
-    return last === day ? day : `${day} – ${last}`
+    return last === day ? day : `${day} → ${last}`
   }
   return `${day} · ${format(date, timeZone, { hour: '2-digit', minute: '2-digit' })}`
 }
