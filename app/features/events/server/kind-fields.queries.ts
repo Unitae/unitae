@@ -16,7 +16,7 @@ export async function kindFieldsOf(
 }
 
 /** An event's answers, in its kind's order of questions. */
-export async function eventFieldValuesOf(
+export function eventFieldValuesOf(
   db: TransactionClient,
   eventId: number,
   congregationId: number,

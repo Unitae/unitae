@@ -29,57 +29,61 @@ export function EventFieldInputs({ form, errors }: { form: EventFieldFormData; e
   return (
     <FormSection title={m.event_fields_section_title()} description={m.event_fields_section_body()}>
       <div className="flex flex-col gap-4">
-        {form.fields.map(field => {
-          const id = `field-${field.id}`
-          const answer = answerOf(field.id)
-          const error = errors?.[id]?.[0]
-          const describedBy = error == null ? undefined : `${id}-error`
-          return (
-            <div key={field.id} className="flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor={id}>{field.name}</Label>
-              {field.type === 'longText' && (
-                <Textarea
-                  id={id}
-                  name={id}
-                  rows={3}
-                  defaultValue={answer?.value ?? ''}
-                  aria-invalid={error != null}
-                  aria-describedby={describedBy}
-                />
-              )}
-              {(field.type === 'text' || field.type === 'link') && (
-                <Input
-                  id={id}
-                  name={id}
-                  type={field.type === 'link' ? 'url' : 'text'}
-                  defaultValue={answer?.value ?? ''}
-                  aria-invalid={error != null}
-                  aria-describedby={describedBy}
-                />
-              )}
-              {field.type === 'date' && <DateInput id={id} name={id} defaultValue={answer?.value ?? ''} />}
-              {field.type === 'choice' && <ChoiceInput id={id} field={field} value={answer?.value ?? ''} />}
-              {field.type === 'person' && (
-                <PersonDropdown
-                  id={id}
-                  name={id}
-                  people={form.people}
-                  defaultValue={answer?.memberId == null ? '' : String(answer.memberId)}
-                  allowNone
-                  aria-invalid={error != null}
-                  aria-describedby={describedBy}
-                />
-              )}
-              {error != null && (
-                <p id={describedBy} className="text-danger-text text-xs">
-                  {error}
-                </p>
-              )}
-            </div>
-          )
-        })}
+        {form.fields.map(field => (
+          <FieldInput
+            key={field.id}
+            field={field}
+            answer={answerOf(field.id)}
+            people={form.people}
+            error={errors?.[`field-${field.id}`]?.[0]}
+          />
+        ))}
       </div>
     </FormSection>
+  )
+}
+
+/** One question's input, by its sort, with the error its last save got. */
+function FieldInput({
+  field,
+  answer,
+  people,
+  error,
+}: {
+  field: KindField
+  answer: EventFieldValue | undefined
+  people: PersonOption[]
+  error: string | undefined
+}) {
+  const id = `field-${field.id}`
+  const describedBy = error == null ? undefined : `${id}-error`
+  const invalid = { 'aria-invalid': error != null, 'aria-describedby': describedBy }
+  const value = answer?.value ?? ''
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={id}>{field.name}</Label>
+      {field.type === 'longText' && <Textarea id={id} name={id} rows={3} defaultValue={value} {...invalid} />}
+      {(field.type === 'text' || field.type === 'link') && (
+        <Input id={id} name={id} type={field.type === 'link' ? 'url' : 'text'} defaultValue={value} {...invalid} />
+      )}
+      {field.type === 'date' && <DateInput id={id} name={id} defaultValue={value} />}
+      {field.type === 'choice' && <ChoiceInput id={id} field={field} value={value} />}
+      {field.type === 'person' && (
+        <PersonDropdown
+          id={id}
+          name={id}
+          people={people}
+          defaultValue={answer?.memberId == null ? '' : String(answer.memberId)}
+          allowNone
+          {...invalid}
+        />
+      )}
+      {error != null && (
+        <p id={describedBy} className="text-danger-text text-xs">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
 

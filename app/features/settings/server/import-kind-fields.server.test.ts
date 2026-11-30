@@ -13,15 +13,16 @@ const created: unknown[] = []
 const upserted: unknown[] = []
 const db = {
   eventKindField: {
-    findMany: vi.fn(async () => [{ id: 50, eventKindId: 300, name: 'Lieu', type: 'text' }]),
-    create: vi.fn(async ({ data }: { data: unknown }) => {
+    findMany: vi.fn(() => Promise.resolve([{ id: 50, eventKindId: 300, name: 'Lieu', type: 'text' }])),
+    create: vi.fn(({ data }: { data: unknown }) => {
       created.push(data)
-      return { id: 60 + created.length }
+      return Promise.resolve({ id: 60 + created.length })
     }),
   },
   eventFieldValue: {
-    upsert: vi.fn(async (args: unknown) => {
+    upsert: vi.fn((args: unknown) => {
       upserted.push(args)
+      return Promise.resolve()
     }),
   },
 }

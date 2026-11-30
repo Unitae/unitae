@@ -15,6 +15,21 @@ export interface FieldAnswer {
 
 export type FieldAnswerRefusal = 'field' | 'value'
 
+type Stored = { value: string; memberId: number | null }
+
+/** A text answer as stored, null to clear it, or 'value' when its question cannot take it. */
+function textAnswerOf(type: Exclude<KindFieldType, 'person'>, options: string[], raw: string): Stored | null | 'value' {
+  const value = sanitizeText(type === 'longText' ? raw : raw.replace(/\s+/g, ' ')).trim()
+  if (value.length === 0) return null
+  const fits =
+    type === 'date'
+      ? isLocalDay(value)
+      : value.length <= FIELD_VALUE_MAX[type] &&
+        (type !== 'choice' || options.includes(value)) &&
+        (type !== 'link' || isWebLink(value))
+  return fits ? { value, memberId: null } : 'value'
+}
+
 /** The answer as stored, null to clear it, or why it is refused. */
 async function answerOf(
   db: TransactionClient,
@@ -22,20 +37,11 @@ async function answerOf(
   options: string[],
   answer: FieldAnswer,
   congregationId: number,
-): Promise<{ value: string; memberId: number | null } | null | 'value'> {
-  if (type === 'person') {
-    if (answer.memberId == null) return null
-    const member = await db.member.findFirst({ where: { id: answer.memberId, congregationId }, select: { id: true } })
-    return member == null ? 'value' : { value: '', memberId: member.id }
-  }
-  const raw = type === 'longText' ? (answer.value ?? '') : (answer.value ?? '').replace(/\s+/g, ' ')
-  const value = sanitizeText(raw).trim()
-  if (value.length === 0) return null
-  if (type === 'date') return isLocalDay(value) ? { value, memberId: null } : 'value'
-  if (value.length > FIELD_VALUE_MAX[type]) return 'value'
-  if (type === 'choice' && !options.includes(value)) return 'value'
-  if (type === 'link' && !isWebLink(value)) return 'value'
-  return { value, memberId: null }
+): Promise<Stored | null | 'value'> {
+  if (type !== 'person') return textAnswerOf(type, options, answer.value ?? '')
+  if (answer.memberId == null) return null
+  const member = await db.member.findFirst({ where: { id: answer.memberId, congregationId }, select: { id: true } })
+  return member == null ? 'value' : { value: '', memberId: member.id }
 }
 
 /**
@@ -60,19 +66,9 @@ export async function setEventFieldValues(
     where: { eventId, congregationId },
     select: { fieldId: true, value: true, memberId: true },
   })
-  const writes: { fieldId: number; next: { value: string; memberId: number | null } | null }[] = []
-  for (const answer of answers) {
-    const field = fields.find(each => each.id === answer.fieldId)
-    // Only a question of the event's own kind.
-    if (field == null || field.eventKindId !== event.templateId) {
-      return { ok: false, reason: 'field', fieldId: answer.fieldId }
-    }
-    const next = await answerOf(db, field.type as KindFieldType, field.options, answer, congregationId)
-    if (next === 'value') return { ok: false, reason: 'value', fieldId: answer.fieldId }
-    const was = saved.find(each => each.fieldId === answer.fieldId)
-    const same = next == null ? was == null : was?.value === next.value && was?.memberId === next.memberId
-    if (!same) writes.push({ fieldId: answer.fieldId, next })
-  }
+  const planned = await planWrites(db, event.templateId, answers, fields, saved, congregationId)
+  if (!Array.isArray(planned)) return planned
+  const writes = planned
   if (writes.length === 0) return { ok: true }
   for (const { fieldId, next } of writes) {
     if (next == null) {
@@ -94,4 +90,30 @@ export async function setEventFieldValues(
     metadata: { fields: writes.map(write => write.fieldId) },
   })
   return { ok: true }
+}
+
+type Write = { fieldId: number; next: Stored | null }
+type Refusal = { ok: false; reason: FieldAnswerRefusal; fieldId: number }
+
+/** What changes, each answer checked against its question; the first refused answer stops it. */
+async function planWrites(
+  db: TransactionClient,
+  kindId: number | null,
+  answers: FieldAnswer[],
+  fields: { id: number; eventKindId: number; type: string; options: string[] }[],
+  saved: { fieldId: number; value: string; memberId: number | null }[],
+  congregationId: number,
+): Promise<Write[] | Refusal> {
+  const writes: Write[] = []
+  for (const answer of answers) {
+    const field = fields.find(each => each.id === answer.fieldId)
+    // Only a question of the event's own kind.
+    if (field == null || field.eventKindId !== kindId) return { ok: false, reason: 'field', fieldId: answer.fieldId }
+    const next = await answerOf(db, field.type as KindFieldType, field.options, answer, congregationId)
+    if (next === 'value') return { ok: false, reason: 'value', fieldId: answer.fieldId }
+    const was = saved.find(each => each.fieldId === answer.fieldId)
+    const same = next == null ? was == null : was?.value === next.value && was?.memberId === next.memberId
+    if (!same) writes.push({ fieldId: answer.fieldId, next })
+  }
+  return writes
 }

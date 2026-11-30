@@ -9,21 +9,21 @@ const { writes, state } = vi.hoisted(() => ({
 }))
 
 vi.mock('~/features/events/index.server', () => ({
-  createKindField: vi.fn(async (...args: unknown[]) => {
+  createKindField: vi.fn((...args: unknown[]) => {
     writes.push(['create', ...args.slice(1, 3)])
-    return state.outcome
+    return Promise.resolve(state.outcome)
   }),
-  updateKindField: vi.fn(async (...args: unknown[]) => {
+  updateKindField: vi.fn((...args: unknown[]) => {
     writes.push(['update', ...args.slice(1, 3)])
-    return state.outcome
+    return Promise.resolve(state.outcome)
   }),
-  deleteKindField: vi.fn(async (...args: unknown[]) => {
+  deleteKindField: vi.fn((...args: unknown[]) => {
     writes.push(['delete', args[1]])
-    return state.outcome
+    return Promise.resolve(state.outcome)
   }),
-  orderKindFields: vi.fn(async (...args: unknown[]) => {
+  orderKindFields: vi.fn((...args: unknown[]) => {
     writes.push(['order', ...args.slice(1, 3)])
-    return state.outcome
+    return Promise.resolve(state.outcome)
   }),
 }))
 

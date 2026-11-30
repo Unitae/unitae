@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { disconnect, type Fixture, inCongregation } from './kind-fields.test-fixture'
+import { disconnect, inCongregation } from './kind-fields.test-fixture'
 
 // An event kind's questions (spec D15, D59, D60). Against the database, in a congregation of its own, rolled back.
 

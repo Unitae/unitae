@@ -25,7 +25,7 @@ export function EventFacts({ facts }: { facts: EventFact[] }) {
         label: fact.name,
         value:
           fact.type === 'link' ? (
-            <a href={fact.value} target="_blank" rel="noreferrer" className="break-all text-brand-text hover:underline">
+            <a href={fact.value} target="_blank" rel="noreferrer" className="text-brand-text break-all hover:underline">
               {fact.value}
             </a>
           ) : fact.type === 'date' ? (
