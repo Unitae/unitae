@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
 import type { TypePanelData } from '~/features/settings/server/type-panel.queries'
 import { ConfirmDialog } from '~/features/settings/ui/ConfirmDialog'
+import { KindFields } from '~/features/settings/ui/KindFields'
 import { TemplateInfoFields } from '~/features/settings/ui/TemplateInfoFields'
 import { TemplateSchedules } from '~/features/settings/ui/TemplateSchedules'
 import * as m from '~/i18n/paraglide/messages'
@@ -152,13 +153,16 @@ function TypePanelContent({
       {builtIn ? (
         <p className="text-muted-foreground text-sm">{m.settings_template_system_body_freeform()}</p>
       ) : (
-        <TemplateSchedules
-          typeId={type.id}
-          rows={type.schedules}
-          candidates={type.candidates}
-          editable
-          manager={manager}
-        />
+        <>
+          <KindFields typeId={type.id} fields={type.fields} />
+          <TemplateSchedules
+            typeId={type.id}
+            rows={type.schedules}
+            candidates={type.candidates}
+            editable
+            manager={manager}
+          />
+        </>
       )}
       <ConfirmDialog
         open={deleting}

@@ -22,6 +22,14 @@ export { EVENT_ORIGINS, EventOrigin, isEventOrigin } from './model/event-origin.
 export { EventStatus } from './model/event-status.type'
 export { EventTemplateKey, isSystemTemplate } from './model/event-template.type'
 export { groupPartsBySlot } from './model/group-parts-by-slot'
+export {
+  cleanOptions,
+  type EventFieldValue,
+  isKindFieldType,
+  KIND_FIELD_TYPES,
+  type KindField,
+  type KindFieldType,
+} from './model/kind-field.type'
 export type { MemberAbsence, MemberAssignment } from './model/member-engagement.type'
 export { resolvePartCapability } from './model/part-capability'
 export { type PartPlaces, type PartRoom, roomLabel } from './model/part-places'
