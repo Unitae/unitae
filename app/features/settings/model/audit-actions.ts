@@ -82,6 +82,11 @@ export const AUDIT_ACTIONS: readonly { action: string; group: AuditGroup; label:
     label: m.audit_log_action_event_template_schedule_templates_changed,
   },
   {
+    action: 'event_template.fields.changed',
+    group: 'programmes',
+    label: m.audit_log_action_event_template_fields_changed,
+  },
+  {
     action: 'event_template.responsibles.changed',
     group: 'programmes',
     label: m.audit_log_action_event_template_responsibles_changed,
@@ -145,6 +150,11 @@ export const AUDIT_ACTIONS: readonly { action: string; group: AuditGroup; label:
     label: m.audit_log_action_event_programme_removed,
   },
   { action: 'event.updated', group: 'programmes', label: m.audit_log_action_event_updated },
+  {
+    action: 'event.field_values.changed',
+    group: 'programmes',
+    label: m.audit_log_action_event_field_values_changed,
+  },
   { action: 'day_off.created', group: 'programmes', label: m.audit_log_action_day_off_created },
   { action: 'day_off.deleted', group: 'programmes', label: m.audit_log_action_day_off_deleted },
   { action: 'territory.created', group: 'territories', label: m.audit_log_action_territory_created },

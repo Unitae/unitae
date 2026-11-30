@@ -6,6 +6,7 @@ import {
 } from '~/features/events/server/allowed-roles.queries'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { meetingPartPlaces } from '~/features/events/server/event-part-rooms.queries'
+import { eventFieldForm } from '~/features/events/server/kind-fields.queries'
 import { listPartPresets } from '~/features/events/server/part-presets.queries'
 import { canChangeSchedule } from '~/features/events/server/schedule-changes.server'
 import { canChangeEvent } from '~/features/events/server/schedule-rights.server'
@@ -47,6 +48,8 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
     const focused = await editedPart(db, can, { userId: currentUser.id, congregationId }, whole, focusId)
     const event = { ...whole, schedules: focused == null ? [] : [focused], ...itemsOf(whole, focused) }
     const isProgramme = focused?.kind === ScheduleKind.Programme
+    // « Modifier la réunion » asks its kind's questions (D15, D60); a schedule's own page asks none.
+    const fieldForm = focused == null ? await eventFieldForm(db, whole, congregationId) : null
 
     const [allRoles, partRoles, serviceRoles, presets] = await Promise.all([
       listRoles(db, congregationId),
@@ -93,6 +96,7 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
       trackSuggestions,
       ...(places == null ? {} : { meetingRooms: { rooms: places.rooms, published: places.published } }),
       timezone: context.get(congregationContext).timezone,
+      ...(fieldForm == null ? {} : { fieldForm }),
       // Changing a schedule's structure fills it too: its own section is the one shown and editable.
       canFillParts: isProgramme,
       canFillServices: focused != null && !isProgramme,

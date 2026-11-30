@@ -601,6 +601,23 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
+      // Each type's questions (2.27, D15, D60).
+      name: 'event-kind-fields',
+      export: () =>
+        db.eventKindField.findMany({
+          select: {
+            id: true,
+            eventKindId: true,
+            name: true,
+            type: true,
+            options: true,
+            order: true,
+            showOnDocuments: true,
+          },
+          orderBy: [{ eventKindId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
+        }),
+    },
+    {
       name: 'programme-template-parts',
       export: () =>
         db.templatePart.findMany({
@@ -691,6 +708,15 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             status: true,
             origin: true,
           },
+        }),
+    },
+    {
+      // Each event's answers to its type's questions (2.27).
+      name: 'event-field-values',
+      export: () =>
+        db.eventFieldValue.findMany({
+          select: { eventId: true, fieldId: true, value: true, memberId: true },
+          orderBy: [{ eventId: 'asc' }, { fieldId: 'asc' }],
         }),
     },
     {

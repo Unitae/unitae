@@ -24,6 +24,7 @@ import { type FreedPart, setMeetingPartRooms } from '~/features/events/server/me
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
+import { fieldRefusalErrors, saveEventFieldAnswers } from './_event-field-answers.server'
 
 export type IntentResult = { message: string | null; freed?: FreedPart } | { reply: () => unknown }
 
@@ -109,6 +110,9 @@ async function handleUpdateEvent(
   const submission = parseWithZod(formData, { schema: updateEventSchema })
   if (submission.status !== 'success') return submission
 
+  // Its kind's questions first, all or none (D15, D60): a refused answer saves nothing of the form.
+  const refused = await saveEventFieldAnswers(db, eventId, formData, congregationId, actorId)
+  if (refused != null) return { reply: () => submission.reply({ fieldErrors: fieldRefusalErrors(refused) }) }
   const { name, date: dateStr, startTime: startTimeStr, endTime: endTimeStr } = submission.value
   const payload: UpdateEventFields = { name }
 

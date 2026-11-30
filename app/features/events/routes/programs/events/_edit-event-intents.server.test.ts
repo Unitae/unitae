@@ -16,9 +16,31 @@ vi.mock('~/features/events/server/meeting-part-rooms.server', () => ({
   setMeetingPartRooms: () => Promise.resolve(meetingRooms.outcome),
 }))
 
+// The kind's questions (D15, D60): the question an answer is refused for and why, or null once saved.
+const answers = vi.hoisted(() => ({
+  refused: null as { fieldId: number; reason: string } | null,
+  saves: 0,
+  options: [] as unknown[],
+}))
+vi.mock('./_event-field-answers.server', () => ({
+  saveEventFieldAnswers: (...args: unknown[]) => {
+    answers.saves += 1
+    answers.options.push(args[5])
+    return Promise.resolve(answers.refused)
+  },
+  fieldRefusalErrors: ({ fieldId, reason }: { fieldId: number; reason: string }) => ({
+    [`field-${fieldId}`]: [reason],
+  }),
+}))
+
 const { handleEditIntent, kindsFilledBy } = await import('./_edit-event-intents.server')
-const { deletePartAssignment, deleteServicePartAssignment, updatePartAssignment, updateServicePartAssignment } =
-  await import('~/features/events/server/event-parts.server')
+const {
+  deletePartAssignment,
+  deleteServicePartAssignment,
+  updateEvent,
+  updatePartAssignment,
+  updateServicePartAssignment,
+} = await import('~/features/events/server/event-parts.server')
 
 const db = {} as Parameters<typeof handleEditIntent>[2]
 const EVENT_ID = 31
@@ -46,6 +68,9 @@ function post(fields: Record<string, string>) {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  answers.refused = null
+  answers.saves = 0
+  answers.options = []
 })
 
 // The action checked that the caller may edit the event in the URL. The writers find a part or a service by its id
@@ -140,5 +165,32 @@ describe('kindsFilledBy', () => {
     expect(kindsFilledBy('update-event')).toEqual([])
     expect(kindsFilledBy(null)).toEqual([])
     expect(kindsFilledBy('toString')).toEqual([])
+  })
+})
+
+// « Modifier la réunion » saves its kind's questions with the event's own fields, all or none (D15, D60).
+describe('update-event and its questions', () => {
+  const fields = { intent: 'update-event', name: 'Réunion', date: '2027-03-04', startTime: '19:00', endTime: '20:45' }
+
+  it('updates the event once its answers are saved', async () => {
+    const result = await post(fields)
+    expect(result).toMatchObject({ message: expect.any(String) })
+    // The editor clears a blanked answer: not « Une seule date »'s keepGiven.
+    expect(answers.options).toEqual([undefined])
+    expect(vi.mocked(updateEvent)).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves nothing of the form when an answer is refused, naming the question and why', async () => {
+    answers.refused = { fieldId: 5, reason: 'link' }
+    const result = (await post(fields)) as { reply: () => { error?: Record<string, string[]> } }
+    expect(result.reply().error).toEqual({ 'field-5': ['link'] })
+    expect(vi.mocked(updateEvent)).not.toHaveBeenCalled()
+  })
+
+  it('saves no answer when the event’s own fields are refused', async () => {
+    const result = await post({ ...fields, name: '' })
+    expect(result).toMatchObject({ status: 'error' })
+    expect(answers.saves).toBe(0)
+    expect(vi.mocked(updateEvent)).not.toHaveBeenCalled()
   })
 })

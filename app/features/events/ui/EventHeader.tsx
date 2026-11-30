@@ -10,11 +10,13 @@ import { Button } from '~/shared/ui/button'
 import { DateChip } from '~/shared/ui/DateChip'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '~/shared/ui/dropdown-menu'
 import { PageHeader } from '~/shared/ui/PageHeader'
+import { type EventFact, EventFacts } from './EventFacts'
 import { PublishUnfilledDialog } from './PublishUnfilledDialog'
 import { ScheduleAddMenu } from './ScheduleAddMenu'
 
 interface EventHeaderProps {
-  event: { id: number; name: string; status: string; startDate: Date | string }
+  /** With its answered questions (D15), shown under the title. */
+  event: { id: number; name: string; status: string; startDate: Date | string; facts?: EventFact[] }
   timeZone: string
   subtitle: string
   /** A meeting created ahead with no programme yet: « Créer le programme » replaces publishing it. */
@@ -55,79 +57,82 @@ export function EventHeader({
     options.suggested.some(option => option.unavailable == null) ||
     options.others.length + options.emptyKinds.length > 0
   return (
-    <PageHeader
-      leading={<DateChip date={event.startDate} timeZone={timeZone} />}
-      title={event.name}
-      subtitle={subtitle}
-      meta={
-        <>
-          <EventStatusBadge
-            awaitingProgramme={awaitingProgramme}
-            bySchedule={publishAll != null}
-            status={event.status}
-          />
-        </>
-      }
-      breadcrumbs={[{ label: m.sidebar_programs(), to: '/programs' }, { label: event.name }]}
-      // The board's title row: publishing the drafts, then adding a schedule; the top bar keeps the meeting's own.
-      controls={
-        (mayAdd ||
-          publishActionShown({ awaitingProgramme, canCreateProgramme, publishAll, canRelease, canUnrelease })) && (
+    <>
+      <PageHeader
+        leading={<DateChip date={event.startDate} timeZone={timeZone} />}
+        title={event.name}
+        subtitle={subtitle}
+        meta={
           <>
-            <EventPublishAction
-              eventId={event.id}
+            <EventStatusBadge
               awaitingProgramme={awaitingProgramme}
-              publishAll={publishAll}
-              canRelease={canRelease}
-              canUnrelease={canUnrelease}
-              canCreateProgramme={canCreateProgramme}
+              bySchedule={publishAll != null}
+              status={event.status}
             />
-            {mayAdd && (
-              <ScheduleAddMenu eventId={event.id} eventKindName={addSchedule.eventKindName} options={options} />
-            )}
           </>
-        )
-      }
-      actions={
-        canEdit && (
-          <>
-            {canEdit && (
-              <>
-                <Button variant="ghost" asChild>
-                  <Link to={`/programs/events/${event.id}/edit`}>
-                    <Pencil />
-                    {m.programs_edit_event()}
-                  </Link>
-                </Button>
-                {(canDelete || onChangeKind) && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" aria-label={m.common_more_actions()}>
-                        <MoreHorizontal />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {onChangeKind && (
-                        <DropdownMenuItem onSelect={onChangeKind}>
-                          <Shapes />
-                          {m.programs_kind_change()}
-                        </DropdownMenuItem>
-                      )}
-                      {canDelete && (
-                        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={onDelete}>
-                          <Trash2 />
-                          {m.common_delete()}
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </>
-            )}
-          </>
-        )
-      }
-    />
+        }
+        breadcrumbs={[{ label: m.sidebar_programs(), to: '/programs' }, { label: event.name }]}
+        // The board's title row: publishing the drafts, then adding a schedule; the top bar keeps the meeting's own.
+        controls={
+          (mayAdd ||
+            publishActionShown({ awaitingProgramme, canCreateProgramme, publishAll, canRelease, canUnrelease })) && (
+            <>
+              <EventPublishAction
+                eventId={event.id}
+                awaitingProgramme={awaitingProgramme}
+                publishAll={publishAll}
+                canRelease={canRelease}
+                canUnrelease={canUnrelease}
+                canCreateProgramme={canCreateProgramme}
+              />
+              {mayAdd && (
+                <ScheduleAddMenu eventId={event.id} eventKindName={addSchedule.eventKindName} options={options} />
+              )}
+            </>
+          )
+        }
+        actions={
+          canEdit && (
+            <>
+              {canEdit && (
+                <>
+                  <Button variant="ghost" asChild>
+                    <Link to={`/programs/events/${event.id}/edit`}>
+                      <Pencil />
+                      {m.programs_edit_event()}
+                    </Link>
+                  </Button>
+                  {(canDelete || onChangeKind) && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" aria-label={m.common_more_actions()}>
+                          <MoreHorizontal />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {onChangeKind && (
+                          <DropdownMenuItem onSelect={onChangeKind}>
+                            <Shapes />
+                            {m.programs_kind_change()}
+                          </DropdownMenuItem>
+                        )}
+                        {canDelete && (
+                          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={onDelete}>
+                            <Trash2 />
+                            {m.common_delete()}
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </>
+              )}
+            </>
+          )
+        }
+      />
+      {event.facts != null && <EventFacts facts={event.facts} />}
+    </>
   )
 }
 
