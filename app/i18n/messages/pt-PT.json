@@ -577,6 +577,34 @@
     "board_dynamic_type_groups_description": "Cada grupo com o respetivo superintendente, ajudante e publicadores.",
     "board_dynamic_type_pioneers": "Pioneiros",
     "board_dynamic_type_pioneers_description": "Os pioneiros atuais, organizados por tipo.",
+    "board_dynamic_type_events_list": "Lista de eventos",
+    "board_dynamic_type_events_list_description": "Os próximos eventos de alguns tipos, por tipo e por data.",
+    "board_events_list_kinds_title": "Tipos de evento",
+    "board_events_list_kinds_description": "Os eventos destes tipos, a partir de hoje, com as respostas mostradas nos documentos.",
+    "board_events_list_kinds_empty": "Marque pelo menos um tipo de evento.",
+    "board_events_list_horizon_label": "Até",
+    "board_events_list_horizon_3": "3 meses",
+    "board_events_list_horizon_6": "6 meses",
+    "board_events_list_horizon_12": "12 meses",
+    "board_events_list_horizon_all": "Todos os eventos criados",
+    "board_events_list_text_label": "Texto sob a lista",
+    "board_events_list_text_hint": "Instruções, legenda, acessos: parágrafos, e linhas que começam por um travessão para uma lista.",
+    "board_events_list_unreadable": "Não foi possível guardar este documento. Marque pelo menos um tipo de evento e tente novamente.",
+    "board_events_list_empty_title": "Nenhum evento para mostrar",
+    "board_events_list_empty_description": "Os eventos dos tipos escolhidos aparecem aqui assim que forem publicados.",
+    "board_events_list_preview": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento",
+                "countPlural=*": "{count} eventos"
+            }
+        }
+    ],
     "board_dynamic_type_programme": "Programa",
     "board_dynamic_type_programme_description": "As próximas reuniões, com as respetivas partes e serviços.",
     "board_new_dynamic_already_open": "Já adicionado · Abrir",

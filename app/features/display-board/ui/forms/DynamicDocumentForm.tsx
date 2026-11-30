@@ -10,6 +10,7 @@ import type { KindChoices } from '~/features/display-board/model/programme-selec
 import { dynamicDocumentSchema } from '~/features/display-board/schemas/board-document.schema'
 import type { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
 import { AppearanceFields } from '~/features/display-board/ui/dynamic/AppearanceFields'
+import { EventsListConfigFields } from '~/features/display-board/ui/dynamic/EventsListConfigFields'
 import { ProgrammeConfigFields } from '~/features/display-board/ui/dynamic/ProgrammeConfigFields'
 import { AppearancePreview } from '~/features/display-board/ui/forms/AppearancePreview'
 import { DisplayFields } from '~/features/display-board/ui/forms/DisplayFields'
@@ -43,6 +44,8 @@ interface DynamicDocumentFormProps {
   sections: { id: number; name: string }[]
   /** For a programme: each event type with the schedules the document may choose (6c). */
   templates: (KindChoices & { name: string })[]
+  /** For a « Liste d’évènements »: the event kinds it may list. */
+  kinds: { id: number; name: string }[]
   highlightedOthers: number
   data: DocumentData | null
   congregationName: string
@@ -66,6 +69,7 @@ export function DynamicDocumentForm({
   appearance: savedAppearance,
   sections,
   templates,
+  kinds,
   highlightedOthers,
   data,
   congregationName,
@@ -141,6 +145,16 @@ export function DynamicDocumentForm({
               </div>
             )}
             <ProgrammeConfigFields templates={templates} storedConfig={defaults.dynamicConfig} />
+          </FormSection>
+        )}
+        {type === DynamicType.EventsList && (
+          <FormSection title={m.board_events_list_kinds_title()} description={m.board_events_list_kinds_description()}>
+            {fields.dynamicConfig.errors && (
+              <div ref={contentError} tabIndex={-1} className="col-span-full outline-none">
+                <Callout tone="danger" role="alert" title={fields.dynamicConfig.errors[0]} />
+              </div>
+            )}
+            <EventsListConfigFields kinds={kinds} storedConfig={defaults.dynamicConfig} />
           </FormSection>
         )}
         <FormSection title={m.board_appearance_title()} description={m.board_form_appearance_description()}>

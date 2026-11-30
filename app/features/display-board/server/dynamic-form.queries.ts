@@ -69,6 +69,15 @@ function newDocument(
   }
 }
 
+/** The event kinds a « Liste d’évènements » may list, by name. */
+function eventKindChoices(db: TransactionClient, congregationId: number) {
+  return db.eventTemplate.findMany({
+    where: { congregationId },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    select: { id: true, name: true },
+  })
+}
+
 /**
  * What a dynamic document's form shows: the document, or the defaults of a new one; its appearance; the
  * sections and, for a programme, the templates to choose from; how many others are « à la une »; and its
@@ -86,9 +95,10 @@ export async function loadDynamicForm(
   const type = existing?.dynamicType ?? ('type' in target ? target.type : '')
   if (!isDynamicType(type)) return null
 
-  const [sections, templates, highlightedOthers] = await Promise.all([
+  const [sections, templates, kinds, highlightedOthers] = await Promise.all([
     listSectionChoices(db, congregationId),
     type === DynamicType.Programme ? programmeKinds(db, congregationId, existing?.dynamicConfig) : [],
+    type === DynamicType.EventsList ? eventKindChoices(db, congregationId) : [],
     countHighlighted(db, congregationId, existing ? { kind: 'dynamic', id: existing.id } : undefined),
   ])
   const document = existing
@@ -119,6 +129,7 @@ export async function loadDynamicForm(
     appearance: parseAppearance(type, existing?.appearance ?? null),
     sections,
     templates,
+    kinds,
     highlightedOthers,
     data,
   }

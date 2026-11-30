@@ -6,7 +6,7 @@ summary: The program, the groups, the pioneers or the organization chart, kept u
 module: board
 permission: CanManageDynamicBoardDocuments
 keywords: live document, dynamic, program, meetings, field service groups, pioneers, organization chart, appearance, layout, typeface, colour, board
-related: board-sections, board-add-pdf
+related: board-sections, board-add-pdf, board-events-list
 order: 5
 ---
 
@@ -18,6 +18,7 @@ A live document is built from the congregation’s data: it changes by itself wh
 - **Field service groups**: each group with its overseer, its assistant and its publishers.
 - **Pioneers**: the current pioneers, by type.
 - **Organization chart**: the congregation’s responsibilities, post by post.
+- **Events list**: the events of chosen kinds, by kind and by date, with their answers. See the article « How do I add an events list to the board? ».
 
 A kind is offered only when the congregation has that data: groups, pioneers, an organization chart. The groups, the pioneers and the organization chart can be added only once; when one is already on the board, its row says **Already added · Open**.
 

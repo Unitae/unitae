@@ -579,6 +579,34 @@
     "board_dynamic_type_groups_description": "Chaque groupe avec son responsable, son adjoint et ses proclamateurs.",
     "board_dynamic_type_pioneers": "Pionniers",
     "board_dynamic_type_pioneers_description": "Les pionniers du moment, par type.",
+    "board_dynamic_type_events_list": "Liste d’évènements",
+    "board_dynamic_type_events_list_description": "Les évènements à venir de certains types, par type et par date.",
+    "board_events_list_kinds_title": "Types d’évènements",
+    "board_events_list_kinds_description": "Les évènements de ces types, à partir d’aujourd’hui, avec leurs réponses affichées sur les documents.",
+    "board_events_list_kinds_empty": "Cochez au moins un type d’évènement.",
+    "board_events_list_horizon_label": "Jusqu’à",
+    "board_events_list_horizon_3": "3 mois",
+    "board_events_list_horizon_6": "6 mois",
+    "board_events_list_horizon_12": "12 mois",
+    "board_events_list_horizon_all": "Tous les évènements créés",
+    "board_events_list_text_label": "Texte sous la liste",
+    "board_events_list_text_hint": "Consignes, légende, accès : des paragraphes, et des lignes commençant par un tiret pour une liste.",
+    "board_events_list_unreadable": "Ce document n’a pas pu être enregistré. Cochez au moins un type d’évènement, puis réessayez.",
+    "board_events_list_empty_title": "Aucun évènement à afficher",
+    "board_events_list_empty_description": "Les évènements des types choisis apparaissent ici dès qu’ils sont publiés.",
+    "board_events_list_preview": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement",
+                "countPlural=*": "{count} évènements"
+            }
+        }
+    ],
     "board_dynamic_type_programme": "Programme",
     "board_dynamic_type_programme_description": "Les réunions à venir, avec leurs parties et leurs services.",
     "board_new_dynamic_already_open": "Déjà ajouté · Ouvrir",

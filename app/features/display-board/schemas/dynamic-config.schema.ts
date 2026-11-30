@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { EventsListConfig } from '~/features/display-board/model/events-list-sheet'
 
 const eventTemplateConfigSchema = z.object({
   templateId: z.number().int().positive(),
@@ -94,6 +95,24 @@ export function parseProgrammeDynamicConfig(raw: unknown): ProgrammeDynamicConfi
   }
 }
 
+/** The longest text a « Liste d’évènements » prints under its list (about a page). */
+export const EVENTS_LIST_TEXT_MAX = 5000
+
+const eventsListConfigSchema = z.object({
+  kinds: z
+    .array(z.number().int().positive())
+    .min(1)
+    .refine(kinds => new Set(kinds).size === kinds.length, 'a kind listed twice'),
+  horizon: z.union([z.literal(3), z.literal(6), z.literal(12), z.literal('all')]),
+  text: z.string().max(EVENTS_LIST_TEXT_MAX).default(''),
+})
+
+/** A « Liste d’évènements »'s configuration as stored; null when it does not read. */
+export function parseEventsListConfig(raw: unknown): EventsListConfig | null {
+  const read = eventsListConfigSchema.safeParse(raw)
+  return read.success ? read.data : null
+}
+
 /** The same JSON, whatever the order of its keys. */
 function sameJson(a: unknown, b: unknown): boolean {
   const sorted = (value: unknown): unknown =>
@@ -118,14 +137,19 @@ export function submittedDynamicConfig(
   dynamicType: string,
   raw: string | undefined,
 ):
-  | { ok: true; config: ProgrammeScheduleSelection | Record<string, unknown> | undefined }
-  | { ok: false; reason: 'not-json' | 'not-chosen-schedules' | 'does-not-read-back' } {
+  | { ok: true; config: ProgrammeScheduleSelection | EventsListConfig | Record<string, unknown> | undefined }
+  | { ok: false; reason: 'not-json' | 'not-chosen-schedules' | 'does-not-read-back' | 'not-events-list' } {
   if (!raw) return { ok: true, config: undefined }
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)
   } catch {
     return { ok: false, reason: 'not-json' }
+  }
+  if (dynamicType === 'events-list') {
+    // Read back as sent, and with at least one kind: a list of nothing would print a blank sheet.
+    const config = parseEventsListConfig(parsed)
+    return config == null ? { ok: false, reason: 'not-events-list' } : { ok: true, config }
   }
   if (dynamicType !== 'programme') {
     // Another type's JSON as it is, an object only (`null` would reach the column as null; a list means nothing).
