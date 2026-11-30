@@ -41,6 +41,26 @@ describe('eventFieldForm', () => {
       const form = await eventFieldForm(db, { id: eventId, templateId: kindId }, congregationId)
       expect(form.people.map(person => person.id)).toEqual([memberId])
       expect(form.people.map(person => person.id)).not.toContain(left.id)
+      // A member who has left since stays the answer, and choosable.
+      const contact = form.fields.find(field => field.name === 'Contact')
+      await db.eventFieldValue.create({
+        data: { eventId, fieldId: contact?.id ?? 0, memberId: left.id, congregationId },
+      })
+      const kept = await eventFieldForm(db, { id: eventId, templateId: kindId }, congregationId)
+      expect(kept.people.map(person => person.id)).toEqual([left.id, memberId])
+    })
+  })
+
+  it('leaves out the answers to another kind’s questions, kept from before « Changer le type »', async () => {
+    await inCongregation(async ({ db, congregationId, kindId, otherKindId, eventId }) => {
+      const before = await db.eventKindField.create({
+        data: { eventKindId: otherKindId, name: 'Ancien', type: 'text', congregationId },
+      })
+      await db.eventFieldValue.create({ data: { eventId, fieldId: before.id, value: 'Gardé', congregationId } })
+      const form = await eventFieldForm(db, { id: eventId, templateId: kindId }, congregationId)
+      expect(form.answers).toEqual([])
+      expect(await eventFactsOf(db, eventId, congregationId)).toEqual([])
+      expect(await db.eventFieldValue.count({ where: { eventId } })).toBe(1)
     })
   })
 

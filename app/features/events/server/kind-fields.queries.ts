@@ -15,22 +15,27 @@ export async function kindFieldsOf(
   return fields.map(field => ({ ...field, type: field.type as KindFieldType }))
 }
 
-/** An event's answers, in its kind's order of questions. */
+/**
+ * An event's answers, in its kind's order of questions; with a kind, only the answers to that kind's questions (those
+ * to another's stay stored after « Changer le type », unread).
+ */
 export function eventFieldValuesOf(
   db: TransactionClient,
   eventId: number,
   congregationId: number,
+  kindId?: number,
 ): Promise<EventFieldValue[]> {
   return db.eventFieldValue.findMany({
-    where: { eventId, congregationId },
+    where: { eventId, congregationId, ...(kindId == null ? {} : { field: { eventKindId: kindId } }) },
     orderBy: [{ field: { order: 'asc' } }, { fieldId: 'asc' }],
     select: { fieldId: true, value: true, memberId: true },
   })
 }
 
 /**
- * What « Modifier la réunion » asks (D15, D60): the event's kind's questions, its answers, and the congregation's
- * people still with it when a question asks for a person. Nothing for an event with no kind.
+ * What « Modifier la réunion » asks (D15, D60): the event's kind's questions, its answers to them, and, when a question
+ * asks for a person, the congregation's people still with it and anyone an answer names. Nothing for an event with no
+ * kind.
  */
 export async function eventFieldForm(
   db: TransactionClient,
@@ -44,11 +49,12 @@ export async function eventFieldForm(
   if (event.templateId == null) return { fields: [], answers: [], people: [] }
   const [fields, answers] = await Promise.all([
     kindFieldsOf(db, event.templateId, congregationId),
-    eventFieldValuesOf(db, event.id, congregationId),
+    eventFieldValuesOf(db, event.id, congregationId, event.templateId),
   ])
+  const named = answers.flatMap(answer => (answer.memberId == null ? [] : [answer.memberId]))
   const people = fields.some(field => field.type === 'person')
     ? await db.member.findMany({
-        where: { congregationId, leftAt: null },
+        where: { congregationId, OR: [{ leftAt: null }, { id: { in: named } }] },
         select: { id: true, firstname: true, lastname: true },
         orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
       })
@@ -63,14 +69,16 @@ export interface EventFact {
   value: string
 }
 
-/** The event's answered questions, in its kind's order, for its page. */
+/** The event's answered questions of its current kind, in their order, for its page. */
 export async function eventFactsOf(
   db: TransactionClient,
   eventId: number,
   congregationId: number,
 ): Promise<EventFact[]> {
+  const event = await db.event.findFirst({ where: { id: eventId, congregationId }, select: { templateId: true } })
+  if (event?.templateId == null) return []
   const answers = await db.eventFieldValue.findMany({
-    where: { eventId, congregationId },
+    where: { eventId, congregationId, field: { eventKindId: event.templateId } },
     orderBy: [{ field: { order: 'asc' } }, { fieldId: 'asc' }],
     select: {
       value: true,
