@@ -38,14 +38,6 @@ const db = {
       return Promise.resolve({ id: 60 + created.length })
     }),
   },
-  event: {
-    findMany: vi.fn(() =>
-      Promise.resolve([
-        { id: 1000, templateId: 300 },
-        { id: 1001, templateId: 301 },
-      ]),
-    ),
-  },
   eventFieldValue: {
     upsert: vi.fn((args: unknown) => {
       upserted.push(args)
@@ -129,14 +121,24 @@ describe('importKindFields', () => {
       question({ id: 3, name: '  ' }),
       question({ id: 4, name: 'Vide', type: 'choice', options: [' '] }),
       question({ id: 5, eventKindId: 5, name: 'Motif' }),
+      question({ id: 6, name: 'Long', type: 'choice', options: ['x'.repeat(201)] }),
     ]
     await importKindFields({} as never, db as never, idMap, 7)
     expect(created.map(each => [(each as { name: string }).name, (each as { options: string[] }).options])).toEqual([
       ['Format', ['Sur place']],
       ['Lien', []],
     ])
-    expect([3, 4, 5].map(id => idMap.getOptional('event-kind-fields', id))).toEqual([null, null, null])
-    expect(logged).toEqual([{ message: expect.any(String), meta: { congregationId: 7, ids: [3, 4, 5] } }])
+    expect([3, 4, 5, 6].map(id => idMap.getOptional('event-kind-fields', id))).toEqual([null, null, null, null])
+    expect(logged).toEqual([{ message: expect.any(String), meta: { congregationId: 7, ids: [3, 4, 5, 6] } }])
+  })
+
+  it('matches the kind’s own question on the name as the form cleans it', async () => {
+    const idMap = new EntityIdMap()
+    idMap.set('programme-templates', 3, 300)
+    files.content['event-kind-fields'] = [question({ id: 1, name: ' Lieu\u00a0' })]
+    await importKindFields({} as never, db as never, idMap, 7)
+    expect(idMap.getOptional('event-kind-fields', 1)).toBe(50)
+    expect(created).toEqual([])
   })
 })
 
@@ -174,16 +176,28 @@ describe('importEventFieldValues', () => {
     ])
   })
 
-  it('leaves out an answer the form would refuse, or one to another kind’s question, logging its ids', async () => {
+  it('keeps what the app keeps: a choice no longer offered, and an answer to the event’s former kind', async () => {
     expect(
       await restore([
-        { eventId: 10, fieldId: 3, value: 'Visio', memberId: null },
+        { eventId: 10, fieldId: 3, value: ' Visio ', memberId: null },
+        { eventId: 11, fieldId: 1, value: 'Annexe', memberId: null },
+      ]),
+    ).toEqual([
+      { eventId: 1000, fieldId: 62, value: 'Visio', memberId: null, congregationId: 7 },
+      { eventId: 1001, fieldId: 50, value: 'Annexe', memberId: null, congregationId: 7 },
+    ])
+    expect(logged).toEqual([])
+  })
+
+  it('leaves out an answer no form could have saved, logging its ids', async () => {
+    expect(
+      await restore([
+        { eventId: 10, fieldId: 3, value: 'x'.repeat(201), memberId: null },
         { eventId: 10, fieldId: 4, value: 'javascript:alert(1)', memberId: null },
         { eventId: 10, fieldId: 5, value: '2027-02-30', memberId: null },
         { eventId: 10, fieldId: 1, value: 'x'.repeat(501), memberId: null },
-        { eventId: 11, fieldId: 1, value: 'Annexe', memberId: null },
         { eventId: 10, fieldId: 2, value: 'Paul', memberId: null },
-        { eventId: 10, fieldId: 1, value: ' Salle A ', memberId: 5 },
+        { eventId: 10, fieldId: 1, value: ' Salle\u00a0A ', memberId: 5 },
       ]),
     ).toEqual([{ eventId: 1000, fieldId: 50, value: 'Salle A', memberId: null, congregationId: 7 }])
     expect(logged.at(-1)?.meta).toEqual({
@@ -193,7 +207,6 @@ describe('importEventFieldValues', () => {
         [10, 4],
         [10, 5],
         [10, 1],
-        [11, 1],
         [10, 2],
       ],
     })
