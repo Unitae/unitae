@@ -2769,7 +2769,7 @@
     "programs_remove_assignment_success": "Designação removida.",
     "programs_view_unassign_confirm_title": "Retirar a designação?",
     "programs_view_unassign_confirm_description": "Retirar {name} de {part}?",
-    "programs_edit_in_form_body": "O seu tipo manda preenchê-lo neste formulário. Cada designação é guardada de imediato, como na página do evento.",
+    "programs_edit_in_form_body": "O tipo do evento manda preenchê-lo neste formulário. Cada designação é guardada de imediato, como na página do evento.",
     "programs_edit_in_form_empty": "Este planeamento ainda não tem nenhum serviço.",
     "programs_edit_meta_title": "Editar a reunião - Unitae",
     "programs_edit_section_name_title": "A reunião",

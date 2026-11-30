@@ -9,6 +9,28 @@ const currentAccountContext = Symbol('currentAccountContext')
 const permissionsContext = Symbol('permissionsContext')
 const congregationContext = Symbol('congregationContext')
 
+// The congregation's members as the database holds them: a query gets what its select names, the whole row without one,
+// and a member who left only when it does not ask for leftAt: null.
+type MemberQuery = { where?: { leftAt?: null }; select?: Record<string, boolean> }
+const members = vi.hoisted(() => (args: MemberQuery) => {
+  const rows = [
+    { id: 90, firstname: 'Alain', lastname: 'DUBOIS', phone: '0611111111', email: 'alain@example.test', leftAt: null },
+    {
+      id: 91,
+      firstname: 'Parti',
+      lastname: 'AILLEURS',
+      phone: '0622222222',
+      email: 'parti@example.test',
+      leftAt: new Date('2026-01-01'),
+    },
+  ]
+  const kept = args.where && 'leftAt' in args.where ? rows.filter(row => row.leftAt === null) : rows
+  const select = args.select
+  return select == null
+    ? kept
+    : kept.map(row => Object.fromEntries(Object.entries(row).filter(([key]) => select[key] === true)))
+})
+
 const state = vi.hoisted(() => ({
   changesEvent: true,
   changeable: [] as number[],
@@ -21,7 +43,7 @@ vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
   permissionsContext,
   congregationContext,
   withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) =>
-    fn({ member: { findMany: () => Promise.resolve([{ id: 90, firstname: 'Alain', lastname: 'DUBOIS' }]) } }),
+    fn({ member: { findMany: (args: MemberQuery) => Promise.resolve(members(args)) } }),
 }))
 vi.mock('~/features/events/server/event-part-assignments.server', () => ({
   getEventProgramme: () =>
@@ -138,6 +160,7 @@ describe('the event editor', () => {
           schedules: { id: number; name: string | null }[]
           services: Record<string, unknown>[]
           serviceCandidates: Record<string, unknown>
+          users: Record<string, unknown>[]
         }
         serviceCandidates?: unknown
       }
@@ -145,6 +168,14 @@ describe('the event editor', () => {
       expect(data.inForm?.services.map(each => each.id)).toEqual([31])
       expect(data.inForm).toMatchObject({ users: [{ id: 90 }], serviceCandidates: { 31: [90] } })
       expect(Object.keys(data.inForm?.serviceCandidates ?? {})).toEqual(['31'])
+      // The members who may be picked: still in the congregation, their name and nothing else.
+      expect(data.inForm).toMatchObject({ users: [{ id: 90, firstname: 'Alain', lastname: 'DUBOIS' }] })
+      expect(Object.keys(data.inForm?.users[0] ?? {})).toEqual(['id', 'firstname', 'lastname'])
+      // Nothing private anywhere in what the form is sent.
+      const sent = JSON.stringify(data.inForm)
+      for (const secret of ['example.test', '0600000000', '0611111111', '0622222222', '1 rue du Test']) {
+        expect(sent).not.toContain(secret)
+      }
       // Each duty with what the form shows and nothing else: its assignee's name, never the rest of the Member row.
       expect(data.inForm?.services).toEqual([
         {

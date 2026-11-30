@@ -18,7 +18,7 @@ type InFormOf = Map<string, { eventKindId: number; scheduleTemplateId: number; i
 
 /**
  * « Dans le formulaire » (D59) of the congregation's own duties links the archive's merge into: in the form when any
- * archived link merged into it was, whichever came last. A 2.30 archive says it; an older one, or a programme link,
+ * archived link merged into it was, in whatever order they come. A 2.30 archive says it; an older one, or a programme link,
  * leaves the congregation's own link as it is.
  */
 function mergeInForm(

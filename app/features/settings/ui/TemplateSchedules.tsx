@@ -1,6 +1,6 @@
 import { Callout } from '@unitae/ui'
 import { ChevronDown, ChevronRight, ChevronUp, Plus, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useFetcher } from 'react-router'
 import type { ScheduleTemplateView } from '~/features/settings/model/schedule-template-view'
 import * as m from '~/i18n/paraglide/messages'
@@ -46,9 +46,16 @@ export function TemplateSchedules({
   const fetcher = useFetcher<{ status?: string; error?: Record<string, string[]> }>()
   const [picking, setPicking] = useState(false)
   const busy = fetcher.state !== 'idle'
-  // A switch saves on its own (InFormSwitch); its refusal reads here, as the list's own does.
+  // A switch saves on its own (InFormSwitch) and its refusal reads here too: whichever was asked last speaks, a switch
+  // clearing the list's refusal and the list a switch's.
   const [switchRefusal, setSwitchRefusal] = useState<string>()
-  const refusal = (fetcher.state === 'idle' ? fetcher.data?.error?.['']?.join(' ') : undefined) ?? switchRefusal
+  const [lastAsked, setLastAsked] = useState<'list' | 'switch'>('list')
+  const listRefusal = fetcher.state === 'idle' ? fetcher.data?.error?.['']?.join(' ') : undefined
+  const refusal = lastAsked === 'list' ? listRefusal : switchRefusal
+  const onSwitch = useCallback((message: string | undefined) => {
+    setLastAsked('switch')
+    setSwitchRefusal(message)
+  }, [])
   // The button pressed is gone or drawn again once the answer is back: focus goes to the list, not the page's body.
   const list = useRef<HTMLElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
@@ -61,7 +68,7 @@ export function TemplateSchedules({
   }, [fetcher.state])
   const submit = (intent: string, ids: number[], extra: Record<string, string> = {}) => {
     refocus.current = intent !== 'use-schedule-template'
-    setSwitchRefusal(undefined)
+    setLastAsked('list')
     const form = new FormData()
     form.set('intent', intent)
     form.set('typeId', String(typeId))
@@ -115,7 +122,7 @@ export function TemplateSchedules({
                   </div>
                 )}
                 {row.inForm != null && (
-                  <InFormSwitch row={row} typeId={typeId} editable={editable} onRefused={setSwitchRefusal} />
+                  <InFormSwitch row={row} typeId={typeId} editable={editable} onRefused={onSwitch} />
                 )}
                 {editable && (
                   <>
@@ -251,7 +258,6 @@ function RowText({ row }: { row: TemplateScheduleRow }) {
   )
 }
 
-/** « Dans le formulaire » (D59): the duties template's duties are filled in the event form, like the type's questions. */
 /**
  * « Dans le formulaire » (D59), saved at once by its own fetcher: it shows the value asked while saving and is never
  * disabled meanwhile, like « Afficher l’assistance »; several switches save side by side. A reader who may not change
