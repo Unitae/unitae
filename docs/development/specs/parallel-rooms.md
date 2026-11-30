@@ -1,8 +1,8 @@
 # Spec: Parallel rooms — one part, held in several rooms
 
-**Status:** Agreed 2026-11-25 — phase R1 in #648
+**Status:** Shipped (2026-11-29) — R1 to R5 are on main (§5); fold into `docs/product/` and archive
 **Feature area:** `events` (items, meetings, assignments), `settings` (schedule templates), `display-board`, `notifications`
-**Related:** the event schedules spec (draft PR #533), canvas page `plannings`, row « Tour A — salles en parallèle »
+**Related:** the event schedules spec (`event-schedules.md`), canvas page `plannings`, row « Tour A — salles en parallèle »
 
 > This is a proposal, not documentation of current behavior. Once built, the steady-state behavior
 > should be folded into `docs/product/events.md` and `docs/product/settings.md`, and this file archived.
@@ -130,6 +130,10 @@ schema for a while, so every step is backward-compatible.
 5. **R5 — contract.** Copies merged into one part; `track`, `trackOrder` and the per-room columns
    on part items go, with the triggers. Reference files that print those keys change here (user
    approval). Services keep their assignee on `Item`.
+
+**As shipped:** R1 #648; R2 with the schedule templates' panel (#641, #642); R3 #654–#657 and
+#690–#695; R4 #696–#706 (archive 2.24); R5 #705 (copies merged) and #709 (a part's people on its room
+rows alone, with the follow-ups #710 and #711).
 
 ## 6. Decided
 
