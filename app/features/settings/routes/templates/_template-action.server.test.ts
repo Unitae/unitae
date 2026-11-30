@@ -322,6 +322,15 @@ describe('handleTemplateAction', () => {
       return (result as { response?: { init: { status: number } } } | null)?.response?.init.status
     }
     expect(await status('69')).toBe(409)
+    const refused = await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'in-form-schedule-template', scheduleTemplateId: '69', inForm: 'true' }),
+      MANAGER,
+    )
+    expect((refused as { response: { data: { error: Record<string, string[]> } } }).response.data.error['']).toEqual([
+      m.settings_template_schedules_in_form_programme(),
+    ])
     expect(await status('68')).toBe(409)
     writes.length = 0
     expect(await status('12', 'freeform')).toBe(403)
