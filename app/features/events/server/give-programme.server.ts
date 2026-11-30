@@ -20,6 +20,9 @@ export interface TemplateWithRelations {
   generatedUntil?: string | null
   startTime: string
   endTime: string
+  /** Its events last whole days, this many by default (D14). */
+  wholeDays: boolean
+  durationDays: number
   parts: {
     id: number
     name: string

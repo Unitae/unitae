@@ -5,7 +5,7 @@ title: Comment préparer et publier les plannings d’une réunion ?
 summary: Publier chaque planning à son rythme, en ajouter un, le renommer, le supprimer, changer le type de la réunion.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: planning, plannings, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable
+keywords: planning, plannings, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable, durée, plusieurs jours, jours entiers
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -14,7 +14,7 @@ Une réunion a ses **plannings** : son planning **spirituel** (les parties, avec
 
 Le responsable d’un planning est le rôle que son modèle nomme : son titulaire et ses adjoints. Ceux qui tiennent ce rôle remplissent et publient ce planning, et modifient ses parties ou ses services (**Modifier le planning**). Un planning sans responsable revient à ceux qui gèrent les programmes.
 
-Un type d’évènement a aussi son responsable, choisi dans **Réglages › Types d’évènement** : son titulaire et ses adjoints créent les évènements de ce type, les changent, changent leur type et les suppriment. Ils modifient aussi le type lui-même dans **Réglages › Types d’évènement** : son nom, son jour, ses horaires, sa couleur et les plannings créés avec chaque évènement, et ils y trouvent **Déplacer les évènements à venir** quand le jour ou les horaires changent. Sous **Plannings utilisés**, **Utiliser un modèle** ajoute un modèle aux plannings que reçoivent les nouveaux évènements, les flèches changent leur ordre et la croix en retire un : les évènements déjà créés gardent les leurs. Ce rôle ne donne aucun droit sur leurs plannings, qui restent au responsable de chaque modèle. Un type sans responsable revient à ceux qui gèrent les programmes.
+Un type d’évènement a aussi son responsable, choisi dans **Réglages › Types d’évènement** : son titulaire et ses adjoints créent les évènements de ce type, les changent, changent leur type et les suppriment. Ils modifient aussi le type lui-même dans **Réglages › Types d’évènement** : son nom, son jour, sa durée ou ses horaires, sa couleur et les plannings créés avec chaque évènement, et ils y trouvent **Déplacer les évènements à venir** quand le jour, la durée ou les horaires changent. Sous **Plannings utilisés**, **Utiliser un modèle** ajoute un modèle aux plannings que reçoivent les nouveaux évènements, les flèches changent leur ordre et la croix en retire un : les évènements déjà créés gardent les leurs. Ce rôle ne donne aucun droit sur leurs plannings, qui restent au responsable de chaque modèle. Un type sans responsable revient à ceux qui gèrent les programmes.
 
 Un type peut aussi poser des questions à chacun de ses évènements. Ceux qui gèrent les types d’évènement et le responsable du type les choisissent : dans **Réglages › Types d’évènement**, ouvrez le type et, sous **Informations**, choisissez **Ajouter une information**. Donnez-lui un nom, sa sorte (texte court, texte long, choix, lien, date ou personne) et dites si elle est affichée sur les documents du tableau. Les flèches changent leur ordre, le crayon change une information, la croix la retire avec les réponses déjà données. **Modifier la réunion** pose ensuite ces questions, comme **Une seule date** quand on crée un évènement. Une **personne** désigne quelqu’un de l’assemblée sans lui confier de tâche : elle n’est pas prévenue. Les réponses paraissent sous le titre de l’évènement.
 
@@ -25,6 +25,12 @@ Un planning de services peut aussi se remplir dans le formulaire de l’évènem
 Dans **Réunions › Programmes**, **Nouveau** ouvre **Créer des réunions**. Chaque réunion créée arrive avec les plannings qu’utilise son type : la page les montre sous chaque type, avec ce qu’ils contiennent. Les réunions déjà créées d’avance, encore vides, reçoivent les leurs au lieu d’être créées une seconde fois ; celles déjà préparées ne changent pas.
 
 Une date décochée est passée ; si une réunion avait été créée d’avance ce jour-là, elle est retirée. Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services (une visioconférence, un nettoyage…) s’ajoute avec **Ajouter un planning**.
+
+## Les évènements de plusieurs jours
+
+Dans **Réglages › Types d’évènement**, la **Durée** d’un type dit si ses évènements occupent un moment de la journée, avec une heure de début et de fin, ou un ou plusieurs jours entiers, sans horaires : une semaine de nettoyage, une assemblée de circonscription. Le **nombre de jours** est celui de chaque nouvel évènement ; un évènement peut durer plus longtemps, en changeant son dernier jour dans **Modifier la réunion**. Un type qui revient chaque semaine dure au plus 7 jours. Un type compté dans l’assistance ne dure qu’un jour, et ses évènements aussi : choisissez d’abord **Non comptée** ; le responsable du type, qui ne voit pas ce réglage, le demande à ceux qui gèrent les types d’évènement.
+
+Dans la liste des programmes, un évènement de plusieurs jours se lit du premier au dernier jour, en tête de chaque semaine qu’il touche.
 
 ## Publier un planning
 
@@ -79,4 +85,4 @@ Une réunion change de nature, le Mémorial à la place de la réunion de semain
 3. Cochez les plannings qu’utilise le nouveau type. Un planning spirituel n’est disponible qu’une fois l’ancien décoché, et décocher l’ancien le coche ; un modèle que la réunion garde déjà ne s’ajoute pas une seconde fois.
 4. Cliquez sur **Changer le type**.
 
-Les plannings gardés restent à leur responsable. Les chiffres d’assistance déjà saisis suivent le nouveau type sur la carte S-88, ou n’y comptent plus s’il n’en relève pas.
+Les plannings gardés restent à leur responsable. Les chiffres d’assistance déjà saisis suivent le nouveau type sur la carte S-88, ou n’y comptent plus s’il n’en relève pas. Une réunion de plusieurs jours ne passe pas à un type compté dans l’assistance : ramenez-la d’abord à un jour dans **Modifier la réunion**.

@@ -44,6 +44,9 @@ export async function duplicateTemplate(
       attendanceKind: source.attendanceKind,
       startTime: source.startTime,
       endTime: source.endTime,
+      // Its length (D14): a copy of a cleaning week lasts its week.
+      wholeDays: source.wholeDays,
+      durationDays: source.durationDays,
       congregationId,
     },
   })

@@ -40,6 +40,10 @@ const PLACEHOLDER = /\{\{\s*([a-zA-Z]+)\s*\}\}/g
 // nothing after it. Stripped per line, after substitution.
 const DANGLING_SEPARATOR = /[\s]*[:\-–—,;]+\s*$/
 
+// The word each language's default bodies put before the time (« à », "at", « , às »): an event of whole days has no
+// time (D14), and the word would otherwise be left hanging, « le lundi 7 décembre à (…) ».
+const TIME_INTRODUCED = /,?\s+(?:à|at|às)\s+(\{\{\s*time\s*\}\})/g
+
 function isBlank(value: string | null): boolean {
   return value == null || value.trim() === ''
 }
@@ -109,6 +113,7 @@ export function renderShareMessage(body: string, context: ShareMessageContext): 
   return body
     .replace(/\r\n?/g, '\n')
     .split('\n')
+    .map(line => (isBlank(context.time) ? line.replace(TIME_INTRODUCED, '$1') : line))
     .map(line => renderLine(line, context))
     .filter(line => line !== null)
     .join('\n')

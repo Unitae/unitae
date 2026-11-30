@@ -15,6 +15,8 @@ const row = (overrides: Partial<TemplateRow> = {}): TemplateRow => ({
   weekDay: 4,
   startTime: '19:00',
   endTime: '20:45',
+  wholeDays: false,
+  durationDays: 1,
   parts: 9,
   services: 4,
   responsible: null,
@@ -38,5 +40,14 @@ describe('TemplateTable', () => {
     const html = render([row()])
     expect(html).toContain('Aucun responsable désigné')
     expect(html).not.toContain('gestionnaires')
+  })
+})
+
+// A type made of whole days has no hours (D14): « Quand » says its day and its number of days.
+describe('the types table, for a type made of whole days', () => {
+  it('shows its day and number of days, never hours', () => {
+    const html = render([row({ weekDay: 1, wholeDays: true, durationDays: 7 })])
+    expect(html).toContain('7 jours')
+    expect(html).not.toContain('19:00')
   })
 })

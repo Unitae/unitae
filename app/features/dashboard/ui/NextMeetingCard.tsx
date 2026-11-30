@@ -27,7 +27,7 @@ export function NextMeetingCard({ view, timeZone }: { view: MeetingForViewer; ti
   return (
     <DashboardSection
       title={meeting.name}
-      meta={formatMeetingWhen(meeting.startDate, timeZone)}
+      meta={formatMeetingWhen(meeting.startDate, timeZone, meeting)}
       link={{ to: link, label: m.dashboard_assignments_link() }}
     >
       {meeting.eventParts.length === 0 ? (

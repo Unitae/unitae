@@ -62,6 +62,7 @@ describe('extendRecurringEvents', () => {
         templateId: 6,
         startDate: new Date('2027-01-07T18:00:00Z'),
         endDate: new Date('2027-01-07T19:45:00Z'),
+        allDay: false,
         status: 'draft',
         createdById: null,
         origin: 'job',
@@ -72,6 +73,7 @@ describe('extendRecurringEvents', () => {
         templateId: 6,
         startDate: new Date('2027-01-14T18:00:00Z'),
         endDate: new Date('2027-01-14T19:45:00Z'),
+        allDay: false,
         status: 'draft',
         createdById: null,
         origin: 'job',
@@ -167,12 +169,40 @@ describe('extendRecurringEvents', () => {
   })
 })
 
+describe('extendRecurringEvents, a kind lasting whole days (D14)', () => {
+  it('creates each event over the kind’s days, from its weekday, with no hours', async () => {
+    const cleaning = {
+      id: 8,
+      name: 'Semaine de nettoyage',
+      weekDay: 1,
+      startTime: '19:00',
+      endTime: '21:00',
+      wholeDays: true,
+      durationDays: 7,
+    }
+    rows = new Map<number, object>([[8, cleaning]])
+    mockDb.eventTemplate.findMany.mockResolvedValue([cleaning])
+
+    await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
+
+    const [[{ data }]] = mockDb.event.createMany.mock.calls
+    expect(data[0]).toMatchObject({
+      startDate: new Date('2027-01-03T23:00:00Z'),
+      endDate: new Date('2027-01-10T22:59:00Z'),
+      allDay: true,
+    })
+  })
+})
+
 describe('reanchorEmptyMeetings', () => {
   it('moves the empty meetings created ahead to the same local day and hours in the new zone', async () => {
     // Created at 19:00 Paris on Thursday 19 November; the congregation is in fact in Réunion (UTC+4).
-    mockDb.event.findMany.mockResolvedValue([
-      { id: 40, startDate: new Date('2026-11-19T18:00:00Z'), template: { startTime: '19:00', endTime: '20:45' } },
-    ])
+    mockDb.event.findMany
+      .mockResolvedValueOnce([
+        { id: 40, startDate: new Date('2026-11-19T18:00:00Z'), template: { startTime: '19:00', endTime: '20:45' } },
+      ])
+      // No other event of whole days ahead.
+      .mockResolvedValueOnce([])
 
     await reanchorEmptyMeetings(mockDb as never, {
       congregationId: 1,
@@ -190,7 +220,7 @@ describe('reanchorEmptyMeetings', () => {
     })
     expect(mockDb.event.update).toHaveBeenCalledWith({
       where: { id_congregationId: { id: 40, congregationId: 1 } },
-      data: { startDate: new Date('2026-11-19T15:00:00Z'), endDate: new Date('2026-11-19T16:45:00Z') },
+      data: { startDate: new Date('2026-11-19T15:00:00Z'), endDate: new Date('2026-11-19T16:45:00Z'), allDay: false },
     })
   })
 })

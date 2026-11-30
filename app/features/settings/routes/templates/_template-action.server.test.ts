@@ -49,6 +49,13 @@ vi.mock('~/features/events/index.server', () => {
       writes.push(`order ${id} ${ids.join(',')}`)
       return Promise.resolve(ids.includes(68) ? null : { ok: true })
     }),
+    MAX_KIND_DAYS: 31,
+    MAX_WEEKLY_KIND_DAYS: 7,
+    setKindDuration: vi.fn(async (_db: unknown, id: number, duration: { wholeDays: boolean; durationDays: number }) => {
+      writes.push(`duration ${id} ${duration.wholeDays} ${duration.durationDays}`)
+      // 13 days: the type changed meanwhile, refused after the other fields are written.
+      return duration.durationDays > 31 || duration.durationDays === 13 ? { ok: false, reason: 'days' } : { ok: true }
+    }),
     setKindScheduleTemplateInForm: vi.fn((_db: unknown, id: number, scheduleTemplateId: number, inForm: boolean) => {
       writes.push(`in-form ${id} ${scheduleTemplateId} ${inForm}`)
       if (scheduleTemplateId === 68) return Promise.resolve(null)
@@ -65,14 +72,35 @@ vi.mock('~/features/events/index.server', () => {
   }
 })
 
+/** A savepoint's generated name, left out of what a save is recorded running. */
+const SAVEPOINT_NAME = / best_effort_\d+$/
+
 const { handleTemplateAction } = await import('./_template-action.server')
 const m = await import('~/i18n/paraglide/messages')
 
 const MANAGER = { id: 7, congregationId: 1, isManager: true, timeZone: 'Europe/Paris' }
 const RESPONSIBLE = { id: 8, congregationId: 1, isManager: false, timeZone: 'Europe/Paris' }
 
+/** A kind as saved: its length and how it counts in attendance. */
+function kindWith(saved: { durationDays: number; attendanceKind: string }) {
+  return {
+    eventTemplate: { findFirst: vi.fn(async () => ({ key: 'midweek', wholeDays: saved.durationDays > 1, ...saved })) },
+    // The savepoint a type's save runs in: a refusal half way rolls its writes back.
+    $executeRawUnsafe: vi.fn(async (sql: string) => {
+      // With how many writes came before, so a rollback shows which writes it undoes.
+      statements.push(`${sql.replace(SAVEPOINT_NAME, '')} after ${writes.length}`)
+    }),
+  } as never
+}
+
+/** The savepoint statements a save ran, without their names. */
+const statements: string[] = []
+
 function dbWith(key: string | null) {
-  return { eventTemplate: { findFirst: vi.fn(async () => (key == null ? null : { key })) } } as never
+  return {
+    eventTemplate: { findFirst: vi.fn(async () => (key == null ? null : { key })) },
+    $executeRawUnsafe: vi.fn(async () => undefined),
+  } as never
 }
 
 function form(fields: Record<string, string>): FormData {
@@ -359,5 +387,194 @@ describe('handleTemplateAction', () => {
       ).toBe('refused')
     }
     expect(writes).toEqual([])
+  })
+
+  // Its length (D14, D59), the kind's responsible's call too (D70); several days never on a counted kind (D23).
+  describe('its length', () => {
+    it('makes an uncounted kind last whole days, after its other fields, for a manager or its responsible', async () => {
+      for (const actor of [MANAGER, RESPONSIBLE]) {
+        writes.length = 0
+        const result = await handleTemplateAction(
+          kindWith({ durationDays: 1, attendanceKind: 'none' }),
+          4,
+          form({ intent: 'update-template', wholeDays: 'true', durationDays: '7' }),
+          actor,
+        )
+        expect(result?.kind).toBe('saved')
+        expect(writes).toEqual(['update 4', 'duration 4 true 7'])
+      }
+    })
+
+    it('refuses several days to a kind counted, or about to be, writing nothing', async () => {
+      for (const [saved, posted] of [
+        [
+          { durationDays: 1, attendanceKind: 'midweek' },
+          { wholeDays: 'true', durationDays: '3' },
+        ],
+        [
+          { durationDays: 1, attendanceKind: 'none' },
+          { wholeDays: 'true', durationDays: '3', attendanceKind: 'midweek' },
+        ],
+        [{ durationDays: 3, attendanceKind: 'none' }, { attendanceKind: 'weekend' }],
+      ] as const) {
+        writes.length = 0
+        const result = await handleTemplateAction(
+          kindWith(saved),
+          4,
+          form({ intent: 'update-template', ...posted }),
+          MANAGER,
+        )
+        expect(result?.kind).toBe('refused')
+        expect(writes).toEqual([])
+      }
+    })
+
+    it('shortens to one day before attendance counts, so the database accepts each step', async () => {
+      const result = await handleTemplateAction(
+        kindWith({ durationDays: 7, attendanceKind: 'none' }),
+        4,
+        form({ intent: 'update-template', wholeDays: 'false', attendanceKind: 'midweek' }),
+        MANAGER,
+      )
+      expect(result?.kind).toBe('saved')
+      expect(writes).toEqual(['duration 4 false 1', 'update 4 midweek'])
+    })
+
+    it('refuses a number of days out of range before writing anything', async () => {
+      for (const durationDays of ['40', '0', '-2']) {
+        writes.length = 0
+        const result = await handleTemplateAction(
+          kindWith({ durationDays: 1, attendanceKind: 'none' }),
+          4,
+          form({ intent: 'update-template', name: 'Nettoyage', wholeDays: 'true', durationDays }),
+          MANAGER,
+        )
+        expect(result?.kind).toBe('refused')
+        // Said where the panel says refusals.
+        expect(JSON.stringify(result)).toContain(
+          `"":[${JSON.stringify(m.settings_template_duration_days({ max: 31 }))}`,
+        )
+        expect(writes).toEqual([])
+      }
+    })
+
+    // A type coming back every week fits in its week (user, 2026-11-30): more than 7 days is refused, as saved.
+    it('refuses more than 7 days to a type coming back every week, writing nothing', async () => {
+      const weekly = {
+        eventTemplate: {
+          findFirst: vi.fn(async () => ({
+            key: 'cleaning',
+            weekDay: 1,
+            wholeDays: true,
+            durationDays: 7,
+            attendanceKind: 'none',
+          })),
+        },
+        $executeRawUnsafe: vi.fn(async () => undefined),
+      } as never
+      writes.length = 0
+      const result = await handleTemplateAction(
+        weekly,
+        4,
+        form({ intent: 'update-template', wholeDays: 'true', durationDays: '8' }),
+        MANAGER,
+      )
+      expect(result?.kind).toBe('refused')
+      expect(JSON.stringify(result)).toContain(
+        JSON.stringify(m.settings_template_duration_week({ max: 7 })).slice(1, -1),
+      )
+      expect(writes).toEqual([])
+    })
+
+    // The kind's responsible doesn't decide how it counts: posting « Non comptée » doesn't get round D23.
+    it('refuses its responsible several days on a counted kind, whatever attendance they post', async () => {
+      const result = await handleTemplateAction(
+        kindWith({ durationDays: 1, attendanceKind: 'midweek' }),
+        4,
+        form({ intent: 'update-template', wholeDays: 'true', durationDays: '3', attendanceKind: 'none' }),
+        RESPONSIBLE,
+      )
+      expect(result?.kind).toBe('refused')
+      expect(writes).toEqual([])
+    })
+
+    // They can't see « Assistance »: their refusal says who can change it, not to change it themselves.
+    it('words the counted refusal for who may change attendance', async () => {
+      const text = async (actor: typeof MANAGER) =>
+        JSON.stringify(
+          await handleTemplateAction(
+            kindWith({ durationDays: 1, attendanceKind: 'midweek' }),
+            4,
+            form({ intent: 'update-template', wholeDays: 'true', durationDays: '3' }),
+            actor,
+          ),
+        )
+      expect(await text(MANAGER)).toContain(JSON.stringify(m.settings_template_duration_counted()).slice(1, -1))
+      expect(await text(RESPONSIBLE)).toContain(
+        JSON.stringify(m.settings_template_duration_counted_responsible()).slice(1, -1),
+      )
+    })
+
+    // Every refusal leaves the type as it was: what was written before it is rolled back with it.
+    it('rolls back a length already written when the responsible is refused after it', async () => {
+      statements.length = 0
+      writes.length = 0
+      const result = await handleTemplateAction(
+        kindWith({ durationDays: 7, attendanceKind: 'none' }),
+        4,
+        form({ intent: 'update-template', wholeDays: 'false', responsibleRoleId: '66' }),
+        MANAGER,
+      )
+      expect(result?.kind).toBe('refused')
+      // The shorter length and the refused responsible, both inside the savepoint it rolls back to.
+      expect(writes).toEqual(['duration 4 false 1', 'responsible 4 66'])
+      expect(statements).toEqual(['SAVEPOINT after 0', 'ROLLBACK TO SAVEPOINT after 2'])
+    })
+
+    it('rolls back the other fields when a longer length is refused after them', async () => {
+      statements.length = 0
+      writes.length = 0
+      const result = await handleTemplateAction(
+        kindWith({ durationDays: 1, attendanceKind: 'none' }),
+        4,
+        form({ intent: 'update-template', name: 'Nettoyage', wholeDays: 'true', durationDays: '13' }),
+        MANAGER,
+      )
+      expect(result?.kind).toBe('refused')
+      expect(writes).toEqual(['update 4 Nettoyage', 'duration 4 true 13'])
+      expect(statements).toEqual(['SAVEPOINT after 0', 'ROLLBACK TO SAVEPOINT after 2'])
+    })
+
+    it('saves in one savepoint it releases', async () => {
+      statements.length = 0
+      writes.length = 0
+      await handleTemplateAction(
+        kindWith({ durationDays: 1, attendanceKind: 'none' }),
+        4,
+        form({ intent: 'update-template', wholeDays: 'true', durationDays: '3' }),
+        MANAGER,
+      )
+      expect(statements).toEqual(['SAVEPOINT after 0', 'RELEASE SAVEPOINT after 2'])
+    })
+
+    // A type made to come back every week, keeping more than 7 days: refused as saved, whichever changed.
+    it('refuses a weekday to a type of more than 7 days, writing nothing', async () => {
+      const oneOff = {
+        eventTemplate: {
+          findFirst: vi.fn(async () => ({
+            key: 'convention',
+            weekDay: null,
+            wholeDays: true,
+            durationDays: 10,
+            attendanceKind: 'none',
+          })),
+        },
+        $executeRawUnsafe: vi.fn(async () => undefined),
+      } as never
+      writes.length = 0
+      const result = await handleTemplateAction(oneOff, 4, form({ intent: 'update-template', weekDay: '1' }), MANAGER)
+      expect(result?.kind).toBe('refused')
+      expect(writes).toEqual([])
+    })
   })
 })

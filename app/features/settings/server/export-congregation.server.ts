@@ -579,6 +579,9 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             attendanceKind: true,
             // The type's own responsible (2.26, D54).
             responsibleRoleId: true,
+            // Its length (2.32, D14).
+            wholeDays: true,
+            durationDays: true,
           },
         }),
     },
@@ -703,6 +706,8 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             description: true,
             startDate: true,
             endDate: true,
+            // Whole days (2.32, D14).
+            allDay: true,
             templateId: true,
             createdById: true,
             createdAt: true,

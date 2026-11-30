@@ -90,6 +90,7 @@ function makeNextMeeting(
     name: 'Réunion de semaine',
     startDate,
     endDate: new Date(startDate.getTime() + 2 * 60 * 60 * 1000), // +2h
+    allDay: false,
     template: { name: 'Midweek', color: '#000' } as { name: string; color: string } | null,
     eventParts: eventParts.map(part => ({
       track: '',

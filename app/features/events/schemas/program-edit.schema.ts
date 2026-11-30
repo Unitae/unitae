@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { MANAGED_ROLE_SLOTS_FIELD } from '~/features/events/model/allowed-roles-write'
+import * as m from '~/i18n/paraglide/messages'
+import { isCalendarDay } from '~/shared/utils/calendar-day'
 
 const roleIdsField = z.preprocess(
   v => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]),
@@ -39,13 +41,43 @@ const partPresetField = z.preprocess(
   z.coerce.number().int().positive().nullable(),
 )
 
+const calendarDay = z
+  .string()
+  .min(1)
+  .refine(value => isCalendarDay(value), { error: () => m.programs_new_error_day() })
+
+/**
+ * « Modifier la réunion »: a moment at its hours on its date, or whole days from its date to `lastDay`, no hours (D14,
+ * D59). Which one the event is comes from the event as stored (updateEventRefusals' `allDay`), never from the fields a
+ * form sends; an event of a counted kind stays one day (D23).
+ */
 export const updateEventSchema = z.object({
   intent: z.literal('update-event'),
   name: z.string().min(1),
-  date: z.string().min(1),
-  startTime: z.string().min(1),
-  endTime: z.string().min(1),
+  date: calendarDay,
+  startTime: z.string().min(1).optional(),
+  endTime: z.string().min(1).optional(),
+  lastDay: calendarDay.optional(),
 })
+
+/** The fields a moment or whole days need, as the event is stored; the refused ones by name, or none. */
+export function updateEventRefusals(
+  value: { date: string; startTime?: string; endTime?: string; lastDay?: string },
+  allDay: boolean,
+  counted = false,
+): Record<string, string[]> | null {
+  const refused: Record<string, string[]> = {}
+  if (allDay) {
+    if (value.lastDay == null) refused.lastDay = [m.programs_edit_last_day_required()]
+    else if (value.lastDay < value.date) refused.lastDay = [m.programs_edit_last_day_before()]
+    // A kind counted in attendance lasts one day (D23), and so do its events (user, 2026-11-30).
+    else if (counted && value.lastDay !== value.date) refused.lastDay = [m.programs_edit_last_day_counted()]
+  } else {
+    if (value.startTime == null) refused.startTime = [m.programs_edit_hours_required()]
+    if (value.endTime == null) refused.endTime = [m.programs_edit_hours_required()]
+  }
+  return Object.keys(refused).length > 0 ? refused : null
+}
 
 // « Où » on a meeting's part (design « TourA-Salles-Planning »): the rooms ticked besides the main one (one field per
 // room, so one value or several), sent with `partRoomsManaged` so none ticked tells « toute l’assemblée » from a form

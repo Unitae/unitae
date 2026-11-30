@@ -16,6 +16,8 @@ export interface ProgrammeListItem {
   name: string
   startDate: Date
   endDate: Date
+  /** Whole days (D14): no hours, shown as a range. */
+  allDay: boolean
   status: string
   /** Who may act on it follows its template. */
   templateId: number | null
@@ -50,6 +52,7 @@ export async function listProgrammes(
       name: true,
       startDate: true,
       endDate: true,
+      allDay: true,
       status: true,
       templateId: true,
       template: { select: { name: true, color: true, key: true, ...TEMPLATE_PROGRAMME_COUNT } },

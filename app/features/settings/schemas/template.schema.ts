@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ATTENDANCE_KINDS, type AttendanceKind, MANAGED_ROLE_SLOTS_FIELD } from '~/features/events'
+import { ATTENDANCE_KINDS, type AttendanceKind, MANAGED_ROLE_SLOTS_FIELD, MAX_KIND_DAYS } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 
 const TIME_REGEX = /^\d{2}:\d{2}$/
@@ -40,6 +40,14 @@ export const updateTemplateSchema = z.object({
   endTime: z.string().regex(TIME_REGEX).optional(),
   /** How its meetings count in attendance: sent by the managers' form only. */
   attendanceKind: z.enum(ATTENDANCE_KINDS as [AttendanceKind, ...AttendanceKind[]]).optional(),
+  /** Its length (D14, D59): « true » for whole days, then how many by default. Left out: unchanged. */
+  wholeDays: z.enum(['true', 'false']).optional(),
+  durationDays: z.coerce
+    .number()
+    .int()
+    .min(1, { error: () => m.settings_template_duration_days({ max: MAX_KIND_DAYS }) })
+    .max(MAX_KIND_DAYS, { error: () => m.settings_template_duration_days({ max: MAX_KIND_DAYS }) })
+    .optional(),
 })
 
 const roleIdsField = z.preprocess(

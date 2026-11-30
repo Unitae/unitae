@@ -17,7 +17,8 @@ type FormReply = { error?: Record<string, string[]> }
 const FORM_ID = 'event-info-form'
 
 interface EventInfoPanelProps {
-  event: { name: string; startDate: Date | string; endDate: Date | string }
+  /** `allDay`: whole days, a first and a last day with no hours (D14, D59). */
+  event: { name: string; startDate: Date | string; endDate: Date | string; allDay?: boolean }
   timezone: string
   fetcher: ReturnType<typeof useFetcher>
   /** Whether the fields hold changes not saved yet: the page guards leaving and makes room for the save bar. */
@@ -49,6 +50,17 @@ function EventInfoForm({
 }: EventInfoPanelProps & { onCancel: () => void }) {
   const { ref, changes } = useFormChanges()
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
+  const errors = (fetcher.data as FormReply | undefined)?.error
+  // The last day never before the first (D59): the calendar offers none earlier.
+  const [firstDay, setFirstDay] = useState(formatDateForInput(event.startDate, timezone))
+  const refused = (name: string) =>
+    errors?.[name]?.[0] == null ? {} : { 'aria-invalid': true, 'aria-describedby': `${name}-error` }
+  const why = (name: string) =>
+    errors?.[name]?.[0] != null && (
+      <p id={`${name}-error`} className="text-danger-text text-xs">
+        {errors[name][0]}
+      </p>
+    )
 
   return (
     <>
@@ -60,38 +72,78 @@ function EventInfoForm({
             <Input id="name" name="name" defaultValue={event.name} required />
           </div>
         </FormSection>
-        <FormSection title={m.programs_edit_section_when_title()} description={m.programs_edit_section_when_body()}>
-          {/* The date on its own row, the two times beside each other: the section's field column is narrow. */}
-          <div className="grid grid-cols-2 items-end gap-3">
-            <div className="col-span-2 flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor="date">{m.programs_edit_date_label()}</Label>
-              <DateInput id="date" name="date" defaultValue={formatDateForInput(event.startDate, timezone)} required />
+        {event.allDay ? (
+          <FormSection title={m.programs_edit_section_days_title()} description={m.programs_edit_section_days_body()}>
+            <div className="grid grid-cols-2 items-start gap-3">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="date">{m.programs_edit_first_day_label()}</Label>
+                <DateInput
+                  id="date"
+                  name="date"
+                  defaultValue={formatDateForInput(event.startDate, timezone)}
+                  onChange={day => day != null && setFirstDay(day)}
+                  required
+                  {...refused('date')}
+                />
+                {why('date')}
+              </div>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="lastDay">{m.programs_edit_last_day_label()}</Label>
+                <DateInput
+                  id="lastDay"
+                  name="lastDay"
+                  defaultValue={formatDateForInput(event.endDate, timezone)}
+                  min={firstDay}
+                  required
+                  {...refused('lastDay')}
+                />
+                {why('lastDay')}
+              </div>
             </div>
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor="startTime">{m.programs_edit_start_time_label()}</Label>
-              <Input
-                id="startTime"
-                name="startTime"
-                type="time"
-                defaultValue={formatTimeForInput(event.startDate, timezone)}
-                required
-              />
+          </FormSection>
+        ) : (
+          <FormSection title={m.programs_edit_section_when_title()} description={m.programs_edit_section_when_body()}>
+            {/* The date on its own row, the two times beside each other: the section's field column is narrow. */}
+            <div className="grid grid-cols-2 items-start gap-3">
+              <div className="col-span-2 flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="date">{m.programs_edit_date_label()}</Label>
+                <DateInput
+                  id="date"
+                  name="date"
+                  defaultValue={formatDateForInput(event.startDate, timezone)}
+                  required
+                  {...refused('date')}
+                />
+                {why('date')}
+              </div>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="startTime">{m.programs_edit_start_time_label()}</Label>
+                <Input
+                  id="startTime"
+                  name="startTime"
+                  type="time"
+                  defaultValue={formatTimeForInput(event.startDate, timezone)}
+                  required
+                  {...refused('startTime')}
+                />
+                {why('startTime')}
+              </div>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <Label htmlFor="endTime">{m.programs_edit_end_time_label()}</Label>
+                <Input
+                  id="endTime"
+                  name="endTime"
+                  type="time"
+                  defaultValue={formatTimeForInput(event.endDate, timezone)}
+                  required
+                  {...refused('endTime')}
+                />
+                {why('endTime')}
+              </div>
             </div>
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor="endTime">{m.programs_edit_end_time_label()}</Label>
-              <Input
-                id="endTime"
-                name="endTime"
-                type="time"
-                defaultValue={formatTimeForInput(event.endDate, timezone)}
-                required
-              />
-            </div>
-          </div>
-        </FormSection>
-        {fieldForm != null && (
-          <EventFieldInputs form={fieldForm} errors={(fetcher.data as FormReply | undefined)?.error} />
+          </FormSection>
         )}
+        {fieldForm != null && <EventFieldInputs form={fieldForm} errors={errors} />}
       </fetcher.Form>
       {changes > 0 && (
         <FormSaveBar changes={changes}>

@@ -60,6 +60,16 @@ describe('buildAssignmentShareText', () => {
     expect(text).toContain('jeudi 3 septembre')
   })
 
+  // Whole days have no time (D14): their day, or their first and last, and never « 00:00 ».
+  it('gives an event of whole days its days, never a time', () => {
+    const allDay = { name: 'Assemblée', allDay: true, startDate: new Date('2026-12-06T23:00:00Z') }
+    const oneDay = buildAssignmentShareText(args({ event: { ...allDay, endDate: new Date('2026-12-07T22:59:00Z') } }))
+    expect(oneDay).toContain('le lundi 7 décembre.')
+    expect(oneDay).not.toContain('00:00')
+    const days = buildAssignmentShareText(args({ event: { ...allDay, endDate: new Date('2026-12-08T22:59:00Z') } }))
+    expect(days).toContain('le lundi 7 décembre – mardi 8 décembre.')
+  })
+
   it('returns null when nobody is assigned — there is no one to message', () => {
     expect(buildAssignmentShareText(withPart({ assignee: null }))).toBeNull()
   })

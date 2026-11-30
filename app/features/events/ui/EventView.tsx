@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
+import { formatEventWhen } from '~/features/events/model/event-days'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
 import type { EventPartRooms } from '~/features/events/model/part-room-view'
 import { schedulePublishAction } from '~/features/events/model/programme-access'
@@ -15,7 +16,6 @@ import { useOpenParam } from '~/shared/ui/hooks/use-open-param'
 import { useSideEditor } from '~/shared/ui/hooks/use-side-editor'
 import { useUnsavedChanges } from '~/shared/ui/hooks/use-unsaved-changes'
 import { DiscardChangesDialog, UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
-import { formatEventDate, formatEventTime } from '~/shared/utils/event-time'
 import type { PersonOption } from './AssignPartEditor'
 import { assignEditors } from './assign-editors'
 import { DeleteEventDialog } from './DeleteEventDialog'
@@ -45,6 +45,8 @@ interface EventViewProps {
     status: string
     startDate: Date | string
     endDate: Date | string
+    /** Whole days (D14): a range, no hours. */
+    allDay?: boolean
     eventParts: AssignedPart[]
     eventServiceParts: AssignedService[]
     /** The schedules this reader may see: the others never reach the page (maySeeSchedule, D45). */
@@ -262,13 +264,8 @@ export function EventView({
   const programmeAssignments =
     event.eventParts.filter(item => item.assigneeId != null).length +
     event.eventParts.filter(item => item.assistantId != null).length
-  const date = formatEventDate(event.startDate, timezone, getLocale(), {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-  const times = `${formatEventTime(event.startDate, timezone)} – ${formatEventTime(event.endDate, timezone)}`
+  // Its day and hours, or its whole days as a range (D14).
+  const when = formatEventWhen(event, timezone, getLocale())
 
   return (
     // The marker lets the app shell stop clipping as a scroll container, so the docked editor can stick.
@@ -277,11 +274,9 @@ export function EventView({
       <EventHeader
         event={{ id: event.id, name: event.name, status: event.status, startDate: event.startDate, facts: event.facts }}
         timeZone={timezone}
-        subtitle={[
-          date,
-          times,
-          ...(bySchedule ? [m.programs_schedule_count({ count: event.schedules.length })] : []),
-        ].join(' · ')}
+        subtitle={[...when, ...(bySchedule ? [m.programs_schedule_count({ count: event.schedules.length })] : [])].join(
+          ' · ',
+        )}
         awaitingProgramme={awaitingProgramme}
         // With schedules, each section carries its status and its « Publier »; the header publishes them all (D43).
         publishAll={bySchedule ? { ...publishAll, unfilled: draftsUnfilled } : null}
@@ -388,7 +383,7 @@ export function EventView({
       />
       {canDelete && (
         <DeleteEventDialog
-          event={{ id: event.id, name: event.name, date }}
+          event={{ id: event.id, name: event.name, date: when[0] }}
           outcome={hasAttendance ? 'programme-only' : awaitingProgramme ? 'empty-meeting' : 'everything'}
           open={deleting}
           onClose={() => setDeleting(false)}

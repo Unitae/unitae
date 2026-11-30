@@ -18,6 +18,9 @@ export interface CreationTemplate {
   weekDay: number | null
   startTime: string
   endTime: string
+  /** A type made of whole days, and how many (D14): no hours. */
+  wholeDays: boolean
+  durationDays: number
   parts: number
   services: number
   /**

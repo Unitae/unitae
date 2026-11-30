@@ -4,6 +4,8 @@ export interface ProgrammeRowData {
   name: string
   startDate: Date | string
   endDate: Date | string
+  /** Whole days (D14): no hours, shown as a range at the top of its week (D66). */
+  allDay: boolean
   status: string
   kind: { name: string; color: string } | null
   parts: { total: number; filled: number }

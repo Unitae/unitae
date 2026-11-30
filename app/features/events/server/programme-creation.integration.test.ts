@@ -139,6 +139,34 @@ describe('programme creation west of UTC (integration)', () => {
     expect(event.startDate.toISOString()).toBe('2027-03-23T23:00:00.000Z')
   })
 
+  // A kind lasting whole days (D14): its event runs from its first day's start to its last day's end, with no hours.
+  it('creates an event of a whole-days kind over its days, in the congregation’s zone', async () => {
+    const week = await withScope(congId, tx =>
+      tx.eventTemplate.create({
+        data: {
+          name: 'Semaine de nettoyage',
+          key: `cleaning-${ts}`,
+          wholeDays: true,
+          durationDays: 7,
+          congregationId: congId,
+        },
+      }),
+    )
+    const created = await withScope(congId, tx =>
+      createProgrammeOnDay(tx, { templateId: week.id, day: '2027-02-01' }, ctx()),
+    )
+
+    const event = await testDb.event.findUniqueOrThrow({
+      where: { id: created.id },
+      select: { startDate: true, endDate: true, allDay: true },
+    })
+    expect(event).toEqual({
+      startDate: combineLocalDateTime('2027-02-01', '00:00', MARTINIQUE),
+      endDate: combineLocalDateTime('2027-02-07', '23:59', MARTINIQUE),
+      allDay: true,
+    })
+  })
+
   // A system template has nothing for a programme to copy: none is created from it, on a day or in a series.
   it('never creates a programme from the freeform template', async () => {
     const before = await testDb.event.count({ where: { congregationId: congId, templateId: freeformId } })

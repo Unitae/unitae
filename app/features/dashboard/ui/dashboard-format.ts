@@ -14,9 +14,20 @@ export function formatTodayLabel(date: Date, timeZone: string): string {
   return label.charAt(0).toLocaleUpperCase(getLocale()) + label.slice(1)
 }
 
-// « jeu. 12 nov. · 19:00 », next to the meeting's name.
-export function formatMeetingWhen(date: Date | string, timeZone: string): string {
-  const day = format(date, timeZone, { weekday: 'short', day: 'numeric', month: 'short' })
+// « jeu. 12 nov. · 19:00 », next to the meeting's name; whole days (D14) are their day, « lun. 7 déc. », or their
+// first and last, « lun. 7 déc. – dim. 13 déc. ».
+export function formatMeetingWhen(
+  date: Date | string,
+  timeZone: string,
+  span?: { allDay: boolean; endDate: Date | string | null },
+): string {
+  const dayOf = (instant: Date | string) =>
+    format(instant, timeZone, { weekday: 'short', day: 'numeric', month: 'short' })
+  const day = dayOf(date)
+  if (span?.allDay) {
+    const last = span.endDate == null ? day : dayOf(span.endDate)
+    return last === day ? day : `${day} – ${last}`
+  }
   return `${day} · ${format(date, timeZone, { hour: '2-digit', minute: '2-digit' })}`
 }
 

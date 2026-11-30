@@ -17,6 +17,8 @@ const MIDWEEK: CreationTemplate = {
   weekDay: 4,
   startTime: '19:00',
   endTime: '20:45',
+  wholeDays: false,
+  durationDays: 1,
   parts: 15,
   services: 4,
   schedules: [

@@ -430,6 +430,32 @@ describe('changeEventKind: what the dialog sends', () => {
     })
   })
 
+  // A kind counted in attendance lasts one day (D23), its events too (user, 2026-11-30).
+  it('refuses moving an event of several days onto a kind counted in attendance, changing nothing', async () => {
+    await withMeeting(async ({ db, congregationId, actorId, meetingId, weekendId, programme, duties }) => {
+      await db.event.update({
+        where: { id: meetingId },
+        data: {
+          allDay: true,
+          startDate: new Date('2027-03-02T23:00:00Z'),
+          endDate: new Date('2027-03-05T22:59:00Z'),
+        },
+      })
+      const before = await db.event.findFirstOrThrow({ where: { id: meetingId } })
+      expect(
+        await changeEventKind(
+          db,
+          manages,
+          actorId,
+          meetingId,
+          { kindId: weekendId, keep: [programme.id, duties.id], remove: [], add: [] },
+          congregationId,
+        ),
+      ).toEqual({ reason: 'counted' })
+      expect((await db.event.findFirstOrThrow({ where: { id: meetingId } })).templateId).toBe(before.templateId)
+    })
+  })
+
   it('refuses a kind the dialog never offers: the meeting’s own, or the free-form one', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties }) => {
       const own = (await db.event.findFirstOrThrow({ where: { id: meetingId } })).templateId as number

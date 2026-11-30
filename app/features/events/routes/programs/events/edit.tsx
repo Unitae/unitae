@@ -3,7 +3,7 @@ import { commitSession, getSession } from '~/features/authentication/index.serve
 import { resolveEventItem } from '~/features/events/server/events-auth.server'
 import type { ItemKind } from '~/features/events/server/item-projection.server'
 import { notifyFreedRooms } from '~/features/events/server/notify-assignment.server'
-import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
+import { eventKindCounts, findProgrammeEvent } from '~/features/events/server/programme-event.queries'
 import { canChangeEvent } from '~/features/events/server/schedule-rights.server'
 import { EventEditor } from '~/features/events/ui/EventEditor'
 import * as m from '~/i18n/paraglide/messages'
@@ -72,6 +72,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       currentUser.id,
       timezone,
       checks,
+      { allDay: event.allDay, counted: await eventKindCounts(db, event.templateId, congregationId) },
     )
     if (result && 'reply' in result) return data(result.reply(), { status: 400 })
     const freed = result?.freed
