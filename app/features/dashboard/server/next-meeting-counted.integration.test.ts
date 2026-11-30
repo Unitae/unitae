@@ -4,9 +4,9 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // « Prochaine réunion » shows a congregation meeting: an event whose type is counted in attendance (user, 2026-11-30).
-// An uncounted type (field service, an « Autre évènement »), a type of whole days (never counted, D23) and an event
-// without a type stay out of it; their assignments show in « Mes attributions ». Against the database, in a
-// congregation of its own, rolled back.
+// An uncounted type (field service, an « Autre évènement »), a type lasting several days and an event without a type
+// stay out of it; their assignments show in « Mes prochaines attributions ». Against the database, in a congregation of
+// its own, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({

@@ -344,16 +344,6 @@ describe('getNextMeeting', () => {
       { schedules: { none: {} }, status: 'released' },
     ])
   })
-
-  // A congregation meeting only (user, 2026-11-30): the filter through `template` drops events without one too.
-  it('keeps only events whose type is counted in attendance', async () => {
-    givenNextMeeting(null)
-
-    await getNextMeeting(db, 42, CONGREGATION_ID)
-
-    const call = vi.mocked(db.event.findFirst).mock.calls[0][0]
-    expect(call?.where).toMatchObject({ template: { attendanceKind: { not: 'none' } } })
-  })
 })
 
 // --- getUpcomingAbsences ---

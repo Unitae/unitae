@@ -13,6 +13,7 @@ vi.mock('./dashboard.server', () => ({
   getConflictingAssignments: vi.fn(),
 }))
 vi.mock('./get-upcoming-assignments.server', () => ({ getUpcomingAssignments: vi.fn() }))
+vi.mock('./get-imminent-assignments.server', () => ({ getImminentAssignments: vi.fn() }))
 vi.mock('./get-responsible-conflicts.server', () => ({ getResponsibleConflicts: vi.fn() }))
 vi.mock('./get-at-risk-pioneers.server', () => ({ getAtRiskPioneers: vi.fn() }))
 vi.mock('./get-management-metrics.server', () => ({ getManagementMetrics: vi.fn() }))
@@ -38,6 +39,7 @@ vi.mock('~/features/events/server/schedule-rights.server', async importOriginal 
 const { loadDashboard } = await import('./load-dashboard.server')
 const dashboard = await import('./dashboard.server')
 const { getUpcomingAssignments } = await import('./get-upcoming-assignments.server')
+const { getImminentAssignments } = await import('./get-imminent-assignments.server')
 const { getManagementMetrics } = await import('./get-management-metrics.server')
 const { getOnboardingProgress } = await import('./get-onboarding-progress.server')
 const { nextMeetingForViewer } = await import('./next-meeting-for-viewer.server')
@@ -132,6 +134,7 @@ beforeEach(() => {
   vi.mocked(dashboard.getUpcomingAbsences).mockResolvedValue({ upcoming: [], shouldNudge: false } as never)
   vi.mocked(dashboard.getConflictingAssignments).mockResolvedValue(null as never)
   vi.mocked(getUpcomingAssignments).mockResolvedValue([])
+  vi.mocked(getImminentAssignments).mockResolvedValue({ part: null, service: null })
   vi.mocked(nextMeetingForViewer).mockResolvedValue(null)
   vi.mocked(hasHeldTerritory).mockResolvedValue(false)
   vi.mocked(hasCalendarFeed).mockResolvedValue(true)

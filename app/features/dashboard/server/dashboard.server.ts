@@ -1,6 +1,6 @@
 // Intentional cross-feature import: dashboard aggregates data from events and the board for the overview
 import { listBoardItems, resolveProgrammeLink } from '~/features/display-board/index.server'
-import { itemsPerRoom, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
+import { COUNTED_EVENT, itemsPerRoom, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
 import {
   getNextDaysOffs,
   ITEM_ROOMS,
@@ -157,9 +157,10 @@ export async function getNextMeeting(db: TransactionClient, userId: number, cong
   const event = await db.event.findFirst({
     where: {
       startDate: { gte: now },
-      // A congregation meeting: its type is counted in attendance (user, 2026-11-30). Field service, whole days (never
-      // counted, D23) and events without a type show in « Mes attributions » only.
-      template: { attendanceKind: { not: 'none' } },
+      // A congregation meeting (COUNTED_EVENT). Field service, a type lasting several days and an event without a type
+      // are not: their assignments show in « Mes prochaines attributions », and the reminders of « À traiter » read
+      // every event (getImminentAssignments).
+      ...COUNTED_EVENT,
       // Publisher-facing dashboard: only what members may see (D46).
       ...VISIBLE_EVENT,
     },

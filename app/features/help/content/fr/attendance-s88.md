@@ -31,6 +31,6 @@ Une réunion n’entre dans les moyennes que lorsque ses deux nombres, en salle 
 
 Qui gère les modèles choisit les réunions comptées : dans **Réglages › Types d’évènement**, ouvrez le type de la réunion et réglez **Assistance** sur **Réunion de semaine**, **Réunion de week-end**, **Comptée à part** (hors des moyennes et de la S-88, pour le Mémorial) ou **Non comptée**. Cliquez ensuite sur **Enregistrer**.
 
-Seule une réunion comptée s’affiche comme prochaine réunion sur **Accueil**. Un évènement non compté, comme la prédication ou une semaine de nettoyage, n’y figure pas : les attributions qu’il donne restent dans **Mes prochaines attributions**.
-
 Sur la même page, **Afficher l’assistance sur le programme** fait lire à tous ceux qui voient le programme le total de la semaine passée. Les moyennes et l’historique restent réservés.
+
+Seule une réunion comptée s’affiche comme prochaine réunion sur **Accueil**.

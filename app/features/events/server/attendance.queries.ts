@@ -1,4 +1,5 @@
 import { type AttendanceKind, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
+import { COUNTED_EVENT, COUNTED_KIND } from '~/features/events/model/visibility'
 import { toServiceYear } from '~/features/publishers'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays, dayOf, endOfDay, mondayOf, startOfDay } from '~/shared/utils/calendar-day'
@@ -25,9 +26,6 @@ export interface AttendanceMeetingRow {
   onlineBy: string | null
   onlineById: number | null
 }
-
-// Events whose template counts attendance. Events without a template never do.
-const COUNTED = { attendanceKind: { not: 'none' } }
 
 // An account linked to a record keeps no name of its own: the record holds it (resolveAccountName).
 const PERSON = { firstname: true, lastname: true, member: { select: { firstname: true, lastname: true } } } as const
@@ -110,7 +108,7 @@ export async function listServiceYearAttendance(
   const events = await db.event.findMany({
     where: {
       congregationId,
-      template: COUNTED,
+      ...COUNTED_EVENT,
       startDate: {
         gte: startOfDay(`${serviceYear}-09-01`, timeZone),
         lte: endOfDay(`${serviceYear + 1}-08-31`, timeZone),
@@ -133,7 +131,7 @@ export async function listMeetingsUnderWay(
   const events = await db.event.findMany({
     where: {
       congregationId,
-      template: COUNTED,
+      ...COUNTED_EVENT,
       startDate: { gte: startOfDay(dayOf(now, timeZone), timeZone), lte: now },
     },
     select: SELECT,
@@ -148,7 +146,7 @@ export function nextCountedMeeting(
   { congregationId, now }: { congregationId: number; now: Date },
 ) {
   return db.event.findFirst({
-    where: { congregationId, template: COUNTED, startDate: { gt: now } },
+    where: { congregationId, ...COUNTED_EVENT, startDate: { gt: now } },
     orderBy: { startDate: 'asc' },
     select: { name: true, startDate: true },
   })
@@ -168,7 +166,10 @@ export async function eventHasAttendance(db: TransactionClient, eventId: number,
 
 /** Whether any template counts its attendance: without one, the attendance page has nothing to show yet. */
 export async function countsAnyMeeting(db: TransactionClient, congregationId: number) {
-  const template = await db.eventTemplate.findFirst({ where: { congregationId, ...COUNTED }, select: { id: true } })
+  const template = await db.eventTemplate.findFirst({
+    where: { congregationId, ...COUNTED_KIND },
+    select: { id: true },
+  })
   return template != null
 }
 
@@ -193,7 +194,7 @@ export async function listLastWeekAttendance(
   const events = await db.event.findMany({
     where: {
       congregationId,
-      template: COUNTED,
+      ...COUNTED_EVENT,
       startDate: { gte: startOfDay(addDays(thisMonday, -7), timeZone), lt: startOfDay(thisMonday, timeZone) },
     },
     select: SELECT,
@@ -218,7 +219,7 @@ export async function listAttendanceServiceYears(
 ): Promise<number[]> {
   const current = serviceYearOf(dayOf(now, timeZone))
   const first = await db.event.findFirst({
-    where: { congregationId, template: COUNTED, startDate: { lte: now } },
+    where: { congregationId, ...COUNTED_EVENT, startDate: { lte: now } },
     orderBy: { startDate: 'asc' },
     select: { startDate: true },
   })

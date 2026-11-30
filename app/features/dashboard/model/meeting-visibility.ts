@@ -9,7 +9,7 @@ interface MeetingLike {
  * How much of the next meeting a viewer receives, decided on the server so nothing they may not
  * read travels in the page:
  * - `schedule`: they can read the programme (in the programmes or on the board), so they get every
- *   part; otherwise only the parts they hold, which is all the urgent list needs;
+ *   part; otherwise only the parts they hold (the card does not show then);
  * - `conflicts`: they may act on this meeting, so they also get the absence flags. The board never
  *   shows who is away; nobody else needs to know.
  */
