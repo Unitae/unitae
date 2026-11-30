@@ -1,4 +1,4 @@
-import { FormSection } from '@unitae/ui'
+import { FormSection, SegmentedControl } from '@unitae/ui'
 import { Clock } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -14,7 +14,7 @@ import { EventFieldInputs } from '../EventFieldInputs'
 import { CreationScheduleList } from './CreationScheduleList'
 import { DayField, FieldError } from './CreationSeriesSections'
 import { hoursLabel, templateLine, weekdayName } from './creation-labels'
-import type { ProgrammeCreationState } from './use-programme-creation'
+import type { FreeformSpan, ProgrammeCreationState } from './use-programme-creation'
 
 const FREEFORM = 'freeform'
 
@@ -37,6 +37,17 @@ export function CreationSingleSections(props: SectionsProps) {
   const freeform = state.choice === FREEFORM
   const weekDay = isCalendarDay(state.day) ? new Date(`${state.day}T12:00:00Z`).getUTCDay() : null
   const moved = template?.weekDay != null && weekDay != null && weekDay !== template.weekDay
+  const dateField = (
+    <DayField
+      id="creation-day"
+      name="day"
+      label={m.programs_new_day_label()}
+      value={state.day}
+      onChange={state.setDay}
+      min={today}
+      errors={errors.day}
+    />
+  )
   // A responsible of one kind only has nothing to choose: the kind is stated, not offered as a lone radio.
   const lone = templates.length === 1 && !canFreeform ? templates[0] : undefined
 
@@ -96,7 +107,11 @@ export function CreationSingleSections(props: SectionsProps) {
         <FormSection
           title={m.programs_new_date_title()}
           description={
-            freeform ? m.programs_new_date_description_freeform() : m.programs_new_date_description_template()
+            freeform
+              ? state.span === 'days'
+                ? m.programs_new_date_description_freeform_days()
+                : m.programs_new_date_description_freeform()
+              : m.programs_new_date_description_template()
           }
         >
           {freeform && (
@@ -112,15 +127,38 @@ export function CreationSingleSections(props: SectionsProps) {
               <FieldError messages={errors.name} />
             </div>
           )}
-          <DayField
-            id="creation-day"
-            name="day"
-            label={m.programs_new_day_label()}
-            value={state.day}
-            onChange={state.setDay}
-            min={today}
-            errors={errors.day}
-          />
+          {freeform && (
+            <div className="col-span-full flex flex-col gap-2">
+              <SegmentedControl<FreeformSpan>
+                aria-label={m.programs_new_date_title()}
+                value={state.span}
+                onValueChange={state.setSpan}
+                className="w-fit"
+                options={[
+                  { value: 'hours', label: m.programs_new_span_hours() },
+                  { value: 'days', label: m.programs_new_span_days() },
+                ]}
+              />
+              <input type="hidden" name="span" value={state.span} />
+            </div>
+          )}
+          {freeform && state.span === 'days' ? (
+            // Whole days: the first and the last day side by side, no hours.
+            <div className="col-span-full grid grid-cols-2 items-start gap-3">
+              {dateField}
+              <DayField
+                id="creation-last-day"
+                name="lastDay"
+                label={m.programs_edit_last_day_label()}
+                value={state.lastDay}
+                onChange={state.setLastDay}
+                min={isCalendarDay(state.day) ? state.day : today}
+                errors={errors.lastDay}
+              />
+            </div>
+          ) : (
+            dateField
+          )}
           {existingId != null && errors.day != null && (
             <Link
               to={`/programs/events/${existingId}`}
@@ -129,16 +167,14 @@ export function CreationSingleSections(props: SectionsProps) {
               {m.programs_new_see_existing()}
             </Link>
           )}
-          {freeform ? (
-            <FreeformHours errors={errors} />
-          ) : (
-            template != null && (
-              <p className="col-span-full flex items-center gap-2 justify-self-start rounded-md bg-sidebar px-2.5 py-2 text-muted-foreground text-sm tabular-nums">
-                <Clock aria-hidden="true" className="size-4 text-faint" />
-                {m.programs_new_template_hours({ hours: hoursLabel(template) })}
-              </p>
-            )
-          )}
+          {freeform
+            ? state.span === 'hours' && <FreeformHours errors={errors} />
+            : template != null && (
+                <p className="col-span-full flex items-center gap-2 justify-self-start rounded-md bg-sidebar px-2.5 py-2 text-muted-foreground text-sm tabular-nums">
+                  <Clock aria-hidden="true" className="size-4 text-faint" />
+                  {m.programs_new_template_hours({ hours: hoursLabel(template) })}
+                </p>
+              )}
           {moved && template?.weekDay != null && weekDay != null && (
             <p className="col-span-full text-faint text-sm">
               {m.programs_new_moved_hint({ weekday: weekdayName(weekDay), usual: weekdayName(template.weekDay) })}

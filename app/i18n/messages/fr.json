@@ -579,6 +579,35 @@
     "board_dynamic_type_groups_description": "Chaque groupe avec son responsable, son adjoint et ses proclamateurs.",
     "board_dynamic_type_pioneers": "Pionniers",
     "board_dynamic_type_pioneers_description": "Les pionniers du moment, par type.",
+    "board_dynamic_type_events_list": "Liste d’évènements",
+    "board_dynamic_type_events_list_description": "Les évènements à venir de certains types, par type et par date.",
+    "board_events_list_kinds_title": "Types d’évènements",
+    "board_events_list_kinds_description": "Les évènements de ces types, à partir d’aujourd’hui, avec leurs réponses affichées sur les documents.",
+    "board_events_list_kinds_empty": "Cochez au moins un type d’évènement.",
+    "board_events_list_horizon_label": "Jusqu’à",
+    "board_events_list_show_hours": "Afficher les heures",
+    "board_events_list_horizon_3": "3 mois",
+    "board_events_list_horizon_6": "6 mois",
+    "board_events_list_horizon_12": "12 mois",
+    "board_events_list_horizon_all": "Tous les évènements créés",
+    "board_events_list_text_label": "Texte sous la liste",
+    "board_events_list_text_hint": "Consignes, légende, accès : des paragraphes, et des lignes commençant par un tiret pour une liste.",
+    "board_events_list_unreadable": "Ce document n’a pas pu être enregistré. Cochez au moins un type d’évènement, puis réessayez.",
+    "board_events_list_empty_title": "Aucun évènement à afficher",
+    "board_events_list_empty_description": "Les évènements des types choisis apparaissent ici dès qu’ils sont publiés.",
+    "board_events_list_preview": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement",
+                "countPlural=*": "{count} évènements"
+            }
+        }
+    ],
     "board_dynamic_type_programme": "Programme",
     "board_dynamic_type_programme_description": "Les réunions à venir, avec leurs parties et leurs services.",
     "board_new_dynamic_already_open": "Déjà ajouté · Ouvrir",
@@ -2469,6 +2498,8 @@
     "programs_new_mode_description": "Les réunions régulières, plusieurs semaines d’un coup. Une seule date pour le Mémorial, une réunion déplacée ou un autre évènement.",
     "programs_new_mode_series": "Plusieurs semaines",
     "programs_new_mode_single": "Une seule date",
+    "programs_new_span_hours": "Heures",
+    "programs_new_span_days": "Jours entiers",
     "programs_new_meetings_title": "Réunions et plannings",
     "programs_new_meetings_description": "Cochez les réunions à créer. Chacune arrive avec les plannings qu’utilise son type ; un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci.",
     "programs_new_every": "Chaque {weekday} · {hours}",
@@ -2544,6 +2575,7 @@
     "programs_new_date_title": "Date",
     "programs_new_date_description_template": "Les horaires viennent du type ; ils se changent ensuite sur la réunion.",
     "programs_new_date_description_freeform": "Son nom dans la liste et au tableau d’affichage, son jour et ses horaires.",
+    "programs_new_date_description_freeform_days": "Son nom dans la liste et sur le tableau, son premier et son dernier jour.",
     "programs_new_name_label": "Nom",
     "programs_new_day_label": "Date",
     "programs_new_start_label": "Début",
@@ -2681,6 +2713,7 @@
     "programs_new_error_past": "Pas avant aujourd’hui.",
     "programs_new_error_to_before_from": "Après le premier jour.",
     "programs_new_error_too_long": "Une année au plus.",
+    "programs_new_last_day_too_long": "Un évènement dure {max} jours au plus.",
     "programs_new_error_no_meeting": "Cochez au moins une réunion.",
     "programs_new_error_template": "Choisissez un type.",
     "programs_new_error_name": "Donnez-lui un nom.",

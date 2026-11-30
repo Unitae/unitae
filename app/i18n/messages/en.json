@@ -577,6 +577,35 @@
     "board_dynamic_type_groups_description": "Each group with its overseer, its assistant and its publishers.",
     "board_dynamic_type_pioneers": "Pioneers",
     "board_dynamic_type_pioneers_description": "The current pioneers, by type.",
+    "board_dynamic_type_events_list": "Events list",
+    "board_dynamic_type_events_list_description": "The coming events of some kinds, by kind and by date.",
+    "board_events_list_kinds_title": "Event kinds",
+    "board_events_list_kinds_description": "The events of these kinds, from today, with their answers shown on documents.",
+    "board_events_list_kinds_empty": "Tick at least one event kind.",
+    "board_events_list_horizon_label": "Up to",
+    "board_events_list_show_hours": "Show the times",
+    "board_events_list_horizon_3": "3 months",
+    "board_events_list_horizon_6": "6 months",
+    "board_events_list_horizon_12": "12 months",
+    "board_events_list_horizon_all": "Every event created",
+    "board_events_list_text_label": "Text under the list",
+    "board_events_list_text_hint": "Instructions, legend, access details: paragraphs, and lines starting with a dash for a list.",
+    "board_events_list_unreadable": "This document couldn’t be saved. Tick at least one event kind, then try again.",
+    "board_events_list_empty_title": "No event to show",
+    "board_events_list_empty_description": "Events of the chosen kinds appear here as soon as they are published.",
+    "board_events_list_preview": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event",
+                "countPlural=*": "{count} events"
+            }
+        }
+    ],
     "board_dynamic_type_programme": "Program",
     "board_dynamic_type_programme_description": "The coming meetings, with their parts and services.",
     "board_new_dynamic_already_open": "Already added · Open",
@@ -2464,6 +2493,8 @@
     "programs_new_mode_description": "Regular meetings, several weeks at once. A single date for the Memorial, a meeting moved to another day or another event.",
     "programs_new_mode_series": "Several weeks",
     "programs_new_mode_single": "A single date",
+    "programs_new_span_hours": "Hours",
+    "programs_new_span_days": "Whole days",
     "programs_new_meetings_title": "Meetings and schedules",
     "programs_new_meetings_description": "Tick the meetings to create. Each comes with the schedules its kind uses; a schedule a meeting does not need can be deleted afterwards from that meeting.",
     "programs_new_every": "Every {weekday} · {hours}",
@@ -2539,6 +2570,7 @@
     "programs_new_date_title": "Date",
     "programs_new_date_description_template": "The hours come from the kind; they can be changed on the meeting afterwards.",
     "programs_new_date_description_freeform": "Its name in the list and on the board, its day and its hours.",
+    "programs_new_date_description_freeform_days": "Its name in the list and on the board, its first and last day.",
     "programs_new_name_label": "Name",
     "programs_new_day_label": "Date",
     "programs_new_start_label": "Start",
@@ -2676,6 +2708,7 @@
     "programs_new_error_past": "Not before today.",
     "programs_new_error_to_before_from": "After the first day.",
     "programs_new_error_too_long": "A year at most.",
+    "programs_new_last_day_too_long": "An event lasts {max} days at most.",
     "programs_new_error_no_meeting": "Tick at least one meeting.",
     "programs_new_error_template": "Pick a kind.",
     "programs_new_error_name": "Give it a name.",

@@ -4,6 +4,7 @@ import type { ExternalSpeakerLabelSource } from '~/shared/utils/external-speaker
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
 import { type BoardPerson, buildGroupRoster, formatBoardPersonName } from './board-roster'
 import { DynamicType } from './dynamic-document.type'
+import type { EventsListPlan } from './events-list-sheet'
 
 // What a board document does for the person reading it on screen, and never prints: find a name,
 // mark their own, open what their rights open. The paper sheet knows none of this.
@@ -97,6 +98,7 @@ export type SearchableDocument =
       config: { templates: { templateId: number; parts: boolean; services: boolean }[] } | null
       showServices: boolean
     }
+  | { type: typeof DynamicType.EventsList; plan: EventsListPlan }
 
 /**
  * The people the organigram prints, read from the same layout its views draw: the rosters whole,
@@ -140,6 +142,11 @@ function documentNames(document: SearchableDocument): (string | null)[] {
       return organigramPeople(document.tree).map(searchableName)
     case DynamicType.Programme:
       return programmeNames(document)
+    case DynamicType.EventsList:
+      // The people an answer names, as the list prints them.
+      return document.plan.groups.flatMap(group =>
+        group.entries.flatMap(entry => entry.fields.filter(field => field.person).flatMap(field => field.lines)),
+      )
   }
 }
 

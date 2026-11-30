@@ -3,6 +3,7 @@ import { auxiliaryMonthLabel } from '~/features/display-board/model/board-roster
 import { DynamicType } from '~/features/display-board/model/dynamic-document.type'
 import type { ServiceSchedule } from '~/features/display-board/model/programme-sheet.type'
 import type { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
+import { EventsListView } from './EventsListView'
 import { OrganigramChartView } from './OrganigramChartView'
 import { OrganigramView } from './OrganigramView'
 import { PioneersView } from './PioneersView'
@@ -49,6 +50,8 @@ export function DynamicDocumentView({
           auxiliaryMonth={auxiliaryMonthLabel(new Date(now), timeZone)}
         />
       )
+    case DynamicType.EventsList:
+      return <EventsListView plan={data.plan} />
     case DynamicType.Programme:
       return (
         <ProgrammeView

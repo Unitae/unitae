@@ -3,6 +3,7 @@ export const DynamicType = {
   Pioneers: 'pioneers',
   Programme: 'programme',
   Organigram: 'organigram',
+  EventsList: 'events-list',
 } as const
 
 export type DynamicType = (typeof DynamicType)[keyof typeof DynamicType]
@@ -19,4 +20,7 @@ export interface AvailableDynamicType {
 }
 
 export type { ProgrammeDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
-export { parseProgrammeDynamicConfig as parseProgrammeConfig } from '~/features/display-board/schemas/dynamic-config.schema'
+export {
+  parseEventsListConfig,
+  parseProgrammeDynamicConfig as parseProgrammeConfig,
+} from '~/features/display-board/schemas/dynamic-config.schema'

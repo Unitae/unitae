@@ -6,7 +6,7 @@ summary: O programa, os grupos, os pioneiros ou o organigrama, atualizados pela 
 module: board
 permission: CanManageDynamicBoardDocuments
 keywords: documento dinâmico, dinâmico, programa, reuniões, grupos de serviço de campo, pioneiros, organigrama, aspeto, disposição, tipo de letra, cor, quadro
-related: board-sections, board-add-pdf
+related: board-sections, board-add-pdf, board-events-list
 order: 5
 ---
 
@@ -18,6 +18,7 @@ Um documento dinâmico é construído com os dados da congregação: muda sozinh
 - **Grupos de serviço de campo**: cada grupo com o respetivo superintendente, ajudante e publicadores.
 - **Pioneiros**: os pioneiros atuais, por tipo.
 - **Organigrama**: as responsabilidades da congregação, cargo a cargo.
+- **Lista de eventos**: os eventos de tipos escolhidos, por tipo e por data, com as respetivas respostas. Veja o artigo « Como acrescento uma lista de eventos ao quadro de anúncios? ».
 
 Um tipo só é proposto se a congregação tiver esses dados: grupos, pioneiros, um organigrama. Os grupos, os pioneiros e o organigrama só se adicionam uma vez; se já estiverem no quadro, a linha indica **Já adicionado · Abrir**.
 

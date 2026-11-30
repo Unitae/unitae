@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { parseProgrammeDynamicConfig, readStoredProgrammeConfig, submittedDynamicConfig } from './dynamic-config.schema'
+import {
+  parseEventsListConfig,
+  parseProgrammeDynamicConfig,
+  readStoredProgrammeConfig,
+  submittedDynamicConfig,
+} from './dynamic-config.schema'
 
 // A programme document's configuration, in either shape (6c).
 describe('parseProgrammeDynamicConfig', () => {
@@ -94,5 +99,14 @@ describe('submittedDynamicConfig', () => {
     expect(submittedDynamicConfig('organigram', 'null')).toEqual({ ok: true, config: undefined })
     // A list is no configuration: nothing is taken.
     expect(submittedDynamicConfig('organigram', '[1]')).toEqual({ ok: true, config: undefined })
+  })
+})
+
+describe('parseEventsListConfig', () => {
+  it('shows the hours of a document saved before the setting existed, and keeps a document’s own choice', () => {
+    expect(parseEventsListConfig({ kinds: [1], horizon: 12, text: '' })).toMatchObject({ showHours: true })
+    expect(parseEventsListConfig({ kinds: [1], horizon: 12, text: '', showHours: false })).toMatchObject({
+      showHours: false,
+    })
   })
 })

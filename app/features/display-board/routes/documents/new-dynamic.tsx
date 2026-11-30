@@ -1,5 +1,5 @@
 import { parseWithZod } from '@conform-to/zod/v4'
-import { Calendar, ChevronRight, Network, Star, Users } from 'lucide-react'
+import { Calendar, CalendarDays, ChevronRight, Network, Star, Users } from 'lucide-react'
 import { useCallback } from 'react'
 import { data, Link, redirect } from 'react-router'
 import type { Prisma } from '~/database/generated/client'
@@ -57,6 +57,11 @@ const TYPES: Record<DynamicType, { icon: typeof Users; title: () => string; desc
     icon: Calendar,
     title: m.board_dynamic_type_programme,
     description: m.board_dynamic_type_programme_description,
+  },
+  [DynamicType.EventsList]: {
+    icon: CalendarDays,
+    title: m.board_dynamic_type_events_list,
+    description: m.board_dynamic_type_events_list_description,
   },
 }
 
@@ -117,7 +122,7 @@ function TypeChoices({ loaderData }: { loaderData: Extract<Route.ComponentProps[
     )
   }
   return (
-    <ul className="flex max-w-3xl flex-col rounded-lg border border-border bg-surface">
+    <ul className="border-border bg-surface flex max-w-3xl flex-col rounded-lg border">
       {available.map(choice => {
         const { icon: Icon, title, description } = TYPES[choice.dynamicType]
         const existingId = existing[keyOf(choice.dynamicType, choice.dynamicRef)]
@@ -127,16 +132,16 @@ function TypeChoices({ loaderData }: { loaderData: Extract<Route.ComponentProps[
           : `?${new URLSearchParams({ type: choice.dynamicType, ...(choice.dynamicRef ? { ref: choice.dynamicRef } : {}) })}`
         return (
           <li key={keyOf(choice.dynamicType, choice.dynamicRef)} className="border-border border-b last:border-b-0">
-            <Link to={to} className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-hover">
-              <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <Link to={to} className="group hover:bg-hover flex items-center gap-4 px-4 py-3.5 transition-colors">
+              <Icon className="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="font-medium">{title()}</span>
                 <span className="text-muted-foreground text-sm">{description()}</span>
               </span>
-              <span className="shrink-0 text-faint text-sm">
+              <span className="text-faint shrink-0 text-sm">
                 {added ? m.board_new_dynamic_already_open() : m.board_new_dynamic_add_button()}
               </span>
-              <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden="true" />
+              <ChevronRight className="text-faint size-4 shrink-0" aria-hidden="true" />
             </Link>
           </li>
         )
@@ -167,7 +172,7 @@ export default function NewDynamicDocumentPage({ loaderData, actionData }: Route
     )
   }
 
-  const { document, appearance, sections, templates, highlightedOthers, data: preview, window } = loaderData
+  const { document, appearance, sections, templates, kinds, highlightedOthers, data: preview, window } = loaderData
   return (
     <>
       <UnsavedChangesDialog blocker={blocker} />
@@ -194,6 +199,7 @@ export default function NewDynamicDocumentPage({ loaderData, actionData }: Route
         appearance={appearance}
         sections={sections}
         templates={templates}
+        kinds={kinds}
         highlightedOthers={highlightedOthers}
         data={preview}
         congregationName={loaderData.congregationName}
@@ -245,9 +251,9 @@ export async function action({ request, context }: Route.ActionArgs) {
         congregationId,
         userId: actorId,
       })
-      return data(submission.reply({ fieldErrors: { dynamicConfig: [m.board_programme_unreadable()] } }), {
-        status: 400,
-      })
+      const unreadable =
+        dynamicType === DynamicType.EventsList ? m.board_events_list_unreadable() : m.board_programme_unreadable()
+      return data(submission.reply({ fieldErrors: { dynamicConfig: [unreadable] } }), { status: 400 })
     }
     const dynamicConfig = config.config as Prisma.InputJsonValue | undefined
     const created = await createDynamicDocument(db, {

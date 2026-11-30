@@ -67,7 +67,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
 }
 
 export default function EditDynamicDocumentPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { document, appearance, sections, templates, highlightedOthers, data: preview, window } = loaderData
+  const { document, appearance, sections, templates, kinds, highlightedOthers, data: preview, window } = loaderData
   const { blocker, setDirty } = useUnsavedChanges()
   const onDirtyChange = useCallback((dirty: boolean) => setDirty(dirty), [setDirty])
   const [version, setVersion] = useState(0)
@@ -147,6 +147,7 @@ export default function EditDynamicDocumentPage({ loaderData, actionData }: Rout
         appearance={appearance}
         sections={sections}
         templates={templates}
+        kinds={kinds}
         highlightedOthers={highlightedOthers}
         data={preview}
         now={loaderData.now}
@@ -220,9 +221,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       documentId: dynamicId,
     })
     if (!config.ok) {
-      return data(submission.reply({ fieldErrors: { dynamicConfig: [m.board_programme_unreadable()] } }), {
-        status: 400,
-      })
+      const unreadable =
+        current.document.type === 'events-list' ? m.board_events_list_unreadable() : m.board_programme_unreadable()
+      return data(submission.reply({ fieldErrors: { dynamicConfig: [unreadable] } }), { status: 400 })
     }
 
     const settings = await updateDynamicDocument(db, dynamicId, congregationId, actorId, {

@@ -44,24 +44,37 @@ export function programmeCreationSchema(today: string) {
     day,
   })
 
-  const time = z
-    .string({ error: () => m.programs_new_error_time() })
-    .regex(TIME, { error: () => m.programs_new_error_time() })
+  // « Autre évènement »: a few hours on its day (`span` « hours »), or whole days (« days ») from its first day to its
+  // last. The times are checked only for hours, the last day only for days; the server decides the rest (D59, D23).
   const freeform = z
     .object({
       mode: z.literal('freeform'),
+      span: z.enum(['hours', 'days']).default('hours'),
       name: z
         .string({ error: () => m.programs_new_error_name() })
         .trim()
         .min(1, { error: () => m.programs_new_error_name() })
         .max(120),
       day,
-      startTime: time,
-      endTime: time,
+      startTime: z.string().optional(),
+      endTime: z.string().optional(),
+      lastDay: z.preprocess(
+        value => (value === '' ? undefined : value),
+        z
+          .string()
+          .refine(value => isCalendarDay(value), { error: () => m.programs_new_error_day() })
+          .optional(),
+      ),
     })
-    .refine(value => value.endTime > value.startTime, {
-      path: ['endTime'],
-      error: () => m.programs_new_error_end_before_start(),
+    .superRefine((value, ctx) => {
+      if (value.span === 'days') return
+      const start = value.startTime ?? ''
+      const end = value.endTime ?? ''
+      if (!TIME.test(start)) ctx.addIssue({ code: 'custom', path: ['startTime'], message: m.programs_new_error_time() })
+      if (!TIME.test(end)) ctx.addIssue({ code: 'custom', path: ['endTime'], message: m.programs_new_error_time() })
+      else if (TIME.test(start) && end <= start) {
+        ctx.addIssue({ code: 'custom', path: ['endTime'], message: m.programs_new_error_end_before_start() })
+      }
     })
 
   return z.discriminatedUnion('mode', [series, single, freeform])

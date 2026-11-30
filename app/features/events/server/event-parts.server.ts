@@ -20,6 +20,8 @@ export async function createFreeformEvent(
     endDate: Date
     createdById: number
     congregationId: number
+    /** Whole days, from 00:00 on the first to 23:59 on the last (« Autre évènement » over days). */
+    allDay?: boolean
   },
 ) {
   // Freeform events are identified by
