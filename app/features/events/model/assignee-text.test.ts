@@ -3,11 +3,11 @@ import { ASSIGNEE_TEXT_MAX, cleanAssigneeText } from './assignee-text'
 
 describe('cleanAssigneeText', () => {
   it('strips invisible characters and trims, keeping the text as written', () => {
-    expect(cleanAssigneeText('  Assemblée​ de Vénissieux  ')).toBe('Assemblée de Vénissieux')
+    expect(cleanAssigneeText('  Assemblée\u200B de Vénissieux  ')).toBe('Assemblée de Vénissieux')
   })
 
   it('is null for a blank, an invisible-only or a non-text value', () => {
-    for (const value of ['', '   ', '​﻿', null, undefined, 42, {}]) {
+    for (const value of ['', '   ', '\u200B\uFEFF', null, undefined, 42, {}]) {
       expect(cleanAssigneeText(value)).toBeNull()
     }
   })

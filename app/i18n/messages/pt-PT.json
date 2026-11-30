@@ -7670,7 +7670,7 @@
     "event_part_error_text_not_allowed": "Este serviço não pode ser confiado a um texto livre.",
     "event_part_error_group_not_found": "Este grupo de serviço de campo já não existe.",
     "event_part_error_text_required": "Escreva a quem este serviço é confiado.",
-    "event_part_error_text_too_long": "Este texto tem mais de {max} caracteres.",
+    "event_part_error_text_too_long": "O texto: no máximo, {max} caracteres.",
     "event_part_error_ineligible_servant": "O publicador escolhido não tem nenhuma das funções permitidas para este serviço.",
     "event_part_error_day_off_publisher": "Este publicador está ausente nesta data.",
     "event_part_error_day_off_reader": "O segundo orador está ausente nesta data.",

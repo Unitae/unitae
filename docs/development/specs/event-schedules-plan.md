@@ -152,7 +152,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7-0 | The event kind's responsible: field, rights replacing D28/D50, Réglages for one's own kind (D54, D69, D70) — shipped (#722, #723, archive 2.26) | bump | yes |
 | 7a | Group and text assignees allowed part by part (D61) — 7a-1 (schema, server, archive 2.31) in review; 7a-2 (picker, notices, display) next | bump | yes |
 | 7b | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) — 7b-1 (questions and answers) shipped (#727, archive 2.27); 7b-2 (in-form schedules, archive 2.30) in progress | bump | yes |
-| 7c | Multi-day kinds; a single event may run longer — in review (#728, archive 2.29) | bump | yes |
+| 7c | Multi-day kinds; a single event may run longer — in review (#728, archive 2.32) | bump | yes |
 | 7d | Repetitions: rules holding the values, the job creating the kind's schedules (D65, D68), « Répétitions » page and form, split, stop, kind deletion and series with warnings (D55–D58, D67), empty meetings filled by the job (D71) | bump | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
 | 7f | Demo seed with the new kinds | — | none |

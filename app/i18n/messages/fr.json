@@ -7670,7 +7670,7 @@
     "event_part_error_text_not_allowed": "Ce service ne peut pas être confié à un texte libre.",
     "event_part_error_group_not_found": "Ce groupe de prédication n’existe plus.",
     "event_part_error_text_required": "Écrivez à qui ce service est confié.",
-    "event_part_error_text_too_long": "Ce texte dépasse {max} caractères.",
+    "event_part_error_text_too_long": "Le texte : {max} caractères au plus.",
     "event_part_error_ineligible_servant": "Le proclamateur sélectionné ne fait pas partie des rôles autorisés pour ce service.",
     "event_part_error_day_off_publisher": "Ce proclamateur a une absence durant cette date.",
     "event_part_error_day_off_reader": "Le deuxième orateur a une absence durant cette date.",

@@ -36,6 +36,10 @@ describe('20261213090000_group_text_assignees', () => {
     }
   })
 
+  it('creates its index only if missing', () => {
+    expect(statements).toContain('CREATE INDEX IF NOT EXISTS "Item_assigneeGroupId_idx" ON "Item"("assigneeGroupId")')
+  })
+
   it('keeps one holder at most, and leaves every existing row as it is', () => {
     expect(sql).toContain('num_nonnulls("assigneeId", "assigneeGroupId", "assigneeText") <= 1')
     expect(statements.filter(statement => DESTRUCTIVE.test(statement))).toEqual([])

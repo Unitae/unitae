@@ -26,8 +26,8 @@ async function dutyOf(db: TransactionClient, itemId: number, congregationId: num
 }
 
 /**
- * Gives a duty to a publisher group of the congregation, where the duty allows a group. `actorId` is who asks: the
- * audit of holder changes is still to be decided, so it is taken now and not yet written.
+ * Gives a duty to a publisher group of the congregation, where the duty allows a group. `actorId` (who asks) and the
+ * previous holder it returns are not used yet: whether and how to audit holder changes is still to be decided.
  */
 export async function assignServiceGroup(
   db: TransactionClient,
