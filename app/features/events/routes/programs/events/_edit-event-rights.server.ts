@@ -34,7 +34,9 @@ export async function fillsWhatIntentWrites(
 /**
  * Whether the caller may change the structure of every schedule the intent writes (D38, D54): adding, editing or
  * deleting a part or a service is « Gérer »'s or that schedule's template responsible's (canChangeSchedule), never the
- * event's right nor assigning alone. A service intent naming no schedule asks for every duties schedule of the event.
+ * event's right nor assigning alone. A service intent naming no schedule asks for every duties schedule of the event;
+ * one naming a schedule that is not the meeting's is refused; one starting a schedule (none of its sort yet) asks what
+ * « Ajouter un planning » asks.
  */
 export async function changesWhatIntentWrites(
   db: TransactionClient,
@@ -55,20 +57,20 @@ export async function changesWhatIntentWrites(
   const targets: number[] = []
   for (const kind of kinds) {
     const scheduleKind = kind === 'part' ? ScheduleKind.Programme : ScheduleKind.Duty
-    const ofKind = schedules.filter(
-      schedule => schedule.kind === scheduleKind && (kind === 'part' || named == null || schedule.id === named),
-    )
+    const ofKind = schedules.filter(schedule => schedule.kind === scheduleKind)
+    // A service naming its duties schedule writes that one alone, which must be the meeting's.
+    const written = kind === 'service' && named != null ? ofKind.filter(schedule => schedule.id === named) : ofKind
+    if (kind === 'service' && named != null && written.length === 0) return false
     // None of its kind yet: the intent starts it, which is what « Ajouter un planning » asks (canAddSchedule) of the
     // schedule template it would be made from; « Attribuer » alone never starts one.
-    if (ofKind.length === 0 && !(await startsSchedule(db, can, userId, event, scheduleKind, congregationId))) {
+    if (written.length === 0 && !(await startsSchedule(db, can, userId, event, scheduleKind, congregationId))) {
       return false
     }
-    targets.push(...ofKind.map(schedule => schedule.id))
+    targets.push(...written.map(schedule => schedule.id))
   }
   if (targets.length === 0) return true
-  const ids = targets
-  const changeable = await changeableScheduleIds(db, can, userId, ids, congregationId)
-  return ids.every(id => changeable.has(id))
+  const changeable = await changeableScheduleIds(db, can, userId, targets, congregationId)
+  return targets.every(id => changeable.has(id))
 }
 
 /**
@@ -146,6 +148,8 @@ export async function writesItems(
   posted: { intent: FormDataEntryValue | null; formData: FormData },
   checks: IntentChecks,
 ): Promise<boolean> {
+  // An intent writing no item is not this check's to let through: the event's own fields ask for the event's right.
+  if (kindsFilledBy(posted.intent).length === 0) return false
   return (
     (await fillsWhatIntentWrites(db, can, asked, event, posted, checks)) &&
     (await changesWhatIntentWrites(db, can, asked, event, posted, checks))
