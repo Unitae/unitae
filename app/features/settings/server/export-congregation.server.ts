@@ -556,6 +556,9 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             speakerLabel: true,
             readerLabel: true,
             allowExternalSpeaker: true,
+            // Whether its duties may go to a group or to free text (2.33).
+            allowsGroup: true,
+            allowsText: true,
             shareMessage: true,
             printsStudentSlip: true,
             isSystem: true,
@@ -667,8 +670,8 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
     },
     {
       name: 'programme-template-service-roles',
-      export: () =>
-        db.templateServicePart.findMany({
+      export: async () => {
+        const services = await db.templateServicePart.findMany({
           select: {
             id: true,
             name: true,
@@ -680,7 +683,18 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
           },
           // In order: an import creates them in file order, so services sharing an order keep theirs.
           orderBy: [{ templateId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
-        }),
+        })
+        // Whether each may go to a group or to free text, which its mirror holds (2.33).
+        const mirrors = await db.templateItem.findMany({
+          where: { legacyServiceId: { in: services.map(service => service.id) } },
+          select: { legacyServiceId: true, allowsGroup: true, allowsText: true },
+        })
+        const kinds = new Map(mirrors.map(({ legacyServiceId, ...rest }) => [legacyServiceId, rest]))
+        return services.map(service => ({
+          ...service,
+          ...(kinds.get(service.id) ?? { allowsGroup: false, allowsText: false }),
+        }))
+      },
     },
     {
       name: 'programme-template-service-role-allowed-roles',
@@ -887,6 +901,11 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             presetId: true,
             assigneeId: true,
             scheduleId: true,
+            // A group or text holder, and whether it may take one (2.33).
+            allowsGroup: true,
+            allowsText: true,
+            assigneeGroupId: true,
+            assigneeText: true,
             templateItem: { select: { legacyServiceId: true } },
           },
           orderBy: [{ eventId: 'asc' }, { order: 'asc' }, { id: 'asc' }],

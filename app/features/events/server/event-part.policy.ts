@@ -1,3 +1,4 @@
+import { ASSIGNEE_TEXT_MAX } from '~/features/events/model/assignee-text'
 import * as m from '~/i18n/paraglide/messages'
 import { ConflictError } from '~/shared/errors/app-error.server'
 
@@ -34,6 +35,21 @@ export const PROGRAMME_ASSIGNMENT_ERRORS = {
   },
   get ineligibleReader() {
     return m.event_part_error_ineligible_reader()
+  },
+  get groupNotAllowed() {
+    return m.event_part_error_group_not_allowed()
+  },
+  get textNotAllowed() {
+    return m.event_part_error_text_not_allowed()
+  },
+  get groupNotFound() {
+    return m.event_part_error_group_not_found()
+  },
+  get textRequired() {
+    return m.event_part_error_text_required()
+  },
+  get textTooLong() {
+    return m.event_part_error_text_too_long({ max: ASSIGNEE_TEXT_MAX })
   },
   get ineligibleServant() {
     return m.event_part_error_ineligible_servant()

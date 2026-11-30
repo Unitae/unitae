@@ -74,11 +74,16 @@ beforeEach(() => {
     duty: kinds.includes('duty') ? 78 : null,
   }))
   db.item.create.mockResolvedValueOnce({ id: 700 }).mockResolvedValueOnce({ id: 800 })
-  // The template items mirroring the template's part 11 and service 21.
-  db.templateItem.findMany.mockResolvedValue([
-    { id: 900, legacyPartId: 11, legacyServiceId: null },
-    { id: 901, legacyPartId: null, legacyServiceId: 21 },
-  ])
+  // The template items mirroring the template's part 11 and service 21; asked for their holder kinds (D61), the
+  // service's allows a group and not a text.
+  db.templateItem.findMany.mockImplementation(async (args: { select?: { allowsGroup?: boolean } }) =>
+    args.select?.allowsGroup
+      ? [{ id: 901, allowsGroup: true, allowsText: false }]
+      : [
+          { id: 900, legacyPartId: 11, legacyServiceId: null },
+          { id: 901, legacyPartId: null, legacyServiceId: 21 },
+        ],
+  )
 })
 
 describe('giveProgramme', () => {
@@ -105,6 +110,14 @@ describe('giveProgramme', () => {
     })
     expect(db.item.create.mock.calls[1]?.[0]).toMatchObject({
       data: { eventId: 55, scheduleId: 78, templateItemId: 901, name: 'Accueil', order: 20, congregationId: 7 },
+    })
+  })
+
+  it('copies whether each duty may go to a group or to free text from its template item (D61)', async () => {
+    await giveProgramme(db as never, TEMPLATE, 55, '2026-11-19', CTX)
+
+    expect(db.item.create.mock.calls[1]?.[0]).toMatchObject({
+      data: { templateItemId: 901, allowsGroup: true, allowsText: false },
     })
   })
 
