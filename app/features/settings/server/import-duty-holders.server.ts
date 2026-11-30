@@ -9,9 +9,9 @@ import { readNdjsonFile } from './ndjson-archive'
 // meeting services are restored through their old rows, which the triggers mirror into template items and items; these
 // fields live on the mirrors alone, so they are written there once the services are in. An older archive carries none.
 // A restore keeps what the app would save, by the same rules (assignServiceGroup, assignServiceText): a group or a
-// text only on a duty that allows it, a group that came back, a text cleaned as the form cleans it (cut to the
-// longest length, never refused, so a long one survives). Whatever else is left out, named in one log line; a bad row
-// never stops the import.
+// text only on a duty that allows it and holds no person, a group that came back, a text cleaned as the form cleans it
+// and no longer than it takes. Whatever else is left out, named in one log line with why; a bad row never stops the
+// import.
 
 const logger = createLogger('import-duty-holders')
 
@@ -33,12 +33,6 @@ const says = (record: HolderKinds & { assigneeGroupId?: number | null; assigneeT
   record.allowsText === true ||
   record.assigneeGroupId != null ||
   (record.assigneeText != null && record.assigneeText !== '')
-
-/** The text as the form would keep it, cut to the longest length. */
-function restoredText(value: unknown): string | null {
-  const cleaned = cleanAssigneeText(value)
-  return cleaned == null ? null : cleaned.slice(0, ASSIGNEE_TEXT_MAX).trim() || null
-}
 
 export async function importDutyHolders(
   zip: JsZip,
@@ -92,7 +86,8 @@ function holderOf(record: ItemRecord, allowsGroup: boolean, allowsText: boolean,
   if (record.assigneeText == null || record.assigneeText === '') return { ...none, why: null }
   if (personNamed) return { ...none, why: 'text beside a person' }
   if (!allowsText) return { ...none, why: 'text on a duty that does not allow one' }
-  const text = restoredText(record.assigneeText)
+  const text = cleanAssigneeText(record.assigneeText)
   if (text == null) return { ...none, why: 'blank or non-text value' }
+  if (text.length > ASSIGNEE_TEXT_MAX) return { ...none, why: `text longer than ${ASSIGNEE_TEXT_MAX}` }
   return { assigneeGroupId: null, assigneeText: text, why: null }
 }

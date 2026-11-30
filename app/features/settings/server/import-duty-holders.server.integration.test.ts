@@ -32,7 +32,13 @@ afterAll(async () => {
 interface ReadBack {
   preset: { allowsGroup: boolean; allowsText: boolean } | null
   templateDuty: { allowsGroup: boolean; allowsText: boolean } | null
-  duties: { name: string; groupName: string | null; assigneeText: string | null }[]
+  duties: {
+    name: string
+    groupName: string | null
+    assigneeText: string | null
+    allowsGroup: boolean
+    allowsText: boolean
+  }[]
 }
 
 async function roundTrip(): Promise<ReadBack> {
@@ -123,7 +129,13 @@ async function roundTrip(): Promise<ReadBack> {
             congregationId: targetId,
             OR: [{ assigneeGroupId: { not: null } }, { assigneeText: { not: null } }],
           },
-          select: { name: true, assigneeText: true, assigneeGroup: { select: { name: true } } },
+          select: {
+            name: true,
+            assigneeText: true,
+            allowsGroup: true,
+            allowsText: true,
+            assigneeGroup: { select: { name: true } },
+          },
           orderBy: { name: 'asc' },
         })
         out = {
@@ -133,13 +145,15 @@ async function roundTrip(): Promise<ReadBack> {
             name: duty.name,
             groupName: duty.assigneeGroup?.name ?? null,
             assigneeText: duty.assigneeText,
+            allowsGroup: duty.allowsGroup,
+            allowsText: duty.allowsText,
           })),
         }
         expect(await kindsOf(second.name)).toEqual({ allowsGroup: false, allowsText: true })
         out.duties.sort((a, b) => a.name.localeCompare(b.name))
         const expected = [
-          { name: first.name, groupName: 'NORD', assigneeText: null },
-          { name: second.name, groupName: null, assigneeText: 'Vénissieux' },
+          { name: first.name, groupName: 'NORD', assigneeText: null, allowsGroup: true, allowsText: false },
+          { name: second.name, groupName: null, assigneeText: 'Vénissieux', allowsGroup: false, allowsText: true },
         ].sort((a, b) => a.name.localeCompare(b.name))
         expect(out.duties).toEqual(expected)
         throw new Rollback()

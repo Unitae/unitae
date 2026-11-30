@@ -85,7 +85,7 @@ describe('importDutyHolders', () => {
       ...holder,
     })
     const idMap = mapped()
-    for (const id of [7, 8, 10, 11, 12, 13]) idMap.set('programme-service-role-assignments', id, id * 10)
+    for (const id of [7, 8, 10, 11, 12, 13, 14]) idMap.set('programme-service-role-assignments', id, id * 10)
     files['programme-service-role-assignments'] = [
       duty(5, { assigneeGroupId: 8 }), // a group that did not come back
       duty(6, { assigneeId: 4, assigneeGroupId: 9 }), // a group beside a person
@@ -93,8 +93,9 @@ describe('importDutyHolders', () => {
       { ...duty(8, { assigneeText: 'Vénissieux' }), allowsText: false }, // a text on a duty that does not allow one
       duty(10, { assigneeText: ' \u200B ' }), // blank once cleaned
       duty(11, { assigneeText: 42 }), // not text
-      duty(12, { assigneeText: `  ${'x'.repeat(130)}` }), // too long: kept, cut as the form keeps it
+      duty(12, { assigneeText: `  ${'x'.repeat(121)} ` }), // longer than the form takes
       duty(13, { assigneeText: '  Assemblée\u200B de Vénissieux ' }), // kept, cleaned
+      duty(14, { assigneeId: 4, assigneeText: 'Vénissieux' }), // a text beside a person
     ]
     await importDutyHolders({} as never, db as never, idMap, 1)
     expect(db.item.updateMany.mock.calls.map(([args]) => [args.where.legacyServiceId, args.data])).toEqual([
@@ -104,8 +105,9 @@ describe('importDutyHolders', () => {
       [80, { allowsGroup: true, allowsText: false, assigneeGroupId: null, assigneeText: null }],
       [100, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
       [110, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
-      [120, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: 'x'.repeat(120) }],
+      [120, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
       [130, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: 'Assemblée de Vénissieux' }],
+      [140, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
     ])
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0][1]).toEqual({
@@ -117,8 +119,19 @@ describe('importDutyHolders', () => {
         { id: 8, why: 'text on a duty that does not allow one' },
         { id: 10, why: 'blank or non-text value' },
         { id: 11, why: 'blank or non-text value' },
+        { id: 12, why: 'text longer than 120' },
+        { id: 14, why: 'text beside a person' },
       ],
     })
+  })
+
+  it('keeps a text of exactly the longest length', async () => {
+    files['programme-service-role-assignments'] = [
+      { id: 5, allowsGroup: false, allowsText: true, assigneeId: null, assigneeText: ` ${'x'.repeat(120)} ` },
+    ]
+    await importDutyHolders({} as never, db as never, mapped(), 1)
+    expect(db.item.updateMany.mock.calls[0]?.[0].data.assigneeText).toBe('x'.repeat(120))
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('logs nothing when every holder is kept', async () => {

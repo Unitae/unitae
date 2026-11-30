@@ -110,8 +110,10 @@ export const ARCHIVE_VERSION = '2.31'
 // archive leaves a link as it is, and a new one out of the form.
 // v2.31: a duty may be held by a publisher group or by free text (spec D13, D61). `part-presets.ndjson` and
 // `programme-template-service-roles.ndjson` gain `allowsGroup` and `allowsText`; `programme-service-role-assignments.ndjson`
-// gains those and `assigneeGroupId` (restored through the archive's groups; one that did not come back leaves the duty
-// unheld) and `assigneeText`. A 2.30 or older archive restores every duty as before, held by its person or by nobody.
+// gains those, `assigneeGroupId` (re-pointed through the archive's groups) and `assigneeText`. A restore keeps what the
+// app would save: a group or a text only on a duty that allows it, never beside a person, a group only if it came back,
+// a text cleaned as the form cleans it and no longer than it takes; a blank or non-text value is dropped. Whatever is
+// left out is named in one log line, and the import goes on. A 2.30 or older archive restores every duty as before.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
