@@ -43,7 +43,8 @@ export interface EventsListEvent {
 
 export interface EventsListEntry {
   id: number
-  title: string
+  /** Its own name, null when it is its kind's: the group's heading already says it. */
+  title: string | null
   /** The day or days, then the hours (a timed event), as the event page writes them. */
   when: string[]
   fields: { label: string; lines: string[] /** A person's name, as the search reads it. */; person: boolean }[]
@@ -128,10 +129,16 @@ function linesOf(answer: EventsListAnswer, { locale }: Pick<PlanOptions, 'locale
     .filter(line => line !== '')
 }
 
+/** An event's name when it is not its kind's, which a new event copies; null when it would only repeat the heading. */
+function ownName(event: EventsListEvent): string | null {
+  const name = event.name.trim()
+  return name === '' || name === event.kindName.trim() ? null : sanitizeText(name)
+}
+
 function entryOf(event: EventsListEvent, options: PlanOptions): EventsListEntry {
   return {
     id: event.id,
-    title: sanitizeText(event.name.trim() || event.kindName),
+    title: ownName(event),
     when: formatEventWhen(event, options.timeZone, options.locale).map(sanitizeText),
     fields: event.answers
       .map(answer => ({

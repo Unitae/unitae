@@ -16,7 +16,7 @@ La **liste d’évènements** montre les évènements des types que vous choisis
 ## Ce qu’elle montre
 
 - Les évènements à venir, à partir d’aujourd’hui, regroupés par type, puis classés par date.
-- Pour chaque évènement : sa date, ou sa période pour un évènement de plusieurs jours, son heure, son titre et ses réponses affichées, comme « Lieu » ou « Salle ».
+- Pour chaque évènement : sa date, ou sa période pour un évènement de plusieurs jours, son heure, ses réponses affichées, comme « Lieu » ou « Salle », et son nom quand il n’est pas celui de son type, déjà écrit en tête du groupe.
 - Seuls les évènements dont un planning est publié apparaissent. Un évènement sans planning n’apparaît que s’il est libéré.
 - Une réponse n’apparaît que si sa question, dans les réglages de son type d’évènement, est affichée sur les documents (l’œil). Les réponses sont imprimées avec le document, pour les personnes sans compte.
 

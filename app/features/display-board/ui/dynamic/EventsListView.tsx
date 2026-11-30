@@ -40,7 +40,7 @@ export function EventsListView({ plan }: { plan: EventsListPlan }) {
                   ))}
                 </div>
                 <div className="flex min-w-0 flex-col gap-1">
-                  <p className="m-0 font-semibold">{entry.title}</p>
+                  {entry.title && <p className="m-0 font-semibold">{entry.title}</p>}
                   {entry.fields.map(field => (
                     <p key={field.label} className={cn('m-0 text-sm', field.person && 'font-medium')}>
                       <span className="text-muted-foreground">{field.label} : </span>

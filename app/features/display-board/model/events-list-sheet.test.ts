@@ -38,6 +38,49 @@ describe('planEventsList', () => {
     expect(plan.groups[0]?.entries.map(entry => entry.id)).toEqual([3, 2])
   })
 
+  it('names an event only when its name is not its kind’s: under the kind’s heading it would only repeat it', () => {
+    const plan = planEventsList(
+      [
+        event({
+          id: 1,
+          kindId: 10,
+          kindName: 'Réunion de semaine',
+          name: 'Réunion de semaine',
+          startDate: new Date('2027-01-07T08:00:00Z'),
+        }),
+        event({
+          id: 2,
+          kindId: 10,
+          kindName: 'Réunion de semaine',
+          name: ' Réunion de semaine ',
+          startDate: new Date('2027-01-14T08:00:00Z'),
+        }),
+        event({
+          id: 3,
+          kindId: 10,
+          kindName: 'Réunion de semaine',
+          name: '',
+          startDate: new Date('2027-01-21T08:00:00Z'),
+        }),
+        event({
+          id: 4,
+          kindId: 10,
+          kindName: 'Réunion de semaine',
+          name: 'Visite du responsable de circonscription',
+          startDate: new Date('2027-01-28T08:00:00Z'),
+        }),
+      ],
+      { kinds: [10], horizon: 12, text: '' },
+      { timeZone: TZ, locale: LOCALE },
+    )
+    expect(plan.groups[0]?.entries.map(entry => entry.title)).toEqual([
+      null,
+      null,
+      null,
+      'Visite du responsable de circonscription',
+    ])
+  })
+
   it('leaves out a chosen kind with no event to show', () => {
     const plan = planEventsList([], { kinds: [10], horizon: 'all', text: '' }, { timeZone: TZ, locale: LOCALE })
     expect(plan.groups).toEqual([])

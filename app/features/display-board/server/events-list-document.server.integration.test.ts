@@ -178,7 +178,7 @@ function configOf(overrides: Partial<EventsListConfig> = {}): EventsListConfig {
   return { kinds: [convention, memorial], horizon: 'all', text: '', ...overrides }
 }
 
-function namesOf(plan: { groups: { entries: { title: string }[] }[] }): string[] {
+function namesOf(plan: { groups: { entries: { title: string | null }[] }[] }): (string | null)[] {
   return plan.groups.flatMap(group => group.entries.map(entry => entry.title))
 }
 

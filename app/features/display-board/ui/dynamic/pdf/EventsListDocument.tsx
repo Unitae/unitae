@@ -39,7 +39,7 @@ function Group({ group }: { group: EventsListGroup }) {
             ))}
           </View>
           <View style={styles.body}>
-            <SheetText style={styles.entryTitle}>{entry.title}</SheetText>
+            {entry.title && <SheetText style={styles.entryTitle}>{entry.title}</SheetText>}
             {entry.fields.map(field => (
               <View key={field.label} style={styles.field}>
                 <SheetText>
