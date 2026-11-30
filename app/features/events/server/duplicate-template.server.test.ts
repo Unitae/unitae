@@ -76,6 +76,15 @@ describe('duplicateTemplate', () => {
     })
   })
 
+  // Its length too (D14): a copy of a cleaning week is a cleaning week.
+  it('copies a type made of whole days with its number of days', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
+      source({ attendanceKind: 'none', wholeDays: true, durationDays: 7 }) as never,
+    )
+    await duplicateTemplate(db, 4, 1, 9)
+    expect(vi.mocked(db.eventTemplate.create).mock.calls[0][0].data).toMatchObject({ wholeDays: true, durationDays: 7 })
+  })
+
   it('links nothing for a type using no template', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(source({ scheduleTemplates: [] }) as never)
     await duplicateTemplate(db, 4, 1, 9)
