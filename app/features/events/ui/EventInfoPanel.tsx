@@ -74,7 +74,7 @@ function EventInfoForm({
         </FormSection>
         {event.allDay ? (
           <FormSection title={m.programs_edit_section_days_title()} description={m.programs_edit_section_days_body()}>
-            <div className="grid grid-cols-2 items-end gap-3">
+            <div className="grid grid-cols-2 items-start gap-3">
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Label htmlFor="date">{m.programs_edit_first_day_label()}</Label>
                 <DateInput
@@ -104,7 +104,7 @@ function EventInfoForm({
         ) : (
           <FormSection title={m.programs_edit_section_when_title()} description={m.programs_edit_section_when_body()}>
             {/* The date on its own row, the two times beside each other: the section's field column is narrow. */}
-            <div className="grid grid-cols-2 items-end gap-3">
+            <div className="grid grid-cols-2 items-start gap-3">
               <div className="col-span-2 flex min-w-0 flex-col gap-1.5">
                 <Label htmlFor="date">{m.programs_edit_date_label()}</Label>
                 <DateInput

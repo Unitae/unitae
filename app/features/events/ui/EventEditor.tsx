@@ -184,7 +184,7 @@ export function EventEditor({
     formatEventDate(instant, timezone, getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
   const first = dayOf(event.startDate)
   const last = event.allDay ? dayOf(event.endDate) : first
-  const date = last === first ? first : `${first} – ${last}`
+  const date = last === first ? first : `${first} → ${last}`
 
   return (
     // The marker lets the app shell stop clipping as a scroll container, so the docked editor can stick.
