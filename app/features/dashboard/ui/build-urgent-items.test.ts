@@ -53,58 +53,8 @@ function makeTerritory(id: number, number: string, status: 'on-time' | 'due-soon
   }
 }
 
-type Person = { id: number; firstname: string; lastname: string }
-type PartAssignment = {
-  id: number
-  name: string
-  section: string
-  topic: string
-  order: number
-  speakerLabel: string | null
-  readerLabel: string | null
-  assignee: Person | null
-  assistant: Person | null
-  viewerRole: 'speaker' | 'reader' | null
-  // Programme-overview fields the urgent strip ignores; makeNextMeeting fills them in.
-  track?: string
-  trackOrder?: number | null
-  durationMin?: number | null
-  hasConflict?: boolean
-  externalSpeaker?: { name: string; anonymizedAt: Date | null; speakerCongregation: { name: string } | null } | null
-}
-type ServicePartAssignment = { id: number; name: string; assignee: Person | null }
-
-function makeNextMeeting(
-  startDate: Date,
-  {
-    userPartIds = [] as number[],
-    userServicePartIds = [] as number[],
-    eventParts = [] as PartAssignment[],
-    eventServiceParts = [] as ServicePartAssignment[],
-    link = '/board/dynamic/9/viewer?eventId=1',
-  } = {},
-) {
-  return {
-    id: 1,
-    templateId: 9,
-    name: 'Réunion de semaine',
-    startDate,
-    endDate: new Date(startDate.getTime() + 2 * 60 * 60 * 1000), // +2h
-    allDay: false,
-    template: { name: 'Midweek', color: '#000' } as { name: string; color: string } | null,
-    eventParts: eventParts.map(part => ({
-      track: '',
-      trackOrder: null,
-      durationMin: null,
-      hasConflict: false,
-      externalSpeaker: null,
-      ...part,
-    })),
-    eventServiceParts,
-    userPartIds,
-    userServicePartIds,
-    link,
-  }
+function makeImminent(name: string, eventStartDate: Date, link = '/board/dynamic/9/viewer?eventId=1') {
+  return { name, eventName: 'Réunion de semaine', eventStartDate, link }
 }
 
 function makeConflict(id: number, name: string, eventStartDate: Date, kind: 'part' | 'service-role' = 'part') {
@@ -157,112 +107,35 @@ describe('urgentTerritoriesItems', () => {
 // --- urgentPartAssignmentItems ---
 
 describe('urgentPartAssignmentItems', () => {
-  it('returns empty array for null meeting', () => {
+  it('returns empty array when no part is coming within three days', () => {
     expect(urgentPartAssignmentItems(null)).toEqual([])
   })
 
-  it('returns empty array when user has no part assignments', () => {
-    const meeting = makeNextMeeting(new Date(2026, 3, 25), { userPartIds: [] })
-    expect(urgentPartAssignmentItems(meeting)).toEqual([])
-  })
-
-  it('returns empty array when meeting is more than 3 days away', () => {
-    const meeting = makeNextMeeting(new Date(2026, 3, 28), {
-      userPartIds: [10],
-      eventParts: [
-        {
-          id: 10,
-          name: 'Discours',
-          section: 'main',
-          topic: '',
-          order: 1,
-          assignee: { id: 1, firstname: 'John', lastname: 'Doe' },
-          assistant: null,
-          viewerRole: 'speaker',
-          speakerLabel: null,
-          readerLabel: null,
-        },
-      ],
-    })
-    expect(urgentPartAssignmentItems(meeting)).toEqual([])
-  })
-
-  it('returns item when meeting is within 3 days', () => {
-    const meeting = makeNextMeeting(new Date(2026, 3, 26, 19, 0), {
-      userPartIds: [10],
-      eventParts: [
-        {
-          id: 10,
-          name: 'Discours',
-          section: 'main',
-          topic: '',
-          order: 1,
-          assignee: { id: 1, firstname: 'John', lastname: 'Doe' },
-          assistant: null,
-          viewerRole: 'speaker',
-          speakerLabel: null,
-          readerLabel: null,
-        },
-      ],
-    })
-    const items = urgentPartAssignmentItems(meeting)
+  it('reminds of the part, leading to its programme', () => {
+    const part = makeImminent('Discours', new Date(2026, 3, 26, 19, 0))
+    const items = urgentPartAssignmentItems(part)
     expect(items).toHaveLength(1)
     expect(items[0].priority).toBe(0)
-    expect(items[0].to).toBe(meeting.link)
+    expect(items[0].to).toBe(part.link)
     expect(items[0].label).toContain('Discours')
-  })
-
-  it('returns item when meeting is today', () => {
-    const meeting = makeNextMeeting(new Date(2026, 3, 24, 19, 0), {
-      userPartIds: [10],
-      eventParts: [
-        {
-          id: 10,
-          name: 'Discours',
-          section: 'main',
-          topic: '',
-          order: 1,
-          assignee: { id: 1, firstname: 'John', lastname: 'Doe' },
-          assistant: null,
-          viewerRole: 'speaker',
-          speakerLabel: null,
-          readerLabel: null,
-        },
-      ],
-    })
-    expect(urgentPartAssignmentItems(meeting)).toHaveLength(1)
+    expect(items[0].relativeDate).toBe(part.eventStartDate)
   })
 })
 
 // --- urgentServicePartItems ---
 
 describe('urgentServicePartItems', () => {
-  it('returns empty array for null meeting', () => {
+  it('returns empty array when no service is coming within three days', () => {
     expect(urgentServicePartItems(null)).toEqual([])
   })
 
-  it('returns empty array when user has no service roles', () => {
-    const meeting = makeNextMeeting(new Date(2026, 3, 25), { userServicePartIds: [] })
-    expect(urgentServicePartItems(meeting)).toEqual([])
-  })
-
-  it('returns empty array when meeting is more than 3 days away', () => {
-    const meeting = makeNextMeeting(new Date(2026, 3, 28), {
-      userServicePartIds: [5],
-      eventServiceParts: [{ id: 5, name: 'Son', assignee: { id: 1, firstname: 'John', lastname: 'Doe' } }],
-    })
-    expect(urgentServicePartItems(meeting)).toEqual([])
-  })
-
-  it('returns item with priority 3 when meeting is within 3 days', () => {
-    const meeting = makeNextMeeting(new Date(2026, 3, 25, 19, 0), {
-      userServicePartIds: [5],
-      eventServiceParts: [{ id: 5, name: 'Son', assignee: { id: 1, firstname: 'John', lastname: 'Doe' } }],
-    })
-    const items = urgentServicePartItems(meeting)
+  it('reminds of the service with priority 3, leading to its programme', () => {
+    const service = makeImminent('Son', new Date(2026, 3, 25, 19, 0))
+    const items = urgentServicePartItems(service)
     expect(items).toHaveLength(1)
     expect(items[0].priority).toBe(3)
-    expect(items[0].to).toBe(meeting.link)
+    expect(items[0].to).toBe(service.link)
+    expect(items[0].label).toContain('Son')
   })
 })
 
@@ -393,7 +266,7 @@ describe('buildUrgentItems', () => {
       buildUrgentItems({
         territories: null,
         unreadDocumentCount: null,
-        nextMeeting: null,
+        imminent: null,
         dayoffConflict: null,
         responsibleConflicts: null,
       }),
@@ -405,7 +278,7 @@ describe('buildUrgentItems', () => {
     const items = buildUrgentItems({
       territories: territories,
       unreadDocumentCount: 5,
-      nextMeeting: null,
+      imminent: null,
       dayoffConflict: null,
       responsibleConflicts: null,
     })
@@ -424,7 +297,7 @@ describe('buildUrgentItems', () => {
     const items = buildUrgentItems({
       territories: territories,
       unreadDocumentCount: 10,
-      nextMeeting: null,
+      imminent: null,
       dayoffConflict: null,
       responsibleConflicts: null,
     })
@@ -433,60 +306,29 @@ describe('buildUrgentItems', () => {
 
   it('prioritizes part assignment (0) over overdue territory (1)', () => {
     const territories = [makeTerritory(1, 'T-1', 'overdue', new Date(2026, 3, 20))]
-    const meeting = makeNextMeeting(new Date(2026, 3, 25, 19, 0), {
-      userPartIds: [10],
-      eventParts: [
-        {
-          id: 10,
-          name: 'Discours',
-          section: 'main',
-          topic: '',
-          order: 1,
-          assignee: null,
-          assistant: null,
-          viewerRole: null,
-          speakerLabel: null,
-          readerLabel: null,
-        },
-      ],
-    })
+    const imminent = { part: makeImminent('Discours', new Date(2026, 3, 25, 19, 0)), service: null }
     const items = buildUrgentItems({
       territories: territories,
       unreadDocumentCount: null,
-      nextMeeting: meeting,
+      imminent,
       dayoffConflict: null,
       responsibleConflicts: null,
     })
-    expect(items[0].key).toContain('part-')
+    expect(items[0].key).toBe('imminent-part')
     expect(items[1].key).toContain('territory-overdue-')
   })
 
   it('prioritizes day-off conflict (1) over service role (3)', () => {
     const meetingDate = new Date(2026, 3, 25, 19, 0)
-    const meeting = makeNextMeeting(meetingDate, {
-      userPartIds: [10],
-      userServicePartIds: [5],
-      eventParts: [
-        {
-          id: 10,
-          name: 'Discours',
-          section: 'main',
-          topic: '',
-          order: 1,
-          assignee: null,
-          assistant: null,
-          viewerRole: null,
-          speakerLabel: null,
-          readerLabel: null,
-        },
-      ],
-      eventServiceParts: [{ id: 5, name: 'Son', assignee: null }],
-    })
+    const imminent = {
+      part: makeImminent('Discours', meetingDate),
+      service: makeImminent('Son', meetingDate),
+    }
     const conflict = makeConflict(7, 'Discours public', meetingDate)
     const items = buildUrgentItems({
       territories: null,
       unreadDocumentCount: null,
-      nextMeeting: meeting,
+      imminent,
       dayoffConflict: conflict,
       responsibleConflicts: null,
     })
@@ -498,7 +340,7 @@ describe('buildUrgentItems', () => {
     const items = buildUrgentItems({
       territories: null,
       unreadDocumentCount: null,
-      nextMeeting: null,
+      imminent: null,
       dayoffConflict: null,
       responsibleConflicts: {
         count: 3,
@@ -520,7 +362,7 @@ describe('buildUrgentItems', () => {
     const items = buildUrgentItems({
       territories: null,
       unreadDocumentCount: null,
-      nextMeeting: null,
+      imminent: null,
       dayoffConflict: myConflict,
       responsibleConflicts: {
         count: 2,
@@ -592,7 +434,7 @@ describe('buildUrgentItems ordering', () => {
     const items = buildUrgentItems({
       territories: [makeTerritory(1, 'T-1', 'due-soon', new Date(2026, 4, 1))],
       unreadDocumentCount: 3,
-      nextMeeting: null,
+      imminent: null,
       dayoffConflict: null,
       responsibleConflicts: { count: 1, absenteeNames: ['Marie D.'], totalAbsenteesCount: 1 },
     })

@@ -32,3 +32,5 @@ A meeting counts in the averages only once both its numbers, in the hall and onl
 Whoever manages the templates chooses the counted meetings: in **Settings › Event types**, open the meeting’s type and set **Attendance** to **Midweek meeting**, **Weekend meeting**, **Counted separately** (outside the averages and the S-88, for the Memorial) or **Not counted**. Then click **Save**.
 
 On the same page, **Show attendance on the program** lets everyone who sees the program read last week’s total. Averages and history stay restricted.
+
+Only a counted meeting shows as the next meeting on **Home**.

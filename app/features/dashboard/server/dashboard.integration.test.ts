@@ -140,7 +140,7 @@ beforeAll(async () => {
 
     // Future event with programme assignments
     const eventKind = await tx.eventTemplate.create({
-      data: { name: 'Midweek', key: `midweek-${ts}`, color: '#00aa00', congregationId },
+      data: { name: 'Midweek', key: `midweek-${ts}`, color: '#00aa00', attendanceKind: 'midweek', congregationId },
     })
 
     const futureEvent = await tx.event.create({
@@ -203,10 +203,11 @@ beforeAll(async () => {
       },
     })
 
-    // Past event (should not appear in getNextMeeting)
+    // Past meeting of a counted type (should not appear in getNextMeeting)
     const past = await tx.event.create({
       data: {
         name: `Past Meeting ${ts}`,
+        templateId: eventKind.id,
         startDate: new Date('2025-01-01T19:00:00Z'),
         endDate: new Date('2025-01-01T21:00:00Z'),
         createdById: aliceAccountId,

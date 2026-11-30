@@ -20,7 +20,9 @@ On **Home**, **My upcoming assignments** lists your next five parts and services
 
 Click a row, or **View the program**, to open the program on the information board.
 
-When you have a part at the next meeting, in the three days before it, **Needs attention** reminds you of it. It also points out a part that falls during an absence you entered: let the person in charge of the program know.
+When you have a part or a service in the next three days, whatever the event, **Needs attention** reminds you of it. It also points out a part that falls during an absence you entered: let the person in charge of the program know.
+
+When **Home** shows the next meeting, it is always a meeting counted in attendance: midweek, weekend or counted separately. An event that isn’t counted, such as field service or a cleaning week, doesn’t show there as the next meeting: its assignments stay in **My upcoming assignments**, and **Needs attention** reminds you of them too.
 
 No **My upcoming assignments**? Your account is not linked to a record of the congregation: ask an administrator to link it.
 

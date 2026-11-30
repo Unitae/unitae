@@ -32,3 +32,5 @@ Uma reunião só conta para as médias depois de serem introduzidos os dois núm
 Quem gere os modelos escolhe que reuniões são contabilizadas. Em **Definições › Tipos de evento**, abra o tipo da reunião e defina **Assistência** como **Reunião de semana**, **Reunião de fim de semana**, **Contabilizada à parte** (fora das médias e do S-88, como a Celebração) ou **Não contabilizada**. Depois, clique em **Guardar**.
 
 Na mesma página, **Mostrar a assistência no programa** permite que todas as pessoas que veem o programa consultem o total da semana anterior. As médias e o histórico continuam restritos.
+
+Só uma reunião contabilizada aparece como próxima reunião em **Início**.

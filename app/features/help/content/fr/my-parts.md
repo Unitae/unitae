@@ -20,7 +20,9 @@ Sur **Accueil**, **Mes prochaines attributions** liste vos cinq prochaines parti
 
 Cliquez sur une ligne, ou sur **Voir le programme**, pour ouvrir le programme sur le tableau d’affichage.
 
-Quand vous avez une partie à la prochaine réunion, dans les trois jours qui la précèdent, **À traiter** vous la rappelle. Il vous signale aussi une partie qui tombe pendant une absence que vous avez indiquée : prévenez alors le responsable du programme.
+Quand vous avez une partie ou un service dans les trois jours à venir, quel que soit l’évènement, **À traiter** vous le rappelle. Il vous signale aussi une partie qui tombe pendant une absence que vous avez indiquée : prévenez alors le responsable du programme.
+
+Quand **Accueil** montre la prochaine réunion, c’est toujours une réunion comptée dans l’assistance : réunion de semaine, de week-end ou comptée à part. Un évènement non compté, comme la prédication ou une semaine de nettoyage, ne s’y affiche pas comme prochaine réunion : ses attributions restent dans **Mes prochaines attributions**, et **À traiter** vous les rappelle aussi.
 
 **Mes prochaines attributions** n’apparaît pas ? Votre compte n’est relié à aucune fiche de l’assemblée : demandez à un administrateur de le relier.
 

@@ -1,17 +1,16 @@
 import { AlertTriangle, CalendarClock, CalendarOff, ClipboardList, FileText, MapPin, Mic } from 'lucide-react'
 
 import type { GroupSummary } from '~/features/dashboard/model/group-summary'
+import type { getConflictingAssignments, getUserTerritories } from '~/features/dashboard/server/dashboard.server'
 import type {
-  getConflictingAssignments,
-  getNextMeeting,
-  getUserTerritories,
-} from '~/features/dashboard/server/dashboard.server'
+  ImminentAssignment,
+  ImminentAssignments,
+} from '~/features/dashboard/server/get-imminent-assignments.server'
 import type { OpenSlots } from '~/features/dashboard/server/get-open-parts.server'
 import type { ResponsibleConflictsSummary } from '~/features/dashboard/server/get-responsible-conflicts.server'
 import { formatActivityMonth } from '~/features/publishers'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
-import { THREE_DAYS_MS } from '~/shared/constants/limits'
 import { formatGroupName } from '~/shared/utils/format-group-name'
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
@@ -38,7 +37,6 @@ export type RankedUrgentItem = UrgentItem & {
 }
 
 type Territories = Awaited<ReturnType<typeof getUserTerritories>> | null
-type NextMeeting = Awaited<ReturnType<typeof getNextMeeting>>
 type DayoffConflict = Awaited<ReturnType<typeof getConflictingAssignments>>
 
 export function urgentTerritoriesItems(territories: Territories): UrgentItem[] {
@@ -70,42 +68,34 @@ export function urgentTerritoriesItems(territories: Territories): UrgentItem[] {
   })
 }
 
-export function urgentPartAssignmentItems(nextMeeting: NextMeeting): UrgentItem[] {
-  if (!nextMeeting || nextMeeting.userPartIds.length === 0) return []
-  if (new Date(nextMeeting.startDate).getTime() - Date.now() > THREE_DAYS_MS) return []
-
-  const userPart = nextMeeting.eventParts.find(p => nextMeeting.userPartIds.includes(p.id))
-  if (!userPart) return []
-
+// The viewer's own part or service in the next three days, whatever the event's type: the loader reads it apart from
+// « Prochaine réunion », which shows counted meetings only.
+export function urgentPartAssignmentItems(part: ImminentAssignment | null): UrgentItem[] {
+  if (!part) return []
   return [
     {
-      key: `part-${userPart.id}`,
-      label: m.dashboard_urgent_assignment_soon({ name: userPart.name, eventName: nextMeeting.name }),
+      key: 'imminent-part',
+      label: m.dashboard_urgent_assignment_soon({ name: part.name, eventName: part.eventName }),
       // Deep-link to the meeting's programme viewer rather than a generic /board.
-      to: nextMeeting.link,
+      to: part.link,
       icon: Mic,
       tone: 'info',
-      relativeDate: nextMeeting.startDate,
+      relativeDate: part.eventStartDate,
       priority: 0,
     },
   ]
 }
 
-export function urgentServicePartItems(nextMeeting: NextMeeting): UrgentItem[] {
-  if (!nextMeeting || nextMeeting.userServicePartIds.length === 0) return []
-  if (new Date(nextMeeting.startDate).getTime() - Date.now() > THREE_DAYS_MS) return []
-
-  const userRole = nextMeeting.eventServiceParts.find(r => nextMeeting.userServicePartIds.includes(r.id))
-  if (!userRole) return []
-
+export function urgentServicePartItems(service: ImminentAssignment | null): UrgentItem[] {
+  if (!service) return []
   return [
     {
-      key: `service-role-${userRole.id}`,
-      label: m.dashboard_urgent_service_role_soon({ name: userRole.name, eventName: nextMeeting.name }),
-      to: nextMeeting.link,
+      key: 'imminent-service',
+      label: m.dashboard_urgent_service_role_soon({ name: service.name, eventName: service.eventName }),
+      to: service.link,
       icon: Mic,
       tone: 'info',
-      relativeDate: nextMeeting.startDate,
+      relativeDate: service.eventStartDate,
       priority: 3,
     },
   ]
@@ -209,7 +199,7 @@ export function urgentGroupReportsItem(group: GroupSummary | null): UrgentItem[]
 export interface UrgentSources {
   territories: Territories
   unreadDocumentCount: number | null
-  nextMeeting: NextMeeting
+  imminent: ImminentAssignments | null
   dayoffConflict: DayoffConflict
   responsibleConflicts: ResponsibleConflictsSummary | null
   openSlots?: OpenSlots[] | null
@@ -230,8 +220,8 @@ export function buildUrgentItems(sources: UrgentSources): RankedUrgentItem[] {
 
   const personal = [
     ...urgentTerritoriesItems(sources.territories),
-    ...urgentPartAssignmentItems(sources.nextMeeting),
-    ...urgentServicePartItems(sources.nextMeeting),
+    ...urgentPartAssignmentItems(sources.imminent?.part ?? null),
+    ...urgentServicePartItems(sources.imminent?.service ?? null),
     ...urgentDayoffConflictItems(sources.dayoffConflict),
     ...urgentDocumentsItem(sources.unreadDocumentCount),
   ]

@@ -1,4 +1,5 @@
 import type { Prisma } from '~/database/generated/client'
+import { AttendanceKind } from './attendance-kind.type'
 import { EventStatus } from './event-status.type'
 import { ScheduleStatus } from './schedule.type'
 
@@ -13,6 +14,15 @@ export const VISIBLE_EVENT = {
     { schedules: { none: {} }, status: EventStatus.Released },
   ],
 } satisfies Prisma.EventWhereInput
+
+/** A kind counted in attendance: midweek, weekend or counted apart. Spread it into a kind's where. */
+export const COUNTED_KIND = { attendanceKind: { not: AttendanceKind.None } } satisfies Prisma.EventTemplateWhereInput
+
+/**
+ * A congregation meeting: an event whose kind is counted in attendance (user, 2026-11-30). An event without a kind never
+ * is. Spread it into an event's where (it sets `template`).
+ */
+export const COUNTED_EVENT = { template: COUNTED_KIND } satisfies Prisma.EventWhereInput
 
 /** A part or a duty members may see: its own schedule is published. Spread it into an item's where. */
 export const VISIBLE_ITEM = { schedule: { status: ScheduleStatus.Published } } satisfies Prisma.ItemWhereInput

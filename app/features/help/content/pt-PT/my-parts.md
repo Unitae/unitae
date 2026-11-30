@@ -20,7 +20,9 @@ Em **Início**, a secção **As minhas próximas designações** apresenta as pr
 
 Clique numa linha ou em **Ver o programa** para abrir o programa no quadro de anúncios.
 
-Se tiver uma parte na próxima reunião, a indicação **Requer atenção** lembra-o nos três dias anteriores. Também assinala uma parte que coincida com uma ausência que registou: avise o responsável pelo programa.
+Se tiver uma parte ou um serviço nos três dias seguintes, seja qual for o evento, a indicação **Requer atenção** lembra-o. Também assinala uma parte que coincida com uma ausência que registou: avise o responsável pelo programa.
+
+Quando **Início** mostra a próxima reunião, é sempre uma reunião contabilizada na assistência: reunião de semana, de fim de semana ou contabilizada à parte. Um evento não contabilizado, como o serviço de campo ou uma semana de limpeza, não aparece aí como próxima reunião: as designações dele continuam em **As minhas próximas designações**, e a indicação **Requer atenção** também o lembra delas.
 
 Não aparece **As minhas próximas designações**? A sua conta não está associada a um registo da congregação. Peça a um administrador que a associe.
 

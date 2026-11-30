@@ -8,6 +8,7 @@ import {
   getUserTerritories,
 } from '~/features/dashboard/server/dashboard.server'
 import { getAtRiskPioneers } from '~/features/dashboard/server/get-at-risk-pioneers.server'
+import { getImminentAssignments } from '~/features/dashboard/server/get-imminent-assignments.server'
 import { getManagementMetrics } from '~/features/dashboard/server/get-management-metrics.server'
 import { getOnboardingProgress, type OnboardingSteps } from '~/features/dashboard/server/get-onboarding-progress.server'
 import { getOpenParts, programmeResponsibleRoleIds } from '~/features/dashboard/server/get-open-parts.server'
@@ -108,6 +109,7 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     territories,
     heldTerritory,
     assignments,
+    imminent,
     dayoffConflict,
     absences,
     meeting,
@@ -126,6 +128,7 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     forMember('territories', id => getUserTerritories(db, id)),
     forMember('territory-history', id => hasHeldTerritory(db, id, congregationId)),
     forMember('upcoming-assignments', id => getUpcomingAssignments(db, id, congregationId)),
+    forMember('imminent-assignments', id => getImminentAssignments(db, id, congregationId)),
     forMember('dayoff-conflict', id => getConflictingAssignments(db, id)),
     safe('absences', () => getUpcomingAbsences(db, account.id, congregationId)),
     safe('next-meeting', () =>
@@ -206,6 +209,7 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
         : personalBlocks({ territories, heldTerritory, assignments, calendarFeed, dayoffConflict }),
     absences,
     meeting,
+    imminent,
     responsibleConflicts,
     documents: visibility.documents ? { data: boardDocuments } : null,
     programmes,

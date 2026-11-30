@@ -1823,7 +1823,7 @@ model Schedule {
   @@index([scheduleTemplateId])
 }
 
-/// A programme schedule template's rooms (parallel rooms spec, docs/development/specs/parallel-rooms.md): places where
+/// A programme schedule template's rooms (parallel rooms spec, docs/product/events.md#rooms): places where
 /// parts can happen at the same time. `key: 'main'` is the main room, created with the template; its name stays null
 /// until someone names it, and reads « Salle principale » in the reader's language.
 model ScheduleTemplateRoom {

@@ -13,6 +13,7 @@ vi.mock('./dashboard.server', () => ({
   getConflictingAssignments: vi.fn(),
 }))
 vi.mock('./get-upcoming-assignments.server', () => ({ getUpcomingAssignments: vi.fn() }))
+vi.mock('./get-imminent-assignments.server', () => ({ getImminentAssignments: vi.fn() }))
 vi.mock('./get-responsible-conflicts.server', () => ({ getResponsibleConflicts: vi.fn() }))
 vi.mock('./get-at-risk-pioneers.server', () => ({ getAtRiskPioneers: vi.fn() }))
 vi.mock('./get-management-metrics.server', () => ({ getManagementMetrics: vi.fn() }))
@@ -38,6 +39,7 @@ vi.mock('~/features/events/server/schedule-rights.server', async importOriginal 
 const { loadDashboard } = await import('./load-dashboard.server')
 const dashboard = await import('./dashboard.server')
 const { getUpcomingAssignments } = await import('./get-upcoming-assignments.server')
+const { getImminentAssignments } = await import('./get-imminent-assignments.server')
 const { getManagementMetrics } = await import('./get-management-metrics.server')
 const { getOnboardingProgress } = await import('./get-onboarding-progress.server')
 const { nextMeetingForViewer } = await import('./next-meeting-for-viewer.server')
@@ -132,6 +134,7 @@ beforeEach(() => {
   vi.mocked(dashboard.getUpcomingAbsences).mockResolvedValue({ upcoming: [], shouldNudge: false } as never)
   vi.mocked(dashboard.getConflictingAssignments).mockResolvedValue(null as never)
   vi.mocked(getUpcomingAssignments).mockResolvedValue([])
+  vi.mocked(getImminentAssignments).mockResolvedValue({ part: null, service: null })
   vi.mocked(nextMeetingForViewer).mockResolvedValue(null)
   vi.mocked(hasHeldTerritory).mockResolvedValue(false)
   vi.mocked(hasCalendarFeed).mockResolvedValue(true)
@@ -200,6 +203,26 @@ describe('loadDashboard', () => {
   it('gives an account without a member record no personal blocks', async () => {
     const data = await load([Permission.CanViewBoard], account(null))
     expect(data.personal).toBeNull()
+  })
+
+  // The reminders of « À traiter » are the record's own parts and services: read by the member's id (42), never the
+  // account's (3). The stub answers whatever id it gets, so a reminder for the account without a record would show.
+  describe('the imminent reminders', () => {
+    const reminderFor = (id: number) => ({
+      part: { name: `Partie de ${String(id)}`, eventName: 'Réunion', eventStartDate: new Date(0), link: '/board' },
+      service: null,
+    })
+    beforeEach(() => {
+      vi.mocked(getImminentAssignments).mockImplementation(async (_db, id) => reminderFor(id))
+    })
+
+    it('reads them for the member record', async () => {
+      expect((await load([Permission.CanViewBoard])).imminent).toEqual(reminderFor(42))
+    })
+
+    it('reads none for an account without a member record', async () => {
+      expect((await load([Permission.CanViewBoard], account(null))).imminent).toBeNull()
+    })
   })
 
   it('hides « Mes territoires » from someone who never held a territory', async () => {
