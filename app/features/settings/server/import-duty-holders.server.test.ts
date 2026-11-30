@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // rows the import has just made: template items through their template service, items through their meeting service.
 
 const files: Record<string, unknown[]> = {}
+const warn = vi.fn()
+vi.mock('~/shared/infra/logger.server', () => ({ createLogger: () => ({ warn, info: vi.fn() }) }))
 vi.mock('./ndjson-archive', () => ({
   readNdjsonFile: (_zip: unknown, name: string) => Promise.resolve(files[name] ?? []),
 }))
@@ -73,15 +75,57 @@ describe('importDutyHolders', () => {
     expect(db.item.updateMany).not.toHaveBeenCalled()
   })
 
-  it('leaves a group that did not come back unheld, and never a group beside a person', async () => {
+  // A restore keeps what the app would save, by its own rules, and names what it leaves out.
+  it('leaves out, and logs, every holder the app would not save, never stopping', async () => {
+    const duty = (id: number, holder: object) => ({
+      id,
+      allowsGroup: true,
+      allowsText: true,
+      assigneeId: null,
+      ...holder,
+    })
+    const idMap = mapped()
+    for (const id of [7, 8, 10, 11, 12, 13]) idMap.set('programme-service-role-assignments', id, id * 10)
     files['programme-service-role-assignments'] = [
-      { id: 5, allowsGroup: true, allowsText: false, assigneeId: null, assigneeGroupId: 8, assigneeText: null },
-      { id: 6, allowsGroup: true, allowsText: false, assigneeId: 4, assigneeGroupId: 9, assigneeText: null },
+      duty(5, { assigneeGroupId: 8 }), // a group that did not come back
+      duty(6, { assigneeId: 4, assigneeGroupId: 9 }), // a group beside a person
+      { ...duty(7, { assigneeGroupId: 9 }), allowsGroup: false }, // a group on a duty that does not allow one
+      { ...duty(8, { assigneeText: 'Vénissieux' }), allowsText: false }, // a text on a duty that does not allow one
+      duty(10, { assigneeText: ' \u200B ' }), // blank once cleaned
+      duty(11, { assigneeText: 42 }), // not text
+      duty(12, { assigneeText: `  ${'x'.repeat(130)}` }), // too long: kept, cut as the form keeps it
+      duty(13, { assigneeText: '  Assemblée\u200B de Vénissieux ' }), // kept, cleaned
+    ]
+    await importDutyHolders({} as never, db as never, idMap, 1)
+    expect(db.item.updateMany.mock.calls.map(([args]) => [args.where.legacyServiceId, args.data])).toEqual([
+      [50, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
+      [60, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
+      [70, { allowsGroup: false, allowsText: true, assigneeGroupId: null, assigneeText: null }],
+      [80, { allowsGroup: true, allowsText: false, assigneeGroupId: null, assigneeText: null }],
+      [100, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
+      [110, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
+      [120, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: 'x'.repeat(120) }],
+      [130, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: 'Assemblée de Vénissieux' }],
+    ])
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0][1]).toEqual({
+      congregationId: 1,
+      skipped: [
+        { id: 5, why: 'group that did not come back' },
+        { id: 6, why: 'group beside a person' },
+        { id: 7, why: 'group on a duty that does not allow one' },
+        { id: 8, why: 'text on a duty that does not allow one' },
+        { id: 10, why: 'blank or non-text value' },
+        { id: 11, why: 'blank or non-text value' },
+      ],
+    })
+  })
+
+  it('logs nothing when every holder is kept', async () => {
+    files['programme-service-role-assignments'] = [
+      { id: 5, allowsGroup: true, allowsText: false, assigneeId: null, assigneeGroupId: 9 },
     ]
     await importDutyHolders({} as never, db as never, mapped(), 1)
-    expect(db.item.updateMany.mock.calls.map(([args]) => args.data)).toEqual([
-      { allowsGroup: true, allowsText: false, assigneeGroupId: null, assigneeText: null },
-      { allowsGroup: true, allowsText: false, assigneeGroupId: null, assigneeText: null },
-    ])
+    expect(warn).not.toHaveBeenCalled()
   })
 })

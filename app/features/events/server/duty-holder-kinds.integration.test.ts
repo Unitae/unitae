@@ -24,9 +24,9 @@ afterAll(async () => {
 })
 
 describe('a meeting copies each duty’s holder kinds from its template item', () => {
-  it('carries « a group » and « free text » where the template item allows them, and neither elsewhere', async () => {
-    let read: { name: string; allowsGroup: boolean; allowsText: boolean }[] = []
-    let flagged = ''
+  it('carries « a group » and « free text » each where the template item allows it, and neither elsewhere', async () => {
+    let read: { templateItemId: number | null; allowsGroup: boolean; allowsText: boolean }[] = []
+    const flagged = { groupOnly: 0, textOnly: 0 }
     try {
       await testDb.$transaction(
         async tx => {
@@ -39,15 +39,18 @@ describe('a meeting copies each duty’s holder kinds from its template item', (
           ).id
           await seedDefaultTemplates(db, congregationId, 'fr')
           const midweek = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-          const duty = await tx.templateItem.findFirstOrThrow({
+          const [first, second] = await tx.templateItem.findMany({
             where: {
               legacyServiceId: { not: null },
               scheduleTemplate: { eventKinds: { some: { eventKindId: midweek.id } } },
             },
             orderBy: { id: 'asc' },
+            take: 2,
           })
-          flagged = duty.name
-          await tx.templateItem.update({ where: { id: duty.id }, data: { allowsGroup: true, allowsText: true } })
+          flagged.groupOnly = first.id
+          flagged.textOnly = second.id
+          await tx.templateItem.update({ where: { id: first.id }, data: { allowsGroup: true } })
+          await tx.templateItem.update({ where: { id: second.id }, data: { allowsText: true } })
           const meeting = await createProgrammeOnDay(
             db,
             { templateId: midweek.id, day: '2027-07-01' },
@@ -55,7 +58,7 @@ describe('a meeting copies each duty’s holder kinds from its template item', (
           )
           read = await tx.item.findMany({
             where: { eventId: meeting.id, schedule: { kind: 'duty' } },
-            select: { name: true, allowsGroup: true, allowsText: true },
+            select: { templateItemId: true, allowsGroup: true, allowsText: true },
             orderBy: { order: 'asc' },
           })
           throw new Rollback()
@@ -65,8 +68,10 @@ describe('a meeting copies each duty’s holder kinds from its template item', (
     } catch (error) {
       if (!(error instanceof Rollback)) throw error
     }
-    expect(read.length).toBeGreaterThan(1)
-    expect(read.filter(item => item.allowsGroup && item.allowsText).map(item => item.name)).toEqual([flagged])
-    expect(read.filter(item => !item.allowsGroup && !item.allowsText)).toHaveLength(read.length - 1)
+    expect(read.length).toBeGreaterThan(2)
+    const kindsOf = (templateItemId: number) => read.find(item => item.templateItemId === templateItemId)
+    expect(kindsOf(flagged.groupOnly)).toMatchObject({ allowsGroup: true, allowsText: false })
+    expect(kindsOf(flagged.textOnly)).toMatchObject({ allowsGroup: false, allowsText: true })
+    expect(read.filter(item => !item.allowsGroup && !item.allowsText)).toHaveLength(read.length - 2)
   })
 })
