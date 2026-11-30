@@ -16,7 +16,7 @@ O responsável de um planeamento é a função que o seu modelo indica: o seu ti
 
 Um tipo de evento também tem o seu responsável, escolhido em **Definições › Tipos de evento**: o seu titular e os seus ajudantes criam os eventos desse tipo, alteram-nos, mudam o seu tipo e eliminam-nos. Também alteram o próprio tipo em **Definições › Tipos de evento**: o seu nome, dia, horários, cor e os planeamentos criados com cada evento, e encontram aí **Transferir os próximos eventos** quando o dia ou os horários mudam. Em **Planeamentos utilizados**, **Usar um modelo** acrescenta um modelo aos planeamentos que os novos eventos recebem, as setas mudam a sua ordem e a cruz retira um: os eventos já criados mantêm os seus. Essa função não dá nenhum direito sobre os seus planeamentos, que ficam com o responsável de cada modelo. Um tipo sem responsável fica a cargo de quem gere os programas.
 
-Um tipo também pode fazer perguntas a cada um dos seus eventos: em **Definições › Tipos de evento**, abra o tipo e, em **Informações**, escolha **Adicionar uma informação**. Dê-lhe um nome, o seu tipo de resposta (texto curto, texto longo, escolha, ligação, data ou pessoa) e diga se é mostrada nos documentos do quadro. As setas mudam a sua ordem, o lápis altera uma informação, a cruz retira-a com as respostas já dadas. **Editar a reunião** faz depois estas perguntas, tal como **Uma data específica** quando se cria um evento. Uma **pessoa** indica alguém da congregação sem lhe confiar uma tarefa: não é avisada. As respostas aparecem sob o título do evento.
+Um tipo também pode fazer perguntas a cada um dos seus eventos. Quem gere os tipos de evento e o responsável do tipo escolhem-nas: em **Definições › Tipos de evento**, abra o tipo e, em **Informações**, escolha **Adicionar uma informação**. Dê-lhe um nome, o seu tipo de resposta (texto curto, texto longo, escolha, ligação, data ou pessoa) e diga se é mostrada nos documentos do quadro. As setas mudam a sua ordem, o lápis altera uma informação, a cruz retira-a com as respostas já dadas. **Editar a reunião** faz depois estas perguntas, tal como **Uma data específica** quando se cria um evento. Uma **pessoa** indica alguém da congregação sem lhe confiar uma tarefa: não é avisada. As respostas aparecem sob o título do evento.
 
 ## Criar reuniões
 
@@ -66,7 +66,7 @@ O menu **…** do seu bloco propõe:
 
 **Editar o planeamento**, no seu bloco, abre as partes ou serviços na sua própria página: adicioná-los, alterá-los, reordená-los. Designar as pessoas faz-se na página da reunião.
 
-**Editar a reunião**, no topo da página, altera o nome, a data e o horário.
+**Editar a reunião**, no topo da página, altera o nome, a data, o horário e as respostas às perguntas do seu tipo.
 
 ## Alterar o tipo de uma reunião
 
