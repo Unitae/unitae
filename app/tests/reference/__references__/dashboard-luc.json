@@ -5,6 +5,7 @@
     "name": "Réunion de semaine",
     "startDate": "2027-03-09T18:00:00.000Z",
     "endDate": "2027-03-09T19:45:00.000Z",
+    "allDay": false,
     "template": {
       "name": "Réunion de semaine",
       "color": "#3b82f6"
@@ -322,6 +323,7 @@
       "name": "Réunion de semaine",
       "startDate": "2027-03-09T18:00:00.000Z",
       "endDate": "2027-03-09T19:45:00.000Z",
+      "allDay": false,
       "template": {
         "name": "Réunion de semaine",
         "color": "#3b82f6"
@@ -643,6 +645,7 @@
       "name": "Réunion de semaine",
       "startDate": "2027-03-09T18:00:00.000Z",
       "endDate": "2027-03-09T19:45:00.000Z",
+      "allDay": false,
       "template": {
         "name": "Réunion de semaine",
         "color": "#3b82f6"
@@ -748,6 +751,8 @@
       "readerLabel": null,
       "eventName": "Réunion de semaine",
       "eventStartDate": "2027-03-09T18:00:00.000Z",
+      "eventEndDate": "2027-03-09T19:45:00.000Z",
+      "eventAllDay": false,
       "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-1>"
     },
     {
@@ -760,6 +765,8 @@
       "readerLabel": null,
       "eventName": "Réunion de semaine",
       "eventStartDate": "2027-03-09T18:00:00.000Z",
+      "eventEndDate": "2027-03-09T19:45:00.000Z",
+      "eventAllDay": false,
       "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-1>"
     },
     {
@@ -772,6 +779,8 @@
       "readerLabel": "Lecteur",
       "eventName": "Réunion de semaine",
       "eventStartDate": "2027-03-09T18:00:00.000Z",
+      "eventEndDate": "2027-03-09T19:45:00.000Z",
+      "eventAllDay": false,
       "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-1>"
     },
     {
@@ -784,6 +793,8 @@
       "readerLabel": null,
       "eventName": "Réunion de semaine",
       "eventStartDate": "2027-03-09T18:00:00.000Z",
+      "eventEndDate": "2027-03-09T19:45:00.000Z",
+      "eventAllDay": false,
       "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-1>"
     },
     {
@@ -796,6 +807,8 @@
       "readerLabel": null,
       "eventName": "Réunion du week-end",
       "eventStartDate": "2027-03-13T09:00:00.000Z",
+      "eventEndDate": "2027-03-13T10:45:00.000Z",
+      "eventAllDay": false,
       "link": "/board/dynamic/<document:weekend-services>/viewer?eventId=<event:weekend-1>"
     }
   ],
