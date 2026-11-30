@@ -54,6 +54,13 @@ vi.mock('~/features/events/server/event-part-rooms.queries', () => ({
 }))
 vi.mock('~/features/events/server/part-presets.queries', () => ({ listPartPresets: () => Promise.resolve([]) }))
 vi.mock('~/shared/domain/roles.server', () => ({ listRoles: () => Promise.resolve([]) }))
+// The kind's questions (D15, D60): asked on « Modifier la réunion » only.
+const FIELD_FORM = {
+  fields: [{ id: 5, name: 'Lieu', type: 'text', options: [], showOnDocuments: true }],
+  answers: [],
+  people: [],
+}
+vi.mock('~/features/events/server/kind-fields.queries', () => ({ eventFieldForm: () => Promise.resolve(FIELD_FORM) }))
 
 const { loadEditor } = await import('./_edit-event-editor.server')
 const { respond } = await import('~/tests/helpers/route-action')
@@ -85,7 +92,7 @@ describe('the event editor', () => {
     expect(items(data)).toEqual({ parts: [], services: [] })
     expect(data.event.schedules).toEqual([])
     expect(data).not.toHaveProperty('meetingRooms')
-    expect(data).toMatchObject({ canFillParts: false, canFillServices: false })
+    expect(data).toMatchObject({ canFillParts: false, canFillServices: false, fieldForm: FIELD_FORM })
   })
 
   it('refuses « Modifier la réunion » to whoever may not change the event', async () => {
@@ -106,6 +113,8 @@ describe('the event editor', () => {
       expect(items(programme)).toEqual({ parts: [11], services: [] })
       expect(programme.event.schedules.map(schedule => schedule.id)).toEqual([1])
       expect(programme).toMatchObject({ canFillParts: true, canFillServices: false, meetingRooms: {} })
+      // A schedule's own page asks none of the kind's questions.
+      expect(programme).not.toHaveProperty('fieldForm')
       const duties = (await load(2)) as Editor
       expect(items(duties)).toEqual({ parts: [], services: [21, 22] })
       expect(duties.event.schedules.map(schedule => schedule.id)).toEqual([2])
