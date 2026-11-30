@@ -3,7 +3,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { readNdjsonFile } from './ndjson-archive'
 
-// A duty's group or text holder, and whether a duty may take one (archive 2.27, spec D13, D61). The template and
+// A duty's group or text holder, and whether a duty may take one (archive 2.28, spec D13, D61). The template and
 // meeting services are restored through their old rows, which the triggers mirror into template items and items; these
 // fields live on the mirrors alone, so they are written there once the services are in. An older archive carries none.
 

@@ -1,5 +1,5 @@
 import { isSystemTemplate, ScheduleKind } from '~/features/events'
-import { countMeetingsToMove } from '~/features/events/index.server'
+import { countMeetingsToMove, kindFieldsOf } from '~/features/events/index.server'
 import { kindTag, scheduleTemplateView } from '~/features/settings/model/schedule-template-view'
 import { getTemplatePage } from '~/features/settings/server/template-page.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -65,6 +65,8 @@ export async function getTypePanel(
     meetingsToMove,
     schedules,
     candidates,
+    // Its questions (D15, D59, D60); a built-in type takes none.
+    fields: builtIn ? [] : await kindFieldsOf(db, templateId, congregationId),
   }
 }
 

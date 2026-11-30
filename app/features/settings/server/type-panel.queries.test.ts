@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // What a meeting type's side panel reads (6b-2b): its own fields, its empty meetings to move, the templates it uses and
 // those it may come to use (one programme, any duties templates).
 
-vi.mock('~/features/events/index.server', () => ({ countMeetingsToMove: vi.fn() }))
+vi.mock('~/features/events/index.server', () => ({ countMeetingsToMove: vi.fn(), kindFieldsOf: vi.fn(async () => []) }))
 vi.mock('~/features/settings/server/template-page.queries', () => ({ getTemplatePage: vi.fn() }))
 
-const { countMeetingsToMove } = await import('~/features/events/index.server')
+const { countMeetingsToMove, kindFieldsOf } = await import('~/features/events/index.server')
 const { getTemplatePage } = await import('~/features/settings/server/template-page.queries')
 const { getTypePanel } = await import('./type-panel.queries')
 
@@ -95,6 +95,16 @@ describe('getTypePanel', () => {
 
     vi.mocked(getTemplatePage).mockResolvedValueOnce(null)
     expect(await getTypePanel({} as never, 5, context)).toBeNull()
+  })
+
+  // Its questions (D15, D59, D60), none for a built-in type.
+  it('reads the type’s questions, and none for the built-in type', async () => {
+    const lieu = { id: 1, name: 'Lieu', type: 'text' as const, options: [], showOnDocuments: true }
+    vi.mocked(kindFieldsOf).mockResolvedValueOnce([lieu])
+    vi.mocked(getTemplatePage).mockResolvedValueOnce(page('midweek-meeting', [], []) as never)
+    expect((await getTypePanel({} as never, 4, context))?.fields).toEqual([lieu])
+    vi.mocked(getTemplatePage).mockResolvedValueOnce(page('freeform', [], []) as never)
+    expect((await getTypePanel({} as never, 4, context))?.fields).toEqual([])
   })
 
   // The type's panel lists its schedules by name and sort alone: their responsible and contents are « Modèles de

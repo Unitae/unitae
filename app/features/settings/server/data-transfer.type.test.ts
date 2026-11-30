@@ -79,8 +79,8 @@ describe('ARCHIVE_VERSION', () => {
     expect(SUPPORTED_ARCHIVE_VERSIONS).toContain(ARCHIVE_VERSION)
   })
 
-  it('is the current 2.27 schema version', () => {
-    expect(ARCHIVE_VERSION).toBe('2.27')
+  it('is the current 2.28 schema version', () => {
+    expect(ARCHIVE_VERSION).toBe('2.28')
   })
 
   it('still imports 2.22 archives, whose template items all belong to a kind', () => {

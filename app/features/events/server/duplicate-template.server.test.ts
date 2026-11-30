@@ -7,6 +7,7 @@ vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
     eventTemplate: { findFirst: vi.fn(), create: vi.fn() },
     eventKindScheduleTemplate: { createMany: vi.fn() },
+    eventKindField: { createMany: vi.fn() },
   },
 }))
 
@@ -33,6 +34,8 @@ const source = (overrides: Record<string, unknown> = {}) => ({
     { scheduleTemplateId: 8, order: 0 },
     { scheduleTemplateId: 3, order: 1 },
   ],
+  // Its questions: the integration test reads what the copy asks.
+  fields: [],
   ...overrides,
 })
 

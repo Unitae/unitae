@@ -6,10 +6,11 @@ import type { CreationTemplate } from '~/features/events/model/programme-creatio
 import * as m from '~/i18n/paraglide/messages'
 import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
+import type { PersonOption } from '~/shared/ui/PersonDropdown'
 import { RadioGroup, RadioGroupItem } from '~/shared/ui/radio-group'
 import { isCalendarDay } from '~/shared/utils/calendar-day'
 import { cn } from '~/shared/utils/utils'
-
+import { EventFieldInputs } from '../EventFieldInputs'
 import { CreationScheduleList } from './CreationScheduleList'
 import { DayField, FieldError } from './CreationSeriesSections'
 import { hoursLabel, templateLine, weekdayName } from './creation-labels'
@@ -25,10 +26,13 @@ interface SectionsProps {
   canFreeform: boolean
   /** The programme the template already has on the day refused. */
   existingId: number | undefined
+  /** Whom a « person » question may name (D60). */
+  people: PersonOption[]
 }
 
 /** « Une seule date »: any template, a regular meeting included, or another event with its own name and hours. */
-export function CreationSingleSections({ state, templates, errors, today, canFreeform, existingId }: SectionsProps) {
+export function CreationSingleSections(props: SectionsProps) {
+  const { state, templates, errors, today, canFreeform, existingId, people } = props
   const { template } = state
   const freeform = state.choice === FREEFORM
   const weekDay = isCalendarDay(state.day) ? new Date(`${state.day}T12:00:00Z`).getUTCDay() : null
@@ -141,6 +145,13 @@ export function CreationSingleSections({ state, templates, errors, today, canFre
             </p>
           )}
         </FormSection>
+      )}
+      {/* Its kind's questions, for a meeting created on its own (D15, D60). */}
+      {template != null && !freeform && (
+        <EventFieldInputs
+          form={{ fields: template.fields, answers: [], people }}
+          errors={errors as Record<string, string[]>}
+        />
       )}
     </>
   )

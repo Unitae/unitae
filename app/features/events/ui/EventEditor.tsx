@@ -16,6 +16,7 @@ import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { DiscardChangesDialog, UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
 import { formatEventDate } from '~/shared/utils/event-time'
 import { cn } from '~/shared/utils/utils'
+import type { EventFieldFormData } from './EventFieldInputs'
 import { EventInfoPanel } from './EventInfoPanel'
 import { EventProgrammePanel, type PartAssignment, reorderPartIds } from './EventProgrammePanel'
 import { EventServicesPanel, type ServicePartAssignment } from './EventServicesPanel'
@@ -58,6 +59,8 @@ interface EventEditorProps {
   canFillServices: boolean
   /** « Modifier le planning » (D38): the one schedule this page edits, without the meeting's own fields. */
   focus?: { id: number; kind: ScheduleKind; name: string | null }
+  /** The kind's questions and the event's answers (D15, D60), on « Modifier la réunion ». */
+  fieldForm?: EventFieldFormData
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: the page wires three panels, a docked or sheet editor and their guards
@@ -73,6 +76,7 @@ export function EventEditor({
   canFillParts,
   canFillServices,
   focus,
+  fieldForm,
 }: EventEditorProps) {
   const infoFetcher = useFetcher()
   const partFetcher = useFetcher()
@@ -205,7 +209,13 @@ export function EventEditor({
         <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-6">
           {/* « Modifier la réunion »: the meeting's own fields alone; each schedule has its page (D38, the user's choice). */}
           {focus == null && (
-            <EventInfoPanel event={event} timezone={timezone} fetcher={infoFetcher} onDirtyChange={setInfoDirty} />
+            <EventInfoPanel
+              event={event}
+              timezone={timezone}
+              fetcher={infoFetcher}
+              onDirtyChange={setInfoDirty}
+              fieldForm={fieldForm}
+            />
           )}
           {shows(ScheduleKind.Programme) && canFillParts && meetingRooms != null && programmeId != null && (
             <MeetingRoomsBlock

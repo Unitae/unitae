@@ -556,7 +556,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             speakerLabel: true,
             readerLabel: true,
             allowExternalSpeaker: true,
-            // Whether its duties may go to a group or to free text (2.27).
+            // Whether its duties may go to a group or to free text (2.28).
             allowsGroup: true,
             allowsText: true,
             shareMessage: true,
@@ -601,6 +601,23 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         db.eventKindScheduleTemplate.findMany({
           select: { eventKindId: true, scheduleTemplateId: true, order: true },
           orderBy: [{ eventKindId: 'asc' }, { order: 'asc' }],
+        }),
+    },
+    {
+      // Each type's questions (2.27, D15, D60).
+      name: 'event-kind-fields',
+      export: () =>
+        db.eventKindField.findMany({
+          select: {
+            id: true,
+            eventKindId: true,
+            name: true,
+            type: true,
+            options: true,
+            order: true,
+            showOnDocuments: true,
+          },
+          orderBy: [{ eventKindId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
         }),
     },
     {
@@ -663,7 +680,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
           // In order: an import creates them in file order, so services sharing an order keep theirs.
           orderBy: [{ templateId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
         })
-        // Whether each may go to a group or to free text, which its mirror holds (2.27).
+        // Whether each may go to a group or to free text, which its mirror holds (2.28).
         const mirrors = await db.templateItem.findMany({
           where: { legacyServiceId: { in: services.map(service => service.id) } },
           select: { legacyServiceId: true, allowsGroup: true, allowsText: true },
@@ -705,6 +722,15 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             status: true,
             origin: true,
           },
+        }),
+    },
+    {
+      // Each event's answers to its type's questions (2.27).
+      name: 'event-field-values',
+      export: () =>
+        db.eventFieldValue.findMany({
+          select: { eventId: true, fieldId: true, value: true, memberId: true },
+          orderBy: [{ eventId: 'asc' }, { fieldId: 'asc' }],
         }),
     },
     {
@@ -869,7 +895,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             presetId: true,
             assigneeId: true,
             scheduleId: true,
-            // A group or text holder, and whether it may take one (2.27).
+            // A group or text holder, and whether it may take one (2.28).
             allowsGroup: true,
             allowsText: true,
             assigneeGroupId: true,

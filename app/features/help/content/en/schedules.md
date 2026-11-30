@@ -16,6 +16,8 @@ A schedule’s person in charge is the role its template names: its holder and i
 
 An event kind also has its person in charge, chosen in **Settings › Event types**: its holder and its assistants create the kind’s events, change them, change their kind and delete them. They also edit the kind itself in **Settings › Event types**: its name, day, hours, colour and the schedules created with each event, and find **Move the upcoming events** there when the day or hours change. Under **Schedules used**, **Use a template** adds a template to the schedules new events get, the arrows change their order and the cross removes one: events already created keep theirs. That role gives no right on their schedules, which stay with each template’s person in charge. A kind with no one in charge is left to those who manage the programs.
 
+A type can also ask questions of each of its events. Those who manage event types and the type’s person in charge choose them: in **Settings › Event types**, open the type and, under **Information**, choose **Add a question**. Give it a name, its answer type (short text, long text, choice, link, date or person) and say whether it is shown on board documents. The arrows change their order, the pencil changes a question, the cross removes it with the answers already given. **Edit the meeting** then asks these questions, as does **A single date** when you create an event. A **person** names someone of the congregation without giving them a task: they are not told. The answers show under the event’s title.
+
 ## Create meetings
 
 In **Meetings › Programs**, **New** opens **Create meetings**. Each meeting created comes with the schedules its kind uses: the page shows them under each kind, with what they hold. Meetings already created ahead, still empty, receive theirs instead of being created again; those already prepared do not change.
@@ -64,7 +66,7 @@ The **…** menu of its block offers:
 
 **Edit the schedule**, in its block, opens its parts or services on their own page: add them, change them, reorder them. Assigning people is done on the meeting’s page.
 
-**Edit the meeting**, at the top of the page, changes its name, its date and its times.
+**Edit the meeting**, at the top of the page, changes its name, its date, its times and the answers to its type’s questions.
 
 ## Change a meeting’s kind
 

@@ -20,6 +20,7 @@ import {
   importEvents,
   settleImportedEventOrigins,
 } from './import-events.server'
+import { importEventFieldValues, importKindFields } from './import-kind-fields.server'
 import { importMeetingRooms } from './import-meeting-rooms.server'
 import { importPartPresets } from './import-part-presets.server'
 import {
@@ -47,6 +48,8 @@ export async function importMeetings(
   await progress()
 
   await importEventTemplates(zip, db, idMap, congregationId)
+  // Its questions (2.27): before the events' answers, which name them.
+  await importKindFields(zip, db, idMap, congregationId)
   await progress()
 
   // Before the template items, which name them.
@@ -74,6 +77,7 @@ export async function importMeetings(
   const withoutOrigin = await importEvents(zip, db, idMap, congregationId)
   await importAbsences(zip, db, idMap, congregationId)
   await importAttendance(zip, db, idMap, congregationId)
+  await importEventFieldValues(zip, db, idMap, congregationId)
   await progress()
 
   // Before the event items, which name them.
@@ -87,7 +91,7 @@ export async function importMeetings(
   await progress()
 
   await importEventServiceParts(zip, db, idMap, congregationId)
-  // Once template and meeting services are mirrored: their group or text holders (2.27).
+  // Once template and meeting services are mirrored: their group or text holders (2.28).
   await importDutyHolders(zip, db, idMap, congregationId)
   await settleImportedEventOrigins(db, withoutOrigin, congregationId)
   await progress()
