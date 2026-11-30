@@ -53,6 +53,15 @@ describe('restoredLength', () => {
     expect(warn).toHaveBeenCalledTimes(3)
   })
 
+  // An older archive says nothing of the length, but gives the type a weekday: it then fits in its week.
+  it('brings an existing type of more than 7 days to 7 when an older archive gives it a weekday, and logs it', () => {
+    const long = { wholeDays: true, durationDays: 10 }
+    expect(restoredLength(kind({ weekDay: 2 }), 'none', long)).toEqual({ durationDays: 7 })
+    expect(restoredLength(kind({ weekDay: null }), 'none', long)).toEqual({})
+    expect(restoredLength(kind({ weekDay: 2 }), 'none', { wholeDays: true, durationDays: 7 })).toEqual({})
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
   it('brings a weekly type back to 7 days at most, and logs it', () => {
     expect(restoredLength(kind({ weekDay: 1, wholeDays: true, durationDays: 10 }), 'none')).toEqual({
       wholeDays: true,
