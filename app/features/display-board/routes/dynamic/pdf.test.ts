@@ -125,12 +125,34 @@ describe('the dynamic document PDF loader', () => {
     [DynamicType.PublisherGroups, { type: DynamicType.PublisherGroups, groups: [] }],
     [DynamicType.Pioneers, { type: DynamicType.Pioneers, pioneers: [] }],
     [DynamicType.Programme, { type: DynamicType.Programme, events: [], showServices: false, config: null }],
+    [DynamicType.EventsList, { type: DynamicType.EventsList, plan: { groups: [], text: [] } }],
   ])('refuses an empty %s document rather than printing a blank page', async (dynamicType, data) => {
     settingsFindFirst.mockResolvedValue(documentSettings(dynamicType, 'Document'))
     getDynamicDocumentData.mockResolvedValue(data)
 
     await expect(download()).rejects.toMatchObject({ status: 302 })
     expect(renderPdfResponse).not.toHaveBeenCalled()
+  })
+
+  it('prints a configured events list as its plan, named by its title', async () => {
+    const plan = {
+      groups: [
+        {
+          kindId: 10,
+          name: 'Convention',
+          entries: [{ id: 1, title: 'Congrès', when: ['lundi 4 janvier 2027'], fields: [] }],
+        },
+      ],
+      text: [],
+    }
+    settingsFindFirst.mockResolvedValue(documentSettings(DynamicType.EventsList, 'Évènements'))
+    getDynamicDocumentData.mockResolvedValue({ type: DynamicType.EventsList, plan })
+
+    const response = await download()
+
+    expect(response.status).toBe(200)
+    expect(builtSheet().data).toMatchObject({ type: DynamicType.EventsList, plan })
+    expect(renderPdfResponse).toHaveBeenCalledWith(SHEET, 'évènements.pdf', { demo: false })
   })
 
   it('prints a configured programme with the board choices', async () => {

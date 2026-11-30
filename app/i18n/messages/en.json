@@ -577,6 +577,35 @@
     "board_dynamic_type_groups_description": "Each group with its overseer, its assistant and its publishers.",
     "board_dynamic_type_pioneers": "Pioneers",
     "board_dynamic_type_pioneers_description": "The current pioneers, by type.",
+    "board_dynamic_type_events_list": "Events list",
+    "board_dynamic_type_events_list_description": "The coming events of some kinds, by kind and by date.",
+    "board_events_list_kinds_title": "Event kinds",
+    "board_events_list_kinds_description": "The events of these kinds, from today, with their answers shown on documents.",
+    "board_events_list_kinds_empty": "Tick at least one event kind.",
+    "board_events_list_horizon_label": "Up to",
+    "board_events_list_show_hours": "Show the times",
+    "board_events_list_horizon_3": "3 months",
+    "board_events_list_horizon_6": "6 months",
+    "board_events_list_horizon_12": "12 months",
+    "board_events_list_horizon_all": "Every event created",
+    "board_events_list_text_label": "Text under the list",
+    "board_events_list_text_hint": "Instructions, legend, access details: paragraphs, and lines starting with a dash for a list.",
+    "board_events_list_unreadable": "This document couldn’t be saved. Tick at least one event kind, then try again.",
+    "board_events_list_empty_title": "No event to show",
+    "board_events_list_empty_description": "Events of the chosen kinds appear here as soon as they are published.",
+    "board_events_list_preview": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event",
+                "countPlural=*": "{count} events"
+            }
+        }
+    ],
     "board_dynamic_type_programme": "Program",
     "board_dynamic_type_programme_description": "The coming meetings, with their parts and services.",
     "board_new_dynamic_already_open": "Already added · Open",

@@ -10,6 +10,7 @@ import {
 } from '~/features/display-board/model/board-appearance'
 import { auxiliaryMonthLabel } from '~/features/display-board/model/board-roster'
 import { DynamicType, type ProgrammeDynamicConfig } from '~/features/display-board/model/dynamic-document.type'
+import type { EventsListPlan } from '~/features/display-board/model/events-list-sheet'
 import { organigramSheetSize } from '~/features/display-board/model/organigram-sheet'
 import { fitPioneersSheet, type SheetPioneer } from '~/features/display-board/model/pioneers-sheet'
 import { programmePdfOptions } from '~/features/display-board/model/programme-pdf-options'
@@ -19,6 +20,7 @@ import { loadBoardPdfTypeface } from '~/features/display-board/server/board-pdf-
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { OrganigramNode } from '~/shared/domain/organigram.queries'
 import { formatEventDate } from '~/shared/utils/event-time'
+import { EventsListDocument } from './EventsListDocument'
 import { OrganigramDocument } from './OrganigramDocument'
 import { PioneersDocument } from './PioneersDocument'
 import { ProgrammeDocument } from './ProgrammeDocument'
@@ -32,6 +34,7 @@ export type BoardSheetData =
   | { type: typeof DynamicType.Organigram; tree: OrganigramNode[] }
   | { type: typeof DynamicType.PublisherGroups; groups: SheetPublisherGroup[] }
   | { type: typeof DynamicType.Pioneers; pioneers: SheetPioneer[] }
+  | { type: typeof DynamicType.EventsList; plan: EventsListPlan }
   | {
       type: typeof DynamicType.Programme
       events: (ProgrammeSheetEvent & { templateId: number | null })[]
@@ -95,6 +98,8 @@ export async function buildBoardSheet(
         <PioneersDocument {...common} plan={fitPioneersSheet(layout, data.pioneers, measurer, month)} layout={layout} />
       )
     }
+    case DynamicType.EventsList:
+      return <EventsListDocument {...common} plan={data.plan} />
     case DynamicType.Programme: {
       // The board document's own template choices: which templates print parts and services.
       const { configMap, groupBy } = programmePdfOptions(data)

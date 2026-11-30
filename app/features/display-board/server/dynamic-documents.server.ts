@@ -3,8 +3,14 @@ import {
   type AvailableDynamicType,
   DynamicType,
   type ProgrammeDynamicConfig,
+  parseEventsListConfig,
   parseProgrammeConfig,
 } from '~/features/display-board/model/dynamic-document.type'
+import {
+  eventsListDocument,
+  eventsListPreview,
+  eventsListVersion,
+} from '~/features/display-board/server/events-list-document.server'
 import {
   fetchOrganigramDocument,
   getOrganigramPreview,
@@ -149,6 +155,13 @@ export async function listAvailableDynamicTypes(
       defaultTitle: 'Programme',
       alreadyAdded: false,
     })
+    // Several documents may list different kinds, so it is never « already added ».
+    available.push({
+      dynamicType: DynamicType.EventsList,
+      dynamicRef: null,
+      defaultTitle: m.board_dynamic_type_events_list(),
+      alreadyAdded: false,
+    })
   }
 
   return available
@@ -166,6 +179,11 @@ export async function getContentVersion(
 ): Promise<Date | null> {
   if (dynamicType === DynamicType.Organigram) {
     return getOrganigramVersion(db, congregationId)
+  }
+
+  if (dynamicType === DynamicType.EventsList) {
+    const config = parseEventsListConfig(dynamicConfig)
+    return config == null ? null : eventsListVersion(db, congregationId, config, new Date())
   }
 
   if (dynamicType === DynamicType.PublisherGroups) {
@@ -352,6 +370,11 @@ export async function getDynamicPreview(
     return getOrganigramPreview(db, congregationId)
   }
 
+  if (dynamicType === DynamicType.EventsList) {
+    const config = parseEventsListConfig(dynamicConfig)
+    return config == null ? null : eventsListPreview(db, congregationId, config, new Date())
+  }
+
   return null
 }
 
@@ -388,6 +411,11 @@ export async function getDynamicDocumentData(
 ) {
   if (dynamicType === DynamicType.Organigram) {
     return { type: DynamicType.Organigram, tree: await fetchOrganigramDocument(db, congregationId) } as const
+  }
+
+  if (dynamicType === DynamicType.EventsList) {
+    const config = parseEventsListConfig(options.dynamicConfig)
+    return config == null ? null : eventsListDocument(db, congregationId, config, new Date(), getLocale())
   }
 
   if (dynamicType === DynamicType.PublisherGroups) {
