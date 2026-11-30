@@ -113,6 +113,24 @@ describe('getUpcomingAssignments', () => {
     expect(result.map(a => a.partner)).toEqual([null, null])
   })
 
+  // A cleaning week under way is still to do (D14): its duty shows, before what comes later.
+  it('lists a duty on an event of whole days under way first', async () => {
+    vi.mocked(db.eventPart.findMany).mockResolvedValue([partRow()] as never)
+    const underWay = {
+      ...partRow().event,
+      id: 2,
+      name: 'Nettoyage',
+      allDay: true,
+      startDate: new Date('2026-04-19T22:00:00Z'),
+      endDate: new Date('2026-04-25T21:59:00Z'),
+    }
+    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([{ id: 3, name: 'Salle', event: underWay }] as never)
+
+    const result = await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
+    expect(result[0]).toMatchObject({ key: 'service-3', eventName: 'Nettoyage', eventAllDay: true })
+    expect(result).toHaveLength(2)
+  })
+
   it('maps a part where I am the assignee to a speaker role', async () => {
     vi.mocked(db.eventPart.findMany).mockResolvedValue([partRow()] as never)
     vi.mocked(resolveProgrammeLink).mockResolvedValue('/board/dynamic/5/viewer?eventId=1')
