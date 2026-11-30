@@ -28,7 +28,7 @@ Uma data desmarcada é ignorada; se uma reunião tinha sido criada antecipadamen
 
 ## Eventos de vários dias
 
-Em **Definições › Tipos de evento**, a **Duração** de um tipo diz se os seus eventos ocupam um momento do dia, com hora de início e de fim, ou um ou vários dias inteiros, sem horários: uma semana de limpeza, uma assembleia de circuito. O **número de dias** é o de cada novo evento; um evento pode durar mais, mudando o seu último dia em **Editar a reunião**. Um tipo que se repete todas as semanas dura no máximo 7 dias. Um tipo contabilizado na assistência dura um dia, e os seus eventos também: escolha primeiro **Não contabilizada**; o responsável pelo tipo, que não vê essa definição, pede-o a quem gere os tipos de evento.
+Em **Definições › Tipos de evento**, a **Duração** de um tipo diz se os seus eventos ocupam um momento do dia, com hora de início e de fim, ou um ou vários dias inteiros, sem horários: uma semana de limpeza, uma assembleia de circuito. O **número de dias** é o de cada novo evento; os eventos de um tipo mantêm essa duração. **Outro evento**, criado em **Uma data específica**, pode durar dias inteiros: escolha **Dias inteiros**, depois o seu primeiro e último dia, no máximo 31 dias; com **Horas** mantém um momento do dia. O último dia pode ser alterado em **Editar a reunião**. Um tipo que se repete todas as semanas dura no máximo 7 dias. Um tipo contabilizado na assistência dura um dia, e os seus eventos também: escolha primeiro **Não contabilizada**; o responsável pelo tipo, que não vê essa definição, pede-o a quem gere os tipos de evento.
 
 Na lista de programas, um evento de vários dias lê-se do primeiro ao último dia, no topo de cada semana que abrange.
 

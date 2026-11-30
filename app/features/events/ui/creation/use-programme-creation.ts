@@ -12,6 +12,8 @@ import {
 import { addDays, daysBetween, isCalendarDay } from '~/shared/utils/calendar-day'
 
 export type CreationMode = 'series' | 'single'
+/** « Autre évènement » over a few hours, or over whole days. */
+export type FreeformSpan = 'hours' | 'days'
 /** A template's id, « Autre évènement », or nothing picked yet. */
 export type SingleChoice = number | 'freeform' | null
 
@@ -43,6 +45,9 @@ export function useProgrammeCreation({ templates, existing, ahead, today, canFre
   const [choice, setChoice] = useState<SingleChoice>(templates[0]?.id ?? (canFreeform ? 'freeform' : null))
   const [day, setDay] = useState('')
   const [name, setName] = useState('')
+  // « Autre évènement »: a few hours on its day, or whole days; its last day follows its first until the person edits it.
+  const [span, setSpan] = useState<FreeformSpan>('hours')
+  const [lastDayEdit, setLastDayEdit] = useState<string | null>(null)
 
   const chosen = recurring.filter(template => selected.has(template.id))
   const periodOk = isCalendarDay(from) && isCalendarDay(to) && to >= from && daysBetween(from, to) < LONGEST_SERIES_DAYS
@@ -86,6 +91,10 @@ export function useProgrammeCreation({ templates, existing, ahead, today, canFre
     setDay,
     name,
     setName,
+    span,
+    setSpan,
+    lastDay: lastDayEdit ?? (isCalendarDay(day) ? day : ''),
+    setLastDay: setLastDayEdit,
   }
 }
 
