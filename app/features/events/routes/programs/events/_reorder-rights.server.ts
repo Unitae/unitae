@@ -1,13 +1,16 @@
 import type { ScheduleKind } from '~/features/events/model/schedule.type'
 import { changeableScheduleIds } from '~/features/events/server/schedule-changes.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
+
+const logger = createLogger('reorder-rights')
 
 /**
  * Whether the caller may reorder the items of the event's schedules of that kind (user, 2026-11-30): ordering is a
  * schedule's structure, « Gérer »'s or its template's responsible's (canChangeSchedule), never « Attribuer » alone. A
- * duties reorder naming its schedule asks for that one; naming none, for every duties schedule of the event. An event
- * holding none of that kind is the managers' alone.
+ * duties reorder naming its schedule asks for that one; naming none, for every duties schedule of the event; a named schedule
+ * that isn't one of the event's of that kind is refused to all. An event holding none of that kind is the managers' alone.
  */
 export async function mayReorder(
   db: TransactionClient,
@@ -25,7 +28,13 @@ export async function mayReorder(
   const reordered = schedules
     .filter(schedule => schedule.kind === kind && (scheduleId == null || schedule.id === scheduleId))
     .map(schedule => schedule.id)
+  if (scheduleId != null && reordered.length === 0) {
+    logger.warn('reorder refused: the schedule is not this event’s', { eventId, kind, scheduleId, ...asked })
+    return false
+  }
   if (reordered.length === 0) return can(Permission.CanManagePrograms)
   const changeable = await changeableScheduleIds(db, can, userId, reordered, congregationId)
-  return reordered.every(id => changeable.has(id))
+  const allowed = reordered.every(id => changeable.has(id))
+  if (!allowed) logger.warn('reorder refused: may not change the schedule', { eventId, kind, scheduleId, ...asked })
+  return allowed
 }

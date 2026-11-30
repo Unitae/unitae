@@ -38,6 +38,12 @@ describe('mayReorder', () => {
     expect(await mayReorder(db, none, asked, 40, 'duty')).toBe(true)
   })
 
+  it('refuses a duties schedule that isn’t this meeting’s, even to « Gérer »', async () => {
+    changeable.ids = [2, 3, 9]
+    expect(await mayReorder(db, () => true, asked, 40, 'duty', 9)).toBe(false)
+    expect(await mayReorder(db, () => true, asked, 40, 'programme', 2)).toBe(false)
+  })
+
   it('leaves a meeting holding none of that kind to « Gérer »', async () => {
     changeable.ids = []
     const empty = meeting([])
