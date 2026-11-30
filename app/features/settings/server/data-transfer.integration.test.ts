@@ -8,6 +8,7 @@ import { TerritoryKindKey } from '~/features/territories/model/territory-kind.ty
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { BUILT_IN_ROLE_KEYS } from '~/shared/domain/built-in-roles.server'
 import { PublisherType } from '~/shared/types/publisher-type'
+import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
 import { EntityIdMap, type ManifestJson } from './data-transfer.type'
 
 // --- Test DB setup (same pattern as db.server.integration.test.ts) ---
@@ -245,6 +246,20 @@ beforeAll(async () => {
       },
     })
 
+    // The kind's questions and the event's answers (archive 2.27): a text, and a person naming Alice's record.
+    const lieu = await tx.eventKindField.create({
+      data: { eventKindId: template.id, name: 'Lieu', type: 'text', congregationId: sourceId },
+    })
+    const contact = await tx.eventKindField.create({
+      data: { eventKindId: template.id, name: 'Contact', type: 'person', order: 1, congregationId: sourceId },
+    })
+    await tx.eventFieldValue.create({
+      data: { eventId: event.id, fieldId: lieu.id, value: 'Annexe', congregationId: sourceId },
+    })
+    await tx.eventFieldValue.create({
+      data: { eventId: event.id, fieldId: contact.id, memberId: aliceMember.id, congregationId: sourceId },
+    })
+
     // Half entered: the hall count by Alice, the videoconference one still to come.
     await tx.attendance.create({
       data: {
@@ -471,6 +486,20 @@ beforeAll(async () => {
     await tx.boardSectionVisibilityRole.create({
       data: { sectionId: section.id, roleId: elderRole.id, congregationId: sourceId },
     })
+    // The parts and duties live in their meetings' schedules, as the writers put them: the export reads items.
+    await settleFixtureSchedules(tx as never, sourceId)
+
+    // The part in two rooms of its schedule template, the main one named (2.22).
+    const placed = await tx.templatePart.findUniqueOrThrow({ where: { id: part.id } })
+    if (placed.scheduleTemplateId == null) throw new Error('the fixture part is in no schedule template')
+    await tx.scheduleTemplateRoom.updateMany({
+      where: { scheduleTemplateId: placed.scheduleTemplateId, key: 'main' },
+      data: { name: 'Auditorium' },
+    })
+    const annexe = await tx.scheduleTemplateRoom.create({
+      data: { name: 'Annexe', order: 1, scheduleTemplateId: placed.scheduleTemplateId, congregationId: sourceId },
+    })
+    await tx.templatePartRoom.create({ data: { templatePartId: part.id, roomId: annexe.id, congregationId: sourceId } })
   })
 
   const target = await testDb.congregation.create({
@@ -594,6 +623,7 @@ async function exportToZip(
 
 async function importFromZip(buffer: Buffer, congregationId: number): Promise<void> {
   const mod = await import('./import-congregation.server')
+  const { importMeetings } = await import('./import-meetings.server')
 
   const zip = await JsZip.loadAsync(buffer)
   const idMap = new EntityIdMap()
@@ -631,19 +661,8 @@ async function importFromZip(buffer: Buffer, congregationId: number): Promise<vo
     // NOTE: this sequence duplicates runImport's. Keep the two in step —
     // nothing enforces it, so an importer added there and missed here makes the
     // round-trip test pass while the real import drops the data.
-    await mod.importPartPresets(zip, db, idMap, congregationId)
-    await mod.importEventTemplates(zip, db, idMap, congregationId)
-    await mod.importTemplateParts(zip, db, idMap, congregationId)
-    await mod.importTemplatePartAllowedRoles(zip, db, idMap, congregationId)
-    await mod.importTemplateServiceParts(zip, db, idMap, congregationId)
-    await mod.importTemplateServicePartAllowedRoles(zip, db, idMap, congregationId)
-    await mod.importTemplateResponsibles(zip, db, idMap, congregationId)
-    await mod.importEvents(zip, db, idMap, congregationId)
-    await mod.importAttendance(zip, db, idMap, congregationId)
-    await mod.importEventParts(zip, db, idMap, congregationId)
-    await mod.importEventPartAllowedRoles(zip, db, idMap, congregationId)
-    await mod.importEventServiceParts(zip, db, idMap, congregationId)
-    await mod.importEventServicePartAllowedRoles(zip, db, idMap, congregationId)
+    // The meeting steps as runImport runs them, in their own module.
+    await importMeetings(zip, db, idMap, congregationId, async () => undefined)
     await mod.importBoardSections(zip, db, idMap, congregationId)
     await mod.importBoardSectionVisibilityRoles(zip, db, idMap, congregationId)
     await mod.importBoardDocuments(zip, db, idMap, congregationId)
@@ -678,6 +697,10 @@ describe('Export/Import round-trip', () => {
     expect(entityCounts['pioneer-goals']).toBe(1)
     expect(entityCounts.events).toBe(1)
     expect(entityCounts.attendance).toBe(1)
+    expect(entityCounts['event-kind-fields']).toBe(2)
+    expect(entityCounts['event-field-values']).toBe(2)
+    // Written even with none: its presence tells a 2.19 archive's restore to take the absences from it.
+    expect(entityCounts.absences).toBe(0)
     expect(entityCounts['board-sections']).toBe(1)
     expect(entityCounts['board-documents']).toBe(1)
     expect(entityCounts['consent-records']).toBe(1)
@@ -695,6 +718,8 @@ describe('Export/Import round-trip', () => {
     expect(entityCounts['territory-card-overlays']).toBe(1)
     expect(entityCounts['territory-perimeter']).toBe(1)
     expect(entityCounts['programme-template-part-allowed-roles']).toBe(1)
+    expect(entityCounts['schedule-template-rooms']).toBe(2) // the main room and « Annexe »
+    expect(entityCounts['programme-template-part-rooms']).toBe(2)
     expect(entityCounts['programme-template-service-role-allowed-roles']).toBe(1)
     expect(entityCounts['programme-part-assignment-allowed-roles']).toBe(1)
     expect(entityCounts['programme-service-role-assignment-allowed-roles']).toBe(1)
@@ -907,6 +932,15 @@ describe('Export/Import round-trip', () => {
       expect(templateParts).toHaveLength(1)
       expect(templateParts[0].templateId).toBe(templates[0].id)
       expect(templateParts[0].trackOrder).toBe(1)
+      // Its rooms survived too, the main room's name with them.
+      const partRooms = await tx.templatePartRoom.findMany({
+        where: { templatePartId: templateParts[0].id },
+        select: { room: { select: { key: true, name: true } } },
+      })
+      expect(partRooms.map(row => `${row.room.key ?? '-'}:${row.room.name}`).sort()).toEqual([
+        '-:Annexe',
+        'main:Auditorium',
+      ])
       const serviceParts = await tx.templateServicePart.findMany({})
       expect(serviceParts).toHaveLength(1)
       const responsibles = await tx.templateResponsible.findMany({})
@@ -938,6 +972,17 @@ describe('Export/Import round-trip', () => {
       ])
       const [counted] = await tx.eventTemplate.findMany({ where: { id: events[0].templateId ?? -1 } })
       expect(counted?.attendanceKind).toBe('weekend')
+      // The kind's questions come back on the restored kind, the answers on the restored event and record.
+      const questions = await tx.eventKindField.findMany({ orderBy: { order: 'asc' } })
+      expect(questions.map(q => [q.eventKindId, q.name, q.type])).toEqual([
+        [events[0].templateId, 'Lieu', 'text'],
+        [events[0].templateId, 'Contact', 'person'],
+      ])
+      const restoredAnswers = await tx.eventFieldValue.findMany({ orderBy: { fieldId: 'asc' } })
+      expect(restoredAnswers.map(a => [a.eventId, a.fieldId, a.value, a.memberId])).toEqual([
+        [events[0].id, questions[0].id, 'Annexe', null],
+        [events[0].id, questions[1].id, '', aliceMember.id],
+      ])
       const eventParts = await tx.eventPart.findMany({})
       expect(eventParts).toHaveLength(1)
       expect(eventParts[0].assigneeId).toBe(aliceMember.id)
@@ -1707,6 +1752,460 @@ describe('template responsible scope on import', () => {
         await tx.templateResponsible.deleteMany({})
         await tx.eventTemplate.deleteMany({})
         await tx.role.deleteMany({})
+      })
+      await testDb.congregation.delete({ where: { id: cong.id } })
+    }
+  })
+})
+
+// v2.17 carries each service's `order`. An older archive has none, and its rows come in no particular order (the export
+// had no ORDER BY): its services come back by their id in the archive — the order they were created in, the migration's
+// rule — each template and each event counting from 0 in steps of 5.
+describe('the order of services on import', () => {
+  let runs = 0
+  async function importServices(lines: { templates: object[]; events: object[] }) {
+    runs += 1
+    const { importTemplateServiceParts } = await import('./import-event-templates.server')
+    const { importEventServiceParts } = await import('./import-events.server')
+    const cong = await testDb.congregation.create({
+      data: { name: `Services order ${ts}`, slug: `services-order-${ts}-${runs}`, active: true },
+    })
+    try {
+      return await withScope(cong.id, async tx => {
+        const template = await tx.eventTemplate.create({
+          data: { name: 'Semaine', key: `services-order-${ts}-${runs}`, congregationId: cong.id },
+        })
+        const day = new Date('2026-11-19T17:00:00Z')
+        const event = await tx.event.create({
+          data: { name: 'Réunion', startDate: day, endDate: day, congregationId: cong.id },
+        })
+        const idMap = new EntityIdMap()
+        idMap.set('programme-templates', 1, template.id)
+        idMap.set('events', 1, event.id)
+
+        const zip = new JsZip()
+        const dataDir = zip.folder('data')!
+        const ndjson = (rows: object[]) => rows.map(row => `${JSON.stringify(row)}\n`).join('')
+        dataDir.file('programme-template-service-roles.ndjson', ndjson(lines.templates))
+        dataDir.file('programme-service-role-assignments.ndjson', ndjson(lines.events))
+
+        await importTemplateServiceParts(zip, tx, idMap, cong.id)
+        await importEventServiceParts(zip, tx, idMap, cong.id)
+
+        const byOrder = { orderBy: [{ order: 'asc' as const }, { id: 'asc' as const }], select: { name: true } }
+        return {
+          template: (await tx.templateServicePart.findMany(byOrder)).map(row => row.name),
+          event: (await tx.eventServicePart.findMany(byOrder)).map(row => row.name),
+        }
+      })
+    } finally {
+      await withScope(cong.id, async tx => {
+        await tx.event.deleteMany({})
+        await tx.eventTemplate.deleteMany({})
+      })
+      await testDb.congregation.delete({ where: { id: cong.id } })
+    }
+  }
+
+  const service = (id: number, name: string, order?: number) => ({
+    template: { id, name, key: name.toLowerCase(), templateId: 1, ...(order == null ? {} : { order }) },
+    event: {
+      id,
+      name,
+      note: '',
+      hasConflict: false,
+      eventId: 1,
+      servicePartId: null,
+      assigneeId: null,
+      ...(order == null ? {} : { order }),
+    },
+  })
+
+  it('keeps the order a 2.17 archive carries', async () => {
+    const rows = [service(1, 'Accueil', 10), service(2, 'Sono', 0), service(3, 'Estrade', 5)]
+
+    const imported = await importServices({ templates: rows.map(r => r.template), events: rows.map(r => r.event) })
+
+    expect(imported).toEqual({ template: ['Sono', 'Estrade', 'Accueil'], event: ['Sono', 'Estrade', 'Accueil'] })
+  })
+
+  it('restores an older archive’s services in the order they were created, whatever the file’s order', async () => {
+    // Sono was updated after the others, so the table, and the export, listed it last.
+    const rows = [service(2, 'Accueil'), service(3, 'Estrade'), service(1, 'Sono')]
+
+    const imported = await importServices({ templates: rows.map(r => r.template), events: rows.map(r => r.event) })
+
+    expect(imported).toEqual({ template: ['Sono', 'Accueil', 'Estrade'], event: ['Sono', 'Accueil', 'Estrade'] })
+  })
+
+  it('numbers an older archive’s services in steps of 5', async () => {
+    const { importTemplateServiceParts } = await import('./import-event-templates.server')
+    const cong = await testDb.congregation.create({
+      data: { name: `Services steps ${ts}`, slug: `services-steps-${ts}`, active: true },
+    })
+    try {
+      const orders = await withScope(cong.id, async tx => {
+        const template = await tx.eventTemplate.create({
+          data: { name: 'Semaine', key: `services-steps-${ts}`, congregationId: cong.id },
+        })
+        const idMap = new EntityIdMap()
+        idMap.set('programme-templates', 1, template.id)
+        const zip = new JsZip()
+        zip
+          .folder('data')!
+          .file(
+            'programme-template-service-roles.ndjson',
+            [service(9, 'Estrade'), service(4, 'Sono')].map(r => `${JSON.stringify(r.template)}\n`).join(''),
+          )
+        await importTemplateServiceParts(zip, tx, idMap, cong.id)
+        const rows = await tx.templateServicePart.findMany({
+          orderBy: { order: 'asc' },
+          select: { name: true, order: true },
+        })
+        return rows.map(row => `${row.order} ${row.name}`)
+      })
+      expect(orders).toEqual(['0 Sono', '5 Estrade'])
+    } finally {
+      await withScope(cong.id, tx => tx.eventTemplate.deleteMany({}))
+      await testDb.congregation.delete({ where: { id: cong.id } })
+    }
+  })
+})
+
+// v2.18 carries each event's `origin`. An older archive has none: an event without an author and with nothing on it —
+// what an empty meeting was — comes back as the job's, so it still moves with its template; any other as « import ».
+describe('the origin of restored events', () => {
+  it('keeps a 2.18 archive’s origin and gives an older one’s by the migration’s rule', async () => {
+    const { importEvents, importEventParts, importEventServiceParts, settleImportedEventOrigins } = await import(
+      './import-events.server'
+    )
+    const { importAttendance } = await import('./import-attendance.server')
+    const cong = await testDb.congregation.create({
+      data: { name: `Origins ${ts}`, slug: `origins-${ts}`, active: true },
+    })
+    try {
+      const origins = await withScope(cong.id, async tx => {
+        const author = await tx.userAccount.create({
+          data: { email: `origins-${ts}@test.com`, password: 'x', congregationId: cong.id },
+        })
+        const idMap = new EntityIdMap()
+        idMap.set('user-accounts', 70, author.id)
+        const day = '2027-02-02T18:00:00.000Z'
+        const event = (id: number, name: string, extra: object = {}) => ({
+          id,
+          name,
+          description: '',
+          startDate: day,
+          endDate: day,
+          templateId: null,
+          createdById: null,
+          createdAt: day,
+          status: 'draft',
+          ...extra,
+        })
+        const zip = new JsZip()
+        const dataDir = zip.folder('data')!
+        dataDir.file(
+          'events.ndjson',
+          [
+            event(1, 'old, empty, no author'),
+            event(2, 'old, an author', { createdById: 70 }),
+            event(3, 'old, a part'),
+            event(7, 'old, a service'),
+            event(8, 'old, counts'),
+            event(4, 'new, made by hand', { origin: 'manual' }),
+            event(5, 'new, the job’s', { origin: 'job' }),
+            event(6, 'new, unknown', { origin: 'bogus' }),
+          ]
+            .map(row => `${JSON.stringify(row)}\n`)
+            .join(''),
+        )
+        dataDir.file(
+          'programme-part-assignments.ndjson',
+          `${JSON.stringify({
+            ...{ id: 1, topic: '', note: '', hasConflict: false, name: 'Cantique', section: '', track: '' },
+            ...{ order: 0, durationMin: null, eventId: 3, partId: null, assigneeId: null, assistantId: null },
+          })}\n`,
+        )
+
+        dataDir.file(
+          'programme-service-role-assignments.ndjson',
+          `${JSON.stringify({ id: 1, note: '', hasConflict: false, name: 'Sono', eventId: 7, servicePartId: null, assigneeId: null })}\n`,
+        )
+        dataDir.file(
+          'attendance.ndjson',
+          `${JSON.stringify({ eventId: 8, inPerson: 40, inPersonById: null, inPersonAt: null, online: null, onlineById: null, onlineAt: null })}\n`,
+        )
+
+        // In runImport's order (no absences file here): the events, their counts, parts and services, then the origins.
+        const withoutOrigin = await importEvents(zip, tx, idMap, cong.id)
+        await importAttendance(zip, tx, idMap, cong.id)
+        await importEventParts(zip, tx, idMap, cong.id)
+        await importEventServiceParts(zip, tx, idMap, cong.id)
+        await settleImportedEventOrigins(tx, withoutOrigin, cong.id)
+
+        const rows = await tx.event.findMany({ select: { name: true, origin: true } })
+        return Object.fromEntries(rows.map(row => [row.name, row.origin]))
+      })
+
+      expect(origins).toEqual({
+        'old, empty, no author': 'job',
+        'old, an author': 'import',
+        'old, a part': 'import',
+        'old, a service': 'import',
+        'old, counts': 'import',
+        'new, made by hand': 'manual',
+        'new, the job’s': 'job',
+        'new, unknown': 'import',
+      })
+    } finally {
+      await withScope(cong.id, async tx => {
+        await tx.event.deleteMany({})
+        await tx.userAccount.deleteMany({})
+      })
+      await testDb.congregation.delete({ where: { id: cong.id } })
+    }
+  })
+})
+
+// An archive before 2.19 has no absences file: a restored day-off gets its Absence row from its author, the owner's
+// record when the restored account has one, as the migration does. From 2.19 the rows come from absences.ndjson.
+describe('restored absences', () => {
+  it('gives each restored day-off of an older archive its Absence row, with the owner’s record', async () => {
+    const { importEvents } = await import('./import-events.server')
+    const cong = await testDb.congregation.create({
+      data: { name: `Restored absences ${ts}`, slug: `restored-absences-${ts}`, active: true },
+    })
+    try {
+      const rows = await withScope(cong.id, async tx => {
+        // No day-off template here: a congregation has none since they were dropped.
+        const member = await tx.member.create({
+          data: { firstname: 'Paul', lastname: 'MARTIN', congregationId: cong.id },
+        })
+        const withRecord = await tx.userAccount.create({
+          data: { email: `paul-restored-${ts}@test.com`, password: 'x', memberId: member.id, congregationId: cong.id },
+        })
+        const withoutRecord = await tx.userAccount.create({
+          data: { email: `sans-restored-${ts}@test.com`, password: 'x', congregationId: cong.id },
+        })
+        const idMap = new EntityIdMap()
+        idMap.set('user-accounts', 70, withRecord.id)
+        idMap.set('user-accounts', 71, withoutRecord.id)
+        const absence = (id: number, createdById: number) => ({
+          id,
+          name: 'Absence',
+          description: 'Vacances',
+          startDate: '2027-05-03T00:00:00.000Z',
+          endDate: '2027-05-07T23:59:00.000Z',
+          templateId: 9,
+          createdById,
+          createdAt: '2027-04-01T08:00:00.000Z',
+          status: 'released',
+          origin: 'manual',
+        })
+        const zip = new JsZip()
+        const dataDir = zip.folder('data')!
+        // The archive's own day-off template: what tells its day-offs apart.
+        dataDir.file('programme-templates.ndjson', `${JSON.stringify({ id: 9, name: 'Absence', key: 'day-off' })}\n`)
+        dataDir.file('events.ndjson', [absence(1, 70), absence(2, 71)].map(row => `${JSON.stringify(row)}\n`).join(''))
+
+        await importEvents(zip, tx, idMap, cong.id)
+
+        return {
+          ids: { member: member.id, withRecord: withRecord.id, withoutRecord: withoutRecord.id },
+          absences: await tx.absence.findMany({
+            select: { note: true, memberId: true, accountId: true, startDate: true },
+            orderBy: { accountId: 'asc' },
+          }),
+          events: await tx.event.findMany({ select: { id: true }, orderBy: { id: 'asc' } }),
+        }
+      })
+
+      // An absence is its row alone: the day-off events are not restored.
+      expect(rows.events).toEqual([])
+      expect(rows.absences).toEqual([
+        {
+          note: 'Vacances',
+          memberId: rows.ids.member,
+          accountId: rows.ids.withRecord,
+          startDate: new Date('2027-05-03T00:00:00.000Z'),
+        },
+        {
+          note: 'Vacances',
+          memberId: null,
+          accountId: rows.ids.withoutRecord,
+          startDate: new Date('2027-05-03T00:00:00.000Z'),
+        },
+      ])
+    } finally {
+      await withScope(cong.id, async tx => {
+        await tx.absence.deleteMany({})
+        await tx.event.deleteMany({})
+        await tx.eventTemplate.deleteMany({})
+        await tx.userAccount.deleteMany({})
+        await tx.member.deleteMany({})
+      })
+      await testDb.congregation.delete({ where: { id: cong.id } })
+    }
+  })
+})
+
+describe('restored absences from a 2.19 archive', () => {
+  it('takes each absence from the absences file, once, with its person, account and event when they came', async () => {
+    const { importEvents } = await import('./import-events.server')
+    const { importAbsences } = await import('./import-absences.server')
+    const cong = await testDb.congregation.create({
+      data: { name: `Absences file ${ts}`, slug: `absences-file-${ts}`, active: true },
+    })
+    try {
+      const rows = await withScope(cong.id, async tx => {
+        // No day-off template here: a congregation has none since they were dropped.
+        const member = await tx.member.create({
+          data: { firstname: 'Paul', lastname: 'MARTIN', congregationId: cong.id },
+        })
+        const withRecord = await tx.userAccount.create({
+          data: { email: `paul-file-${ts}@test.com`, password: 'x', memberId: member.id, congregationId: cong.id },
+        })
+        const withoutRecord = await tx.userAccount.create({
+          data: { email: `sans-file-${ts}@test.com`, password: 'x', congregationId: cong.id },
+        })
+        const idMap = new EntityIdMap()
+        idMap.set('members', 50, member.id)
+        idMap.set('user-accounts', 70, withRecord.id)
+        idMap.set('user-accounts', 71, withoutRecord.id)
+        const when = { startDate: '2027-05-03T00:00:00.000Z', endDate: '2027-05-07T23:59:00.000Z' }
+        const declared = '2027-04-01T08:00:00.000Z'
+        const event = {
+          ...{ id: 1, name: 'Absence', description: '', ...when, templateId: 9, createdById: 70 },
+          ...{ createdAt: declared, status: 'released', origin: 'manual' },
+        }
+        const absence = (id: number, owner: object) => ({ id, ...when, note: '', createdAt: declared, ...owner })
+        const zip = new JsZip()
+        const dataDir = zip.folder('data')!
+        dataDir.file('programme-templates.ndjson', `${JSON.stringify({ id: 9, name: 'Absence', key: 'day-off' })}\n`)
+        // The second day-off has no Absence row behind it (a version before the absences table wrote it): its absence
+        // comes back from the event.
+        dataDir.file('events.ndjson', `${JSON.stringify(event)}\n${JSON.stringify({ ...event, id: 2 })}\n`)
+        dataDir.file(
+          'absences.ndjson',
+          [
+            // Its day-off came too: written once, not again from the event.
+            absence(1, { memberId: 50, accountId: 70, legacyEventId: 1, note: 'du fichier' }),
+            // Its account and event did not come (skipped by this restore, or an earlier one): the record keeps it.
+            absence(2, { memberId: 50, accountId: null, legacyEventId: null }),
+            absence(3, { memberId: null, accountId: 71, legacyEventId: null }),
+            // Nobody it could belong to came with the archive.
+            absence(4, { memberId: 51, accountId: 72, legacyEventId: null }),
+          ]
+            .map(row => `${JSON.stringify(row)}\n`)
+            .join(''),
+        )
+
+        // In runImport's order.
+        await importEvents(zip, tx, idMap, cong.id)
+        await importAbsences(zip, tx, idMap, cong.id)
+
+        const events = await tx.event.count()
+        const absences = await tx.absence.findMany({
+          select: { note: true, memberId: true, accountId: true, createdAt: true },
+          orderBy: { id: 'asc' },
+        })
+        return {
+          member: member.id,
+          withRecord: withRecord.id,
+          withoutRecord: withoutRecord.id,
+          events,
+          absences,
+        }
+      })
+
+      // No day-off event comes back; neither row names one.
+      expect(rows.events).toBe(0)
+      expect(rows.absences).toEqual([
+        // Rebuilt from its uncovered day-off, written first, while the events are read.
+        {
+          note: '',
+          memberId: rows.member,
+          accountId: rows.withRecord,
+          createdAt: new Date('2027-04-01T08:00:00.000Z'),
+        },
+        // From the file, its covered day-off not rebuilt beside it.
+        {
+          note: 'du fichier',
+          memberId: rows.member,
+          accountId: rows.withRecord,
+          createdAt: new Date('2027-04-01T08:00:00.000Z'),
+        },
+        { note: '', memberId: rows.member, accountId: null, createdAt: new Date('2027-04-01T08:00:00.000Z') },
+        { note: '', memberId: null, accountId: rows.withoutRecord, createdAt: new Date('2027-04-01T08:00:00.000Z') },
+      ])
+    } finally {
+      await withScope(cong.id, async tx => {
+        await tx.absence.deleteMany({})
+        await tx.event.deleteMany({})
+        await tx.eventTemplate.deleteMany({})
+        await tx.userAccount.deleteMany({})
+        await tx.member.deleteMany({})
+      })
+      await testDb.congregation.delete({ where: { id: cong.id } })
+    }
+  })
+})
+
+// A restore can link an existing account to a record from the archive. Its absences are the person's: their rows move
+// to that record, as when an account is linked by hand, so conflicts keep following them.
+describe('an existing account linked to a record by a restore', () => {
+  it('moves the account’s absences to the record the archive gives it', async () => {
+    const { importUserAccounts } = await import('./import-user-accounts.server')
+    const cong = await testDb.congregation.create({
+      data: { name: `Relinked ${ts}`, slug: `relinked-${ts}`, active: true },
+    })
+    try {
+      const result = await withScope(cong.id, async tx => {
+        const account = await tx.userAccount.create({
+          data: { email: `relinked-${ts}@test.com`, password: 'x', congregationId: cong.id },
+        })
+        // Declared before the restore, from an account without a record.
+        await tx.absence.create({
+          data: { startDate: new Date(), endDate: new Date(), accountId: account.id, congregationId: cong.id },
+        })
+        const member = await tx.member.create({
+          data: { firstname: 'Paul', lastname: 'MARTIN', congregationId: cong.id },
+        })
+        const idMap = new EntityIdMap()
+        idMap.set('members', 5, member.id)
+        const zip = new JsZip()
+        zip.folder('data')!.file(
+          'user-accounts.ndjson',
+          `${JSON.stringify({
+            id: 50,
+            email: `relinked-${ts}@test.com`,
+            firstname: null,
+            lastname: null,
+            active: true,
+            memberId: 5,
+            emailVerifiedAt: null,
+            anonymizedAt: null,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          })}\n`,
+        )
+
+        await importUserAccounts(zip, tx, idMap, cong.id)
+
+        const absence = await tx.absence.findFirstOrThrow({
+          where: { accountId: account.id },
+          select: { memberId: true },
+        })
+        return { memberId: absence.memberId, expected: member.id }
+      })
+
+      expect(result.memberId).toBe(result.expected)
+    } finally {
+      await withScope(cong.id, async tx => {
+        await tx.absence.deleteMany({})
+        await tx.userAccount.deleteMany({})
+        await tx.member.deleteMany({})
       })
       await testDb.congregation.delete({ where: { id: cong.id } })
     }

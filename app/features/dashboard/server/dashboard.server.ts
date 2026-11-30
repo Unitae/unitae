@@ -1,7 +1,18 @@
 // Intentional cross-feature import: dashboard aggregates data from events and the board for the overview
 import { listBoardItems, resolveProgrammeLink } from '~/features/display-board/index.server'
-import { EventStatus, EventTemplateKey } from '~/features/events'
-import { getNextDaysOffs } from '~/features/events/index.server'
+import { itemsPerRoom, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
+import {
+  getNextDaysOffs,
+  ITEM_ROOMS,
+  PART_CONFLICT_OF,
+  PART_ITEMS,
+  PART_ITEMS_BY_DATE,
+  PART_TIE_BREAK,
+  publicItemId,
+  SERVICE_ITEM_ORDER,
+  SERVICE_ITEMS,
+  SERVICE_ITEMS_BY_DATE,
+} from '~/features/events/index.server'
 import { TWO_WEEKS_MS } from '~/shared/constants/limits'
 import { DASHBOARD_RECENT_ITEMS_LIMIT } from '~/shared/constants/pagination'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -80,35 +91,40 @@ export async function getConflictingAssignments(db: TransactionClient, userId: n
   const now = new Date()
 
   const [partConflicts, serviceConflicts] = await Promise.all([
-    db.eventPart.findMany({
+    db.item.findMany({
       where: {
-        hasConflict: true,
-        OR: [{ assigneeId: userId }, { assistantId: userId }],
-        // Conflicts on a draft event are not urgent — the schedule isn't
-        // public yet. They only surface via the events-list amber badge for
-        // managers, and block the release step.
-        event: { startDate: { gte: now }, status: EventStatus.Released },
+        ...PART_ITEMS,
+        // Conflicts in a draft schedule are not urgent: it isn't public yet. They only surface via the events-list
+        // amber badge for managers, and block the release step.
+        ...VISIBLE_ITEM,
+        // A conflict is its room's (parallel rooms): the room that holds me, flagged.
+        ...PART_CONFLICT_OF(userId),
+        event: { startDate: { gte: now } },
       },
       select: {
         id: true,
         name: true,
         event: { select: { startDate: true } },
       },
-      orderBy: { event: { startDate: 'asc' } },
+      // Several parts or services of one meeting can clash with the same absence: the first in the programme is named,
+      // here and in the services query below.
+      orderBy: PART_ITEMS_BY_DATE,
       take: 1,
     }),
-    db.eventServicePart.findMany({
+    db.item.findMany({
       where: {
+        ...SERVICE_ITEMS,
+        ...VISIBLE_ITEM,
         hasConflict: true,
         assigneeId: userId,
-        event: { startDate: { gte: now }, status: EventStatus.Released },
+        event: { startDate: { gte: now } },
       },
       select: {
         id: true,
         name: true,
         event: { select: { startDate: true } },
       },
-      orderBy: { event: { startDate: 'asc' } },
+      orderBy: SERVICE_ITEMS_BY_DATE,
       take: 1,
     }),
   ])
@@ -119,13 +135,13 @@ export async function getConflictingAssignments(db: TransactionClient, userId: n
   const candidates = [
     ...partConflicts.map(c => ({
       kind: 'part' as const,
-      id: c.id,
+      id: publicItemId(c),
       name: c.name,
       eventStartDate: c.event.startDate,
     })),
     ...serviceConflicts.map(c => ({
       kind: 'service-role' as const,
-      id: c.id,
+      id: publicItemId(c),
       name: c.name,
       eventStartDate: c.event.startDate,
     })),
@@ -141,12 +157,8 @@ export async function getNextMeeting(db: TransactionClient, userId: number, cong
   const event = await db.event.findFirst({
     where: {
       startDate: { gte: now },
-      // NOT: { template: {...} } instead of template: { key: { not } } — the
-      // second form inner-joins through template and silently drops null-
-      // template rows, which older legacy events might still carry.
-      NOT: { template: { key: EventTemplateKey.DayOff } },
-      // Publisher-facing dashboard — drafts must stay hidden.
-      status: EventStatus.Released,
+      // Publisher-facing dashboard: only what members may see (D46).
+      ...VISIBLE_EVENT,
     },
     select: {
       id: true,
@@ -157,52 +169,71 @@ export async function getNextMeeting(db: TransactionClient, userId: number, cong
       startDate: true,
       endDate: true,
       template: { select: { name: true, color: true } },
-      eventParts: {
-        select: {
-          id: true,
-          name: true,
-          section: true,
-          // Track, duration and conflict flag feed the programme overview card.
-          track: true,
-          trackOrder: true,
-          durationMin: true,
-          hasConflict: true,
-          topic: true,
-          order: true,
-          speakerLabel: true,
-          readerLabel: true,
-          assignee: { select: { id: true, firstname: true, lastname: true } },
-          assistant: { select: { id: true, firstname: true, lastname: true } },
-          // A visiting speaker holds the part instead of a member: not an empty slot.
-          externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
-        },
-        orderBy: { order: 'asc' },
-      },
-      eventServiceParts: {
-        select: {
-          id: true,
-          name: true,
-          assignee: { select: { id: true, firstname: true, lastname: true } },
-        },
-      },
     },
     orderBy: { startDate: 'asc' },
   })
 
   if (!event) return null
 
+  // Its parts and services from items (plan T12), each by its item id.
+  const [partItems, serviceItems] = await Promise.all([
+    db.item.findMany({
+      where: { eventId: event.id, ...PART_ITEMS, ...VISIBLE_ITEM },
+      select: {
+        id: true,
+        name: true,
+        section: true,
+        // Track, duration and conflict flag feed the programme overview card.
+        track: true,
+        trackOrder: true,
+        durationMin: true,
+        hasConflict: true,
+        topic: true,
+        order: true,
+        speakerLabel: true,
+        readerLabel: true,
+        assignee: { select: { id: true, firstname: true, lastname: true } },
+        assistant: { select: { id: true, firstname: true, lastname: true } },
+        // A visiting speaker holds the part instead of a member: not an empty slot.
+        externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
+        // Each room's people (parallel rooms): a part held in several rooms reads as one line per room.
+        rooms: {
+          select: {
+            ...ITEM_ROOMS.rooms.select,
+            assignee: { select: { id: true, firstname: true, lastname: true } },
+            assistant: { select: { id: true, firstname: true, lastname: true } },
+            externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
+          },
+        },
+      },
+      // The old query's order, by position alone (never the track's, unlike PART_ITEM_ORDER), the item's id breaking a
+      // tie it left to Postgres.
+      orderBy: [{ order: 'asc' }, ...PART_TIE_BREAK],
+    }),
+    db.item.findMany({
+      where: { eventId: event.id, ...SERVICE_ITEMS, ...VISIBLE_ITEM },
+      select: {
+        id: true,
+        name: true,
+        assignee: { select: { id: true, firstname: true, lastname: true } },
+      },
+      orderBy: SERVICE_ITEM_ORDER,
+    }),
+  ])
+  const eventServiceParts = serviceItems
+
   // Tag each part with the viewer's role so the UI doesn't have to reverse-
   // engineer it. `null` means "viewer has no role on this part" — the UI
   // filters on userPartIds so nulls never render, but keeping the field
   // present makes the shape uniform and typed.
-  const eventParts = event.eventParts.map(p => ({
+  const eventParts = itemsPerRoom(partItems).map(({ rooms, ...p }) => ({
     ...p,
     viewerRole:
       p.assignee?.id === userId ? ('speaker' as const) : p.assistant?.id === userId ? ('reader' as const) : null,
   }))
 
   const userPartIds = new Set(eventParts.filter(p => p.viewerRole !== null).map(p => p.id))
-  const userServicePartIds = new Set(event.eventServiceParts.filter(r => r.assignee?.id === userId).map(r => r.id))
+  const userServicePartIds = new Set(eventServiceParts.filter(r => r.assignee?.id === userId).map(r => r.id))
 
   // Canonical board link for this meeting, shared with the assignment emails
   // and the upcoming-assignments card.
@@ -211,6 +242,7 @@ export async function getNextMeeting(db: TransactionClient, userId: number, cong
   return {
     ...event,
     eventParts,
+    eventServiceParts,
     userPartIds: [...userPartIds],
     userServicePartIds: [...userServicePartIds],
     link,

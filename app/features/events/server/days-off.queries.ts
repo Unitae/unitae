@@ -1,6 +1,14 @@
-import { EventStatus } from '~/features/events/model/event-status.type'
-import { EventTemplateKey } from '~/features/events/model/event-template.type'
 import type { AssignKind } from '~/features/events/model/reassign'
+import { ScheduleStatus } from '~/features/events/model/schedule.type'
+import { absencesOf } from '~/features/events/server/absences.queries'
+import {
+  PART_ITEMS,
+  PART_ITEMS_BY_DATE,
+  publicItemId,
+  SERVICE_ITEMS,
+  SERVICE_ITEMS_BY_DATE,
+} from '~/features/events/server/item-projection.server'
+import { ITEM_ROOMS, PART_CONFLICT_OF } from '~/features/events/server/item-rooms.queries'
 import {
   listUserConflictsInRange,
   type UserConflictInRange,
@@ -8,6 +16,7 @@ import {
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 export interface MyAbsence {
+  /** The Absence row's id: the delete goes by it. */
   id: number
   startDate: Date
   endDate: Date
@@ -28,15 +37,10 @@ export async function listMyAbsences(
     now,
   }: { accountId: number; memberId: number | null; congregationId: number; now: Date },
 ): Promise<MyAbsence[]> {
-  const absences = await db.event.findMany({
-    where: {
-      congregationId,
-      createdById: accountId,
-      template: { key: EventTemplateKey.DayOff },
-      endDate: { gte: now },
-    },
+  const absences = await db.absence.findMany({
+    where: { congregationId, ...absencesOf({ accountId, memberId }), endDate: { gte: now } },
     select: { id: true, startDate: true, endDate: true },
-    orderBy: { startDate: 'asc' },
+    orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
   })
   // Assignments belong to a member: an account without one has none to be absent from.
   if (absences.length === 0 || memberId == null) return absences.map(absence => ({ ...absence, conflicts: [] }))
@@ -52,18 +56,21 @@ export async function listMyAbsences(
 /** An assignment flagged as falling during its holder's absence, with what the reader needs to reach it. */
 export interface AbsenceAssignment {
   kind: AssignKind
-  /** The part's or the service's id, from its own table. */
+  /** The item's id (publicItemId), with its kind beside it for the `?item=` key. */
   id: number
   name: string
   eventId: number
   eventDate: Date
-  /** Who may reassign it follows the event's template. */
-  templateId: number | null
-  /** Its programme is published: people already rely on it. */
+  /** Who may reassign it, besides « Attribuer » and « Gérer »: its schedule's responsible role (plan §10). */
+  responsibleRoleId: number | null
+  /** Its schedule is published: people already rely on it. */
   published: boolean
+  /** The flagged room, for a part held in several rooms (parallel rooms R4): the link opens that room. */
+  room?: number
 }
 
 export interface CongregationAbsence {
+  /** The Absence row's id: the delete goes by it. */
   id: number
   startDate: Date
   endDate: Date
@@ -87,39 +94,26 @@ export async function listCongregationAbsences(
   db: TransactionClient,
   { congregationId, from, to }: { congregationId: number; from: Date; to: Date },
 ): Promise<CongregationAbsence[]> {
-  const rows = await db.event.findMany({
-    where: {
-      congregationId,
-      template: { key: EventTemplateKey.DayOff },
-      startDate: { lte: to },
-      endDate: { gte: from },
-    },
+  const rows = await db.absence.findMany({
+    where: { congregationId, startDate: { lte: to }, endDate: { gte: from } },
     select: {
       id: true,
       startDate: true,
       endDate: true,
       createdAt: true,
-      createdBy: {
-        select: { firstname: true, lastname: true, member: { select: { id: true, firstname: true, lastname: true } } },
-      },
+      member: { select: { id: true, firstname: true, lastname: true } },
+      account: { select: { firstname: true, lastname: true } },
     },
     orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
   })
-  // Absences belong to the account that declared them; the person away is its member, when it has one. A day-off
-  // always has that account (Event.createdBy is Restrict); only events made by the recurring job have none.
-  const absences = rows.flatMap(({ createdBy, createdAt, ...row }) =>
-    createdBy == null
-      ? []
-      : [
-          {
-            ...row,
-            declaredAt: createdAt,
-            memberId: createdBy.member?.id ?? null,
-            firstname: createdBy.member?.firstname ?? createdBy.firstname,
-            lastname: createdBy.member?.lastname ?? createdBy.lastname,
-          },
-        ],
-  )
+  // The person away: their record, or the account that declared it when there is none.
+  const absences = rows.map(({ member, account, createdAt, ...row }) => ({
+    ...row,
+    declaredAt: createdAt,
+    memberId: member?.id ?? null,
+    firstname: member?.firstname ?? account?.firstname ?? null,
+    lastname: member?.lastname ?? account?.lastname ?? null,
+  }))
   const memberIds = [...new Set(absences.flatMap(absence => (absence.memberId == null ? [] : [absence.memberId])))]
   if (memberIds.length === 0) return absences.map(absence => ({ ...absence, conflicts: [] }))
 
@@ -127,25 +121,57 @@ export async function listCongregationAbsences(
     startDate: { lte: new Date(Math.max(...absences.map(absence => absence.endDate.getTime()))) },
     endDate: { gte: new Date(Math.min(...absences.map(absence => absence.startDate.getTime()))) },
   }
-  const event = { select: { id: true, startDate: true, endDate: true, templateId: true, status: true } }
+  const event = { select: { id: true, startDate: true, endDate: true } }
+  const schedule = { select: { status: true, scheduleTemplate: { select: { responsibleRoleId: true } } } }
   const [parts, services] = await Promise.all([
-    db.eventPart.findMany({
+    db.item.findMany({
       where: {
+        ...PART_ITEMS,
         congregationId,
-        hasConflict: true,
+        // A conflict is its room's (parallel rooms): a flagged room holding one of them.
+        ...PART_CONFLICT_OF({ in: memberIds }),
         event: span,
-        OR: [{ assigneeId: { in: memberIds } }, { assistantId: { in: memberIds } }],
       },
-      select: { id: true, name: true, assigneeId: true, assistantId: true, event },
+      select: {
+        id: true,
+        name: true,
+        ...ITEM_ROOMS,
+        event,
+        schedule,
+      },
+      orderBy: PART_ITEMS_BY_DATE,
     }),
-    db.eventServicePart.findMany({
-      where: { congregationId, hasConflict: true, event: span, assigneeId: { in: memberIds } },
-      select: { id: true, name: true, assigneeId: true, event },
+    db.item.findMany({
+      where: { ...SERVICE_ITEMS, congregationId, hasConflict: true, event: span, assigneeId: { in: memberIds } },
+      select: { id: true, name: true, assigneeId: true, event, schedule },
+      orderBy: SERVICE_ITEMS_BY_DATE,
     }),
   ])
   const slots = [
-    ...parts.map(part => ({ ...part, kind: 'part' as const, holders: [part.assigneeId, part.assistantId] })),
-    ...services.map(service => ({ ...service, kind: 'service' as const, holders: [service.assigneeId] })),
+    // A conflict per flagged room: a part held in several rooms names the room its absent person holds.
+    ...parts.flatMap(part =>
+      part.rooms
+        .filter(room => room.hasConflict)
+        .map(room => ({
+          id: publicItemId(part),
+          name: part.name,
+          event: part.event,
+          published: part.schedule?.status === ScheduleStatus.Published,
+          responsibleRoleId: part.schedule?.scheduleTemplate?.responsibleRoleId ?? null,
+          kind: 'part' as const,
+          holders: [room.assigneeId, room.assistantId],
+          ...(part.rooms.length > 1 ? { room: room.roomId } : {}),
+        })),
+    ),
+    ...services.map(service => ({
+      id: publicItemId(service),
+      name: service.name,
+      event: service.event,
+      published: service.schedule?.status === ScheduleStatus.Published,
+      responsibleRoleId: service.schedule?.scheduleTemplate?.responsibleRoleId ?? null,
+      kind: 'service' as const,
+      holders: [service.assigneeId],
+    })),
   ]
 
   return absences.map(absence => ({
@@ -160,8 +186,9 @@ export async function listCongregationAbsences(
         name: slot.name,
         eventId: slot.event.id,
         eventDate: slot.event.startDate,
-        templateId: slot.event.templateId,
-        published: slot.event.status === EventStatus.Released,
+        responsibleRoleId: slot.responsibleRoleId,
+        published: slot.published,
+        ...('room' in slot && slot.room != null ? { room: slot.room } : {}),
       }))
       .sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime()),
   }))
@@ -169,9 +196,6 @@ export async function listCongregationAbsences(
 
 /** Whether anyone has ever declared an absence: the page's empty state says which of two things happened. */
 export async function congregationHasAbsences(db: TransactionClient, congregationId: number): Promise<boolean> {
-  const one = await db.event.findFirst({
-    where: { congregationId, template: { key: EventTemplateKey.DayOff } },
-    select: { id: true },
-  })
+  const one = await db.absence.findFirst({ where: { congregationId }, select: { id: true } })
   return one != null
 }

@@ -9,11 +9,13 @@ export type { SettingsEntryKey }
 
 export type SettingsGroupKey = 'congregation' | 'access' | 'data' | 'account'
 
-/** What decides the parts a viewer sees: their rights, and whether a role they hold runs a programme template. */
+/**
+ * What decides the parts a viewer sees: their rights, and whether they answer for some event kind (D70), who edits
+ * those kinds in « Types d’évènement ». A schedule template's responsible holds nothing here since 6a-1c.
+ */
 export interface SettingsAccess {
   permissions: ReadonlySet<Permission>
-  /** Template responsibility is held through a role, not a right: it opens the templates alone. */
-  templateResponsible: boolean
+  answersForKinds?: boolean
 }
 
 export interface SettingsEntry {
@@ -52,7 +54,15 @@ const CATALOG: CatalogEntry[] = [
     key: 'templates',
     group: 'congregation',
     href: '/settings/templates',
-    opens: (can, access) => can(Permission.CanManageProgramTemplates) || access.templateResponsible,
+    // The templates' managers every kind; a kind's own responsible, theirs (D70).
+    opens: (can, access) => can(Permission.CanManageProgramTemplates) || access.answersForKinds === true,
+  },
+  {
+    key: 'schedule-templates',
+    group: 'congregation',
+    href: '/settings/schedule-templates',
+    // The templates' managers' alone (6a-1c): a template's responsible fills its schedules on the meetings.
+    opens: can => can(Permission.CanManageProgramTemplates),
   },
   {
     key: 'part-types',

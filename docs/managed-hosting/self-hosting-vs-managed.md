@@ -1,22 +1,22 @@
 # Self-Hosting vs unitae.app
 
-Unitae can be self-hosted on your own infrastructure or used through the managed hosting service at [unitae.app](https://unitae.app). Both options run the exact same open-source code — the difference is who manages the infrastructure.
+Unitae can be self-hosted on your own infrastructure or used through the managed hosting service at [unitae.app](https://www.unitae.app). Both options run the exact same open-source code — the difference is who manages the infrastructure.
 
 ## Comparison
 
-| | unitae.app | Self-Hosted |
-|---|---|---|
-| **Setup** | Sign up and start using | Install Docker, configure, deploy |
-| **Updates** | Automatic | Pull new images and restart |
-| **Backups** | Included | Your responsibility |
-| **TLS (HTTPS)** | Included | Reverse proxy setup required |
-| **Data location** | MindsersIT infrastructure (EU) | Your infrastructure |
-| **Features** | All features | All features (same code) |
-| **GDPR compliance** | DPA provided by MindsersIT | Your responsibility (built-in tools included) |
-| **Resource limits** | Per plan | No plan-based limits enforced |
-| **Multi-congregation** | Built-in | Enable with `UNITAE_MULTI_TENANT=true` |
-| **Support** | Included | Community / self |
-| **Cost** | Monthly subscription | Your infrastructure costs |
+|                        | unitae.app                     | Self-Hosted                                   |
+| ---------------------- | ------------------------------ | --------------------------------------------- |
+| **Setup**              | Sign up and start using        | Install Docker, configure, deploy             |
+| **Updates**            | Automatic                      | Pull new images and restart                   |
+| **Backups**            | Included                       | Your responsibility                           |
+| **TLS (HTTPS)**        | Included                       | Reverse proxy setup required                  |
+| **Data location**      | MindsersIT infrastructure (EU) | Your infrastructure                           |
+| **Features**           | All features                   | All features (same code)                      |
+| **GDPR compliance**    | DPA provided by MindsersIT     | Your responsibility (built-in tools included) |
+| **Resource limits**    | Per plan                       | No plan-based limits enforced                 |
+| **Multi-congregation** | Built-in                       | Enable with `UNITAE_MULTI_TENANT=true`        |
+| **Support**            | Included                       | Community / self                              |
+| **Cost**               | Monthly subscription           | Your infrastructure costs                     |
 
 ## When to Choose unitae.app
 
@@ -39,7 +39,7 @@ Unitae can be self-hosted on your own infrastructure or used through the managed
 
 ### From Self-Hosted to unitae.app
 
-Contact the MindsersIT team through [unitae.app](https://unitae.app) for migration assistance.
+Contact the MindsersIT team through [unitae.app](https://www.unitae.app) for migration assistance.
 
 ### From unitae.app to Self-Hosted
 

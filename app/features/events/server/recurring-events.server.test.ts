@@ -46,7 +46,7 @@ describe('extendRecurringEvents', () => {
     expect(where).toEqual({
       congregationId: 1,
       weekDay: { not: null },
-      key: { notIn: ['day-off', 'freeform'] },
+      key: { notIn: ['freeform'] },
     })
     // In id order, like series creation, so the two never wait on each other in a cycle.
     expect(orderBy).toEqual({ id: 'asc' })
@@ -64,6 +64,7 @@ describe('extendRecurringEvents', () => {
         endDate: new Date('2027-01-07T19:45:00Z'),
         status: 'draft',
         createdById: null,
+        origin: 'job',
         congregationId: 1,
       },
       {
@@ -73,6 +74,7 @@ describe('extendRecurringEvents', () => {
         endDate: new Date('2027-01-14T19:45:00Z'),
         status: 'draft',
         createdById: null,
+        origin: 'job',
         congregationId: 1,
       },
     ])
@@ -182,9 +184,8 @@ describe('reanchorEmptyMeetings', () => {
     const [[{ where }]] = mockDb.event.findMany.mock.calls
     expect(where).toMatchObject({
       congregationId: 1,
-      createdById: null,
-      eventParts: { none: {} },
-      eventServiceParts: { none: {} },
+      origin: 'job',
+      items: { none: {} },
       attendance: { is: null },
     })
     expect(mockDb.event.update).toHaveBeenCalledWith({

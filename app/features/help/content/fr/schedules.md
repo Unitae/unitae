@@ -1,0 +1,80 @@
+---
+
+slug: schedules
+title: Comment préparer et publier les plannings d’une réunion ?
+summary: Publier chaque planning à son rythme, en ajouter un, le renommer, le supprimer, changer le type de la réunion.
+module: programs
+permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
+keywords: planning, plannings, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable
+related: my-parts, absences, external-speakers
+order: 2
+---
+
+Une réunion a ses **plannings** : son planning **spirituel** (les parties, avec leur orateur et leur lecteur) et ses **services** (l’accueil, l’audio-vidéo, l’estrade…). Chacun a son bloc sur la page de la réunion, dans **Réunions › Programmes** : son nom, sa sorte, son responsable, son état et ses boutons.
+
+Le responsable d’un planning est le rôle que son modèle nomme : son titulaire et ses adjoints. Ceux qui tiennent ce rôle remplissent et publient ce planning, et modifient ses parties ou ses services (**Modifier le planning**). Un planning sans responsable revient à ceux qui gèrent les programmes.
+
+Un type d’évènement a aussi son responsable, choisi dans **Réglages › Types d’évènement** : son titulaire et ses adjoints créent les évènements de ce type, les changent, changent leur type et les suppriment. Ils modifient aussi le type lui-même dans **Réglages › Types d’évènement** : son nom, son jour, ses horaires, sa couleur et les plannings créés avec chaque évènement, et ils y trouvent **Déplacer les évènements à venir** quand le jour ou les horaires changent. Sous **Plannings utilisés**, **Utiliser un modèle** ajoute un modèle aux plannings que reçoivent les nouveaux évènements, les flèches changent leur ordre et la croix en retire un : les évènements déjà créés gardent les leurs. Ce rôle ne donne aucun droit sur leurs plannings, qui restent au responsable de chaque modèle. Un type sans responsable revient à ceux qui gèrent les programmes.
+
+Un type peut aussi poser des questions à chacun de ses évènements. Ceux qui gèrent les types d’évènement et le responsable du type les choisissent : dans **Réglages › Types d’évènement**, ouvrez le type et, sous **Informations**, choisissez **Ajouter une information**. Donnez-lui un nom, sa sorte (texte court, texte long, choix, lien, date ou personne) et dites si elle est affichée sur les documents du tableau. Les flèches changent leur ordre, le crayon change une information, la croix la retire avec les réponses déjà données. **Modifier la réunion** pose ensuite ces questions, comme **Une seule date** quand on crée un évènement. Une **personne** désigne quelqu’un de l’assemblée sans lui confier de tâche : elle n’est pas prévenue. Les réponses paraissent sous le titre de l’évènement.
+
+## Créer des réunions
+
+Dans **Réunions › Programmes**, **Nouveau** ouvre **Créer des réunions**. Chaque réunion créée arrive avec les plannings qu’utilise son type : la page les montre sous chaque type, avec ce qu’ils contiennent. Les réunions déjà créées d’avance, encore vides, reçoivent les leurs au lieu d’être créées une seconde fois ; celles déjà préparées ne changent pas.
+
+Une date décochée est passée ; si une réunion avait été créée d’avance ce jour-là, elle est retirée. Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services (une visioconférence, un nettoyage…) s’ajoute avec **Ajouter un planning**.
+
+## Publier un planning
+
+Chaque planning se publie à son rythme : les services peuvent partir avant le planning spirituel.
+
+1. Ouvrez la réunion.
+2. Dans le bloc du planning, cliquez sur **Publier**.
+
+Si des places n’ont encore personne, la page demande d’abord : **Publier quand même** publie, et ces places paraissent « À pourvoir » sur le tableau.
+
+Les personnes de ce planning sont averties ; celles des autres plannings ne le sont pas. Sur le tableau, les membres voient les plannings publiés, et rien des autres.
+
+En haut de la page, **Tout publier** publie d’un coup tous les plannings en brouillon que vous pouvez publier, et dit ce qui reste en brouillon, et pourquoi. Si vous publiez les plannings dont vous êtes responsable, ce bouton s’appelle **Publier votre planning** ou **Publier vos plannings**.
+
+Un planning ne se publie pas :
+
+- tant qu’une personne attribuée est absente ce jour-là : son bloc le dit, et sur quelle partie ; attribuez quelqu’un d’autre, ou retirez-la. Les autres plannings de la réunion ne sont pas retenus pour autant ;
+- tant qu’il est vide : aucun planning n’est obligatoire, un planning sans partie ni service reste en brouillon.
+
+Une réunion créée à l’avance sans programme propose **Créer le programme** plutôt que de la publier.
+
+Pour reprendre un planning, cliquez sur **Repasser en brouillon** dans son bloc : il disparaît du tableau. Les autres plannings restent publiés.
+
+## Ajouter un planning
+
+1. Cliquez sur **Ajouter un planning**, en haut de la page.
+2. Choisissez un modèle : ceux qu’utilise le type de la réunion viennent en premier. Le planning arrive avec ses parties ou ses services, en brouillon. Un modèle que la réunion a déjà, ou un modèle spirituel quand elle a déjà son programme, reste grisé, avec la raison.
+
+Avec le droit de gérer les programmes, **Planning vide…** crée un planning qui n’existe que pour cette réunion : donnez-lui un nom et sa sorte, spirituel ou services. Pour le réutiliser, créez plutôt un modèle dans **Réglages**.
+
+Une réunion n’a qu’un planning de chaque sorte : un planning spirituel et un planning de services.
+
+## Renommer ou supprimer un planning
+
+Le menu **…** de son bloc propose :
+
+- **Renommer pour cette réunion** : le nouveau nom ne vaut que pour cette réunion, son modèle garde le sien ;
+- **Supprimer le planning** : la réunion reste, avec ses autres plannings et son assistance. Si le planning était publié, les personnes qui avaient été averties de leur attribution reçoivent « Attribution annulée ».
+
+## Modifier un planning
+
+**Modifier le planning**, dans son bloc, ouvre ses parties ou ses services sur leur propre page : en ajouter, les modifier, les réordonner. Attribuer les personnes se fait sur la page de la réunion.
+
+**Modifier la réunion**, en haut de la page, change son nom, sa date, ses horaires et les réponses aux questions de son type.
+
+## Changer le type d’une réunion
+
+Une réunion change de nature, le Mémorial à la place de la réunion de semaine par exemple ? Choisissez **Changer le type** dans le menu **…** en haut de la page.
+
+1. Choisissez le nouveau type : la réunion prend son nom.
+2. Sous **Garder sur la réunion**, chaque planning reste coché. Décochez celui qui doit partir : il emporte ses attributions, et les personnes averties reçoivent « Attribution annulée » s’il était publié. Un planning dont vous n’êtes pas responsable reste coché.
+3. Cochez les plannings qu’utilise le nouveau type. Un planning spirituel n’est disponible qu’une fois l’ancien décoché, et décocher l’ancien le coche ; un modèle que la réunion garde déjà ne s’ajoute pas une seconde fois.
+4. Cliquez sur **Changer le type**.
+
+Les plannings gardés restent à leur responsable. Les chiffres d’assistance déjà saisis suivent le nouveau type sur la carte S-88, ou n’y comptent plus s’il n’en relève pas.

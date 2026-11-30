@@ -26,6 +26,8 @@ export type AssignablePart = {
   externalSpeakerId: number | null
   speakerLabel: string | null
   readerLabel: string | null
+  /** The room being assigned, for a part held in several rooms (parallel rooms R4); none, its only or main room. */
+  roomId?: number | null
   // The kind this part is, when it has one. It decides the slot labels, whether
   // there is a second slot, and whether an external speaker may be assigned —
   // the part's own columns apply only in its absence.
@@ -87,12 +89,12 @@ export function AssignPartEditor({
   const facts = { eventId, timeZone, referenceYear }
   const { describeMember: describeSpeaker, describeSpeaker: describeExternal } = useCandidateFacts({
     ...facts,
-    slot: { kind: 'part', assignmentId: part.id, partSlot: 'assignee' },
+    slot: { kind: 'part', assignmentId: part.id, partSlot: 'assignee', roomId: part.roomId },
     speakers: externalSpeakers,
   })
   const { describeMember: describeReader } = useCandidateFacts({
     ...facts,
-    slot: { kind: 'part', assignmentId: part.id, partSlot: 'assistant' },
+    slot: { kind: 'part', assignmentId: part.id, partSlot: 'assistant', roomId: part.roomId },
     enabled: hasSecondSlot,
   })
   const [assignee, setAssignee] = useState(part.assigneeId?.toString() ?? '')
@@ -111,7 +113,8 @@ export function AssignPartEditor({
       action={`/programs/events/${eventId}/assign-part`}
       className={cn('flex flex-col gap-[18px]', className)}
     >
-      <input type="hidden" name="assignmentId" value={part.id} />
+      <input type="hidden" name="itemId" value={part.id} />
+      {part.roomId != null && <input type="hidden" name="roomId" value={part.roomId} />}
 
       <div className="grid grid-cols-[1fr_6.5rem] gap-2.5">
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -189,6 +192,7 @@ export function AssignPartEditor({
             eventId={eventId}
             externalSpeakerId={externalSpeaker}
             excludePartAssignmentId={part.id}
+            roomId={part.roomId}
             timeZone={timeZone}
             referenceYear={referenceYear}
           />
@@ -213,6 +217,7 @@ export function AssignPartEditor({
               eventId={eventId}
               userId={assignee}
               excludePartAssignmentId={part.id}
+              roomId={part.roomId}
               partSlot="assignee"
               timeZone={timeZone}
               referenceYear={referenceYear}
@@ -238,6 +243,7 @@ export function AssignPartEditor({
                 eventId={eventId}
                 userId={assistant}
                 excludePartAssignmentId={part.id}
+                roomId={part.roomId}
                 partSlot="assistant"
                 timeZone={timeZone}
                 referenceYear={referenceYear}

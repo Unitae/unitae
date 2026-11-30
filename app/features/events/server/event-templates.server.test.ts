@@ -1,13 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 
+// Schedules are written beside the items (the schedules' expand step); their own tests cover them.
+vi.mock('~/features/events/server/schedules.server', () => ({
+  attachEventItems: vi.fn(),
+  deleteEventSchedules: vi.fn(),
+  eventScheduleId: vi.fn(),
+  setEventSchedulesStatus: vi.fn(),
+}))
+vi.mock('~/features/events/server/schedule-templates.server', () => ({
+  deleteTemplateScheduleTemplates: vi.fn(),
+  syncTemplateScheduleTemplates: vi.fn(),
+}))
+
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
     eventTemplate: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn(), create: vi.fn(), delete: vi.fn() },
     event: { count: vi.fn() },
     templatePart: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
-    templateServicePart: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
-    templateResponsible: { upsert: vi.fn(), deleteMany: vi.fn(), findFirst: vi.fn() },
+    templateServicePart: { aggregate: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    templateResponsible: { upsert: vi.fn(), deleteMany: vi.fn() },
+    // The responsible goes on the kind's schedule template of its scope (6b-1b).
+    eventKindScheduleTemplate: { findFirst: vi.fn() },
+    scheduleTemplate: { update: vi.fn() },
     role: { findMany: vi.fn() },
     templatePartAllowedRole: { createMany: vi.fn() },
     templateServicePartAllowedRole: { createMany: vi.fn() },
@@ -29,46 +44,30 @@ vi.mock('~/shared/domain/audit.server', () => ({
   },
 }))
 
-const {
-  getTemplates,
-  getTemplateById,
-  updateTemplate,
-  upsertTemplatePart,
-  deleteTemplatePart,
-  upsertTemplateServicePart,
-  deleteTemplateServicePart,
-  setTemplateResponsible,
-  removeTemplateResponsible,
-  isTemplateResponsible,
-} = await import('./event-templates.server')
+const { getTemplates, getTemplateById, updateTemplate, setTemplateResponsible, removeTemplateResponsible } =
+  await import('./event-templates.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 const allowedRoles = await import('~/features/events/server/allowed-roles.server')
 const auditModule = await import('~/shared/domain/audit.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(db.templateServicePart.aggregate).mockResolvedValue({ _max: { order: null } } as never)
   vi.mocked(allowedRoles.setTemplatePartAllowedRoles).mockResolvedValue({ added: [], removed: [] })
   vi.mocked(allowedRoles.setTemplateServicePartAllowedRoles).mockResolvedValue({ added: [], removed: [] })
 })
 
 describe('getTemplates', () => {
-  it('returns all templates for a congregation', async () => {
-    const fakeTemplates = [{ id: 1, name: 'Réunion de semaine' }]
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue(fakeTemplates as never)
+  it('reads each type’s own responsible role (D54), never its schedule templates’ ones', async () => {
+    const rows = [{ id: 1, name: 'Semaine', responsibleRole: { id: 3, key: null, name: 'Coordinateur' } }]
+    vi.mocked(db.eventTemplate.findMany).mockResolvedValue(rows as never)
 
-    const result = await getTemplates(db, 1)
-    expect(result).toEqual(fakeTemplates)
-  })
-
-  it("pulls the responsible's role so the list can render its name", async () => {
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([] as never)
-
-    await getTemplates(db, 1)
-
-    const args = vi.mocked(db.eventTemplate.findMany).mock.calls[0][0]
-    expect(args?.include?.responsibles).toMatchObject({
-      include: { role: { select: { id: true, key: true, name: true } } },
-    })
+    expect(await getTemplates(db, 1)).toEqual(rows)
+    const query = vi.mocked(db.eventTemplate.findMany).mock.calls[0]?.[0] as {
+      include: { responsibleRole: unknown; scheduleTemplates: { select: { scheduleTemplate: { select: object } } } }
+    }
+    expect(query.include.responsibleRole).toEqual({ select: { id: true, key: true, name: true } })
+    expect(query.include.scheduleTemplates.select.scheduleTemplate.select).not.toHaveProperty('responsibleRole')
   })
 })
 
@@ -152,7 +151,7 @@ describe('updateTemplate', () => {
   })
 
   it('never lets a system template count attendance', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ key: 'day-off', attendanceKind: 'none' } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ key: 'freeform', attendanceKind: 'none' } as never)
 
     const result = await updateTemplate(db, 1, { attendanceKind: 'weekend' }, 1, 9)
 
@@ -160,12 +159,12 @@ describe('updateTemplate', () => {
     expect(db.eventTemplate.update).not.toHaveBeenCalled()
   })
 
-  // System templates back domain concepts — the day-off writer looks them up
+  // System templates back domain concepts — createFreeformEvent looks them up
   // by `key`, so renaming or restructuring them from the settings UI would
   // silently break the feature. The server enforces that even if the form
   // POSTs a full payload, only the colour lands on the row.
   it('only writes the colour on system templates', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ key: 'day-off' } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ key: 'freeform' } as never)
     vi.mocked(db.eventTemplate.update).mockResolvedValue({ id: 1 } as never)
 
     await updateTemplate(
@@ -228,148 +227,6 @@ describe('updateTemplate', () => {
   })
 })
 
-describe('upsertTemplatePart', () => {
-  it('creates a new part when no id provided', async () => {
-    const newPart = { id: 10, name: 'New Part' }
-    vi.mocked(db.templatePart.create).mockResolvedValue(newPart as never)
-
-    const result = await upsertTemplatePart(
-      db,
-      1,
-      {
-        name: 'New Part',
-        section: '',
-        track: '',
-        order: 1,
-        durationMin: 10,
-        allowExternalSpeaker: false,
-        allowedSpeakerRoleIds: [],
-        allowedReaderRoleIds: [],
-      },
-      1,
-      99,
-    )
-    expect(result).toEqual(newPart)
-  })
-
-  it('stores the chosen preset on a new part', async () => {
-    vi.mocked(db.templatePart.create).mockResolvedValue({ id: 10 } as never)
-
-    await upsertTemplatePart(
-      db,
-      1,
-      {
-        name: 'Lecture de la Bible',
-        section: '',
-        track: '',
-        order: 1,
-        durationMin: 4,
-        allowExternalSpeaker: false,
-        presetId: 4242,
-        allowedSpeakerRoleIds: [],
-        allowedReaderRoleIds: [],
-      },
-      1,
-      99,
-    )
-
-    expect(vi.mocked(db.templatePart.create).mock.calls[0][0].data.presetId).toBe(4242)
-  })
-
-  it('clears the preset on an existing part when none is chosen', async () => {
-    vi.mocked(db.templatePart.update).mockResolvedValue({ id: 5 } as never)
-
-    await upsertTemplatePart(
-      db,
-      1,
-      {
-        id: 5,
-        name: '1re partie',
-        section: 'Appliquons-nous au ministère',
-        track: '',
-        order: 5,
-        durationMin: null,
-        allowExternalSpeaker: false,
-        presetId: null,
-        allowedSpeakerRoleIds: [],
-        allowedReaderRoleIds: [],
-      },
-      1,
-      99,
-    )
-
-    expect(vi.mocked(db.templatePart.update).mock.calls[0][0].data.presetId).toBeNull()
-  })
-
-  it('updates an existing part when id is provided', async () => {
-    const updatedPart = { id: 5, name: 'Updated Part' }
-    vi.mocked(db.templatePart.update).mockResolvedValue(updatedPart as never)
-
-    const result = await upsertTemplatePart(
-      db,
-      1,
-      {
-        id: 5,
-        name: 'Updated Part',
-        section: '',
-        track: '',
-        order: 1,
-        durationMin: 10,
-        allowExternalSpeaker: false,
-        allowedSpeakerRoleIds: [],
-        allowedReaderRoleIds: [],
-      },
-      1,
-      99,
-    )
-    expect(result).toEqual(updatedPart)
-  })
-})
-
-describe('deleteTemplatePart', () => {
-  it('deletes a part', async () => {
-    const deleted = { id: 5 }
-    vi.mocked(db.templatePart.delete).mockResolvedValue(deleted as never)
-
-    const result = await deleteTemplatePart(db, 5, 1)
-    expect(result).toEqual(deleted)
-  })
-})
-
-describe('upsertTemplateServicePart', () => {
-  it('creates a new service role when no id provided', async () => {
-    const newRole = { id: 10, name: 'Sono', key: 'sono' }
-    vi.mocked(db.templateServicePart.create).mockResolvedValue(newRole as never)
-
-    const result = await upsertTemplateServicePart(db, 1, { name: 'Sono', key: 'sono', allowedRoleIds: [] }, 1, 99)
-    expect(result).toEqual(newRole)
-  })
-
-  it('updates an existing service role when id is provided', async () => {
-    const updatedRole = { id: 3, name: 'Updated' }
-    vi.mocked(db.templateServicePart.update).mockResolvedValue(updatedRole as never)
-
-    const result = await upsertTemplateServicePart(
-      db,
-      1,
-      { id: 3, name: 'Updated', key: 'updated', allowedRoleIds: [] },
-      1,
-      99,
-    )
-    expect(result).toEqual(updatedRole)
-  })
-})
-
-describe('deleteTemplateServicePart', () => {
-  it('deletes a service role', async () => {
-    const deleted = { id: 3 }
-    vi.mocked(db.templateServicePart.delete).mockResolvedValue(deleted as never)
-
-    const result = await deleteTemplateServicePart(db, 3, 1)
-    expect(result).toEqual(deleted)
-  })
-})
-
 describe('setTemplateResponsible', () => {
   it('upserts a responsible role for a template', async () => {
     const responsible = { id: 1, templateId: 1, roleId: 5 }
@@ -419,195 +276,5 @@ describe('removeTemplateResponsible', () => {
     expect(db.templateResponsible.deleteMany).toHaveBeenCalledWith({
       where: { templateId: 1, scope: 'service', congregationId: 1 },
     })
-  })
-})
-
-describe('isTemplateResponsible', () => {
-  it("returns the record when the user holds the template's responsible role", async () => {
-    const record = { id: 1, templateId: 1, roleId: 5 }
-    vi.mocked(db.role.findMany).mockResolvedValue([{ id: 5 }] as never)
-    vi.mocked(db.templateResponsible.findFirst).mockResolvedValue(record as never)
-
-    const result = await isTemplateResponsible(db, 1, 5, 1)
-    expect(result).toEqual(record)
-  })
-
-  // The one branch a mocked test proves outright: it must short-circuit before querying,
-  // because `roleId: { in: [] }` would otherwise match nothing by accident rather than by
-  // intent. Whether the `in:` filter is actually correct is pinned in the integration suite —
-  // here the mock returns whatever it is told regardless of the `where`.
-  it('returns null without querying when the user holds no roles at all', async () => {
-    vi.mocked(db.role.findMany).mockResolvedValue([] as never)
-    vi.mocked(db.templateResponsible.findFirst).mockResolvedValue({ id: 9 } as never)
-
-    const result = await isTemplateResponsible(db, 1, 99, 1)
-    expect(result).toBeNull()
-  })
-
-  it('asks only for the whole-event delegation by default', async () => {
-    vi.mocked(db.role.findMany).mockResolvedValue([{ id: 5 }] as never)
-    vi.mocked(db.templateResponsible.findFirst).mockResolvedValue(null as never)
-
-    await isTemplateResponsible(db, 1, 5, 1)
-
-    const where = vi.mocked(db.templateResponsible.findFirst).mock.calls[0][0]?.where as {
-      scope: { in: string[] }
-    }
-    expect(where.scope.in).toEqual(['programme'])
-  })
-
-  it('accepts either delegation when asked about the service parts', async () => {
-    vi.mocked(db.role.findMany).mockResolvedValue([{ id: 5 }] as never)
-    vi.mocked(db.templateResponsible.findFirst).mockResolvedValue(null as never)
-
-    await isTemplateResponsible(db, 1, 5, 1, ResponsibilityScope.Service)
-
-    const where = vi.mocked(db.templateResponsible.findFirst).mock.calls[0][0]?.where as {
-      scope: { in: string[] }
-    }
-    expect(where.scope.in).toEqual(expect.arrayContaining(['programme', 'service']))
-  })
-})
-
-describe('upsertTemplatePart role labels', () => {
-  it('passes speakerLabel and readerLabel through to the create data (Layer 5)', async () => {
-    vi.mocked(db.templatePart.create).mockResolvedValue({ id: 42 } as never)
-
-    await upsertTemplatePart(
-      db,
-      1,
-      {
-        name: 'Bible reading',
-        section: '',
-        track: '',
-        order: 1,
-        durationMin: 5,
-        allowExternalSpeaker: false,
-        speakerLabel: 'STUDENT-SENTINEL',
-        readerLabel: null,
-        allowedSpeakerRoleIds: [],
-        allowedReaderRoleIds: [],
-      },
-      7,
-      99,
-    )
-
-    expect(vi.mocked(db.templatePart.create)).toHaveBeenCalledWith({
-      data: expect.objectContaining({ speakerLabel: 'STUDENT-SENTINEL', readerLabel: null }),
-    })
-  })
-
-  it('passes speakerLabel and readerLabel through to the update data (Layer 5)', async () => {
-    vi.mocked(db.templatePart.update).mockResolvedValue({ id: 42 } as never)
-
-    await upsertTemplatePart(
-      db,
-      1,
-      {
-        id: 42,
-        name: 'Return visit',
-        section: '',
-        track: '',
-        order: 1,
-        durationMin: 10,
-        allowExternalSpeaker: false,
-        speakerLabel: 'STUDENT-SENTINEL',
-        readerLabel: 'HOUSEHOLDER-SENTINEL',
-        allowedSpeakerRoleIds: [],
-        allowedReaderRoleIds: [],
-      },
-      7,
-      99,
-    )
-
-    expect(vi.mocked(db.templatePart.update)).toHaveBeenCalledWith({
-      where: { id_congregationId: { id: 42, congregationId: 7 } },
-      data: expect.objectContaining({ speakerLabel: 'STUDENT-SENTINEL', readerLabel: 'HOUSEHOLDER-SENTINEL' }),
-    })
-  })
-})
-
-describe('upsertTemplatePart audit firing', () => {
-  it('fires PartAllowedRolesChanged audit when role lists change', async () => {
-    vi.mocked(db.templatePart.create).mockResolvedValue({ id: 50 } as never)
-    vi.mocked(allowedRoles.setTemplatePartAllowedRoles).mockResolvedValueOnce({ added: [10], removed: [] })
-    vi.mocked(allowedRoles.setTemplatePartAllowedRoles).mockResolvedValueOnce({ added: [], removed: [] })
-
-    await upsertTemplatePart(
-      db,
-      1,
-      {
-        name: 'Discours',
-        section: '',
-        track: '',
-        order: 1,
-        durationMin: 30,
-        allowExternalSpeaker: false,
-        allowedSpeakerRoleIds: [10],
-        allowedReaderRoleIds: [],
-      },
-      1,
-      99,
-    )
-
-    expect(vi.mocked(auditModule.audit)).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'part.allowed_roles.changed',
-        entityType: 'TemplatePart',
-        entityId: 50,
-        actorId: 99,
-      }),
-    )
-  })
-
-  it('does not fire audit when role lists do not change', async () => {
-    vi.mocked(db.templatePart.create).mockResolvedValue({ id: 50 } as never)
-    vi.mocked(allowedRoles.setTemplatePartAllowedRoles).mockResolvedValue({ added: [], removed: [] })
-
-    await upsertTemplatePart(
-      db,
-      1,
-      {
-        name: 'Discours',
-        section: '',
-        track: '',
-        order: 1,
-        durationMin: 30,
-        allowExternalSpeaker: false,
-        allowedSpeakerRoleIds: [],
-        allowedReaderRoleIds: [],
-      },
-      1,
-      99,
-    )
-
-    expect(vi.mocked(auditModule.audit)).not.toHaveBeenCalled()
-  })
-})
-
-describe('upsertTemplateServicePart audit firing', () => {
-  it('fires ServicePartAllowedRolesChanged audit when role list changes', async () => {
-    vi.mocked(db.templateServicePart.create).mockResolvedValue({ id: 60 } as never)
-    vi.mocked(allowedRoles.setTemplateServicePartAllowedRoles).mockResolvedValueOnce({ added: [11], removed: [] })
-
-    await upsertTemplateServicePart(db, 1, { name: 'Son', key: 'sono', allowedRoleIds: [11] }, 1, 99)
-
-    expect(vi.mocked(auditModule.audit)).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'service_role.allowed_roles.changed',
-        entityType: 'TemplateServicePart',
-        entityId: 60,
-        actorId: 99,
-      }),
-    )
-  })
-
-  it('does not fire audit when role list is unchanged', async () => {
-    vi.mocked(db.templateServicePart.create).mockResolvedValue({ id: 60 } as never)
-    vi.mocked(allowedRoles.setTemplateServicePartAllowedRoles).mockResolvedValue({ added: [], removed: [] })
-
-    await upsertTemplateServicePart(db, 1, { name: 'Son', key: 'sono', allowedRoleIds: [] }, 1, 99)
-
-    expect(vi.mocked(auditModule.audit)).not.toHaveBeenCalled()
   })
 })

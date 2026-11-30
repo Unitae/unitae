@@ -47,6 +47,7 @@ import { join, relative, sep } from 'node:path'
 // mirroring how check-aggregate-boundaries.ts hardcodes AGGREGATE_MODELS.
 export const TENANT_MODELS = [
   'member',
+  'absence',
   'userAccount',
   'role',
   'rolePermission',
@@ -93,11 +94,25 @@ export const TENANT_MODELS = [
   'templateServicePartAllowedRole',
   'eventServicePartAllowedRole',
   'templateResponsible',
+  'scheduleTemplate',
+  'eventKindScheduleTemplate',
+  'eventKindField',
+  'eventFieldValue',
+  'schedule',
+  'templateItem',
+  'templateItemAllowedRole',
+  'item',
+  'itemAllowedRole',
+  'scheduleTemplateRoom',
+  'scheduleRoom',
+  'templatePartRoom',
+  'itemRoom',
   'auditLog',
   'dataDeletionRecord',
   'consentRecord',
   'notificationEvent',
   'notificationPreference',
+  'demoSignInToken',
 ] as const
 
 const SCOPED_METHODS = [

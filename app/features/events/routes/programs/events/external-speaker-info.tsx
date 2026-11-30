@@ -1,10 +1,10 @@
 import { mayReadSlotFacts } from '~/features/events/server/events-auth.server'
+import { listRecentSpeakerParts } from '~/features/events/server/external-speakers.queries'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
 import { resolveExternalSpeakerCadence } from '~/features/events/server/resolve-external-speaker-cadence.server'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
 import type { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
-
 import type { Route } from './+types/external-speaker-info'
 
 function parseOptionalId(raw: string | null): number | null {
@@ -19,7 +19,10 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
   const eventId = requireParamId(params.eventId, '/programs')
   const url = new URL(request.url)
   const externalSpeakerId = Number(url.searchParams.get('externalSpeakerId'))
-  const excludePartAssignmentId = parseOptionalId(url.searchParams.get('excludePartAssignmentId'))
+  // An item id, under a name of its own (plan T12).
+  const excludePartAssignmentId = parseOptionalId(url.searchParams.get('excludePartItemId'))
+  // The room of the part being assigned (parallel rooms); none, its only or main room.
+  const roomId = parseOptionalId(url.searchParams.get('roomId'))
 
   if (!externalSpeakerId || Number.isNaN(externalSpeakerId)) return Response.json(null)
 
@@ -41,26 +44,15 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
     })
     if (!speaker) return Response.json(null)
 
-    const recentHistory = await db.eventPart.findMany({
-      where: {
-        congregationId,
-        externalSpeakerId,
-        event: { startDate: { lt: new Date() } },
-      },
-      select: {
-        name: true,
-        topic: true,
-        event: { select: { startDate: true } },
-      },
-      orderBy: { event: { startDate: 'desc' } },
-      take: 5,
-    })
+    // Its rooms' visits (a part's people are on its rows), latest first.
+    const recentHistory = await listRecentSpeakerParts(db, congregationId, externalSpeakerId)
 
     const cadence = await resolveExternalSpeakerCadence(db, {
       externalSpeakerId,
       event,
       congregationId,
       excludePartAssignmentId,
+      roomId,
     })
 
     return Response.json({

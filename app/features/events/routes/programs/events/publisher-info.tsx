@@ -1,4 +1,4 @@
-import { EventTemplateKey } from '~/features/events/model/event-template.type'
+import { listAbsencesOverRange } from '~/features/events/server/absences.queries'
 import type { PartSlot } from '~/features/events/server/cadence-shared.server'
 import { mayReadSlotFacts } from '~/features/events/server/events-auth.server'
 import { listUserSameEventAssignments } from '~/features/events/server/list-user-same-event-assignments.server'
@@ -30,9 +30,12 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
   const eventId = requireParamId(params.eventId, '/programs')
   const url = new URL(request.url)
   const userId = Number(url.searchParams.get('userId'))
-  const excludePartAssignmentId = parseOptionalId(url.searchParams.get('excludePartAssignmentId'))
-  const excludeServiceAssignmentId = parseOptionalId(url.searchParams.get('excludeServiceAssignmentId'))
+  // Item ids, under names of their own (plan T12).
+  const excludePartAssignmentId = parseOptionalId(url.searchParams.get('excludePartItemId'))
+  const excludeServiceAssignmentId = parseOptionalId(url.searchParams.get('excludeServiceItemId'))
   const partSlot = parsePartSlot(url.searchParams.get('partSlot'))
+  // The room of the part being assigned (parallel rooms); none, its only or main room.
+  const roomId = parseOptionalId(url.searchParams.get('roomId'))
 
   if (!userId || Number.isNaN(userId)) return Response.json(null)
   // One slot per request: the check and the data must be about the same one.
@@ -56,30 +59,19 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
     // Publisher profile
     const user = await db.member.findFirst({
       where: { id: userId, congregationId },
-      include: { publisherGroup: true, account: { select: { id: true } }, pioneerEnrolments: true },
+      include: { publisherGroup: true, pioneerEnrolments: true },
     })
     if (!user) return Response.json(null)
 
-    // Days-off overlapping this event — created by the publisher's account
-    const accountId = user.account?.id
-    const daysOff = accountId
-      ? await db.event.findMany({
-          where: {
-            congregationId,
-            createdById: accountId,
-            template: { key: EventTemplateKey.DayOff },
-            startDate: { lte: event.endDate },
-            endDate: { gte: event.startDate },
-          },
-          select: { id: true, startDate: true, endDate: true },
-        })
-      : []
+    // The publisher's absences over this event, read as the list of people to pick from reads them.
+    const daysOff = await listAbsencesOverRange(db, userId, event.startDate, event.endDate, congregationId)
 
     const sameEventAssignments = await listUserSameEventAssignments(db, {
       userId,
       eventId,
       congregationId,
       excludePartAssignmentId,
+      roomId,
       excludeServiceAssignmentId,
     })
 
@@ -88,6 +80,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
       event,
       congregationId,
       excludePartAssignmentId,
+      roomId,
       excludeServiceAssignmentId,
       partSlot,
     })

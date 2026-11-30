@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { type DashboardVisibility, dashboardVisibility } from '~/features/dashboard/model/dashboard-visibility'
 import { type GroupSummary, summarizeGroup } from '~/features/dashboard/model/group-summary'
 import {
@@ -9,7 +10,7 @@ import {
 import { getAtRiskPioneers } from '~/features/dashboard/server/get-at-risk-pioneers.server'
 import { getManagementMetrics } from '~/features/dashboard/server/get-management-metrics.server'
 import { getOnboardingProgress, type OnboardingSteps } from '~/features/dashboard/server/get-onboarding-progress.server'
-import { getOpenParts } from '~/features/dashboard/server/get-open-parts.server'
+import { getOpenParts, programmeResponsibleRoleIds } from '~/features/dashboard/server/get-open-parts.server'
 import { getReportProgress } from '~/features/dashboard/server/get-report-progress.server'
 import { getResponsibleConflicts } from '~/features/dashboard/server/get-responsible-conflicts.server'
 import { getRollChanges } from '~/features/dashboard/server/get-roll-changes.server'
@@ -20,12 +21,16 @@ import { hasHeldTerritory } from '~/features/dashboard/server/has-held-territory
 import { nextMeetingForViewer } from '~/features/dashboard/server/next-meeting-for-viewer.server'
 import { attendanceRights } from '~/features/events'
 import { listMeetingsUnderWay } from '~/features/events/index.server'
-import { getResponsibleTemplateIds } from '~/features/events/server/events-auth.server'
+import { fillsEverySchedule, responsibleKindIds } from '~/features/events/server/schedule-rights.server'
 import { getGroup } from '~/features/publishers/server/groups.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import logger from '~/shared/infra/logger.server'
+import { inSavepoint } from '~/shared/infra/savepoint.server'
 import { Permission } from '~/shared/types/permission'
 import { zonedNow } from '~/shared/utils/zoned-now'
+
+/** Whether the code running is inside a dashboard block's savepoint (loadDashboard's `safe`). */
+const inBlock = new AsyncLocalStorage<boolean>()
 
 /** A block the viewer holds a responsibility for: its data, or null when its query failed. Absent: not theirs. */
 export type Block<T> = { data: T | null } | null
@@ -50,7 +55,8 @@ interface DashboardContext {
     } | null
   }
   permissions: ReadonlySet<Permission>
-  congregation: { id: number; timezone: string }
+  /** `demo`: a visitor's demo copy, which shows no « Premiers pas » (it refuses /me/security, and is filled already). */
+  congregation: { id: number; timezone: string; demo?: boolean }
 }
 
 /**
@@ -60,22 +66,39 @@ interface DashboardContext {
  */
 export async function loadDashboard(db: TransactionClient, context: DashboardContext, now: Date = new Date()) {
   const { account, permissions, congregation } = context
-  const visibility = dashboardVisibility({ permissions, member: account.member })
   const congregationId = congregation.id
   const memberId = account.member?.id ?? null
   const local = zonedNow(congregation.timezone, now)
-  const dismissed = account.onboardingDismissedAt != null
+  const dismissed = account.onboardingDismissedAt != null || congregation.demo === true
 
-  const safe = async <T>(label: string, run: () => Promise<T>): Promise<T | null> => {
-    try {
-      return await run()
-    } catch (error) {
-      logger.error(`Dashboard widget "${label}" failed for user ${account.id}`, error)
-      return null
-    }
+  // The blocks share one transaction: each runs in a savepoint of its own, so one whose query fails costs its own block
+  // only, where it would abort the transaction and fail every block after it (25P02). Savepoints on one transaction
+  // can't overlap, so the blocks take turns; one asked from inside another (the trend in the figures) runs in its turn.
+  // A savepoint lost (the transaction itself dead: a timeout, a dropped connection) is logged as each block's failure
+  // too; the page fails at the commit anyway, so this only costs log lines, never a page that degrades instead.
+  let turn: Promise<unknown> = Promise.resolve()
+  const safe = <T>(label: string, run: () => Promise<T>): Promise<T | null> => {
+    const attempt = () =>
+      inBlock
+        .run(true, () => inSavepoint(db, run))
+        .catch((error: unknown) => {
+          logger.error(`Dashboard widget "${label}" failed for user ${account.id}`, error)
+          return null
+        })
+    if (inBlock.getStore() === true) return attempt()
+    const result = turn.then(attempt)
+    turn = result
+    return result
   }
   const forMember = <T>(label: string, run: (id: number) => Promise<T>) =>
     memberId == null ? Promise.resolve(null) : safe(label, () => run(memberId))
+  // A kind's own responsible creates its events (D54), as the programmes list offers; a failed lookup offers nothing.
+  const createsProgrammes =
+    permissions.has(Permission.CanViewPrograms) &&
+    !permissions.has(Permission.CanManagePrograms) &&
+    ((await safe('creatable-kinds', () => responsibleKindIds(db, account.id, congregationId)))?.length ?? 0) > 0
+  const visibility = dashboardVisibility({ permissions, member: account.member, createsProgrammes })
+
   const when = <T>(applies: unknown, label: string, run: () => Promise<T>) =>
     applies ? safe(label, run) : Promise.resolve(null)
   const block = async <T>(applies: unknown, label: string, run: () => Promise<T>): Promise<Block<T>> =>
@@ -115,16 +138,23 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
       }),
     ),
     when(visibility.responsibleConflicts, 'responsible-conflicts', () =>
-      getResponsibleConflicts(db, account.id, congregationId, permissions.has(Permission.CanManagePrograms)),
+      // « Attribuer » and « Gérer » answer for every schedule, as on the open parts and the absences.
+      getResponsibleConflicts(
+        db,
+        account.id,
+        congregationId,
+        fillsEverySchedule(permission => permissions.has(permission)),
+      ),
     ),
     when(visibility.documents, 'documents', () => getBoardDocuments(db, account.id, congregationId)),
     loadOpenParts(),
     block(visibility.territories, 'territory-figures', async () => {
-      // The trend is extra: if it fails, the figures still show, without their curve.
-      const [metrics, trend] = await Promise.all([
-        getManagementMetrics(db, now, { includeTerritories: true, includePublishers: false }),
-        safe('territory-trend', () => getTerritoryTrend(db, congregationId, congregation.timezone, now)),
-      ])
+      // The trend is extra: if it fails, the figures still show, without their curve. One after the other: the trend's
+      // savepoint must not overlap the figures' queries.
+      const metrics = await getManagementMetrics(db, now, { includeTerritories: true, includePublishers: false })
+      const trend = await safe('territory-trend', () =>
+        getTerritoryTrend(db, congregationId, congregation.timezone, now),
+      )
       return metrics.territories == null ? null : { ...metrics.territories, trend }
     }),
     block(visibility.activity, 'report-progress', () =>
@@ -142,18 +172,18 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     ),
   ])
 
-  // Programme assigners see every meeting; a responsible, only the meeting types they answer for.
+  // « Attribuer » and « Gérer » see every meeting; a programme's responsible, only the parts of the programmes they
+  // answer for; anyone else, no block. A failed lookup shows the block's error, never every meeting.
   async function loadOpenParts(): Promise<Block<Awaited<ReturnType<typeof getOpenParts>>>> {
     if (visibility.programmes == null) return null
-    const templateIds = permissions.has(Permission.CanAssignProgramParts)
-      ? null
-      : await safe('responsible-templates', () => getResponsibleTemplateIds(db, account.id, congregationId))
-    if (templateIds != null && templateIds.length === 0) return null
-    return {
-      data: await safe('open-parts', () =>
-        getOpenParts(db, congregationId, { templateIds: templateIds ?? null, days: OPEN_PARTS_HORIZON_DAYS, now }),
-      ),
+    const horizon = { days: OPEN_PARTS_HORIZON_DAYS, now }
+    if (fillsEverySchedule(permission => permissions.has(permission))) {
+      return { data: await safe('open-parts', () => getOpenParts(db, congregationId, { roleIds: null, ...horizon })) }
     }
+    const roleIds = await safe('responsible-roles', () => programmeResponsibleRoleIds(db, account.id, congregationId))
+    if (roleIds == null) return { data: null }
+    if (roleIds.length === 0) return null
+    return { data: await safe('open-parts', () => getOpenParts(db, congregationId, { roleIds, ...horizon })) }
   }
 
   async function loadGroup(): Promise<Block<GroupSummary & { canRecord: boolean }>> {
@@ -183,7 +213,7 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     activity: reportProgress == null ? null : { progress: reportProgress, pioneers },
     roll,
     group,
-    setup: setupFor(visibility, adminSetup, account),
+    setup: dismissed ? null : setupFor(visibility, adminSetup, account),
     // The meetings under way, each with its attendance card; none outside a meeting.
     attendance:
       attendanceMeetings == null || attendanceMeetings.length === 0

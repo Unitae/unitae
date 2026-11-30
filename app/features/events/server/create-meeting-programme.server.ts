@@ -1,5 +1,11 @@
+import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
-import { giveProgramme, lockTemplates, TEMPLATE_INCLUDE } from '~/features/events/server/give-programme.server'
+import {
+  giveProgramme,
+  kindTemplate,
+  lockTemplates,
+  TEMPLATE_INCLUDE,
+} from '~/features/events/server/give-programme.server'
 import {
   type CreatedProgramme,
   type CreationContext,
@@ -33,22 +39,28 @@ export async function createMeetingProgramme(
       templateId: true,
       startDate: true,
       createdById: true,
-      _count: { select: { eventParts: true, eventServiceParts: true } },
+      origin: true,
+      _count: { select: { items: true } },
     },
   })
   if (event?.templateId == null) return null
-  const template = await db.eventTemplate.findFirst({
+  const loaded = await db.eventTemplate.findFirst({
     where: { id: event.templateId, congregationId },
     include: TEMPLATE_INCLUDE,
   })
+  const template = loaded && kindTemplate(loaded)
   if (template == null || (template.key != null && isSystemTemplate(template.key))) return null
   if (template.parts.length === 0 && template.serviceParts.length === 0) return null
-  if (event._count.eventParts > 0 || event._count.eventServiceParts > 0) throw new ProgrammeExistsError(event.id)
+  if (event._count.items > 0) throw new ProgrammeExistsError(event.id)
 
-  if (event.createdById == null) {
+  // Whoever gives it its programme prepares it when nobody is named; a meeting the job made is no longer the job's.
+  if (event.createdById == null || event.origin === EventOrigin.Job) {
     await db.event.update({
       where: { id_congregationId: { id: event.id, congregationId } },
-      data: { createdById: ctx.actorId },
+      data: {
+        createdById: event.createdById ?? ctx.actorId,
+        ...(event.origin === EventOrigin.Job && { origin: EventOrigin.Manual }),
+      },
     })
   }
   return giveProgramme(db, template, event.id, dayOf(event.startDate, ctx.timezone), ctx, { reused: true })

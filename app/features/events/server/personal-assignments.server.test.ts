@@ -1,15 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
+import { withItemMock } from '~/tests/helpers/item-mock'
 import { getPersonalAssignments } from './personal-assignments.server'
 
 function makeDb(rows: { parts?: unknown[]; serviceParts?: unknown[]; daysOff?: unknown[]; memberId?: number }) {
   // Mirror the new id-resolution: getPersonalAssignments looks up the linked
   // member id from the UserAccount before issuing member-bound queries.
-  return {
+  return withItemMock({
     userAccount: { findUnique: vi.fn().mockResolvedValue({ memberId: rows.memberId ?? 42 }) },
     eventPart: { findMany: vi.fn().mockResolvedValue(rows.parts ?? []) },
     eventServicePart: { findMany: vi.fn().mockResolvedValue(rows.serviceParts ?? []) },
-    event: { findMany: vi.fn().mockResolvedValue(rows.daysOff ?? []) },
-  } as never
+    absence: { findMany: vi.fn().mockResolvedValue(rows.daysOff ?? []) },
+  }) as never
 }
 
 describe('getPersonalAssignments', () => {
@@ -26,26 +27,25 @@ describe('getPersonalAssignments', () => {
     const partsCall = (db as never as { eventPart: { findMany: { mock: { calls: unknown[][] } } } }).eventPart.findMany
       .mock.calls[0][0] as { where: Record<string, unknown> }
     // Personal calendar / ICS is publisher-facing — drafts must not appear
-    // there. Only released events flow through.
+    // there. Only published schedules flow through.
     expect(partsCall.where).toMatchObject({
-      OR: [{ assigneeId: 42 }, { assistantId: 42 }],
-      event: { startDate: { gte: since }, status: 'released' },
+      rooms: { some: { OR: [{ assigneeId: 42 }, { assistantId: 42 }] } },
+      schedule: { status: 'published' },
+      event: { startDate: { gte: since } },
     })
 
     const rolesCall = (db as never as { eventServicePart: { findMany: { mock: { calls: unknown[][] } } } })
       .eventServicePart.findMany.mock.calls[0][0] as { where: Record<string, unknown> }
     expect(rolesCall.where).toMatchObject({
       assigneeId: 42,
-      event: { startDate: { gte: since }, status: 'released' },
+      schedule: { status: 'published' },
+      event: { startDate: { gte: since } },
     })
 
-    const eventsCall = (db as never as { event: { findMany: { mock: { calls: unknown[][] } } } }).event.findMany.mock
-      .calls[0][0] as { where: Record<string, unknown> }
-    expect(eventsCall.where).toMatchObject({
-      createdById: 42,
-      template: { key: 'day-off' },
-      startDate: { gte: since },
-    })
+    // The person's absences: by their record (42 here), the account's when there is none.
+    const absencesCall = (db as never as { absence: { findMany: { mock: { calls: unknown[][] } } } }).absence.findMany
+      .mock.calls[0][0] as { where: Record<string, unknown> }
+    expect(absencesCall.where).toMatchObject({ congregationId: 7, memberId: 42, startDate: { gte: since } })
   })
 
   it('marks days off as all-day events with end-date shifted by one day', async () => {
@@ -53,24 +53,26 @@ describe('getPersonalAssignments', () => {
     const endDate = new Date('2026-04-12T00:00:00Z')
     const db = makeDb({
       daysOff: [
-        {
-          id: 5,
-          name: 'Absence',
-          startDate,
-          endDate,
-          updatedAt: new Date('2026-04-01T00:00:00Z'),
-        },
+        { id: 5, startDate, endDate, createdAt: new Date('2026-04-01T00:00:00Z') },
+        // Declared later.
+        { id: 6, startDate, endDate, createdAt: new Date('2026-04-03T00:00:00Z') },
       ],
     })
 
     const items = await getPersonalAssignments(db, 42, 7, since)
 
-    expect(items).toHaveLength(1)
+    expect(items).toHaveLength(2)
     expect(items[0].kind).toBe('day-off')
     expect(items[0].allDay).toBe(true)
     expect(items[0].start).toEqual(startDate)
     expect(items[0].end.getUTCDate()).toBe(13)
-    expect(items[0].uid).toBe('day-off-5')
+    // Each absence by its own identifier.
+    expect(items.map(item => item.uid)).toEqual(['absence-5', 'absence-6'])
+    // Never edited: each one's last change is its declaration.
+    expect(items.map(item => item.updatedAt)).toEqual([
+      new Date('2026-04-01T00:00:00Z'),
+      new Date('2026-04-03T00:00:00Z'),
+    ])
   })
 
   it('distinguishes part assignee from assistant in UID and kind', async () => {

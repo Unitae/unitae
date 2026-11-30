@@ -1,7 +1,9 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { syncTemplateScheduleTemplates } from '~/features/events/index.server'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -18,6 +20,12 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
     return fn(tx)
   })
 }
+
+// The readers hand out item ids: a part or a service written to the old tables is read as the item it mirrors.
+const itemIdOfPart = async (tx: Tx, legacyPartId: number) =>
+  (await tx.item.findUniqueOrThrow({ where: { legacyPartId }, select: { id: true } })).id
+const itemIdOfService = async (tx: Tx, legacyServiceId: number) =>
+  (await tx.item.findUniqueOrThrow({ where: { legacyServiceId }, select: { id: true } })).id
 
 const ts = Date.now()
 let congregationId: number
@@ -207,6 +215,7 @@ beforeAll(async () => {
       },
     })
     pastEventId = past.id
+    await settleFixtureSchedules(tx as never, congregationId)
   })
 })
 
@@ -309,36 +318,6 @@ describe('getNextMeeting (integration)', () => {
     const result = await withScope(congregationId, tx => getNextMeeting(tx, aliceId, congregationId))
     expect(result?.id).not.toBe(pastEventId)
   })
-
-  it("ignores another user's day off when picking the next meeting", async () => {
-    const offEventId = await withScope(congregationId, async tx => {
-      const offKind = await tx.eventTemplate.create({
-        data: { name: 'Absence', key: 'day-off', color: '#888888', congregationId },
-      })
-      const off = await tx.event.create({
-        data: {
-          name: 'Absence',
-          templateId: offKind.id,
-          startDate: new Date('2027-05-01T00:00:00Z'),
-          endDate: new Date('2027-05-03T00:00:00Z'),
-          createdById: bobAccountId,
-          congregationId,
-          status: 'released',
-        },
-      })
-      return off.id
-    })
-
-    try {
-      const result = await withScope(congregationId, tx => getNextMeeting(tx, aliceId, congregationId))
-      expect(result?.name).toBe(`Future Meeting ${ts}`)
-    } finally {
-      await withScope(congregationId, async tx => {
-        await tx.event.delete({ where: { id_congregationId: { id: offEventId, congregationId } } })
-        await tx.eventTemplate.deleteMany({ where: { key: 'day-off', congregationId } })
-      })
-    }
-  })
 })
 
 describe('getConflictingAssignments (integration)', () => {
@@ -366,9 +345,8 @@ describe('getConflictingAssignments (integration)', () => {
           endDate: opts.endDate ?? new Date(opts.startDate.getTime() + 2 * 60 * 60 * 1000),
           createdById: opts.createdById ?? aliceAccountId,
           congregationId: cong,
-          // Every publisher-facing conflict / dashboard query filters on
-          // status='released' now that the draft/released workflow is live.
-          // Test fixtures are always public.
+          // Every publisher-facing query reads published schedules only: released, the fixture's schedules come
+          // out published when settleFixtureSchedules settles them.
           status: 'released',
         },
       })
@@ -403,7 +381,12 @@ describe('getConflictingAssignments (integration)', () => {
           return created.id
         }),
       )
-      return { eventId: event.id, partIds, servicePartIds }
+      await settleFixtureSchedules(tx as never, cong)
+      return {
+        eventId: event.id,
+        partIds: await Promise.all(partIds.map(id => itemIdOfPart(tx, id))),
+        servicePartIds: await Promise.all(servicePartIds.map(id => itemIdOfService(tx, id))),
+      }
     })
   }
 
@@ -560,6 +543,7 @@ describe('getConflictingAssignments (integration)', () => {
           congregationId: otherCong.id,
         },
       })
+      await settleFixtureSchedules(tx as never, otherCong.id)
       return {
         otherKindId: otherKind.id,
         otherMemberId: otherMember.id,
@@ -642,7 +626,15 @@ describe('getConflictingAssignments (integration)', () => {
           congregationId,
         },
       })
-      return { templateId: template.id, eventId: event.id, partId: part.id, servicePartId: servicePart.id }
+      await settleFixtureSchedules(tx as never, congregationId)
+      return {
+        templateId: template.id,
+        eventId: event.id,
+        partId: await itemIdOfPart(tx, part.id),
+        servicePartId: await itemIdOfService(tx, servicePart.id),
+        oldPartId: part.id,
+        oldServicePartId: servicePart.id,
+      }
     })
 
     try {
@@ -659,14 +651,13 @@ describe('getConflictingAssignments (integration)', () => {
         ),
       )
 
+      // refreshConflictFlags writes the item, which the old rows no longer follow.
+      // A part's flag lives on its room row (parallel rooms R4); a duty's on its item.
       const partFlag = await withScope(congregationId, tx =>
-        tx.eventPart.findUniqueOrThrow({
-          where: { id_congregationId: { id: setup.partId, congregationId } },
-          select: { hasConflict: true },
-        }),
+        tx.itemRoom.findFirstOrThrow({ where: { itemId: setup.partId }, select: { hasConflict: true } }),
       )
       const serviceFlag = await withScope(congregationId, tx =>
-        tx.eventServicePart.findUniqueOrThrow({
+        tx.item.findUniqueOrThrow({
           where: { id_congregationId: { id: setup.servicePartId, congregationId } },
           select: { hasConflict: true },
         }),
@@ -679,10 +670,10 @@ describe('getConflictingAssignments (integration)', () => {
     } finally {
       await withScope(congregationId, async tx => {
         await tx.eventServicePart.delete({
-          where: { id_congregationId: { id: setup.servicePartId, congregationId } },
+          where: { id_congregationId: { id: setup.oldServicePartId, congregationId } },
         })
         await tx.eventPart.delete({
-          where: { id_congregationId: { id: setup.partId, congregationId } },
+          where: { id_congregationId: { id: setup.oldPartId, congregationId } },
         })
         await tx.event.delete({ where: { id_congregationId: { id: setup.eventId, congregationId } } })
         await tx.eventTemplate.delete({
@@ -721,6 +712,9 @@ describe('getConflictingAssignments (integration)', () => {
           congregationId,
         },
       })
+      // As Réglages does: the template holds a part, so its programme schedule template takes Bob's role (plan §10).
+      await tx.templatePart.create({ data: { name: 'Discours', order: 0, templateId: template.id, congregationId } })
+      await syncTemplateScheduleTemplates(tx as never, template.id, congregationId)
       const event = await tx.event.create({
         data: {
           name: 'Responsible Invariant Event',
@@ -743,11 +737,12 @@ describe('getConflictingAssignments (integration)', () => {
           congregationId,
         },
       })
+      await settleFixtureSchedules(tx as never, congregationId)
       return { templateId: template.id, eventId: event.id, partId: part.id }
     })
 
     try {
-      // Bob is the responsible; he sees the outstanding conflict on his template.
+      // Bob is the responsible; he sees the outstanding conflict on the schedule his role answers for.
       const before = await withScope(congregationId, tx =>
         getResponsibleConflicts(tx, bobAccountId, congregationId, false),
       )
@@ -756,11 +751,9 @@ describe('getConflictingAssignments (integration)', () => {
 
       // Simulate resolution: the underlying assignment is no longer in conflict
       // (either the absence went away or the assignment was reassigned).
+      // A part's conflict lives on its row (parallel rooms R5).
       await withScope(congregationId, tx =>
-        tx.eventPart.update({
-          where: { id_congregationId: { id: setup.partId, congregationId } },
-          data: { hasConflict: false },
-        }),
+        tx.itemRoom.updateMany({ where: { item: { legacyPartId: setup.partId } }, data: { hasConflict: false } }),
       )
 
       const after = await withScope(congregationId, tx =>
@@ -811,6 +804,7 @@ describe('getConflictingAssignments (integration)', () => {
           congregationId,
         },
       })
+      await settleFixtureSchedules(tx as never, congregationId)
       return { eventId: event.id, partId: part.id }
     })
 

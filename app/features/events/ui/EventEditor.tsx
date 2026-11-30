@@ -3,6 +3,7 @@ import { SidePanel } from '@unitae/ui'
 import { CalendarDays, Eye } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useFetcher } from 'react-router'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { RoleOption } from '~/shared/types/role'
@@ -15,12 +16,22 @@ import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { DiscardChangesDialog, UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
 import { formatEventDate } from '~/shared/utils/event-time'
 import { cn } from '~/shared/utils/utils'
+import type { EventFieldFormData } from './EventFieldInputs'
 import { EventInfoPanel } from './EventInfoPanel'
 import { EventProgrammePanel, type PartAssignment, reorderPartIds } from './EventProgrammePanel'
 import { EventServicesPanel, type ServicePartAssignment } from './EventServicesPanel'
 import { InlineDeleteDialog } from './InlineDeleteDialog'
-import { PART_FORM_ID, type PartData, PartEditor, type PartPresetOption, partEditorCopy } from './PartEditor'
+import { MeetingRoomsBlock } from './MeetingRoomsBlock'
+import {
+  PART_FORM_ID,
+  type PartData,
+  PartEditor,
+  type PartEditorProps,
+  type PartPresetOption,
+  partEditorCopy,
+} from './PartEditor'
 import { PartEditSheet } from './PartEditSheet'
+import { scheduleTitle } from './ScheduleHeading'
 import { SERVICE_FORM_ID, ServiceEditor, serviceEditorCopy } from './ServiceEditor'
 import { ServiceEditSheet } from './ServiceEditSheet'
 
@@ -32,38 +43,48 @@ interface EventEditorProps {
     endDate: Date | string
     eventParts: (PartAssignment & Pick<PartData, 'speakerLabel' | 'readerLabel'>)[]
     eventServiceParts: ServicePartAssignment[]
+    schedules: { id: number; kind: string }[]
   }
-  /** The templates the caller may apply: applying one moves the event onto it. */
-  templates: { id: number; name: string }[]
   roles: RoleOption[]
   presets: PartPresetOption[]
   sectionSuggestions: string[]
   trackSuggestions: string[]
+  /** The programme's rooms, for « Où » on its parts (design « TourA-Salles-Planning »). */
+  meetingRooms?: PartEditorProps['meetingRooms']
   timezone: string
   /** Links to the programmes follow their own guard: a template responsible may lack it. */
   canViewPrograms: boolean
+  /** Whether the caller may fill the programme and the duties: each section is read-only otherwise (plan §10). */
+  canFillParts: boolean
+  canFillServices: boolean
+  /** « Modifier le planning » (D38): the one schedule this page edits, without the meeting's own fields. */
+  focus?: { id: number; kind: ScheduleKind; name: string | null }
+  /** The kind's questions and the event's answers (D15, D60), on « Modifier la réunion ». */
+  fieldForm?: EventFieldFormData
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: the page wires three panels, a docked or sheet editor and their guards
 export function EventEditor({
   event,
-  templates,
   roles,
   presets,
   sectionSuggestions,
   trackSuggestions,
+  meetingRooms,
   timezone,
   canViewPrograms,
+  canFillParts,
+  canFillServices,
+  focus,
+  fieldForm,
 }: EventEditorProps) {
   const infoFetcher = useFetcher()
   const partFetcher = useFetcher()
   const serviceFetcher = useFetcher()
   const deleteFetcher = useFetcher()
   const reorderFetcher = useFetcher()
-  const templateFetcher = useFetcher()
 
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'part' | 'service'; id: number; name: string } | null>(null)
-  const [selectedTemplateId, setSelectedTemplateId] = useState('')
   const [infoDirty, setInfoDirty] = useState(false)
   const { blocker, setDirty } = useUnsavedChanges()
 
@@ -89,8 +110,20 @@ export function EventEditor({
     const reordered = reorderPartIds(ids, Number(dragEvent.active.id), Number(dragEvent.over.id))
     if (reordered === ids) return
     reorderFetcher.submit(
-      { orderedIds: reordered },
+      { itemIds: reordered },
       { method: 'POST', action: `/programs/events/${event.id}/reorder-parts`, encType: 'application/json' },
+    )
+  }
+
+  function handleServiceDragEnd(dragEvent: DragEndEvent) {
+    if (!dragEvent.over) return
+    // The section shown: a responsible of one duties schedule may move its services, not another schedule's.
+    const ids = focusedServices.map(service => service.id)
+    const reordered = reorderPartIds(ids, Number(dragEvent.active.id), Number(dragEvent.over.id))
+    if (reordered === ids) return
+    reorderFetcher.submit(
+      { itemIds: reordered },
+      { method: 'POST', action: `/programs/events/${event.id}/reorder-services`, encType: 'application/json' },
     )
   }
 
@@ -99,24 +132,17 @@ export function EventEditor({
     const formData = new FormData()
     if (deleteTarget.type === 'part') {
       formData.set('intent', 'delete-part')
-      formData.set('partAssignmentId', String(deleteTarget.id))
+      formData.set('partItemId', String(deleteTarget.id))
     } else {
       formData.set('intent', 'delete-service')
-      formData.set('serviceAssignmentId', String(deleteTarget.id))
+      formData.set('serviceItemId', String(deleteTarget.id))
     }
     if (editing?.kind === deleteTarget.type && editing.id === deleteTarget.id) panel.close()
     deleteFetcher.submit(formData, { method: 'post' })
     setDeleteTarget(null)
   }
 
-  function handleApplyTemplate() {
-    if (!selectedTemplateId) return
-    const formData = new FormData()
-    formData.set('intent', 'apply-template')
-    formData.set('templateId', selectedTemplateId)
-    templateFetcher.submit(formData, { method: 'post' })
-  }
-
+  const programmeId = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)?.id ?? null
   const partEditor = {
     mode: 'event' as const,
     fetcher: partFetcher,
@@ -126,12 +152,28 @@ export function EventEditor({
     presets,
     sectionSuggestions,
     trackSuggestions,
+    meetingRooms,
   }
-  const serviceEditor = { mode: 'event' as const, fetcher: serviceFetcher, service: editingService ?? null, roles }
+  // A new service goes into the duties schedule this page is for (a meeting may hold several).
+  const focusedDuties = focus?.kind === ScheduleKind.Duty ? focus.id : null
+  const serviceEditor = {
+    mode: 'event' as const,
+    fetcher: serviceFetcher,
+    service: editingService ?? null,
+    roles,
+    scheduleId: focusedDuties,
+  }
   const copy =
     editing?.kind === 'service'
       ? serviceEditorCopy('event', editing.id != null)
       : partEditorCopy('event', editing?.id != null)
+  // The services of the duties schedule this page is for; one of no schedule (written before schedules) is the first's.
+  const firstDuties = event.schedules.find(schedule => schedule.kind === ScheduleKind.Duty)?.id ?? null
+  const focusedServices = event.eventServiceParts.filter(
+    service => focusedDuties == null || (service.scheduleId ?? firstDuties) === focusedDuties,
+  )
+  // That schedule's panel alone, on its « Modifier le planning » page; none on « Modifier la réunion ».
+  const shows = (kind: ScheduleKind) => focus?.kind === kind
   const date = formatEventDate(event.startDate, timezone, getLocale(), {
     weekday: 'long',
     day: 'numeric',
@@ -144,12 +186,12 @@ export function EventEditor({
       <UnsavedChangesDialog blocker={blocker} />
       <PageHeader
         icon={CalendarDays}
-        title={m.programs_edit_page_title()}
-        subtitle={`${event.name} · ${date}`}
+        title={focus ? scheduleTitle(focus) : m.programs_edit_event()}
+        subtitle={focus ? `${m.programs_schedule_edit()} · ${event.name} · ${date}` : `${event.name} · ${date}`}
         breadcrumbs={[
           { label: m.sidebar_programs(), to: canViewPrograms ? '/programs' : undefined },
           { label: event.name, to: canViewPrograms ? `/programs/events/${event.id}` : undefined },
-          { label: m.programs_edit_crumb() },
+          { label: focus ? m.programs_schedule_edit() : m.programs_edit_crumb() },
         ]}
         actions={
           canViewPrograms && (
@@ -165,30 +207,54 @@ export function EventEditor({
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-6">
-          <EventInfoPanel event={event} timezone={timezone} fetcher={infoFetcher} onDirtyChange={setInfoDirty} />
-          <EventProgrammePanel
-            parts={event.eventParts}
-            presetNames={new Map(presets.map(preset => [preset.id, preset.name]))}
-            templates={templates}
-            selectedTemplateId={selectedTemplateId}
-            onTemplateChange={setSelectedTemplateId}
-            onApplyTemplate={handleApplyTemplate}
-            isApplyingTemplate={templateFetcher.state !== 'idle'}
-            selectedId={editing?.kind === 'part' ? editing.id : null}
-            dragLocked={panel.dirty}
-            onAddPart={trigger => panel.request({ kind: 'part', id: null, trigger })}
-            onEditPart={(part, trigger) => panel.request({ kind: 'part', id: part.id, trigger })}
-            onDeletePart={target => setDeleteTarget({ type: 'part', ...target })}
-            onDragEnd={handlePartDragEnd}
-          />
-          <EventServicesPanel
-            services={event.eventServiceParts}
-            roles={roles}
-            selectedId={editing?.kind === 'service' ? editing.id : null}
-            onAddService={trigger => panel.request({ kind: 'service', id: null, trigger })}
-            onEditService={(service, trigger) => panel.request({ kind: 'service', id: service.id, trigger })}
-            onDeleteService={target => setDeleteTarget({ type: 'service', ...target })}
-          />
+          {/* « Modifier la réunion »: the meeting's own fields alone; each schedule has its page (D38, the user's choice). */}
+          {focus == null && (
+            <EventInfoPanel
+              event={event}
+              timezone={timezone}
+              fetcher={infoFetcher}
+              onDirtyChange={setInfoDirty}
+              fieldForm={fieldForm}
+            />
+          )}
+          {shows(ScheduleKind.Programme) && canFillParts && meetingRooms != null && programmeId != null && (
+            <MeetingRoomsBlock
+              rooms={meetingRooms.rooms}
+              parts={event.eventParts}
+              published={meetingRooms.published}
+              day={formatEventDate(event.startDate, timezone, getLocale(), {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })}
+              action={`/programs/events/${event.id}/schedules/${programmeId}/rooms`}
+            />
+          )}
+          {shows(ScheduleKind.Programme) && (
+            <EventProgrammePanel
+              parts={event.eventParts}
+              presetNames={new Map(presets.map(preset => [preset.id, preset.name]))}
+              selectedId={editing?.kind === 'part' ? editing.id : null}
+              dragLocked={panel.dirty}
+              onAddPart={trigger => panel.request({ kind: 'part', id: null, trigger })}
+              onEditPart={(part, trigger) => panel.request({ kind: 'part', id: part.id, trigger })}
+              onDeletePart={target => setDeleteTarget({ type: 'part', ...target })}
+              onDragEnd={handlePartDragEnd}
+              readOnly={!canFillParts}
+            />
+          )}
+          {shows(ScheduleKind.Duty) && (
+            <EventServicesPanel
+              services={focusedServices}
+              roles={roles}
+              selectedId={editing?.kind === 'service' ? editing.id : null}
+              onAddService={trigger => panel.request({ kind: 'service', id: null, trigger })}
+              onEditService={(service, trigger) => panel.request({ kind: 'service', id: service.id, trigger })}
+              onDeleteService={target => setDeleteTarget({ type: 'service', ...target })}
+              onDragEnd={handleServiceDragEnd}
+              readOnly={!canFillServices}
+            />
+          )}
         </div>
 
         {panel.docked && editing != null && (

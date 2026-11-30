@@ -12,9 +12,9 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { createDayOff } from '~/features/events/server/days-off.server'
+import { createDayOff, deleteDayOff } from '~/features/events/server/days-off.server'
 import { releaseEvent } from '~/features/events/server/event-status.server'
-import { refreshConflictFlags } from '~/features/events/server/refresh-conflict-flags.server'
+import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -107,6 +107,8 @@ async function provisionCongregation(suffix: string) {
         congregationId: cong.id,
       },
     })
+    // The fixture writes the old table: settled, the part is an item in the draft's schedule, as the writers leave it.
+    await settleFixtureSchedules(tx as never, cong.id)
 
     return {
       congId: cong.id,
@@ -124,6 +126,7 @@ async function provisionCongregation(suffix: string) {
 afterAll(async () => {
   for (const congId of createdCongIds) {
     await testDb.eventPart.deleteMany({ where: { congregationId: congId } })
+    await testDb.absence.deleteMany({ where: { congregationId: congId } })
     await testDb.event.deleteMany({ where: { congregationId: congId } })
     await testDb.eventTemplate.deleteMany({ where: { congregationId: congId } })
     await testDb.userAccount.deleteMany({ where: { congregationId: congId } })
@@ -176,37 +179,31 @@ describe('refreshConflictFlags co-participant preservation (integration)', () =>
     // Then Alice adds and immediately removes an absence, refreshing for her.
     // A refresh keyed on Alice must NOT clear the flag that Bob's absence
     // still legitimately owns.
+    // Through the real paths, so her absence is written and removed as « Mes absences » does: both refresh for her.
     await withScope(congId, async tx => {
-      const template = await tx.eventTemplate.findFirstOrThrow({
-        where: { key: 'day-off', congregationId: congId },
-      })
       const aliceAccount = await tx.userAccount.findFirstOrThrow({
         where: { memberId: aliceId, congregationId: congId },
       })
-      await tx.event.create({
-        data: {
-          name: `Alice absence ${congId}`,
-          templateId: template.id,
-          startDate: new Date('2027-08-10T00:00:00Z'),
-          endDate: new Date('2027-08-11T00:00:00Z'),
-          createdById: aliceAccount.id,
-          congregationId: congId,
-          status: 'released',
-        },
-      })
-      await tx.event.deleteMany({ where: { name: `Alice absence ${congId}`, congregationId: congId } })
-      await refreshConflictFlags(
+      const absence = await createDayOff(
         tx,
+        aliceAccount.id,
         aliceId,
         new Date('2027-08-10T00:00:00Z'),
         new Date('2027-08-11T00:00:00Z'),
         congId,
       )
+      await deleteDayOff(tx, {
+        absenceId: absence?.absenceId as number,
+        accountId: aliceAccount.id,
+        memberId: aliceId,
+        congregationId: congId,
+      })
     })
 
+    // The flag lives on the room row of the item the old row mirrors (parallel rooms R4).
     const still = await withScope(congId, tx =>
-      tx.eventPart.findFirstOrThrow({
-        where: { id: partAssignmentId, congregationId: congId },
+      tx.itemRoom.findFirstOrThrow({
+        where: { item: { legacyPartId: partAssignmentId, congregationId: congId } },
         select: { hasConflict: true },
       }),
     )
@@ -230,8 +227,8 @@ describe('Draft-event conflict flow (integration)', () => {
     )
 
     const refreshed = await withScope(congId, tx =>
-      tx.eventPart.findFirstOrThrow({
-        where: { id: partAssignmentId, congregationId: congId },
+      tx.itemRoom.findFirstOrThrow({
+        where: { item: { legacyPartId: partAssignmentId, congregationId: congId } },
         select: { hasConflict: true },
       }),
     )

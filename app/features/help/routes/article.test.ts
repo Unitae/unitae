@@ -3,7 +3,27 @@ import { Permission } from '~/shared/types/permission'
 
 // The article loader, as the page and the side panel both read it.
 const permissionsContext = Symbol('permissionsContext')
-vi.mock('~/shared/auth/route-context.server', () => ({ permissionsContext }))
+const currentAccountContext = Symbol('currentAccountContext')
+const congregationContext = Symbol('congregationContext')
+vi.mock('~/shared/auth/route-context.server', () => ({
+  permissionsContext,
+  currentAccountContext,
+  congregationContext,
+  withScopeFromContext: (_context: unknown, fn: (db: unknown, congregationId: number) => unknown) => fn({}, 1),
+}))
+// What the reader answers for (a schedule template, a kind), read by the events feature's own helper over a faked
+// read: none unless a case says so.
+const answers = vi.hoisted(() => ({ schedules: false, kinds: false }))
+vi.mock('~/features/events/server/programme-responsibilities.server', () => ({
+  programmeResponsibilities: () => Promise.resolve({ ...answers }),
+}))
+vi.mock('~/features/events/index.server', async () => ({
+  answersForProgrammesOf: (await import('~/features/events/server/programme-responsibilities-of.server'))
+    .answersForProgrammesOf,
+}))
+
+// An account whose record leads no group.
+const ACCOUNT = { member: null }
 
 vi.mock('~/i18n/paraglide/runtime', async importOriginal => ({
   ...(await importOriginal<typeof import('~/i18n/paraglide/runtime')>()),
@@ -12,8 +32,13 @@ vi.mock('~/i18n/paraglide/runtime', async importOriginal => ({
 
 const { loader } = await import('./article')
 
-function run(slug: string, permissions: ReadonlySet<Permission>) {
-  const context = { get: (key: symbol) => (key === permissionsContext ? permissions : undefined) }
+function run(slug: string, permissions: ReadonlySet<Permission>, demoExpiresAt: Date | null = null) {
+  const values = new Map<symbol, unknown>([
+    [permissionsContext, permissions],
+    [currentAccountContext, ACCOUNT],
+    [congregationContext, { demoExpiresAt }],
+  ])
+  const context = { get: (key: symbol) => values.get(key) }
   return loader({ params: { slug }, context } as never)
 }
 
@@ -34,5 +59,31 @@ describe('the article loader', () => {
     const view = await run('board-versions', new Set([Permission.CanReviewBoardDocuments]))
 
     expect(view).toMatchObject({ kind: 'found', slug: 'board-versions', module: 'board' })
+    expect(view).not.toHaveProperty('demoLimit')
+  })
+
+  it('says in a demo copy what the copy refuses of the task', async () => {
+    vi.stubEnv('UNITAE_DEMO', 'true')
+    try {
+      const view = await run('board-versions', new Set([Permission.CanReviewBoardDocuments]), new Date())
+
+      expect(view).toMatchObject({ kind: 'found', demoLimit: 'no-upload' })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  // The schedules' help opens to whoever answers for a schedule template or a kind (D54), on that alone.
+  it.each([
+    { schedules: true, kinds: false, kind: 'found' },
+    { schedules: false, kinds: true, kind: 'found' },
+    { schedules: false, kinds: false, kind: 'forbidden' },
+  ])('answers $kind for the schedules’ help to schedules $schedules, kinds $kinds', async ({ kind, ...read }) => {
+    Object.assign(answers, read)
+    try {
+      expect(await run('schedules', new Set())).toMatchObject({ kind, slug: 'schedules' })
+    } finally {
+      Object.assign(answers, { schedules: false, kinds: false })
+    }
   })
 })

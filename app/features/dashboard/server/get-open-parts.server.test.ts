@@ -12,27 +12,40 @@ describe('getOpenParts', () => {
         id: 1,
         name: 'Réunion de semaine',
         startDate: new Date(2026, 10, 12),
-        status: 'draft',
-        _count: { eventParts: 2 },
+        // Its programme is a draft beside published duties: the event reads released (D51), the programme decides.
+        status: 'released',
+        schedules: [{ status: 'draft' }],
+        // Its parts with an open room: one part open in two rooms, so two slots.
+        items: [{ rooms: [{ id: 11 }, { id: 12 }] }],
       },
       {
         id: 2,
         name: 'Réunion du week-end',
         startDate: new Date(2026, 10, 15),
         status: 'released',
-        _count: { eventParts: 0 },
+        schedules: [{ status: 'published' }],
+        items: [],
+      },
+      {
+        id: 3,
+        name: 'Réunion de semaine',
+        startDate: new Date(2026, 10, 19),
+        status: 'draft',
+        schedules: [{ status: 'published' }],
+        items: [{ rooms: [{ id: 31 }] }],
       },
     ] as never)
-    const open = await getOpenParts(db, 1, { templateIds: null, days: 28 })
+    const open = await getOpenParts(db, 1, { roleIds: null, days: 28 })
     expect(open).toEqual([
       { eventId: 1, name: 'Réunion de semaine', startDate: new Date(2026, 10, 12), isDraft: true, count: 2 },
+      { eventId: 3, name: 'Réunion de semaine', startDate: new Date(2026, 10, 19), isDraft: false, count: 1 },
     ])
   })
 
-  it('finds nothing for someone responsible for no meeting type', async () => {
+  it('finds nothing for someone holding no role, who answers for no schedule', async () => {
     vi.mocked(db.event.findMany).mockResolvedValue([
-      { id: 1, name: 'x', startDate: new Date(), status: 'draft', _count: { eventParts: 2 } },
+      { id: 1, name: 'x', startDate: new Date(), status: 'draft', items: [{ rooms: [{ id: 1 }] }] },
     ] as never)
-    expect(await getOpenParts(db, 1, { templateIds: [], days: 28 })).toEqual([])
+    expect(await getOpenParts(db, 1, { roleIds: [], days: 28 })).toEqual([])
   })
 })

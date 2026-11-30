@@ -1,31 +1,24 @@
 import { isAwaitingProgramme, programmeTemplate } from '~/features/events/model/empty-meetings'
 import { EventStatus } from '~/features/events/model/event-status.type'
+import { assignmentLines } from '~/features/events/model/part-rooms'
 import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
+import { PART_ITEMS, SERVICE_ITEM_ORDER, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
+import { setEventSchedulesStatus } from '~/features/events/server/schedules.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { withScope } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { assertCanRelease, EVENT_STATUS_ERRORS } from './event-status.policy'
-import { PROGRAMME_ASSIGNMENT_TYPE } from './notifications.server'
-import { buildAssignmentContext, notifyAssignment } from './notify-assignment.server'
+import { type AssignmentChangeType, PROGRAMME_ASSIGNMENT_TYPE } from './notifications.server'
+import { buildAssignmentContext, cancelPendingAssignmentNotices, notifyAssignment } from './notify-assignment.server'
+import { computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
 
 const logger = createLogger('event-status')
 
 export type ReleaseNotificationContext = {
   locale: string
   timezone: string
-}
-
-// Descriptor for a single publisher who needs the "you are assigned"
-// notification when the event flips to released. Computed from the event
-// under the release tx and fired OUTSIDE the tx by fireReleaseNotifications.
-export type NotifyTarget = {
-  entityType: 'EventPart' | 'EventServicePart'
-  entityId: number
-  assignmentName: string
-  memberId: number
-  role: 'speaker' | 'reader' | 'servant'
 }
 
 type EventWithStatus = {
@@ -46,64 +39,36 @@ export type ReleaseResult =
 // invariant is introduced.
 export type UnreleaseResult = { event: EventWithStatus }
 
-const eventWithAssignmentsInclude = {
-  eventParts: {
-    select: {
-      id: true,
-      name: true,
-      hasConflict: true,
-      assigneeId: true,
-      assistantId: true,
-    },
+export const ASSIGNMENT_SELECT = {
+  id: true,
+  name: true,
+  hasConflict: true,
+  assigneeId: true,
+  assistantId: true,
+  // Each room's people and conflict (parallel rooms): read as a line per room by assignmentLines.
+  rooms: {
+    select: { assigneeId: true, assistantId: true, hasConflict: true, room: { select: { name: true, key: true } } },
   },
-  eventServiceParts: {
-    select: {
-      id: true,
-      name: true,
-      hasConflict: true,
-      assigneeId: true,
-    },
-  },
-  template: { select: { key: true, ...TEMPLATE_PROGRAMME_COUNT } },
-}
+} as const
 
-type PartRow = { id: number; name: string; hasConflict: boolean; assigneeId: number | null; assistantId: number | null }
-type ServicePartRow = { id: number; name: string; hasConflict: boolean; assigneeId: number | null }
-
-function computeNotifyTargets(parts: PartRow[], services: ServicePartRow[]): NotifyTarget[] {
-  const targets: NotifyTarget[] = []
-  for (const part of parts) {
-    if (part.assigneeId != null) {
-      targets.push({
-        entityType: 'EventPart',
-        entityId: part.id,
-        assignmentName: part.name,
-        memberId: part.assigneeId,
-        role: 'speaker',
-      })
-    }
-    if (part.assistantId != null) {
-      targets.push({
-        entityType: 'EventPart',
-        entityId: part.id,
-        assignmentName: part.name,
-        memberId: part.assistantId,
-        role: 'reader',
-      })
-    }
-  }
-  for (const service of services) {
-    if (service.assigneeId != null) {
-      targets.push({
-        entityType: 'EventServicePart',
-        entityId: service.id,
-        assignmentName: service.name,
-        memberId: service.assigneeId,
-        role: 'servant',
-      })
-    }
-  }
-  return targets
+/** An event with its parts and services, read from items (plan T12), in the shape the release checks take. */
+async function eventWithAssignments(db: TransactionClient, eventId: number, congregationId: number) {
+  const event = await db.event.findFirst({
+    where: { id: eventId, congregationId },
+    include: { template: { select: { key: true, ...TEMPLATE_PROGRAMME_COUNT } } },
+  })
+  if (!event) return null
+  const [eventParts, services] = await Promise.all([
+    db.item.findMany({ where: { eventId, congregationId, ...PART_ITEMS }, select: ASSIGNMENT_SELECT }),
+    db.item.findMany({
+      where: { eventId, congregationId, ...SERVICE_ITEMS },
+      select: ASSIGNMENT_SELECT,
+      orderBy: SERVICE_ITEM_ORDER,
+    }),
+  ])
+  // A line per room: a conflict in any room holds the meeting back, and each room's people are told.
+  const eventServiceParts = assignmentLines(services).map(({ assistantId: _assistant, ...service }) => service)
+  return { ...event, eventParts: assignmentLines(eventParts), eventServiceParts }
 }
 
 // Tx-only half of the release flow. State flip + audit happen on the tx
@@ -117,10 +82,7 @@ export async function releaseEvent(
   congregationId: number,
   actorId: number,
 ): Promise<ReleaseResult | null> {
-  const event = await db.event.findFirst({
-    where: { id: eventId, congregationId },
-    include: eventWithAssignmentsInclude,
-  })
+  const event = await eventWithAssignments(db, eventId, congregationId)
   if (!event) return null
 
   // Already-released events return with empty notifyTargets so callers do
@@ -160,6 +122,7 @@ export async function releaseEvent(
     where: { id_congregationId: { id: eventId, congregationId } },
     data: { status: EventStatus.Released },
   })
+  await setEventSchedulesStatus(db, [eventId], EventStatus.Released, congregationId)
 
   // auditInTransaction (not audit) so the audit row is written on the same
   // client as the release flip and rolls back with it.
@@ -182,16 +145,41 @@ export async function releaseEvent(
   return { event: updated, notifyTargets }
 }
 
-// Fires the release-time "you are assigned" notification for every target.
-// Runs OUTSIDE any release tx and opens a fresh withScope per target so a
-// single failure is isolated — neither pollutes another notify's tx nor
-// affects the release itself, which has already committed by this point.
-export async function fireReleaseNotifications(
-  event: { id: number; name: string; startDate: Date; templateId: number | null },
+type NoticeEvent = { id: number; name: string; startDate: Date; templateId: number | null }
+
+/** « vous êtes assigné » to every target of a publication, after its transaction committed (fireAssignmentNotices). */
+export function fireReleaseNotifications(
+  event: NoticeEvent,
   targets: NotifyTarget[],
   congregationId: number,
   actorId: number,
   ctx: ReleaseNotificationContext,
+): Promise<void> {
+  return fireAssignmentNotices(event, targets, congregationId, actorId, ctx, PROGRAMME_ASSIGNMENT_TYPE.assigned)
+}
+
+/** « Attribution annulée » to every target of a published schedule deleted, after it committed (D41). */
+export function fireCancellationNotifications(
+  event: NoticeEvent,
+  targets: NotifyTarget[],
+  congregationId: number,
+  actorId: number,
+  ctx: ReleaseNotificationContext,
+): Promise<void> {
+  return fireAssignmentNotices(event, targets, congregationId, actorId, ctx, PROGRAMME_ASSIGNMENT_TYPE.unassigned)
+}
+
+// Fires one assignment notice of this type for every target. Runs OUTSIDE the
+// writing tx and opens a fresh withScope per target so a single failure is
+// isolated — neither pollutes another notify's tx nor affects the write
+// itself, which has already committed by this point.
+async function fireAssignmentNotices(
+  event: NoticeEvent,
+  targets: NotifyTarget[],
+  congregationId: number,
+  actorId: number,
+  ctx: ReleaseNotificationContext,
+  type: AssignmentChangeType,
 ): Promise<void> {
   if (targets.length === 0) return
 
@@ -201,12 +189,9 @@ export async function fireReleaseNotifications(
       name: event.name,
       startDate: event.startDate,
       templateId: event.templateId,
-      // Load-bearing: dispatchAssignmentDiffs whitelist-gates on this. If
-      // we dropped this stamp, the whole release burst would self-suppress.
-      status: EventStatus.Released,
     },
     assignmentName: '',
-    entityType: 'EventPart',
+    entityType: 'Item',
     entityId: 0,
     congregationId,
     actorId,
@@ -224,12 +209,14 @@ export async function fireReleaseNotifications(
             entityType: target.entityType,
             entityId: target.entityId,
             assignmentName: target.assignmentName,
+            ...(target.room != null && { room: target.room }),
           },
-          { type: PROGRAMME_ASSIGNMENT_TYPE.assigned, memberId: target.memberId, role: target.role },
+          { type, memberId: target.memberId, role: target.role },
         ),
       )
     } catch (err) {
-      logger.error('release notification enqueue failed', {
+      logger.error('assignment notification enqueue failed', {
+        type,
         eventId: event.id,
         congregationId,
         memberId: target.memberId,
@@ -248,13 +235,7 @@ export async function unreleaseEvent(
   congregationId: number,
   actorId: number,
 ): Promise<UnreleaseResult | null> {
-  const event = await db.event.findFirst({
-    where: { id: eventId, congregationId },
-    include: {
-      eventParts: { select: { id: true } },
-      eventServiceParts: { select: { id: true } },
-    },
-  })
+  const event = await db.event.findFirst({ where: { id: eventId, congregationId } })
   if (!event) return null
 
   if (event.status === EventStatus.Draft) return { event }
@@ -263,29 +244,14 @@ export async function unreleaseEvent(
     where: { id_congregationId: { id: eventId, congregationId } },
     data: { status: EventStatus.Draft },
   })
+  await setEventSchedulesStatus(db, [eventId], EventStatus.Draft, congregationId)
 
-  const partIds = event.eventParts.map(p => p.id)
-  const serviceIds = event.eventServiceParts.map(s => s.id)
+  const itemIds = (await db.item.findMany({ where: { eventId, congregationId }, select: { id: true } })).map(
+    item => item.id,
+  )
 
-  // Skip the notificationEvent updateMany entirely when there are no
-  // assignments — an empty `in: []` matches nothing under Prisma today, but
-  // depending on that contract is brittle: one refactor and we'd cancel
-  // every pending notification in the congregation.
-  let cancelledCount = 0
-  if (partIds.length > 0 || serviceIds.length > 0) {
-    const result = await db.notificationEvent.updateMany({
-      where: {
-        congregationId,
-        status: 'pending',
-        OR: [
-          { entityType: 'EventPart', entityId: { in: partIds } },
-          { entityType: 'EventServicePart', entityId: { in: serviceIds } },
-        ],
-      },
-      data: { status: 'cancelled', processedAt: new Date() },
-    })
-    cancelledCount = result.count
-  }
+  // Nobody is told about assignments on a programme going back to a draft.
+  const cancelledCount = await cancelPendingAssignmentNotices(db, congregationId, itemIds)
 
   await auditInTransaction(db, {
     action: AuditAction.EventUnreleased,
@@ -299,8 +265,7 @@ export async function unreleaseEvent(
     congregationId,
     actorId,
     cancelledCount,
-    partCount: partIds.length,
-    servicePartCount: serviceIds.length,
+    itemCount: itemIds.length,
   })
 
   return { event: updated }

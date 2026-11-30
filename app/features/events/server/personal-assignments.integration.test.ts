@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
 import { getPersonalAssignments } from '~/features/events/server/personal-assignments.server'
+import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -26,6 +27,7 @@ let congBId: number
 let aliceId: number
 let bobId: number
 let evergreenId: number
+let absenceId: number
 let foreignAssignmentId: number
 
 beforeAll(async () => {
@@ -95,6 +97,18 @@ beforeAll(async () => {
       },
     })
     evergreenId = dayOff.id
+    // Alice's absence, on her record, and a leftover day-off event on the same days, which must not show twice.
+    absenceId = (
+      await tx.absence.create({
+        data: {
+          startDate: dayOff.startDate,
+          endDate: dayOff.endDate,
+          memberId: aliceMemberId,
+          accountId: aliceId,
+          congregationId: congAId,
+        },
+      })
+    ).id
 
     await tx.eventPart.create({
       data: {
@@ -115,6 +129,7 @@ beforeAll(async () => {
         congregationId: congAId,
       },
     })
+    await settleFixtureSchedules(tx as never, congAId)
   })
 
   await withScope(congBId, async tx => {
@@ -158,7 +173,11 @@ beforeAll(async () => {
         congregationId: congBId,
       },
     })
-    foreignAssignmentId = foreign.id
+    await settleFixtureSchedules(tx as never, congBId)
+    // The reader hands out the item's id, the one the old row mirrors.
+    foreignAssignmentId = (
+      await tx.item.findFirstOrThrow({ where: { legacyPartId: foreign.id }, select: { id: true } })
+    ).id
   })
 })
 
@@ -170,6 +189,7 @@ afterAll(async () => {
   await testDb.eventServicePart.deleteMany({
     where: { congregationId: { in: [congAId, congBId] } },
   })
+  await testDb.absence.deleteMany({ where: { congregationId: { in: [congAId, congBId] } } })
   await testDb.event.deleteMany({ where: { congregationId: { in: [congAId, congBId] } } })
   await testDb.eventTemplate.deleteMany({ where: { congregationId: { in: [congAId, congBId] } } })
   await testDb.userAccount.deleteMany({ where: { congregationId: { in: [congAId, congBId] } } })
@@ -189,7 +209,7 @@ describe('getPersonalAssignments', () => {
 
     const dayOff = items.find(i => i.kind === 'day-off')
     expect(dayOff).toBeDefined()
-    expect(dayOff?.uid).toBe(`day-off-${evergreenId}`)
+    expect(dayOff?.uid).toBe(`absence-${absenceId}`)
     expect(dayOff?.allDay).toBe(true)
 
     const part = items.find(i => i.kind === 'programme-part')

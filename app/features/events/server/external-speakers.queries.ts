@@ -5,6 +5,8 @@ import type {
   SpeakerNextVisit,
   SpeakerVisits,
 } from '~/features/events/model/external-speaker.type'
+import { itemStatusFor } from '~/features/events/model/schedule.type'
+import { PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -28,14 +30,22 @@ async function summariseVisits(
 ): Promise<Map<number, VisitSummary>> {
   const summaries = new Map<number, VisitSummary>()
   if (speakerIds.length === 0) return summaries
-  const parts = await db.eventPart.findMany({
-    where: { congregationId, externalSpeakerId: { in: speakerIds } },
-    select: { externalSpeakerId: true, event: { select: { id: true, startDate: true, status: true } } },
+  const parts = await db.item.findMany({
+    // The room they speak in (parallel rooms): a part held in several rooms has its speakers on its rows.
+    where: { congregationId, rooms: { some: { externalSpeakerId: { in: speakerIds } } }, ...PART_ITEMS },
+    // Each visit by its programme's own schedule (plan §10, 5b), not by its event.
+    select: {
+      rooms: { where: { externalSpeakerId: { in: speakerIds } }, select: { externalSpeakerId: true } },
+      schedule: { select: { status: true } },
+      event: { select: { id: true, startDate: true } },
+    },
   })
-  for (const part of parts) {
+  const visits = parts.flatMap(part => part.rooms.map(room => ({ ...part, externalSpeakerId: room.externalSpeakerId })))
+  for (const part of visits) {
     if (part.externalSpeakerId == null) continue
     const summary = summaries.get(part.externalSpeakerId) ?? { ...NO_VISIT }
-    const { startDate, id, status } = part.event
+    const { startDate, id } = part.event
+    const status = itemStatusFor(part.schedule?.status)
     summary.visitCount += 1
     if (startDate < now) {
       if (summary.lastVisit == null || startDate > summary.lastVisit) summary.lastVisit = startDate
@@ -127,16 +137,21 @@ export async function getSpeakerVisits(
   speakerId: number,
   now: Date = new Date(),
 ): Promise<SpeakerVisits> {
-  const parts = await db.eventPart.findMany({
-    where: { congregationId, externalSpeakerId: speakerId },
-    select: { name: true, topic: true, event: { select: { id: true, startDate: true, status: true } } },
+  const parts = await db.item.findMany({
+    where: { congregationId, rooms: { some: { externalSpeakerId: speakerId } }, ...PART_ITEMS },
+    select: {
+      name: true,
+      topic: true,
+      schedule: { select: { status: true } },
+      event: { select: { id: true, startDate: true } },
+    },
   })
   const visits = parts.map(p => ({
     eventId: p.event.id,
     date: p.event.startDate,
     partName: p.name,
     topic: p.topic,
-    status: p.event.status,
+    status: itemStatusFor(p.schedule?.status),
   }))
   return {
     upcoming: visits.filter(v => v.date >= now).sort((a, b) => a.date.getTime() - b.date.getTime()),
@@ -228,4 +243,21 @@ export async function getSpeakerListContext(
 /** How many speakers are on the lists we received, for the page's tab: not retired, not deleted. */
 export function countSpeakersOnLists(db: TransactionClient, congregationId: number): Promise<number> {
   return db.externalSpeaker.count({ where: { congregationId, archivedAt: null, anonymizedAt: null } })
+}
+
+/**
+ * « Visites récentes » in the assign panel: a speaker's latest past parts here, latest first, read from the rooms they
+ * held (parallel rooms R4: a part's people are on its rows).
+ */
+export async function listRecentSpeakerParts(
+  db: TransactionClient,
+  congregationId: number,
+  speakerId: number,
+  now: Date = new Date(),
+  take = 5,
+) {
+  const { past } = await getSpeakerVisits(db, congregationId, speakerId, now)
+  return past
+    .slice(0, take)
+    .map(visit => ({ name: visit.partName, topic: visit.topic, event: { startDate: visit.date } }))
 }

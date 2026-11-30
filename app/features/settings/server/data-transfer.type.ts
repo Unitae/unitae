@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.15'
+export const ARCHIVE_VERSION = '2.27'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -55,9 +55,58 @@ export const ARCHIVE_VERSION = '2.15'
 // v2.15 adds meeting attendance: `attendance.ndjson` (each meeting's two counts and who entered them, keyed to its
 // event), and `programme-templates.ndjson` gains `attendanceKind`. Pre-2.15 archives import with no counts; an existing
 // template keeps its kind and a new one gets the default of its key, by the same rule as the migration.
-// v1.x archives are listed here so the import path reports
-// them with a warning rather than rejecting outright; a compatibility shim that
-// splits legacy `users.ndjson` is a deferred follow-up.
+// v2.16 carries what a restore lost: `events.ndjson` gains `status` (`released` or `draft`; an unknown one imports as a
+// draft), `programme-templates.ndjson` gains `startTime` and `endTime`, and `board-dynamic-document-settings.ndjson`
+// gains `dynamicConfig` (which templates a programme document shows, read through the imported templates). Every board
+// document is now created rather than matched on its type and ref, which folded the programme documents into one.
+// Pre-2.16 events import as drafts, templates keep their hours (a new one gets the defaults) and documents have no
+// configuration, as before.
+// v2.17 gives services an order: `programme-template-service-roles.ndjson` and
+// `programme-service-role-assignments.ndjson` gain `order`. Pre-2.17 services are numbered by their id in the archive
+// (the order they were created in, the migration's rule), each template and each event from 0 in steps of 5.
+// v2.18 carries who created each event: `events.ndjson` gains `origin` (`job`, `manual` or `import`). A pre-2.18
+// event without an author and with nothing on it comes back as the job's, by the migration's rule; any other as
+// `import`, and so does one whose origin this version does not know.
+// v2.19 carries the absences themselves: `absences.ndjson` (dates, note, `memberId` — the person's record, when there
+// is one — `accountId` — who declared it, the owner when there is no record — the day-off event it was copied from,
+// `createdAt`). A restore takes the absences from it, keeping one whose account or event did not come as long as its
+// person did; a day-off the file does not cover still gets its absence from its author. Pre-2.19 archives have no such
+// file: each absence comes back from its day-off event, owned by its author's record when the account has one. Since the
+// day-off events and their template were dropped, a restore brings neither back from an older archive: it tells a
+// day-off by the archive's own template key and restores its absence only.
+// v2.20 drops `legacyEventId` from `absences.ndjson`: no day-off event is left for it to name. A 2.19 archive still
+// carries it, and a restore reads it to know which of that archive's day-offs the absences file covers.
+// v2.21 carries the schedules: `schedule-templates.ndjson` (each one's name or catalogue key, kind and responsible
+// role), `kind-schedule-templates.ndjson` (which ones each template suggests, in order) and `schedules.ndjson`
+// (each event's, with its own status); the four item files name theirs (`scheduleTemplateId`, `scheduleId`). A 2.20 or
+// older archive carries none, and a restore gives them by the add_schedules migration's rule.
+// v2.22 carries a programme template's rooms: `schedule-template-rooms.ndjson` (each one's name, the main room's `key`,
+// order and schedule template) and `programme-template-part-rooms.ndjson` (the rooms each template part is held in);
+// template parts no longer carry a room in `track`. A 2.21 or older archive brings a part in several rooms as one copy
+// per room: a restore makes them one part held in their rooms, the template_rooms migration's rule.
+// v2.23: a template part or service may belong to no kind (`templateId` null), the item of a schedule template no kind
+// uses (6a-1c-2); it imports under its schedule template. Older archives have none.
+// v2.24 carries a meeting's rooms (parallel rooms R4): `schedule-rooms.ndjson` (each programme's rooms, the main room's
+// `key`, name and order) and `programme-part-rooms.ndjson` (each part's room rows with their people and conflict). A
+// part held in several rooms is also written into `programme-part-assignments.ndjson` as one copy per room (the shape
+// older versions read, so a restore by one loses nobody): its other rooms' copies carry a negative id, the row's
+// negated, which a 2.24 restore skips. A 2.23 or older archive restores as before.
+// v2.25: a programme document's `dynamicConfig` may be saved in 6c's shape, `{ kinds: [{ kindId, scheduleTemplateIds,
+// scheduleNames, scheduleKeys }] }` (its types, each with its schedules chosen by template or, made without one, by
+// name, or by key when unnamed); a restore re-points the types and schedule templates and keeps names and keys, as it
+// does an older configuration's types and now its `dutyTemplates` (which kept the source's ids before). A 2.24 or older
+// archive restores as before, those `dutyTemplates` re-pointed.
+// v2.26: `programme-templates.ndjson` gains `responsibleRoleId`, the type's own responsible (spec D54), restored through
+// the archive's roles by the rules Réglages sets it with: never on a built-in type; a role the congregation may not
+// delegate is cleared (where Réglages refuses it new and keeps it stored); a role that did not come back leaves an
+// existing type's as it is and gives a new one none. A 2.25
+// or older archive leaves an existing type's responsible as it is, and a new type gets none.
+// v2.27: `event-kind-fields.ndjson` (each type's questions: name, sort, options, order, whether documents show it)
+// and `event-field-values.ndjson` (each event's answers, a person by member), re-pointed through the restored types,
+// events and members; a question matches the type's own of the same name and sort. A 2.26 or older archive restores
+// none.
+// v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
+// `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
   '1.0',
   '1.1',
@@ -77,6 +126,18 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.13',
   '2.14',
   '2.15',
+  '2.16',
+  '2.17',
+  '2.18',
+  '2.19',
+  '2.20',
+  '2.21',
+  '2.22',
+  '2.23',
+  '2.24',
+  '2.25',
+  '2.26',
+  '2.27',
 ] as const
 
 export interface ManifestJson {
@@ -137,14 +198,24 @@ export const ENTITY_FILES = [
   'attributions',
   'part-presets',
   'programme-templates',
+  'schedule-templates',
+  'kind-schedule-templates',
+  'event-kind-fields',
   'programme-template-parts',
   'programme-template-part-allowed-roles',
+  'schedule-template-rooms',
+  'programme-template-part-rooms',
   'programme-template-service-roles',
   'programme-template-service-role-allowed-roles',
   'programme-template-responsibles',
   'events',
+  'absences',
   'attendance',
+  'event-field-values',
+  'schedules',
+  'schedule-rooms',
   'programme-part-assignments',
+  'programme-part-rooms',
   'programme-part-assignment-allowed-roles',
   'programme-service-role-assignments',
   'programme-service-role-assignment-allowed-roles',

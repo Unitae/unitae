@@ -1,12 +1,16 @@
+import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import {
   setPartAssignmentAllowedRoles,
   setServicePartAssignmentAllowedRoles,
 } from '~/features/events/server/allowed-roles.server'
+import { PART_ITEMS, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
+import { cancelPendingAssignmentNotices } from '~/features/events/server/notify-assignment.server'
+import { eventScheduleId } from '~/features/events/server/schedules.server'
 import { AuditAction, audit, auditInTransaction } from '~/shared/domain/audit.server'
 import { NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import logger from '~/shared/infra/logger.server'
 
 export async function createFreeformEvent(
   db: TransactionClient,
@@ -18,7 +22,7 @@ export async function createFreeformEvent(
     congregationId: number
   },
 ) {
-  // Same reasoning as createDayOff: freeform events are identified by
+  // Freeform events are identified by
   // `template.key = 'freeform'`. A null templateId here silently drops the
   // event from cadence, board links, and the events list.
   const freeformTemplate = await db.eventTemplate.findFirst({
@@ -41,7 +45,7 @@ export async function createFreeformEvent(
 }
 
 // Explicit allowlist. Wider mutations (status, templateId, createdById) belong to
-// dedicated mutators (release/unrelease/applyTemplate) so their invariants and audit
+// dedicated mutators (release/unrelease/changeEventKind) so their invariants and audit
 // trails live with the operation. Metadata logs field names only — no values.
 export interface UpdateEventFields {
   name?: string
@@ -57,9 +61,12 @@ export async function updateEvent(
   actorId: number,
 ) {
   // A meeting created ahead that someone moves is theirs from then on: the template's offer to move its upcoming
-  // meetings, and the clean-ups of meetings nobody created, leave it where it was put.
+  // meetings, and the clean-ups of the job's empty meetings, leave it where it was put.
   if (data.startDate !== undefined || data.endDate !== undefined) {
-    await db.event.updateMany({ where: { id, congregationId, createdById: null }, data: { createdById: actorId } })
+    await db.event.updateMany({
+      where: { id, congregationId, origin: EventOrigin.Job },
+      data: { origin: EventOrigin.Manual, createdById: actorId },
+    })
   }
   const event = await db.event.update({ where: { id_congregationId: { id, congregationId } }, data })
   audit({
@@ -84,16 +91,16 @@ const NO_ROLE_CHANGE = { added: [] as number[], removed: [] as number[] }
  */
 async function writePartAllowedRoles(
   db: TransactionClient,
-  eventPartId: number,
+  itemId: number,
   desired: { speaker?: number[]; reader?: number[] },
   congregationId: number,
   actorId: number,
 ): Promise<void> {
   const speakerDiff = desired.speaker
-    ? await setPartAssignmentAllowedRoles(db, eventPartId, 'speaker', desired.speaker, congregationId)
+    ? await setPartAssignmentAllowedRoles(db, itemId, 'speaker', desired.speaker, congregationId)
     : NO_ROLE_CHANGE
   const readerDiff = desired.reader
-    ? await setPartAssignmentAllowedRoles(db, eventPartId, 'reader', desired.reader, congregationId)
+    ? await setPartAssignmentAllowedRoles(db, itemId, 'reader', desired.reader, congregationId)
     : NO_ROLE_CHANGE
 
   if (
@@ -109,8 +116,8 @@ async function writePartAllowedRoles(
     action: AuditAction.PartAllowedRolesChanged,
     congregationId,
     actorId,
-    entityType: 'EventPart',
-    entityId: eventPartId,
+    entityType: 'Item',
+    entityId: itemId,
     metadata: { speaker: speakerDiff, reader: readerDiff },
   })
 }
@@ -140,7 +147,8 @@ export async function addPartAssignment(
   actorId: number,
 ) {
   const { allowedSpeakerRoleIds, allowedReaderRoleIds, ...createData } = data
-  const assignment = await db.eventPart.create({ data: createData })
+  const scheduleId = await eventScheduleId(db, data.eventId, ScheduleKind.Programme, data.congregationId)
+  const assignment = await db.item.create({ data: { ...createData, scheduleId } })
 
   await writePartAllowedRoles(
     db,
@@ -153,12 +161,10 @@ export async function addPartAssignment(
   return assignment
 }
 
-export function deletePartAssignment(db: TransactionClient, id: number, congregationId: number) {
-  return db.eventPart.delete({
-    where: {
-      id_congregationId: { id, congregationId },
-    },
-  })
+/** Removes a part, with the notices still waiting for it. */
+export async function deletePartAssignment(db: TransactionClient, id: number, congregationId: number) {
+  await cancelPendingAssignmentNotices(db, congregationId, [id])
+  return db.item.delete({ where: { id_congregationId: { id, congregationId } } })
 }
 
 export async function addServicePartAssignment(
@@ -168,11 +174,31 @@ export async function addServicePartAssignment(
     name: string
     allowedRoleIds: number[]
     congregationId: number
+    /**
+     * The duties schedule it goes into, for an event holding several (one per template its kind uses): one of this
+     * event's, refused otherwise. Without it, the event's first, made when it holds none.
+     */
+    scheduleId?: number | null
   },
   actorId: number,
 ) {
-  const { allowedRoleIds, ...createData } = data
-  const assignment = await db.eventServicePart.create({ data: createData })
+  const { allowedRoleIds, scheduleId: named, ...createData } = data
+  const scheduleId =
+    named == null
+      ? await eventScheduleId(db, data.eventId, ScheduleKind.Duty, data.congregationId)
+      : await namedDutiesSchedule(db, data.eventId, named, data.congregationId)
+  // After the services already there, a new one goes last: the named schedule's, or the event's.
+  const last = await db.item.aggregate({
+    where: {
+      eventId: data.eventId,
+      congregationId: data.congregationId,
+      ...SERVICE_ITEMS,
+      ...(named != null && { scheduleId }),
+    },
+    _max: { order: true },
+  })
+  const order = last._max.order == null ? 0 : last._max.order + 5
+  const assignment = await db.item.create({ data: { ...createData, order, scheduleId } })
 
   const diff = await setServicePartAssignmentAllowedRoles(db, assignment.id, allowedRoleIds, data.congregationId)
   if (diff.added.length > 0 || diff.removed.length > 0) {
@@ -180,7 +206,7 @@ export async function addServicePartAssignment(
       action: AuditAction.ServicePartAllowedRolesChanged,
       congregationId: data.congregationId,
       actorId,
-      entityType: 'EventServicePart',
+      entityType: 'Item',
       entityId: assignment.id,
       metadata: { added: diff.added, removed: diff.removed },
     })
@@ -189,13 +215,24 @@ export async function addServicePartAssignment(
   return assignment
 }
 
+/** A duties schedule of this event, by its id; refused for another event's, or a programme. */
+async function namedDutiesSchedule(db: TransactionClient, eventId: number, scheduleId: number, congregationId: number) {
+  const schedule = await db.schedule.findFirst({
+    where: { id: scheduleId, eventId, kind: ScheduleKind.Duty, congregationId },
+    select: { id: true },
+  })
+  if (schedule == null) throw new NotFoundError('Schedule', scheduleId)
+  return schedule.id
+}
+
 export async function updatePartAssignment(
   db: TransactionClient,
   id: number,
   data: {
     name: string
     section: string
-    track: string
+    // Left out with « Où » (its rooms are its rows).
+    track?: string
     trackOrder?: number | null
     order: number
     durationMin: number | null
@@ -210,10 +247,12 @@ export async function updatePartAssignment(
   congregationId: number,
   actorId: number,
 ) {
-  const { allowedSpeakerRoleIds, allowedReaderRoleIds, ...updateData } = data
-  const assignment = await db.eventPart.update({
+  const { allowedSpeakerRoleIds, allowedReaderRoleIds, track, trackOrder, ...updateData } = data
+  // A part held in several rooms keeps its « Salle » and order: its rooms are its rows, which they cannot move (R4).
+  const inRooms = (await db.itemRoom.count({ where: { itemId: id, congregationId } })) > 1
+  const assignment = await db.item.update({
     where: { id_congregationId: { id, congregationId } },
-    data: updateData,
+    data: inRooms ? updateData : { ...updateData, track, trackOrder },
   })
 
   await writePartAllowedRoles(
@@ -234,7 +273,7 @@ export async function updateServicePartAssignment(
   congregationId: number,
   actorId: number,
 ) {
-  const assignment = await db.eventServicePart.update({
+  const assignment = await db.item.update({
     where: { id_congregationId: { id, congregationId } },
     data: { name: data.name },
   })
@@ -245,7 +284,7 @@ export async function updateServicePartAssignment(
       action: AuditAction.ServicePartAllowedRolesChanged,
       congregationId,
       actorId,
-      entityType: 'EventServicePart',
+      entityType: 'Item',
       entityId: id,
       metadata: { added: diff.added, removed: diff.removed },
     })
@@ -254,12 +293,10 @@ export async function updateServicePartAssignment(
   return assignment
 }
 
-export function deleteServicePartAssignment(db: TransactionClient, id: number, congregationId: number) {
-  return db.eventServicePart.delete({
-    where: {
-      id_congregationId: { id, congregationId },
-    },
-  })
+/** Removes a service, with the notices still waiting for it. */
+export async function deleteServicePartAssignment(db: TransactionClient, id: number, congregationId: number) {
+  await cancelPendingAssignmentNotices(db, congregationId, [id])
+  return db.item.delete({ where: { id_congregationId: { id, congregationId } } })
 }
 
 /**
@@ -273,11 +310,11 @@ export async function reorderPartAssignments(
   orderedIds: number[],
 ): Promise<boolean> {
   await db.$executeRawUnsafe('SELECT pg_advisory_xact_lock($1, $2)', 1_000_003, congregationId)
-  const owned = await db.eventPart.count({ where: { id: { in: orderedIds }, eventId, congregationId } })
+  const owned = await db.item.count({ where: { id: { in: orderedIds }, eventId, congregationId, ...PART_ITEMS } })
   if (owned !== orderedIds.length || new Set(orderedIds).size !== orderedIds.length) return false
 
   for (let i = 0; i < orderedIds.length; i++) {
-    await db.eventPart.update({
+    await db.item.update({
       where: {
         id_congregationId: { id: orderedIds[i], congregationId },
       },
@@ -285,80 +322,4 @@ export async function reorderPartAssignments(
     })
   }
   return true
-}
-
-export async function applyTemplateToEvent(
-  db: TransactionClient,
-  eventId: number,
-  templateId: number,
-  congregationId: number,
-  userId: number,
-) {
-  const template = await db.eventTemplate.findFirst({
-    where: { id: templateId, congregationId },
-    include: {
-      parts: {
-        orderBy: { order: 'asc' },
-        include: { allowedRoles: true },
-      },
-      serviceParts: { include: { allowedRoles: true } },
-    },
-  })
-  if (!template) return null
-
-  await db.event.update({
-    where: {
-      id_congregationId: { id: eventId, congregationId },
-    },
-    data: { templateId },
-  })
-
-  for (const part of template.parts) {
-    const assignment = await db.eventPart.create({
-      data: {
-        eventId,
-        partId: part.id,
-        name: part.name,
-        section: part.section,
-        track: part.track,
-        order: part.order,
-        durationMin: part.durationMin,
-        allowExternalSpeaker: part.allowExternalSpeaker,
-        speakerLabel: part.speakerLabel,
-        readerLabel: part.readerLabel,
-        presetId: part.presetId,
-        congregationId,
-      },
-    })
-    if (part.allowedRoles.length > 0) {
-      await db.eventPartAllowedRole.createMany({
-        data: part.allowedRoles.map(r => ({
-          eventPartId: assignment.id,
-          roleId: r.roleId,
-          asKind: r.asKind,
-          congregationId,
-        })),
-        skipDuplicates: true,
-      })
-    }
-  }
-
-  for (const role of template.serviceParts) {
-    const assignment = await db.eventServicePart.create({
-      data: { eventId, servicePartId: role.id, name: role.name, presetId: role.presetId, congregationId },
-    })
-    if (role.allowedRoles.length > 0) {
-      await db.eventServicePartAllowedRole.createMany({
-        data: role.allowedRoles.map(r => ({
-          eventServicePartId: assignment.id,
-          roleId: r.roleId,
-          congregationId,
-        })),
-        skipDuplicates: true,
-      })
-    }
-  }
-
-  logger.info(`Applied template ${templateId} to event ${eventId}. User ID: ${userId}.`)
-  return template
 }

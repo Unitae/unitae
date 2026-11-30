@@ -1,5 +1,14 @@
 import { resolveProgrammeLink } from '~/features/display-board/index.server'
-import { EventStatus, EventTemplateKey, partPresetReaderLabel, partPresetSpeakerLabel } from '~/features/events'
+import { heldBy, partPresetReaderLabel, partPresetSpeakerLabel, VISIBLE_ITEM } from '~/features/events'
+import {
+  ITEM_ROOMS,
+  PART_HELD_BY,
+  PART_ITEMS,
+  PART_TIE_BREAK,
+  publicItemId,
+  SERVICE_ITEMS,
+  SERVICE_ITEMS_BY_DATE,
+} from '~/features/events/index.server'
 import { FOUR_WEEKS_MS } from '~/shared/constants/limits'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -55,18 +64,19 @@ export async function getUpcomingAssignments(
 ): Promise<UpcomingAssignment[]> {
   const horizon = new Date(now.getTime() + FOUR_WEEKS_MS)
 
-  // Drafts stay off the publisher-facing dashboard; day-off pseudo-events
-  // carry no parts but are excluded defensively for parity with getNextMeeting.
-  const eventFilter = {
-    status: EventStatus.Released,
-    startDate: { gte: now, lte: horizon },
-    NOT: { template: { key: EventTemplateKey.DayOff } },
-  }
+  // Drafts stay off the publisher-facing dashboard: the item queries read published schedules only (VISIBLE_ITEM).
+  const eventFilter = { startDate: { gte: now, lte: horizon } }
   const eventSelect = { select: { id: true, templateId: true, name: true, startDate: true } }
 
   const [partRows, serviceRows] = await Promise.all([
-    db.eventPart.findMany({
-      where: { OR: [{ assigneeId: userId }, { assistantId: userId }], event: eventFilter },
+    db.item.findMany({
+      where: {
+        ...PART_ITEMS,
+        ...VISIBLE_ITEM,
+        // Found by the room that holds them (parallel rooms): their slot and partner are that room's.
+        ...PART_HELD_BY(userId),
+        event: eventFilter,
+      },
       select: {
         id: true,
         name: true,
@@ -81,37 +91,47 @@ export async function getUpcomingAssignments(
         assistantId: true,
         assignee: { select: { firstname: true, lastname: true } },
         assistant: { select: { firstname: true, lastname: true } },
+        rooms: {
+          select: {
+            ...ITEM_ROOMS.rooms.select,
+            assignee: { select: { firstname: true, lastname: true } },
+            assistant: { select: { firstname: true, lastname: true } },
+          },
+        },
         event: eventSelect,
       },
-      orderBy: { event: { startDate: 'asc' } },
+      // The item's id breaks a tie the old query left to Postgres (in practice the rows' insertion order).
+      orderBy: [{ event: { startDate: 'asc' } }, ...PART_TIE_BREAK],
     }),
-    db.eventServicePart.findMany({
-      where: { assigneeId: userId, event: eventFilter },
+    db.item.findMany({
+      where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, assigneeId: userId, event: eventFilter },
       select: { id: true, name: true, event: eventSelect },
-      orderBy: { event: { startDate: 'asc' } },
+      orderBy: SERVICE_ITEMS_BY_DATE,
     }),
   ])
 
   const raw: RawAssignment[] = [
-    ...partRows.map(
-      (part): RawAssignment => ({
-        key: `part-${part.id}`,
-        // A member listed as the part's assignee is the speaker; otherwise the
-        // OR filter guarantees they are the assistant (reader).
-        role: part.assigneeId === userId ? 'speaker' : 'reader',
-        partner: (part.assigneeId === userId ? part.assistant : part.assignee) ?? null,
-        name: part.name,
-        topic: part.topic || null,
-        ...slotLabels(part),
-        eventName: part.event.name,
-        eventStartDate: part.event.startDate,
-        eventId: part.event.id,
-        templateId: part.event.templateId,
-      }),
-    ),
+    ...partRows
+      .map(row => heldBy(row, userId))
+      .map(
+        (part): RawAssignment => ({
+          key: `part-${publicItemId(part)}`,
+          // A member listed as the part's assignee is the speaker; otherwise the
+          // OR filter guarantees they are the assistant (reader).
+          role: part.assigneeId === userId ? 'speaker' : 'reader',
+          partner: (part.assigneeId === userId ? part.assistant : part.assignee) ?? null,
+          name: part.name,
+          topic: part.topic || null,
+          ...slotLabels(part),
+          eventName: part.event.name,
+          eventStartDate: part.event.startDate,
+          eventId: part.event.id,
+          templateId: part.event.templateId,
+        }),
+      ),
     ...serviceRows.map(
       (role): RawAssignment => ({
-        key: `service-${role.id}`,
+        key: `service-${publicItemId(role)}`,
         role: 'service',
         partner: null,
         name: role.name,

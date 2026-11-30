@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Permission } from '~/shared/types/permission'
 
-vi.mock('~/shared/infra/logger.server', () => ({ default: { error: vi.fn() } }))
+vi.mock('~/shared/infra/logger.server', () => ({
+  default: { error: vi.fn() },
+  createLogger: () => ({ warn: vi.fn() }),
+}))
 vi.mock('./dashboard.server', () => ({
   getUserTerritories: vi.fn(),
   getBoardDocuments: vi.fn(),
@@ -15,15 +18,22 @@ vi.mock('./get-at-risk-pioneers.server', () => ({ getAtRiskPioneers: vi.fn() }))
 vi.mock('./get-management-metrics.server', () => ({ getManagementMetrics: vi.fn() }))
 vi.mock('./get-onboarding-progress.server', () => ({ getOnboardingProgress: vi.fn() }))
 vi.mock('./next-meeting-for-viewer.server', () => ({ nextMeetingForViewer: vi.fn() }))
-vi.mock('./get-open-parts.server', () => ({ getOpenParts: vi.fn() }))
+vi.mock('./get-open-parts.server', () => ({ getOpenParts: vi.fn(), programmeResponsibleRoleIds: vi.fn() }))
 vi.mock('./get-report-progress.server', () => ({ getReportProgress: vi.fn() }))
 vi.mock('./get-roll-changes.server', () => ({ getRollChanges: vi.fn() }))
 vi.mock('./get-territory-trend.server', () => ({ getTerritoryTrend: vi.fn() }))
 vi.mock('./has-held-territory.server', () => ({ hasHeldTerritory: vi.fn() }))
 vi.mock('./has-calendar-feed.server', () => ({ hasCalendarFeed: vi.fn() }))
 vi.mock('~/features/publishers/server/groups.server', () => ({ getGroup: vi.fn() }))
-vi.mock('~/features/events/server/events-auth.server', () => ({ getResponsibleTemplateIds: vi.fn() }))
+vi.mock('~/shared/auth/permissions.server', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/shared/auth/permissions.server')>()),
+  resolveEffectiveRoleIds: vi.fn(),
+}))
 vi.mock('~/features/events/index.server', () => ({ listMeetingsUnderWay: vi.fn() }))
+vi.mock('~/features/events/server/schedule-rights.server', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/features/events/server/schedule-rights.server')>()),
+  responsibleKindIds: vi.fn(),
+}))
 
 const { loadDashboard } = await import('./load-dashboard.server')
 const dashboard = await import('./dashboard.server')
@@ -31,17 +41,61 @@ const { getUpcomingAssignments } = await import('./get-upcoming-assignments.serv
 const { getManagementMetrics } = await import('./get-management-metrics.server')
 const { getOnboardingProgress } = await import('./get-onboarding-progress.server')
 const { nextMeetingForViewer } = await import('./next-meeting-for-viewer.server')
-const { getOpenParts } = await import('./get-open-parts.server')
+const { getOpenParts, programmeResponsibleRoleIds } = await import('./get-open-parts.server')
 const { getReportProgress } = await import('./get-report-progress.server')
 const { getRollChanges } = await import('./get-roll-changes.server')
 const { getTerritoryTrend } = await import('./get-territory-trend.server')
 const { hasHeldTerritory } = await import('./has-held-territory.server')
 const { hasCalendarFeed } = await import('./has-calendar-feed.server')
 const { getGroup } = await import('~/features/publishers/server/groups.server')
-const { getResponsibleTemplateIds } = await import('~/features/events/server/events-auth.server')
+const { resolveEffectiveRoleIds } = await import('~/shared/auth/permissions.server')
 const { listMeetingsUnderWay } = await import('~/features/events/index.server')
+const { responsibleKindIds } = await import('~/features/events/server/schedule-rights.server')
 
-const db = {} as never
+/**
+ * A transaction as Postgres keeps one: a statement that fails aborts it, and every later one fails (25P02) until a
+ * ROLLBACK TO a savepoint made before; a savepoint can't be made on an aborted one, and naming one it doesn't have
+ * (3B001, as overlapping savepoints end) aborts it.
+ */
+const tx = {
+  aborted: false,
+  savepoints: [] as string[],
+  reset() {
+    this.aborted = false
+    this.savepoints = []
+  },
+  $executeRawUnsafe(sql: string) {
+    const name = sql.split(' ').at(-1) as string
+    if (sql.startsWith('SAVEPOINT ')) {
+      if (this.aborted) return Promise.reject(new Error('25P02: current transaction is aborted'))
+      this.savepoints.push(name)
+    } else if (sql.startsWith('ROLLBACK TO SAVEPOINT ') || sql.startsWith('RELEASE SAVEPOINT ')) {
+      const at = this.savepoints.lastIndexOf(name)
+      if (at === -1) {
+        this.aborted = true
+        return Promise.reject(new Error(`3B001: savepoint "${name}" does not exist`))
+      }
+      if (sql.startsWith('RELEASE ')) {
+        if (this.aborted) return Promise.reject(new Error('25P02: current transaction is aborted'))
+        this.savepoints = this.savepoints.slice(0, at)
+      } else {
+        this.aborted = false
+        this.savepoints = this.savepoints.slice(0, at + 1)
+      }
+    }
+    return Promise.resolve(0)
+  },
+  /** A widget's query: its value, or 25P02 on an aborted transaction. */
+  query<T>(value: T): Promise<T> {
+    return this.aborted ? Promise.reject(new Error('25P02: current transaction is aborted')) : Promise.resolve(value)
+  },
+  /** A widget's query that fails, aborting the transaction. */
+  fail(): Promise<never> {
+    this.aborted = true
+    return Promise.reject(new Error('42P01: relation does not exist'))
+  },
+}
+const db = tx as never
 const congregation = { id: 1, timezone: 'Europe/Paris' }
 
 type Member = {
@@ -72,6 +126,7 @@ function load(permissions: Permission[], acc = account()) {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  tx.reset()
   vi.mocked(dashboard.getUserTerritories).mockResolvedValue([] as never)
   vi.mocked(dashboard.getBoardDocuments).mockResolvedValue({ recent: [], unread: 0 })
   vi.mocked(dashboard.getUpcomingAbsences).mockResolvedValue({ upcoming: [], shouldNudge: false } as never)
@@ -83,6 +138,35 @@ beforeEach(() => {
 })
 
 describe('loadDashboard', () => {
+  // The widgets share one transaction: one whose query fails must cost its own block only, never the next ones' (each
+  // runs in a savepoint of its own, one at a time), where every later query would fail with 25P02 (#712 review).
+  it('shows the other blocks when one block’s query fails', async () => {
+    const meeting = { eventId: 9 }
+    vi.mocked(dashboard.getUserTerritories).mockImplementation(() => tx.fail())
+    vi.mocked(nextMeetingForViewer).mockImplementation(() => tx.query(meeting) as never)
+    vi.mocked(hasCalendarFeed).mockImplementation(() => tx.query(true))
+
+    const result = await load([])
+
+    expect(result.meeting).toEqual(meeting)
+    expect(tx.aborted).toBe(false)
+  })
+
+  // A block asked from inside another runs in its own savepoint too: its failure costs the curve, not the figures. It
+  // runs in its parent's turn: were it to queue behind the parent instead, this would time out (the two waiting on each
+  // other).
+  it('shows the territory figures when their trend’s query fails', async () => {
+    const figures = { total: 20, assigned: 15, late: 3 }
+    vi.mocked(getManagementMetrics).mockImplementation(() => tx.query({ territories: figures, publishers: null }))
+    vi.mocked(getTerritoryTrend).mockImplementation(() => tx.fail())
+    vi.mocked(nextMeetingForViewer).mockImplementation(() => tx.query(null))
+
+    const data = await load([Permission.CanViewTerritories, Permission.CanViewTerritoryAttributions])
+
+    expect(data.territories).toEqual({ data: { ...figures, trend: null } })
+    expect(tx.aborted).toBe(false)
+  })
+
   // From the start of a meeting to midnight, the people who count get its card — nobody else, and nothing outside it.
   it('gives the hall usher the meetings under way with what the card needs, and nothing outside a meeting', async () => {
     const meeting = { eventId: 40, name: 'Réunion du week-end' }
@@ -179,17 +263,46 @@ describe('loadDashboard', () => {
     expect(data.roll).toEqual({ data: { total: 45, arrived: 2, left: 1 } })
   })
 
-  it('shows no programme block to someone who answers for no meeting type', async () => {
-    vi.mocked(getResponsibleTemplateIds).mockResolvedValue([])
-    expect((await load([Permission.CanViewPrograms])).programmes).toBeNull()
+  it('offers creating programmes to a responsible of some kind, and to no one when the lookup fails', async () => {
+    vi.mocked(responsibleKindIds).mockResolvedValue([4])
+    expect((await load([Permission.CanViewPrograms])).visibility.programmes).toEqual({ canCreate: true })
+    vi.mocked(responsibleKindIds).mockResolvedValue([])
+    expect((await load([Permission.CanViewPrograms])).visibility.programmes).toEqual({ canCreate: false })
+    vi.mocked(responsibleKindIds).mockRejectedValue(new Error('boom'))
+    expect((await load([Permission.CanViewPrograms])).visibility.programmes).toEqual({ canCreate: false })
   })
 
-  it('lists open slots for every meeting to someone who may assign any part', async () => {
-    vi.mocked(getOpenParts).mockResolvedValue([
-      { eventId: 1, name: 'Réunion de semaine', startDate: new Date(), isDraft: false, count: 2 },
-    ])
-    const data = await load([Permission.CanViewPrograms, Permission.CanAssignProgramParts])
-    expect(data.programmes?.data).toHaveLength(1)
+  describe('« Programmes »', () => {
+    // The open slots of every meeting, or of the programmes answered for by role 7 alone.
+    const slot = (eventId: number) => ({ eventId, name: 'Réunion', startDate: new Date(), isDraft: false, count: 2 })
+    beforeEach(() => {
+      vi.mocked(getOpenParts).mockImplementation((_db, _congregationId, { roleIds }) =>
+        Promise.resolve(roleIds == null ? [slot(1), slot(2)] : roleIds.includes(7) ? [slot(2)] : []),
+      )
+    })
+    const shown = async (permissions: Permission[]) =>
+      (await load([Permission.CanViewPrograms, ...permissions])).programmes?.data?.map(row => row.eventId)
+
+    it('lists every meeting to whoever fills every schedule, « Attribuer » or « Gérer »', async () => {
+      expect(await shown([Permission.CanAssignProgramParts])).toEqual([1, 2])
+      expect(await shown([Permission.CanManagePrograms])).toEqual([1, 2])
+    })
+
+    it('lists a programme’s responsible the meetings they answer for', async () => {
+      vi.mocked(programmeResponsibleRoleIds).mockResolvedValue([7])
+      expect(await shown([])).toEqual([2])
+    })
+
+    it('shows no block to someone who answers for no programme, roles or not', async () => {
+      vi.mocked(resolveEffectiveRoleIds).mockResolvedValue([3, 4])
+      vi.mocked(programmeResponsibleRoleIds).mockResolvedValue([])
+      expect((await load([Permission.CanViewPrograms])).programmes).toBeNull()
+    })
+
+    it('reports a failed lookup as an error, never every meeting', async () => {
+      vi.mocked(programmeResponsibleRoleIds).mockRejectedValue(new Error('boom'))
+      expect((await load([Permission.CanViewPrograms])).programmes).toEqual({ data: null })
+    })
   })
 
   it('reports a failed block as such and still serves the others', async () => {
@@ -235,6 +348,20 @@ describe('loadDashboard', () => {
     it('stays closed once dismissed', async () => {
       const dismissed = account({}, { onboardingDismissedAt: new Date() })
       expect((await load([Permission.CanViewBoard, Permission.CanViewPublishers], dismissed)).setup).toBeNull()
+    })
+
+    // A demo copy refuses /me/security and is filled already: nothing to set up there.
+    it('never opens in a demo copy', async () => {
+      vi.mocked(getOnboardingProgress).mockResolvedValue({
+        steps: { ownRecord: true, publishers: true, groups: false, logins: true, territories: false },
+        complete: false,
+      })
+      const result = await loadDashboard(db, {
+        account: account(),
+        permissions: new Set(Object.values(Permission)),
+        congregation: { ...congregation, demo: true },
+      })
+      expect(result.setup).toBeNull()
     })
   })
 })

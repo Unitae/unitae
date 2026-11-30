@@ -1,5 +1,4 @@
 import { dashboardCreations } from '~/features/dashboard/model/dashboard-creations'
-import { dashboardVisibility } from '~/features/dashboard/model/dashboard-visibility'
 import { loadDashboard } from '~/features/dashboard/server/load-dashboard.server'
 import { AbsencesSection } from '~/features/dashboard/ui/AbsencesSection'
 import { buildUrgentItems } from '~/features/dashboard/ui/build-urgent-items'
@@ -18,12 +17,13 @@ import {
   permissionsContext,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import { isDemoCongregation } from '~/shared/domain/demo-mode.server'
 import { PageTopbar } from '~/shared/ui/PageTopbar'
 
 import type { Route } from './+types/index'
 
 export const meta: Route.MetaFunction = () => {
-  return [{ title: 'Accueil - Unitae' }]
+  return [{ title: m.sidebar_home() + ' - Unitae' }]
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -34,10 +34,15 @@ export async function loader({ context }: Route.LoaderArgs) {
     loadDashboard(db, {
       account,
       permissions,
-      congregation: { id: account.congregationId, timezone: congregation.timezone },
+      congregation: {
+        id: account.congregationId,
+        timezone: congregation.timezone,
+        demo: isDemoCongregation(congregation),
+      },
     }),
   )
-  const creations = dashboardCreations(dashboardVisibility({ permissions, member: account.member }), permissions)
+  // The loader's own visibility, which knows whether the reader creates programmes of some kind.
+  const creations = dashboardCreations(data.visibility, permissions)
   return { ...data, creations }
 }
 

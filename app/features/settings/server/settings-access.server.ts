@@ -1,21 +1,16 @@
-import { ResponsibilityScope } from '~/features/events'
-import { getResponsibleTemplateIds } from '~/features/events/index.server'
-import type { SettingsAccess } from '~/features/settings/settings-sections'
-import type { TransactionClient } from '~/shared/infra/db.server'
+import { responsibilitiesOf } from '~/features/events/index.server'
+import { permissionsContext, type withScopeFromContext } from '~/shared/auth/route-context.server'
 import { Permission } from '~/shared/types/permission'
+import type { SettingsAccess } from '../settings-sections'
+
+type Context = Parameters<typeof withScopeFromContext>[0]
 
 /**
- * What decides the parts of Réglages a viewer may open: their rights, plus whether a role they hold runs a programme
- * template (either delegation), which opens the templates without any right. A template manager's right already opens
- * them, so their roles are not looked up.
+ * What decides the parts of Réglages a viewer sees (settings-sections): their rights, and whether they answer for some
+ * event kind (D70). No query for the templates' managers, who see every kind anyway.
  */
-export async function loadSettingsAccess(
-  db: TransactionClient,
-  permissions: ReadonlySet<Permission>,
-  userId: number,
-  congregationId: number,
-): Promise<SettingsAccess> {
-  if (permissions.has(Permission.CanManageProgramTemplates)) return { permissions, templateResponsible: false }
-  const templates = await getResponsibleTemplateIds(db, userId, congregationId, ResponsibilityScope.Service)
-  return { permissions, templateResponsible: templates.length > 0 }
+export async function settingsAccessOf(context: Context): Promise<SettingsAccess> {
+  const permissions = context.get(permissionsContext)
+  if (permissions.has(Permission.CanManageProgramTemplates)) return { permissions }
+  return { permissions, answersForKinds: (await responsibilitiesOf(context)).kinds }
 }

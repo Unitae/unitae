@@ -2,6 +2,7 @@ import * as m from '~/i18n/paraglide/messages'
 
 /** What each kind of object the audit log names is called, by the model name the audit row stores. */
 const ENTITY_LABEL: Record<string, () => string> = {
+  Absence: m.audit_log_entity_absence,
   Attribution: m.audit_log_entity_attribution,
   BoardDocument: m.audit_log_entity_board_document,
   BoardDynamicDocumentSettings: m.audit_log_entity_dynamic_document,
@@ -16,6 +17,7 @@ const ENTITY_LABEL: Record<string, () => string> = {
   EventServicePart: m.audit_log_entity_event_service,
   EventTemplate: m.audit_log_entity_event_template,
   ExternalSpeaker: m.audit_log_entity_external_speaker,
+  Item: m.audit_log_entity_item,
   Member: m.audit_log_entity_member,
   PartPreset: m.audit_log_entity_part_preset,
   PioneerEnrolment: m.audit_log_entity_pioneer_enrolment,
@@ -23,6 +25,7 @@ const ENTITY_LABEL: Record<string, () => string> = {
   PublisherActivity: m.audit_log_entity_publisher_activity,
   PublisherGroup: m.audit_log_entity_publisher_group,
   Role: m.audit_log_entity_role,
+  Schedule: m.audit_log_entity_schedule,
   SpeakerCongregation: m.audit_log_entity_speaker_congregation,
   TemplatePart: m.audit_log_entity_template_part,
   TemplateServicePart: m.audit_log_entity_template_service,

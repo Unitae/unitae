@@ -1,7 +1,9 @@
 import { PartPresetScope } from '~/features/events/model/part-preset.type'
 import { partPresetName } from '~/features/events/model/part-preset-defaults'
+import { PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { inSavepoint } from '~/shared/infra/savepoint.server'
 import { slugify } from '~/shared/utils/slugify'
 
 export interface PartPresetInput {
@@ -11,6 +13,7 @@ export interface PartPresetInput {
   speakerLabel: string | null
   readerLabel: string | null
   allowExternalSpeaker: boolean
+  printsStudentSlip: boolean
   shareMessage: string | null
 }
 
@@ -27,6 +30,7 @@ function normalize(data: PartPresetInput) {
     speakerLabel: data.speakerLabel,
     readerLabel: data.hasReaderSlot ? data.readerLabel : null,
     allowExternalSpeaker: data.allowExternalSpeaker,
+    printsStudentSlip: data.printsStudentSlip,
     shareMessage: data.shareMessage,
   }
 }
@@ -63,19 +67,22 @@ export async function createPartPreset(
   // same-named preset at once can both settle on the same slug. The unique
   // constraint catches the loser; retrying once re-reads the keys — now
   // including the winner's — and resolves it, instead of surfacing a raw 500.
-  // A second failure is a real problem and is left to propagate.
+  // A second failure is a real problem and is left to propagate. Each attempt runs in a savepoint: the violation would
+  // otherwise abort the transaction, and the retry fail on it (a 500 after all).
   let preset: Awaited<ReturnType<typeof db.partPreset.create>> | undefined
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      preset = await db.partPreset.create({
-        data: {
-          ...normalize(data),
-          key: await buildKey(db, data.name ?? '', congregationId),
-          scope: PartPresetScope.Part,
-          isSystem: false,
-          congregationId,
-        },
-      })
+      preset = await inSavepoint(db, async () =>
+        db.partPreset.create({
+          data: {
+            ...normalize(data),
+            key: await buildKey(db, data.name ?? '', congregationId),
+            scope: PartPresetScope.Part,
+            isSystem: false,
+            congregationId,
+          },
+        }),
+      )
       break
     } catch (error) {
       if (!isUniqueViolation(error) || attempt === 1) throw error
@@ -155,12 +162,17 @@ export async function deletePartPreset(
 ): Promise<DeletePartPresetResult> {
   const preset = await db.partPreset.findFirst({
     where: { id, congregationId },
-    select: { key: true, name: true, isSystem: true, _count: { select: { templateParts: true, eventParts: true } } },
+    select: {
+      key: true,
+      name: true,
+      isSystem: true,
+      _count: { select: { templateParts: true, items: { where: PART_ITEMS } } },
+    },
   })
   if (!preset) return { ok: false, reason: 'not-found' }
   if (preset.isSystem) return { ok: false, reason: 'system' }
 
-  const partCount = preset._count.templateParts + preset._count.eventParts
+  const partCount = preset._count.templateParts + preset._count.items
   if (partCount > 0) return { ok: false, reason: 'in-use', partCount }
 
   await db.partPreset.delete({ where: { id_congregationId: { id, congregationId } } })

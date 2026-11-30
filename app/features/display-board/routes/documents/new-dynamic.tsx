@@ -7,11 +7,13 @@ import { commitSession, getSession } from '~/features/authentication/index.serve
 import { fromDisplayWindow, toDisplayWindow } from '~/features/display-board/model/display-window'
 import { DynamicType, isDynamicType } from '~/features/display-board/model/dynamic-document.type'
 import { newDynamicDocumentSchema } from '~/features/display-board/schemas/board-document.schema'
+import { submittedDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import { createDynamicDocument } from '~/features/display-board/server/board-document.server'
 import { isSectionOfCongregation } from '~/features/display-board/server/document-form.queries'
 import { listDynamicChoices, loadDynamicForm } from '~/features/display-board/server/dynamic-form.queries'
 import { BOARD_WEB_FONTS_HREF } from '~/features/display-board/ui/dynamic/board-web-fonts'
 import { DynamicDocumentForm } from '~/features/display-board/ui/forms/DynamicDocumentForm'
+import { HelpEntryButton } from '~/features/help'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -20,16 +22,18 @@ import {
   requirePermission,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import logger from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { Button } from '~/shared/ui/button'
 import { EmptyState } from '~/shared/ui/EmptyState'
 import { useUnsavedChanges } from '~/shared/ui/hooks/use-unsaved-changes'
 import { PageHeader } from '~/shared/ui/PageHeader'
 import { UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
-
 import type { Route } from './+types/new-dynamic'
 
 export const meta: Route.MetaFunction = () => [{ title: `${m.board_new_dynamic_title()} - Unitae` }]
+
+export { skipRevalidationForHelpPanel as shouldRevalidate } from '~/features/help'
 
 export const links: Route.LinksFunction = () => [{ rel: 'stylesheet', href: BOARD_WEB_FONTS_HREF }]
 
@@ -154,6 +158,7 @@ export default function NewDynamicDocumentPage({ loaderData, actionData }: Route
       <>
         <PageHeader
           title={m.board_new_dynamic_title()}
+          help={<HelpEntryButton slug="board-dynamic" />}
           subtitle={m.board_new_dynamic_subtitle()}
           breadcrumbs={[...trail, { label: m.board_new_dynamic_title() }]}
         />
@@ -168,6 +173,7 @@ export default function NewDynamicDocumentPage({ loaderData, actionData }: Route
       <UnsavedChangesDialog blocker={blocker} />
       <PageHeader
         title={TYPES[document.type].title()}
+        help={<HelpEntryButton slug="board-dynamic" />}
         breadcrumbs={[
           ...trail,
           { label: m.board_new_dynamic_title(), to: '/board/documents/new-dynamic' },
@@ -230,12 +236,20 @@ export async function action({ request, context }: Route.ActionArgs) {
       return data(submission.reply({ fieldErrors: { sectionId: [m.board_form_section_invalid()] } }), { status: 400 })
     }
 
-    let dynamicConfig: Prisma.InputJsonValue | undefined
-    try {
-      dynamicConfig = submission.value.dynamicConfig ? JSON.parse(submission.value.dynamicConfig) : undefined
-    } catch {
-      dynamicConfig = undefined
+    // Taken only when it reads back as sent (a programme's in the shape its form writes); refused, and logged, otherwise.
+    const config = submittedDynamicConfig(dynamicType, submission.value.dynamicConfig)
+    if (!config.ok) {
+      logger.warn('Board document configuration refused', {
+        reason: config.reason,
+        type: dynamicType,
+        congregationId,
+        userId: actorId,
+      })
+      return data(submission.reply({ fieldErrors: { dynamicConfig: [m.board_programme_unreadable()] } }), {
+        status: 400,
+      })
     }
+    const dynamicConfig = config.config as Prisma.InputJsonValue | undefined
     const created = await createDynamicDocument(db, {
       title,
       dynamicType,

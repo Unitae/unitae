@@ -1,16 +1,17 @@
 import { planMeetingMoves } from '~/features/events/model/empty-meetings'
+import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { EventStatus } from '~/features/events/model/event-status.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays, dayOf, startOfDay } from '~/shared/utils/calendar-day'
 
 /**
- * An empty meeting the recurring-events job created ahead: no author, no part, no service, no attendance. Every
- * recurring template has some; they are the only events that move with it, or go with it.
+ * An empty meeting the recurring-events job created ahead: origin « job », no part, no service, no attendance. Every
+ * recurring template has some; they are the only events that move with it, or go with it. Not its author: deleting an
+ * account clears the author of what it made, which must never turn into something a template may move or delete.
  */
 export const EMPTY_MEETING = {
-  createdById: null,
-  eventParts: { none: {} },
-  eventServiceParts: { none: {} },
+  origin: EventOrigin.Job,
+  items: { none: {} },
   attendance: { is: null },
 }
 
@@ -62,7 +63,7 @@ export async function planTemplateMeetingMoves(
   })
 }
 
-/** How many empty meetings ahead « Déplacer les N réunions à venir » would move or delete: 0 when all are in place. */
+/** How many empty meetings ahead « Déplacer les N évènements à venir » would move or delete: 0 when all are in place. */
 export async function countMeetingsToMove(db: TransactionClient, templateId: number, ctx: PlacingContext) {
   const plan = await planTemplateMeetingMoves(db, templateId, ctx)
   return plan ? plan.move.length + plan.remove.length : 0

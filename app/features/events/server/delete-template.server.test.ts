@@ -1,7 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// Schedules are written beside the items (the schedules' expand step); their own tests cover them.
+vi.mock('~/features/events/server/schedules.server', () => ({
+  attachEventItems: vi.fn(),
+  deleteEventSchedules: vi.fn(),
+  eventScheduleId: vi.fn(),
+  setEventSchedulesStatus: vi.fn(),
+}))
+vi.mock('~/features/events/server/schedule-templates.server', () => ({
+  deleteTemplateScheduleTemplates: vi.fn(),
+  syncTemplateScheduleTemplates: vi.fn(),
+}))
+
 vi.mock('~/shared/infra/db.server', () => ({
-  unscopedDb: { eventTemplate: { findFirst: vi.fn(), delete: vi.fn() }, event: { deleteMany: vi.fn() } },
+  unscopedDb: {
+    eventTemplate: { findFirst: vi.fn(), delete: vi.fn() },
+    event: { deleteMany: vi.fn() },
+    $queryRaw: vi.fn(),
+  },
 }))
 vi.mock('~/shared/domain/audit.server', () => ({
   audit: vi.fn(),
@@ -11,9 +27,12 @@ vi.mock('~/shared/domain/audit.server', () => ({
 const { deleteTemplate } = await import('./delete-template.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 const auditModule = await import('~/shared/domain/audit.server')
+const { deleteTemplateScheduleTemplates } = await import('~/features/events/server/schedule-templates.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
+  // No board document chose its schedule templates.
+  vi.mocked(deleteTemplateScheduleTemplates).mockResolvedValue({ boardDocuments: [] })
 })
 
 describe('deleteTemplate', () => {
@@ -41,6 +60,24 @@ describe('deleteTemplate', () => {
     )
   })
 
+  // A board document choosing its schedule templates is moved onto their schedules (6c): the audit says which.
+  it('records in its audit the board documents moved onto its schedule templates’ schedules', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
+      key: 'midweek',
+      name: 'Réunion de semaine',
+      _count: { events: 0 },
+    } as never)
+    vi.mocked(db.eventTemplate.delete).mockResolvedValue({ id: 7 } as never)
+    const moved = [{ id: 40, names: ['Nettoyage'], keys: ['services'] }]
+    vi.mocked(deleteTemplateScheduleTemplates).mockResolvedValue({ boardDocuments: moved })
+
+    await deleteTemplate(db, 7, 1, 9)
+
+    expect(auditModule.audit).toHaveBeenCalledWith(
+      expect.objectContaining({ metadata: { name: 'Réunion de semaine', boardDocuments: moved } }),
+    )
+  })
+
   // Every recurring template has empty meetings created ahead: they say nothing about the template being in use.
   it('counts only the events that are not empty meetings, and deletes those with the template', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
@@ -52,9 +89,8 @@ describe('deleteTemplate', () => {
     const result = await deleteTemplate(db, 7, 1, 9)
 
     const empty = {
-      createdById: null,
-      eventParts: { none: {} },
-      eventServiceParts: { none: {} },
+      origin: 'job',
+      items: { none: {} },
       attendance: { is: null },
     }
     expect(vi.mocked(db.eventTemplate.findFirst).mock.calls[0]?.[0]?.select).toMatchObject({
@@ -73,12 +109,12 @@ describe('deleteTemplate', () => {
     expect(db.eventTemplate.delete).not.toHaveBeenCalled()
   })
 
-  // System templates (day-off, freeform) are looked up by key at runtime; the
+  // System templates (freeform) are looked up by key at runtime; the
   // server refuses to remove them even if a stale form POSTs the intent.
   it('refuses to delete a system template', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
-      key: 'day-off',
-      name: 'Jour de congé',
+      key: 'freeform',
+      name: 'Autre événement',
       _count: { events: 0 },
     } as never)
 

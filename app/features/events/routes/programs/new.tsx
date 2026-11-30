@@ -3,7 +3,7 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { type ProgrammeCreationInput, programmeCreationSchema } from '~/features/events/schemas/program-new.schema'
 import { createFreeformEvent } from '~/features/events/server/event-parts.server'
-import { canManageAnyProgram, getResponsibleTemplateIds } from '~/features/events/server/events-auth.server'
+import { canManageAnyProgram } from '~/features/events/server/events-auth.server'
 import { getProgrammeCreationData } from '~/features/events/server/programme-creation.queries'
 import {
   type CreationContext,
@@ -11,6 +11,7 @@ import {
   createProgrammeSeries,
   ProgrammeExistsError,
 } from '~/features/events/server/programme-creation.server'
+import { responsibleKindIds } from '~/features/events/server/schedule-rights.server'
 import { ProgrammeCreationForm } from '~/features/events/ui/creation/ProgrammeCreationForm'
 import * as m from '~/i18n/paraglide/messages'
 import {
@@ -26,27 +27,45 @@ import { PageHeader } from '~/shared/ui/PageHeader'
 import { dayOf, isCalendarDay, mondayOf } from '~/shared/utils/calendar-day'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 import type { Route } from './+types/new'
+import { fieldRefusalErrors, saveEventFieldAnswers } from './events/_event-field-answers.server'
 
 type Session = Awaited<ReturnType<typeof getSession>>
 
 export const meta: Route.MetaFunction = () => [{ title: m.programs_new_meta_title() }]
 
 /**
- * Who creates what: a programme manager any template, and « Autre évènement »; someone responsible for a few
- * programmes, those templates only. Nobody else reaches the page.
+ * Who creates what (D48, D54): a programme manager any kind, and « Autre évènement »; a kind's own responsible, their
+ * kinds only. Nobody else reaches the page.
  */
 export function loader({ context, request }: Route.LoaderArgs) {
   const canManage = context.get(permissionsContext).has(Permission.CanManagePrograms)
+  // The way to the templates when there is no regular meeting: their page is the templates' managers'.
+  const mayEditTemplates = context.get(permissionsContext).has(Permission.CanManageProgramTemplates)
   const { id: accountId } = context.get(currentAccountContext)
   const { timezone } = context.get(congregationContext)
   const today = dayOf(new Date(), timezone)
   const week = new URL(request.url).searchParams.get('week')
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    const templateIds = canManage ? null : await getResponsibleTemplateIds(db, accountId, congregationId)
+    // The kinds whose own responsible the caller is (D54).
+    const templateIds = canManage ? null : await responsibleKindIds(db, accountId, congregationId)
     if (templateIds?.length === 0) throw redirect('/programs')
-    const { templates, existing } = await getProgrammeCreationData(db, { congregationId, timezone, today, templateIds })
-    return { templates, existing, today, canManage, week: isCalendarDay(week) ? mondayOf(week) : null }
+    const { templates, existing, ahead, people } = await getProgrammeCreationData(db, {
+      congregationId,
+      timezone,
+      today,
+      templateIds,
+    })
+    return {
+      templates,
+      existing,
+      ahead,
+      people,
+      today,
+      canManage,
+      mayEditTemplates,
+      week: isCalendarDay(week) ? mondayOf(week) : null,
+    }
   })
 }
 
@@ -67,7 +86,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   const can = (permission: Permission) => permissions.has(permission)
   const { id: actorId } = context.get(currentAccountContext)
   const { timezone } = context.get(congregationContext)
-  const submission = parseWithZod(await request.formData(), {
+  const formData = await request.formData()
+  const submission = parseWithZod(formData, {
     schema: programmeCreationSchema(dayOf(new Date(), timezone)),
   })
   if (submission.status !== 'success') return data({ result: submission.reply() }, { status: 400 })
@@ -78,14 +98,15 @@ export async function action({ request, context }: Route.ActionArgs) {
   try {
     const next = await withScopeFromContext(context, async (db, congregationId) => {
       if (!(await canManageAnyProgram(db, can, actorId, congregationId))) throw redirect('/programs')
-      const allowed = can(Permission.CanManagePrograms)
-        ? null
-        : await getResponsibleTemplateIds(db, actorId, congregationId)
+      const allowed = can(Permission.CanManagePrograms) ? null : await responsibleKindIds(db, actorId, congregationId)
       if (!mayCreate(input, allowed)) throw redirect('/programs')
-      return create(db, input, { congregationId, timezone, actorId }, session)
+      return create(db, input, { congregationId, timezone, actorId }, session, formData)
     })
     return redirect(next, { headers: { 'Set-Cookie': await commitSession(session) } })
   } catch (error) {
+    if (error instanceof FieldAnswerRefused) {
+      return data({ result: submission.reply({ fieldErrors: fieldRefusalErrors(error.refusal) }) }, { status: 400 })
+    }
     if (error instanceof ProgrammeExistsError) {
       const result = submission.reply({ fieldErrors: { day: [m.programs_new_error_exists()] } })
       return data({ result, existingId: error.eventId }, { status: 409 })
@@ -97,7 +118,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 }
 
-/** `allowed`: the templates someone responsible for a few may use; null for a programme manager. */
+/** `allowed`: the kinds a responsible may create (responsibleKindIds); null for a programme manager. */
 function mayCreate(input: ProgrammeCreationInput, allowed: number[] | null): boolean {
   if (allowed == null) return true
   if (input.mode === 'freeform') return false
@@ -111,6 +132,7 @@ async function create(
   input: ProgrammeCreationInput,
   ctx: CreationContext,
   session: Session,
+  formData: FormData,
 ): Promise<string> {
   if (input.mode === 'series') {
     const { created } = await createProgrammeSeries(db, input, ctx)
@@ -133,6 +155,20 @@ async function create(
             congregationId: ctx.congregationId,
           })
         ).id
+  // A meeting created on its own answers its kind's questions, all or none (D15, D60): a refusal undoes the creation.
+  // The meeting may exist already: a question left blank leaves its answer.
+  if (input.mode === 'single') {
+    const refused = await saveEventFieldAnswers(db, id, formData, ctx.congregationId, ctx.actorId, { keepGiven: true })
+    if (refused != null) throw new FieldAnswerRefused(refused)
+  }
   session.flash('success', m.programs_new_flash_single())
-  return `/programs/events/${id}/edit`
+  // The meeting's page: its schedules, their « Modifier le planning » and the assignments (D38).
+  return `/programs/events/${id}`
+}
+
+/** An answer to the kind's questions refused: the creation is undone, the question named. */
+class FieldAnswerRefused extends Error {
+  constructor(readonly refusal: NonNullable<Awaited<ReturnType<typeof saveEventFieldAnswers>>>) {
+    super('field answer refused')
+  }
 }

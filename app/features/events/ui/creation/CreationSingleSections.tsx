@@ -6,10 +6,12 @@ import type { CreationTemplate } from '~/features/events/model/programme-creatio
 import * as m from '~/i18n/paraglide/messages'
 import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
+import type { PersonOption } from '~/shared/ui/PersonDropdown'
 import { RadioGroup, RadioGroupItem } from '~/shared/ui/radio-group'
 import { isCalendarDay } from '~/shared/utils/calendar-day'
 import { cn } from '~/shared/utils/utils'
-
+import { EventFieldInputs } from '../EventFieldInputs'
+import { CreationScheduleList } from './CreationScheduleList'
 import { DayField, FieldError } from './CreationSeriesSections'
 import { hoursLabel, templateLine, weekdayName } from './creation-labels'
 import type { ProgrammeCreationState } from './use-programme-creation'
@@ -24,44 +26,69 @@ interface SectionsProps {
   canFreeform: boolean
   /** The programme the template already has on the day refused. */
   existingId: number | undefined
+  /** Whom a « person » question may name (D60). */
+  people: PersonOption[]
 }
 
 /** « Une seule date »: any template, a regular meeting included, or another event with its own name and hours. */
-export function CreationSingleSections({ state, templates, errors, today, canFreeform, existingId }: SectionsProps) {
+export function CreationSingleSections(props: SectionsProps) {
+  const { state, templates, errors, today, canFreeform, existingId, people } = props
   const { template } = state
   const freeform = state.choice === FREEFORM
   const weekDay = isCalendarDay(state.day) ? new Date(`${state.day}T12:00:00Z`).getUTCDay() : null
   const moved = template?.weekDay != null && weekDay != null && weekDay !== template.weekDay
+  // A responsible of one kind only has nothing to choose: the kind is stated, not offered as a lone radio.
+  const lone = templates.length === 1 && !canFreeform ? templates[0] : undefined
 
   return (
     <>
       <FormSection title={m.programs_new_template_title()} description={m.programs_new_template_description()}>
-        <RadioGroup
-          value={state.choice == null ? '' : String(state.choice)}
-          onValueChange={value => state.setChoice(value === FREEFORM ? FREEFORM : Number(value))}
-          aria-label={m.programs_new_template_title()}
-          className="col-span-full gap-1.5"
-        >
-          {templates.map(option => (
-            <ChoiceCard
-              key={option.id}
-              value={String(option.id)}
-              picked={state.choice === option.id}
-              color={option.color}
-              label={option.name}
-              description={templateLine(option, true)}
-            />
-          ))}
-          {canFreeform && (
-            <ChoiceCard
-              value={FREEFORM}
-              picked={freeform}
-              label={m.programs_new_freeform_name()}
-              description={m.programs_new_freeform_description()}
-            />
-          )}
-        </RadioGroup>
+        {lone != null ? (
+          <p className="col-span-full flex flex-col gap-0.5 rounded-md border border-border px-3 py-2.5">
+            <span className="flex items-center gap-2 font-medium text-sm">
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: lone.color }}
+              />
+              {lone.name}
+            </span>
+            <span className="text-muted-foreground text-sm tabular-nums">{templateLine(lone, true)}</span>
+          </p>
+        ) : (
+          <RadioGroup
+            value={state.choice == null ? '' : String(state.choice)}
+            onValueChange={value => state.setChoice(value === FREEFORM ? FREEFORM : Number(value))}
+            aria-label={m.programs_new_template_title()}
+            className="col-span-full gap-1.5"
+          >
+            {templates.map(option => (
+              <ChoiceCard
+                key={option.id}
+                value={String(option.id)}
+                picked={state.choice === option.id}
+                color={option.color}
+                label={option.name}
+                description={templateLine(option, true)}
+              />
+            ))}
+            {canFreeform && (
+              <ChoiceCard
+                value={FREEFORM}
+                picked={freeform}
+                label={m.programs_new_freeform_name()}
+                description={m.programs_new_freeform_description()}
+              />
+            )}
+          </RadioGroup>
+        )}
         {template != null && <input type="hidden" name="templateId" value={template.id} />}
+        {template != null && (
+          <div className="col-span-full rounded-md border border-border">
+            <p className="border-border border-b px-3 py-2 font-medium text-sm">{m.programs_new_schedules_title()}</p>
+            <CreationScheduleList schedules={template.schedules} typeName={template.name} className="py-1" />
+          </div>
+        )}
         <FieldError messages={errors.templateId} />
       </FormSection>
 
@@ -118,6 +145,13 @@ export function CreationSingleSections({ state, templates, errors, today, canFre
             </p>
           )}
         </FormSection>
+      )}
+      {/* Its kind's questions, for a meeting created on its own (D15, D60). */}
+      {template != null && !freeform && (
+        <EventFieldInputs
+          form={{ fields: template.fields, answers: [], people }}
+          errors={errors as Record<string, string[]>}
+        />
       )}
     </>
   )

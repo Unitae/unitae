@@ -1,43 +1,35 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { data } from 'react-router'
-import { isSystemTemplate, partAllowedRolesToWrite } from '~/features/events'
+import { isSystemTemplate } from '~/features/events'
 import {
+  type AddKindScheduleTemplateRefusal,
+  addKindScheduleTemplate,
   deleteTemplate,
-  deleteTemplatePart,
-  deleteTemplateServicePart,
   duplicateTemplate,
   moveEmptyMeetings,
-  saveTemplateResponsibles,
-  templateItemBelongsToTemplate,
+  orderKindScheduleTemplates,
+  removeKindScheduleTemplate,
+  setEventKindResponsible,
   updateTemplate,
-  upsertTemplatePart,
-  upsertTemplateServicePart,
 } from '~/features/events/index.server'
-import {
-  deletePartSchema,
-  deleteServicePartSchema,
-  updateTemplateSchema,
-  upsertPartSchema,
-  upsertServicePartSchema,
-} from '~/features/settings/schemas/template.schema'
+import { updateTemplateSchema } from '~/features/settings/schemas/template.schema'
+import type { TemplateActionResult } from '~/features/settings/server/template-item-action.server'
 import * as m from '~/i18n/paraglide/messages'
-import { ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { handleKindFieldIntent } from './_kind-field-action.server'
 
 export interface TemplateActor {
   id: number
   congregationId: number
-  /** Manages every template: the template's own fields, who runs it, duplicating and deleting it. */
+  /**
+   * Manages every template: how it counts, who answers for it, duplicating and deleting it. Otherwise the kind's own
+   * responsible (D70), whom the caller checked with canEditKindSettings: its other fields and the schedules its events
+   * start with.
+   */
   isManager: boolean
   /** The congregation's zone, where its meetings' days and hours are read. */
   timeZone: string
 }
-
-/** What an intent did: a toast and, for a duplicate or a delete, where to go; or the form's refusal. */
-export type TemplateActionResult =
-  | { kind: 'saved'; message: string }
-  | { kind: 'moved'; to: string; message: string }
-  | { kind: 'refused'; response: ReturnType<typeof data> }
 
 const refused = (reply: unknown, status = 400): TemplateActionResult => ({
   kind: 'refused',
@@ -45,9 +37,8 @@ const refused = (reply: unknown, status = 400): TemplateActionResult => ({
 })
 
 /**
- * The template page's intents. A built-in template only takes its colour; a part or a service id must belong to this
- * template (a responsible may edit their template, while the writers find a row by its id alone); who runs a template,
- * duplicating and deleting it are for the template managers.
+ * The template page's intents. A built-in template only takes its colour; duplicating and deleting it are for the
+ * template managers. Its parts and services are written from « Modèles de planning » since 6a-1c.
  */
 export async function handleTemplateAction(
   db: TransactionClient,
@@ -69,10 +60,17 @@ export async function handleTemplateAction(
   if (intent === 'update-template') {
     const submission = parseWithZod(formData, { schema: updateTemplateSchema })
     if (submission.status !== 'success') return refused(submission.reply())
-    const { name, weekDay, color, startTime, endTime, attendanceKind, programmeRoleId, serviceRoleId } =
-      submission.value
+    const { name, weekDay, color, startTime, endTime, attendanceKind } = submission.value
     // How a template counts in attendance is the managers' call, like who runs it.
     const counting = actor.isManager ? { attendanceKind } : {}
+    // The type's own responsible (D54), the managers' call too; a role left unoffered (« ») changes nothing.
+    const responsible = actor.isManager ? responsibleOf(formData.get('responsibleRoleId')) : undefined
+    if (responsible !== undefined) {
+      const named = await setEventKindResponsible(db, templateId, responsible, congregationId, actorId)
+      if (named?.ok === false) {
+        return refused({ status: 'error', error: { '': [m.settings_template_responsible_refused()] } })
+      }
+    }
     await updateTemplate(
       db,
       templateId,
@@ -80,97 +78,10 @@ export async function handleTemplateAction(
       congregationId,
       actorId,
     )
-    if (actor.isManager && programmeRoleId !== undefined && serviceRoleId !== undefined) {
-      try {
-        await saveTemplateResponsibles(db, templateId, { programmeRoleId, serviceRoleId }, congregationId, actorId)
-      } catch (error) {
-        if (!(error instanceof ValidationError)) throw error
-        return refused(submission.reply({ formErrors: [m.error_forbidden()] }))
-      }
-    }
     return { kind: 'saved', message: m.settings_template_saved() }
   }
 
-  if (intent === 'upsert-part') {
-    const submission = parseWithZod(formData, { schema: upsertPartSchema })
-    if (submission.status !== 'success') return refused(submission.reply())
-    const value = submission.value
-    if (
-      value.partId != null &&
-      !(await templateItemBelongsToTemplate(db, 'part', value.partId, templateId, congregationId))
-    ) {
-      return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
-    }
-    await upsertTemplatePart(
-      db,
-      templateId,
-      {
-        id: value.partId,
-        name: value.partName,
-        section: value.partSection,
-        track: value.partTrack,
-        trackOrder: value.partTrackOrder ?? null,
-        order: value.partOrder,
-        durationMin: value.partDuration ?? null,
-        allowExternalSpeaker: value.partAllowExternalSpeaker,
-        speakerLabel: value.partSpeakerLabel ?? null,
-        readerLabel: value.partReaderLabel ?? null,
-        presetId: value.partPresetId,
-        ...partAllowedRolesToWrite({
-          managedSlots: value.managedRoleSlots,
-          allowedSpeakerRoleIds: value.allowedSpeakerRoleIds,
-          allowedReaderRoleIds: value.allowedReaderRoleIds,
-        }),
-      },
-      congregationId,
-      actorId,
-    )
-    const message = value.partId ? m.settings_template_edit_part_updated() : m.settings_template_edit_part_added()
-    return { kind: 'saved', message }
-  }
-
-  if (intent === 'delete-part') {
-    const submission = parseWithZod(formData, { schema: deletePartSchema })
-    if (submission.status !== 'success') return refused(submission.reply())
-    if (!(await templateItemBelongsToTemplate(db, 'part', submission.value.partId, templateId, congregationId))) {
-      return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
-    }
-    await deleteTemplatePart(db, submission.value.partId, congregationId)
-    return { kind: 'saved', message: m.settings_template_edit_part_deleted() }
-  }
-
-  if (intent === 'upsert-service-role') {
-    const submission = parseWithZod(formData, { schema: upsertServicePartSchema })
-    if (submission.status !== 'success') return refused(submission.reply())
-    const { roleId, roleName, roleKey, allowedRoleIds } = submission.value
-    if (roleId != null && !(await templateItemBelongsToTemplate(db, 'service', roleId, templateId, congregationId))) {
-      return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
-    }
-    const key = roleKey || slug(roleName)
-    await upsertTemplateServicePart(
-      db,
-      templateId,
-      { id: roleId, name: roleName, key, allowedRoleIds },
-      congregationId,
-      actorId,
-    )
-    return {
-      kind: 'saved',
-      message: roleId ? m.settings_template_edit_service_role_updated() : m.settings_template_edit_service_role_added(),
-    }
-  }
-
-  if (intent === 'delete-service-role') {
-    const submission = parseWithZod(formData, { schema: deleteServicePartSchema })
-    if (submission.status !== 'success') return refused(submission.reply())
-    if (!(await templateItemBelongsToTemplate(db, 'service', submission.value.roleId, templateId, congregationId))) {
-      return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
-    }
-    await deleteTemplateServicePart(db, submission.value.roleId, congregationId)
-    return { kind: 'saved', message: m.settings_template_edit_service_role_deleted() }
-  }
-
-  // « Déplacer les N réunions à venir »: whoever may change the template's day may bring its meetings along.
+  // « Déplacer les N évènements à venir »: whoever may change the template's day may bring its meetings along.
   if (intent === 'move-meetings') {
     const { moved, removed } = await moveEmptyMeetings(db, templateId, {
       congregationId,
@@ -187,6 +98,13 @@ export async function handleTemplateAction(
     return { kind: 'saved', message: message || m.settings_template_move_meetings_none() }
   }
 
+  // Which schedules its events start with: the managers', and the kind's own responsible's (D54, D70).
+  const scheduleIntent = await handleScheduleTemplatesIntent(db, templateId, formData, actor)
+  if (scheduleIntent !== undefined) return scheduleIntent
+  // Its questions (D15, D59, D60): the same two.
+  const fieldIntent = await handleKindFieldIntent(db, templateId, formData, actor)
+  if (fieldIntent !== undefined) return fieldIntent
+
   if (!actor.isManager) return null
 
   if (intent === 'duplicate') {
@@ -194,7 +112,7 @@ export async function handleTemplateAction(
     if (!copy) return null
     return {
       kind: 'moved',
-      to: `/settings/templates/${copy.id}`,
+      to: `/settings/templates?type=${copy.id}`,
       message: m.settings_template_view_duplicate_success({ name: copy.name }),
     }
   }
@@ -218,10 +136,59 @@ export async function handleTemplateAction(
   return null
 }
 
-const NOT_SLUG = /[^a-z0-9-]/g
-const SPACES = /\s+/g
+const ID = /^[1-9][0-9]*$/
 
-/** A service's key from its name, when it has none yet: « Sono 2 » → « sono-2 ». */
-function slug(name: string): string {
-  return name.toLowerCase().replace(SPACES, '-').replace(NOT_SLUG, '')
+/** A list changed meanwhile (a template gone, an order of other ids): said in the panel, which keeps its place. */
+const stale = () => refused({ status: 'error', error: { '': [m.settings_template_schedules_stale()] } }, 409)
+
+/** The responsible the form sends: a role id, « none » for no one, nothing (or blank) for no change. */
+function responsibleOf(value: FormDataEntryValue | null): number | null | undefined {
+  if (value === 'none') return null
+  return typeof value === 'string' && ID.test(value) ? Number(value) : undefined
+}
+
+// Why « Utiliser un modèle » was refused; « Autre évènement » never shows the list, so its refusal reads as the sort's.
+const USE_REFUSALS: Record<AddKindScheduleTemplateRefusal, (manager: boolean) => string> = {
+  used: () => m.settings_template_schedules_used(),
+  // Naming a template is « Modèles de planning »'s: the type's own responsible is told whom to ask.
+  unnamed: manager =>
+    manager ? m.settings_template_schedules_unnamed() : m.settings_template_schedules_unnamed_responsible(),
+  'sort-used': () => m.settings_template_schedules_sort_used(),
+  system: () => m.settings_template_schedules_sort_used(),
+}
+
+/**
+ * The schedule templates the type uses (6b-2): « Utiliser un modèle », « Retirer », and their order. Undefined for any
+ * other intent.
+ */
+async function handleScheduleTemplatesIntent(
+  db: TransactionClient,
+  templateId: number,
+  formData: FormData,
+  actor: TemplateActor,
+): Promise<TemplateActionResult | null | undefined> {
+  const intent = formData.get('intent')
+  if (
+    intent !== 'use-schedule-template' &&
+    intent !== 'stop-schedule-template' &&
+    intent !== 'order-schedule-templates'
+  )
+    return undefined
+  const { congregationId, id: actorId } = actor
+  const raw = formData.getAll('scheduleTemplateId').map(String)
+  if (raw.length === 0 || !raw.every(each => ID.test(each))) {
+    return refused({ status: 'error', error: { '': [m.common_generic_error()] } })
+  }
+  const ids = raw.map(Number)
+  const saved: TemplateActionResult = { kind: 'saved', message: m.settings_template_schedules_saved() }
+  if (intent === 'order-schedule-templates') {
+    return (await orderKindScheduleTemplates(db, templateId, ids, congregationId, actorId)) ? saved : stale()
+  }
+  if (intent === 'stop-schedule-template') {
+    return (await removeKindScheduleTemplate(db, templateId, ids[0], congregationId, actorId)) ? saved : stale()
+  }
+  const used = await addKindScheduleTemplate(db, templateId, ids[0], congregationId, actorId)
+  if (used == null) return stale()
+  if (!used.ok) return refused({ status: 'error', error: { '': [USE_REFUSALS[used.reason](actor.isManager)] } }, 409)
+  return saved
 }

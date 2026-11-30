@@ -1,6 +1,16 @@
-import type { Event, EventPart, EventServicePart } from '~/database/generated/client'
-import { EventStatus } from '~/features/events/model/event-status.type'
-import { EventTemplateKey } from '~/features/events/model/event-template.type'
+import type { Absence, Event, EventPart, EventServicePart } from '~/database/generated/client'
+import { heldBy } from '~/features/events/model/part-rooms'
+import { VISIBLE_ITEM } from '~/features/events/model/visibility'
+import { absencesOf } from '~/features/events/server/absences.queries'
+import {
+  asEventPart,
+  asEventServicePart,
+  ITEM_ORIGIN_INCLUDE,
+  PART_ITEMS,
+  PART_ITEMS_BY_DATE,
+  SERVICE_ITEMS,
+} from '~/features/events/server/item-projection.server'
+import { ITEM_ROOMS, PART_HELD_BY } from '~/features/events/server/item-rooms.queries'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -19,9 +29,8 @@ type PartWithEvent = EventPart & { event: Event }
 type ServicePartWithEvent = EventServicePart & { event: Event }
 
 /**
- * `userId` is a UserAccount id. Days-off events are account-bound (createdById),
- * while event parts and service roles are member-bound (assigneeId/assistantId),
- * so we resolve the linked member id internally.
+ * `userId` is a UserAccount id. Event parts and service roles are member-bound (assigneeId/assistantId), and so are
+ * absences when the account has a record (by the account otherwise), so we resolve the linked member id internally.
  */
 export async function getPersonalAssignments(
   db: TransactionClient,
@@ -37,36 +46,41 @@ export async function getPersonalAssignments(
 
   const [parts, serviceParts, daysOff] = await Promise.all([
     memberId != null
-      ? db.eventPart.findMany({
+      ? db.item.findMany({
           where: {
-            OR: [{ assigneeId: memberId }, { assistantId: memberId }],
+            ...PART_ITEMS,
             // Drafts stay off the publisher's calendar and ICS feed.
-            event: { startDate: { gte: since }, status: EventStatus.Released },
+            ...VISIBLE_ITEM,
+            // Found by the room that holds them (parallel rooms): their slot is that room's.
+            ...PART_HELD_BY(memberId),
+            event: { startDate: { gte: since } },
           },
-          include: { event: true },
+          include: { ...ITEM_ORIGIN_INCLUDE, ...ITEM_ROOMS, event: true },
+          // In the programme's order: two parts at the same time list as the programme lists them, not as the plan
+          // happens to return them.
+          orderBy: PART_ITEMS_BY_DATE,
         })
       : Promise.resolve([]),
     memberId != null
-      ? db.eventServicePart.findMany({
+      ? db.item.findMany({
           where: {
+            ...SERVICE_ITEMS,
+            ...VISIBLE_ITEM,
             assigneeId: memberId,
-            event: { startDate: { gte: since }, status: EventStatus.Released },
+            event: { startDate: { gte: since } },
           },
-          include: { event: true },
+          include: { ...ITEM_ORIGIN_INCLUDE, event: true },
         })
       : Promise.resolve([]),
-    db.event.findMany({
-      where: {
-        createdById: userId,
-        template: { key: EventTemplateKey.DayOff },
-        startDate: { gte: since },
-      },
+    db.absence.findMany({
+      where: { congregationId, ...absencesOf({ accountId: userId, memberId }), startDate: { gte: since } },
+      orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
     }),
   ])
 
   return [
-    ...parts.map(p => partAssignmentToItem(p, memberId ?? userId)),
-    ...serviceParts.map(servicePartAssignmentToItem),
+    ...parts.map(p => partAssignmentToItem(asEventPart(heldBy(p, memberId ?? userId)), memberId ?? userId)),
+    ...serviceParts.map(s => servicePartAssignmentToItem(asEventServicePart(s))),
     ...daysOff.map(dayOffToItem),
   ]
 }
@@ -111,16 +125,19 @@ function servicePartAssignmentToItem(assignment: ServicePartWithEvent): Personal
   }
 }
 
-function dayOffToItem(event: Event): PersonalCalendarItem {
+function dayOffToItem(absence: Absence): PersonalCalendarItem {
   return {
-    uid: `day-off-${event.id}`,
+    // Prefixed so it stays unique among the feed's items. Not `day-off-`: that prefix carried a day-off event's id, and a
+    // subscribed calendar may still hold such an entry (it is replaced once, on its next sync).
+    uid: `absence-${absence.id}`,
     kind: 'day-off',
     summary: m.calendar_feed_day_off_summary(),
     description: '',
-    start: event.startDate,
-    end: addOneDay(event.endDate),
+    start: absence.startDate,
+    end: addOneDay(absence.endDate),
     allDay: true,
-    updatedAt: event.updatedAt,
+    // Absences are never edited, so their declaration is their last change.
+    updatedAt: absence.createdAt,
   }
 }
 

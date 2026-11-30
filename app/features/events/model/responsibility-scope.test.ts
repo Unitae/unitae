@@ -1,28 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  findResponsible,
-  RESPONSIBILITY_SCOPES,
-  ResponsibilityScope,
-  scopesCovering,
-} from '~/features/events/model/responsibility-scope.type'
-
-describe('scopesCovering', () => {
-  it('accepts only the programme delegation for a programme request', () => {
-    expect(scopesCovering(ResponsibilityScope.Programme)).toEqual(['programme'])
-  })
-
-  it('accepts either delegation for a service request', () => {
-    expect(scopesCovering(ResponsibilityScope.Service)).toEqual(expect.arrayContaining(['programme', 'service']))
-  })
-
-  it('never returns a scope outside the catalogue', () => {
-    for (const scope of RESPONSIBILITY_SCOPES) {
-      for (const covering of scopesCovering(scope)) {
-        expect(RESPONSIBILITY_SCOPES).toContain(covering)
-      }
-    }
-  })
-})
+import { findResponsible, ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 
 describe('findResponsible', () => {
   const rows = [

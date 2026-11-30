@@ -1,12 +1,16 @@
 import { FormSection, SegmentedControl } from '@unitae/ui'
 import { Form, Link } from 'react-router'
 
-import type { CreationTemplate, ExistingProgramme } from '~/features/events/model/programme-creation'
+import {
+  type CreationTemplate,
+  type ExistingProgramme,
+  seriesHasWork,
+} from '~/features/events/model/programme-creation'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { FormSaveBar } from '~/shared/ui/FormSaveBar'
+import type { PersonOption } from '~/shared/ui/PersonDropdown'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
-
 import { SeriesPreview, SinglePreview } from './CreationPreview'
 import { CreationSeriesSections, FieldError } from './CreationSeriesSections'
 import { CreationSingleSections } from './CreationSingleSections'
@@ -22,9 +26,14 @@ export interface CreationActionData {
 interface ProgrammeCreationFormProps {
   templates: CreationTemplate[]
   existing: ExistingProgramme[]
+  ahead: ExistingProgramme[]
+  /** Whom a « person » question may name (D60). */
+  people: PersonOption[]
   today: string
-  /** Manages every programme: « Autre évènement » and the way to the templates. */
+  /** Manages every programme: « Autre évènement ». */
   canManage: boolean
+  /** Manages the templates: the way to them when there is no regular meeting. */
+  mayEditTemplates: boolean
   week: string | null
   result: CreationActionData | undefined
 }
@@ -36,16 +45,19 @@ interface ProgrammeCreationFormProps {
 export function ProgrammeCreationForm({
   templates,
   existing,
+  ahead,
+  people,
   today,
   canManage,
+  mayEditTemplates,
   week,
   result,
 }: ProgrammeCreationFormProps) {
-  const state = useProgrammeCreation({ templates, existing, today, canFreeform: canManage, week })
+  const state = useProgrammeCreation({ templates, existing, ahead, today, canFreeform: canManage, week })
   const errors = result?.result.error ?? {}
   const series = state.mode === 'series'
   const mode = series ? 'series' : state.choice === 'freeform' ? 'freeform' : 'single'
-  const ready = series ? state.count.create > 0 : state.choice != null
+  const ready = series ? seriesHasWork(state.count) : state.choice != null
 
   return (
     <Form method="post" className="flex flex-col gap-4 pb-24">
@@ -66,7 +78,7 @@ export function ProgrammeCreationForm({
             />
           </FormSection>
           {series ? (
-            <CreationSeriesSections state={state} errors={errors} today={today} canManage={canManage} />
+            <CreationSeriesSections state={state} errors={errors} today={today} mayEditTemplates={mayEditTemplates} />
           ) : (
             <CreationSingleSections
               state={state}
@@ -75,6 +87,7 @@ export function ProgrammeCreationForm({
               today={today}
               canFreeform={canManage}
               existingId={result?.existingId}
+              people={people}
             />
           )}
           <FieldError messages={errors['']} />
@@ -96,7 +109,7 @@ export function ProgrammeCreationForm({
           <Link to="/programs">{m.common_cancel()}</Link>
         </Button>
         <SubmitButton disabled={!ready}>
-          {series ? submitLabel(state.count.create) : m.programs_new_submit_single()}
+          {series ? submitLabel(state.count) : m.programs_new_submit_single()}
         </SubmitButton>
       </FormSaveBar>
     </Form>

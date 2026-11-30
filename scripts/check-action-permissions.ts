@@ -42,8 +42,54 @@ export const DELEGATES: Record<string, { file: string; enforces: RegExp }> = {
     enforces: ENFORCES_PERMISSION,
   },
   // Takes a `can` closure, so the permissions are named inside the helper, not at the call site.
-  canEditEvent: { file: 'app/features/events/server/events-auth.server.ts', enforces: ENFORCES_PERMISSION },
   canManageAnyProgram: { file: 'app/features/events/server/events-auth.server.ts', enforces: ENFORCES_PERMISSION },
+  // Filling a schedule: « Attribuer » or « Gérer », else its template's responsible (plan §10).
+  canFillSchedule: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
+  // The event-level rules (plan §10, D28, D49): each takes a `can` closure and names its permission inside.
+  canChangeEvent: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
+  canChangeEventsOfKind: {
+    file: 'app/features/events/server/schedule-rights.server.ts',
+    enforces: ENFORCES_PERMISSION,
+  },
+  canDeleteEvent: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
+  canPublishEvent: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
+  // Editing a kind in Réglages (D70): the templates' managers, or the kind's own responsible.
+  canEditKindSettings: {
+    file: 'app/features/events/server/schedule-rights.server.ts',
+    enforces: ENFORCES_PERMISSION,
+  },
+  // Opening bulk publishing (D8, D54): « Publier », « Gérer », or a schedule template's responsible.
+  mayPublishInBulk: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
+  // Per-schedule publishing (plan §10, D8, D43): each takes a `can` closure and names « Publier » in its file.
+  publishEvent: { file: 'app/features/events/server/event-publishing.server.ts', enforces: ENFORCES_PERMISSION },
+  unpublishEvent: { file: 'app/features/events/server/event-publishing.server.ts', enforces: ENFORCES_PERMISSION },
+  publishEventSchedule: {
+    file: 'app/features/events/server/event-publishing.server.ts',
+    enforces: ENFORCES_PERMISSION,
+  },
+  unpublishEventSchedule: {
+    file: 'app/features/events/server/event-publishing.server.ts',
+    enforces: ENFORCES_PERMISSION,
+  },
+  // Renaming and deleting one schedule (D41, D44): « Gérer » named in its file.
+  renameEventSchedule: {
+    file: 'app/features/events/server/schedule-changes.server.ts',
+    enforces: ENFORCES_PERMISSION,
+  },
+  deleteEventSchedule: {
+    file: 'app/features/events/server/schedule-changes.server.ts',
+    enforces: ENFORCES_PERMISSION,
+  },
+  // « Modifier le planning » posts to the event editor's action (D38): it asks canChangeEvent, then each intent's fill.
+  editAction: { file: 'app/features/events/routes/programs/events/edit.tsx', enforces: /canChangeEvent\(/ },
+  // Changing a meeting's kind (D40): the rights of both kinds, and of each schedule removed or added.
+  changeEventKind: {
+    file: 'app/features/events/server/event-kind-change.server.ts',
+    enforces: /canChangeEventsOfKind\(/,
+  },
+  // Adding a schedule (D39): « Gérer » named in its file.
+  addEventSchedule: { file: 'app/features/events/server/schedule-add.server.ts', enforces: ENFORCES_PERMISSION },
+  filterEventsByRight: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
   // Pure policy: the route feeds it booleans derived from permissions and group membership.
   canManageEmergencyInfo: { file: 'app/features/publishers/model/emergency-access.ts', enforces: /hasManager/ },
   canRecordPastoralVisit: {
@@ -95,6 +141,8 @@ export const ALLOWLIST: Record<string, string> = {
   'app/features/events/routes/days-off/new.tsx': "records the caller's own absence",
   'app/features/events/routes/days-off/delete.tsx': "deletes the caller's own absence (ownership checked)",
   'app/shell/consent.tsx': "records the caller's own consent",
+  'app/features/demo/routes/switch-role.tsx':
+    'demo copies only (404 elsewhere): every login there is invented, and any visitor may try each role',
   'app/shell/csp-report.tsx': 'anonymous browser CSP violation reports, written to the log only',
   'app/shell/not-found.tsx': 'answers unmatched submissions with a 404',
 }

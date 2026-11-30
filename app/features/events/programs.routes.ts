@@ -6,6 +6,7 @@ export const programsRoutes = [
     route('new', 'features/events/routes/programs/new.tsx'),
     route('bulk-delete', 'features/events/routes/programs/bulk-delete.tsx'),
     route('bulk-release', 'features/events/routes/programs/bulk-release.tsx'),
+    route('bulk-release-preview', 'features/events/routes/programs/bulk-release-preview.tsx'),
     route('bulk-unrelease', 'features/events/routes/programs/bulk-unrelease.tsx'),
     route('days-off', 'features/events/routes/programs/days-off.tsx'),
     ...prefix('events/:eventId', [
@@ -14,6 +15,16 @@ export const programsRoutes = [
       route('release', 'features/events/routes/programs/events/release.tsx'),
       route('create-programme', 'features/events/routes/programs/events/create-programme.tsx'),
       route('unrelease', 'features/events/routes/programs/events/unrelease.tsx'),
+      route('change-kind', 'features/events/routes/programs/events/change-kind.tsx'),
+      route('schedules/add', 'features/events/routes/programs/events/schedule-add.tsx'),
+      ...prefix('schedules/:scheduleId', [
+        route('publish', 'features/events/routes/programs/events/schedule-publish.tsx'),
+        route('unpublish', 'features/events/routes/programs/events/schedule-unpublish.tsx'),
+        route('edit', 'features/events/routes/programs/events/schedule-edit.tsx'),
+        route('rename', 'features/events/routes/programs/events/schedule-rename.tsx'),
+        route('rooms', 'features/events/routes/programs/events/schedule-rooms.tsx'),
+        route('delete', 'features/events/routes/programs/events/schedule-delete.tsx'),
+      ]),
       route('assign-part', 'features/events/routes/programs/events/assign-part.tsx'),
       route('assign-service', 'features/events/routes/programs/events/assign-service.tsx'),
       route('remove-assignment', 'features/events/routes/programs/events/remove-assignment.tsx'),
@@ -22,6 +33,8 @@ export const programsRoutes = [
       route('candidate-facts', 'features/events/routes/programs/events/candidate-facts.tsx'),
       route('external-speaker-info', 'features/events/routes/programs/events/external-speaker-info.tsx'),
       route('reorder-parts', 'features/events/routes/programs/events/reorder-parts.tsx'),
+      route('reorder-services', 'features/events/routes/programs/events/reorder-services.tsx'),
+      ...prefix('parts/:partId', [route('slip', 'features/events/routes/programs/events/part-slip.tsx')]),
     ]),
     ...prefix('external-speakers', [
       index('features/events/routes/programs/external-speakers/list.tsx'),

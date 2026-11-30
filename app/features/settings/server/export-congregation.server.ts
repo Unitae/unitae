@@ -1,5 +1,7 @@
 import type { Job } from 'bullmq'
 import JsZip from 'jszip'
+import { asItsMainRoom, roomLabel } from '~/features/events'
+import { kindOfSlot, PART_ITEMS, SERVICE_ITEMS } from '~/features/events/index.server'
 import { EXPORT_PROGRESS_CAP } from '~/shared/constants/limits'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { type TransactionClient, withScope } from '~/shared/infra/db.server'
@@ -32,6 +34,7 @@ export async function runExport(job: Job<ExportJobData>): Promise<string> {
 
     for (const step of steps) {
       const lines = await step.export()
+      // Written even when empty: a restore tells a newer archive by a file being there (archivedAbsenceEvents).
       const ndjson = lines.map(line => JSON.stringify(line)).join('\n')
       dataDir.file(`${step.name}.ndjson`, ndjson + (lines.length > 0 ? '\n' : ''))
       entityCounts[step.name] = lines.length
@@ -80,6 +83,62 @@ interface ExportStep {
 }
 
 /** @internal Exported for integration testing only */
+type ExportedRoomRow = {
+  id: number
+  assigneeId: number | null
+  assistantId: number | null
+  externalSpeakerId: number | null
+  hasConflict: boolean
+  room: { key: string | null; name: string | null; order: number }
+}
+
+/**
+ * A part as `programme-part-assignments` writes it: its main room (asItsMainRoom), and for a part held in several rooms
+ * a copy per other room, the shape older versions read (2.24): its row's people and conflict, the room as its track and
+ * place, under the row's id negated (never an item's), which a 2.24 restore skips for `programme-part-rooms`.
+ */
+function asCopies<
+  T extends { id: number; track: string; trackOrder: number | null; rooms: ExportedRoomRow[] } & RowPeopleOf,
+>(item: T) {
+  const main = asItsMainRoom(item)
+  if (item.rooms.length < 2) return [main]
+  // Each copy in its room, as copies were written: the room's name for track (« Salle principale » for an unnamed main
+  // room), its place from 1.
+  const placed = (row: ExportedRoomRow) => ({
+    track: roomLabel({ name: row.room.name, isMain: row.room.key === 'main' }),
+    trackOrder: row.room.order + 1,
+  })
+  const mainRow = item.rooms.find(row => row.room.key === 'main')
+  const others = item.rooms
+    .filter(row => row !== mainRow)
+    .map(row => ({
+      ...main,
+      id: -row.id,
+      ...placed(row),
+      assigneeId: row.assigneeId,
+      assistantId: row.assistantId,
+      externalSpeakerId: row.externalSpeakerId,
+      hasConflict: row.hasConflict,
+    }))
+  return [mainRow == null ? main : { ...main, ...placed(mainRow) }, ...others]
+}
+
+/**
+ * The parts with every copy in another room after the rest, each in its order: an older version restores them in
+ * file order, and a copy met before its main room's would name the meeting's still unnamed main room after itself.
+ */
+function mainCopiesFirst<T extends { trackOrder: number | null }>(parts: T[]) {
+  const other = (part: T) => (part.trackOrder ?? 1) > 1
+  return [...parts.filter(part => !other(part)), ...parts.filter(other)]
+}
+
+type RowPeopleOf = {
+  assigneeId: number | null
+  assistantId: number | null
+  externalSpeakerId: number | null
+  hasConflict: boolean
+}
+
 export function buildExportSteps(db: TransactionClient, congregationId: number, options: ExportOptions): ExportStep[] {
   const steps: ExportStep[] = [
     {
@@ -498,6 +557,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             readerLabel: true,
             allowExternalSpeaker: true,
             shareMessage: true,
+            printsStudentSlip: true,
             isSystem: true,
           },
         }),
@@ -513,9 +573,48 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             description: true,
             weekDay: true,
             isRecurring: true,
+            startTime: true,
+            endTime: true,
             color: true,
             attendanceKind: true,
+            // The type's own responsible (2.26, D54).
+            responsibleRoleId: true,
           },
+        }),
+    },
+    {
+      // Name or catalogue key, kind and responsible role of each schedule template (2.21).
+      name: 'schedule-templates',
+      export: () =>
+        db.scheduleTemplate.findMany({
+          select: { id: true, name: true, key: true, kind: true, responsibleRoleId: true },
+          orderBy: { id: 'asc' },
+        }),
+    },
+    {
+      // Which schedule templates each template suggests, in order (2.21).
+      name: 'kind-schedule-templates',
+      export: () =>
+        db.eventKindScheduleTemplate.findMany({
+          select: { eventKindId: true, scheduleTemplateId: true, order: true },
+          orderBy: [{ eventKindId: 'asc' }, { order: 'asc' }],
+        }),
+    },
+    {
+      // Each type's questions (2.27, D15, D60).
+      name: 'event-kind-fields',
+      export: () =>
+        db.eventKindField.findMany({
+          select: {
+            id: true,
+            eventKindId: true,
+            name: true,
+            type: true,
+            options: true,
+            order: true,
+            showOnDocuments: true,
+          },
+          orderBy: [{ eventKindId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
         }),
     },
     {
@@ -533,7 +632,26 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             allowExternalSpeaker: true,
             templateId: true,
             presetId: true,
+            scheduleTemplateId: true,
           },
+        }),
+    },
+    {
+      // A programme template's rooms, the main room by its key (2.22).
+      name: 'schedule-template-rooms',
+      export: () =>
+        db.scheduleTemplateRoom.findMany({
+          select: { id: true, name: true, key: true, order: true, scheduleTemplateId: true },
+          orderBy: [{ scheduleTemplateId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
+        }),
+    },
+    {
+      // The rooms each template part is held in (2.22).
+      name: 'programme-template-part-rooms',
+      export: () =>
+        db.templatePartRoom.findMany({
+          select: { templatePartId: true, roomId: true },
+          orderBy: [{ templatePartId: 'asc' }, { roomId: 'asc' }],
         }),
     },
     {
@@ -547,7 +665,17 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
       name: 'programme-template-service-roles',
       export: () =>
         db.templateServicePart.findMany({
-          select: { id: true, name: true, key: true, templateId: true, presetId: true },
+          select: {
+            id: true,
+            name: true,
+            key: true,
+            order: true,
+            templateId: true,
+            presetId: true,
+            scheduleTemplateId: true,
+          },
+          // In order: an import creates them in file order, so services sharing an order keep theirs.
+          orderBy: [{ templateId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
         }),
     },
     {
@@ -577,7 +705,36 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             templateId: true,
             createdById: true,
             createdAt: true,
+            status: true,
+            origin: true,
           },
+        }),
+    },
+    {
+      // Each event's answers to its type's questions (2.27).
+      name: 'event-field-values',
+      export: () =>
+        db.eventFieldValue.findMany({
+          select: { eventId: true, fieldId: true, value: true, memberId: true },
+          orderBy: [{ eventId: 'asc' }, { fieldId: 'asc' }],
+        }),
+    },
+    {
+      // memberId is the person's record (null when the declaring account had none), accountId who declared it — the
+      // owner when there is no record.
+      name: 'absences',
+      export: () =>
+        db.absence.findMany({
+          select: {
+            id: true,
+            startDate: true,
+            endDate: true,
+            note: true,
+            memberId: true,
+            accountId: true,
+            createdAt: true,
+          },
+          orderBy: { id: 'asc' },
         }),
     },
     {
@@ -596,9 +753,40 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
-      name: 'programme-part-assignments',
+      // Each event's schedules, each with its own status (2.21).
+      name: 'schedules',
       export: () =>
-        db.eventPart.findMany({
+        db.schedule.findMany({
+          select: {
+            id: true,
+            eventId: true,
+            scheduleTemplateId: true,
+            name: true,
+            key: true,
+            kind: true,
+            order: true,
+            status: true,
+          },
+          orderBy: [{ eventId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
+        }),
+    },
+    {
+      // A programme's rooms, the main room by its key (2.24).
+      name: 'schedule-rooms',
+      export: () =>
+        db.scheduleRoom.findMany({
+          select: { id: true, name: true, key: true, order: true, scheduleId: true },
+          orderBy: [{ scheduleId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
+        }),
+    },
+    // The four item files keep their shape (plan T12): filled from items now that the writers write them, an item's
+    // id standing for the old row's and its template item's legacy key for the template part or service. An importer
+    // of any supported version reads them as before.
+    {
+      name: 'programme-part-assignments',
+      export: async () => {
+        const items = await db.item.findMany({
+          where: PART_ITEMS,
           select: {
             id: true,
             topic: true,
@@ -611,52 +799,109 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             order: true,
             durationMin: true,
             eventId: true,
-            partId: true,
             presetId: true,
             assigneeId: true,
             assistantId: true,
             allowExternalSpeaker: true,
             externalSpeakerId: true,
+            scheduleId: true,
+            templateItem: { select: { legacyPartId: true } },
+            rooms: {
+              select: {
+                id: true,
+                assigneeId: true,
+                assistantId: true,
+                externalSpeakerId: true,
+                hasConflict: true,
+                room: { select: { key: true, name: true, order: true } },
+              },
+            },
           },
+          orderBy: { id: 'asc' },
+        })
+        // In the file's own key order: `partId` after `eventId`, as the old rows' columns came. A part's people are its
+        // main room's (parallel rooms R4 writes them on its rows alone), the file's shape unchanged; a part held in
+        // several rooms is also a copy per other room, as older versions read it (2.24), under its row's id negated.
+        return mainCopiesFirst(items.flatMap(asCopies)).map(({ templateItem, eventId, presetId, ...item }) => {
+          const { assigneeId, assistantId, allowExternalSpeaker, externalSpeakerId, scheduleId, ...head } = item
+          return {
+            ...head,
+            eventId,
+            partId: templateItem?.legacyPartId ?? null,
+            presetId,
+            assigneeId,
+            assistantId,
+            allowExternalSpeaker,
+            externalSpeakerId,
+            scheduleId,
+          }
+        })
+      },
+    },
+    {
+      // Each part's room rows, with their people and conflict (2.24).
+      name: 'programme-part-rooms',
+      export: () =>
+        db.itemRoom.findMany({
+          where: { item: PART_ITEMS },
+          select: {
+            itemId: true,
+            roomId: true,
+            assigneeId: true,
+            assistantId: true,
+            externalSpeakerId: true,
+            hasConflict: true,
+          },
+          orderBy: [{ itemId: 'asc' }, { roomId: 'asc' }],
         }),
     },
     {
       name: 'programme-part-assignment-allowed-roles',
-      // Renaming `eventPartId` back to `assignmentId` on write keeps the NDJSON
-      // format stable for pre-2.1 importers — the column was renamed in the
-      // 20260720400000 migration, but the archive schema stays frozen.
+      // `assignmentId` and `asKind` are the archive's frozen names: the item and its slot read back as the old kind.
       export: async () => {
-        const rows = await db.eventPartAllowedRole.findMany({
-          select: { eventPartId: true, roleId: true, asKind: true },
+        const rows = await db.itemAllowedRole.findMany({
+          where: { item: PART_ITEMS },
+          select: { itemId: true, roleId: true, slot: true },
         })
-        return rows.map(r => ({ assignmentId: r.eventPartId, roleId: r.roleId, asKind: r.asKind }))
+        return rows.map(r => ({ assignmentId: r.itemId, roleId: r.roleId, asKind: kindOfSlot(r.slot) }))
       },
     },
     {
       name: 'programme-service-role-assignments',
-      export: () =>
-        db.eventServicePart.findMany({
+      export: async () => {
+        const items = await db.item.findMany({
+          where: SERVICE_ITEMS,
           select: {
             id: true,
             note: true,
             hasConflict: true,
             name: true,
+            order: true,
             eventId: true,
-            servicePartId: true,
             presetId: true,
             assigneeId: true,
+            scheduleId: true,
+            templateItem: { select: { legacyServiceId: true } },
           },
-        }),
+          orderBy: [{ eventId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
+        })
+        return items.map(({ templateItem, presetId, assigneeId, scheduleId, ...head }) => ({
+          ...head,
+          servicePartId: templateItem?.legacyServiceId ?? null,
+          presetId,
+          assigneeId,
+          scheduleId,
+        }))
+      },
     },
     {
       name: 'programme-service-role-assignment-allowed-roles',
-      // See comment on programme-part-assignment-allowed-roles above — archive
-      // field name stays `assignmentId` even after the column rename.
       export: async () => {
-        const rows = await db.eventServicePartAllowedRole.findMany({
-          select: { eventServicePartId: true, roleId: true },
+        const rows = await db.itemAllowedRole.findMany({
+          where: { item: SERVICE_ITEMS },
+          select: { itemId: true, roleId: true },
         })
-        return rows.map(r => ({ assignmentId: r.eventServicePartId, roleId: r.roleId }))
+        return rows.map(r => ({ assignmentId: r.itemId, roleId: r.roleId }))
       },
     },
     {
@@ -723,6 +968,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             isHighlighted: true,
             showServices: true,
             appearance: true,
+            dynamicConfig: true,
           },
         }),
     },

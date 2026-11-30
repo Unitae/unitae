@@ -1,7 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// Schedules are written beside the items (the schedules' expand step); their own tests cover them.
+vi.mock('~/features/events/server/schedules.server', () => ({
+  attachEventItems: vi.fn(),
+  deleteEventSchedules: vi.fn(),
+  eventScheduleId: vi.fn(),
+  setEventSchedulesStatus: vi.fn(),
+}))
+vi.mock('~/features/events/server/schedule-templates.server', () => ({
+  deleteTemplateScheduleTemplates: vi.fn(),
+  syncTemplateScheduleTemplates: vi.fn(),
+}))
+
 vi.mock('~/shared/infra/logger.server', () => ({
   default: { info: vi.fn() },
+  createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
 }))
 
 vi.mock('~/features/events/server/allowed-roles.server', () => ({
@@ -22,6 +35,7 @@ vi.mock('~/shared/domain/audit.server', () => ({
   },
 }))
 
+const { eventScheduleId } = await import('~/features/events/server/schedules.server')
 const {
   createFreeformEvent,
   updateEvent,
@@ -30,7 +44,6 @@ const {
   deletePartAssignment,
   addServicePartAssignment,
   deleteServicePartAssignment,
-  applyTemplateToEvent,
 } = await import('./event-parts.server')
 const { setPartAssignmentAllowedRoles } = await import('~/features/events/server/allowed-roles.server')
 
@@ -42,18 +55,17 @@ const mockDb = {
     update: vi.fn(),
     updateMany: vi.fn(),
   },
-  eventPart: {
+  item: {
+    aggregate: vi.fn(),
     create: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
     findMany: vi.fn(),
     update: vi.fn(),
   },
-  eventServicePart: {
-    create: vi.fn(),
-    delete: vi.fn(),
-    deleteMany: vi.fn(),
-    findMany: vi.fn(),
+  // A part in one room unless a test says otherwise.
+  itemRoom: {
+    count: vi.fn(async () => 1),
   },
   attendance: {
     findMany: vi.fn(),
@@ -62,12 +74,6 @@ const mockDb = {
     updateMany: vi.fn(),
   },
   $queryRaw: vi.fn(),
-  eventPartAllowedRole: {
-    createMany: vi.fn(),
-  },
-  eventServicePartAllowedRole: {
-    createMany: vi.fn(),
-  },
   eventTemplate: {
     findFirst: vi.fn(),
   },
@@ -81,10 +87,11 @@ beforeEach(() => {
   vi.mocked(allowedRoles.setPartAssignmentAllowedRoles).mockResolvedValue({ added: [], removed: [] })
   vi.mocked(allowedRoles.setServicePartAssignmentAllowedRoles).mockResolvedValue({ added: [], removed: [] })
   mockDb.attendance.findMany.mockResolvedValue([])
-  mockDb.eventPart.deleteMany.mockResolvedValue({ count: 0 })
-  mockDb.eventServicePart.deleteMany.mockResolvedValue({ count: 0 })
-  mockDb.eventPart.findMany.mockResolvedValue([])
-  mockDb.eventServicePart.findMany.mockResolvedValue([])
+  mockDb.notificationEvent.updateMany.mockResolvedValue({ count: 0 })
+  vi.mocked(eventScheduleId).mockResolvedValue(77)
+  mockDb.item.aggregate.mockResolvedValue({ _max: { order: null } })
+  mockDb.item.deleteMany.mockResolvedValue({ count: 0 })
+  mockDb.item.findMany.mockResolvedValue([])
 })
 
 describe('createFreeformEvent', () => {
@@ -171,16 +178,16 @@ describe('updateEvent', () => {
     })
   })
 
-  // A meeting created ahead that someone moves for one week is theirs now: the template's « Déplacer les réunions à
-  // venir » never sends it back, and the recurring-events job's clean-ups leave it alone.
-  it('makes whoever moves a meeting nobody created its author, and leaves an author in place', async () => {
+  // A meeting created ahead that someone moves for one week is theirs now: the template's « Déplacer les évènements
+  // à venir » never sends it back, and the recurring-events job's clean-ups leave it alone.
+  it('makes whoever moves a meeting the job created its author, and leaves an author in place', async () => {
     mockDb.event.update.mockResolvedValue({ id: 2 })
 
     await updateEvent(mockDb as never, 2, 10, { startDate: new Date('2026-11-17T18:00:00Z') }, 99)
 
     expect(mockDb.event.updateMany).toHaveBeenCalledWith({
-      where: { id: 2, congregationId: 10, createdById: null },
-      data: { createdById: 99 },
+      where: { id: 2, congregationId: 10, origin: 'job' },
+      data: { origin: 'manual', createdById: 99 },
     })
   })
 
@@ -242,17 +249,17 @@ describe('addPartAssignment', () => {
       congregationId: 10,
     }
     const { allowedSpeakerRoleIds: _s, allowedReaderRoleIds: _r, ...createData } = data
-    const expected = { id: 1, ...createData }
-    mockDb.eventPart.create.mockResolvedValue(expected)
+    const expected = { id: 1, ...createData, scheduleId: 77 }
+    mockDb.item.create.mockResolvedValue(expected)
 
     const result = await addPartAssignment(mockDb as never, data, 99)
 
     expect(result).toEqual(expected)
-    expect(mockDb.eventPart.create).toHaveBeenCalledWith({ data: createData })
+    expect(mockDb.item.create).toHaveBeenCalledWith({ data: { ...createData, scheduleId: 77 } })
   })
 
   it('writes the chosen preset onto the assignment', async () => {
-    mockDb.eventPart.create.mockResolvedValue({ id: 1 })
+    mockDb.item.create.mockResolvedValue({ id: 1 })
 
     await addPartAssignment(
       mockDb as never,
@@ -274,12 +281,12 @@ describe('addPartAssignment', () => {
       99,
     )
 
-    expect(mockDb.eventPart.create.mock.calls[0][0].data.presetId).toBe(4242)
+    expect(mockDb.item.create.mock.calls[0][0].data.presetId).toBe(4242)
   })
 
   it('writes a null preset when the part has no kind', async () => {
     // The ministry parts and songs legitimately have none.
-    mockDb.eventPart.create.mockResolvedValue({ id: 1 })
+    mockDb.item.create.mockResolvedValue({ id: 1 })
 
     await addPartAssignment(
       mockDb as never,
@@ -299,11 +306,11 @@ describe('addPartAssignment', () => {
       99,
     )
 
-    expect(mockDb.eventPart.create.mock.calls[0][0].data.presetId).toBeNull()
+    expect(mockDb.item.create.mock.calls[0][0].data.presetId).toBeNull()
   })
 
   it('passes speakerLabel and readerLabel to create when supplied (Layer 5)', async () => {
-    mockDb.eventPart.create.mockResolvedValue({ id: 1 })
+    mockDb.item.create.mockResolvedValue({ id: 1 })
 
     await addPartAssignment(
       mockDb as never,
@@ -324,7 +331,7 @@ describe('addPartAssignment', () => {
       99,
     )
 
-    expect(mockDb.eventPart.create).toHaveBeenCalledWith({
+    expect(mockDb.item.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ speakerLabel: 'STUDENT-SENTINEL', readerLabel: 'HOUSEHOLDER-SENTINEL' }),
     })
   })
@@ -334,7 +341,7 @@ describe('updatePartAssignment preset', () => {
   it('changes the kind of an existing assignment', async () => {
     // Load-bearing: "1re partie" is a demonstration one week and a talk the
     // next, so the kind must be settable per event, not only per template.
-    mockDb.eventPart.update.mockResolvedValue({ id: 3 })
+    mockDb.item.update.mockResolvedValue({ id: 3 })
 
     await updatePartAssignment(
       mockDb as never,
@@ -354,11 +361,11 @@ describe('updatePartAssignment preset', () => {
       99,
     )
 
-    expect(mockDb.eventPart.update.mock.calls[0][0].data.presetId).toBe(4242)
+    expect(mockDb.item.update.mock.calls[0][0].data.presetId).toBe(4242)
   })
 
   it('clears the kind back to none', async () => {
-    mockDb.eventPart.update.mockResolvedValue({ id: 3 })
+    mockDb.item.update.mockResolvedValue({ id: 3 })
 
     await updatePartAssignment(
       mockDb as never,
@@ -378,18 +385,18 @@ describe('updatePartAssignment preset', () => {
       99,
     )
 
-    expect(mockDb.eventPart.update.mock.calls[0][0].data.presetId).toBeNull()
+    expect(mockDb.item.update.mock.calls[0][0].data.presetId).toBeNull()
   })
 })
 
 describe('deletePartAssignment', () => {
   it('deletes a part assignment using compound key', async () => {
-    mockDb.eventPart.delete.mockResolvedValue({ id: 5 })
+    mockDb.item.delete.mockResolvedValue({ id: 5 })
 
     const result = await deletePartAssignment(mockDb as never, 5, 10)
 
     expect(result).toEqual({ id: 5 })
-    expect(mockDb.eventPart.delete).toHaveBeenCalledWith({
+    expect(mockDb.item.delete).toHaveBeenCalledWith({
       where: { id_congregationId: { id: 5, congregationId: 10 } },
     })
   })
@@ -397,7 +404,7 @@ describe('deletePartAssignment', () => {
 
 describe('updatePartAssignment', () => {
   it('passes speakerLabel and readerLabel to the update when supplied (Layer 5)', async () => {
-    mockDb.eventPart.update.mockResolvedValue({ id: 5 })
+    mockDb.item.update.mockResolvedValue({ id: 5 })
 
     await updatePartAssignment(
       mockDb as never,
@@ -418,7 +425,7 @@ describe('updatePartAssignment', () => {
       99,
     )
 
-    expect(mockDb.eventPart.update).toHaveBeenCalledWith({
+    expect(mockDb.item.update).toHaveBeenCalledWith({
       where: { id_congregationId: { id: 5, congregationId: 10 } },
       data: expect.objectContaining({ speakerLabel: 'STUDENT-SENTINEL', readerLabel: 'HOUSEHOLDER-SENTINEL' }),
     })
@@ -431,7 +438,7 @@ describe('part allowed roles the form did not manage', () => {
   // part's own rows — the very rows the kind falls back to when it restricts
   // nobody.
   it('leaves both slots untouched when the caller omits them', async () => {
-    mockDb.eventPart.update.mockResolvedValue({ id: 5 })
+    mockDb.item.update.mockResolvedValue({ id: 5 })
 
     await updatePartAssignment(
       mockDb as never,
@@ -453,7 +460,7 @@ describe('part allowed roles the form did not manage', () => {
   })
 
   it('still writes the slots the caller does supply', async () => {
-    mockDb.eventPart.update.mockResolvedValue({ id: 5 })
+    mockDb.item.update.mockResolvedValue({ id: 5 })
 
     await updatePartAssignment(
       mockDb as never,
@@ -477,7 +484,7 @@ describe('part allowed roles the form did not manage', () => {
   })
 
   it('does not write either slot on create when the caller omits them', async () => {
-    mockDb.eventPart.create.mockResolvedValue({ id: 6 })
+    mockDb.item.create.mockResolvedValue({ id: 6 })
 
     await addPartAssignment(
       mockDb as never,
@@ -503,284 +510,53 @@ describe('addServicePartAssignment', () => {
   it('creates a service role assignment', async () => {
     const data = { eventId: 1, name: 'Son', allowedRoleIds: [], congregationId: 10 }
     const { allowedRoleIds: _a, ...createData } = data
-    const expected = { id: 1, ...createData }
-    mockDb.eventServicePart.create.mockResolvedValue(expected)
+    const expected = { id: 1, ...createData, scheduleId: 77 }
+    mockDb.item.create.mockResolvedValue(expected)
 
     const result = await addServicePartAssignment(mockDb as never, data, 99)
 
     expect(result).toEqual(expected)
-    expect(mockDb.eventServicePart.create).toHaveBeenCalledWith({ data: createData })
+    expect(mockDb.item.create).toHaveBeenCalledWith({ data: { ...createData, order: 0, scheduleId: 77 } })
+  })
+
+  it('puts the service after the ones the event has', async () => {
+    mockDb.item.aggregate.mockResolvedValue({ _max: { order: 10 } })
+    mockDb.item.create.mockResolvedValue({ id: 2 })
+
+    await addServicePartAssignment(
+      mockDb as never,
+      { eventId: 1, name: 'Micros', allowedRoleIds: [], congregationId: 10 },
+      99,
+    )
+
+    // The last of this event's services, not of the congregation's.
+    expect(mockDb.item.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { eventId: 1, congregationId: 10, AND: [{ schedule: { kind: 'duty' } }] },
+      }),
+    )
+    expect(mockDb.item.create).toHaveBeenCalledWith({
+      data: { eventId: 1, name: 'Micros', congregationId: 10, order: 15, scheduleId: 77 },
+    })
   })
 })
 
 describe('deleteServicePartAssignment', () => {
   it('deletes a service role assignment using compound key', async () => {
-    mockDb.eventServicePart.delete.mockResolvedValue({ id: 8 })
+    mockDb.item.delete.mockResolvedValue({ id: 8 })
 
     const result = await deleteServicePartAssignment(mockDb as never, 8, 10)
 
     expect(result).toEqual({ id: 8 })
-    expect(mockDb.eventServicePart.delete).toHaveBeenCalledWith({
+    expect(mockDb.item.delete).toHaveBeenCalledWith({
       where: { id_congregationId: { id: 8, congregationId: 10 } },
     })
   })
 })
 
-describe('applyTemplateToEvent', () => {
-  it('returns null when template is not found', async () => {
-    mockDb.eventTemplate.findFirst.mockResolvedValue(null)
-
-    const result = await applyTemplateToEvent(mockDb as never, 1, 99, 10, 1)
-
-    expect(result).toBeNull()
-    expect(mockDb.event.update).not.toHaveBeenCalled()
-  })
-
-  it('applies template parts and service roles to the event', async () => {
-    const template = {
-      id: 5,
-      name: 'Reunion vie',
-      parts: [
-        {
-          id: 10,
-          name: 'Cantique',
-          section: 'intro',
-          track: 'A',
-          order: 1,
-          durationMin: 5,
-          speakerLabel: null,
-          readerLabel: null,
-          allowedRoles: [],
-        },
-        {
-          id: 11,
-          name: 'Discours',
-          section: 'main',
-          track: 'A',
-          order: 2,
-          durationMin: 30,
-          speakerLabel: null,
-          readerLabel: null,
-          allowedRoles: [],
-        },
-      ],
-      serviceParts: [{ id: 20, name: 'Son', allowedRoles: [] }],
-    }
-    mockDb.eventTemplate.findFirst.mockResolvedValue(template)
-    mockDb.event.update.mockResolvedValue({})
-    mockDb.eventPart.create.mockResolvedValue({ id: 999 })
-    mockDb.eventServicePart.create.mockResolvedValue({ id: 998 })
-
-    const result = await applyTemplateToEvent(mockDb as never, 1, 5, 10, 42)
-
-    expect(result).toEqual(template)
-    expect(mockDb.event.update).toHaveBeenCalledWith({
-      where: { id_congregationId: { id: 1, congregationId: 10 } },
-      data: { templateId: 5 },
-    })
-    expect(mockDb.eventPart.create).toHaveBeenCalledTimes(2)
-    expect(mockDb.eventPart.create).toHaveBeenCalledWith({
-      data: {
-        eventId: 1,
-        partId: 10,
-        name: 'Cantique',
-        section: 'intro',
-        track: 'A',
-        order: 1,
-        durationMin: 5,
-        speakerLabel: null,
-        readerLabel: null,
-        congregationId: 10,
-      },
-    })
-    expect(mockDb.eventServicePart.create).toHaveBeenCalledWith({
-      data: { eventId: 1, servicePartId: 20, name: 'Son', congregationId: 10 },
-    })
-  })
-
-  // Sentinel test: proves the two label fields are threaded from the template
-  // and not fabricated by the caller. A regression that hardcodes null would
-  // pass the existing shape assertion above (both fields are null there) but
-  // fails this one.
-  it('copies speakerLabel and readerLabel from template parts to assignments (Layer 4)', async () => {
-    // Distinct sentinels per part — a regression that swaps parts[0] and parts[1]
-    // during the copy would produce a false positive if both used the same value.
-    const template = {
-      id: 5,
-      name: 'Reunion',
-      parts: [
-        {
-          id: 10,
-          name: 'Bible reading',
-          section: 'main',
-          track: 'A',
-          order: 1,
-          durationMin: 5,
-          speakerLabel: 'STUDENT-SENTINEL-P1',
-          readerLabel: null,
-          allowedRoles: [],
-        },
-        {
-          id: 11,
-          name: 'Return visit',
-          section: 'main',
-          track: 'A',
-          order: 2,
-          durationMin: 10,
-          speakerLabel: 'STUDENT-SENTINEL-P2',
-          readerLabel: 'HOUSEHOLDER-SENTINEL-P2',
-          allowedRoles: [],
-        },
-      ],
-      serviceParts: [],
-    }
-    mockDb.eventTemplate.findFirst.mockResolvedValue(template)
-    mockDb.event.update.mockResolvedValue({})
-    mockDb.eventPart.create.mockResolvedValue({ id: 999 })
-
-    await applyTemplateToEvent(mockDb as never, 1, 5, 10, 42)
-
-    const calls = mockDb.eventPart.create.mock.calls
-    expect(calls.length).toBe(2)
-    expect(calls[0][0].data).toMatchObject({ speakerLabel: 'STUDENT-SENTINEL-P1', readerLabel: null })
-    expect(calls[1][0].data).toMatchObject({
-      speakerLabel: 'STUDENT-SENTINEL-P2',
-      readerLabel: 'HOUSEHOLDER-SENTINEL-P2',
-    })
-  })
-
-  it('copies presetId from template parts to assignments', async () => {
-    // Regression: applyTemplateToEvent is the second template -> event path
-    // (programme creation is the other). It copied the labels but
-    // dropped the preset, so applying a template to an existing event produced
-    // parts with no kind — and therefore no share message.
-    // Distinct sentinels per part so a copy that swaps them still fails.
-    const template = {
-      id: 5,
-      name: 'Reunion',
-      parts: [
-        {
-          id: 10,
-          name: 'Lecture de la Bible',
-          section: 'main',
-          track: 'A',
-          order: 1,
-          durationMin: 5,
-          speakerLabel: null,
-          readerLabel: null,
-          presetId: 7101,
-          allowedRoles: [],
-        },
-        {
-          id: 11,
-          name: 'Cantique',
-          section: '',
-          track: '',
-          order: 2,
-          durationMin: 5,
-          speakerLabel: null,
-          readerLabel: null,
-          // Songs legitimately have no kind — null must survive as null.
-          presetId: null,
-          allowedRoles: [],
-        },
-      ],
-      serviceParts: [],
-    }
-    mockDb.eventTemplate.findFirst.mockResolvedValue(template)
-    mockDb.event.update.mockResolvedValue({})
-    mockDb.eventPart.create.mockResolvedValue({ id: 999 })
-
-    await applyTemplateToEvent(mockDb as never, 1, 5, 10, 42)
-
-    const calls = mockDb.eventPart.create.mock.calls
-    expect(calls[0][0].data.presetId).toBe(7101)
-    expect(calls[1][0].data.presetId).toBeNull()
-  })
-
-  it('copies non-empty allowed-role lists from template parts and service roles to assignments', async () => {
-    const template = {
-      id: 5,
-      name: 'Reunion',
-      parts: [
-        {
-          id: 10,
-          name: 'Discours',
-          section: '',
-          track: '',
-          order: 1,
-          durationMin: 30,
-          speakerLabel: null,
-          readerLabel: null,
-          allowedRoles: [
-            { roleId: 100, asKind: 'speaker' },
-            { roleId: 101, asKind: 'speaker' },
-            { roleId: 200, asKind: 'reader' },
-          ],
-        },
-      ],
-      serviceParts: [{ id: 20, name: 'Son', allowedRoles: [{ roleId: 300 }, { roleId: 301 }] }],
-    }
-    mockDb.eventTemplate.findFirst.mockResolvedValue(template)
-    mockDb.event.update.mockResolvedValue({})
-    mockDb.eventPart.create.mockResolvedValue({ id: 555 })
-    mockDb.eventServicePart.create.mockResolvedValue({ id: 666 })
-    mockDb.eventPartAllowedRole.createMany.mockResolvedValue({ count: 3 })
-    mockDb.eventServicePartAllowedRole.createMany.mockResolvedValue({ count: 2 })
-
-    await applyTemplateToEvent(mockDb as never, 1, 5, 10, 42)
-
-    expect(mockDb.eventPartAllowedRole.createMany).toHaveBeenCalledWith({
-      data: [
-        { eventPartId: 555, roleId: 100, asKind: 'speaker', congregationId: 10 },
-        { eventPartId: 555, roleId: 101, asKind: 'speaker', congregationId: 10 },
-        { eventPartId: 555, roleId: 200, asKind: 'reader', congregationId: 10 },
-      ],
-      skipDuplicates: true,
-    })
-    expect(mockDb.eventServicePartAllowedRole.createMany).toHaveBeenCalledWith({
-      data: [
-        { eventServicePartId: 666, roleId: 300, congregationId: 10 },
-        { eventServicePartId: 666, roleId: 301, congregationId: 10 },
-      ],
-      skipDuplicates: true,
-    })
-  })
-
-  it('does not call createMany on allowed-role tables when lists are empty', async () => {
-    const template = {
-      id: 5,
-      name: 'Reunion',
-      parts: [
-        {
-          id: 10,
-          name: 'Cantique',
-          section: '',
-          track: '',
-          order: 1,
-          durationMin: 5,
-          speakerLabel: null,
-          readerLabel: null,
-          allowedRoles: [],
-        },
-      ],
-      serviceParts: [{ id: 20, name: 'Son', allowedRoles: [] }],
-    }
-    mockDb.eventTemplate.findFirst.mockResolvedValue(template)
-    mockDb.event.update.mockResolvedValue({})
-    mockDb.eventPart.create.mockResolvedValue({ id: 555 })
-    mockDb.eventServicePart.create.mockResolvedValue({ id: 666 })
-
-    await applyTemplateToEvent(mockDb as never, 1, 5, 10, 42)
-
-    expect(mockDb.eventPartAllowedRole.createMany).not.toHaveBeenCalled()
-    expect(mockDb.eventServicePartAllowedRole.createMany).not.toHaveBeenCalled()
-  })
-})
-
 describe('addPartAssignment audit firing', () => {
   it('fires PartAllowedRolesChanged when role lists change', async () => {
-    mockDb.eventPart.create.mockResolvedValue({ id: 100 })
+    mockDb.item.create.mockResolvedValue({ id: 100 })
     vi.mocked(allowedRoles.setPartAssignmentAllowedRoles).mockResolvedValueOnce({ added: [5], removed: [] })
     vi.mocked(allowedRoles.setPartAssignmentAllowedRoles).mockResolvedValueOnce({ added: [], removed: [] })
 
@@ -804,7 +580,7 @@ describe('addPartAssignment audit firing', () => {
     expect(vi.mocked(auditModule.audit)).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'part.allowed_roles.changed',
-        entityType: 'EventPart',
+        entityType: 'Item',
         entityId: 100,
         actorId: 42,
       }),
@@ -812,7 +588,7 @@ describe('addPartAssignment audit firing', () => {
   })
 
   it('does not fire audit when role lists do not change', async () => {
-    mockDb.eventPart.create.mockResolvedValue({ id: 100 })
+    mockDb.item.create.mockResolvedValue({ id: 100 })
     vi.mocked(allowedRoles.setPartAssignmentAllowedRoles).mockResolvedValue({ added: [], removed: [] })
 
     await addPartAssignment(
@@ -838,7 +614,7 @@ describe('addPartAssignment audit firing', () => {
 
 describe('addServicePartAssignment audit firing', () => {
   it('fires ServicePartAllowedRolesChanged when role list changes', async () => {
-    mockDb.eventServicePart.create.mockResolvedValue({ id: 200 })
+    mockDb.item.create.mockResolvedValue({ id: 200 })
     vi.mocked(allowedRoles.setServicePartAssignmentAllowedRoles).mockResolvedValueOnce({ added: [7], removed: [] })
 
     await addServicePartAssignment(
@@ -850,7 +626,7 @@ describe('addServicePartAssignment audit firing', () => {
     expect(vi.mocked(auditModule.audit)).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'service_role.allowed_roles.changed',
-        entityType: 'EventServicePart',
+        entityType: 'Item',
         entityId: 200,
         actorId: 42,
       }),
@@ -858,7 +634,7 @@ describe('addServicePartAssignment audit firing', () => {
   })
 
   it('does not fire audit when role list does not change', async () => {
-    mockDb.eventServicePart.create.mockResolvedValue({ id: 200 })
+    mockDb.item.create.mockResolvedValue({ id: 200 })
     vi.mocked(allowedRoles.setServicePartAssignmentAllowedRoles).mockResolvedValue({ added: [], removed: [] })
 
     await addServicePartAssignment(

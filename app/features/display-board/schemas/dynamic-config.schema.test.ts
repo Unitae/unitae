@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import { parseProgrammeDynamicConfig, readStoredProgrammeConfig, submittedDynamicConfig } from './dynamic-config.schema'
+
+// A programme document's configuration, in either shape (6c).
+describe('parseProgrammeDynamicConfig', () => {
+  // What shows is the schedules chosen: « parts » or « services » off would hide what the document chose.
+  it('reads a document choosing its schedules as its types showing parts and services, by date', () => {
+    const config = parseProgrammeDynamicConfig({
+      kinds: [
+        { kindId: 3, scheduleTemplateIds: [11], scheduleNames: ['Visioconférence'], scheduleKeys: ['programme'] },
+      ],
+    })
+
+    expect(config).toEqual({
+      templates: [
+        {
+          templateId: 3,
+          parts: true,
+          services: true,
+          schedules: { templateIds: [11], names: ['Visioconférence'], keys: ['programme'] },
+        },
+      ],
+      groupBy: 'date',
+    })
+  })
+
+  it('reads an older document as it was saved', () => {
+    const older = {
+      templates: [{ templateId: 3, parts: false, services: true, dutyTemplates: [11] }],
+      groupBy: 'template',
+    }
+
+    expect(parseProgrammeDynamicConfig(older)).toEqual(older)
+  })
+})
+
+describe('readStoredProgrammeConfig', () => {
+  // One entry that doesn't read leaves the list, never the whole configuration: the document would show nothing, its
+  // form fall back to everything, and the next save overwrite the choice.
+  it('drops an entry it cannot read, and keeps the rest of the choice', () => {
+    const read = readStoredProgrammeConfig({
+      kinds: [{ kindId: 3, scheduleTemplateIds: [11, 'x'], scheduleNames: ['Visioconférence', '', 'y'.repeat(1200)] }],
+    })
+
+    expect(read).toEqual({
+      shape: 'schedules',
+      config: {
+        kinds: [{ kindId: 3, scheduleTemplateIds: [11], scheduleNames: ['Visioconférence'], scheduleKeys: [] }],
+      },
+    })
+  })
+
+  // Exact keys copied from schedules: a name with spaces around it reads back as it was stored.
+  it('reads names as stored, spaces included', () => {
+    const read = readStoredProgrammeConfig({
+      kinds: [{ kindId: 3, scheduleTemplateIds: [], scheduleNames: ['Sono ', ' Accueil'], scheduleKeys: [] }],
+    })
+
+    expect(read?.shape === 'schedules' && read.config.kinds[0]?.scheduleNames).toEqual(['Sono ', ' Accueil'])
+  })
+
+  it('reads nothing from a configuration of neither shape', () => {
+    expect(readStoredProgrammeConfig({ templates: 'x' })).toBeNull()
+  })
+})
+
+// What the form submits is taken only when it reads back as sent: a programme's in the shape its form writes; anything
+// else is refused, never stored cleaned nor silently ignored (#715 and #716 reviews).
+describe('submittedDynamicConfig', () => {
+  it('takes a programme’s chosen schedules that read back as sent', () => {
+    const config = { kinds: [{ kindId: 3, scheduleTemplateIds: [11], scheduleNames: [' Visio '], scheduleKeys: [] }] }
+
+    expect(submittedDynamicConfig('programme', JSON.stringify(config))).toEqual({ ok: true, config })
+  })
+
+  it('refuses a programme’s choice that would not read back as sent, an older shape, or no JSON', () => {
+    const lossy = { kinds: [{ kindId: 3, scheduleTemplateIds: [11, 'x'], scheduleNames: [], scheduleKeys: [] }] }
+    const older = { templates: [{ templateId: 3, parts: true, services: true }], groupBy: 'date' }
+
+    expect(submittedDynamicConfig('programme', JSON.stringify(lossy))).toEqual({
+      ok: false,
+      reason: 'does-not-read-back',
+    })
+    expect(submittedDynamicConfig('programme', JSON.stringify(older))).toEqual({
+      ok: false,
+      reason: 'not-chosen-schedules',
+    })
+    expect(submittedDynamicConfig('programme', '{nope')).toEqual({ ok: false, reason: 'not-json' })
+  })
+
+  it('takes nothing when nothing was sent, and another type’s configuration as it is', () => {
+    expect(submittedDynamicConfig('programme', undefined)).toEqual({ ok: true, config: undefined })
+    expect(submittedDynamicConfig('organigram', '{"anything":1}')).toEqual({ ok: true, config: { anything: 1 } })
+    expect(submittedDynamicConfig('organigram', 'null')).toEqual({ ok: true, config: undefined })
+    // A list is no configuration: nothing is taken.
+    expect(submittedDynamicConfig('organigram', '[1]')).toEqual({ ok: true, config: undefined })
+  })
+})

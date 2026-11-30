@@ -3,7 +3,25 @@ import { Permission } from '~/shared/types/permission'
 
 // The index of /help, run as the loader runs it: only the articles the reader may see, in the reader's language.
 const permissionsContext = Symbol('permissionsContext')
-vi.mock('~/shared/auth/route-context.server', () => ({ permissionsContext }))
+const currentAccountContext = Symbol('currentAccountContext')
+vi.mock('~/shared/auth/route-context.server', () => ({
+  permissionsContext,
+  currentAccountContext,
+  withScopeFromContext: (_context: unknown, fn: (db: unknown, congregationId: number) => unknown) => fn({}, 1),
+}))
+// What the reader answers for (a schedule template, a kind), read by the events feature's own helper over a faked
+// read: none unless a case says so.
+const answers = vi.hoisted(() => ({ schedules: false, kinds: false }))
+vi.mock('~/features/events/server/programme-responsibilities.server', () => ({
+  programmeResponsibilities: () => Promise.resolve({ ...answers }),
+}))
+vi.mock('~/features/events/index.server', async () => ({
+  answersForProgrammesOf: (await import('~/features/events/server/programme-responsibilities-of.server'))
+    .answersForProgrammesOf,
+}))
+
+// An account whose record leads no group.
+const ACCOUNT = { member: null }
 
 let currentLocale = 'fr'
 vi.mock('~/i18n/paraglide/runtime', async importOriginal => ({
@@ -14,7 +32,11 @@ vi.mock('~/i18n/paraglide/runtime', async importOriginal => ({
 const { loader } = await import('./index')
 
 function run(search: string, permissions: ReadonlySet<Permission>) {
-  const context = { get: (key: symbol) => (key === permissionsContext ? permissions : undefined) }
+  const values = new Map<symbol, unknown>([
+    [permissionsContext, permissions],
+    [currentAccountContext, ACCOUNT],
+  ])
+  const context = { get: (key: symbol) => values.get(key) }
   return loader({ request: new Request(`http://localhost/help${search}`), context } as never)
 }
 
@@ -28,7 +50,17 @@ describe('the /help index loader', () => {
     const result = await run('?q=bano', new Set())
 
     expect(result.results).toEqual([])
-    expect(groupedSlugs(result.groups)).toEqual(['my-territories', 'absences'])
+    expect(groupedSlugs(result.groups)).toEqual([
+      'my-territories',
+      'absences',
+      'my-parts',
+      'password',
+      'two-step-verification',
+      'calendar-feed',
+      'notifications',
+      'language',
+      'my-data',
+    ])
   })
 
   it('finds a gated article once the reader holds its permission', async () => {
@@ -48,6 +80,20 @@ describe('the /help index loader', () => {
       for (const article of group.articles) {
         expect(article.title.startsWith('Comment ')).toBe(false)
       }
+    }
+  })
+
+  // The schedules' help opens to whoever answers for a schedule template or a kind (D54), on that alone.
+  it.each([
+    { schedules: true, kinds: false },
+    { schedules: false, kinds: true },
+  ])('lists the schedules’ help to a reader answering for schedules $schedules, kinds $kinds', async read => {
+    currentLocale = 'fr'
+    Object.assign(answers, read)
+    try {
+      expect(groupedSlugs((await run('', new Set())).groups)).toContain('schedules')
+    } finally {
+      Object.assign(answers, { schedules: false, kinds: false })
     }
   })
 })

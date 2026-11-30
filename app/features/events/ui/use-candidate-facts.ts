@@ -14,7 +14,7 @@ interface Options {
   eventId: number
   /** The slot: one of a part's two people, or a service. */
   slot:
-    | { kind: 'part'; assignmentId: number; partSlot: 'assignee' | 'assistant' }
+    | { kind: 'part'; assignmentId: number; partSlot: 'assignee' | 'assistant'; roomId?: number | null }
     | { kind: 'service'; assignmentId: number }
   timeZone: string
   referenceYear: number
@@ -33,8 +33,8 @@ export function useCandidateFacts({ eventId, slot, timeZone, referenceYear, enab
   const fetcher = useFetcher<SlotCandidateFacts | null>()
   const query =
     slot.kind === 'part'
-      ? `partAssignmentId=${slot.assignmentId}&slot=${slot.partSlot}`
-      : `serviceAssignmentId=${slot.assignmentId}`
+      ? `partItemId=${slot.assignmentId}&slot=${slot.partSlot}${slot.roomId != null ? `&roomId=${slot.roomId}` : ''}`
+      : `serviceItemId=${slot.assignmentId}`
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: fetcher.load is stable, adding it causes infinite loop
   useEffect(() => {

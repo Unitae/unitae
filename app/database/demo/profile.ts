@@ -1,5 +1,8 @@
 import type { Percentiles } from './random'
 
+/** The demo's random seed: change it for another congregation of the same shape. */
+export const SEED = 20261110
+
 /**
  * The shape of the demo congregation: proportions and distributions measured on a real congregation of about 110
  * publishers (November 2026), so the demo looks and behaves like one. Only aggregates live here — counts, ratios,
@@ -117,7 +120,7 @@ export const MEETINGS = {
   /** Public talks given by a visiting speaker. */
   externalTalkRate: 0.73,
   externalSpeakers: 39,
-  /** Absences (day-off events) per login that has any, and their length in days. */
+  /** Absences per login that has any, and their length in days. */
   absenceAccountsRate: 0.6,
   absencesPerAccount: { 10: 1, 25: 2, 50: 4, 75: 8, 90: 13 } satisfies Percentiles,
   absenceDays: { 10: 2, 25: 2, 50: 5, 75: 14, 90: 24 } satisfies Percentiles,
@@ -152,9 +155,17 @@ export interface CustomRole {
   holders: number
   eligibility: Eligibility
   permissions?: string[]
+  /** Never held by a group overseer: the demo signs in as its holder, whose pages must show this role alone. */
+  notGroupOverseer?: boolean
 }
 
 /** The congregation's own roles: the speaker and reader lists, then the services of the organigram. */
+/** The roles responsible for each meeting's programme and for its duties. */
+export const DEMO_RESPONSIBLES: Record<'midweek' | 'weekend', { programme: string; service: string }> = {
+  midweek: { programme: 'responsable-vcm', service: 'responsable-programmes-services' },
+  weekend: { programme: 'coordinateur-discours-publics', service: 'responsable-programmes-services' },
+}
+
 export const CUSTOM_ROLES: CustomRole[] = [
   { key: 'rpp', name: 'RPP', parent: null, holders: 18, eligibility: 'brother' },
   { key: 'prieres-publiques', name: 'Prières publiques', parent: null, holders: 23, eligibility: 'brother' },
@@ -205,6 +216,7 @@ export const CUSTOM_ROLES: CustomRole[] = [
     parent: 'service-overseer',
     holders: 1,
     eligibility: 'brother',
+    notGroupOverseer: true,
     permissions: [
       'can-configure-territory-settings',
       'can-manage-buildings',

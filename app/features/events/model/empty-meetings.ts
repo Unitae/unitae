@@ -1,13 +1,13 @@
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { addDays, dayOf } from '~/shared/utils/calendar-day'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
+import { ScheduleKind } from './schedule.type'
 
 /**
  * A meeting waiting for its programme: an event with neither parts nor services yet, of a template that has some to
  * give it — created ahead by the recurring-events job, or emptied when its programme was deleted but its attendance
  * kept. The programmes list says « Pas encore de programme » instead of a draft status, and it cannot be published.
- * « Autre évènement », absences and a template with nothing to give never wait for one: their events are published as
- * they are.
+ * « Autre évènement » and a template with nothing to give never wait for one: their events are published as they are.
  */
 export function isAwaitingProgramme(event: {
   parts: number
@@ -21,11 +21,44 @@ export function isAwaitingProgramme(event: {
   return event.parts === 0 && event.services === 0
 }
 
-/** isAwaitingProgramme's template from a row selected with TEMPLATE_PROGRAMME_COUNT. */
+/**
+ * A kind as selected with TEMPLATE_PROGRAMME_COUNT: its key, its own rows not placed in a schedule template, and the
+ * schedule templates it uses in order, each with its sort and how many items it holds.
+ */
+export interface ProgrammeTemplateCounts {
+  key: string | null
+  _count?: { parts: number; serviceParts: number }
+  scheduleTemplates: { scheduleTemplate: { kind?: string; _count: { parts: number; serviceParts: number } } }[]
+}
+
+/** The same counts as one total, as the meeting page's payload carries them. */
+export interface ProgrammeTemplateTotals {
+  key: string | null
+  _count: { parts: number; serviceParts: number }
+}
+
+/** isAwaitingProgramme's template from a row selected with TEMPLATE_PROGRAMME_COUNT: its schedule templates' items. */
 export function programmeTemplate(
-  template: { key: string | null; _count: { parts: number; serviceParts: number } } | null,
+  template: ProgrammeTemplateCounts | ProgrammeTemplateTotals | null,
 ): { key: string | null; parts: number; services: number } | null {
-  return template && { key: template.key, parts: template._count.parts, services: template._count.serviceParts }
+  if (template == null) return null
+  if (!('scheduleTemplates' in template)) {
+    return { key: template.key, parts: template._count.parts, services: template._count.serviceParts }
+  }
+  // The copy's rule (kindTemplate): its first programme template, every duties template (one schedule each, user
+  // 2026-11-27), then the kind's rows not placed yet.
+  const programme = template.scheduleTemplates.find(
+    link => (link.scheduleTemplate.kind ?? ScheduleKind.Programme) === ScheduleKind.Programme,
+  )?.scheduleTemplate._count
+  const duties = template.scheduleTemplates
+    .filter(link => link.scheduleTemplate.kind === ScheduleKind.Duty)
+    .reduce((sum, link) => sum + link.scheduleTemplate._count.serviceParts, 0)
+  const unplaced = template._count ?? { parts: 0, serviceParts: 0 }
+  return {
+    key: template.key,
+    parts: (programme?.parts ?? 0) + unplaced.parts,
+    services: duties + unplaced.serviceParts,
+  }
 }
 
 /**
@@ -80,4 +113,18 @@ export function planMeetingMoves(input: {
     }
   }
   return { move, remove }
+}
+
+/**
+ * Whether a schedule is a programme still to give, which publishing refuses: no part while its kind's template has
+ * parts to give. Only the template's parts count, its duties filling the other schedule; duties never wait.
+ */
+export function programmeAwaits(
+  /** `fromTemplate`: an empty schedule added by hand has no template's parts to wait for. */
+  schedule: { kind: string; items: number; fromTemplate: boolean },
+  template: ProgrammeTemplateCounts | ProgrammeTemplateTotals | null,
+): boolean {
+  if (schedule.kind !== ScheduleKind.Programme || !schedule.fromTemplate) return false
+  const given = programmeTemplate(template)
+  return isAwaitingProgramme({ parts: schedule.items, services: 0, template: given && { ...given, services: 0 } })
 }

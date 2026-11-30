@@ -1,3 +1,4 @@
+import type { Prisma } from '~/database/generated/client'
 import {
   type AvailableDynamicType,
   DynamicType,
@@ -10,10 +11,27 @@ import {
   getOrganigramVersion,
   hasOrganigram,
 } from '~/features/display-board/server/organigram-document.server'
+import {
+  chosenScheduleWhere,
+  keepChosenSchedules,
+  kindsShowingProgramme,
+} from '~/features/display-board/server/programme-schedules.server'
 // Cross-feature import via the events barrel (deep-importing another
 // feature's model directly is forbidden by the boundaries lint rule).
-import { EventStatus } from '~/features/events'
-import { type LastWeekMeeting, listLastWeekAttendance } from '~/features/events/index.server'
+import { itemsPerRoom, ScheduleStatus, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
+import {
+  asEventPart,
+  asEventServicePart,
+  ITEM_KIND,
+  ITEM_ORIGIN_INCLUDE,
+  ITEM_ROOMS,
+  type LastWeekMeeting,
+  listLastWeekAttendance,
+  MIXED_ITEM_ORDER,
+  PART_ITEMS,
+  SCHEDULED_ITEMS,
+  splitItems,
+} from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { getBoolSetting } from '~/shared/domain/settings.server'
@@ -33,6 +51,8 @@ const PIONEER_TYPE_RANK: Record<string, number> = {
 
 export type { AvailableDynamicType, ProgrammeDynamicConfig }
 export { parseProgrammeConfig }
+
+/** A meeting's services in their order; the id settles ties, such as rows an older version wrote at 0. */
 
 export function startOfCurrentMonth(): Date {
   const now = new Date()
@@ -180,54 +200,83 @@ export async function getContentVersion(
     const fromDate = startOfCurrentMonth()
 
     if (config) {
-      // Multi-template: check across all configured templates
+      // Multi-template: check across all configured templates; a document choosing its schedules (6c), across those
+      // alone, its parts and services alike, so another schedule of its types moving doesn't read « mis à jour » (an
+      // event or a chosen schedule still in draft does, as it did for any document).
       const templateIds = config.templates.map(t => t.templateId)
-      const [event, assignment] = await Promise.all([
+      const chosen = chosenScheduleWhere(config)
+      const [event, assignment, schedule] = await Promise.all([
         db.event.findFirst({
           where: {
             congregationId,
             templateId: { in: templateIds },
             startDate: { gte: fromDate },
-            status: EventStatus.Released,
+            ...VISIBLE_EVENT,
+            ...(chosen && { schedules: { some: chosen } }),
           },
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
         }),
-        db.eventPart.findFirst({
+        db.item.findFirst({
+          where: {
+            ...(chosen ? SCHEDULED_ITEMS : PART_ITEMS),
+            schedule: { ...VISIBLE_ITEM.schedule, ...chosen },
+            congregationId,
+            event: {
+              templateId: { in: templateIds },
+              startDate: { gte: fromDate },
+            },
+          },
+          orderBy: { updatedAt: 'desc' },
+          select: { updatedAt: true },
+        }),
+        // A schedule published or withdrawn on its own touches no event any more (plan §10, 5b).
+        db.schedule.findFirst({
           where: {
             congregationId,
-            event: { templateId: { in: templateIds }, startDate: { gte: fromDate }, status: EventStatus.Released },
+            event: { templateId: { in: templateIds }, startDate: { gte: fromDate } },
+            ...chosen,
           },
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
         }),
       ])
-      return maxDate(event?.updatedAt, assignment?.updatedAt)
+      return maxDate(event?.updatedAt, assignment?.updatedAt, schedule?.updatedAt)
     }
 
     // Legacy: single template via dynamicRef
     if (dynamicRef) {
-      const [event, assignment] = await Promise.all([
+      const [event, assignment, schedule] = await Promise.all([
         db.event.findFirst({
           where: {
             congregationId,
             template: { key: dynamicRef },
             startDate: { gte: fromDate },
-            status: EventStatus.Released,
+            ...VISIBLE_EVENT,
           },
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
         }),
-        db.eventPart.findFirst({
+        db.item.findFirst({
           where: {
+            ...PART_ITEMS,
+            ...VISIBLE_ITEM,
             congregationId,
-            event: { template: { key: dynamicRef }, startDate: { gte: fromDate }, status: EventStatus.Released },
+            event: {
+              template: { key: dynamicRef },
+              startDate: { gte: fromDate },
+            },
           },
+          orderBy: { updatedAt: 'desc' },
+          select: { updatedAt: true },
+        }),
+        db.schedule.findFirst({
+          where: { congregationId, event: { template: { key: dynamicRef }, startDate: { gte: fromDate } } },
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
         }),
       ])
-      return maxDate(event?.updatedAt, assignment?.updatedAt)
+      return maxDate(event?.updatedAt, assignment?.updatedAt, schedule?.updatedAt)
     }
   }
 
@@ -274,8 +323,19 @@ export async function getDynamicPreview(
 
     if (!templateFilter) return null
 
+    // A document choosing its schedules (6c) previews the next meeting it lists: one holding a published chosen one
+    // with something in it.
+    const chosen = config ? chosenScheduleWhere(config) : null
     const nextEvent = await db.event.findFirst({
-      where: { congregationId, ...templateFilter, startDate: { gte: new Date() }, status: EventStatus.Released },
+      where: {
+        congregationId,
+        ...templateFilter,
+        startDate: { gte: new Date() },
+        ...VISIBLE_EVENT,
+        ...(chosen && {
+          schedules: { some: { ...chosen, status: ScheduleStatus.Published, items: { some: {} } } },
+        }),
+      },
       orderBy: { startDate: 'asc' },
       select: { startDate: true },
     })
@@ -351,12 +411,21 @@ export async function getDynamicDocumentData(
       // Multi-template mode: fetch events for all configured templates
       const templateIds = config.templates.map(t => t.templateId)
       const anyServices = config.templates.some(t => t.services)
-      const events = await fetchProgrammeByIds(db, congregationId, templateIds, anyServices)
+      // The schedules each type's settings choose.
+      const events = await keepChosenSchedules(
+        db,
+        await fetchProgrammeByIds(db, congregationId, templateIds, anyServices),
+        config,
+        congregationId,
+      )
       return {
         type: DynamicType.Programme,
         events,
         config,
-        attendance: await attendanceLine(db, congregationId, options.attendance, templateIds),
+        // The types whose programme it shows: a services document says nothing about attendance.
+        attendance: await attendanceLine(db, congregationId, options.attendance, () =>
+          kindsShowingProgramme(db, config, congregationId),
+        ),
         // Legacy compat fields
         templateKey: null,
         showServices: anyServices,
@@ -370,10 +439,7 @@ export async function getDynamicDocumentData(
         type: DynamicType.Programme,
         events,
         config: null,
-        attendance: await attendanceLine(
-          db,
-          congregationId,
-          options.attendance,
+        attendance: await attendanceLine(db, congregationId, options.attendance, async () =>
           events.flatMap(event => (event.templateId == null ? [] : [event.templateId])),
         ),
         templateKey: dynamicRef,
@@ -394,11 +460,12 @@ async function attendanceLine(
   db: TransactionClient,
   congregationId: number,
   read: { timeZone: string; now: Date } | undefined,
-  templateIds: number[],
+  /** The types it lists, read only when the congregation shows the line (off by default). */
+  templateIds: () => Promise<number[]>,
 ): Promise<LastWeekMeeting[] | null> {
   if (read == null) return null
   if (!(await getBoolSetting(db, CongregationSettingKey.ProgrammeShowsAttendance, congregationId))) return null
-  const listed = new Set(templateIds)
+  const listed = new Set(await templateIds())
   const week = (await listLastWeekAttendance(db, { congregationId, ...read })).filter(
     meeting => meeting.templateId != null && listed.has(meeting.templateId),
   )
@@ -439,7 +506,46 @@ async function fetchPioneers(db: TransactionClient, congregationId: number) {
     })
 }
 
-function fetchProgrammeByIds(
+// A programme's parts, and its services when the document shows them, from items (plan T12): one list in the programme's
+// order, then each kind read as before. The parts' order is the programme page's; services, with no track nor part id,
+// fall back to their position then the tie-breaks (the old row's id, then the item's).
+function programmeItems(withServices: boolean) {
+  return {
+    where: { ...(withServices ? SCHEDULED_ITEMS : PART_ITEMS), ...VISIBLE_ITEM },
+    include: {
+      ...ITEM_ORIGIN_INCLUDE,
+      ...ITEM_KIND,
+      assignee: { select: userSelect },
+      assistant: { select: userSelect },
+      externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
+      // Each room's people (parallel rooms): a part with a row per room reads as one copy per room, as copies do.
+      rooms: {
+        select: {
+          ...ITEM_ROOMS.rooms.select,
+          assignee: { select: userSelect },
+          assistant: { select: userSelect },
+          externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
+        },
+      },
+    },
+    orderBy: MIXED_ITEM_ORDER,
+  } satisfies Prisma.Event$itemsArgs
+}
+
+type ProgrammeItem = Prisma.ItemGetPayload<{ include: ReturnType<typeof programmeItems>['include'] }>
+
+/** An event read with programmeItems, as it read with its parts and services: services only where they were asked for. */
+function withProgramme<E extends { items: ProgrammeItem[] }>({ items, ...event }: E, withServices: boolean) {
+  const { parts, services } = splitItems(items)
+  return {
+    ...event,
+    // A part's room rows are how its rooms are read, not part of what the document shows.
+    eventParts: itemsPerRoom(parts).map(({ rooms, ...part }) => asEventPart(part)),
+    eventServiceParts: withServices ? services.map(({ rooms, ...service }) => asEventServicePart(service)) : undefined,
+  }
+}
+
+async function fetchProgrammeByIds(
   db: TransactionClient,
   congregationId: number,
   templateIds: number[],
@@ -447,30 +553,20 @@ function fetchProgrammeByIds(
 ) {
   const fromDate = startOfCurrentMonth()
 
-  return db.event.findMany({
+  const events = await db.event.findMany({
     where: {
       congregationId,
       templateId: { in: templateIds },
       startDate: { gte: fromDate },
-      status: EventStatus.Released,
+      ...VISIBLE_EVENT,
     },
-    include: {
-      template: true,
-      eventParts: {
-        orderBy: [{ order: 'asc' }, { trackOrder: { sort: 'asc', nulls: 'last' } }],
-        include: {
-          assignee: { select: userSelect },
-          assistant: { select: userSelect },
-          externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
-        },
-      },
-      eventServiceParts: includeServices ? { include: { assignee: { select: userSelect } } } : false,
-    },
+    include: { template: true, items: programmeItems(includeServices) },
     orderBy: { startDate: 'asc' },
   })
+  return events.map(event => withProgramme(event, includeServices))
 }
 
-function fetchProgrammeByKey(
+async function fetchProgrammeByKey(
   db: TransactionClient,
   congregationId: number,
   templateKey: string,
@@ -478,24 +574,15 @@ function fetchProgrammeByKey(
 ) {
   const fromDate = startOfCurrentMonth()
 
-  return db.event.findMany({
+  const events = await db.event.findMany({
     where: {
       congregationId,
       template: { key: templateKey },
       startDate: { gte: fromDate },
-      status: EventStatus.Released,
+      ...VISIBLE_EVENT,
     },
-    include: {
-      eventParts: {
-        orderBy: [{ order: 'asc' }, { trackOrder: { sort: 'asc', nulls: 'last' } }],
-        include: {
-          assignee: { select: userSelect },
-          assistant: { select: userSelect },
-          externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
-        },
-      },
-      eventServiceParts: showServices ? { include: { assignee: { select: userSelect } } } : false,
-    },
+    include: { items: programmeItems(showServices) },
     orderBy: { startDate: 'asc' },
   })
+  return events.map(event => withProgramme(event, showServices))
 }

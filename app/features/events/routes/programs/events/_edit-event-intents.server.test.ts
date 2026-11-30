@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('~/features/events/server/event-parts.server', () => ({
   addPartAssignment: vi.fn(),
   addServicePartAssignment: vi.fn(),
-  applyTemplateToEvent: vi.fn(),
   deletePartAssignment: vi.fn(),
   deleteServicePartAssignment: vi.fn(),
   updateEvent: vi.fn(),
@@ -11,22 +10,54 @@ vi.mock('~/features/events/server/event-parts.server', () => ({
   updateServicePartAssignment: vi.fn(),
 }))
 
-const { handleEditIntent } = await import('./_edit-event-intents.server')
-const { applyTemplateToEvent } = await import('~/features/events/server/event-parts.server')
+// « Où » on a meeting's part: the rooms the writer is asked for answer who a room it left freed, or refuse.
+const meetingRooms = vi.hoisted(() => ({ outcome: { outcome: 'saved', freed: [] } as Record<string, unknown> }))
+vi.mock('~/features/events/server/meeting-part-rooms.server', () => ({
+  setMeetingPartRooms: () => Promise.resolve(meetingRooms.outcome),
+}))
+
+// The kind's questions (D15, D60): the question an answer is refused for and why, or null once saved.
+const answers = vi.hoisted(() => ({
+  refused: null as { fieldId: number; reason: string } | null,
+  saves: 0,
+  options: [] as unknown[],
+}))
+vi.mock('./_event-field-answers.server', () => ({
+  saveEventFieldAnswers: (...args: unknown[]) => {
+    answers.saves += 1
+    answers.options.push(args[5])
+    return Promise.resolve(answers.refused)
+  },
+  fieldRefusalErrors: ({ fieldId, reason }: { fieldId: number; reason: string }) => ({
+    [`field-${fieldId}`]: [reason],
+  }),
+}))
+
+const { handleEditIntent, kindsFilledBy } = await import('./_edit-event-intents.server')
+const {
+  deletePartAssignment,
+  deleteServicePartAssignment,
+  updateEvent,
+  updatePartAssignment,
+  updateServicePartAssignment,
+} = await import('~/features/events/server/event-parts.server')
 
 const db = {} as Parameters<typeof handleEditIntent>[2]
 const EVENT_ID = 31
 const CONGREGATION_ID = 4242
 const USER_ID = 7777
-const OWNED_TEMPLATE_ID = 1001
-const FOREIGN_TEMPLATE_ID = 2002
-// Parts and services: the first id belongs to the event in the URL, the second to another event.
+// Parts and services: the first item belongs to the event in the URL, the second to another event. The old row the
+// first mirrors has its own id, which a form of the previous image posts under the old name (plan T12).
 const OWN_ID = 11
 const FOREIGN_ID = 22
+const OWN_LEGACY_ID = 911
 
 const checks = {
-  mayApplyTemplate: async (templateId: number) => templateId === OWNED_TEMPLATE_ID,
-  belongsToEvent: async (_kind: 'part' | 'service', id: number) => id === OWN_ID,
+  // The route's check: the item a form names, by its id or its old row's, when it is on this event.
+  itemInEvent: async (_kind: 'part' | 'service', { itemId, legacyId }: { itemId?: string; legacyId?: string }) => {
+    const id = itemId != null ? Number(itemId) : legacyId === String(OWN_LEGACY_ID) ? OWN_ID : null
+    return id === OWN_ID ? id : null
+  },
 }
 
 function post(fields: Record<string, string>) {
@@ -35,36 +66,36 @@ function post(fields: Record<string, string>) {
   return handleEditIntent(fields.intent, formData, db, EVENT_ID, CONGREGATION_ID, USER_ID, 'Europe/Paris', checks)
 }
 
-function applyTemplate(templateId: number) {
-  return post({ intent: 'apply-template', templateId: String(templateId) })
-}
-
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(applyTemplateToEvent).mockResolvedValue({ id: OWNED_TEMPLATE_ID, name: 'Réunion de semaine' } as never)
-})
-
-describe('handleEditIntent — apply-template', () => {
-  it('applies a template whose events the caller may edit', async () => {
-    const result = await applyTemplate(OWNED_TEMPLATE_ID)
-    expect(result).toEqual({ message: 'Modèle « Réunion de semaine » appliqué.' })
-  })
-
-  // Applying moves the event onto the template, and who may edit the event follows its template: a template
-  // responsible must not hand their event to another template's responsibles, nor copy a template they do not run.
-  it('refuses a template whose events the caller may not edit', async () => {
-    const result = await applyTemplate(FOREIGN_TEMPLATE_ID)
-    expect(result != null && 'reply' in result).toBe(true)
-  })
+  answers.refused = null
+  answers.saves = 0
+  answers.options = []
 })
 
 // The action checked that the caller may edit the event in the URL. The writers find a part or a service by its id
 // alone, so an id from another event of the congregation must not ride on that check.
 const INTENTS: [string, (id: number) => Record<string, string>][] = [
-  ['update-part', id => ({ partAssignmentId: String(id), partName: 'Lecture de la Bible' })],
-  ['delete-part', id => ({ partAssignmentId: String(id) })],
-  ['update-service', id => ({ serviceAssignmentId: String(id), serviceName: 'Sono' })],
-  ['delete-service', id => ({ serviceAssignmentId: String(id) })],
+  ['update-part', id => ({ partItemId: String(id), partName: 'Lecture de la Bible' })],
+  ['delete-part', id => ({ partItemId: String(id) })],
+  ['update-service', id => ({ serviceItemId: String(id), serviceName: 'Sono' })],
+  ['delete-service', id => ({ serviceItemId: String(id) })],
+]
+
+// The same intents as a form the previous image rendered posts them during the rollout: the old row's id, old names.
+const LEGACY_INTENTS: [string, (id: number) => Record<string, string>, () => unknown][] = [
+  [
+    'update-part',
+    id => ({ partAssignmentId: String(id), partName: 'Lecture de la Bible' }),
+    () => updatePartAssignment,
+  ],
+  ['delete-part', id => ({ partAssignmentId: String(id) }), () => deletePartAssignment],
+  [
+    'update-service',
+    id => ({ serviceAssignmentId: String(id), serviceName: 'Sono' }),
+    () => updateServicePartAssignment,
+  ],
+  ['delete-service', id => ({ serviceAssignmentId: String(id) }), () => deleteServicePartAssignment],
 ]
 
 describe('handleEditIntent — parts and services', () => {
@@ -76,5 +107,90 @@ describe('handleEditIntent — parts and services', () => {
   it.each(INTENTS)('%s goes through for a part or service of this event', async (intent, fields) => {
     const result = await post({ intent, ...fields(OWN_ID) })
     expect(result != null && 'message' in result).toBe(true)
+  })
+
+  it.each(LEGACY_INTENTS)(
+    '%s from a previous form writes the item its old id names',
+    async (intent, fields, writer) => {
+      const result = await post({ intent, ...fields(OWN_LEGACY_ID) })
+      expect(result != null && 'message' in result).toBe(true)
+      expect(vi.mocked(writer() as (...args: unknown[]) => unknown).mock.calls[0][1]).toBe(OWN_ID)
+    },
+  )
+
+  it.each(INTENTS)('%s refuses a form naming no item', async intent => {
+    const result = await post({ intent, partName: 'Lecture de la Bible', serviceName: 'Sono' })
+    expect(result != null && 'reply' in result).toBe(true)
+  })
+})
+
+// « Où » on a meeting's part (design « TourA-Salles-Planning »): the save answers who the rooms it left freed, for the
+// route to tell them on a published schedule; a room of another meeting is refused as an item of another event is.
+describe('handleEditIntent — « Où » on a meeting part', () => {
+  const where = { intent: 'update-part', partItemId: String(OWN_ID), partName: 'Lecture de la Bible' }
+  const julie = { roomId: 52, previousAssigneeId: 301, previousAssistantId: null }
+
+  it('answers who the rooms the part left freed', async () => {
+    meetingRooms.outcome = { outcome: 'saved', freed: [julie] }
+    const result = await post({ ...where, partRoomsManaged: 'on' })
+    expect(result).toMatchObject({ freed: { itemId: OWN_ID, name: 'Lecture de la Bible', rooms: [julie] } })
+  })
+
+  it('refuses a room of another meeting', async () => {
+    meetingRooms.outcome = { outcome: 'foreign-room' }
+    const result = await post({ ...where, partRoomsManaged: 'on', partRooms: '999' })
+    expect(result != null && 'reply' in result).toBe(true)
+  })
+
+  it('frees nobody when the form carries no « Où » (an older meeting’s copy)', async () => {
+    meetingRooms.outcome = { outcome: 'saved', freed: [julie] }
+    const result = await post(where)
+    expect(result).toEqual({ message: expect.any(String), freed: undefined })
+  })
+})
+
+// The schedules an intent fills, whose right the route checks on top of the event's (plan §10, D31).
+describe('kindsFilledBy', () => {
+  it('names the schedule a part or a duty intent fills', () => {
+    expect(['add-part', 'update-part', 'delete-part'].map(kindsFilledBy)).toEqual([['part'], ['part'], ['part']])
+    expect(['add-service', 'update-service', 'delete-service'].map(kindsFilledBy)).toEqual([
+      ['service'],
+      ['service'],
+      ['service'],
+    ])
+  })
+
+  it('names none for changing the event itself, an intent it no longer knows, or one it never did', () => {
+    expect(kindsFilledBy('apply-template')).toEqual([])
+    expect(kindsFilledBy('update-event')).toEqual([])
+    expect(kindsFilledBy(null)).toEqual([])
+    expect(kindsFilledBy('toString')).toEqual([])
+  })
+})
+
+// « Modifier la réunion » saves its kind's questions with the event's own fields, all or none (D15, D60).
+describe('update-event and its questions', () => {
+  const fields = { intent: 'update-event', name: 'Réunion', date: '2027-03-04', startTime: '19:00', endTime: '20:45' }
+
+  it('updates the event once its answers are saved', async () => {
+    const result = await post(fields)
+    expect(result).toMatchObject({ message: expect.any(String) })
+    // The editor clears a blanked answer: not « Une seule date »'s keepGiven.
+    expect(answers.options).toEqual([undefined])
+    expect(vi.mocked(updateEvent)).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves nothing of the form when an answer is refused, naming the question and why', async () => {
+    answers.refused = { fieldId: 5, reason: 'link' }
+    const result = (await post(fields)) as { reply: () => { error?: Record<string, string[]> } }
+    expect(result.reply().error).toEqual({ 'field-5': ['link'] })
+    expect(vi.mocked(updateEvent)).not.toHaveBeenCalled()
+  })
+
+  it('saves no answer when the event’s own fields are refused', async () => {
+    const result = await post({ ...fields, name: '' })
+    expect(result).toMatchObject({ status: 'error' })
+    expect(answers.saves).toBe(0)
+    expect(vi.mocked(updateEvent)).not.toHaveBeenCalled()
   })
 })

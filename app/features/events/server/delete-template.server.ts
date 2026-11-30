@@ -1,5 +1,7 @@
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { EMPTY_MEETING } from '~/features/events/server/empty-meetings.queries'
+import { lockTemplates } from '~/features/events/server/give-programme.server'
+import { deleteTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -20,9 +22,8 @@ export async function deleteTemplate(
   })
   if (!template) return { ok: false, reason: 'not-found' }
 
-  // System templates (day-off, freeform) back domain concepts looked up by
-  // key at runtime — createDayOff / createFreeformEvent would break if the row
-  // disappeared. Same guard as updateTemplate / duplicateTemplate.
+  // The system template (freeform) backs a domain concept looked up by key at runtime: createFreeformEvent finds it.
+  // Same guard as updateTemplate / duplicateTemplate.
   if (isSystemTemplate(template.key)) return { ok: false, reason: 'system' }
 
   // Event.templateId is ON DELETE SET NULL: deleting a template still linked to
@@ -31,9 +32,13 @@ export async function deleteTemplate(
   // 20260720* migration series had to repair. Refuse rather than orphan.
   if (template._count.events > 0) return { ok: false, reason: 'in-use', eventCount: template._count.events }
 
+  // The template's row is locked before its meetings', the order of every path that writes both.
+  await lockTemplates(db, [templateId], congregationId)
   // The empty meetings go first, or they would be orphaned like any other event. Then parts, serviceParts,
-  // responsibles and their allowed-role rows all cascade (onDelete: Cascade) from the template FK.
+  // responsibles and their allowed-role rows all cascade (onDelete: Cascade) from the template FK. Its schedule templates
+  // do not (an event kind's suggestions are meant to be shared): the ones only it suggests are deleted with it.
   await db.event.deleteMany({ where: { templateId, congregationId, ...EMPTY_MEETING } })
+  const { boardDocuments } = await deleteTemplateScheduleTemplates(db, templateId, congregationId)
   await db.eventTemplate.delete({
     where: { id_congregationId: { id: templateId, congregationId } },
   })
@@ -43,7 +48,8 @@ export async function deleteTemplate(
     actorId,
     entityType: 'EventTemplate',
     entityId: templateId,
-    metadata: { name: template.name },
+    // The board documents moved onto its schedule templates' schedules (6c), when any chose them.
+    metadata: { name: template.name, ...(boardDocuments.length > 0 && { boardDocuments }) },
   })
 
   return { ok: true, name: template.name }

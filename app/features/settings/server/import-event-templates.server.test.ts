@@ -5,6 +5,12 @@ vi.mock('./ndjson-archive', () => ({ readNdjsonFile: (...args: unknown[]) => rea
 const warn = vi.fn()
 vi.mock('~/shared/infra/logger.server', () => ({ createLogger: () => ({ warn, info: vi.fn() }) }))
 
+// The roles a kind's responsible may be: those the congregation may delegate (the setter's rule).
+const delegatable = vi.hoisted(() => ({ ids: [70] as number[] }))
+vi.mock('~/shared/domain/roles.server', () => ({
+  listDelegatableRoles: () => Promise.resolve(delegatable.ids.map(id => ({ id }))),
+}))
+
 const { importEventTemplates } = await import('./import-event-templates.server')
 const { EntityIdMap } = await import('./data-transfer.type')
 
@@ -30,6 +36,22 @@ const template = (overrides: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks()
   db.eventTemplate.create.mockResolvedValue({ id: 900 })
+})
+
+describe('importEventTemplates — day-off', () => {
+  // An archive from before the day-off events were dropped has their template: it is not restored, nor mapped, so
+  // nothing can attach to it.
+  it('does not restore an archive’s day-off template', async () => {
+    const idMap = new EntityIdMap()
+    readNdjsonFile.mockResolvedValue([template({ id: 9, key: 'day-off', name: 'Absence' }), template()])
+    db.eventTemplate.findFirst.mockResolvedValue(null)
+
+    await importEventTemplates({} as never, db as never, idMap, 1)
+
+    expect(db.eventTemplate.create).toHaveBeenCalledTimes(1)
+    expect(db.eventTemplate.create.mock.calls[0][0].data.key).toBe('midweek-meeting')
+    expect(idMap.getOptional('programme-templates', 9)).toBeNull()
+  })
 })
 
 describe('importEventTemplates — attendance', () => {
@@ -88,5 +110,160 @@ describe('importEventTemplates — attendance', () => {
 
     expect(db.eventTemplate.create.mock.calls[0][0].data.attendanceKind).toBe('midweek')
     expect(warn).toHaveBeenCalled()
+  })
+})
+
+describe('importEventTemplates — hours', () => {
+  // Before v2.16 the archive had no hours: a restored template kept the hours the congregation it landed in already
+  // had (the seeded ones) or got the default 19:00 – 21:00, and the meetings created ahead took those hours.
+  it('restores the hours an archive carries, on an existing template and a new one', async () => {
+    db.eventTemplate.findFirst.mockResolvedValueOnce({ id: 30 }).mockResolvedValueOnce(null)
+    readNdjsonFile.mockResolvedValue([
+      template({ startTime: '19:30', endTime: '21:15' }),
+      template({ id: 4, key: 'weekend-meeting', startTime: '10:00', endTime: '11:45' }),
+    ])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    const updated = db.eventTemplate.update.mock.calls[0][0].data
+    const created = db.eventTemplate.create.mock.calls[0][0].data
+    expect([updated.startTime, updated.endTime, created.startTime, created.endTime]).toEqual([
+      '19:30',
+      '21:15',
+      '10:00',
+      '11:45',
+    ])
+  })
+
+  it('leaves an existing template’s hours alone when the archive has none (before v2.16)', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template()])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    const [[{ data }]] = db.eventTemplate.update.mock.calls
+    expect(data).not.toHaveProperty('startTime')
+    expect(data).not.toHaveProperty('endTime')
+  })
+
+  it('gives a new template from an archive without hours the default ones', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue(null)
+    readNdjsonFile.mockResolvedValue([template({ key: 'field-service' })])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    const [[{ data }]] = db.eventTemplate.create.mock.calls
+    expect(data).not.toHaveProperty('startTime')
+    expect(data).not.toHaveProperty('endTime')
+  })
+})
+
+// An archive made before 20261203090000_freeform_kind_spelling carries the built-in type's old seeded name: restoring it
+// gives what the migration gave live data, and leaves any other name as the archive has it.
+describe('importEventTemplates — the built-in type’s spelling', () => {
+  it('restores the old seeded name as « Autre évènement », on an existing type and a new one', async () => {
+    db.eventTemplate.findFirst.mockResolvedValueOnce({ id: 30 }).mockResolvedValueOnce(null)
+    readNdjsonFile.mockResolvedValue([
+      template({ key: 'freeform', name: 'Autre événement', isRecurring: false }),
+      template({ id: 4, key: 'freeform', name: 'Autre événement', isRecurring: false }),
+    ])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect([
+      db.eventTemplate.update.mock.calls[0][0].data.name,
+      db.eventTemplate.create.mock.calls[0][0].data.name,
+    ]).toEqual(['Autre évènement', 'Autre évènement'])
+  })
+
+  it('keeps a name the congregation chose, and the same words on a type of another key', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue(null)
+    readNdjsonFile.mockResolvedValue([
+      template({ key: 'freeform', name: 'Divers', isRecurring: false }),
+      template({ id: 4, key: 'own', name: 'Autre événement' }),
+    ])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.create.mock.calls.map(call => call[0].data.name)).toEqual(['Divers', 'Autre événement'])
+  })
+})
+
+describe('importEventTemplates — the type’s own responsible (2.26)', () => {
+  it('restores the role an archive names, through the restored roles, on an existing type and a new one', async () => {
+    const idMap = new EntityIdMap()
+    idMap.set('roles', 7, 70)
+    db.eventTemplate.findFirst.mockResolvedValueOnce({ id: 30 }).mockResolvedValueOnce(null)
+    readNdjsonFile.mockResolvedValue([
+      template({ responsibleRoleId: 7 }),
+      template({ id: 4, key: 'field-service', responsibleRoleId: 7 }),
+    ])
+
+    await importEventTemplates({} as never, db as never, idMap, 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data.responsibleRoleId).toBe(70)
+    expect(db.eventTemplate.create.mock.calls[0][0].data.responsibleRoleId).toBe(70)
+  })
+
+  it('names no one when the archive names no one', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template({ responsibleRoleId: null })])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data.responsibleRoleId).toBeNull()
+  })
+
+  // The setter's rules (setEventKindResponsible): an archive edited by hand never grants what Réglages would refuse.
+  it('leaves an existing type’s responsible alone for a role that did not come back, and says so', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template({ responsibleRoleId: 8 })])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data).not.toHaveProperty('responsibleRoleId')
+    expect(warn).toHaveBeenCalled()
+  })
+
+  it('gives a new type no responsible for a role that did not come back, and says so', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue(null)
+    readNdjsonFile.mockResolvedValue([template({ responsibleRoleId: 8 })])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.create.mock.calls[0][0].data).not.toHaveProperty('responsibleRoleId')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('named no one'), expect.anything())
+  })
+
+  it('names no one for a role the congregation may not delegate, and says so', async () => {
+    const idMap = new EntityIdMap()
+    idMap.set('roles', 9, 90)
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template({ responsibleRoleId: 9 })])
+
+    await importEventTemplates({} as never, db as never, idMap, 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data.responsibleRoleId).toBeNull()
+    expect(warn).toHaveBeenCalled()
+  })
+
+  it('never names one on the built-in type', async () => {
+    const idMap = new EntityIdMap()
+    idMap.set('roles', 7, 70)
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template({ key: 'freeform', name: 'Autre évènement', responsibleRoleId: 7 })])
+
+    await importEventTemplates({} as never, db as never, idMap, 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data.responsibleRoleId).toBeNull()
+  })
+
+  it('leaves an existing type’s responsible alone when the archive predates it', async () => {
+    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
+    readNdjsonFile.mockResolvedValue([template()])
+
+    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+
+    expect(db.eventTemplate.update.mock.calls[0][0].data).not.toHaveProperty('responsibleRoleId')
   })
 })

@@ -1,0 +1,80 @@
+---
+
+slug: schedules
+title: How do I prepare and publish a meeting’s schedules?
+summary: Publish each schedule at its own pace, add one, rename it, delete it, change the meeting’s kind.
+module: programs
+permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
+keywords: schedule, schedules, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge
+related: my-parts, absences, external-speakers
+order: 2
+---
+
+A meeting has its **schedules**: its **spiritual** schedule (the parts, with their speaker and reader) and its **services** (attendants, audio and video, stage…). Each has its own block on the meeting’s page, in **Meetings › Programs**: its name, its kind, its person in charge, its status and its buttons.
+
+A schedule’s person in charge is the role its template names: its holder and its assistants. Whoever holds that role fills and publishes the schedule, and changes its parts or services (**Edit the schedule**). A schedule with no one in charge is left to those who manage the programs.
+
+An event kind also has its person in charge, chosen in **Settings › Event types**: its holder and its assistants create the kind’s events, change them, change their kind and delete them. They also edit the kind itself in **Settings › Event types**: its name, day, hours, colour and the schedules created with each event, and find **Move the upcoming events** there when the day or hours change. Under **Schedules used**, **Use a template** adds a template to the schedules new events get, the arrows change their order and the cross removes one: events already created keep theirs. That role gives no right on their schedules, which stay with each template’s person in charge. A kind with no one in charge is left to those who manage the programs.
+
+A type can also ask questions of each of its events. Those who manage event types and the type’s person in charge choose them: in **Settings › Event types**, open the type and, under **Information**, choose **Add a question**. Give it a name, its answer type (short text, long text, choice, link, date or person) and say whether it is shown on board documents. The arrows change their order, the pencil changes a question, the cross removes it with the answers already given. **Edit the meeting** then asks these questions, as does **A single date** when you create an event. A **person** names someone of the congregation without giving them a task: they are not told. The answers show under the event’s title.
+
+## Create meetings
+
+In **Meetings › Programs**, **New** opens **Create meetings**. Each meeting created comes with the schedules its kind uses: the page shows them under each kind, with what they hold. Meetings already created ahead, still empty, receive theirs instead of being created again; those already prepared do not change.
+
+An unticked date is skipped; if a meeting had been created ahead that day, it is removed. A schedule a meeting does not need can be deleted afterwards from that meeting. A meeting has one spiritual schedule, and as many services schedules as needed: another services template (a videoconference, a cleaning…) is added with **Add a schedule**.
+
+## Publish a schedule
+
+Each schedule is published at its own pace: the services can go out before the spiritual schedule.
+
+1. Open the meeting.
+2. In the schedule’s block, click **Publish**.
+
+If some slots have no one yet, the page asks first: **Publish anyway** publishes, and those slots show as “Unfilled” on the board.
+
+The people on that schedule are told; those on the other schedules are not. On the board, members see the published schedules, and nothing of the others.
+
+At the top of the page, **Publish all** publishes at once every draft schedule you may publish, and says what stays a draft, and why. If you publish the schedules you are in charge of, the button reads **Publish your schedule** or **Publish your schedules**.
+
+A schedule cannot be published:
+
+- while someone assigned is away that day: its block says so, and on which part; assign someone else, or remove them. The meeting’s other schedules are not held back;
+- while it is empty: no schedule is required, so one with no part or service stays a draft.
+
+A meeting created ahead with no program offers **Create the program** instead of publishing it.
+
+To take a schedule back, click **Move back to draft** in its block: it leaves the board. The other schedules stay published.
+
+## Add a schedule
+
+1. Click **Add a schedule**, at the top of the page.
+2. Choose a template: those the meeting’s kind uses come first. The schedule arrives with its parts or services, as a draft. A template the meeting already has, or a spiritual template when it already has its programme, stays greyed, with why.
+
+With the right to manage the programs, **Empty schedule…** makes a schedule for this meeting only: give it a name and its kind, spiritual or services. To use it again, create a template in **Settings** instead.
+
+A meeting has one schedule of each kind: a spiritual schedule and a services schedule.
+
+## Rename or delete a schedule
+
+The **…** menu of its block offers:
+
+- **Rename for this meeting**: the new name holds for this meeting only, and its template keeps its own;
+- **Delete the schedule**: the meeting stays, with its other schedules and its attendance. If the schedule was published, the people who had been told of their assignment are told “Assignment cancelled”.
+
+## Edit a schedule
+
+**Edit the schedule**, in its block, opens its parts or services on their own page: add them, change them, reorder them. Assigning people is done on the meeting’s page.
+
+**Edit the meeting**, at the top of the page, changes its name, its date, its times and the answers to its type’s questions.
+
+## Change a meeting’s kind
+
+A meeting changes its nature, the Memorial instead of the midweek meeting for example? Choose **Change the kind** in the **…** menu at the top of the page.
+
+1. Choose the new kind: the meeting takes its name.
+2. Under **Keep on the meeting**, every schedule stays ticked. Untick the one that must go: it takes its assignments with it, and the people told are told “Assignment cancelled” if it was published. A schedule you are not in charge of stays ticked.
+3. Tick the schedules the new kind uses. A spiritual schedule is available only once the old one is unticked, and unticking the old one ticks it; a template the meeting keeps already is not added a second time.
+4. Click **Change the kind**.
+
+The schedules kept stay with their person in charge. Attendance counts already entered follow the new kind on the S-88 card, or no longer count if it has none.

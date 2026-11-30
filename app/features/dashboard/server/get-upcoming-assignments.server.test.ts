@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('~/shared/infra/db.server', () => ({
-  unscopedDb: {
-    eventPart: { findMany: vi.fn() },
-    eventServicePart: { findMany: vi.fn() },
-  },
-}))
+vi.mock('~/shared/infra/db.server', async () => {
+  const { withItemMock } = await import('~/tests/helpers/item-mock')
+  return {
+    unscopedDb: withItemMock({
+      eventPart: { findMany: vi.fn() },
+      eventServicePart: { findMany: vi.fn() },
+    }),
+  }
+})
 
 // The board deep-link resolver is shared with the assignment notification
 // emails; we mock it here and assert we hand it the right event, rather than
@@ -50,31 +53,26 @@ describe('getUpcomingAssignments', () => {
     expect(result).toEqual([])
   })
 
-  // The card is a forward view: only released events between now and four
-  // weeks out, and never day-off pseudo-events. Parts match the member as
+  // The card is a forward view: only published schedules between now and four
+  // weeks out. Parts match the member as
   // either the speaker (assignee) or the assistant (assistant).
-  it('scopes the part query to my released events within the four-week window', async () => {
+  it('scopes the part query to my published parts within the four-week window', async () => {
     await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
 
     const where = vi.mocked(db.eventPart.findMany).mock.calls[0][0]?.where as Record<string, unknown>
-    expect(where.OR).toEqual([{ assigneeId: 100 }, { assistantId: 100 }])
-    expect(where.event).toEqual({
-      status: 'released',
-      startDate: { gte: NOW, lte: FOUR_WEEKS_LATER },
-      NOT: { template: { key: 'day-off' } },
-    })
+    // Found by the room that holds me (parallel rooms).
+    expect(where.rooms).toEqual({ some: { OR: [{ assigneeId: 100 }, { assistantId: 100 }] } })
+    expect(where.schedule).toEqual({ status: 'published' })
+    expect(where.event).toEqual({ startDate: { gte: NOW, lte: FOUR_WEEKS_LATER } })
   })
 
-  it('scopes the service-role query to my released events within the four-week window', async () => {
+  it('scopes the service-role query to my published duties within the four-week window', async () => {
     await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
 
     const where = vi.mocked(db.eventServicePart.findMany).mock.calls[0][0]?.where as Record<string, unknown>
     expect(where.assigneeId).toBe(100)
-    expect(where.event).toEqual({
-      status: 'released',
-      startDate: { gte: NOW, lte: FOUR_WEEKS_LATER },
-      NOT: { template: { key: 'day-off' } },
-    })
+    expect(where.schedule).toEqual({ status: 'published' })
+    expect(where.event).toEqual({ startDate: { gte: NOW, lte: FOUR_WEEKS_LATER } })
   })
 
   // A demonstration is prepared with someone: the speaker needs to know the assistant, and the

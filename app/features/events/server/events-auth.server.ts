@@ -1,6 +1,12 @@
-import { ResponsibilityScope, scopesCovering } from '~/features/events/model/responsibility-scope.type'
-import { isTemplateResponsible } from '~/features/events/server/event-templates.server'
-import { resolveEffectiveRoleIds } from '~/shared/auth/permissions.server'
+import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
+import {
+  type ItemKind,
+  itemIdFromRequest,
+  PART_ITEMS,
+  SERVICE_ITEMS,
+} from '~/features/events/server/item-projection.server'
+import { canFillSchedule, responsibleKindIds } from '~/features/events/server/schedule-rights.server'
+import { type ItemOwner, ownerWhere } from '~/features/events/server/template-owner'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
@@ -8,69 +14,9 @@ import { Permission } from '~/shared/types/permission'
 const logger = createLogger('events-auth')
 
 /**
- * Whether the caller may act on this event.
- *
- * `required` is the capability the calling route needs — assigning a part and publishing
- * a programme are different jobs, so those routes ask for their own permission rather
- * than the blanket manage one. It defaults to `CanManagePrograms` for routes that really
- * do mean "edit this event".
- *
- * The template-responsible path is checked regardless of which capability was asked for:
- * delegating a template to someone must keep working without granting them a
- * congregation-wide permission.
- *
- * `scope` says which slice of the event the route is about. It only ever widens who gets
- * through: the service-parts delegation answers `'service'` and nothing else, while the
- * whole-event one answers both. Routes that restructure the event — editing it, applying a
- * template, releasing, deleting — stay on the default and so remain closed to a service
- * responsible.
- */
-export async function canEditEvent(
-  db: TransactionClient,
-  can: (role: Permission) => boolean,
-  userId: number,
-  templateId: number | null,
-  congregationId: number,
-  required: Permission = Permission.CanManagePrograms,
-  scope: ResponsibilityScope = ResponsibilityScope.Programme,
-): Promise<boolean> {
-  if (can(required)) return true
-  if (templateId == null) return false
-  const responsible = await isTemplateResponsible(db, templateId, userId, congregationId, scope)
-  return responsible != null
-}
-
-/**
- * The templates the caller is responsible for, via the roles they hold.
- *
- * The empty guard is deliberate: `roleId: { in: [] }` matches nothing today, but relying on
- * that would make "user holds no roles" correct by accident rather than by intent.
- *
- * Scoped to the whole-event delegation by default, and every caller wants that: this list
- * drives "which programmes may you create, bulk-release, bulk-delete", none of which a
- * service responsible may do. Pass `ResponsibilityScope.Service` only for a question that is
- * genuinely about the service parts.
- */
-export async function getResponsibleTemplateIds(
-  db: TransactionClient,
-  userId: number,
-  congregationId: number,
-  scope: ResponsibilityScope = ResponsibilityScope.Programme,
-): Promise<number[]> {
-  const roleIds = await resolveEffectiveRoleIds(db, userId, congregationId)
-  if (roleIds.length === 0) return []
-
-  const rows = await db.templateResponsible.findMany({
-    where: { roleId: { in: roleIds }, congregationId, scope: { in: scopesCovering(scope) } },
-    select: { templateId: true },
-  })
-  return [...new Set(rows.map(r => r.templateId))]
-}
-
-/**
- * The templates the caller may apply to an event: all of them for a programme manager, otherwise the ones they run
- * the programme of. Applying moves the event onto the template, and who may edit an event follows its template, so
- * offering any other template would let a responsible hand their event to someone else's delegation.
+ * The kinds the caller may move an event to: all of them for a programme manager, otherwise the kinds whose own
+ * responsible they are (D54, D69). Offering any other would let a responsible hand their event to kinds they cannot
+ * change; « Changer le type » offers these (kindChangeOptions), never a system one.
  */
 export async function listApplicableTemplates(
   db: TransactionClient,
@@ -78,11 +24,17 @@ export async function listApplicableTemplates(
   userId: number,
   congregationId: number,
 ): Promise<{ id: number; name: string }[]> {
-  let where: { congregationId: number; id?: { in: number[] } } = { congregationId }
+  // Never a system template: the freeform one has no parts to bring.
+  const notSystem = { key: { notIn: [...SYSTEM_TEMPLATE_KEYS] } }
+  let where: { congregationId: number; key: typeof notSystem.key; id?: { in: number[] } } = {
+    congregationId,
+    ...notSystem,
+  }
   if (!can(Permission.CanManagePrograms)) {
-    const ids = await getResponsibleTemplateIds(db, userId, congregationId)
+    // The kinds whose own responsible they are (D54).
+    const ids = await responsibleKindIds(db, userId, congregationId)
     if (ids.length === 0) return []
-    where = { congregationId, id: { in: ids } }
+    where = { ...where, id: { in: ids } }
   }
   return db.eventTemplate.findMany({ where, select: { id: true, name: true }, orderBy: { name: 'asc' } })
 }
@@ -90,12 +42,10 @@ export async function listApplicableTemplates(
 /**
  * Whether an assignment row actually belongs to the event the caller was authorised on.
  *
- * `canEditEvent` answers "may you act on THIS event", keyed off the event id in the URL, while
- * the writers in event-part-assignments.server.ts look their row up by (assignmentId,
- * congregationId) alone. Nothing pairs the two, so without this check a caller authorised on
- * one event can post an assignment id belonging to another event in the same congregation and
- * the write goes through — which defeats per-template delegation, the service/programme split
- * included.
+ * The route's rule (canFillSchedule, canChangeEvent…) answers "may you act on THIS event", keyed off the event id in
+ * the URL, while the writers look their item up by (id, congregationId) and kind, never by event. Nothing pairs the
+ * two, so without this check a caller authorised on one event can post an assignment id belonging to another event in
+ * the same congregation and the write goes through — which defeats per-schedule responsibility.
  *
  * Checked in the routes rather than inside the writers: the event id is a property of the
  * request, not of the assignment, and threading it through four writers with ~30 call sites
@@ -103,7 +53,7 @@ export async function listApplicableTemplates(
  */
 export async function assignmentBelongsToEvent(
   db: TransactionClient,
-  kind: 'part' | 'service',
+  kind: ItemKind,
   assignmentId: number,
   eventId: number,
   congregationId: number,
@@ -112,11 +62,11 @@ export async function assignmentBelongsToEvent(
   // Int at the driver, so it is refused here as the bad request it is.
   if (!Number.isInteger(assignmentId)) return false
 
-  const where = { id: assignmentId, eventId, congregationId }
-  const row =
-    kind === 'service'
-      ? await db.eventServicePart.findFirst({ where, select: { id: true } })
-      : await db.eventPart.findFirst({ where, select: { id: true } })
+  // The item of the kind asked: a duty's id asked as a part is not one.
+  const row = await db.item.findFirst({
+    where: { id: assignmentId, eventId, congregationId, ...(kind === 'service' ? SERVICE_ITEMS : PART_ITEMS) },
+    select: { id: true },
+  })
 
   if (row == null) {
     logger.warn('assignmentBelongsToEvent: assignment does not belong to the authorised event', {
@@ -130,6 +80,23 @@ export async function assignmentBelongsToEvent(
 }
 
 /**
+ * The item a request names, when it is an item of that kind on the event the caller was authorised on; null otherwise
+ * (plan T12, 5i-b). Reading the id and checking it are one call, so no route can take the first without the second:
+ * an id under the new name is the item's, unchecked until here; one under the old name is the old row's, translated.
+ */
+export async function resolveEventItem(
+  db: TransactionClient,
+  posted: { itemId: string | null; legacyId: string | null },
+  kind: ItemKind,
+  eventId: number,
+  congregationId: number,
+): Promise<number | null> {
+  const id = await itemIdFromRequest(db, posted, kind, congregationId)
+  if (id == null) return null
+  return (await assignmentBelongsToEvent(db, kind, id, eventId, congregationId)) ? id : null
+}
+
+/**
  * Whether a template's part or service really belongs to the template the caller was authorised on — the template
  * editor's counterpart of assignmentBelongsToEvent. A template's responsible may edit it, while the writers find a
  * part or a service by (id, congregationId) alone.
@@ -138,12 +105,12 @@ export async function templateItemBelongsToTemplate(
   db: TransactionClient,
   kind: 'part' | 'service',
   id: number,
-  templateId: number,
+  owner: ItemOwner,
   congregationId: number,
 ): Promise<boolean> {
   if (!Number.isInteger(id)) return false
 
-  const where = { id, templateId, congregationId }
+  const where = { id, ...ownerWhere(owner), congregationId }
   const row =
     kind === 'service'
       ? await db.templateServicePart.findFirst({ where, select: { id: true } })
@@ -153,7 +120,7 @@ export async function templateItemBelongsToTemplate(
     logger.warn('templateItemBelongsToTemplate: item does not belong to the authorised template', {
       kind,
       id,
-      templateId,
+      owner,
       congregationId,
     })
   }
@@ -162,8 +129,8 @@ export async function templateItemBelongsToTemplate(
 
 /**
  * Whether the caller may read the facts shown while assigning a slot — absences, rotation, other duties at the
- * event. They serve whoever may assign that slot, so this follows the assign routes: the assign right or the
- * template's delegation (the services one reaching services only), and a posted slot must belong to the event.
+ * event. They serve whoever may fill that slot's schedule, so this follows the fill routes (canFillSchedule), and a
+ * posted slot must belong to the event.
  */
 export async function mayReadSlotFacts(
   db: TransactionClient,
@@ -173,17 +140,12 @@ export async function mayReadSlotFacts(
   congregationId: number,
   slot: { kind: 'part' | 'service'; assignmentId: number | null },
 ): Promise<boolean> {
-  const scope = slot.kind === 'service' ? ResponsibilityScope.Service : ResponsibilityScope.Programme
-  const allowed = await canEditEvent(
-    db,
-    can,
-    userId,
-    event.templateId,
-    congregationId,
-    Permission.CanAssignProgramParts,
-    scope,
-  )
-  if (!allowed) return false
+  // A service's own schedule (a meeting may hold several duties schedules, each with its responsible).
+  const scheduleId =
+    slot.kind === 'service' && slot.assignmentId != null
+      ? await scheduleOfItems(db, [slot.assignmentId], congregationId)
+      : null
+  if (!(await canFillSchedule(db, can, userId, event, slot.kind, congregationId, scheduleId))) return false
   if (slot.assignmentId == null) return true
   return assignmentBelongsToEvent(db, slot.kind, slot.assignmentId, event.id, congregationId)
 }
@@ -195,76 +157,20 @@ export async function canManageAnyProgram(
   congregationId: number,
 ): Promise<boolean> {
   if (can(Permission.CanManagePrograms)) return true
-  const ids = await getResponsibleTemplateIds(db, userId, congregationId)
-  return ids.length > 0
+  // A kind's own responsible (D54).
+  return (await responsibleKindIds(db, userId, congregationId)).length > 0
 }
 
-// Narrows a bulk-selection of event ids to the ones the caller is authorised
-// to mutate. ProgramManager sees every event in the congregation;
-// non-managers see only events whose template they are the responsible for
-// (freeform events, templateId null, are always manager-only). Shared by
-// every bulk route (release, unrelease, delete) so the auth surface stays
-// consistent.
-//
-// The signature takes a `can:` predicate (matching canEditEvent /
-// canManageAnyProgram) rather than a boolean, so the auth surface reads
-// consistently across the file. Even the manager path scopes the id list to
-// the congregation — a cross-tenant id must not slip through into the
-// downstream "not found" bucket.
-export async function filterToManageableEventIds(
-  db: TransactionClient,
-  can: (role: Permission) => boolean,
-  eventIds: number[],
-  userId: number,
-  congregationId: number,
-  required: Permission = Permission.CanManagePrograms,
-): Promise<number[]> {
-  // Empty input short-circuits — no DB roundtrip, no reliance on Prisma's
-  // empty-`in: []` semantics.
-  if (eventIds.length === 0) return []
-
-  const holdsRequiredCapability = can(required)
-  const events = await db.event.findMany({
-    where: { id: { in: eventIds }, congregationId },
-    select: { id: true, templateId: true },
+/**
+ * The one schedule these items are in, for a rights check naming it (a meeting may hold several duties schedules); null
+ * when they are in several, in none, or are not the congregation's: the check then asks for every schedule of the kind.
+ */
+export async function scheduleOfItems(db: TransactionClient, itemIds: readonly number[], congregationId: number) {
+  if (itemIds.length === 0) return null
+  const rows = await db.item.findMany({
+    where: { id: { in: [...itemIds] }, congregationId },
+    select: { scheduleId: true },
   })
-  // Cross-tenant / stale ids: submitted but not present in this congregation.
-  const droppedCrossTenant = eventIds.length - events.length
-
-  if (holdsRequiredCapability) {
-    if (droppedCrossTenant > 0) {
-      // Distinct from "not found" further down the pipeline: at THIS point we
-      // know the id was submitted by a manager for another congregation (or a
-      // race deleted it), so support can spot cross-tenant probe attempts.
-      logger.warn('filterToManageableEventIds: dropped cross-tenant ids on manager path', {
-        userId,
-        congregationId,
-        submitted: eventIds.length,
-        droppedCrossTenant,
-      })
-    }
-    return events.map(e => e.id)
-  }
-
-  const responsibleTemplateIds = await getResponsibleTemplateIds(db, userId, congregationId)
-  const responsibleSet = new Set(responsibleTemplateIds)
-  const allowed = events.filter(e => e.templateId != null && responsibleSet.has(e.templateId)).map(e => e.id)
-
-  // For non-managers, distinguish three drop reasons so support can tell
-  // "cross-tenant/stale id" apart from "freeform event manager-only" apart
-  // from "you are not the responsible for this template".
-  const droppedFreeform = events.filter(e => e.templateId == null).length
-  const droppedUnauthorized = events.filter(e => e.templateId != null && !responsibleSet.has(e.templateId)).length
-  if (droppedCrossTenant > 0 || droppedFreeform > 0 || droppedUnauthorized > 0) {
-    logger.info('filterToManageableEventIds: dropped ids on non-manager path', {
-      userId,
-      congregationId,
-      submitted: eventIds.length,
-      allowed: allowed.length,
-      droppedCrossTenant,
-      droppedFreeform,
-      droppedUnauthorized,
-    })
-  }
-  return allowed
+  const ids = new Set(rows.map(row => row.scheduleId))
+  return rows.length === itemIds.length && ids.size === 1 ? ([...ids][0] ?? null) : null
 }

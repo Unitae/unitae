@@ -2,7 +2,7 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { bulkEventIdsSchema } from '~/features/events/schemas/bulk-event-ids.schema'
 import { bulkReleaseEvents } from '~/features/events/server/event-status-bulk.server'
-import { canManageAnyProgram, filterToManageableEventIds } from '~/features/events/server/events-auth.server'
+import { mayPublishInBulk } from '~/features/events/server/schedule-rights.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -11,7 +11,7 @@ import {
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
 import logger from '~/shared/infra/logger.server'
-import { Permission } from '~/shared/types/permission'
+import type { Permission } from '~/shared/types/permission'
 import { joinMessages } from '~/shared/utils/join-messages'
 
 import type { Route } from './+types/bulk-release'
@@ -35,40 +35,31 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
   const { ids } = payload.data
 
-  // Phase 1: authorise + filter in a tiny scoped tx. This part is bounded
-  // (single findMany, single check) and fits comfortably in the default
-  // Prisma budget.
+  // Phase 1: the gate, in a small scoped tx. Which of each event's schedules the person may publish is decided per
+  // event in Phase 2 (publishEvent), which says what it refused.
   const { congregationId } = currentUser
-  const allowedIds = await withScopeFromContext(context, async db => {
-    const can = (p: Permission) => permissions.has(p)
-    if (!(await canManageAnyProgram(db, can, currentUser.id, congregationId))) throw redirect('/programs')
-    return filterToManageableEventIds(db, can, ids, currentUser.id, congregationId, Permission.CanPublishPrograms)
+  const can = (p: Permission) => permissions.has(p)
+  await withScopeFromContext(context, async db => {
+    // « Publier » publishes any event; otherwise a schedule template's responsible publishes the schedules of their
+    // template (each event filtered below).
+    const mayPublishAny = await mayPublishInBulk(db, can, currentUser.id, congregationId)
+    if (!mayPublishAny) throw redirect('/programs')
   })
-
-  // The outer gate asks whether the caller can manage any programme at all, while the
-  // filter asks for the publish capability — different permissions since the split. So a
-  // programme manager without publish rights passes the gate and gets an empty list. Say
-  // so: otherwise the page reports nothing at all and the click looks like it did work.
-  if (ids.length > 0 && allowedIds.length === 0) {
-    session.flash('error', m.programs_bulk_not_permitted())
-    return data({ ok: false }, { headers: { 'Set-Cookie': await commitSession(session) } })
-  }
 
   // Phase 2: per-event scoped release. Each event opens its own withScope
   // inside bulkReleaseEvents so a slow/failing event only rolls back itself,
   // and partial progress is preserved on batch failure.
-  const { released, blocked, awaiting, notFound, failed } = await bulkReleaseEvents(
-    allowedIds,
-    congregationId,
-    currentUser.id,
-    {
-      locale: cong.locale,
-      timezone: cong.timezone,
-    },
-  )
+  const { released, blocked, awaiting, refused, notFound, failed, heldSchedules, conflictedSchedules, emptySchedules } =
+    await bulkReleaseEvents(ids, can, currentUser.id, congregationId, { locale: cong.locale, timezone: cong.timezone })
   logger.info(
-    `Bulk released ${released.length} events; ${blocked.length} blocked; ${awaiting.length} awaiting a programme; ${notFound.length} not found; ${failed.length} failed.`,
+    `Bulk released ${released.length} events; ${blocked.length} blocked; ${awaiting.length} awaiting a programme; ${refused.length} refused; ${notFound.length} not found; ${failed.length} failed; ${heldSchedules} schedules left to others; ${emptySchedules} empty.`,
   )
+
+  // None of the selection was the person's: say so, otherwise the click looks like it worked.
+  if (ids.length > 0 && refused.length === ids.length) {
+    session.flash('error', m.programs_bulk_not_permitted())
+    return data({ ok: false }, { headers: { 'Set-Cookie': await commitSession(session) } })
+  }
 
   // session.flash stores one string per key, so multiple flash('error', ...)
   // calls silently overwrite each other. Aggregate the buckets into a single
@@ -79,6 +70,10 @@ export async function action({ request, context }: Route.ActionArgs) {
     awaiting.length > 0 && m.programs_release_awaiting_bulk({ count: awaiting.length }),
     failed.length > 0 && m.programs_release_failed_bulk({ count: failed.length }),
     notFound.length > 0 && m.programs_bulk_not_found({ count: notFound.length }),
+    refused.length > 0 && m.programs_bulk_skipped({ count: refused.length }),
+    heldSchedules > 0 && m.programs_schedules_skipped({ count: heldSchedules }),
+    conflictedSchedules > 0 && m.programs_schedules_conflicted({ count: conflictedSchedules }),
+    emptySchedules > 0 && m.programs_schedules_empty({ count: emptySchedules }),
   ])
   if (errorMessage) session.flash('error', errorMessage)
   return data(

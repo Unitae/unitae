@@ -1,15 +1,7 @@
-// Which slice of an event a TemplateResponsible row delegates.
-//
-// A template can name two roles: one for the spiritual programme and one for
-// the service parts (sono, estrade, accueil, nettoyage). They are different
-// jobs in a congregation — the brother who fills the sound desk rota is not
-// the one who assigns the public talk — so they are two rows on
-// TemplateResponsible, told apart by this column, rather than two tables.
-//
-// The scopes are NOT peers. 'programme' is the whole-event delegation and has
-// always meant "may edit everything on this event", so it also covers the
-// service parts; 'service' covers only them. Every check goes through
-// `scopesCovering` so that asymmetry lives in one place.
+// Which slice of an event a TemplateResponsible row delegates: the spiritual programme, or the service parts (sono,
+// estrade, accueil, nettoyage), two jobs in a congregation and so two rows told apart by this column. No right reads
+// the scopes: the sync turns them into each schedule template's responsible (programme → programme, service → duties,
+// no fallback since 2026-11-24), and Réglages, the templates' managers' alone since 6a-1c, writes them until 6a-2.
 
 export const ResponsibilityScope = {
   Programme: 'programme',
@@ -19,21 +11,6 @@ export const ResponsibilityScope = {
 export type ResponsibilityScope = (typeof ResponsibilityScope)[keyof typeof ResponsibilityScope]
 
 export const RESPONSIBILITY_SCOPES: ResponsibilityScope[] = [ResponsibilityScope.Programme, ResponsibilityScope.Service]
-
-/**
- * The scopes whose holders satisfy a request for `scope`.
- *
- * Asking for the service parts accepts either delegation; asking for the
- * programme accepts only the programme one.
- */
-export function scopesCovering(scope: ResponsibilityScope): ResponsibilityScope[] {
-  // A fresh array, never RESPONSIBILITY_SCOPES itself: the result goes straight into a Prisma
-  // `in:` filter, and handing out the module-level catalogue makes it one careless push away
-  // from silently widening every authorisation check in the app.
-  return scope === ResponsibilityScope.Service
-    ? [ResponsibilityScope.Programme, ResponsibilityScope.Service]
-    : [ResponsibilityScope.Programme]
-}
 
 /**
  * The row for exactly one scope out of an included `responsibles` relation.

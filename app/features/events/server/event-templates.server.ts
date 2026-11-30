@@ -1,11 +1,9 @@
 import type { AttendanceKind } from '~/features/events/model/attendance-kind.type'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
-import { ResponsibilityScope, scopesCovering } from '~/features/events/model/responsibility-scope.type'
-import {
-  setTemplatePartAllowedRoles,
-  setTemplateServicePartAllowedRoles,
-} from '~/features/events/server/allowed-roles.server'
-import { resolveEffectiveRoleIds } from '~/shared/auth/permissions.server'
+import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
+import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
+import { syncTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
@@ -19,12 +17,23 @@ const responsibleInclude = {
   orderBy: { scope: 'asc' },
 } as const
 
+const RESPONSIBLE_ROLE = { select: { id: true, key: true, name: true } } as const
+
+/**
+ * The event types, each with what its schedule templates hold (6b-0) and its own responsible role (D54), never its
+ * schedule templates' ones.
+ */
 export function getTemplates(db: TransactionClient, congregationId: number) {
   return db.eventTemplate.findMany({
     where: { congregationId },
     include: {
-      _count: { select: { parts: true, serviceParts: true, events: true } },
-      responsibles: responsibleInclude,
+      // Its items: those of the schedule templates it uses (6b-0), beside its events.
+      _count: { select: { events: true, ...TEMPLATE_PROGRAMME_COUNT._count.select } },
+      scheduleTemplates: {
+        orderBy: TEMPLATE_PROGRAMME_COUNT.scheduleTemplates.orderBy,
+        select: TEMPLATE_PROGRAMME_COUNT.scheduleTemplates.select,
+      },
+      responsibleRole: RESPONSIBLE_ROLE,
     },
     orderBy: { name: 'asc' },
   })
@@ -35,7 +44,7 @@ export function getTemplateById(db: TransactionClient, templateId: number, congr
     where: { id: templateId, congregationId },
     include: {
       parts: { orderBy: { order: 'asc' } },
-      serviceParts: { orderBy: { name: 'asc' } },
+      serviceParts: { orderBy: [{ order: 'asc' }, { id: 'asc' }] },
       responsibles: responsibleInclude,
     },
   })
@@ -57,11 +66,9 @@ export async function updateTemplate(
   congregationId: number,
   actorId: number,
 ) {
-  // System templates (day-off, freeform) back domain concepts referenced by
-  // key. Renaming, restructuring, or rescheduling them would silently break
-  // the createDayOff / createFreeformEvent lookups. The settings UI already
-  // presents them as read-only except for the colour swatch; this is the
-  // belt-and-suspenders check on the writer.
+  // System templates (freeform) back domain concepts referenced by key: createFreeformEvent looks its own up. The
+  // settings UI already presents them as read-only except for the colour swatch; this is the belt-and-suspenders check
+  // on the writer.
   const existing = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
     select: {
@@ -100,6 +107,7 @@ export async function updateTemplate(
         : {}),
     },
   })
+  // Its schedule templates keep their own names: Réglages › « Modèles de planning » names them (user, 2026-11-24).
   audit({
     action: AuditAction.TemplateUpdated,
     congregationId,
@@ -111,153 +119,6 @@ export async function updateTemplate(
   return updated
 }
 
-export async function upsertTemplatePart(
-  db: TransactionClient,
-  templateId: number,
-  partData: {
-    id?: number
-    name: string
-    section: string
-    track: string
-    trackOrder?: number | null
-    order: number
-    durationMin: number | null
-    allowExternalSpeaker: boolean
-    speakerLabel?: string | null
-    readerLabel?: string | null
-    // The kind this part defaults to. Null where the template genuinely cannot
-    // know — the ministry parts change kind weekly and are set per event.
-    presetId?: number | null
-    // Optional on purpose: undefined means the caller does not manage the
-    // slot, [] means it does and the selection is empty.
-    allowedSpeakerRoleIds?: number[]
-    allowedReaderRoleIds?: number[]
-  },
-  congregationId: number,
-  actorId: number,
-) {
-  const baseData = {
-    name: sanitizeText(partData.name),
-    section: sanitizeText(partData.section),
-    track: sanitizeText(partData.track),
-    trackOrder: partData.trackOrder,
-    order: partData.order,
-    durationMin: partData.durationMin,
-    allowExternalSpeaker: partData.allowExternalSpeaker,
-    speakerLabel: partData.speakerLabel,
-    readerLabel: partData.readerLabel,
-    presetId: partData.presetId ?? null,
-  }
-
-  const part = partData.id
-    ? await db.templatePart.update({
-        where: { id_congregationId: { id: partData.id, congregationId } },
-        data: baseData,
-      })
-    : await db.templatePart.create({
-        data: { ...baseData, templateId, congregationId },
-      })
-
-  const noChange = { added: [] as number[], removed: [] as number[] }
-  const speakerDiff = partData.allowedSpeakerRoleIds
-    ? await setTemplatePartAllowedRoles(db, part.id, 'speaker', partData.allowedSpeakerRoleIds, congregationId)
-    : noChange
-  const readerDiff = partData.allowedReaderRoleIds
-    ? await setTemplatePartAllowedRoles(db, part.id, 'reader', partData.allowedReaderRoleIds, congregationId)
-    : noChange
-
-  if (
-    speakerDiff.added.length > 0 ||
-    speakerDiff.removed.length > 0 ||
-    readerDiff.added.length > 0 ||
-    readerDiff.removed.length > 0
-  ) {
-    audit({
-      action: AuditAction.PartAllowedRolesChanged,
-      congregationId,
-      actorId,
-      entityType: 'TemplatePart',
-      entityId: part.id,
-      metadata: { speaker: speakerDiff, reader: readerDiff },
-    })
-  }
-
-  return part
-}
-
-export function deleteTemplatePart(db: TransactionClient, partId: number, congregationId: number) {
-  return db.templatePart.delete({
-    where: {
-      id_congregationId: { id: partId, congregationId },
-    },
-  })
-}
-
-export async function upsertTemplateServicePart(
-  db: TransactionClient,
-  templateId: number,
-  roleData: { id?: number; name: string; key: string; allowedRoleIds: number[] },
-  congregationId: number,
-  actorId: number,
-) {
-  const servicePart = roleData.id
-    ? await db.templateServicePart.update({
-        where: { id_congregationId: { id: roleData.id, congregationId } },
-        data: { name: roleData.name, key: roleData.key },
-      })
-    : await db.templateServicePart.create({
-        data: { name: roleData.name, key: roleData.key, templateId, congregationId },
-      })
-
-  const diff = await setTemplateServicePartAllowedRoles(db, servicePart.id, roleData.allowedRoleIds, congregationId)
-
-  if (diff.added.length > 0 || diff.removed.length > 0) {
-    audit({
-      action: AuditAction.ServicePartAllowedRolesChanged,
-      congregationId,
-      actorId,
-      entityType: 'TemplateServicePart',
-      entityId: servicePart.id,
-      metadata: { added: diff.added, removed: diff.removed },
-    })
-  }
-
-  return servicePart
-}
-
-export function deleteTemplateServicePart(db: TransactionClient, roleId: number, congregationId: number) {
-  return db.templateServicePart.delete({
-    where: {
-      id_congregationId: { id: roleId, congregationId },
-    },
-  })
-}
-
-/**
- * Puts a template's parts in the given order. Writes nothing and answers false when an id is not a part of this
- * template: the caller was authorised on this template, not on whichever template a posted id belongs to.
- */
-export async function reorderTemplateParts(
-  db: TransactionClient,
-  congregationId: number,
-  templateId: number,
-  orderedIds: number[],
-): Promise<boolean> {
-  await db.$executeRawUnsafe('SELECT pg_advisory_xact_lock($1, $2)', 1_000_005, congregationId)
-  const owned = await db.templatePart.count({ where: { id: { in: orderedIds }, templateId, congregationId } })
-  if (owned !== orderedIds.length || new Set(orderedIds).size !== orderedIds.length) return false
-
-  for (let i = 0; i < orderedIds.length; i++) {
-    await db.templatePart.update({
-      where: {
-        id_congregationId: { id: orderedIds[i], congregationId },
-      },
-      data: { order: i * 5 },
-    })
-  }
-  return true
-}
-
 /**
  * Name the role responsible for one scope of a template's events.
  *
@@ -265,14 +126,14 @@ export async function reorderTemplateParts(
  * and their tests keep meaning what they meant; the service pickers pass
  * `ResponsibilityScope.Service` explicitly.
  */
-export function setTemplateResponsible(
+export async function setTemplateResponsible(
   db: TransactionClient,
   templateId: number,
   roleId: number,
   congregationId: number,
   scope: ResponsibilityScope = ResponsibilityScope.Programme,
 ) {
-  return db.templateResponsible.upsert({
+  const responsible = await db.templateResponsible.upsert({
     where: {
       templateId_scope_congregationId: { templateId, scope, congregationId },
     },
@@ -284,44 +145,43 @@ export function setTemplateResponsible(
       congregationId,
     },
   })
+  // The schedule template of that scope holds the responsible (6b-1b): the row is only what a new one starts from.
+  await syncTemplateScheduleTemplates(db, templateId, congregationId)
+  await setScopeTemplateRole(db, templateId, scope, roleId, congregationId)
+  return responsible
 }
 
-export function removeTemplateResponsible(
+export async function removeTemplateResponsible(
   db: TransactionClient,
   templateId: number,
   congregationId: number,
   scope: ResponsibilityScope = ResponsibilityScope.Programme,
 ) {
-  return db.templateResponsible.deleteMany({
+  const removed = await db.templateResponsible.deleteMany({
     where: { templateId, scope, congregationId },
   })
+  await syncTemplateScheduleTemplates(db, templateId, congregationId)
+  await setScopeTemplateRole(db, templateId, scope, null, congregationId)
+  return removed
 }
 
-/**
- * The responsible row for this template, if the caller holds the role it points at.
- *
- * Still keyed by `userId` from the caller's side — the question routes ask has not changed —
- * but the answer now goes through the role. `resolveEffectiveRoleIds` is the canonical
- * resolver and unions the account-bound and member-bound assignment paths; hand-rolling that
- * OR is how the two drift apart.
- *
- * The empty guard is not just an optimisation: `roleId: { in: [] }` matches nothing, so
- * without it a user with no roles would get the right answer for the wrong reason.
- *
- * `scope` is what the caller wants to touch, not what the row says: asking about the service
- * parts also accepts the whole-event delegation. See `scopesCovering`.
- */
-export async function isTemplateResponsible(
+/** The role of the kind's first schedule template of a scope's sort: its programme's, or its duties'. */
+async function setScopeTemplateRole(
   db: TransactionClient,
   templateId: number,
-  userId: number,
+  scope: ResponsibilityScope,
+  roleId: number | null,
   congregationId: number,
-  scope: ResponsibilityScope = ResponsibilityScope.Programme,
 ) {
-  const roleIds = await resolveEffectiveRoleIds(db, userId, congregationId)
-  if (roleIds.length === 0) return null
-
-  return db.templateResponsible.findFirst({
-    where: { templateId, congregationId, roleId: { in: roleIds }, scope: { in: scopesCovering(scope) } },
+  const kind = scope === ResponsibilityScope.Service ? ScheduleKind.Duty : ScheduleKind.Programme
+  const link = await db.eventKindScheduleTemplate.findFirst({
+    where: { eventKindId: templateId, congregationId, scheduleTemplate: { kind } },
+    orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
+    select: { scheduleTemplateId: true },
+  })
+  if (link == null) return
+  await db.scheduleTemplate.update({
+    where: { id_congregationId: { id: link.scheduleTemplateId, congregationId } },
+    data: { responsibleRoleId: roleId },
   })
 }

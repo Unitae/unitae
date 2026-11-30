@@ -2,7 +2,9 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
+import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { Permission } from '~/shared/types/permission'
+import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -45,13 +47,13 @@ const allowOnly = (allowed: Permission) => (p: Permission) => p === allowed
 
 const {
   assignmentBelongsToEvent,
-  canEditEvent,
-  getResponsibleTemplateIds,
   canManageAnyProgram,
   listApplicableTemplates,
   mayReadSlotFacts,
   templateItemBelongsToTemplate,
 } = await import('./events-auth.server')
+const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
+const { canChangeEventsOfKind, canFillSchedule } = await import('./schedule-rights.server')
 
 beforeAll(async () => {
   const primary = await testDb.congregation.create({
@@ -124,6 +126,9 @@ beforeAll(async () => {
     })
     templateOtherId = otherTpl.id
 
+    // The system template: it has no parts to bring.
+    await tx.eventTemplate.create({ data: { name: 'freeform', key: 'freeform', congregationId: primaryCongId } })
+
     // The delegation now runs through a role: the template points at «Responsable», and Rose
     // is seated in it. Pat holds a role too — just not that one — so "refused" cannot pass
     // for the trivial reason of holding no roles at all.
@@ -156,6 +161,8 @@ beforeAll(async () => {
     await tx.templateResponsible.create({
       data: { templateId: templateOwnedId, roleId: responsibleRoleId, congregationId: primaryCongId },
     })
+    // The same role is the owned kind's own responsible (D54): Rose changes its events, Sam fills its services only.
+    await tx.eventTemplate.update({ where: { id: templateOwnedId }, data: { responsibleRoleId } })
 
     // Two rows on one template. That this insert succeeds at all is the unique
     // index doing its new job — before the 20260901120000 migration the key was
@@ -189,11 +196,23 @@ beforeAll(async () => {
     const ownedServicePart = await tx.eventServicePart.create({
       data: { name: 'Sono', eventId: ownedEventId, congregationId: primaryCongId },
     })
-    ownedServicePartId = ownedServicePart.id
     const foreignServicePart = await tx.eventServicePart.create({
       data: { name: 'Sono', eventId: foreignEventId, congregationId: primaryCongId },
     })
-    foreignServicePartId = foreignServicePart.id
+
+    // The template holds a part and a duty, so it has a schedule template of each kind; as Réglages does after naming
+    // responsibles, they take them (the services one to the duties alone, D31).
+    await tx.templatePart.create({
+      data: { name: 'Discours', order: 0, templateId: templateOwnedId, congregationId: primaryCongId },
+    })
+    await tx.templateServicePart.create({
+      data: { name: 'Sono', key: `sono-${ts}`, templateId: templateOwnedId, congregationId: primaryCongId },
+    })
+    await syncTemplateScheduleTemplates(tx, templateOwnedId, primaryCongId)
+    // The writers hand out item ids: the mirrored item of each old row, in its event's schedule.
+    await settleFixtureSchedules(tx, primaryCongId)
+    ownedServicePartId = (await tx.item.findUniqueOrThrow({ where: { legacyServiceId: ownedServicePart.id } })).id
+    foreignServicePartId = (await tx.item.findUniqueOrThrow({ where: { legacyServiceId: foreignServicePart.id } })).id
   })
 
   await withScope(otherCongId, async tx => {
@@ -228,9 +247,14 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  // Let those fire-and-forget audits land first: one still in flight would write after the delete below.
+  await flushPendingAuditWrites()
   for (const congId of [primaryCongId, otherCongId]) {
     if (!congId) continue
     await withScope(congId, async tx => {
+      // A fire-and-forget audit writes on its own connection: its row outlives a rolled-back test and would hold the
+      // congregation (AuditLog_congregationId_fkey).
+      await tx.auditLog.deleteMany({})
       await tx.eventServicePart.deleteMany({})
       await tx.event.deleteMany({})
       await tx.templateResponsible.deleteMany({})
@@ -238,40 +262,21 @@ afterAll(async () => {
       await tx.userRoleAssignment.deleteMany({})
       await tx.role.deleteMany({})
       await tx.userAccount.deleteMany({})
+      // A failed assertion skips a test's own cleanup: the deputies' record would then hold the congregation (Restrict).
+      await tx.member.deleteMany({})
     })
   }
   await testDb.congregation.deleteMany({ where: { id: { in: [primaryCongId, otherCongId] } } })
   await testDb.$disconnect()
 })
 
-describe('getResponsibleTemplateIds (integration)', () => {
-  it('returns the templateIds the user is responsible for inside scope', async () => {
-    const result = await withScope(primaryCongId, tx => getResponsibleTemplateIds(tx, responsibleId, primaryCongId))
-    expect(result).toEqual([templateOwnedId])
-  })
-
-  // Pat holds `unrelatedRoleId`, so this is a real refusal on the role check rather than the
-  // trivial "holds no roles at all" short-circuit, which the unit test already covers.
-  it("returns an empty array for a user whose roles are not any template's responsible", async () => {
-    const result = await withScope(primaryCongId, tx => getResponsibleTemplateIds(tx, plainId, primaryCongId))
-    expect(result).toEqual([])
-  })
-
-  it('does not leak responsibilities from another congregation when scoped', async () => {
-    const result = await withScope(primaryCongId, tx =>
-      getResponsibleTemplateIds(tx, otherCongResponsibleId, primaryCongId),
-    )
-    expect(result).toEqual([])
-  })
-})
-
-describe('canEditEvent (integration)', () => {
+describe('canChangeEvent (integration)', () => {
   it('returns true for ProgramManager regardless of templateId (incl. freeform)', async () => {
     const onTemplate = await withScope(primaryCongId, tx =>
-      canEditEvent(tx, allowOnly(Permission.CanManagePrograms), managerId, templateOtherId, primaryCongId),
+      canChangeEventsOfKind(tx, allowOnly(Permission.CanManagePrograms), managerId, templateOtherId, primaryCongId),
     )
     const freeform = await withScope(primaryCongId, tx =>
-      canEditEvent(tx, allowOnly(Permission.CanManagePrograms), managerId, null, primaryCongId),
+      canChangeEventsOfKind(tx, allowOnly(Permission.CanManagePrograms), managerId, null, primaryCongId),
     )
     expect(onTemplate).toBe(true)
     expect(freeform).toBe(true)
@@ -279,10 +284,10 @@ describe('canEditEvent (integration)', () => {
 
   it('returns true for the responsible only on their own template', async () => {
     const owned = await withScope(primaryCongId, tx =>
-      canEditEvent(tx, allowNone, responsibleId, templateOwnedId, primaryCongId),
+      canChangeEventsOfKind(tx, allowNone, responsibleId, templateOwnedId, primaryCongId),
     )
     const foreign = await withScope(primaryCongId, tx =>
-      canEditEvent(tx, allowNone, responsibleId, templateOtherId, primaryCongId),
+      canChangeEventsOfKind(tx, allowNone, responsibleId, templateOtherId, primaryCongId),
     )
     expect(owned).toBe(true)
     expect(foreign).toBe(false)
@@ -290,12 +295,14 @@ describe('canEditEvent (integration)', () => {
 
   it('returns false for a plain non-manager user on any template', async () => {
     const owned = await withScope(primaryCongId, tx =>
-      canEditEvent(tx, allowNone, plainId, templateOwnedId, primaryCongId),
+      canChangeEventsOfKind(tx, allowNone, plainId, templateOwnedId, primaryCongId),
     )
     const other = await withScope(primaryCongId, tx =>
-      canEditEvent(tx, allowNone, plainId, templateOtherId, primaryCongId),
+      canChangeEventsOfKind(tx, allowNone, plainId, templateOtherId, primaryCongId),
     )
-    const freeform = await withScope(primaryCongId, tx => canEditEvent(tx, allowNone, plainId, null, primaryCongId))
+    const freeform = await withScope(primaryCongId, tx =>
+      canChangeEventsOfKind(tx, allowNone, plainId, null, primaryCongId),
+    )
     expect(owned).toBe(false)
     expect(other).toBe(false)
     expect(freeform).toBe(false)
@@ -303,9 +310,9 @@ describe('canEditEvent (integration)', () => {
 })
 
 describe('listApplicableTemplates (integration)', () => {
-  // Applying a template moves the event onto it, and who may edit an event follows its template: the list offers
-  // only the templates whose events the caller may edit, so applying one never hands the event to someone else.
-  it('lists every template of the congregation for a programme manager, by name', async () => {
+  // Moving an event to a kind hands it to that kind's responsibles: the list offers only the kinds whose events the
+  // caller may change, so « Changer le type » never hands the event to someone else.
+  it('lists every template of the congregation for a programme manager, by name — never a system one', async () => {
     const result = await withScope(primaryCongId, tx =>
       listApplicableTemplates(tx, allowOnly(Permission.CanManagePrograms), managerId, primaryCongId),
     )
@@ -315,14 +322,15 @@ describe('listApplicableTemplates (integration)', () => {
     ])
   })
 
-  it('lists only the templates a responsible runs the programme of', async () => {
+  it('lists only the kinds whose own responsible the caller is', async () => {
     const result = await withScope(primaryCongId, tx =>
       listApplicableTemplates(tx, allowNone, responsibleId, primaryCongId),
     )
     expect(result).toEqual([{ id: templateOwnedId, name: 'Owned Template' }])
   })
 
-  it('lists none for a service responsible, who may not restructure the event', async () => {
+  // D54: a schedule template's responsible gets no event right from it, the services' included.
+  it('lists no kind for its services responsible, who fills its services only', async () => {
     const result = await withScope(primaryCongId, tx =>
       listApplicableTemplates(tx, allowNone, serviceResponsibleId, primaryCongId),
     )
@@ -336,7 +344,7 @@ describe('canManageAnyProgram (integration)', () => {
     expect(result).toBe(true)
   })
 
-  it('returns true for a non-manager who is responsible for at least one template', async () => {
+  it('returns true for a non-manager who is responsible for at least one kind', async () => {
     const result = await withScope(primaryCongId, tx =>
       canManageAnyProgram(tx, allowNone, responsibleId, primaryCongId),
     )
@@ -391,7 +399,13 @@ describe('handover through the role (integration)', () => {
     )
     const template = await withScope(primaryCongId, tx =>
       tx.eventTemplate.create({
-        data: { name: 'Handover Template', key: `handover-tpl-${ts}`, congregationId: primaryCongId },
+        // The role is the kind's own responsible too (D54), which is what changing its events asks.
+        data: {
+          name: 'Handover Template',
+          key: `handover-tpl-${ts}`,
+          responsibleRoleId: role.id,
+          congregationId: primaryCongId,
+        },
       }),
     )
 
@@ -402,13 +416,22 @@ describe('handover through the role (integration)', () => {
       await tx.templateResponsible.create({
         data: { templateId: template.id, roleId: role.id, congregationId: primaryCongId },
       })
+      // As Réglages does: the template holds a part, so its programme schedule template takes the role.
+      await tx.templatePart.create({
+        data: { name: 'Discours', order: 0, templateId: template.id, congregationId: primaryCongId },
+      })
+      await syncTemplateScheduleTemplates(tx, template.id, primaryCongId)
     })
 
     expect(
-      await withScope(primaryCongId, tx => canEditEvent(tx, allowNone, outgoing.id, template.id, primaryCongId)),
+      await withScope(primaryCongId, tx =>
+        canChangeEventsOfKind(tx, allowNone, outgoing.id, template.id, primaryCongId),
+      ),
     ).toBe(true)
     expect(
-      await withScope(primaryCongId, tx => canEditEvent(tx, allowNone, incoming.id, template.id, primaryCongId)),
+      await withScope(primaryCongId, tx =>
+        canChangeEventsOfKind(tx, allowNone, incoming.id, template.id, primaryCongId),
+      ),
     ).toBe(false)
 
     // The handover: one write on the seat. Nothing touches TemplateResponsible.
@@ -420,10 +443,14 @@ describe('handover through the role (integration)', () => {
     })
 
     expect(
-      await withScope(primaryCongId, tx => canEditEvent(tx, allowNone, incoming.id, template.id, primaryCongId)),
+      await withScope(primaryCongId, tx =>
+        canChangeEventsOfKind(tx, allowNone, incoming.id, template.id, primaryCongId),
+      ),
     ).toBe(true)
     expect(
-      await withScope(primaryCongId, tx => canEditEvent(tx, allowNone, outgoing.id, template.id, primaryCongId)),
+      await withScope(primaryCongId, tx =>
+        canChangeEventsOfKind(tx, allowNone, outgoing.id, template.id, primaryCongId),
+      ),
     ).toBe(false)
 
     // The template row is untouched by the handover — that is the whole claim.
@@ -442,63 +469,92 @@ describe('handover through the role (integration)', () => {
   })
 })
 
+// A schedule's responsible role (plan PR 3 onwards) must keep this: a role is held by its leader and by its deputies
+// (« adjoints »), and both answer for its templates, whether the seat is on the account or on the publisher record.
+describe('deputies of the responsible role (integration)', () => {
+  it('count as responsible beside the leader, through an account seat or a record seat', async () => {
+    const people = await withScope(primaryCongId, async tx => {
+      const account = (name: string, memberId?: number) =>
+        tx.userAccount.create({
+          data: {
+            email: `auth-${name}-${ts}@test.com`,
+            password: 'hashed',
+            firstname: name,
+            active: true,
+            congregationId: primaryCongId,
+            ...(memberId == null ? {} : { memberId }),
+          },
+        })
+      const record = await tx.member.create({
+        data: { firstname: 'Denis', lastname: 'DEPUTY', congregationId: primaryCongId },
+      })
+      return {
+        leader: await account('leader'),
+        accountDeputy: await account('account-deputy'),
+        recordDeputy: await account('record-deputy', record.id),
+        recordId: record.id,
+      }
+    })
+    const role = await withScope(primaryCongId, tx =>
+      tx.role.create({
+        data: { key: `deputies-${ts}`, name: 'Responsable sono', isSinglePerson: true, congregationId: primaryCongId },
+      }),
+    )
+    const template = await withScope(primaryCongId, tx =>
+      tx.eventTemplate.create({
+        // The role is the kind's own responsible too (D54), which is what changing its events asks.
+        data: {
+          name: 'Deputies Template',
+          key: `deputies-tpl-${ts}`,
+          responsibleRoleId: role.id,
+          congregationId: primaryCongId,
+        },
+      }),
+    )
+    await withScope(primaryCongId, async tx => {
+      await tx.userRoleAssignment.createMany({
+        data: [
+          { userId: people.leader.id, roleId: role.id, kind: 'leader', congregationId: primaryCongId },
+          { userId: people.accountDeputy.id, roleId: role.id, kind: 'deputy', congregationId: primaryCongId },
+        ],
+      })
+      await tx.memberRoleAssignment.create({
+        data: { memberId: people.recordId, roleId: role.id, kind: 'deputy', congregationId: primaryCongId },
+      })
+      await tx.templateResponsible.create({
+        data: { templateId: template.id, roleId: role.id, congregationId: primaryCongId },
+      })
+      // As Réglages does: the template holds a part, so its programme schedule template takes the role.
+      await tx.templatePart.create({
+        data: { name: 'Discours', order: 0, templateId: template.id, congregationId: primaryCongId },
+      })
+      await syncTemplateScheduleTemplates(tx, template.id, primaryCongId)
+    })
+
+    for (const person of [people.leader, people.accountDeputy, people.recordDeputy]) {
+      expect(
+        await withScope(primaryCongId, tx =>
+          canChangeEventsOfKind(tx, allowNone, person.id, template.id, primaryCongId),
+        ),
+      ).toBe(true)
+    }
+
+    await withScope(primaryCongId, async tx => {
+      await tx.templateResponsible.deleteMany({ where: { templateId: template.id } })
+      await tx.eventTemplate.deleteMany({ where: { id: template.id } })
+      await tx.userRoleAssignment.deleteMany({ where: { roleId: role.id } })
+      await tx.memberRoleAssignment.deleteMany({ where: { roleId: role.id } })
+      await tx.role.deleteMany({ where: { id: role.id } })
+      await tx.userAccount.deleteMany({
+        where: { id: { in: [people.leader.id, people.accountDeputy.id, people.recordDeputy.id] } },
+      })
+      await tx.member.deleteMany({ where: { id: people.recordId } })
+    })
+  })
+})
+
 describe('responsibility scope (integration)', () => {
-  it('lets the service responsible act on the service parts of their template', async () => {
-    const result = await withScope(primaryCongId, tx =>
-      canEditEvent(
-        tx,
-        allowNone,
-        serviceResponsibleId,
-        templateOwnedId,
-        primaryCongId,
-        Permission.CanAssignProgramParts,
-        ResponsibilityScope.Service,
-      ),
-    )
-    expect(result).toBe(true)
-  })
-
-  // The whole point of the second scope: Sam fills the sono slot and stops there.
-  it('refuses the service responsible on the programme', async () => {
-    const result = await withScope(primaryCongId, tx =>
-      canEditEvent(
-        tx,
-        allowNone,
-        serviceResponsibleId,
-        templateOwnedId,
-        primaryCongId,
-        Permission.CanAssignProgramParts,
-      ),
-    )
-    expect(result).toBe(false)
-  })
-
-  it('keeps the programme responsible in charge of the service parts too', async () => {
-    const result = await withScope(primaryCongId, tx =>
-      canEditEvent(
-        tx,
-        allowNone,
-        responsibleId,
-        templateOwnedId,
-        primaryCongId,
-        Permission.CanAssignProgramParts,
-        ResponsibilityScope.Service,
-      ),
-    )
-    expect(result).toBe(true)
-  })
-
-  it('does not put the service responsible on the list that gates creating programmes', async () => {
-    const programmeScoped = await withScope(primaryCongId, tx =>
-      getResponsibleTemplateIds(tx, serviceResponsibleId, primaryCongId),
-    )
-    const serviceScoped = await withScope(primaryCongId, tx =>
-      getResponsibleTemplateIds(tx, serviceResponsibleId, primaryCongId, ResponsibilityScope.Service),
-    )
-    expect(programmeScoped).toEqual([])
-    expect(serviceScoped).toEqual([templateOwnedId])
-  })
-
+  // The scopes decide no right (schedule-rights.server.integration.test.ts does): the sync reads them, until 6a-2.
   it('still allows only one role per scope on a template', async () => {
     await expect(
       withScope(primaryCongId, tx =>
@@ -514,8 +570,8 @@ describe('responsibility scope (integration)', () => {
     ).rejects.toThrow()
   })
 
-  // The CHECK constraint. An unrecognised scope would match no `scopesCovering`
-  // set and so silently delegate to nobody; it has to fail at the write instead.
+  // The CHECK constraint. The sync reads the two scopes only: an unrecognised one would silently delegate to
+  // nobody, so it has to fail at the write instead.
   it('rejects a scope outside the catalogue', async () => {
     await expect(
       withScope(primaryCongId, tx =>
@@ -542,14 +598,13 @@ describe('assignmentBelongsToEvent (integration)', () => {
 
   it("refuses another event's service part posted against an authorised event", async () => {
     const authorised = await withScope(primaryCongId, tx =>
-      canEditEvent(
+      canFillSchedule(
         tx,
         allowNone,
         serviceResponsibleId,
-        templateOwnedId,
+        { id: ownedEventId, templateId: templateOwnedId },
+        'service',
         primaryCongId,
-        Permission.CanAssignProgramParts,
-        ResponsibilityScope.Service,
       ),
     )
     const belongs = await withScope(primaryCongId, tx =>
@@ -559,6 +614,20 @@ describe('assignmentBelongsToEvent (integration)', () => {
     // Authorised on the event, and still refused on the row — which is the point.
     expect(authorised).toBe(true)
     expect(belongs).toBe(false)
+  })
+
+  it('accepts the programme part that really sits on the event', async () => {
+    const result = await withScope(primaryCongId, async tx => {
+      const part = await tx.eventPart.create({
+        data: { name: 'Discours', eventId: ownedEventId, congregationId: primaryCongId },
+      })
+      await settleFixtureSchedules(tx, primaryCongId)
+      const item = await tx.item.findUniqueOrThrow({ where: { legacyPartId: part.id } })
+      const belongs = await assignmentBelongsToEvent(tx, 'part', item.id, ownedEventId, primaryCongId)
+      await tx.eventPart.delete({ where: { id: part.id } })
+      return belongs
+    })
+    expect(result).toBe(true)
   })
 
   it('does not accept a service part id when asked about a programme part', async () => {
@@ -623,19 +692,28 @@ describe('templateItemBelongsToTemplate (integration)', () => {
 describe('mayReadSlotFacts (integration)', () => {
   const owned = () => ({ id: ownedEventId, templateId: templateOwnedId })
 
-  it('lets the programme responsible read the facts of a slot of their event', async () => {
+  it('lets the programme responsible read the facts of a part of their event', async () => {
+    const result = await withScope(primaryCongId, tx =>
+      mayReadSlotFacts(tx, allowNone, responsibleId, owned(), primaryCongId, { kind: 'part', assignmentId: null }),
+    )
+    expect(result).toBe(true)
+  })
+
+  // D31: the template names a services responsible too, so its duties are theirs alone.
+  it('refuses the programme responsible a duty of a template that names a services responsible', async () => {
     const result = await withScope(primaryCongId, tx =>
       mayReadSlotFacts(tx, allowNone, responsibleId, owned(), primaryCongId, {
         kind: 'service',
         assignmentId: ownedServicePartId,
       }),
     )
-    expect(result).toBe(true)
+    expect(result).toBe(false)
   })
 
+  // As the duties' responsible, who may read this event's duties: only the slot's event refuses.
   it('refuses a slot that belongs to another event', async () => {
     const result = await withScope(primaryCongId, tx =>
-      mayReadSlotFacts(tx, allowNone, responsibleId, owned(), primaryCongId, {
+      mayReadSlotFacts(tx, allowNone, serviceResponsibleId, owned(), primaryCongId, {
         kind: 'service',
         assignmentId: foreignServicePartId,
       }),
@@ -657,6 +735,40 @@ describe('mayReadSlotFacts (integration)', () => {
       }),
     )
     expect([service, part]).toEqual([true, false])
+  })
+
+  // A meeting may hold several duties schedules (user, 2026-11-27): their slot's own schedule decides, not every one.
+  it('lets the services responsible read their slot beside another duties schedule they do not answer for', async () => {
+    const other = await withScope(primaryCongId, async tx => {
+      const template = await tx.scheduleTemplate.create({
+        data: { name: 'Visio', kind: 'duty', congregationId: primaryCongId },
+      })
+      const schedule = await tx.schedule.create({
+        data: {
+          eventId: ownedEventId,
+          kind: 'duty',
+          order: 2,
+          name: 'Visio',
+          scheduleTemplateId: template.id,
+          congregationId: primaryCongId,
+        },
+      })
+      return { template: template.id, schedule: schedule.id }
+    })
+    try {
+      const result = await withScope(primaryCongId, tx =>
+        mayReadSlotFacts(tx, allowNone, serviceResponsibleId, owned(), primaryCongId, {
+          kind: 'service',
+          assignmentId: ownedServicePartId,
+        }),
+      )
+      expect(result).toBe(true)
+    } finally {
+      await withScope(primaryCongId, async tx => {
+        await tx.schedule.delete({ where: { id: other.schedule } })
+        await tx.scheduleTemplate.delete({ where: { id: other.template } })
+      })
+    }
   })
 
   it('refuses someone who may only read programmes', async () => {

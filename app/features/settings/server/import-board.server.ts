@@ -1,10 +1,18 @@
 import type JsZip from 'jszip'
 import { Prisma } from '~/database/generated/client'
-import { isDynamicType, parseAppearance } from '~/features/display-board/index.server'
+import {
+  DynamicType,
+  isDynamicType,
+  parseAppearance,
+  readStoredProgrammeConfig,
+} from '~/features/display-board/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { buildStorageKey, uploadFile } from '~/shared/infra/file-storage.server'
+import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { readNdjsonFile } from './ndjson-archive'
+
+const logger = createLogger('import-board')
 
 export async function importBoardSections(
   zip: JsZip,
@@ -162,6 +170,15 @@ function importedAppearance(dynamicType: string, appearance: unknown) {
   return { ...parseAppearance(dynamicType, appearance) }
 }
 
+/**
+ * The board's dynamic documents. They have no natural key — several programme documents share a type and an empty
+ * ref — so each archived document is created in its imported section, like the sections themselves, never matched to
+ * an existing one: importing into a congregation that already has documents adds to them.
+ *
+ * The configuration travels from v2.16 on: a programme's templates are re-pointed at the imported ones, a template the
+ * archive did not bring leaves the list, and a configuration that no longer parses is dropped whole — both said in the
+ * log. An older archive carries none, and the document imports without one.
+ */
 export async function importBoardDynamicDocumentSettings(
   zip: JsZip,
   db: TransactionClient,
@@ -181,44 +198,96 @@ export async function importBoardDynamicDocumentSettings(
     showServices: boolean
     // Since v2.9.
     appearance?: unknown
+    // Since v2.16.
+    dynamicConfig?: unknown
   }>(zip, 'board-dynamic-document-settings')
 
   for (const record of records) {
     const sectionId = idMap.getOptional('board-sections', record.sectionId)
     if (!sectionId) continue
 
-    // Upsert by (congregationId, dynamicType, dynamicRef)
-    const existing = await db.boardDynamicDocumentSettings.findFirst({
-      where: { dynamicType: record.dynamicType, dynamicRef: record.dynamicRef, congregationId },
+    const created = await db.boardDynamicDocumentSettings.create({
+      data: {
+        title: record.title,
+        dynamicType: record.dynamicType,
+        dynamicRef: record.dynamicRef,
+        dynamicConfig: importedConfig(record, idMap, congregationId),
+        sectionId,
+        order: record.order,
+        visibleFrom: record.visibleFrom ? new Date(record.visibleFrom) : null,
+        visibleUntil: record.visibleUntil ? new Date(record.visibleUntil) : null,
+        isHighlighted: record.isHighlighted,
+        showServices: record.showServices,
+        appearance: importedAppearance(record.dynamicType, record.appearance),
+        congregationId,
+      },
     })
+    idMap.set('board-dynamic-document-settings', record.id, created.id)
+  }
+}
 
-    const data = {
+/**
+ * A document's configuration in the imported congregation, in the shape it was saved in: a programme's types and the
+ * schedule templates it names (`dutyTemplates`, or 6c's chosen schedules) by their new ids; one the archive does not
+ * carry leaves the list (it fetched nothing in the source either), and a schedule chosen by name or key stays as it is.
+ */
+function importedConfig(
+  record: { title: string; dynamicType: string; dynamicConfig?: unknown },
+  idMap: EntityIdMap,
+  congregationId: number,
+): Prisma.InputJsonValue | undefined {
+  const config = record.dynamicConfig
+  if (config == null) return undefined
+  if (record.dynamicType !== DynamicType.Programme) return config as Prisma.InputJsonValue
+  const stored = readStoredProgrammeConfig(config)
+  if (!stored) {
+    logger.warn('Unreadable programme configuration: document imported without one', {
+      congregationId,
       title: record.title,
-      sectionId,
-      order: record.order,
-      visibleFrom: record.visibleFrom ? new Date(record.visibleFrom) : null,
-      visibleUntil: record.visibleUntil ? new Date(record.visibleUntil) : null,
-      isHighlighted: record.isHighlighted,
-      showServices: record.showServices,
-      appearance: importedAppearance(record.dynamicType, record.appearance),
+    })
+    return undefined
+  }
+  const kind = (id: number) => idMap.getOptional('programme-templates', id)
+  let droppedTemplates = 0
+  const scheduleTemplates = (ids: number[]) =>
+    ids.flatMap(id => {
+      const mapped = idMap.getOptional('schedule-templates', id)
+      if (mapped == null) droppedTemplates++
+      return mapped == null ? [] : [mapped]
+    })
+  // A type or a schedule template the archive did not bring: deleted in the source congregation, it fetched nothing
+  // there either. Said in the log, the whole configuration lost (no type left) as a warning.
+  const warnDropped = (droppedKinds: number, kept: number) => {
+    if (droppedKinds > 0) {
+      const log = kept === 0 ? logger.warn : logger.info
+      log(`Programme document lost ${droppedKinds} event type(s) the archive does not carry`, {
+        congregationId,
+        title: record.title,
+      })
     }
-
-    if (existing) {
-      await db.boardDynamicDocumentSettings.update({
-        where: { id_congregationId: { id: existing.id, congregationId } },
-        data,
+    if (droppedTemplates > 0) {
+      logger.info(`Programme document lost ${droppedTemplates} schedule template(s) the archive does not carry`, {
+        congregationId,
+        title: record.title,
       })
-      idMap.set('board-dynamic-document-settings', record.id, existing.id)
-    } else {
-      const created = await db.boardDynamicDocumentSettings.create({
-        data: {
-          ...data,
-          dynamicType: record.dynamicType,
-          dynamicRef: record.dynamicRef,
-          congregationId,
-        },
-      })
-      idMap.set('board-dynamic-document-settings', record.id, created.id)
     }
   }
+  if (stored.shape === 'schedules') {
+    const kinds = stored.config.kinds.flatMap(each => {
+      const kindId = kind(each.kindId)
+      return kindId == null
+        ? []
+        : [{ ...each, kindId, scheduleTemplateIds: scheduleTemplates(each.scheduleTemplateIds) }]
+    })
+    warnDropped(stored.config.kinds.length - kinds.length, kinds.length)
+    return { kinds }
+  }
+  const templates = stored.config.templates.flatMap(template => {
+    const templateId = kind(template.templateId)
+    if (templateId == null) return []
+    const dutyTemplates = template.dutyTemplates == null ? undefined : scheduleTemplates(template.dutyTemplates)
+    return [{ ...template, templateId, ...(dutyTemplates == null ? {} : { dutyTemplates }) }]
+  })
+  warnDropped(stored.config.templates.length - templates.length, templates.length)
+  return { ...stored.config, templates }
 }

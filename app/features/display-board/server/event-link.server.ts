@@ -1,6 +1,8 @@
-import { parseProgrammeConfig } from '~/features/display-board/model/dynamic-document.type'
+import { type ProgrammeDynamicConfig, parseProgrammeConfig } from '~/features/display-board/model/dynamic-document.type'
+import type { ChosenSchedules } from '~/features/display-board/schemas/dynamic-config.schema'
 import { startOfCurrentMonth } from '~/features/display-board/server/dynamic-documents.server'
-import { EventStatus } from '~/features/events'
+import { isChosen } from '~/features/display-board/server/programme-schedules.server'
+import { eventIsVisible } from '~/features/events'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 
@@ -10,7 +12,7 @@ const logger = createLogger('event-link')
  * The event as a document would see it, or null if none could show it.
  *
  * Matching the template is not the same as holding the event: a document
- * renders released events from the start of the current month onwards, so a
+ * renders the events members may see (D46) from the start of the current month onwards, so a
  * draft — or one that has aged out — would leave the reader on a programme
  * their assignment is not in, with nothing on the page to say why.
  */
@@ -21,7 +23,21 @@ async function readRenderableEvent(
 ) {
   const row = await db.event.findFirst({
     where: { id: event.id, congregationId },
-    select: { status: true, startDate: true, template: { select: { key: true } } },
+    select: {
+      status: true,
+      startDate: true,
+      template: { select: { key: true } },
+      schedules: {
+        select: {
+          id: true,
+          status: true,
+          scheduleTemplateId: true,
+          name: true,
+          key: true,
+          _count: { select: { items: true } },
+        },
+      },
+    },
   })
   if (!row) {
     // The caller just persisted a write referencing this event, so its
@@ -33,9 +49,69 @@ async function readRenderableEvent(
     })
     return null
   }
-  if (row.status !== EventStatus.Released) return null
+  if (!eventIsVisible(row)) return null
   if (row.startDate < startOfCurrentMonth()) return null
   return row
+}
+
+type EventSchedule = {
+  id: number
+  status: string
+  scheduleTemplateId: number | null
+  name: string | null
+  key: string | null
+  _count: { items: number }
+}
+
+/**
+ * Whether a document choosing these schedules (6c) lists the event: one of its published schedules holding something
+ * is chosen, and so is the one the notified item is in. Read only when such a document holds the event's type.
+ */
+async function listsEvent(
+  db: TransactionClient,
+  schedules: EventSchedule[],
+  itemId: number | undefined,
+  congregationId: number,
+) {
+  const shown = () => schedules.filter(schedule => schedule.status === 'published' && schedule._count.items > 0)
+  const itemSchedule =
+    itemId == null
+      ? null
+      : ((await db.item.findFirst({ where: { id: itemId, congregationId }, select: { scheduleId: true } }))
+          ?.scheduleId ?? null)
+  return (chosen: ChosenSchedules) =>
+    shown().some(schedule => isChosen(schedule, chosen)) &&
+    (itemSchedule == null || shown().some(schedule => schedule.id === itemSchedule && isChosen(schedule, chosen)))
+}
+
+/**
+ * The configured documents holding the event's type, with how many types each lists; one choosing its schedules
+ * only when it lists the event.
+ */
+function configuredMatches(
+  parsed: { candidate: { id: number }; config: ProgrammeDynamicConfig | null; hasConfigField: boolean }[],
+  templateId: number,
+  holds: (chosen: ChosenSchedules) => boolean,
+  congregationId: number,
+) {
+  const matches: { id: number; breadth: number }[] = []
+  for (const { candidate, config, hasConfigField } of parsed) {
+    // A non-null `dynamicConfig` that fails to parse is a data-integrity issue,
+    // not a legit legacy row. Log so operators can spot it — the row would
+    // otherwise silently keep falling through to /board forever.
+    if (hasConfigField && config == null) {
+      logger.warn('programme dynamic doc has malformed dynamicConfig, skipping', {
+        candidateId: candidate.id,
+        congregationId,
+      })
+      continue
+    }
+    const ofType = config?.templates.find(t => t.templateId === templateId)
+    if (ofType != null && (ofType.schedules == null || holds(ofType.schedules))) {
+      matches.push({ id: candidate.id, breadth: config?.templates.length ?? 0 })
+    }
+  }
+  return matches
 }
 
 // Resolves the best-effort public URL where an assignee can view their upcoming
@@ -54,6 +130,8 @@ export async function resolveProgrammeLink(
   db: TransactionClient,
   event: { id: number; templateId: number | null },
   congregationId: number,
+  /** The item a notice is about: a document choosing its schedules (6c) must hold that item's schedule. */
+  itemId?: number,
 ): Promise<string> {
   if (event.templateId == null) return '/board'
 
@@ -76,22 +154,11 @@ export async function resolveProgrammeLink(
     hasConfigField: c.dynamicConfig != null,
   }))
 
-  const matches: { id: number; breadth: number }[] = []
-  for (const { candidate, config, hasConfigField } of parsed) {
-    // A non-null `dynamicConfig` that fails to parse is a data-integrity issue,
-    // not a legit legacy row. Log so operators can spot it — the row would
-    // otherwise silently keep falling through to /board forever.
-    if (hasConfigField && config == null) {
-      logger.warn('programme dynamic doc has malformed dynamicConfig, skipping', {
-        candidateId: candidate.id,
-        congregationId,
-      })
-      continue
-    }
-    if (config?.templates.some(t => t.templateId === event.templateId)) {
-      matches.push({ id: candidate.id, breadth: config.templates.length })
-    }
-  }
+  const choosing = parsed.some(({ config }) =>
+    config?.templates.some(t => t.templateId === event.templateId && t.schedules != null),
+  )
+  const holds = choosing ? await listsEvent(db, eventRow.schedules, itemId, congregationId) : () => true
+  const matches = configuredMatches(parsed, event.templateId, holds, congregationId)
 
   // Several documents can hold the same event and nothing in the model says
   // which one it belongs to. The narrowest is the likelier destination — a

@@ -1,4 +1,4 @@
-import { EventTemplateKey } from '~/features/events/model/event-template.type'
+import { PART_ITEMS, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
@@ -16,19 +16,11 @@ export async function refreshConflictFlags(
   endDate: Date,
   congregationId: number,
 ) {
-  // Find all programme events overlapping the range, regardless of whether
-  // they have a template link. Day-off events themselves have no
-  // assignments and are excluded to avoid pointless iteration.
-  //
-  // The `NOT: { template: {...} }` shape (rather than
-  // `template: { key: { not } }`) matters: Prisma's relational filter
-  // inner-joins through `template`, so the `key: { not: 'day-off' }` form
-  // silently excludes events whose templateId is null — a shape legacy
-  // imports and older data may still carry.
+  // Every event overlapping the range, with or without a template: a filter through `template` would inner-join it and
+  // drop the events that have none.
   const overlappingEvents = await db.event.findMany({
     where: {
       congregationId,
-      NOT: { template: { key: EventTemplateKey.DayOff } },
       startDate: { lte: endDate },
       endDate: { gte: startDate },
     },
@@ -41,19 +33,21 @@ export async function refreshConflictFlags(
 
   // Fetch every affected row up front rather than per event. The previous shape issued
   // one parts query, one services query and two absence lookups PER EVENT PER ROW, so a
-  // single day-off edit could fan out into dozens of round trips.
-  const parts = await db.eventPart.findMany({
+  // single absence edit could fan out into dozens of round trips.
+  // A part's people are on its room rows (parallel rooms R4, no dual-write): each room it holds is flagged on its own.
+  const rooms = await db.itemRoom.findMany({
     where: {
-      eventId: { in: eventIds },
       congregationId,
       OR: [{ assigneeId: memberId }, { assistantId: memberId }],
+      item: { ...PART_ITEMS, eventId: { in: eventIds }, congregationId },
     },
-    select: { id: true, eventId: true, assigneeId: true, assistantId: true },
+    select: { id: true, itemId: true, assigneeId: true, assistantId: true, item: { select: { eventId: true } } },
   })
+  const parts = rooms.map(({ item, ...row }) => ({ ...row, eventId: item.eventId }))
 
   // Service-role rows have a single assignee, so no co-participant to consider.
-  const services = await db.eventServicePart.findMany({
-    where: { eventId: { in: eventIds }, assigneeId: memberId, congregationId },
+  const services = await db.item.findMany({
+    where: { ...SERVICE_ITEMS, eventId: { in: eventIds }, assigneeId: memberId, congregationId },
     select: { id: true, eventId: true, assigneeId: true },
   })
 
@@ -79,37 +73,35 @@ export async function refreshConflictFlags(
   const windowStart = overlappingEvents.reduce((min, e) => (e.startDate < min ? e.startDate : min), startDate)
   const windowEnd = overlappingEvents.reduce((max, e) => (e.endDate > max ? e.endDate : max), endDate)
 
-  const dayOffs =
+  const absences =
     participantIds.size === 0
       ? []
-      : await db.event.findMany({
+      : await db.absence.findMany({
           where: {
             congregationId,
-            template: { key: EventTemplateKey.DayOff },
-            createdBy: { memberId: { in: [...participantIds] } },
+            memberId: { in: [...participantIds] },
             startDate: { lte: windowEnd },
             endDate: { gte: windowStart },
           },
-          // Absences resolve to a Member through Event.createdBy — see checkDayOffConflict.
-          select: { startDate: true, endDate: true, createdBy: { select: { memberId: true } } },
+          select: { startDate: true, endDate: true, memberId: true },
         })
 
-  const dayOffsByMember = new Map<number, { start: number; end: number }[]>()
-  for (const dayOff of dayOffs) {
-    const absentMemberId = dayOff.createdBy?.memberId
+  const absencesByMember = new Map<number, { start: number; end: number }[]>()
+  for (const absence of absences) {
+    const absentMemberId = absence.memberId
     if (absentMemberId == null) continue
-    const ranges = dayOffsByMember.get(absentMemberId) ?? []
-    ranges.push({ start: dayOff.startDate.getTime(), end: dayOff.endDate.getTime() })
-    dayOffsByMember.set(absentMemberId, ranges)
+    const ranges = absencesByMember.get(absentMemberId) ?? []
+    ranges.push({ start: absence.startDate.getTime(), end: absence.endDate.getTime() })
+    absencesByMember.set(absentMemberId, ranges)
   }
 
   const eventById = new Map(overlappingEvents.map(event => [event.id, event]))
 
   // Mirrors checkDayOffConflict's SQL predicate exactly:
-  // dayOff.startDate <= event.endDate AND dayOff.endDate >= event.startDate.
+  // absence.startDate <= event.endDate AND absence.endDate >= event.startDate.
   function isAbsent(participantId: number | null, eventId: number): boolean {
     if (participantId == null) return false
-    const ranges = dayOffsByMember.get(participantId)
+    const ranges = absencesByMember.get(participantId)
     if (ranges == null) return false
     const event = eventById.get(eventId)
     if (event == null) return false
@@ -118,11 +110,11 @@ export async function refreshConflictFlags(
     return ranges.some(range => range.start <= eventEnd && range.end >= eventStart)
   }
 
-  const partsInConflict: number[] = []
-  const partsClear: number[] = []
+  const roomsInConflict: number[] = []
+  const roomsClear: number[] = []
   for (const part of parts) {
     const conflict = isAbsent(part.assigneeId, part.eventId) || isAbsent(part.assistantId, part.eventId)
-    ;(conflict ? partsInConflict : partsClear).push(part.id)
+    ;(conflict ? roomsInConflict : roomsClear).push(part.id)
   }
 
   const servicesInConflict: number[] = []
@@ -131,26 +123,20 @@ export async function refreshConflictFlags(
     ;(isAbsent(service.assigneeId, service.eventId) ? servicesInConflict : servicesClear).push(service.id)
   }
 
-  // Two writes per table at most, instead of one per row.
-  if (partsInConflict.length > 0) {
-    await db.eventPart.updateMany({
-      where: { id: { in: partsInConflict }, congregationId },
-      data: { hasConflict: true },
-    })
+  // A few writes, never one per row: the parts' rooms, then the duties (items), each set or cleared at once.
+  const flag = async (ids: number[], hasConflict: boolean, on: 'rooms' | 'services') => {
+    if (ids.length === 0) return
+    if (on === 'rooms')
+      await db.itemRoom.updateMany({ where: { id: { in: ids }, congregationId }, data: { hasConflict } })
+    else await db.item.updateMany({ where: { id: { in: ids }, congregationId }, data: { hasConflict } })
   }
-  if (partsClear.length > 0) {
-    await db.eventPart.updateMany({ where: { id: { in: partsClear }, congregationId }, data: { hasConflict: false } })
-  }
-  if (servicesInConflict.length > 0) {
-    await db.eventServicePart.updateMany({
-      where: { id: { in: servicesInConflict }, congregationId },
-      data: { hasConflict: true },
-    })
-  }
-  if (servicesClear.length > 0) {
-    await db.eventServicePart.updateMany({
-      where: { id: { in: servicesClear }, congregationId },
-      data: { hasConflict: false },
-    })
+  await flag(roomsInConflict, true, 'rooms')
+  await flag(roomsClear, false, 'rooms')
+  await flag(servicesInConflict, true, 'services')
+  await flag(servicesClear, false, 'services')
+  // A room written is its part changed (its updatedAt, which the board and the feed read).
+  const touched = [...new Set(parts.map(part => part.itemId))]
+  if (touched.length > 0) {
+    await db.item.updateMany({ where: { id: { in: touched }, congregationId }, data: { updatedAt: new Date() } })
   }
 }

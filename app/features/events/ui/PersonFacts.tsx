@@ -26,6 +26,8 @@ interface PersonFactsProps {
   userId: string | null
   // The assignment being edited: the anchor of the rotation, and left out of « déjà sur cet évènement ».
   excludePartAssignmentId?: number | null
+  /** The room of the part being assigned (parallel rooms); none, its only or main room. */
+  roomId?: number | null
   excludeServiceAssignmentId?: number | null
   partSlot?: PartSlot
   timeZone: string
@@ -74,6 +76,7 @@ export function PersonFacts({
   eventId,
   userId,
   excludePartAssignmentId,
+  roomId,
   excludeServiceAssignmentId,
   partSlot,
   timeZone,
@@ -85,13 +88,14 @@ export function PersonFacts({
   useEffect(() => {
     if (!userId || userId === 'none') return
     const searchParams = new URLSearchParams({ userId })
-    if (excludePartAssignmentId != null) searchParams.set('excludePartAssignmentId', String(excludePartAssignmentId))
+    if (excludePartAssignmentId != null) searchParams.set('excludePartItemId', String(excludePartAssignmentId))
     if (excludeServiceAssignmentId != null) {
-      searchParams.set('excludeServiceAssignmentId', String(excludeServiceAssignmentId))
+      searchParams.set('excludeServiceItemId', String(excludeServiceAssignmentId))
     }
     if (partSlot) searchParams.set('partSlot', partSlot)
+    if (roomId != null) searchParams.set('roomId', String(roomId))
     fetcher.load(`/programs/events/${eventId}/publisher-info?${searchParams}`)
-  }, [userId, eventId, excludePartAssignmentId, excludeServiceAssignmentId, partSlot])
+  }, [userId, eventId, excludePartAssignmentId, excludeServiceAssignmentId, partSlot, roomId])
 
   if (!userId || userId === 'none') return null
   if (fetcher.state === 'loading') return <FactsLoading />

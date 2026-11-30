@@ -10,8 +10,8 @@ import {
 
 const BILLING = 'https://www.unitae.app/billing?token=abc'
 
-function access(permissions: Permission[], templateResponsible = false): SettingsAccess {
-  return { permissions: new Set(permissions), templateResponsible }
+function access(permissions: Permission[]): SettingsAccess {
+  return { permissions: new Set(permissions) }
 }
 
 const ADMIN = access(Object.values(Permission))
@@ -22,7 +22,19 @@ const keysOf = (a: SettingsAccess, billingUrl: string | null = null) =>
 describe('settingsGroups', () => {
   it('lists every part, grouped and in order, for an administrator with billing configured', () => {
     expect(keysOf(ADMIN, BILLING)).toEqual([
-      ['congregation', ['general', 'publishers', 'templates', 'part-types', 'external-speakers', 'territories', 'map']],
+      [
+        'congregation',
+        [
+          'general',
+          'publishers',
+          'templates',
+          'schedule-templates',
+          'part-types',
+          'external-speakers',
+          'territories',
+          'map',
+        ],
+      ],
       ['access', ['users', 'roles']],
       ['data', ['data', 'audit']],
       ['account', ['subscription']],
@@ -34,7 +46,9 @@ describe('settingsGroups', () => {
   })
 
   it('points the subscription at the billing page, outside the app', () => {
-    const subscription = settingsGroups(ADMIN, BILLING).flatMap(group => group.entries)[11]
+    const subscription = settingsGroups(ADMIN, BILLING)
+      .flatMap(group => group.entries)
+      .find(entry => entry.key === 'subscription')
     expect(subscription).toEqual({ key: 'subscription', href: BILLING, external: true })
   })
 
@@ -48,8 +62,19 @@ describe('settingsGroups', () => {
     expect(keysOf(access([Permission.CanExportCongregationData]))).toEqual([['data', ['data']]])
   })
 
-  it('lets a template responsible in, to the programme templates only', () => {
-    expect(keysOf(access([Permission.CanViewPrograms], true))).toEqual([['congregation', ['templates']]])
+  // A schedule template's responsible holds nothing here (6a-1c); a kind's own responsible opens the types (below).
+  it('opens the templates to the managers’ right, never to reading the programmes', () => {
+    expect(keysOf(access([Permission.CanViewPrograms]))).toEqual([])
+    expect(keysOf(access([Permission.CanManageProgramTemplates]))).toEqual([
+      ['congregation', ['templates', 'schedule-templates', 'part-types']],
+    ])
+  })
+
+  // A kind's own responsible edits their kinds there (D70), and only « Types d’évènement ».
+  it('opens « Types d’évènement » alone to a kind’s responsible', () => {
+    expect(keysOf({ permissions: new Set(), answersForKinds: true })).toEqual([['congregation', ['templates']]])
+    expect(mayOpenSettings({ permissions: new Set(), answersForKinds: true })).toBe(true)
+    expect(firstSettingsHref({ permissions: new Set(), answersForKinds: true })).toBe('/settings/templates')
   })
 
   it('needs the administrator for an import, as the import page does', () => {
@@ -64,7 +89,6 @@ describe('mayOpenSettings', () => {
 
   it('opens Réglages to anyone with one part', () => {
     expect(mayOpenSettings(access([Permission.CanConfigurePermissions]))).toBe(true)
-    expect(mayOpenSettings(access([], true))).toBe(true)
   })
 })
 

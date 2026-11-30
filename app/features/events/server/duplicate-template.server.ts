@@ -3,6 +3,11 @@ import * as m from '~/i18n/paraglide/messages'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
+/**
+ * « Dupliquer » on a meeting type: another type using the same schedule templates, in their order, not copies of them
+ * (user, 2026-11-27). Its meetings get the same items, and what « Modèles de planning » changes in a template reaches
+ * both types. Its own fields and its questions (no answers) are copied; its name says it is a copy.
+ */
 export async function duplicateTemplate(
   db: TransactionClient,
   templateId: number,
@@ -12,11 +17,14 @@ export async function duplicateTemplate(
   const source = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
     include: {
-      parts: {
-        orderBy: { order: 'asc' },
-        include: { allowedRoles: true },
+      scheduleTemplates: {
+        orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
+        select: { scheduleTemplateId: true, order: true },
       },
-      serviceParts: { include: { allowedRoles: true } },
+      fields: {
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
+        select: { name: true, type: true, options: true, order: true, showOnDocuments: true },
+      },
     },
   })
   if (!source) return null
@@ -37,69 +45,23 @@ export async function duplicateTemplate(
       startTime: source.startTime,
       endTime: source.endTime,
       congregationId,
-      parts: {
-        create: source.parts.map(part => ({
-          name: part.name,
-          section: part.section,
-          track: part.track,
-          trackOrder: part.trackOrder,
-          order: part.order,
-          durationMin: part.durationMin,
-          allowExternalSpeaker: part.allowExternalSpeaker,
-          speakerLabel: part.speakerLabel,
-          readerLabel: part.readerLabel,
-          // The kind travels with the part. Without it the copy keeps the
-          // name but loses its share message, slot labels and
-          // external-speaker rule, and looks unclassified everywhere.
-          presetId: part.presetId,
-          congregationId,
-        })),
-      },
-      serviceParts: {
-        create: source.serviceParts.map(role => ({
-          name: role.name,
-          key: `${role.key}-copy-${Date.now()}`,
-          congregationId,
-        })),
-      },
-    },
-    include: {
-      parts: { orderBy: { order: 'asc' } },
-      serviceParts: { orderBy: { name: 'asc' } },
     },
   })
-
-  const sourcePartsByOrder = new Map(source.parts.map(p => [p.order, p]))
-  const sourceServicePartsByName = new Map(source.serviceParts.map(r => [r.name, r]))
-
-  for (const newPart of duplicated.parts) {
-    const sourcePart = sourcePartsByOrder.get(newPart.order)
-    if (!sourcePart) continue
-    const speakerRoleIds = sourcePart.allowedRoles.filter(r => r.asKind === 'speaker').map(r => r.roleId)
-    const readerRoleIds = sourcePart.allowedRoles.filter(r => r.asKind === 'reader').map(r => r.roleId)
-    if (speakerRoleIds.length > 0) {
-      await db.templatePartAllowedRole.createMany({
-        data: speakerRoleIds.map(roleId => ({ partId: newPart.id, roleId, asKind: 'speaker', congregationId })),
-        skipDuplicates: true,
-      })
-    }
-    if (readerRoleIds.length > 0) {
-      await db.templatePartAllowedRole.createMany({
-        data: readerRoleIds.map(roleId => ({ partId: newPart.id, roleId, asKind: 'reader', congregationId })),
-        skipDuplicates: true,
-      })
-    }
-  }
-
-  for (const newRole of duplicated.serviceParts) {
-    const sourceRole = sourceServicePartsByName.get(newRole.name)
-    if (!sourceRole || sourceRole.allowedRoles.length === 0) continue
-    await db.templateServicePartAllowedRole.createMany({
-      data: sourceRole.allowedRoles.map(r => ({ servicePartId: newRole.id, roleId: r.roleId, congregationId })),
-      skipDuplicates: true,
+  if (source.scheduleTemplates.length > 0) {
+    await db.eventKindScheduleTemplate.createMany({
+      data: source.scheduleTemplates.map(link => ({
+        eventKindId: duplicated.id,
+        scheduleTemplateId: link.scheduleTemplateId,
+        order: link.order,
+        congregationId,
+      })),
     })
   }
-
+  if (source.fields.length > 0) {
+    await db.eventKindField.createMany({
+      data: source.fields.map(field => ({ ...field, eventKindId: duplicated.id, congregationId })),
+    })
+  }
   audit({
     action: AuditAction.TemplateDuplicated,
     congregationId,

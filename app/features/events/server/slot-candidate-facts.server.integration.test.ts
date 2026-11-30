@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
+import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -128,7 +129,8 @@ beforeAll(async () => {
       data: { name: 'Sono', eventId: lastSummer.id, assigneeId: members.sono, congregationId },
     })
 
-    await tx.event.create({
+    // An absence on the person's record, and a leftover day-off event on the same days, which must not count twice.
+    const dayOffEvent = await tx.event.create({
       data: {
         name: 'Absence',
         templateId: dayOff.id,
@@ -138,6 +140,19 @@ beforeAll(async () => {
         congregationId,
       },
     })
+    await tx.absence.create({
+      data: {
+        startDate: dayOffEvent.startDate,
+        endDate: dayOffEvent.endDate,
+        memberId: members.away,
+        accountId: awayAccount.id,
+        congregationId,
+      },
+    })
+    await settleFixtureSchedules(tx as never, congregationId)
+    // The slots are named by item id: the mirrored item of each old row.
+    editedPartId = (await tx.item.findUniqueOrThrow({ where: { legacyPartId: editedPartId } })).id
+    editedServiceId = (await tx.item.findUniqueOrThrow({ where: { legacyServiceId: editedServiceId } })).id
   })
 })
 
@@ -146,6 +161,7 @@ afterAll(async () => {
     await withScope(congregationId, async tx => {
       await tx.eventServicePart.deleteMany({})
       await tx.eventPart.deleteMany({})
+      await tx.absence.deleteMany({})
       await tx.event.deleteMany({})
       await tx.externalSpeaker.deleteMany({})
       await tx.eventTemplate.deleteMany({})

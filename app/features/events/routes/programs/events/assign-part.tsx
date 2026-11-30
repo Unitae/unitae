@@ -3,13 +3,15 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { assignPartSchema } from '~/features/events/schemas/assign-part.schema'
 import { assignPart } from '~/features/events/server/event-part-assignments.server'
-import { assignmentBelongsToEvent, canEditEvent } from '~/features/events/server/events-auth.server'
+import { noticeOf } from '~/features/events/server/event-part-rooms.queries'
+import { resolveEventItem } from '~/features/events/server/events-auth.server'
 import {
   buildAssignmentContext,
   dispatchAssignmentDiffs,
   partAssignmentDiffs,
 } from '~/features/events/server/notify-assignment.server'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
+import { canFillSchedule } from '~/features/events/server/schedule-rights.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -18,7 +20,7 @@ import {
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
 import logger from '~/shared/infra/logger.server'
-import { Permission } from '~/shared/types/permission'
+import type { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
 import type { Route } from './+types/assign-part'
 
@@ -41,7 +43,17 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     return data(submission.reply(), { status: 400 })
   }
 
-  const { assignmentId, speakerType, assigneeId, assistantId, externalSpeakerId, topic, durationMin } = submission.value
+  const {
+    itemId: postedItemId,
+    assignmentId: legacyAssignmentId,
+    speakerType,
+    assigneeId,
+    assistantId,
+    externalSpeakerId,
+    topic,
+    durationMin,
+    roomId,
+  } = submission.value
 
   const resolvedExternalSpeakerId = speakerType === 'external' ? externalSpeakerId : null
   const resolvedAssigneeId = speakerType === 'external' ? null : assigneeId
@@ -53,27 +65,23 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const event = await findProgrammeEvent(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
 
-    if (
-      !(await canEditEvent(
-        db,
-        can,
-        currentUser.id,
-        event.templateId ?? null,
-        congregationId,
-        Permission.CanAssignProgramParts,
-      ))
-    ) {
+    // « Attribuer », « Gérer », or the responsible of this schedule's template (plan §10, D7).
+    if (!(await canFillSchedule(db, can, currentUser.id, event, 'part', congregationId))) {
       throw redirect('/programs')
     }
 
-    if (!(await assignmentBelongsToEvent(db, 'part', assignmentId, eventId, congregationId))) {
-      throw redirect('/programs')
-    }
+    // The item's id, or the old row's from a form the previous image rendered (plan T12), of this kind on this event.
+    const assignmentId = await resolveEventItem(
+      db,
+      { itemId: postedItemId ?? null, legacyId: legacyAssignmentId ?? null },
+      'part',
+      eventId,
+      congregationId,
+    )
+    if (assignmentId == null) throw redirect('/programs')
 
-    const assignmentBefore = await db.eventPart.findFirst({
-      where: { id: assignmentId, congregationId },
-      select: { name: true },
-    })
+    // In the room being assigned when the part is held in several (« Lecture — Salle B »).
+    const notice = await noticeOf(db, assignmentId, roomId ?? null, congregationId)
 
     const result = await assignPart(
       db,
@@ -84,6 +92,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       topic,
       congregationId,
       durationMin,
+      roomId,
     )
 
     if ('error' in result) {
@@ -95,12 +104,13 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     session.flash('success', m.programs_assign_part_success())
     logger.info(`Assigned part. User ID: ${currentUser.id}. Event: ${eventId}. Assignment: ${assignmentId}.`)
 
-    // Best-effort notifications: DB write already committed; log-and-continue on queue failures.
+    // Best-effort (dispatchAssignmentDiffs): a notice that fails is logged and never undoes the change.
     const cong = context.get(congregationContext)
     const notifyCtx = buildAssignmentContext({
       event,
-      assignmentName: assignmentBefore?.name,
-      entityType: 'EventPart',
+      assignmentName: notice?.name,
+      room: notice?.room,
+      entityType: 'Item',
       entityId: assignmentId,
       congregationId,
       actorId: currentUser.id,
@@ -111,14 +121,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       { previousAssigneeId: result.previousAssigneeId, previousAssistantId: result.previousAssistantId },
       { assigneeId: resolvedAssigneeId, assistantId: resolvedAssistantId },
     )
-    await dispatchAssignmentDiffs(db, notifyCtx, diffs).catch(err =>
-      logger.error('Failed to dispatch programme-assignment notifications', {
-        err,
-        eventId,
-        assignmentId,
-        congregationId,
-      }),
-    )
+    await dispatchAssignmentDiffs(db, notifyCtx, diffs)
 
     return data({ ok: true }, { headers: { 'Set-Cookie': await commitSession(session) } })
   })

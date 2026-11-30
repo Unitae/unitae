@@ -1,25 +1,58 @@
+import type { DemoHelpLimit } from '~/features/demo'
 import type { Permission } from '~/shared/types/permission'
 
-export const HELP_LOCALES = ['fr', 'en'] as const
+export const HELP_LOCALES = ['fr', 'en', 'pt-PT'] as const
 export type HelpLocale = (typeof HELP_LOCALES)[number]
 
 /** The articles a reader gets when their language has no folder of its own, as messages fall back to en.json. */
 export const HELP_FALLBACK_LOCALE: HelpLocale = 'en'
 
 /**
- * The areas of the app the articles are grouped under, in the order the sidebar lists them. Each one is named by
- * the sidebar's own label, so the help speaks the same words as the page it is about.
+ * The languages the help is written in, which always carry every article. Another language may lack one: its readers
+ * get the English article, and the shipped-set test fails the build until it is translated.
+ */
+export const HELP_SOURCE_LOCALES: readonly HelpLocale[] = ['fr', 'en']
+
+/**
+ * The areas of the app the articles are grouped under, in the order the sidebar lists them, then « Mon compte », which
+ * the person's menu at the foot of the sidebar opens. Each one is named by the label of its entry, so the help speaks
+ * the same words as the page it is about.
  */
 export const HELP_MODULES = [
   'my-territories',
   'absences',
   'board',
+  'publishers',
+  'groups',
+  'activity',
+  'organigram',
+  'programs',
+  'external-speakers',
+  'attendance',
+  'attributions',
   'campaigns',
   'territories',
   'prospection',
+  'statistics',
   'settings',
+  'account',
 ] as const
 export type HelpModule = (typeof HELP_MODULES)[number]
+
+/**
+ * Not a permission: leading a field service group, as its overseer or assistant. It opens that group's reports
+ * without any right, so an article about them names it beside the permissions.
+ */
+export const GROUP_LEADER = 'GroupLeader'
+
+/**
+ * Not a permission either: answering for a schedule template, through a role it names. It fills and publishes that
+ * template's schedules without any right, so an article about them names it beside the permissions.
+ */
+export const SCHEDULE_RESPONSIBLE = 'ScheduleResponsible'
+
+/** What an article may be opened by: a permission, leading a group, or answering for a schedule template. */
+export type HelpAccess = keyof typeof Permission | typeof GROUP_LEADER | typeof SCHEDULE_RESPONSIBLE
 
 export interface HelpArticle {
   slug: string
@@ -28,8 +61,11 @@ export interface HelpArticle {
   /** One line for the home page and the search results. */
   summary: string
   module: HelpModule
-  /** The permissions of the feature, any one of which opens the article. `null` when anyone may read it. */
-  permission: readonly (keyof typeof Permission)[] | null
+  /**
+   * The permissions of the feature, any one of which opens the article, and `GroupLeader` when leading a group also
+   * opens the feature. `null` when anyone may read it.
+   */
+  permission: readonly HelpAccess[] | null
   keywords: string[]
   related: string[]
   order: number
@@ -50,6 +86,8 @@ export type HelpArticleView =
       module: HelpModule
       html: string
       related: { slug: string; title: string }[]
+      /** In a demo copy, what the copy refuses of this task (`demoHelpLimit` in the demo feature). */
+      demoLimit?: DemoHelpLimit | null
     }
   | { kind: 'forbidden'; slug: string }
   | { kind: 'missing'; slug: string }

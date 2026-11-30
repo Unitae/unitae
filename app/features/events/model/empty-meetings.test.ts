@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayInSameWeek, isAwaitingProgramme, planMeetingMoves } from './empty-meetings'
+import { dayInSameWeek, isAwaitingProgramme, planMeetingMoves, programmeAwaits } from './empty-meetings'
 
 describe('dayInSameWeek', () => {
   // Weeks run Monday to Sunday: a weekend meeting moved from Saturday to Sunday stays in its week.
@@ -41,9 +41,8 @@ describe('isAwaitingProgramme', () => {
   })
 
   // « Autre évènement » has no programme to wait for: empty, it is still an event that can be published.
-  it('is never another event, nor an absence', () => {
+  it('is never another event', () => {
     expect(isAwaitingProgramme({ parts: 0, services: 0, template: { ...midweek, key: 'freeform' } })).toBe(false)
-    expect(isAwaitingProgramme({ parts: 0, services: 0, template: { ...midweek, key: 'day-off' } })).toBe(false)
   })
 
   it('is not an event without a template', () => {
@@ -123,5 +122,29 @@ describe('planMeetingMoves', () => {
       move: [],
       remove: [],
     })
+  })
+})
+
+describe('programmeAwaits', () => {
+  const midweek = {
+    key: 'midweek-meeting',
+    scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 12, serviceParts: 4 } } }],
+  }
+  it('says a programme without parts awaits its own while its template has parts to give', () => {
+    expect(programmeAwaits({ kind: 'programme', items: 0, fromTemplate: true }, midweek)).toBe(true)
+    expect(programmeAwaits({ kind: 'programme', items: 3, fromTemplate: true }, midweek)).toBe(false)
+  })
+
+  it('never says so of duties, nor of a programme whose template gives duties alone or nothing', () => {
+    expect(programmeAwaits({ kind: 'duty', items: 0, fromTemplate: true }, midweek)).toBe(false)
+    expect(
+      programmeAwaits(
+        { kind: 'programme', items: 0, fromTemplate: true },
+        { key: 'x', scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 0, serviceParts: 4 } } }] },
+      ),
+    ).toBe(false)
+    expect(programmeAwaits({ kind: 'programme', items: 0, fromTemplate: true }, null)).toBe(false)
+    // Added empty by hand: nothing of the template's to wait for.
+    expect(programmeAwaits({ kind: 'programme', items: 0, fromTemplate: false }, midweek)).toBe(false)
   })
 })

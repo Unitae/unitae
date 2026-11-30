@@ -47,6 +47,24 @@ export const updateEventSchema = z.object({
   endTime: z.string().min(1),
 })
 
+// « Où » on a meeting's part (design « TourA-Salles-Planning »): the rooms ticked besides the main one (one field per
+// room, so one value or several), sent with `partRoomsManaged` so none ticked tells « toute l’assemblée » from a form
+// without the field (an older meeting's copy); and the rooms named for this meeting.
+const meetingRoomsFields = {
+  partRooms: z.preprocess(
+    value => (value == null ? [] : Array.isArray(value) ? value : [value]),
+    z.array(z.coerce.number().int().positive()),
+  ),
+  partRoomsManaged: z
+    .string()
+    .optional()
+    .transform(v => v === 'on'),
+  partNewRooms: z.preprocess(
+    value => (value == null ? [] : Array.isArray(value) ? value : [value]),
+    z.array(z.string().max(80)),
+  ),
+}
+
 export const addPartSchema = z.object({
   intent: z.literal('add-part'),
   partName: z.string().min(1),
@@ -65,27 +83,36 @@ export const addPartSchema = z.object({
   allowedSpeakerRoleIds: roleIdsField.default([]),
   allowedReaderRoleIds: roleIdsField.default([]),
   [MANAGED_ROLE_SLOTS_FIELD]: managedRoleSlotsField.default([]),
+  ...meetingRoomsFields,
 })
 
 export const deletePartSchema = z.object({
   intent: z.literal('delete-part'),
-  partAssignmentId: z.coerce.number(),
+  // The item's id (plan T12); `partAssignmentId` is the old row's, from a form the previous image rendered.
+  partItemId: z.string().optional(),
+  partAssignmentId: z.string().optional(),
 })
 
 export const addServiceSchema = z.object({
   intent: z.literal('add-service'),
   serviceName: z.string().min(1),
   allowedRoleIds: roleIdsField.default([]),
+  // The duties schedule the service goes into, for a meeting holding several; the first one without it.
+  scheduleId: z.coerce.number().int().positive().optional(),
 })
 
 export const deleteServiceSchema = z.object({
   intent: z.literal('delete-service'),
-  serviceAssignmentId: z.coerce.number(),
+  // The item's id (plan T12); `serviceAssignmentId` is the old row's, from a form the previous image rendered.
+  serviceItemId: z.string().optional(),
+  serviceAssignmentId: z.string().optional(),
 })
 
 export const updatePartSchema = z.object({
   intent: z.literal('update-part'),
-  partAssignmentId: z.coerce.number(),
+  // The item's id (plan T12); `partAssignmentId` is the old row's, from a form the previous image rendered.
+  partItemId: z.string().optional(),
+  partAssignmentId: z.string().optional(),
   partName: z.string().min(1),
   partSection: z.string().optional().default(''),
   partTrack: z.string().optional().default(''),
@@ -102,16 +129,14 @@ export const updatePartSchema = z.object({
   allowedSpeakerRoleIds: roleIdsField.default([]),
   allowedReaderRoleIds: roleIdsField.default([]),
   [MANAGED_ROLE_SLOTS_FIELD]: managedRoleSlotsField.default([]),
+  ...meetingRoomsFields,
 })
 
 export const updateServiceSchema = z.object({
   intent: z.literal('update-service'),
-  serviceAssignmentId: z.coerce.number(),
+  // The item's id (plan T12); `serviceAssignmentId` is the old row's, from a form the previous image rendered.
+  serviceItemId: z.string().optional(),
+  serviceAssignmentId: z.string().optional(),
   serviceName: z.string().min(1),
   allowedRoleIds: roleIdsField.default([]),
-})
-
-export const applyTemplateSchema = z.object({
-  intent: z.literal('apply-template'),
-  templateId: z.coerce.number(),
 })

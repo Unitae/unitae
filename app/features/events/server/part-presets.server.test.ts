@@ -13,6 +13,8 @@ const { createPartPreset, deletePartPreset, updatePartPreset } = await import('.
 
 function makeDb() {
   return {
+    // Each create attempt runs in a savepoint: nothing to do here.
+    $executeRawUnsafe: vi.fn().mockResolvedValue(0 as never),
     partPreset: {
       findFirst: vi.fn().mockResolvedValue(null as never),
       findMany: vi.fn().mockResolvedValue([] as never),
@@ -30,6 +32,7 @@ function input(overrides: Record<string, unknown> = {}) {
     speakerLabel: 'Orateur',
     readerLabel: null,
     allowExternalSpeaker: true,
+    printsStudentSlip: false,
     shareMessage: 'Bonjour {{assigneeFirstname}}, tu as {{partName}} le {{date}}.',
     ...overrides,
   }
@@ -118,6 +121,15 @@ describe('createPartPreset', () => {
     await createPartPreset(db as never, input({ hasReaderSlot: true, readerLabel: 'Interlocuteur' }), 1, 7)
 
     expect(createdData(db).readerLabel).toBe('Interlocuteur')
+  })
+
+  it('stores whether the kind offers the S-89 slip', async () => {
+    const db = makeDb()
+    db.partPreset.findMany.mockResolvedValue([] as never)
+
+    await createPartPreset(db as never, input({ printsStudentSlip: true }), 42, 7)
+
+    expect(createdData(db)).toMatchObject({ printsStudentSlip: true })
   })
 })
 
@@ -219,7 +231,7 @@ describe('deletePartPreset', () => {
       id: 5,
       name: 'Prière',
       isSystem: true,
-      _count: { templateParts: 0, eventParts: 0 },
+      _count: { templateParts: 0, items: 0 },
     } as never)
 
     expect(await deletePartPreset(db as never, 5, 1, 7)).toEqual({ ok: false, reason: 'system' })
@@ -234,16 +246,28 @@ describe('deletePartPreset', () => {
       id: 5,
       name: 'Discours',
       isSystem: false,
-      _count: { templateParts: 2, eventParts: 9 },
+      _count: { templateParts: 2, items: 9 },
     } as never)
 
     expect(await deletePartPreset(db as never, 5, 1, 7)).toEqual({ ok: false, reason: 'in-use', partCount: 11 })
     expect(db.partPreset.delete).not.toHaveBeenCalled()
   })
 
+  // Programme parts count from items, parts only: a duty carrying the type never blocks it.
+  it('counts template parts and programme parts, never duties', async () => {
+    const db = makeDb()
+    db.partPreset.findFirst.mockResolvedValue(null as never)
+
+    await deletePartPreset(db as never, 5, 1, 7)
+
+    expect(db.partPreset.findFirst.mock.calls[0][0].select._count).toEqual({
+      select: { templateParts: true, items: { where: { AND: [{ schedule: { kind: 'programme' } }] } } },
+    })
+  })
+
   it.each([
-    ['a single template part', { templateParts: 1, eventParts: 0 }, 1],
-    ['a single event part', { templateParts: 0, eventParts: 1 }, 1],
+    ['a single template part', { templateParts: 1, items: 0 }, 1],
+    ['a single programme part, counted from items', { templateParts: 0, items: 1 }, 1],
   ])('refuses deletion for %s', async (_label, counts, expected) => {
     // The boundary matters: one referencing part is enough to lose a kind, and
     // both sides of the sum must count.
@@ -268,7 +292,7 @@ describe('deletePartPreset', () => {
       id: 5,
       name: 'Discours',
       isSystem: false,
-      _count: { templateParts: 0, eventParts: 0 },
+      _count: { templateParts: 0, items: 0 },
     } as never)
 
     expect(await deletePartPreset(db as never, 5, 1, 7)).toEqual({ ok: true, name: 'Discours' })

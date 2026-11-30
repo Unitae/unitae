@@ -31,7 +31,8 @@ const MEETING = {
   templateId: 270,
   startDate: new Date('2026-11-19T23:30:00Z'),
   createdById: null,
-  _count: { eventParts: 0, eventServiceParts: 0 },
+  origin: 'job',
+  _count: { items: 0 },
 }
 
 beforeEach(() => {
@@ -46,7 +47,10 @@ describe('createMeetingProgramme', () => {
     const created = await createMeetingProgramme(db as never, 55, CTX)
 
     expect(created).toEqual({ id: 55, templateId: 270, day: '2026-11-19' })
-    expect(giveProgramme).toHaveBeenCalledWith(db, TEMPLATE, 55, '2026-11-19', CTX, { reused: true })
+    // kindTemplate's copy: the kind uses no duties template here.
+    expect(giveProgramme).toHaveBeenCalledWith(db, { ...TEMPLATE, dutiesTemplateIds: [] }, 55, '2026-11-19', CTX, {
+      reused: true,
+    })
   })
 
   // Whoever creates the programme prepares the meeting; its name and hours, perhaps moved for that week, stay.
@@ -55,7 +59,7 @@ describe('createMeetingProgramme', () => {
 
     expect(db.event.update).toHaveBeenCalledWith({
       where: { id_congregationId: { id: 55, congregationId: 7 } },
-      data: { createdById: 42 },
+      data: { createdById: 42, origin: 'manual' },
     })
   })
 
@@ -76,7 +80,7 @@ describe('createMeetingProgramme', () => {
   })
 
   it('refuses a meeting that already has a programme', async () => {
-    db.event.findFirst.mockResolvedValue({ ...MEETING, _count: { eventParts: 3, eventServiceParts: 0 } })
+    db.event.findFirst.mockResolvedValue({ ...MEETING, _count: { items: 3 } })
 
     await expect(createMeetingProgramme(db as never, 55, CTX)).rejects.toBeInstanceOf(ProgrammeExistsError)
     expect(giveProgramme).not.toHaveBeenCalled()

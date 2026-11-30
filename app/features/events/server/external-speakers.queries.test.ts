@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mockDb = {
   externalSpeaker: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
   speakerCongregation: { findMany: vi.fn(), findFirst: vi.fn() },
-  eventPart: { findMany: vi.fn() },
+  item: { findMany: vi.fn() },
 }
 
 const {
@@ -38,15 +38,24 @@ function speaker(id: number, name: string, extra: Record<string, unknown> = {}) 
   }
 }
 
+// The part's own schedule decides (plan §10, 5b): its event reads the opposite, as a half-published one can.
+const eventStatusBeside = (schedule: string) => (schedule === 'published' ? 'draft' : 'released')
+
 function part(externalSpeakerId: number, isoDate: string, eventId = 1, status = 'published') {
-  return { externalSpeakerId, event: { id: eventId, startDate: new Date(isoDate), status } }
+  return {
+    externalSpeakerId,
+    // Its one room, where the speaker is (parallel rooms): as every part has since R1.
+    rooms: [{ externalSpeakerId }],
+    schedule: { status },
+    event: { id: eventId, startDate: new Date(isoDate), status: eventStatusBeside(status) },
+  }
 }
 
 describe('listSpeakerDirectory', () => {
   it('gives each speaker its last visit here and its next planned one', async () => {
     mockDb.speakerCongregation.findMany.mockResolvedValue([{ id: 8, name: 'Bagnolet' }])
     mockDb.externalSpeaker.findMany.mockResolvedValue([speaker(1, 'Paul LEROY'), speaker(2, 'Hugo BLANC')])
-    mockDb.eventPart.findMany.mockResolvedValue([
+    mockDb.item.findMany.mockResolvedValue([
       part(1, '2024-06-02T10:00:00Z'),
       part(1, '2026-03-08T10:00:00Z'),
       part(1, '2027-02-07T10:00:00Z', 40, 'draft'),
@@ -66,7 +75,7 @@ describe('listSpeakerDirectory', () => {
   it('never lists an anonymised speaker', async () => {
     mockDb.speakerCongregation.findMany.mockResolvedValue([])
     mockDb.externalSpeaker.findMany.mockResolvedValue([])
-    mockDb.eventPart.findMany.mockResolvedValue([])
+    mockDb.item.findMany.mockResolvedValue([])
 
     await listSpeakerDirectory(mockDb as never, 1, NOW)
 
@@ -79,7 +88,7 @@ describe('listSpeakerDirectory', () => {
       speaker(5, 'Kevin ROCHE', { speakerCongregationId: null, speakerCongregation: null, congregationName: 'Noisy' }),
       speaker(6, 'M. DIALLO', { speakerCongregationId: null, speakerCongregation: null, congregationName: '' }),
     ])
-    mockDb.eventPart.findMany.mockResolvedValue([])
+    mockDb.item.findMany.mockResolvedValue([])
 
     const directory = await listSpeakerDirectory(mockDb as never, 1, NOW)
 
@@ -89,26 +98,30 @@ describe('listSpeakerDirectory', () => {
 
 describe('getSpeakerVisits', () => {
   it('splits a speaker’s visits into upcoming (soonest first) and past (latest first)', async () => {
-    mockDb.eventPart.findMany.mockResolvedValue([
+    mockDb.item.findMany.mockResolvedValue([
       {
         name: 'Discours public',
         topic: 'n° 54',
-        event: { id: 2, startDate: new Date('2026-03-08T10:00:00Z'), status: 'published' },
+        schedule: { status: 'published' },
+        event: { id: 2, startDate: new Date('2026-03-08T10:00:00Z'), status: eventStatusBeside('published') },
       },
       {
         name: 'Discours public',
         topic: '',
-        event: { id: 9, startDate: new Date('2027-02-07T10:00:00Z'), status: 'draft' },
+        schedule: { status: 'draft' },
+        event: { id: 9, startDate: new Date('2027-02-07T10:00:00Z'), status: eventStatusBeside('draft') },
       },
       {
         name: 'Discours public',
         topic: 'n° 131',
-        event: { id: 1, startDate: new Date('2024-06-02T10:00:00Z'), status: 'published' },
+        schedule: { status: 'published' },
+        event: { id: 1, startDate: new Date('2024-06-02T10:00:00Z'), status: eventStatusBeside('published') },
       },
       {
         name: 'Discours public',
         topic: 'n° 102',
-        event: { id: 7, startDate: new Date('2026-12-14T10:00:00Z'), status: 'draft' },
+        schedule: { status: 'draft' },
+        event: { id: 7, startDate: new Date('2026-12-14T10:00:00Z'), status: eventStatusBeside('draft') },
       },
     ])
 
@@ -116,7 +129,8 @@ describe('getSpeakerVisits', () => {
 
     expect(visits.upcoming.map(v => v.eventId)).toEqual([7, 9])
     expect(visits.past.map(v => v.eventId)).toEqual([2, 1])
-    expect(visits.past[0]).toMatchObject({ partName: 'Discours public', topic: 'n° 54', status: 'published' })
+    expect(visits.past[0]).toMatchObject({ partName: 'Discours public', topic: 'n° 54', status: 'released' })
+    expect(visits.upcoming[0]).toMatchObject({ eventId: 7, status: 'draft' })
   })
 })
 
@@ -127,7 +141,7 @@ describe('listExternalSpeakerOptions', () => {
       speaker(2, 'Hugo BLANC', { speakerCongregationId: null, speakerCongregation: null, congregationName: 'Noisy' }),
       speaker(3, 'Antoine MERCIER'),
     ])
-    mockDb.eventPart.findMany.mockResolvedValue([part(1, '2026-03-08T10:00:00Z'), part(3, '2025-02-09T10:00:00Z')])
+    mockDb.item.findMany.mockResolvedValue([part(1, '2026-03-08T10:00:00Z'), part(3, '2025-02-09T10:00:00Z')])
 
     const options = await listExternalSpeakerOptions(mockDb as never, 1, NOW)
 

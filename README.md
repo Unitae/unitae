@@ -2,7 +2,9 @@
 
 Open-source web application for managing Jehovah's Witnesses congregations. Manage territories, track publisher activity, share documents, and organize congregation life.
 
-Built by [MindsersIT](https://mindsers.it/) and available as a managed service at [unitae.app](https://unitae.app).
+Built by [MindsersIT](https://mindsers.it/) and available as a managed service at [unitae.app](https://www.unitae.app).
+
+**Website:** [www.unitae.app](https://www.unitae.app) · [Features](https://www.unitae.app/features) · [Self-hosting guide](https://www.unitae.app/self-hosting) · [Documentation](docs/README.md)
 
 ## Features
 
@@ -17,11 +19,11 @@ Built by [MindsersIT](https://mindsers.it/) and available as a managed service a
 
 There are three ways to use Unitae:
 
-| | Best for |
-|---|---|
-| [**Managed hosting**](docs/managed-hosting/getting-started.md) | Sign up and start using immediately — zero setup |
-| [**Self-hosted**](docs/self-hosting/getting-started.md) | Run Unitae on your own server with Docker Compose or PM2 |
-| [**Development**](docs/development/getting-started.md) | Set up a local environment to contribute |
+|                                                                | Best for                                                 |
+| -------------------------------------------------------------- | -------------------------------------------------------- |
+| [**Managed hosting**](docs/managed-hosting/getting-started.md) | Sign up and start using immediately — zero setup         |
+| [**Self-hosted**](docs/self-hosting/getting-started.md)        | Run Unitae on your own server with Docker Compose or PM2 |
+| [**Development**](docs/development/getting-started.md)         | Set up a local environment to contribute                 |
 
 ## GDPR Compliance
 
@@ -38,7 +40,7 @@ Unitae processes religious affiliation data (special category data under GDPR Ar
 - **Deletion ledger** — Tracks anonymization operations for backup reconciliation
 - **Tenant isolation** — PostgreSQL Row-Level Security ensures strict data separation between congregations
 
-For the managed hosting service at [unitae.app](https://unitae.app), MindsersIT acts as data processor and provides a Data Processing Agreement (DPA) to each congregation.
+For the managed hosting service at [unitae.app](https://www.unitae.app), MindsersIT acts as data processor and provides a Data Processing Agreement (DPA) to each congregation.
 
 Self-hosted instances are under the sole responsibility of the deploying entity — MindsersIT has no processor role since no data transits through its systems.
 

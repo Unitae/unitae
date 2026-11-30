@@ -1,0 +1,80 @@
+---
+
+slug: schedules
+title: Como preparar e publicar os planeamentos de uma reunião?
+summary: Publicar cada planeamento ao seu ritmo, adicionar um, renomeá-lo, eliminá-lo, alterar o tipo da reunião.
+module: programs
+permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
+keywords: planeamento, planeamentos, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável
+related: my-parts, absences, external-speakers
+order: 2
+---
+
+Uma reunião tem os seus **planeamentos**: o seu planeamento **espiritual** (as partes, com o orador e o leitor) e os seus **serviços** (indicadores, áudio e vídeo, palco…). Cada um tem o seu bloco na página da reunião, em **Reuniões › Programas**: o nome, o tipo, o responsável, o estado e os botões.
+
+O responsável de um planeamento é a função que o seu modelo indica: o seu titular e os seus ajudantes. Quem tem essa função preenche e publica o planeamento, e altera as suas partes ou serviços (**Editar o planeamento**). Um planeamento sem responsável fica a cargo de quem gere os programas.
+
+Um tipo de evento também tem o seu responsável, escolhido em **Definições › Tipos de evento**: o seu titular e os seus ajudantes criam os eventos desse tipo, alteram-nos, mudam o seu tipo e eliminam-nos. Também alteram o próprio tipo em **Definições › Tipos de evento**: o seu nome, dia, horários, cor e os planeamentos criados com cada evento, e encontram aí **Transferir os próximos eventos** quando o dia ou os horários mudam. Em **Planeamentos utilizados**, **Usar um modelo** acrescenta um modelo aos planeamentos que os novos eventos recebem, as setas mudam a sua ordem e a cruz retira um: os eventos já criados mantêm os seus. Essa função não dá nenhum direito sobre os seus planeamentos, que ficam com o responsável de cada modelo. Um tipo sem responsável fica a cargo de quem gere os programas.
+
+Um tipo também pode fazer perguntas a cada um dos seus eventos. Quem gere os tipos de evento e o responsável do tipo escolhem-nas: em **Definições › Tipos de evento**, abra o tipo e, em **Informações**, escolha **Adicionar uma informação**. Dê-lhe um nome, o seu tipo de resposta (texto curto, texto longo, escolha, ligação, data ou pessoa) e diga se é mostrada nos documentos do quadro. As setas mudam a sua ordem, o lápis altera uma informação, a cruz retira-a com as respostas já dadas. **Editar a reunião** faz depois estas perguntas, tal como **Uma data específica** quando se cria um evento. Uma **pessoa** indica alguém da congregação sem lhe confiar uma tarefa: não é avisada. As respostas aparecem sob o título do evento.
+
+## Criar reuniões
+
+Em **Reuniões › Programas**, **Novo** abre **Criar reuniões**. Cada reunião criada vem com os planeamentos que o seu tipo utiliza: a página mostra-os sob cada tipo, com o que contêm. As reuniões já criadas antecipadamente, ainda vazias, recebem os seus em vez de serem criadas outra vez; as que já estão preparadas não mudam.
+
+Uma data desmarcada é ignorada; se uma reunião tinha sido criada antecipadamente nesse dia, é retirada. Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa reunião. Uma reunião tem um planeamento espiritual e tantos planeamentos de serviços quantos precisar: outro modelo de serviços (uma videoconferência, uma limpeza…) adiciona-se com **Adicionar um planeamento**.
+
+## Publicar um planeamento
+
+Cada planeamento é publicado ao seu ritmo: os serviços podem sair antes do planeamento espiritual.
+
+1. Abra a reunião.
+2. No bloco do planeamento, clique em **Publicar**.
+
+Se alguns lugares ainda não têm ninguém, a página pergunta primeiro: **Publicar mesmo assim** publica, e esses lugares aparecem «Por preencher» no quadro.
+
+As pessoas desse planeamento são avisadas; as dos outros planeamentos não. No quadro, os membros veem os planeamentos publicados, e nada dos outros.
+
+No topo da página, **Publicar tudo** publica de uma vez todos os planeamentos em rascunho que pode publicar, e diz o que fica em rascunho, e porquê. Se publica os planeamentos de que é responsável, o botão chama-se **Publicar o seu planeamento** ou **Publicar os seus planeamentos**.
+
+Um planeamento não é publicado:
+
+- enquanto alguém designado estiver ausente nesse dia: o seu bloco indica-o, e em que parte; designe outra pessoa, ou retire-a. Os outros planeamentos da reunião não ficam retidos;
+- enquanto estiver vazio: nenhum planeamento é obrigatório, por isso um sem partes nem serviços fica em rascunho.
+
+Uma reunião criada com antecedência sem programa propõe **Criar o programa** em vez de a publicar.
+
+Para retomar um planeamento, clique em **Voltar ao rascunho** no seu bloco: sai do quadro. Os outros planeamentos continuam publicados.
+
+## Adicionar um planeamento
+
+1. Clique em **Adicionar um planeamento**, no topo da página.
+2. Escolha um modelo: os que o tipo da reunião utiliza aparecem primeiro. O planeamento chega com as suas partes ou serviços, em rascunho. Um modelo que a reunião já tem, ou um modelo espiritual quando ela já tem o seu programa, fica a cinzento, com o motivo.
+
+Com o direito de gerir os programas, **Planeamento vazio…** cria um planeamento só para esta reunião: dê-lhe um nome e o tipo, espiritual ou serviços. Para o reutilizar, crie antes um modelo nas **Definições**.
+
+Uma reunião tem um planeamento de cada tipo: um planeamento espiritual e um planeamento de serviços.
+
+## Renomear ou eliminar um planeamento
+
+O menu **…** do seu bloco propõe:
+
+- **Renomear nesta reunião**: o novo nome vale só para esta reunião, e o modelo mantém o seu;
+- **Eliminar o planeamento**: a reunião fica, com os outros planeamentos e a assistência. Se o planeamento estava publicado, as pessoas avisadas da sua designação recebem «Designação cancelada».
+
+## Editar um planeamento
+
+**Editar o planeamento**, no seu bloco, abre as partes ou serviços na sua própria página: adicioná-los, alterá-los, reordená-los. Designar as pessoas faz-se na página da reunião.
+
+**Editar a reunião**, no topo da página, altera o nome, a data, o horário e as respostas às perguntas do seu tipo.
+
+## Alterar o tipo de uma reunião
+
+Uma reunião muda de natureza, o Memorial em vez da reunião de semana por exemplo? Escolha **Alterar o tipo** no menu **…** no topo da página.
+
+1. Escolha o novo tipo: a reunião passa a ter o seu nome.
+2. Em **Manter na reunião**, cada planeamento fica marcado. Desmarque o que deve sair: leva as suas designações, e as pessoas avisadas recebem «Designação cancelada» se estava publicado. Um planeamento de que não é responsável fica marcado.
+3. Marque os planeamentos que o novo tipo utiliza. Um planeamento espiritual só fica disponível depois de desmarcar o anterior, e desmarcar o anterior marca-o; um modelo que a reunião já mantém não se adiciona uma segunda vez.
+4. Clique em **Alterar o tipo**.
+
+Os planeamentos mantidos ficam com o seu responsável. Os números de assistência já introduzidos seguem o novo tipo no cartão S-88, ou deixam de contar se este não os tiver.

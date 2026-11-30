@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARCHIVE_VERSION, ENTITY_FILES, EntityIdMap } from './data-transfer.type'
+import { ARCHIVE_VERSION, ENTITY_FILES, EntityIdMap, SUPPORTED_ARCHIVE_VERSIONS } from './data-transfer.type'
 
 describe('EntityIdMap', () => {
   it('stores and retrieves a mapped ID', () => {
@@ -75,8 +75,24 @@ describe('EntityIdMap', () => {
 })
 
 describe('ARCHIVE_VERSION', () => {
-  it('is the current 2.15 schema version', () => {
-    expect(ARCHIVE_VERSION).toBe('2.15')
+  it('accepts the version it writes', () => {
+    expect(SUPPORTED_ARCHIVE_VERSIONS).toContain(ARCHIVE_VERSION)
+  })
+
+  it('is the current 2.27 schema version', () => {
+    expect(ARCHIVE_VERSION).toBe('2.27')
+  })
+
+  it('still imports 2.22 archives, whose template items all belong to a kind', () => {
+    expect(SUPPORTED_ARCHIVE_VERSIONS).toContain('2.22')
+  })
+
+  it('still imports 2.21 archives, whose template parts are copies per room', () => {
+    expect(SUPPORTED_ARCHIVE_VERSIONS).toContain('2.21')
+  })
+
+  it('still imports 2.19 archives', () => {
+    expect(SUPPORTED_ARCHIVE_VERSIONS).toContain('2.19')
   })
 })
 
@@ -90,6 +106,30 @@ describe('ENTITY_FILES', () => {
     expect(ENTITY_FILES).toContain('member-role-assignments')
     expect(ENTITY_FILES).toContain('territories')
     expect(ENTITY_FILES).toContain('board-documents')
+  })
+
+  it('has absences after the records, accounts and events they point at', () => {
+    const at = (file: EntityFile) => ENTITY_FILES.indexOf(file)
+    expect(at('absences')).toBeGreaterThan(at('members'))
+    expect(at('absences')).toBeGreaterThan(at('user-accounts'))
+    expect(at('absences')).toBeGreaterThan(at('events'))
+  })
+
+  it('has the schedules between what they point at and the items that name them', () => {
+    const at = (file: EntityFile) => ENTITY_FILES.indexOf(file)
+    expect(at('schedule-templates')).toBeGreaterThan(at('roles'))
+    expect(at('schedule-templates')).toBeLessThan(at('programme-template-parts'))
+    expect(at('kind-schedule-templates')).toBeGreaterThan(at('programme-templates'))
+    expect(at('kind-schedule-templates')).toBeGreaterThan(at('schedule-templates'))
+    expect(at('schedules')).toBeGreaterThan(at('events'))
+    expect(at('schedules')).toBeLessThan(at('programme-part-assignments'))
+  })
+
+  it('has a template’s rooms after its schedule template and the parts held in them', () => {
+    const at = (file: EntityFile) => ENTITY_FILES.indexOf(file)
+    expect(at('schedule-template-rooms')).toBeGreaterThan(at('schedule-templates'))
+    expect(at('programme-template-part-rooms')).toBeGreaterThan(at('schedule-template-rooms'))
+    expect(at('programme-template-part-rooms')).toBeGreaterThan(at('programme-template-parts'))
   })
 
   it('has attendance after the events it belongs to and the accounts that entered it', () => {

@@ -1,7 +1,10 @@
+import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { daysOnWeekday, programmeKey } from '~/features/events/model/programme-dates'
+import { EMPTY_MEETING } from '~/features/events/server/empty-meetings.queries'
 import {
   giveProgramme,
+  kindTemplate,
   lockTemplates,
   TEMPLATE_INCLUDE,
   type TemplateWithRelations,
@@ -41,8 +44,8 @@ export class ProgrammeExistsError extends ConflictError {
   }
 }
 
-// Absences and freeform events have templates of their own, which no programme may be created from: an « Absence »
-// created here would read as its author being away that day.
+// The freeform template has nothing for a programme to copy, and its events are made one at a time: no programme is
+// created from a system template.
 const NOT_A_SYSTEM_TEMPLATE = { notIn: [...SYSTEM_TEMPLATE_KEYS] }
 
 /**
@@ -57,10 +60,12 @@ export async function createProgrammeSeries(
   ctx: CreationContext,
 ): Promise<SeriesResult> {
   const ids = [...new Set(input.templateIds)]
-  const templates: TemplateWithRelations[] = await db.eventTemplate.findMany({
-    where: { id: { in: ids }, congregationId: ctx.congregationId, key: NOT_A_SYSTEM_TEMPLATE },
-    include: TEMPLATE_INCLUDE,
-  })
+  const templates: TemplateWithRelations[] = (
+    await db.eventTemplate.findMany({
+      where: { id: { in: ids }, congregationId: ctx.congregationId, key: NOT_A_SYSTEM_TEMPLATE },
+      include: TEMPLATE_INCLUDE,
+    })
+  ).map(kindTemplate)
   const recurring = templates.filter(template => template.weekDay != null)
   if (recurring.length !== ids.length) throw new NotFoundError('EventTemplate')
 
@@ -135,7 +140,8 @@ function hasProgramme(template: TemplateWithRelations): boolean {
 
 /** Deletes an empty meeting created ahead on a day the series passes on purpose. */
 async function removeEmptyMeeting(db: TransactionClient, eventId: number, ctx: CreationContext) {
-  await db.event.deleteMany({ where: { id: eventId, congregationId: ctx.congregationId } })
+  // Checked again in the query: only the job's empty meeting goes, whatever the caller read.
+  await db.event.deleteMany({ where: { id: eventId, congregationId: ctx.congregationId, ...EMPTY_MEETING } })
   await auditInTransaction(db, {
     action: AuditAction.EventDeleted,
     congregationId: ctx.congregationId,
@@ -148,25 +154,37 @@ async function removeEmptyMeeting(db: TransactionClient, eventId: number, ctx: C
 /**
  * Gives a meeting without a programme its template's programme. One the recurring-events job created ahead gets its
  * hours and name from the template and the congregation's zone first — they may have changed since — and the person as
- * its author. One someone prepared before, then emptied, keeps its author, name and hours.
+ * its author. One made by hand, or prepared before and then emptied, keeps its name and hours, and its author unless
+ * it has none.
  */
 async function fillMeeting(
   db: TransactionClient,
   template: TemplateWithRelations,
-  event: { id: number; createdById?: number | null },
+  event: { id: number; createdById?: number | null; origin?: string },
   day: string,
   ctx: CreationContext,
 ): Promise<CreatedProgramme> {
   const eventId = event.id
-  if (event.createdById != null) return giveProgramme(db, template, eventId, day, ctx, { reused: true })
+  if (event.origin !== EventOrigin.Job) {
+    // Not the job's (made by hand or restored): its name and hours stay. Whoever fills it prepares it when nobody is
+    // named — its author's account may have gone — as « Créer le programme » does.
+    if (event.createdById == null) {
+      await db.event.update({
+        where: { id_congregationId: { id: eventId, congregationId: ctx.congregationId } },
+        data: { createdById: ctx.actorId },
+      })
+    }
+    return giveProgramme(db, template, eventId, day, ctx, { reused: true })
+  }
   await db.event.update({
     where: { id_congregationId: { id: eventId, congregationId: ctx.congregationId } },
     data: {
       name: template.name,
       startDate: combineLocalDateTime(day, template.startTime, ctx.timezone),
       endDate: combineLocalDateTime(day, template.endTime, ctx.timezone),
-      // Whoever gives it its programme prepares it: the meeting is no longer one nobody created.
+      // Whoever gives it its programme prepares it: the meeting is no longer the job’s.
       createdById: ctx.actorId,
+      origin: EventOrigin.Manual,
     },
   })
   return giveProgramme(db, template, eventId, day, ctx, { reused: true })
@@ -181,10 +199,11 @@ export async function createProgrammeOnDay(
   input: { templateId: number; day: string },
   ctx: CreationContext,
 ): Promise<CreatedProgramme> {
-  const template: TemplateWithRelations | null = await db.eventTemplate.findFirst({
+  const loaded = await db.eventTemplate.findFirst({
     where: { id: input.templateId, congregationId: ctx.congregationId, key: NOT_A_SYSTEM_TEMPLATE },
     include: TEMPLATE_INCLUDE,
   })
+  const template: TemplateWithRelations | null = loaded && kindTemplate(loaded)
   if (!template) throw new NotFoundError('EventTemplate', input.templateId)
 
   await lockTemplates(db, [template.id], ctx.congregationId)
@@ -212,27 +231,29 @@ export async function createProgrammeOnDay(
 const EVENT_STATE = {
   id: true,
   createdById: true,
+  origin: true,
   attendance: { select: { id: true } },
-  _count: { select: { eventParts: true, eventServiceParts: true } },
+  _count: { select: { items: true } },
 } as const
 
 interface EventState {
   createdById?: number | null
+  origin?: string
   attendance?: { id: number } | null
-  _count?: { eventParts: number; eventServiceParts: number }
+  _count?: { items: number }
 }
 
 /** The event has a programme: parts or services. One without is filled when someone asks for its programme. */
 function hasParts(event: EventState): boolean {
-  return event._count == null || event._count.eventParts > 0 || event._count.eventServiceParts > 0
+  return event._count == null || event._count.items > 0
 }
 
 /**
- * An empty meeting the recurring-events job created ahead: no author, no programme, no attendance. Only those may be
- * deleted when a series passes their day — one someone prepared, or one with counts, stays.
+ * An empty meeting the recurring-events job created ahead (EMPTY_MEETING): origin « job », no programme, no attendance. Only
+ * those may be deleted when a series passes their day — one someone made or prepared, or one with counts, stays.
  */
 function isEmptyMeeting(event: EventState): boolean {
-  return event.createdById === null && event.attendance == null && !hasParts(event)
+  return event.origin === EventOrigin.Job && event.attendance == null && !hasParts(event)
 }
 
 /** The events the templates already have between two days, by `programmeKey`: whether each has a programme, and whether
@@ -240,6 +261,7 @@ function isEmptyMeeting(event: EventState): boolean {
 interface ExistingEvent {
   id: number
   createdById: number | null
+  origin: string
   /** It has parts or services. */
   programme: boolean
   /** An empty meeting created ahead, which a passed day deletes. */
@@ -271,6 +293,7 @@ async function existingProgrammes(
     byDay.set(key, {
       id: event.id,
       createdById: event.createdById,
+      origin: event.origin,
       programme: hasParts(event),
       empty: isEmptyMeeting(event),
     })

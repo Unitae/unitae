@@ -1,4 +1,6 @@
+import { roomBeingAssigned } from '~/features/events/model/part-rooms'
 import { type CadencePayload, EMPTY_CADENCE, type PartSlot } from '~/features/events/server/cadence-shared.server'
+import { PART_ITEMS, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import { listUserCadence } from '~/features/events/server/list-user-cadence.server'
 import { listUserServiceCadence } from '~/features/events/server/list-user-service-cadence.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -10,6 +12,8 @@ type Options = {
   excludePartAssignmentId: number | null
   excludeServiceAssignmentId: number | null
   partSlot: PartSlot
+  /** The room being assigned (parallel rooms); none, the part's only or main room. */
+  roomId?: number | null
 }
 
 const PAST_COUNT = 6
@@ -22,15 +26,26 @@ const FUTURE_COUNT = 6
 // `anchored` to decide whether to render the whole panel.
 export async function resolvePublisherCadence(
   db: TransactionClient,
-  { userId, event, congregationId, excludePartAssignmentId, excludeServiceAssignmentId, partSlot }: Options,
+  { userId, event, congregationId, excludePartAssignmentId, excludeServiceAssignmentId, partSlot, roomId }: Options,
 ): Promise<CadencePayload> {
   if (excludePartAssignmentId != null) {
-    const current = await db.eventPart.findFirst({
-      where: { id: excludePartAssignmentId, congregationId },
-      select: { name: true, section: true, assigneeId: true, assistantId: true },
+    const current = await db.item.findFirst({
+      where: { id: excludePartAssignmentId, congregationId, ...PART_ITEMS },
+      select: {
+        name: true,
+        section: true,
+        assigneeId: true,
+        assistantId: true,
+        rooms: {
+          select: { roomId: true, assigneeId: true, assistantId: true, room: { select: { key: true, name: true } } },
+        },
+      },
     })
     if (!current) return EMPTY_CADENCE
-    const savedId = partSlot === 'assignee' ? current.assigneeId : current.assistantId
+    // Who is saved on the room being assigned: its row (parallel rooms R4 writes people there alone).
+    const room = roomBeingAssigned(current.rooms ?? [], roomId)
+    const held = room ?? current
+    const savedId = partSlot === 'assignee' ? held.assigneeId : held.assistantId
     const savedMatchesSelection = savedId != null && savedId === userId
     const cadence = await listUserCadence(db, {
       userId,
@@ -39,6 +54,7 @@ export async function resolvePublisherCadence(
       partName: current.name,
       partSection: current.section,
       slot: partSlot,
+      room: room?.room ?? null,
       pastCount: PAST_COUNT,
       futureCount: FUTURE_COUNT,
     })
@@ -46,8 +62,8 @@ export async function resolvePublisherCadence(
   }
 
   if (excludeServiceAssignmentId != null) {
-    const current = await db.eventServicePart.findFirst({
-      where: { id: excludeServiceAssignmentId, congregationId },
+    const current = await db.item.findFirst({
+      where: { id: excludeServiceAssignmentId, congregationId, ...SERVICE_ITEMS },
       select: { name: true, assigneeId: true },
     })
     if (!current) return EMPTY_CADENCE

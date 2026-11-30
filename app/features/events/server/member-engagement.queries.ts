@@ -1,13 +1,20 @@
-import { EventStatus } from '~/features/events/model/event-status.type'
-import { EventTemplateKey } from '~/features/events/model/event-template.type'
 import type { MemberAbsence, MemberAssignment } from '~/features/events/model/member-engagement.type'
+import { VISIBLE_ITEM } from '~/features/events/model/visibility'
+import {
+  PART_ITEMS,
+  PART_ITEMS_BY_DATE,
+  publicItemId,
+  SERVICE_ITEMS,
+  SERVICE_ITEMS_BY_DATE,
+} from '~/features/events/server/item-projection.server'
+import { ITEM_ROOMS, PART_HELD_BY } from '~/features/events/server/item-rooms.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { CongregationId, MemberId } from '~/shared/types/branded'
 
 const MAX_ASSIGNMENTS = 5
 
 /**
- * Upcoming released parts and service parts a member holds (as assignee or
+ * Upcoming published parts and service parts a member holds (as assignee or
  * assistant), for the publisher record page. Read-only companion to the
  * dashboard's getUpcomingAssignments, keyed by an arbitrary member instead of
  * the signed-in one.
@@ -18,12 +25,7 @@ export async function findUpcomingAssignmentsForMember(
   congregationId: CongregationId,
   now: Date = new Date(),
 ): Promise<MemberAssignment[]> {
-  const eventFilter = {
-    congregationId,
-    status: EventStatus.Released,
-    startDate: { gte: now },
-    NOT: { template: { key: EventTemplateKey.DayOff } },
-  }
+  const eventFilter = { congregationId, startDate: { gte: now } }
   const select = {
     id: true,
     name: true,
@@ -31,23 +33,28 @@ export async function findUpcomingAssignmentsForMember(
   }
 
   const [parts, serviceParts] = await Promise.all([
-    db.eventPart.findMany({
-      where: { OR: [{ assigneeId: memberId }, { assistantId: memberId }], event: eventFilter },
+    db.item.findMany({
+      where: {
+        ...PART_ITEMS,
+        ...VISIBLE_ITEM,
+        ...PART_HELD_BY(memberId),
+        event: eventFilter,
+      },
       select,
-      orderBy: { event: { startDate: 'asc' } },
+      orderBy: PART_ITEMS_BY_DATE,
       take: MAX_ASSIGNMENTS,
     }),
-    db.eventServicePart.findMany({
-      where: { assigneeId: memberId, event: eventFilter },
+    db.item.findMany({
+      where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, assigneeId: memberId, event: eventFilter },
       select,
-      orderBy: { event: { startDate: 'asc' } },
+      orderBy: SERVICE_ITEMS_BY_DATE,
       take: MAX_ASSIGNMENTS,
     }),
   ])
 
   return [
-    ...parts.map(part => ({ key: `part-${part.id}`, ...toAssignment(part) })),
-    ...serviceParts.map(part => ({ key: `service-${part.id}`, ...toAssignment(part) })),
+    ...parts.map(part => ({ key: `part-${publicItemId(part)}`, ...toAssignment(part) })),
+    ...serviceParts.map(part => ({ key: `service-${publicItemId(part)}`, ...toAssignment(part) })),
   ]
     .sort((a, b) => a.eventStartDate.getTime() - b.eventStartDate.getTime())
     .slice(0, MAX_ASSIGNMENTS)
@@ -62,26 +69,17 @@ function toAssignment(part: { name: string; event: { id: number; name: string; s
   }
 }
 
-/**
- * Upcoming day-off periods of a member, resolved through their linked login
- * account (day-off events are account-created). Members without an account
- * simply have none.
- */
+/** The absences of a member still to come or under way, soonest first. */
 export function findUpcomingAbsencesForMember(
   db: TransactionClient,
   memberId: MemberId,
   congregationId: CongregationId,
   now: Date = new Date(),
 ): Promise<MemberAbsence[]> {
-  return db.event.findMany({
-    where: {
-      congregationId,
-      template: { key: EventTemplateKey.DayOff },
-      createdBy: { member: { id: memberId } },
-      endDate: { gte: now },
-    },
+  return db.absence.findMany({
+    where: { congregationId, memberId, endDate: { gte: now } },
     select: { id: true, startDate: true, endDate: true },
-    orderBy: { startDate: 'asc' },
+    orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
   })
 }
 
@@ -94,7 +92,7 @@ export interface LastAssignment {
 }
 
 /**
- * Each member's latest released part before now (as assignee or assistant, or on a service part),
+ * Each member's latest published part before now (as assignee or assistant, or on a service part),
  * within the last twelve months, for the publisher list. Members with none are absent from the map.
  */
 export async function findLastAssignmentsForMembers(
@@ -108,32 +106,38 @@ export async function findLastAssignmentsForMembers(
 
   const since = new Date(now)
   since.setMonth(since.getMonth() - LAST_ASSIGNMENT_WINDOW_MONTHS)
-  const event = {
-    congregationId,
-    status: EventStatus.Released,
-    startDate: { gte: since, lt: now },
-    NOT: { template: { key: EventTemplateKey.DayOff } },
-  }
+  const event = { congregationId, startDate: { gte: since, lt: now } }
   const [parts, serviceParts] = await Promise.all([
-    db.eventPart.findMany({
-      where: { OR: [{ assigneeId: { in: memberIds } }, { assistantId: { in: memberIds } }], event },
-      select: { name: true, assigneeId: true, assistantId: true, event: { select: { startDate: true } } },
+    db.item.findMany({
+      where: {
+        ...PART_ITEMS,
+        ...VISIBLE_ITEM,
+        ...PART_HELD_BY({ in: memberIds }),
+        event,
+      },
+      // Each room's people (parallel rooms): the person who held a part is on their room's row.
+      select: { name: true, ...ITEM_ROOMS, event: { select: { startDate: true } } },
+      orderBy: PART_ITEMS_BY_DATE,
     }),
-    db.eventServicePart.findMany({
-      where: { assigneeId: { in: memberIds }, event },
+    db.item.findMany({
+      where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, assigneeId: { in: memberIds }, event },
       select: { name: true, assigneeId: true, event: { select: { startDate: true } } },
+      orderBy: SERVICE_ITEMS_BY_DATE,
     }),
   ])
 
   const wanted = new Set<number>(memberIds)
+  // Only a later date replaces, so a meeting's first assignment in the programme's order wins.
   const keep = (memberId: number | null, partName: string, date: Date) => {
     if (memberId == null || !wanted.has(memberId)) return
     const current = last.get(memberId as MemberId)
     if (current == null || current.date < date) last.set(memberId as MemberId, { partName, date })
   }
   for (const part of parts) {
-    keep(part.assigneeId, part.name, part.event.startDate)
-    keep(part.assistantId, part.name, part.event.startDate)
+    for (const room of part.rooms) {
+      keep(room.assigneeId, part.name, part.event.startDate)
+      keep(room.assistantId, part.name, part.event.startDate)
+    }
   }
   for (const part of serviceParts) keep(part.assigneeId, part.name, part.event.startDate)
   return last
@@ -144,10 +148,7 @@ export interface NextAbsence {
   endDate: Date | null
 }
 
-/**
- * Each member's earliest day-off period still to come or under way, for the publisher list. Day-off
- * events are account-created, so members without a login never appear.
- */
+/** Each member's earliest absence still to come or under way, for the publisher list. */
 export async function findNextAbsencesForMembers(
   db: TransactionClient,
   memberIds: MemberId[],
@@ -157,18 +158,13 @@ export async function findNextAbsencesForMembers(
   const next = new Map<MemberId, NextAbsence>()
   if (memberIds.length === 0) return next
 
-  const absences = await db.event.findMany({
-    where: {
-      congregationId,
-      template: { key: EventTemplateKey.DayOff },
-      createdBy: { member: { id: { in: memberIds } } },
-      endDate: { gte: now },
-    },
-    select: { startDate: true, endDate: true, createdBy: { select: { member: { select: { id: true } } } } },
-    orderBy: { startDate: 'asc' },
+  const absences = await db.absence.findMany({
+    where: { congregationId, memberId: { in: memberIds }, endDate: { gte: now } },
+    select: { startDate: true, endDate: true, memberId: true },
+    orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
   })
   for (const absence of absences) {
-    const memberId = absence.createdBy?.member?.id
+    const memberId = absence.memberId
     if (memberId == null || next.has(memberId as MemberId)) continue
     next.set(memberId as MemberId, { startDate: absence.startDate, endDate: absence.endDate })
   }

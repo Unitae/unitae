@@ -13,6 +13,7 @@ import {
   markDynamicDocumentViewed,
 } from '~/features/display-board/server/dynamic-documents.server'
 import { filterDynamicDataToEvent, readEventIdParam } from '~/features/display-board/server/event-filter.server'
+import { withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
 import { buildSectionVisibilityFilter } from '~/features/display-board/server/section-visibility.server'
 import { BoardViewerHeader, formatViewerDate } from '~/features/display-board/ui/BoardViewerHeader'
 import { BoardMasthead } from '~/features/display-board/ui/dynamic/BoardMasthead'
@@ -29,6 +30,7 @@ import {
   requirePermission,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import { isDemoCongregation } from '~/shared/domain/demo-mode.server'
 import { Permission } from '~/shared/types/permission'
 import { Button } from '~/shared/ui/button'
 import { useDebouncedValue } from '~/shared/ui/hooks/use-debounced-value'
@@ -57,7 +59,9 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
   requirePermission(permissions, Permission.CanViewBoard)
 
   const currentUser = context.get(currentAccountContext)
-  const { timezone, displayName: congregationName } = context.get(congregationContext)
+  const congregation = context.get(congregationContext)
+  const { timezone, displayName: congregationName } = congregation
+  const demo = isDemoCongregation(congregation)
 
   const dynamicId = requireParamId(params.dynamicId, '/board')
 
@@ -88,7 +92,10 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
       dynamicConfig: settings.dynamicConfig,
       attendance: { timeZone: timezone, now: new Date() },
     })
-    const { data, requestedEventMissing } = filterDynamicDataToEvent(rawData, eventIdFilter)
+    const narrowed = filterDynamicDataToEvent(rawData, eventIdFilter)
+    const { requestedEventMissing } = narrowed
+    // Its duties schedules' titles: a meeting may hold several, each its own group of services.
+    const data = await withServiceSchedules(db, narrowed.data, congregationId)
 
     // The download follows the narrowing, so the file matches what the reader sees.
     const narrowedToEvent = eventIdFilter != null && !requestedEventMissing
@@ -122,6 +129,7 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
       // « À jour au … », worded as the sheet words it.
       asOf: formatEventDate(now, timezone, getLocale(), { day: 'numeric', month: 'long', year: 'numeric' }),
       reader,
+      demo,
     }
   })
 }
@@ -139,6 +147,7 @@ export default function DynamicViewerPage({ loaderData }: Route.ComponentProps) 
     now,
     asOf,
     reader,
+    demo,
   } = loaderData
 
   const [searchOpen, setSearchOpen] = useState(false)
@@ -205,6 +214,10 @@ export default function DynamicViewerPage({ loaderData }: Route.ComponentProps) 
             viewWidth(data?.type, appearance?.layout),
           )}
         >
+          {/* A demo copy's sheet printed from the browser says so, as its PDF does; the banner doesn't print. */}
+          {demo && (
+            <p className="m-0 hidden text-right font-semibold text-[8pt] print:block">{m.demo_banner_label()}</p>
+          )}
           <BoardMasthead
             level="h1"
             congregationName={congregationName}

@@ -71,8 +71,16 @@
     "audit_log_action_congregation_settings_updated": "Congregation settings changed",
     "audit_log_action_event_created": "Program created",
     "audit_log_action_event_released": "Program published",
+    "audit_log_action_event_kind_changed": "Meeting’s event type changed",
     "audit_log_action_event_unreleased": "Program unpublished",
+    "audit_log_action_schedule_published": "Schedule published",
+    "audit_log_action_schedule_unpublished": "Schedule unpublished",
+    "audit_log_action_schedule_added": "Schedule added",
+    "audit_log_action_schedule_renamed": "Schedule renamed",
+    "audit_log_action_schedule_rooms_changed": "Part’s rooms changed",
+    "audit_log_action_schedule_deleted": "Schedule deleted",
     "audit_log_action_event_deleted": "Program deleted",
+    "audit_log_entity_absence": "Absence",
     "audit_log_entity_event": "Program",
     "audit_log_group_events": "Programs",
     "audit_log_entity_user": "Account",
@@ -171,7 +179,6 @@
     "onboarding_dismiss": "Dismiss",
     "dashboard_empty_territories_guidance": "Your territory servant will assign territories to you soon.",
     "common_delete": "Delete",
-    "common_edit": "Edit",
     "common_confirm": "Confirm",
     "common_yes": "Yes",
     "common_no": "No",
@@ -397,6 +404,66 @@
     "board_viewer_search_placeholder": "Find a name…",
     "board_viewer_search_toggle": "Search",
     "board_viewer_services_label": "Services ({count})",
+    "board_viewer_schedule_services_label": "{name} ({count})",
+    "board_programme_services_title": "Services",
+    "board_programme_unreadable": "The chosen content couldn’t be saved; your ticks are kept. Try again. If it happens again, reload the page: other unsaved changes will be lost.",
+    "board_programme_kind_empty": "No schedule ticked: this type doesn’t appear on this document.",
+    "board_programme_without_template": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "without a template, on {count} meeting",
+                "countPlural=*": "without a template, on {count} meetings"
+            }
+        }
+    ],
+    "board_programme_in_draft": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "in draft on {count} meeting",
+                "countPlural=*": "in draft on {count} meetings"
+            }
+        }
+    ],
+    "board_programme_suggested": "suggested",
+    "board_programme_by_hand": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "added by hand to {count} meeting",
+                "countPlural=*": "added by hand to {count} meetings"
+            }
+        }
+    ],
+    "board_programme_used_by": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "used by {count} meeting",
+                "countPlural=*": "used by {count} meetings"
+            }
+        }
+    ],
+    "board_programme_no_coming": "no upcoming meeting",
+    "board_programme_kind_off": "Unticked: these events don’t appear on this document.",
+    "board_programme_layout": "Layout: one event after another, by date, each with the ticked schedules it has published.",
     "board_viewer_download_pdf": "Download as PDF",
     "board_pdf_as_of": "Up to date as of {date}",
     "board_programme_weeks_label": "Program weeks",
@@ -514,7 +581,7 @@
     "board_dynamic_type_programme_description": "The coming meetings, with their parts and services.",
     "board_new_dynamic_already_open": "Already added · Open",
     "board_form_content_title": "Content",
-    "board_form_content_description": "The meetings it shows, with their parts or services, and their order.",
+    "board_form_content_description": "For each event type, the schedules to show: those of its templates, and those added by hand to some meetings, by their name. Those the type suggests are ticked in advance; a draft schedule never appears on the board.",
     "board_form_appearance_description": "On the board and in the PDF. Every choice stays readable in print, in colour as in black and white.",
     "board_form_add_submit": "Add to the board",
     "board_preview_title": "Preview · current data",
@@ -943,17 +1010,38 @@
     "settings_general_password_security_scope_responsibilities_hint": "Elders, ministerial servants and accounts with management rights.",
     "settings_general_password_security_scope_everyone": "Everyone",
     "settings_general_password_security_scope_everyone_hint": "Every account in the congregation.",
-    "settings_templates_meta_title": "Program templates - Settings - Unitae",
-    "settings_templates_subtitle": "What repeats from one meeting to the next: day, times, parts, services and who runs them.",
-    "settings_templates_new_button": "New template",
+    "settings_templates_meta_title": "Event types - Settings - Unitae",
+    "settings_templates_subtitle": "What repeats from one event to the next: day, times, attendance and the schedules used.",
+    "settings_templates_subtitle_responsible": "What repeats from one event to the next: day, times and the schedules used.",
+    "settings_templates_new_button": "New type",
     "settings_templates_one_time": "One-off",
     "settings_template_edit_weekday_label": "Day of the week",
     "settings_template_edit_start_time_label": "Start time",
     "settings_template_edit_end_time_label": "End time",
     "settings_template_edit_color_label": "Colour",
-    "settings_template_system_body_day_off": "Reserved by the app for absences. Choosing a person for a day off creates an event with this template.",
-    "settings_template_system_body_freeform": "Reserved by the app for one-time events that do not fit a recurring template.",
-    "settings_template_system_locked_intent": "This template is managed by the app — only the colour can be changed.",
+    "settings_template_system_body_freeform": "Reserved by the app for one-time events that do not fit a recurring type.",
+    "settings_template_schedules_title": "Schedules used",
+    "settings_template_schedules_down": "Move “{name}” down",
+    "settings_template_schedules_up": "Move “{name}” up",
+    "settings_template_schedules_remove": "Remove “{name}”",
+    "settings_template_schedules_use_open": "Open “Schedule templates”",
+    "settings_template_schedules_use_empty": "No template to add. Templates are created in “Schedule templates”.",
+    "settings_template_schedules_use_empty_responsible": "No template to add. To create one, ask whoever manages the schedule templates.",
+    "settings_template_schedules_use_hint": "One spiritual template at most, and as many services templates as you like: each becomes a schedule of new events.",
+    "settings_template_schedules_use_title": "Use a schedule template",
+    "settings_template_schedules_use": "Use a template",
+    "settings_template_schedules_sort_used": "This type already uses a spiritual template: remove it first.",
+    "settings_template_schedules_used": "This type already uses this template.",
+    "settings_template_schedules_unnamed": "This type already uses an unnamed services template: first give this one a name in “Schedule templates”, so their schedules can be told apart.",
+    "settings_template_schedules_unnamed_responsible": "This type already uses an unnamed services template: ask whoever manages the schedule templates to give this one a name, so their schedules can be told apart.",
+    "settings_template_schedules_unnamed_hint": "Unnamed, like the one the type already uses: name it first in “Schedule templates”",
+    "settings_template_schedules_unnamed_hint_responsible": "Unnamed, like the one the type already uses: ask whoever manages the schedule templates to name it",
+    "settings_template_schedules_stale": "The list has changed in the meantime. Reload the page.",
+    "settings_template_schedules_saved": "Schedules updated.",
+    "settings_template_schedules_hint": "New events of this type get these schedules. Their parts and services are set in “Schedule templates”.",
+    "settings_template_schedules_hint_responsible": "New events of this type get these schedules. To change their parts or services, ask whoever manages the schedule templates.",
+    "settings_template_schedules_empty": "No schedule: new events of this type start empty.",
+    "settings_template_system_locked_intent": "This type is managed by the app — only the colour can be changed.",
     "settings_template_edit_part_updated": "Part updated.",
     "settings_template_edit_part_added": "Part added.",
     "settings_template_edit_part_deleted": "Part deleted.",
@@ -962,12 +1050,10 @@
     "settings_template_edit_service_role_added": "Service role added.",
     "settings_template_edit_service_role_deleted": "Service role deleted.",
     "settings_template_new_name_placeholder": "E.g.: Life and Ministry Meeting",
-    "settings_template_new_success": "Template “{name}” created.",
-    "settings_template_responsible_programme_hint": "Manages the events generated from this template: their content, their parts and every assignment.",
-    "settings_template_responsible_service_hint": "Fills in the service parts only (audio and video, stage, attendants, cleaning). Cannot touch the spiritual program.",
-    "settings_template_view_duplicate_success": "Template duplicated: “{name}”.",
-    "settings_template_view_delete_success": "Template deleted: “{name}”.",
-    "settings_template_view_delete_error": "Unable to delete this template.",
+    "settings_template_new_success": "Type “{name}” created.",
+    "settings_template_view_duplicate_success": "Type duplicated: “{name}”.",
+    "settings_template_view_delete_success": "Type deleted: “{name}”.",
+    "settings_template_view_delete_error": "Unable to delete this type.",
     "settings_template_view_delete_in_use": [
         {
             "declarations": [
@@ -976,8 +1062,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "This template is still used by {count} event and cannot be deleted.",
-                "countPlural=*": "This template is still used by {count} events and cannot be deleted."
+                "countPlural=one": "This type is still used by {count} event and cannot be deleted.",
+                "countPlural=*": "This type is still used by {count} events and cannot be deleted."
             }
         }
     ],
@@ -1067,7 +1153,7 @@
     "publishers_view_make_student_error": "Could not switch {name} to ministry-school student.",
     "publishers_view_mark_as_inactive_title": "Mark as inactive",
     "publishers_view_mark_as_inactive_dialog_title": "Mark this publisher as inactive?",
-    "publishers_view_mark_as_inactive_dialog_description": "The publisher will be hidden from the public information board documents (groups, pioneers) and won’t be counted in publisher stats. Managers will still see them everywhere in the app. The status clears automatically the next time a field service report with hours is filed.",
+    "publishers_view_mark_as_inactive_dialog_description": "The publisher will be hidden from the public information board documents (groups, pioneers) and won’t be counted in publisher stats. Managers will still see them everywhere in the app. The status clears automatically the next time a report says they preached.",
     "publishers_view_mark_as_inactive_confirm": "Mark as inactive",
     "publishers_view_mark_as_inactive_success": "{name} has been marked as inactive.",
     "publishers_view_mark_as_inactive_error": "Could not mark {name} as inactive.",
@@ -1331,11 +1417,13 @@
     "activity_export_button": "Export",
     "activity_previous_month": "Previous month",
     "activity_next_month": "Next month",
-    "activity_hours_unit": "h",
     "activity_hours_value": "{hours} h",
     "activity_summary_label": "The month in figures",
-    "activity_summary_filed_label": "Reports in",
-    "activity_summary_filed_unit": [
+    "activity_summary_publishers_label": "Publishers",
+    "activity_summary_auxiliary_label": "Auxiliary pioneers",
+    "activity_summary_regular_label": "Regular pioneers",
+    "activity_summary_congregation_label": "Congregation",
+    "activity_summary_reports_unit": [
         {
             "declarations": [
                 "input count",
@@ -1343,15 +1431,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "of {count} expected",
-                "countPlural=*": "of {count} expected"
+                "countPlural=one": "report",
+                "countPlural=*": "reports"
             }
         }
     ],
-    "activity_summary_missing": "{count} to follow up",
-    "activity_summary_all_filed": "Every report is in",
-    "activity_summary_preached_label": "Preached",
-    "activity_summary_not_preached": [
+    "activity_summary_irregular": [
         {
             "declarations": [
                 "input count",
@@ -1359,15 +1444,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} did not preach this month",
-                "countPlural=*": "{count} did not preach this month"
+                "countPlural=one": "including {count} irregular",
+                "countPlural=*": "including {count} irregular"
             }
         }
     ],
-    "activity_summary_everyone_preached": "Everyone preached this month",
-    "activity_summary_pioneer_hours_label": "Pioneer hours",
-    "activity_summary_pioneers_none": "No pioneers this month",
-    "activity_summary_pioneers_count": [
+    "activity_summary_studies_count": [
         {
             "declarations": [
                 "input count",
@@ -1375,65 +1457,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} pioneer",
-                "countPlural=*": "{count} pioneers"
-            }
-        }
-    ],
-    "activity_summary_pioneers_permanent": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} regular",
-                "countPlural=*": "{count} regular"
-            }
-        }
-    ],
-    "activity_summary_pioneers_auxiliary": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} auxiliary",
-                "countPlural=*": "{count} auxiliary"
-            }
-        }
-    ],
-    "activity_summary_pioneers_special": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} special",
-                "countPlural=*": "{count} special"
-            }
-        }
-    ],
-    "activity_summary_pioneers_missionary": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} missionary",
-                "countPlural=*": "{count} missionaries"
+                "countPlural=one": "{count} Bible study",
+                "countPlural=*": "{count} Bible studies"
             }
         }
     ],
     "activity_summary_studies_label": "Bible studies",
-    "activity_summary_pioneer_studies": "{count} of them by pioneers",
     "activity_groups_title": "By group",
     "activity_groups_hint": "choosing a group filters the list",
     "activity_filter_status_label": "Report",
@@ -1461,12 +1490,12 @@
     "report_panel_goal_met": "{total} h of {goal} h · goal reached",
     "report_panel_goal_short": "{total} h of {goal} h · {missing} h to go",
     "report_panel_goal_with_credit": "{hours} h reported + {credit} h of credit; exports keep {hours} h.",
-    "report_panel_goal_from_enrolment": "Set by the enrolment.",
-    "report_panel_goal_from_rate": "The congregation’s rate for an {service}, without an enrolment.",
-    "report_panel_enrolment_covers": "enrolment covering {month}",
+    "report_panel_goal_from_enrolment": "Set by the enrollment.",
+    "report_panel_goal_from_rate": "The congregation’s rate for an {service}, without an enrollment.",
+    "report_panel_enrolment_covers": "enrollment covering {month}",
     "report_panel_service_label": "Pioneer service in {month}",
     "report_panel_service_none": "None",
-    "report_panel_service_help": "No enrolment for {month}: choose “Auxiliary pioneer” if this publisher took up the service this month.",
+    "report_panel_service_help": "No enrollment for {month}: choose “Auxiliary pioneer” if this publisher took up the service this month.",
     "report_panel_studies_label": "Bible studies",
     "report_panel_preached_label": "Preached this month",
     "report_panel_optional": "optional",
@@ -1497,14 +1526,35 @@
     "activity_filters_no_results_title": "No publisher matches these filters",
     "activity_filters_no_results_description": "Adjust or clear the filters to see more results.",
     "activity_export_dialog_title": "Export activity",
-    "activity_export_dialog_description": "Choose the format, service year and scope of the export.",
+    "activity_export_dialog_description": "Choose the format and the period of the export.",
     "activity_export_dialog_single_description": "Choose the service year of the S-21 to download.",
     "activity_export_dialog_format_label": "Format",
     "activity_export_dialog_format_pdfs": "S-21 (PDF ZIP)",
     "activity_export_dialog_format_pdfs_hint": "Official form, one PDF per publisher.",
     "activity_export_dialog_format_xlsx": "Summary (XLSX)",
     "activity_export_dialog_format_xlsx_hint": "Congregation-wide monthly overview.",
+    "activity_export_dialog_format_s1": "S-1 (PDF)",
+    "activity_export_dialog_format_s1_hint": "The month’s report to the branch.",
+    "branch_report_filename_pdf": "S-1_{period}.pdf",
+    "branch_report_pdf_title": "CONGREGATION’S FIELD SERVICE AND MEETING ATTENDANCE REPORT",
+    "branch_report_pdf_congregation_name": "(Congregation name)",
+    "branch_report_pdf_city": "(City)",
+    "branch_report_pdf_region": "(Province or state)",
+    "branch_report_pdf_report_for": "Report for",
+    "branch_report_pdf_month_and_year": "(Month and year)",
+    "branch_report_pdf_number": "Congregation number:",
+    "branch_report_pdf_reports": "Number\nof Reports",
+    "branch_report_pdf_studies": "Bible Studies",
+    "branch_report_pdf_hours": "Hours",
+    "branch_report_pdf_publishers": "Publishers",
+    "branch_report_pdf_auxiliary": "Auxiliary Pioneers",
+    "branch_report_pdf_regular": "Regular Pioneers",
+    "branch_report_pdf_active": "Active Publishers",
+    "branch_report_pdf_weekend_average": "Average Weekend Meeting Attendance",
+    "branch_report_pdf_secretary": "(Secretary)",
+    "branch_report_pdf_form_name": "S-1-E 11/23",
     "activity_export_dialog_year_label": "Service year",
+    "activity_export_dialog_month_label": "Month",
     "activity_export_dialog_scope_label": "Scope",
     "activity_export_dialog_scope_all": "The whole congregation",
     "activity_export_dialog_scope_group": "One group",
@@ -1540,7 +1590,7 @@
     "activity_new_success": "The field service report for {name} has been saved successfully",
     "activity_edit_credit_label": "Credit hours",
     "activity_edit_success_credit_cleared": "{name}’s field service report was saved — the credit hours ({hours} h) were removed",
-    "activity_edit_type_follows_enrolment": "This report was saved with a different pioneer service. Saving it will align it with this month’s enrolment.",
+    "activity_edit_type_follows_enrolment": "This report was saved with a different pioneer service. Saving it will align it with this month’s enrollment.",
     "activity_edit_success": "The field service report for {name} has been saved successfully",
     "activity_delete_button": "Delete report",
     "activity_delete_success": "The field service report for {name} has been successfully deleted",
@@ -1571,6 +1621,8 @@
     "activity_pdf_hours_note": "(if pioneer or missionary)",
     "activity_pdf_observations": "Remarks",
     "activity_pdf_total": "Total",
+    "activity_pdf_form_name": "S-21-E 11/23",
+    "activity_pdf_form_filename": "S-21_E",
     "days_off_meta_title": "My absences - Unitae",
     "days_off_page_title": "My absences",
     "days_off_page_subtitle": "The people in charge of the program take them into account before assigning a part.",
@@ -1868,6 +1920,127 @@
     ],
     "programs_selection_toolbar": "Actions on the selection",
     "programs_selection_clear": "Clear the selection",
+    "programs_bulk_preview_title_all": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Publish {count} schedule?",
+                "countPlural=*": "Publish {count} schedules?"
+            }
+        }
+    ],
+    "programs_bulk_preview_title_some": [
+        {
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Publish {count} schedule from the {total} selected meetings?",
+                "countPlural=*": "Publish {count} schedules from the {total} selected meetings?"
+            }
+        }
+    ],
+    "programs_bulk_preview_nothing": "Nothing to publish in the selection",
+    "programs_bulk_preview_body": "The people assigned on the published schedules will be told. Each schedule goes whole, or not at all.",
+    "programs_bulk_preview_publish": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "will be published",
+                "countPlural=*": "will be published"
+            }
+        }
+    ],
+    "programs_bulk_preview_not_yours": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "will stay a draft: not yours",
+                "countPlural=*": "will stay drafts: not yours"
+            }
+        }
+    ],
+    "programs_bulk_preview_not_yours_hint": "Only the person in charge of a schedule publishes it, or someone who may publish every program.",
+    "programs_bulk_preview_conflicts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "will stay a draft: someone is away",
+                "countPlural=*": "will stay drafts: people are away"
+            }
+        }
+    ],
+    "programs_bulk_preview_empty": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "will stay a draft: it is empty",
+                "countPlural=*": "will stay drafts: they are empty"
+            }
+        }
+    ],
+    "programs_bulk_preview_awaiting": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "will stay a draft: program still to create",
+                "countPlural=*": "will stay drafts: program still to create"
+            }
+        }
+    ],
+    "programs_bulk_preview_unfilled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} slot unfilled",
+                "countPlural=*": "{count} slots unfilled"
+            }
+        }
+    ],
+    "programs_bulk_preview_submit": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Publish {count} schedule",
+                "countPlural=*": "Publish {count} schedules"
+            }
+        }
+    ],
     "programs_bulk_release_all": "Publish",
     "programs_bulk_release_some_one": "Publish the draft",
     "programs_bulk_release_some_other": [
@@ -1970,8 +2143,8 @@
     "programs_create_programme_button": "Create the program",
     "programs_create_programme_success": "Program created.",
     "programs_create_programme_exists": "This meeting already has a program.",
-    "programs_create_programme_nothing": "This meeting’s template has no part or service to give it.",
-    "programs_awaiting_hint": "This meeting has no program yet. “Create the program” gives it the parts and services of its template.",
+    "programs_create_programme_nothing": "The schedule templates this meeting’s type uses have no part or service to give it.",
+    "programs_awaiting_hint": "This meeting has no program yet. “Create the program” gives it the parts and services of the schedules its type uses.",
     "programs_event_draft_badge": "Draft",
     "programs_event_release_button": "Publish",
     "programs_event_unrelease_button": "Move back to draft",
@@ -2016,6 +2189,215 @@
         }
     ],
     "programs_bulk_not_permitted": "You do not have permission to publish the selected programs.",
+    "programs_bulk_delete_not_permitted": "You do not have permission to delete the selected programs.",
+    "programs_schedules_empty": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} empty schedule stays a draft.",
+                "countPlural=*": "{count} empty schedules stay drafts."
+            }
+        }
+    ],
+    "programs_schedules_conflicted": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} schedule stays a draft: an absence conflict needs resolving.",
+                "countPlural=*": "{count} schedules stay drafts: absence conflicts need resolving."
+            }
+        }
+    ],
+    "programs_schedules_skipped": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} schedule stays a draft: you are not responsible for it.",
+                "countPlural=*": "{count} schedules stay drafts: you are not responsible for them."
+            }
+        }
+    ],
+    "programs_schedules_withdraw_skipped": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} schedule stays published: you are not responsible for it.",
+                "countPlural=*": "{count} schedules stay published: you are not responsible for them."
+            }
+        }
+    ],
+    "programs_kind_change": "Change the kind",
+    "programs_kind_change_stale": "This meeting changed since the dialog was opened: open it again.",
+    "programs_kind_change_refused": "You cannot change this meeting’s kind this way.",
+    "programs_kind_change_not_yours": "Not yours to remove",
+    "programs_kind_change_attendance": "This meeting has attendance counts: they follow the new kind on the S-88 card, or no longer count if it has none.",
+    "programs_kind_change_title": "Change this meeting’s kind?",
+    "programs_kind_change_body": "The meeting takes the new kind’s name. The schedules kept stay with their person in charge.",
+    "programs_kind_change_new": "New kind",
+    "programs_kind_change_choose": "Choose a kind",
+    "programs_kind_change_keep": "Keep on the meeting",
+    "programs_kind_change_warning": "These schedules come from the old kind. A schedule removed takes its assignments with it, and the people on a published one are told “Assignment cancelled”.",
+    "programs_kind_change_add": "Add the schedules the new kind uses",
+    "programs_kind_change_unavailable_programme": "Unavailable while the meeting keeps its spiritual schedule",
+    "programs_kind_change_unavailable_duty": "Unavailable while the meeting keeps its services",
+    "programs_kind_change_none": "This kind uses no schedule.",
+    "programs_kind_change_done": "Meeting kind changed.",
+    "programs_kind_change_kind_held": "A meeting has only one spiritual schedule, and each template once: untick the old one before adding the new one.",
+    "programs_kind_change_not_suggested": "This kind no longer uses one of these schedules: open the dialog again.",
+    "programs_kind_change_assignments": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} assignment",
+                "countPlural=*": "{count} assignments"
+            }
+        }
+    ],
+    "programs_schedule_edit_meta_title": "Edit the schedule - Unitae",
+    "programs_schedule_edit": "Edit the schedule",
+    "programs_edit_event": "Edit the meeting",
+    "programs_schedule_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} schedule",
+                "countPlural=*": "{count} schedules"
+            }
+        }
+    ],
+    "programs_schedules_footer": "Published schedules show on the board under the meeting, in this order. Publishing a schedule tells only its assignees; a draft stays out of sight of whoever does not prepare it.",
+    "programs_schedule_conflict_title": "Not publishable yet.",
+    "programs_schedule_conflict_body": [
+        {
+            "declarations": [
+                "input count",
+                "input parts",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Someone assigned is away that day, on {parts}. Assign someone else, or remove them, then publish.",
+                "countPlural=*": "People assigned are away that day, on {parts}. Assign someone else, or remove them, then publish."
+            }
+        }
+    ],
+    "programs_schedule_add_present": "Already there",
+    "programs_schedule_add_kind_taken_programme": "A spiritual schedule is already there: a meeting has one",
+    "programs_schedule_add_yours": "Your template",
+    "programs_schedule_add_yours_note": "You add the schedules of the templates you are in charge of.",
+    "programs_schedule_add_kind_programme_hint": "Parts, with their speaker and reader",
+    "programs_schedule_add_kind_duty_hint": "Tasks given to people",
+    "programs_schedule_add_kind_unavailable": "Unavailable: this meeting has one",
+    "programs_schedule_add": "Add a schedule",
+    "programs_schedule_add_suggested": "Used by “{kind}”",
+    "programs_schedule_add_others": "Other templates",
+    "programs_schedule_add_empty": "Empty schedule…",
+    "programs_schedule_add_empty_hint": "A name and its kind: spiritual or services",
+    "programs_schedule_add_empty_title": "New schedule for this meeting",
+    "programs_schedule_add_empty_body": "It exists for this meeting only. To use it again, create a template in Settings instead.",
+    "programs_schedule_add_kind": "Kind",
+    "programs_schedule_add_no_one": "Without a template it has no one in charge: those who manage the programs fill it, and those who publish them publish it.",
+    "programs_schedule_add_submit": "Add",
+    "programs_schedule_added": "Schedule added.",
+    "programs_schedule_add_awaiting": "Create this meeting’s program first.",
+    "programs_schedule_add_kind_held": "This meeting already has a spiritual schedule: a meeting has only one.",
+    "programs_schedule_add_template_held": "This meeting already has a schedule from this template.",
+    "programs_schedule_name_invalid": "Give it a name.",
+    "programs_schedule_rename": "Rename for this meeting",
+    "programs_schedule_delete": "Delete the schedule",
+    "programs_schedule_rename_title": "Rename the schedule",
+    "programs_schedule_rename_body": "The new name holds for this meeting only: the template keeps its own.",
+    "programs_schedule_name": "Name",
+    "programs_schedule_delete_title": "Delete the “{name}” schedule?",
+    "programs_schedule_delete_body": "The meeting stays, with its other schedules and its attendance. Only this schedule and its assignments go.",
+    "programs_schedule_renamed": "Schedule renamed.",
+    "programs_schedule_deleted": "Schedule deleted.",
+    "programs_schedule_actions": "More actions on {name}",
+    "programs_schedule_delete_warning": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This schedule is published: its assignment is cancelled, and the assigned person is told if they have an account.",
+                "countPlural=*": "This schedule is published: its {count} assignments are cancelled, and each assigned person is told if they have an account."
+            }
+        }
+    ],
+    "programs_schedule_in_charge": "Person in charge:",
+    "programs_schedule_kind_programme": "Spiritual",
+    "programs_schedule_kind_duty": "Services",
+    "programs_schedule_you": "you",
+    "programs_publish_unfilled_title": "Publish with unfilled slots?",
+    "programs_publish_unfilled_body": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} slot has no one yet: it shows as “Unfilled” on the board until someone takes it.",
+                "countPlural=*": "{count} slots have no one yet: they show as “Unfilled” on the board until someone takes them."
+            }
+        }
+    ],
+    "programs_publish_unfilled_confirm": "Publish anyway",
+    "programs_publish_all": "Publish all",
+    "programs_publish_mine": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Publish your schedule",
+                "countPlural=*": "Publish your {count} schedules"
+            }
+        }
+    ],
+    "programs_schedule_publish_success": "Schedule published.",
+    "programs_schedule_unpublish_success": "Schedule back to draft.",
+    "programs_bulk_skipped": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event skipped: you are not responsible for it.",
+                "countPlural=*": "{count} events skipped: you are not responsible for them."
+            }
+        }
+    ],
     "programs_release_failed_bulk": [
         {
             "declarations": [
@@ -2071,15 +2453,15 @@
     ],
     "programs_bulk_invalid_payload": "The selection is invalid. Refresh the page and try again.",
     "programs_empty_title": "No programs yet",
-    "programs_empty_description": "Meetings are created from the congregation’s templates, several weeks at a time.",
-    "programs_new_meta_title": "Create programs - Unitae",
-    "programs_new_page_title": "Create programs",
+    "programs_empty_description": "Meetings are created from the congregation’s event types, several weeks at a time.",
+    "programs_new_meta_title": "Create meetings - Unitae",
+    "programs_new_page_title": "Create meetings",
     "programs_new_mode_title": "What you create",
     "programs_new_mode_description": "Regular meetings, several weeks at once. A single date for the Memorial, a meeting moved to another day or another event.",
     "programs_new_mode_series": "Several weeks",
     "programs_new_mode_single": "A single date",
-    "programs_new_meetings_title": "Meetings",
-    "programs_new_meetings_description": "Tick the ones to create: each goes on its own day, with its parts and services.",
+    "programs_new_meetings_title": "Meetings and schedules",
+    "programs_new_meetings_description": "Tick the meetings to create. Each comes with the schedules its kind uses; a schedule a meeting does not need can be deleted afterwards from that meeting.",
     "programs_new_every": "Every {weekday} · {hours}",
     "programs_new_usually": "Usually on {weekday} · {hours}",
     "programs_new_parts": [
@@ -2108,13 +2490,13 @@
             }
         }
     ],
-    "programs_new_created_until": "Created up to {date}",
-    "programs_new_none_to_come": "No program to come",
+    "programs_new_created_until": "Prepared up to {date}",
+    "programs_new_none_to_come": "No prepared meeting to come",
     "programs_new_no_meetings_title": "No regular meeting yet",
-    "programs_new_no_meetings_body": "Meetings are created from the congregation’s templates: their day, hours, parts and services.",
-    "programs_new_no_meetings_link": "Create a template in the settings",
+    "programs_new_no_meetings_body": "Meetings are created from the congregation’s event types: their day, hours and the schedules they use.",
+    "programs_new_no_meetings_link": "Create a type in the settings",
     "programs_new_period_title": "Period",
-    "programs_new_period_description": "It starts the day after the last program already created: nothing twice, no week forgotten in between.",
+    "programs_new_period_description": "It starts the day after the last prepared meeting: nothing twice, nothing forgotten in between.",
     "programs_new_from_label": "From",
     "programs_new_to_label": "Until",
     "programs_new_until_label": "Until",
@@ -2132,19 +2514,19 @@
             }
         }
     ],
-    "programs_new_follows_last": "Right after the last program created, on {date}.",
-    "programs_new_template_title": "Template",
+    "programs_new_follows_last": "Right after the last prepared meeting, on {date}.",
+    "programs_new_template_title": "Kind",
     "programs_new_template_description": "A regular meeting can also be created on its own, on another day than usual.",
     "programs_new_freeform_name": "Other event",
     "programs_new_freeform_description": "A name and hours; parts are added afterwards",
     "programs_new_date_title": "Date",
-    "programs_new_date_description_template": "The hours come from the template; they can be changed in the program afterwards.",
+    "programs_new_date_description_template": "The hours come from the kind; they can be changed on the meeting afterwards.",
     "programs_new_date_description_freeform": "Its name in the list and on the board, its day and its hours.",
     "programs_new_name_label": "Name",
     "programs_new_day_label": "Date",
     "programs_new_start_label": "Start",
     "programs_new_end_label": "End",
-    "programs_new_template_hours": "{hours}, as in the template",
+    "programs_new_template_hours": "{hours}, as for the kind",
     "programs_new_moved_hint": "On {weekday} instead of {usual}: this week’s meeting moves.",
     "programs_new_preview_title": "What will be created",
     "programs_new_count": [
@@ -2155,11 +2537,53 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} program",
-                "countPlural=*": "{count} programs"
+                "countPlural=one": "{count} meeting",
+                "countPlural=*": "{count} meetings"
             }
         }
     ],
+    "programs_new_schedules": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} schedule",
+                "countPlural=*": "{count} schedules"
+            }
+        }
+    ],
+    "programs_new_new": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} new",
+                "countPlural=*": "{count} new"
+            }
+        }
+    ],
+    "programs_new_fill": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} already created ahead, which receives its schedules",
+                "countPlural=*": "{count} already created ahead, which receive theirs"
+            }
+        }
+    ],
+    "programs_new_row_ahead": "already created",
+    "programs_new_schedules_title": "Schedules",
+    "programs_new_no_schedule": "This kind uses no schedule: the meeting is created without one; “Add a schedule” is then on its page.",
     "programs_new_count_none": "Nothing to create",
     "programs_new_existing": [
         {
@@ -2190,16 +2614,18 @@
     "programs_new_all_new": "All new",
     "programs_new_skip_hint": "Untick a date to skip it: circuit assembly week, convention…",
     "programs_new_row_create": "Create {name} on {date}",
-    "programs_new_row_exists": "Already created",
+    "programs_new_row_fill": "Complete {name} on {date}",
+    "programs_new_row_exists": "Prepared",
     "programs_new_row_skipped": "Skipped",
-    "programs_new_nothing_left": "These weeks already have their programs.",
+    "programs_new_row_skipped_ahead": "Skipped: the meeting created ahead is removed",
+    "programs_new_nothing_left": "These weeks already have their meetings.",
     "programs_new_go_further": "Go to the end of {month}",
     "programs_new_tick_meeting": "Tick a meeting to see its dates.",
-    "programs_new_pick_template": "Pick a template.",
-    "programs_new_from_template": "Its parts and services come from the template.",
+    "programs_new_pick_template": "Pick a kind.",
+    "programs_new_from_template": "Its schedules come from its kind.",
     "programs_new_freeform_empty": "No part or service for now.",
-    "programs_new_then_edit": "Then the program opens so you can complete it.",
-    "programs_new_draft_note": "Created as drafts: only those who prepare programs see them until they are published.",
+    "programs_new_then_edit": "Then the meeting opens so you can complete it.",
+    "programs_new_draft_note": "Created as drafts: only those who prepare programs see them until they are published. Each schedule is then published on its own.",
     "programs_new_draft_note_short": "As drafts",
     "programs_new_submit": [
         {
@@ -2209,24 +2635,38 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Create {count} program",
-                "countPlural=*": "Create {count} programs"
+                "countPlural=one": "Create {count} meeting",
+                "countPlural=*": "Create {count} meetings"
             }
         }
     ],
-    "programs_new_submit_single": "Create the program",
+    "programs_new_submit_fill": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Complete {count} meeting",
+                "countPlural=*": "Complete {count} meetings"
+            }
+        }
+    ],
+    "programs_new_submit_both": "Create {create}, complete {fill}",
+    "programs_new_submit_single": "Create the meeting",
     "programs_new_error_day": "Pick a date.",
     "programs_new_error_past": "Not before today.",
     "programs_new_error_to_before_from": "After the first day.",
     "programs_new_error_too_long": "A year at most.",
     "programs_new_error_no_meeting": "Tick at least one meeting.",
-    "programs_new_error_template": "Pick a template.",
+    "programs_new_error_template": "Pick a kind.",
     "programs_new_error_name": "Give it a name.",
     "programs_new_error_time": "A time, such as 19:00.",
     "programs_new_error_end_before_start": "After the start.",
-    "programs_new_error_exists": "This template already has a program that day.",
-    "programs_new_see_existing": "See that program",
-    "programs_new_error_unavailable": "This template can no longer be used here: reload the page.",
+    "programs_new_error_exists": "This kind already has a meeting that day.",
+    "programs_new_see_existing": "See this meeting",
+    "programs_new_error_unavailable": "This kind can no longer be used here: reload the page.",
     "programs_new_flash": [
         {
             "declarations": [
@@ -2235,13 +2675,13 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} program created, as a draft.",
-                "countPlural=*": "{count} programs created, as drafts."
+                "countPlural=one": "{count} meeting prepared, as a draft.",
+                "countPlural=*": "{count} meetings prepared, as drafts."
             }
         }
     ],
-    "programs_new_flash_none": "Nothing to create: these dates already have their programs.",
-    "programs_new_flash_single": "Program created, as a draft.",
+    "programs_new_flash_none": "Nothing to create: these dates already have their meetings.",
+    "programs_new_flash_single": "Meeting created, as a draft.",
     "programs_view_meta_title": "Program - Unitae",
     "programs_view_spiritual_program": "Spiritual program",
     "programs_view_services": "Services",
@@ -2282,6 +2722,8 @@
     "programs_view_absent": "Absent",
     "programs_view_external": "Visiting",
     "programs_view_assign_item": "Assign {name}",
+    "programs_view_part_rooms": "{count} rooms at the same time",
+    "programs_view_part_in_room": "{part} · {room}",
     "programs_view_unassign_item": "Remove the assignment of {name}",
     "programs_view_external_badge": "Visiting",
     "programs_delete_dialog_title": "Delete this program?",
@@ -2310,35 +2752,42 @@
     "programs_remove_assignment_success": "Assignment removed.",
     "programs_view_unassign_confirm_title": "Remove assignment?",
     "programs_view_unassign_confirm_description": "Remove {name} from {part}?",
-    "programs_edit_meta_title": "Edit event - Unitae",
-    "programs_edit_page_title": "Edit event",
-    "programs_edit_info_title": "Information",
+    "programs_edit_meta_title": "Edit the meeting - Unitae",
+    "programs_edit_section_name_title": "The meeting",
+    "programs_edit_section_name_body": "Its name, as it shows on the board and in e-mails.",
+    "programs_edit_section_when_title": "Date and times",
+    "programs_edit_section_when_body": "They hold for this meeting only; its kind keeps its own.",
     "programs_edit_date_label": "Date",
     "programs_edit_start_time_label": "Start",
     "programs_edit_end_time_label": "End",
-    "programs_edit_apply_template_hint": "Applying a template will add all its parts and service roles to the program.",
-    "programs_edit_select_template": "Select a template",
-    "programs_edit_apply_button": "Apply",
+    "programs_edit_empty_programme_hint": "Add parts to this program with “Add a part”.",
     "programs_edit_spiritual_program": "Spiritual program",
     "programs_edit_part_name_label": "Name",
     "programs_edit_part_preset_label": "Part type",
     "programs_edit_part_preset_none": "No type",
-    "programs_edit_part_preset_hint": "Determines the message sent to the assigned person.",
+    "programs_edit_part_preset_hint": "Determines the message sent to the assigned person and this part’s settings.",
     "programs_edit_part_section_label": "Section",
     "programs_edit_part_track_label": "Track / Room",
     "programs_edit_part_track_order_label": "Track order",
     "programs_edit_part_order_label": "Order",
     "programs_edit_part_duration_label": "Duration (min)",
     "programs_edit_services_title": "Services",
-    "programs_edit_event_updated": "Event updated.",
+    "programs_edit_field_refused": "This answer doesn’t fit this question.",
+    "programs_edit_field_refused_long": "This answer is too long.",
+    "programs_edit_field_refused_link": "Enter a web address starting with http:// or https://.",
+    "programs_edit_field_refused_choice": "This choice is no longer offered. Pick another.",
+    "programs_edit_field_refused_date": "Enter a valid date.",
+    "programs_edit_field_refused_person": "This person is no longer in the congregation. Pick someone else.",
+    "event_fields_section_title": "Information",
+    "event_fields_section_body": "Its type’s questions. Those shown on documents also appear on the board.",
+    "event_fields_no_choice": "None",
+    "programs_edit_event_updated": "Meeting updated.",
     "programs_edit_part_added": "Part added.",
     "programs_edit_part_deleted": "Part deleted.",
     "programs_edit_service_added": "Service added.",
     "programs_edit_service_deleted": "Service deleted.",
-    "programs_edit_template_applied": "Template “{name}” applied.",
-    "programs_edit_template_not_allowed": "You may not apply this template.",
     "programs_edit_not_in_event": "This item does not belong to this event.",
-    "programs_edit_view_event": "View event",
+    "programs_edit_view_event": "View the meeting",
     "programs_edit_crumb": "Edit",
     "programs_edit_parts": [
         {
@@ -2385,13 +2834,6 @@
     "programs_edit_service_section_event": "Event service",
     "programs_edit_group_identity": "Identity",
     "programs_edit_group_programme": "Program",
-    "programs_export_meeting_type_label": "Meeting type",
-    "programs_export_templates_label": "Content to export",
-    "programs_export_col_parts": "Program",
-    "programs_export_col_services": "Services",
-    "programs_export_group_by_label": "Group by",
-    "programs_export_group_by_date": "Date (chronological)",
-    "programs_export_group_by_template": "Meeting type",
     "person_facts_day": "on {day}",
     "person_facts_range": "from {start} to {end}",
     "person_facts_absence": "Away {range}",
@@ -3694,7 +4136,7 @@
     "pioneers_col_rhythm": "Pace",
     "pioneers_col_hours_to_date": "Hours to date",
     "pioneers_col_year": "Sept. → Aug.",
-    "pioneers_col_enrolment": "Enrolment",
+    "pioneers_col_enrolment": "Enrollment",
     "pioneers_col_this_month": "This month",
     "pioneers_col_goal_met": "Goal reached",
     "pioneers_concluded_short": "service ended",
@@ -3804,7 +4246,7 @@
     "permission_desc_can_manage_programs": "Can create, edit and delete meetings",
     "permission_desc_can_assign_program_parts": "Can assign and remove people on parts",
     "permission_desc_can_publish_programs": "Can publish and unpublish programs",
-    "permission_desc_can_manage_program_templates": "Can create and configure meeting templates",
+    "permission_desc_can_manage_program_templates": "Can create and configure event types and schedule templates",
     "permission_desc_can_view_absences": "Can see when others are unavailable",
     "permission_desc_can_view_external_speakers": "Can view the visiting speakers registry",
     "permission_desc_can_manage_external_speakers": "Can add and edit visiting speakers",
@@ -3862,7 +4304,6 @@
     "seed_template_midweek": "Midweek meeting",
     "seed_template_weekend": "Weekend meeting",
     "seed_template_memorial": "Memorial",
-    "seed_template_day_off": "Absence",
     "seed_template_freeform": "Other event",
     "seed_part_song_and_prayer": "Song and prayer",
     "seed_part_discourse": "Talk",
@@ -3992,7 +4433,7 @@
     "data_transfer_entity_territory_entrance_links": "Territory-entrance links",
     "data_transfer_entity_building_entrance_links": "Building-entrance links",
     "data_transfer_entity_attributions": "Territory assignments",
-    "data_transfer_entity_programme_templates": "Program templates",
+    "data_transfer_entity_programme_templates": "Event types",
     "data_transfer_entity_programme_template_parts": "Program parts",
     "data_transfer_entity_programme_template_service_roles": "Service roles",
     "data_transfer_entity_programme_template_responsibles": "People in charge of the program",
@@ -4009,10 +4450,10 @@
     "data_transfer_entity_congregation": "Congregation",
     "publishers_enrolment_profile_none": "Publisher (not a pioneer)",
     "publishers_enrolment_standing_permanent_auxiliary": "Continuous auxiliary pioneer",
-    "publishers_enrolment_remove": "Remove enrolment",
+    "publishers_enrolment_remove": "Remove enrollment",
     "publishers_enrolment_remove_confirm_title": "Remove this appointment?",
     "publishers_enrolment_remove_confirm_description": "The appointment will be permanently deleted from the history, as if it had never been recorded. To keep a record of an appointment that genuinely ended, close it instead.",
-    "publishers_enrolment_removed_success": "Enrolment deleted.",
+    "publishers_enrolment_removed_success": "Enrollment deleted.",
     "publishers_enrolment_goal_suffix": [
         {
             "declarations": ["input goal", "local goalPlural = goal: plural"],
@@ -4024,11 +4465,11 @@
         }
     ],
     "publishers_enrolment_period_range": "{from} – {to}",
-    "publishers_enrolment_enrolled_success": "Enrolment saved.",
+    "publishers_enrolment_enrolled_success": "Enrollment saved.",
     "publishers_enrolment_ended_success": "Pioneer service stopped.",
-    "publishers_enrolment_corrected_success": "Enrolment corrected.",
-    "publishers_enrolment_error": "The enrolment could not be saved.",
-    "publishers_enrolment_error_overlap": "This publisher already has an enrolment over this period. Correct or delete it first.",
+    "publishers_enrolment_corrected_success": "Enrollment corrected.",
+    "publishers_enrolment_error": "The enrollment could not be saved.",
+    "publishers_enrolment_error_overlap": "This publisher already has an enrollment over this period. Correct or delete it first.",
     "publishers_enrolment_error_end_before_start": "The last month must be the first one or come after it.",
     "sidebar_external_speakers": "Visiting speakers",
     "common_more_actions": "More actions",
@@ -4045,6 +4486,165 @@
     "external_speakers_empty_title": "No visiting speakers",
     "external_speakers_empty_description": "When a congregation sends you its list of speakers, add it here: you can then invite them from the programmes.",
     "settings_presets_meta_title": "Part types - Settings - Unitae",
+    "settings_schedule_templates_meta_title": "Schedule templates - Unitae",
+    "settings_schedule_templates_subtitle": "This page is for creating schedule templates, so you don’t redo every schedule by hand each time; any change here carries into future programs.",
+    "settings_schedule_templates_name": "Name",
+    "settings_schedule_templates_responsible": "Person in charge",
+    "settings_schedule_templates_responsible_none": "No person in charge assigned",
+    "settings_schedule_templates_responsible_none_short": "None",
+    "settings_schedule_templates_responsible_hint": "The holder and the assistants of this role can fill in, publish and change the schedules created from this template, on every meeting.",
+    "settings_schedule_templates_edit_fields": "Edit the name and the person in charge",
+    "settings_schedule_templates_holders": "Today: {names}.",
+    "settings_schedule_templates_holders_none": "Nobody holds this role today.",
+    "settings_schedule_templates_suggested_by": "Used in",
+    "settings_schedule_templates_suggested_none": "No event type and no published meeting",
+    "settings_schedule_templates_parts_label": "Parts",
+    "settings_schedule_templates_services_label": "Services",
+    "settings_schedule_templates_add_service": "Add a service",
+    "settings_schedule_templates_anyone": "Every publisher",
+    "settings_schedule_templates_with_reader": "with a second speaker",
+    "settings_schedule_templates_minutes": "{minutes} min",
+    "settings_schedule_templates_total": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} part · {minutes} min of program",
+                "countPlural=*": "{count} parts · {minutes} min of program"
+            }
+        }
+    ],
+    "settings_schedule_templates_without_duration": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} without a duration",
+                "countPlural=*": "{count} without a duration"
+            }
+        }
+    ],
+    "settings_schedule_templates_list_note": "Schedules already created will not be changed; only new meetings take in the changes made here.",
+    "settings_schedule_templates_save_part": "Save the part",
+    "settings_schedule_templates_save_service": "Save the service",
+    "settings_schedule_templates_section_renamed": "Section renamed.",
+    "settings_schedule_templates_main_hall": "Main room",
+    "settings_schedule_templates_rename": "Rename",
+    "settings_schedule_templates_delete_when_empty": "Delete: remove its parts first.",
+    "settings_schedule_templates_section_actions": "Actions for the section {name}",
+    "settings_schedule_templates_add_part_to": "Add a part to {name}",
+    "settings_schedule_templates_part_short": "Part",
+    "settings_schedule_templates_section_name": "Section name",
+    "settings_schedule_templates_new_section_hint": "A section with no part is not kept: add its first part. If you close the panel first, it is dropped.",
+    "settings_schedule_templates_first_part": "First part",
+    "settings_schedule_templates_add_section": "Add a section",
+    "settings_schedule_templates_add_part_loose": "Add a part outside any section",
+    "settings_schedule_templates_services_empty": "No service. Add the first one.",
+    "settings_schedule_templates_used": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Used by {count} schedule",
+                "countPlural=*": "Used by {count} schedules"
+            }
+        }
+    ],
+    "settings_schedule_templates_kinds": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} kind",
+                "countPlural=*": "{count} kinds"
+            }
+        }
+    ],
+    "settings_schedule_templates_kinds_none": "no kind",
+    "settings_schedule_templates_saved": "Schedule template saved.",
+    "settings_schedule_templates_error_name": "Give it a name.",
+    "settings_schedule_templates_error_name_taken": "Another template already has this name: choose another one.",
+    "settings_schedule_templates_error_name_long": "The name: 80 characters at most.",
+    "settings_schedule_templates_error_role": "This role cannot be in charge of a template: reload the page.",
+    "settings_schedule_templates_error_vanished": "This template no longer exists: reload the page.",
+    "settings_schedule_templates_empty": "No schedule template yet: create the first one with “New template”.",
+    "settings_schedule_templates_new": "New template",
+    "settings_schedule_templates_new_title": "New schedule template",
+    "settings_schedule_templates_new_contents": "Schedule type",
+    "settings_schedule_templates_create": "Create template",
+    "settings_schedule_templates_created": "Schedule template created.",
+    "settings_schedule_templates_actions": "Template actions",
+    "settings_schedule_templates_delete": "Delete template",
+    "settings_schedule_templates_delete_title": "Delete “{name}”?",
+    "settings_schedule_templates_delete_kinds": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{kinds} no longer uses it: its new meetings come without this schedule.",
+                "countPlural=*": "{kinds} no longer use it: their new meetings come without this schedule."
+            }
+        }
+    ],
+    "settings_schedule_templates_delete_unused": "“Add a schedule” no longer offers it.",
+    "settings_schedule_templates_delete_schedules_parts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "The schedule already created from this template keeps its name, its parts and its assignments.",
+                "countPlural=*": "The {count} schedules already created from this template keep their name, their parts and their assignments."
+            }
+        }
+    ],
+    "settings_schedule_templates_delete_schedules_services": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "The schedule already created from this template keeps its name, its services and its assignments.",
+                "countPlural=*": "The {count} schedules already created from this template keep their name, their services and their assignments."
+            }
+        }
+    ],
+    "settings_schedule_templates_delete_responsible": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "It no longer has a person in charge: those who manage the programs see to it.",
+                "countPlural=*": "They no longer have a person in charge: those who manage the programs see to them."
+            }
+        }
+    ],
+    "settings_schedule_templates_delete_final": "This deletion is permanent.",
+    "settings_schedule_templates_deleted": "Schedule template deleted.",
+    "settings_schedule_templates_duplicate": "Duplicate",
+    "settings_schedule_templates_duplicated": "Template duplicated.",
     "settings_presets_subtitle": "What each part of a program is, and the message sent to the person who receives it.",
     "settings_presets_new_button": "New type",
     "settings_presets_form_name_label": "Name",
@@ -4078,6 +4678,21 @@
     ],
     "programs_share_button_label": "Send the assignment to {name}",
     "programs_share_copied": "Message copied.",
+    "slip_pdf_filename": "S-89_E",
+    "slip_form_code": "S-89-E 11/23",
+    "slip_title_line_1": "OUR CHRISTIAN LIFE AND MINISTRY",
+    "slip_title_line_2": "MEETING ASSIGNMENT",
+    "slip_name_label": "Name:",
+    "slip_assistant_label": "Assistant:",
+    "slip_date_label": "Date:",
+    "slip_part_label": "Part no.:",
+    "slip_rooms_label": "To be given in:",
+    "slip_room_main": "Main hall",
+    "slip_room_second": "Auxiliary classroom 1",
+    "slip_room_third": "Auxiliary classroom 2",
+    "slip_note_label": "Note to student:",
+    "slip_note_body": "The source material and study point for your assignment can be found in the *Life and Ministry Meeting Workbook*. Please review the instructions for the part as outlined in *Instructions for Our Christian Life and Ministry Meeting* (S-38).",
+    "slip_download_label": "Download the assignment slip for {name}",
     "programs_share_failed": "Sharing failed.",
     "programs_edit_preset_implies_title": "Set by this type",
     "programs_edit_preset_speaker": "Main role",
@@ -4206,8 +4821,8 @@
     "publishers_form_baptism_hint": "Leave empty until they are baptized.",
     "publishers_form_anointed": "Is one of the anointed",
     "publishers_form_nomination_none": "None",
-    "publishers_form_pioneer_hint": "An enrolment is saved at once, apart from this form.",
-    "publishers_form_pioneer_where": "Enrol them, correct an enrolment or stop the service from the Pioneer service section of their record.",
+    "publishers_form_pioneer_hint": "An enrollment is saved at once, apart from this form.",
+    "publishers_form_pioneer_where": "Enroll them, correct an enrollment or stop the service from the Pioneer service section of their record.",
     "publishers_form_pioneer_open": "Open the pioneer service",
     "publishers_form_error_firstname": "Enter their first name.",
     "publishers_form_error_lastname": "Enter their last name.",
@@ -4234,7 +4849,7 @@
     "publishers_record_left_since": "Left the congregation on {date}",
     "publishers_record_left_anonymised": "Their record will be anonymised from {date}: name, contact details and emergency contacts erased, reports kept without a name. Coming back before then loses nothing.",
     "publishers_record_inactive_since": "Inactive since {date}",
-    "publishers_record_inactive_note": "This person no longer appears on board documents or in the congregation’s figures. The status lifts with the next report that has hours.",
+    "publishers_record_inactive_note": "This person no longer appears on board documents or in the congregation’s figures. The status lifts with the next report where they preached.",
     "publishers_record_left_title": "{name} left the congregation?",
     "publishers_record_left_effect_lists": "This person no longer appears in the active lists.",
     "publishers_record_left_effect_roles": "Their account’s overseer roles are removed.",
@@ -4325,20 +4940,20 @@
     "publishers_record_territories": "Territories",
     "publishers_record_territories_count": "{count} out",
     "publishers_record_out_since": "Out since {date}",
-    "publishers_record_enrolments": "Enrolments",
+    "publishers_record_enrolments": "Enrollments",
     "publishers_record_enrolment_current": "Current",
-    "publishers_record_enrolment_none": "No current enrolment",
+    "publishers_record_enrolment_none": "No current enrollment",
     "publishers_record_enrolment_since": "since {month}",
     "publishers_record_enrolment_goal_congregation": "congregation goal",
     "publishers_record_enrolment_correct": "Correct",
-    "publishers_record_enrolment_correct_aria": "Correct the enrolment: {service}, {period}",
+    "publishers_record_enrolment_correct_aria": "Correct the enrollment: {service}, {period}",
     "publishers_record_enrolment_stop": "Stop the service",
     "publishers_record_enrolment_ongoing": "Ongoing",
     "publishers_record_enrolment_year": "Year · {label}",
     "publishers_record_enrol": "Enrol",
     "publishers_record_enrol_title": "Enrol as a pioneer",
     "publishers_record_enrol_description": "{name} · saved at once. The goal follows the service and the service year.",
-    "publishers_record_correct_title": "Correct the enrolment",
+    "publishers_record_correct_title": "Correct the enrollment",
     "publishers_record_correct_description": "{name} · the same fields as enrolling, to fix a mistake. The pioneer follow-up is recomputed.",
     "publishers_record_enrol_service": "Service",
     "publishers_record_enrol_month": "Month",
@@ -4350,11 +4965,11 @@
     "publishers_record_enrol_goal_help": "Empty: the congregation’s goal for each service year.",
     "publishers_record_enrol_submit": "Enrol",
     "publishers_record_enrol_submit_month": "Enrol for {month}",
-    "publishers_record_enrol_delete": "Delete the enrolment…",
+    "publishers_record_enrol_delete": "Delete the enrollment…",
     "publishers_record_hours": "{count} h",
     "publishers_record_stop_title": "Stop the pioneer service?",
     "publishers_record_stop_last_month": "Last month of service",
-    "publishers_record_stop_note": "Their months of service stay in their history and in the pioneer follow-up; the year’s goal is reduced to their enrolled months. For an enrolment made by mistake, delete it instead.",
+    "publishers_record_stop_note": "Their months of service stay in their history and in the pioneer follow-up; the year’s goal is reduced to their enrolled months. For an enrollment made by mistake, delete it instead.",
     "publishers_record_stop_submit": "Stop after {month}",
     "programme_section_total_min": "{minutes} min",
     "programme_track_parts": [
@@ -5415,7 +6030,8 @@
     "settings_title": "Settings",
     "settings_entry_general": "General",
     "settings_entry_publishers": "Publishers",
-    "settings_entry_templates": "Program templates",
+    "settings_entry_templates": "Event types",
+    "settings_entry_schedule_templates": "Schedule templates",
     "settings_entry_part_types": "Part types",
     "settings_entry_territories": "Territories",
     "settings_entry_map": "Congregation map",
@@ -5436,7 +6052,7 @@
     "settings_general_section_passwords": "Passwords",
     "settings_saved": "Settings saved.",
     "settings_publishers_meta_title": "Publishers - Settings - Unitae",
-    "settings_publishers_subtitle": "Pioneer service: the hour goals, and enrolment as a continuous auxiliary pioneer.",
+    "settings_publishers_subtitle": "Pioneer service: the hour goals, and enrollment as a continuous auxiliary pioneer.",
     "settings_publishers_goals_title": "Pioneer goals",
     "settings_publishers_goals_hint": "The hours per month expected of each service, by service year. Pioneer tracking compares against them.",
     "settings_publishers_goals_year": "Service year",
@@ -5448,9 +6064,9 @@
     "settings_publishers_goals_note": "Only the rows you change are saved; the others follow the default value.",
     "settings_publishers_goals_hours_label": "Hours per month, {type}",
     "settings_publishers_continuous_title": "Continuous auxiliary pioneer",
-    "settings_publishers_continuous_hint": "An enrolment with no end date, besides the one-month enrolments.",
-    "settings_publishers_continuous_label": "Offer enrolment as a continuous auxiliary pioneer",
-    "settings_publishers_continuous_description": "On the publisher record. Turning it off ends the current enrolments.",
+    "settings_publishers_continuous_hint": "An enrollment with no end date, besides the one-month enrollments.",
+    "settings_publishers_continuous_label": "Offer enrollment as a continuous auxiliary pioneer",
+    "settings_publishers_continuous_description": "On the publisher record. Turning it off ends the current enrollments.",
     "settings_publishers_continuous_stops": [
         {
             "declarations": [
@@ -5459,8 +6075,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Saving ends {names}’s enrolment at the end of this month.",
-                "countPlural=*": "Saving ends the enrolments of {names} at the end of this month."
+                "countPlural=one": "Saving ends {names}’s enrollment at the end of this month.",
+                "countPlural=*": "Saving ends the enrollments of {names} at the end of this month."
             }
         }
     ],
@@ -5722,7 +6338,8 @@
     "settings_roles_not_held": "You do not have this right: an administrator gives or removes it.",
     "settings_roles_saved": "Permissions saved.",
     "events_template_copy_name": "{name} (copy)",
-    "settings_templates_col_template": "Template",
+    "events_template_copy_name_nth": "{name} (copy {number})",
+    "settings_templates_col_template": "Type",
     "settings_templates_col_when": "When",
     "settings_templates_col_content": "Content",
     "settings_templates_col_responsibles": "Run by",
@@ -5753,17 +6370,13 @@
             }
         }
     ],
-    "settings_templates_managers": "The program managers",
-    "settings_templates_built_in": "Built-in templates",
+    "settings_templates_built_in": "Built-in types",
     "settings_templates_built_in_hint": "their colour only",
-    "settings_templates_day_off_when": "One or several days",
-    "settings_templates_day_off_content": "Created by each person",
     "settings_templates_freeform_content": "Free name and times",
-    "settings_templates_empty": "No template yet. Create one to prepare programs faster.",
-    "settings_templates_new_description": "The meeting’s day and times; its parts, services and who runs it are set afterwards on its page.",
-    "settings_templates_new_submit": "Create the template",
-    "settings_templates_name_required": "Enter the template’s name.",
-    "settings_template_page_subtitle": "Program template",
+    "settings_templates_empty": "No type yet. Create one to prepare programs faster.",
+    "settings_templates_new_submit": "Create the type",
+    "settings_templates_name_required": "Enter the type’s name.",
+    "settings_template_page_subtitle": "Event type",
     "settings_template_move_meetings_title": [
         {
             "declarations": [
@@ -5772,12 +6385,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} upcoming meeting is not on the template’s day and time.",
-                "countPlural=*": "{count} upcoming meetings are not on the template’s day and time."
+                "countPlural=one": "{count} upcoming event is not on the type’s day and time.",
+                "countPlural=*": "{count} upcoming events are not on the type’s day and time."
             }
         }
     ],
-    "settings_template_move_meetings_body": "Each meeting without a program goes to the template’s day in its own week. A week that already has its meeting on that day keeps it, and deleted weeks stay deleted.",
+    "settings_template_move_meetings_body": "Each event without a program goes to the type’s day in its own week. A week that already has its event on that day keeps it, and deleted weeks stay deleted.",
     "settings_template_move_meetings_button": [
         {
             "declarations": [
@@ -5786,8 +6399,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Move the upcoming meeting",
-                "countPlural=*": "Move the {count} upcoming meetings"
+                "countPlural=one": "Move the upcoming event",
+                "countPlural=*": "Move the {count} upcoming events"
             }
         }
     ],
@@ -5799,8 +6412,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} meeting moved.",
-                "countPlural=*": "{count} meetings moved."
+                "countPlural=one": "{count} event moved.",
+                "countPlural=*": "{count} events moved."
             }
         }
     ],
@@ -5812,12 +6425,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} meeting deleted: its week already had one.",
-                "countPlural=*": "{count} meetings deleted: their week already had one."
+                "countPlural=one": "{count} event deleted: its week already had one.",
+                "countPlural=*": "{count} events deleted: their week already had one."
             }
         }
     ],
-    "settings_template_move_meetings_none": "The upcoming meetings are already on the template’s day and time.",
+    "settings_template_move_meetings_none": "The upcoming events are already on the type’s day and time.",
     "settings_template_page_used": [
         {
             "declarations": [
@@ -5826,45 +6439,61 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Program template · used by {count} program",
-                "countPlural=*": "Program template · used by {count} programs"
+                "countPlural=one": "Event type · used by {count} program",
+                "countPlural=*": "Event type · used by {count} programs"
             }
         }
     ],
-    "settings_template_built_in_subtitle": "Built-in template",
-    "settings_template_info": "Details",
-    "settings_template_color_hint": "A dot of this colour marks the template in lists and the calendar.",
+    "settings_template_built_in_subtitle": "Built-in type",
+    "settings_template_color_hint": "The chosen colour makes event lists easier to read.",
     "settings_template_attendance_label": "Attendance",
     "settings_template_attendance_none": "Not counted",
     "settings_template_attendance_midweek": "Midweek meeting",
     "settings_template_attendance_weekend": "Weekend meeting",
     "settings_template_attendance_separate": "Counted separately",
-    "settings_template_attendance_hint": "Averages and the S-88 only take midweek and weekend meetings. “Counted separately” records the attendance outside the averages and the S-88 (the Memorial).",
-    "settings_template_programme_responsible": "Program responsible",
-    "settings_template_service_responsible": "Services responsible",
-    "settings_template_holders": "Today: {names}.",
-    "settings_template_holders_none": "Nobody holds this role today.",
+    "settings_template_attendance_hint": "To fill in the S-88 card, Unitae needs to know which events to count as a midweek meeting, a weekend meeting, or an event counted separately, that is, left out of the averages.",
     "settings_template_parts_empty": "No part yet. Add the first one.",
     "settings_template_duplicate": "Duplicate",
     "settings_template_delete": "Delete…",
-    "settings_template_delete_title": "Delete this template?",
-    "settings_template_delete_description": "“{name}”, its parts, its services and who runs it are removed. No program created so far used it.",
-    "settings_template_delete_in_use": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Used by {count} program: it cannot be deleted.",
-                "countPlural=*": "Used by {count} programs: it cannot be deleted."
-            }
-        }
-    ],
-    "settings_template_saved": "Template saved.",
-    "settings_template_read_only": "You see this template without being able to change it.",
+    "settings_template_delete_title": "Delete this type?",
+    "settings_template_delete_description": "“{name}” is removed, with the schedule templates only it uses. Those another type uses stay. No program created so far used it.",
+    "settings_template_saved": "Type saved.",
+    "settings_template_fields_title": "Information",
+    "settings_template_fields_hint": "The questions asked of each event of this type. The eye: shown on board documents, on screen and on paper.",
+    "settings_template_fields_empty": "None: the form of an event of this type has no “Information” section.",
+    "settings_template_fields_add": "Add a question",
+    "settings_template_fields_edit": "Edit {name}",
+    "settings_template_fields_remove": "Remove {name}",
+    "settings_template_fields_up": "Move {name} up",
+    "settings_template_fields_down": "Move {name} down",
+    "settings_template_fields_name": "Name",
+    "settings_template_fields_type": "Answer type",
+    "settings_template_fields_type_hint": "The answer type can’t be changed once the question is created.",
+    "settings_template_fields_options": "Choices offered",
+    "settings_template_fields_options_hint": "One choice per line.",
+    "settings_template_fields_show": "Shown on board documents",
+    "settings_template_fields_shown": "shown",
+    "settings_template_fields_hidden": "not shown",
+    "settings_template_fields_saved": "Information saved.",
+    "settings_template_fields_refused_name": "Give this question a name.",
+    "settings_template_fields_refused_options": "Add at least one choice.",
+    "settings_template_fields_refused_option_long": "A choice can be {max} characters at most.",
+    "settings_template_fields_remove_title": "Remove “{name}”?",
+    "settings_template_fields_remove_description": "The answers already given to this question, on every event of this type, are deleted.",
+    "event_field_type_text": "Short text",
+    "event_field_type_long_text": "Long text",
+    "event_field_type_choice": "Choice",
+    "event_field_type_link": "Link",
+    "event_field_type_date": "Date",
+    "event_field_type_person": "Person",
+    "settings_template_responsible": "Person in charge of the type",
+    "settings_template_not_yours": "You can’t edit this type.",
+    "settings_template_responsible_none": "No person in charge assigned",
+    "settings_template_responsible_hint": "An event type’s person in charge and their assistants can create, change and delete events of this type.",
+    "settings_template_responsible_refused": "This role can’t be in charge of a type.",
     "settings_presets_form_has_reader_hint": "A second person on the part.",
+    "settings_presets_form_student_slip": "Student assignment slip (S-89)",
+    "settings_presets_form_student_slip_hint": "On a published midweek program, whoever fills the program can print the student’s slip.",
     "settings_presets_form_insert": "Insert:",
     "settings_part_types_col_type": "Type",
     "settings_part_types_col_speaker": "Person",
@@ -5941,13 +6570,18 @@
     "audit_log_action_role_permission_changed": "Role permissions changed",
     "audit_log_action_permission_direct_grants_migrated": "Direct rights converted to roles",
     "audit_log_action_part_allowed_roles_changed": "Part roles changed",
-    "audit_log_action_event_template_created": "Program template created",
-    "audit_log_action_event_template_updated": "Program template changed",
-    "audit_log_action_event_template_deleted": "Program template deleted",
-    "audit_log_action_event_template_duplicated": "Program template duplicated",
-    "audit_log_action_event_template_responsibles_changed": "Template responsibles changed",
+    "audit_log_action_event_template_created": "Event type created",
+    "audit_log_action_event_template_updated": "Event type changed",
+    "audit_log_action_event_template_deleted": "Event type deleted",
+    "audit_log_action_event_template_duplicated": "Event type duplicated",
+    "audit_log_action_event_template_fields_changed": "Event type information changed",
+    "audit_log_action_event_template_schedule_templates_changed": "Event type schedules changed",
+    "audit_log_action_event_template_responsibles_changed": "Event type responsibles changed",
     "audit_log_action_service_role_allowed_roles_changed": "Service roles changed",
     "audit_log_action_part_preset_created": "Part type created",
+    "audit_log_action_schedule_template_updated": "Schedule template changed",
+    "audit_log_action_schedule_template_deleted": "Schedule template deleted",
+    "audit_log_action_schedule_template_created": "Schedule template created",
     "audit_log_action_part_preset_updated": "Part type changed",
     "audit_log_action_part_preset_deleted": "Part type deleted",
     "audit_log_action_calendar_feed_token_created": "Calendar link created",
@@ -5977,10 +6611,10 @@
     "audit_log_action_emergency_info_updated": "Emergency information changed",
     "audit_log_action_pioneer_goal_updated": "Pioneer goal changed",
     "audit_log_action_pioneer_goal_reset": "Pioneer goal reset",
-    "audit_log_action_pioneer_enrolment_created": "Pioneer enrolment added",
-    "audit_log_action_pioneer_enrolment_updated": "Pioneer enrolment changed",
-    "audit_log_action_pioneer_enrolment_ended": "Pioneer enrolment ended",
-    "audit_log_action_pioneer_enrolment_deleted": "Pioneer enrolment deleted",
+    "audit_log_action_pioneer_enrolment_created": "Pioneer enrollment added",
+    "audit_log_action_pioneer_enrolment_updated": "Pioneer enrollment changed",
+    "audit_log_action_pioneer_enrolment_ended": "Pioneer enrollment ended",
+    "audit_log_action_pioneer_enrolment_deleted": "Pioneer enrollment deleted",
     "audit_log_action_member_left": "Departure recorded",
     "audit_log_action_member_returned": "Return recorded",
     "audit_log_action_publisher_inactivated": "Publisher marked inactive",
@@ -5998,6 +6632,7 @@
     "audit_log_action_external_speaker_updated": "Visiting speaker changed",
     "audit_log_action_external_speaker_archived": "Visiting speaker removed from the list",
     "audit_log_action_external_speaker_unarchived": "Visiting speaker put back on the list",
+    "audit_log_action_event_field_values_changed": "Event information changed",
     "audit_log_action_event_updated": "Program changed",
     "audit_log_action_day_off_created": "Absence added",
     "audit_log_action_day_off_deleted": "Absence deleted",
@@ -6032,13 +6667,15 @@
     "audit_log_empty": "No action in this period.",
     "audit_log_entity_member": "Record",
     "audit_log_entity_role": "Role",
-    "audit_log_entity_event_template": "Program template",
+    "audit_log_entity_event_template": "Event type",
     "audit_log_entity_template_part": "Template part",
     "audit_log_entity_template_service": "Template service",
     "audit_log_entity_event_part": "Program part",
     "audit_log_entity_event_service": "Program service",
+    "audit_log_entity_item": "Program item",
+    "audit_log_entity_schedule": "Schedule",
     "audit_log_entity_campaign": "Campaign",
-    "audit_log_entity_pioneer_enrolment": "Pioneer enrolment",
+    "audit_log_entity_pioneer_enrolment": "Pioneer enrollment",
     "audit_log_entity_pioneer_goal": "Pioneer goal",
     "audit_log_entity_part_preset": "Part type",
     "audit_log_entity_external_speaker": "Visiting speaker",
@@ -7021,12 +7658,14 @@
     "event_part_error_assignment_not_found": "This assignment does not exist.",
     "event_part_error_external_speaker_invalid": "This visiting speaker does not exist or is no longer on their congregation’s list.",
     "event_part_error_participants_not_distinct": "The speaker and the reader cannot be the same person.",
+    "event_part_error_already_in_another_room": "This person already has this part in another room.",
     "event_part_error_ineligible_speaker": "The selected speaker does not hold any of the roles allowed for this part.",
     "event_part_error_ineligible_reader": "The selected second speaker does not hold any of the roles allowed for this part.",
     "event_part_error_ineligible_servant": "The selected publisher does not hold any of the roles allowed for this service.",
     "event_part_error_day_off_publisher": "This publisher has an absence on this date.",
     "event_part_error_day_off_reader": "The second speaker has an absence on this date.",
     "event_status_error_release_blocked": "Cannot publish: this event has absence conflicts to resolve.",
+    "event_status_error_publish_empty": "Cannot publish: this schedule is empty.",
     "event_status_error_release_awaiting": "Cannot publish: this meeting has no program yet.",
     "role_tree_error_cycle": "A service cannot sit under itself or under one of the services that depend on it.",
     "role_tree_error_too_deep": "The organization chart cannot go deeper than {max} levels.",
@@ -7111,6 +7750,11 @@
     "help_search_try": "Try a shorter word.",
     "help_browse_all": "Browse all articles",
     "help_related_title": "Related articles",
+    "help_demo_unavailable": "Not available in the demo: you can do this in your own congregation.",
+    "help_demo_no_upload": "In the demo, you can’t upload a new version. The history can be read.",
+    "help_demo_no_upload_no_send": "In the demo, you can’t upload a received list or send “Our list”. Everything else works.",
+    "help_demo_no_account_page": "In the demo, an account’s page isn’t available. Roles and their rights work.",
+    "help_demo_no_email": "In the demo, your choices are saved, but no e-mail is sent.",
     "help_back_to_help": "Back to help",
     "help_open_page": "Open the page",
     "help_entry_label": "Help for this page",
@@ -7268,8 +7912,8 @@
     "attendance_panel_previous": "More recent meeting",
     "attendance_panel_next": "Older meeting",
     "attendance_empty_title": "No meeting is counted yet.",
-    "attendance_empty_body": "Choose in your program templates which meetings are counted.",
-    "attendance_empty_action": "Open the program templates",
+    "attendance_empty_body": "Choose in your event types which meetings are counted.",
+    "attendance_empty_action": "Open the event types",
     "attendance_history_cleared": "{count}: cleared by {name} on {date} at {time}",
     "attendance_col_actions": "Actions",
     "attendance_error_count_failed": "Not saved, try again",
@@ -7312,5 +7956,170 @@
     "attendance_export_year": "Service year",
     "attendance_export_generating": "Preparing the file…",
     "attendance_export_error_redirected": "You no longer have access to attendance.",
-    "attendance_export_error_generic": "The export failed. Try again."
+    "attendance_export_error_generic": "The export failed. Try again.",
+    "demo_banner_label": "Demo — invented data",
+    "demo_banner_you_are": "You are",
+    "demo_banner_switch": "Change role",
+    "demo_banner_register": "Create your congregation",
+    "demo_nudge_title": "Like what you see?",
+    "demo_nudge_body": "Create your congregation: a 14-day free trial, no credit card.",
+    "demo_role_coordinator": "Coordinator of the body of elders",
+    "demo_role_secretary": "Secretary",
+    "demo_role_programmes": "Life and Ministry meeting overseer",
+    "demo_role_territories": "Territory servant",
+    "demo_role_group_overseer": "Group overseer",
+    "demo_role_publisher": "Publisher",
+    "demo_expired_title": "This demo link no longer works",
+    "demo_expired_message": "A demo link opens once, within a minute, and a demo is deleted after an hour without use.",
+    "demo_expired_new": "Open a new demo",
+    "demo_refused": "Not available in the demo.",
+    "settings_schedule_templates_item_gone": "This item was deleted in the meantime; your changes were not saved.",
+    "settings_schedule_templates_name_unchanged": "The name has not changed.",
+    "settings_schedule_templates_section_taken": "Another section already has this name: choose another one.",
+    "settings_schedule_templates_section_gone": "This section no longer exists: the list has just been reloaded.",
+    "settings_schedule_templates_name_blank": "Give it a name.",
+    "programs_edit_part_section_none": "No section",
+    "programs_edit_part_section_pick_hint": "The template’s sections, or « No section ». The part goes to the end of the section chosen. A section is created from the list.",
+    "settings_schedule_templates_order_stale": "The list changed in the meantime: it has just been reloaded, try again.",
+    "settings_schedule_templates_move_part": "Move {name}",
+    "settings_schedule_templates_move_section": "Move the section {name}",
+    "settings_schedule_templates_move_up": "Move {name} up",
+    "settings_schedule_templates_move_down": "Move {name} down",
+    "settings_schedule_templates_move_section_up": "Move the section {name} up",
+    "settings_schedule_templates_move_section_down": "Move the section {name} down",
+    "settings_schedule_templates_reorder": "Reorder the parts",
+    "settings_schedule_templates_reorder_done": "Done",
+    "settings_schedule_templates_reorder_hint": "A part moves up or down within its section or room; a section moves with all its parts. To change a part’s section or room, open the part.",
+    "settings_schedule_templates_moved_up": "« {name} » moved up one place.",
+    "settings_schedule_templates_moved_down": "« {name} » moved down one place.",
+    "settings_schedule_templates_drag_instructions": "To move it, press Space, then the arrow keys; Space drops it, Escape cancels.",
+    "settings_schedule_templates_drag_picked": "« {name} » picked up.",
+    "settings_schedule_templates_drag_dropped": "« {name} » dropped.",
+    "settings_schedule_templates_drag_cancelled": "Moving « {name} » cancelled.",
+    "settings_schedule_templates_reorder_services": "Reorder the services",
+    "settings_schedule_templates_reorder_services_hint": "A service moves up or down the list: the next meetings show them in this order.",
+    "settings_schedule_templates_service_moved_up": "« {name} » moved up one place.",
+    "settings_schedule_templates_service_moved_down": "« {name} » moved down one place.",
+    "settings_schedule_templates_service_drag_picked": "« {name} » picked up.",
+    "settings_schedule_templates_service_drag_dropped": "« {name} » dropped.",
+    "settings_schedule_templates_room_added": "Room added.",
+    "settings_schedule_templates_room_renamed": "Room renamed.",
+    "settings_schedule_templates_room_deleted": "Room deleted.",
+    "settings_schedule_templates_room_taken": "Another room of this template already has this name: choose another.",
+    "settings_schedule_templates_room_gone": "This room no longer exists: the list has just been reloaded.",
+    "settings_schedule_templates_room_main_stays": "The main room always stays: rename it if needed.",
+    "settings_schedule_templates_rooms_title": "Rooms",
+    "settings_schedule_templates_rooms_hint": "The names of the rooms where parts of the program take place at the same time.",
+    "settings_schedule_templates_room_whole": "the whole congregation",
+    "settings_schedule_templates_room_parts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} part",
+                "countPlural=*": "{count} parts"
+            }
+        }
+    ],
+    "settings_schedule_templates_room_name": "Room name",
+    "settings_schedule_templates_room_add": "Add",
+    "settings_schedule_templates_room_actions": "Actions for room {name}",
+    "settings_schedule_templates_room_delete": "Delete",
+    "settings_schedule_templates_room_delete_title": "Delete the room “{name}”?",
+    "settings_schedule_templates_room_delete_body": "The next meetings created from this template will have no part in this room; its parts stay in the others. Meetings already prepared keep it, with whoever is assigned there.",
+    "settings_schedule_templates_room_delete_confirm": "Delete the room",
+    "settings_schedule_templates_part_rooms": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} room",
+                "countPlural=*": "{count} rooms"
+            }
+        }
+    ],
+    "programs_edit_part_where_label": "Where",
+    "programs_edit_part_where_whole": "The whole congregation",
+    "programs_edit_part_where_whole_hint": "In the main room, once.",
+    "programs_edit_part_where_parallel": "At the same time in several rooms",
+    "programs_edit_part_where_parallel_hint": "The same part, with its own speakers in each room.",
+    "programs_edit_part_where_always": "always",
+    "programs_edit_part_where_count": "Rooms are declared in the template. At each meeting, this part will have {count} speakers, one per room.",
+    "programs_edit_part_where_single": "The whole congregation, in the main room.",
+    "programs_edit_part_where_single_hint": "For a part at the same time in several rooms, first add a room to the template.",
+    "programs_edit_part_where_remove_title": "Remove “{part}” from {rooms}?",
+    "programs_edit_part_where_remove_body": "The next meetings created from this template will no longer have this part in these rooms. Meetings already prepared keep it, with whoever is assigned there.",
+    "programs_edit_part_where_remove_confirm": "Remove",
+    "programs_edit_part_where_remove_from": "Remove from {room}",
+    "programs_edit_part_where_room_quoted": "“{name}”",
+    "programs_edit_part_where_pick_room": "Tick at least one other room, or choose “The whole congregation”.",
+    "programs_edit_part_where_held_one_f": "{name} is assigned to this part of the schedule.",
+    "programs_edit_part_where_held_one_m": "{name} is assigned to this part of the schedule.",
+    "programs_edit_part_where_held_many": "{names} are assigned to this part of the schedule.",
+    "programs_edit_part_where_notified_one_f": "She will be told that her assignment is cancelled.",
+    "programs_edit_part_where_notified_one_m": "He will be told that his assignment is cancelled.",
+    "programs_edit_part_where_notified_many": "They will be told that their assignments are cancelled.",
+    "programs_edit_part_where_new_room": "New room",
+    "programs_edit_part_where_new_room_label": "Name of the new room",
+    "programs_rooms_title": "Rooms of this meeting",
+    "programs_rooms_main_hint": "whole congregation",
+    "programs_rooms_parts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} part",
+                "countPlural=*": "{count} parts"
+            }
+        }
+    ],
+    "programs_rooms_people": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} person assigned",
+                "countPlural=*": "{count} people assigned"
+            }
+        }
+    ],
+    "programs_rooms_actions": "Actions for room {room}",
+    "programs_rooms_rename": "Rename for this meeting",
+    "programs_rooms_remove": "Remove from this meeting…",
+    "programs_rooms_rename_title": "Rename “{room}” for this meeting",
+    "programs_rooms_renamed": "Room renamed.",
+    "programs_rooms_name_taken": "Another room of this meeting already has this name.",
+    "programs_rooms_remove_title": "Remove “{room}” from this meeting?",
+    "programs_rooms_remove_body": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This part of the schedule will no longer take place in “{room}” on {date}.",
+                "countPlural=*": "These {count} parts of the schedule will no longer take place in “{room}” on {date}."
+            }
+        }
+    ],
+    "programs_rooms_remove_notified": "The people assigned will be told that their assignments are cancelled.",
+    "programs_rooms_nobody": "Nobody",
+    "programs_rooms_remove_confirm": "Remove “{room}”",
+    "programs_rooms_removed": "Room removed from this meeting.",
+    "settings_schedule_templates_room_moved": "Room moved.",
+    "settings_schedule_templates_room_up": "Move up",
+    "settings_schedule_templates_room_down": "Move down"
 }

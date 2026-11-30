@@ -1,5 +1,6 @@
 import { Panel } from '@unitae/ui'
 import { UserPlus, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { cn } from '~/shared/utils/utils'
@@ -7,10 +8,13 @@ import type { AssignableService } from './AssignServiceEditor'
 import type { UnassignTarget } from './EventAssignmentsPanel'
 import { PersonCell, type PersonName, personName } from './PersonCell'
 import { ROW_REVEAL } from './ProgrammeRows'
+import { PHONE_ONLY_DESCRIPTION } from './ScheduleHeading'
 
 export interface AssignedService extends AssignableService {
   assignee: PersonName | null
   hasConflict: boolean
+  /** The duties schedule it is in: a meeting may hold several (one per template its kind uses). */
+  scheduleId?: number | null
 }
 
 interface EventServiceAssignmentsPanelProps {
@@ -21,6 +25,16 @@ interface EventServiceAssignmentsPanelProps {
   selectedId: number | null
   onAssign: (service: AssignedService, trigger: HTMLElement) => void
   onUnassign: (target: UnassignTarget) => void
+  /** The schedule's own heading on the event page: its title, its controls, and a first line (its responsible). */
+  /** `description`: a line under the title, in the header (the schedule's responsible). */
+  heading?: {
+    title: ReactNode
+    actions?: ReactNode
+    description?: ReactNode
+    intro?: ReactNode
+    /** On a phone, the section's buttons below its rows. */
+    foot?: ReactNode
+  }
 }
 
 /** Who does each service (sound, attendants…) at this event. */
@@ -31,9 +45,16 @@ export function EventServiceAssignmentsPanel({
   selectedId,
   onAssign,
   onUnassign,
+  heading,
 }: EventServiceAssignmentsPanelProps) {
   return (
-    <Panel title={m.programs_view_services()}>
+    <Panel
+      title={heading?.title ?? m.programs_view_services()}
+      actions={heading?.actions}
+      description={heading?.description}
+      className={PHONE_ONLY_DESCRIPTION}
+    >
+      {heading?.intro && <div className="border-border border-b empty:hidden">{heading.intro}</div>}
       {services.length === 0 ? (
         <p className="px-4.5 py-6 text-muted-foreground text-sm">{m.programs_edit_no_services()}</p>
       ) : (
@@ -123,6 +144,11 @@ export function EventServiceAssignmentsPanel({
             })}
           </tbody>
         </table>
+      )}
+      {heading?.foot && (
+        <div className="flex flex-wrap items-center gap-2 border-border border-t px-4.5 py-3 md:hidden empty:hidden">
+          {heading.foot}
+        </div>
       )}
     </Panel>
   )
