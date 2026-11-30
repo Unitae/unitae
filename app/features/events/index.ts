@@ -6,6 +6,7 @@ export {
   type PartRoleSlot,
   partAllowedRolesToWrite,
 } from './model/allowed-roles-write'
+export { ASSIGNEE_TEXT_MAX, cleanAssigneeText } from './model/assignee-text'
 export { attendanceRights } from './model/attendance-access'
 export type { AttendanceEntry, AttendanceViewer } from './model/attendance-entry'
 export {

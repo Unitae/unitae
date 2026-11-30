@@ -286,7 +286,13 @@ export async function assignServicePart(
     data: { assigneeId, assigneeGroupId: null, assigneeText: null, hasConflict },
   })
 
-  return { assignment, previousAssigneeId }
+  // Who held it before, a group or a text included (D13): what the audit of holder changes will read.
+  const previous = {
+    assigneeId: existing.assigneeId,
+    assigneeGroupId: existing.assigneeGroupId,
+    assigneeText: existing.assigneeText,
+  }
+  return { assignment, previousAssigneeId, previous }
 }
 
 export async function unassignPart(
@@ -316,7 +322,7 @@ export async function unassignServicePart(db: TransactionClient, assignmentId: n
   await lockItemRow(db, assignmentId, congregationId)
   const existing = await db.item.findFirst({
     where: { id: assignmentId, congregationId, ...SERVICE_ITEMS },
-    select: { assigneeId: true },
+    select: { assigneeId: true, assigneeGroupId: true, assigneeText: true },
   })
   if (!existing) return null
 
@@ -327,7 +333,7 @@ export async function unassignServicePart(db: TransactionClient, assignmentId: n
     data: { assigneeId: null, assigneeGroupId: null, assigneeText: null, hasConflict: false },
   })
 
-  return { assignment, previousAssigneeId: existing.assigneeId }
+  return { assignment, previousAssigneeId: existing.assigneeId, previous: existing }
 }
 
 // `memberId` is Member.id, the id assignments carry (assigneeId / assistantId). An absence declared from an account
