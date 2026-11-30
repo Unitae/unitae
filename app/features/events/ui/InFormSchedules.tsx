@@ -8,7 +8,10 @@ import { assignEditors } from './assign-editors'
 import type { AssignedService } from './EventServiceAssignmentsPanel'
 import { personName } from './PersonCell'
 
-/** Its kind's in-form schedules the reader fills (D59), as « Modifier la réunion » receives them. */
+/**
+ * Its kind's in-form schedules the reader fills (D59), as « Modifier la réunion » receives them: each titled by its own
+ * name or its template's, each duty in its schedule (one written before schedules in the first duties schedule).
+ */
 export interface InFormData {
   schedules: { id: number; name: string | null }[]
   services: AssignedService[]
@@ -49,12 +52,11 @@ export function InFormSchedules({
     partFetcher: fetcher,
     serviceFetcher: fetcher,
   })
-  const firstDuties = inForm.schedules[0]?.id
 
   return (
     <>
       {inForm.schedules.map(schedule => {
-        const duties = inForm.services.filter(service => (service.scheduleId ?? firstDuties) === schedule.id)
+        const duties = inForm.services.filter(service => service.scheduleId === schedule.id)
         const title = schedule.name ?? m.programs_view_services()
         return (
           <FormSection key={schedule.id} title={title} description={m.programs_edit_in_form_body()}>

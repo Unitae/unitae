@@ -3,6 +3,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { importAbsences } from './import-absences.server'
 import { importAttendance } from './import-attendance.server'
+import { importDutyHolders } from './import-duty-holders.server'
 import {
   importEventTemplates,
   importTemplatePartAllowedRoles,
@@ -20,14 +21,10 @@ import {
   settleImportedEventOrigins,
 } from './import-events.server'
 import { importEventFieldValues, importKindFields } from './import-kind-fields.server'
+import { importKindScheduleTemplates } from './import-kind-schedule-templates.server'
 import { importMeetingRooms } from './import-meeting-rooms.server'
 import { importPartPresets } from './import-part-presets.server'
-import {
-  importEventSchedules,
-  importKindScheduleTemplates,
-  importScheduleTemplates,
-  settleImportedSchedules,
-} from './import-schedules.server'
+import { importEventSchedules, importScheduleTemplates, settleImportedSchedules } from './import-schedules.server'
 import { importTemplateRooms } from './import-template-rooms.server'
 
 /**
@@ -90,6 +87,8 @@ export async function importMeetings(
   await progress()
 
   await importEventServiceParts(zip, db, idMap, congregationId)
+  // Once template and meeting services are mirrored: their group or text holders (2.33).
+  await importDutyHolders(zip, db, idMap, congregationId)
   await settleImportedEventOrigins(db, withoutOrigin, congregationId)
   await progress()
 

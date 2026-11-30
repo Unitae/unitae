@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   outcome: '' as '' | 'committed' | 'rolled back',
   saved: [] as { keepGiven?: boolean }[],
   fillsInForm: false,
+  asked: [] as unknown[][],
 }))
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
@@ -31,7 +32,10 @@ vi.mock('~/features/authentication/index.server', () => ({
 }))
 vi.mock('~/features/events/server/events-auth.server', () => ({ canManageAnyProgram: () => Promise.resolve(true) }))
 vi.mock('~/features/events/server/in-form-schedules.queries', () => ({
-  kindFillsInForm: () => Promise.resolve(state.fillsInForm),
+  kindFillsInForm: (...args: unknown[]) => {
+    state.asked.push(args)
+    return Promise.resolve(state.fillsInForm)
+  },
 }))
 vi.mock('~/features/events/server/programme-creation.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/features/events/server/programme-creation.server')>()),
@@ -65,6 +69,7 @@ beforeEach(() => {
   state.outcome = ''
   state.saved = []
   state.fillsInForm = false
+  state.asked = []
 })
 
 describe('creating a single meeting with its answers', () => {
@@ -89,5 +94,7 @@ describe('creating a single meeting with its answers', () => {
     state.fillsInForm = true
     const response = await respond(post)
     expect(response.headers.get('Location')).toBe('/programs/events/50/edit')
+    // Asked of the kind chosen, in the caller's congregation.
+    expect(state.asked).toEqual([[{}, 3, 1]])
   })
 })

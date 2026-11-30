@@ -25,9 +25,11 @@ vi.mock('./import-events.server', () => ({
   importEventServicePartAllowedRoles: step('event service roles'),
 }))
 vi.mock('./import-part-presets.server', () => ({ importPartPresets: step('presets') }))
+vi.mock('./import-kind-schedule-templates.server', () => ({
+  importKindScheduleTemplates: step('kind schedule templates'),
+}))
 vi.mock('./import-schedules.server', () => ({
   importScheduleTemplates: step('schedule templates'),
-  importKindScheduleTemplates: step('kind schedule templates'),
   importEventSchedules: step('schedules'),
   settleImportedSchedules: step('settle schedules'),
 }))
@@ -37,6 +39,7 @@ vi.mock('./import-kind-fields.server', () => ({
   importKindFields: step('kind fields'),
   importEventFieldValues: step('field values'),
 }))
+vi.mock('./import-duty-holders.server', () => ({ importDutyHolders: step('duty holders') }))
 
 const { importMeetings } = await import('./import-meetings.server')
 
@@ -63,7 +66,7 @@ describe('importMeetings', () => {
         'schedules ·',
         'event parts ·',
         'event part roles ·',
-        'event services origins ·',
+        'event services duty holders origins ·',
         'event service roles ·',
         'settle schedules template rooms meeting rooms ·',
       ].join(' '),

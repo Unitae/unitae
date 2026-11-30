@@ -251,14 +251,18 @@ export async function writeTemplateItems(
     }
   }
 
+  // Whether each duty may go to a group or to free text: its template item's, copied like its allowed roles (D61).
+  const holders = await holderKindsOf(db, [...templates.services.values()], congregationId)
   for (const service of services) {
+    const templateItemId = templates.services.get(service.id) ?? null
     const assignment = await db.item.create({
       data: {
         eventId: eventId,
         scheduleId: dutiesId,
-        templateItemId: templates.services.get(service.id) ?? null,
+        templateItemId,
         name: service.name,
         order: service.order,
+        ...(templateItemId == null ? {} : holders.get(templateItemId)),
         congregationId,
       },
     })
@@ -274,6 +278,16 @@ export async function writeTemplateItems(
       })
     }
   }
+}
+
+/** Whether each template item's duty may go to a group or to free text (D61). */
+async function holderKindsOf(db: TransactionClient, templateItemIds: number[], congregationId: number) {
+  if (templateItemIds.length === 0) return new Map<number, { allowsGroup: boolean; allowsText: boolean }>()
+  const rows = await db.templateItem.findMany({
+    where: { id: { in: templateItemIds }, congregationId },
+    select: { id: true, allowsGroup: true, allowsText: true },
+  })
+  return new Map(rows.map(({ id, ...kinds }) => [id, kinds]))
 }
 
 /** The services by the duties template they come from, in the order they come: one schedule each. */

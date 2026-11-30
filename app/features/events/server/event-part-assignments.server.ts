@@ -1,3 +1,4 @@
+import { previousHolder } from '~/features/events/model/assignee-text'
 import { type ProgrammeTemplateCounts, programmeTemplate } from '~/features/events/model/empty-meetings'
 import { asItsMainRoom, roomBeingAssigned } from '~/features/events/model/part-rooms'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
@@ -283,10 +284,10 @@ export async function assignServicePart(
 
   const assignment = await db.item.update({
     where: { id_congregationId: { id: assignmentId, congregationId } },
-    data: { assigneeId, hasConflict },
+    data: { assigneeId, assigneeGroupId: null, assigneeText: null, hasConflict },
   })
 
-  return { assignment, previousAssigneeId }
+  return { assignment, previousAssigneeId, previous: previousHolder(existing) }
 }
 
 export async function unassignPart(
@@ -316,18 +317,16 @@ export async function unassignServicePart(db: TransactionClient, assignmentId: n
   await lockItemRow(db, assignmentId, congregationId)
   const existing = await db.item.findFirst({
     where: { id: assignmentId, congregationId, ...SERVICE_ITEMS },
-    select: { assigneeId: true },
+    select: { assigneeId: true, assigneeGroupId: true, assigneeText: true },
   })
   if (!existing) return null
 
   const assignment = await db.item.update({
-    where: {
-      id_congregationId: { id: assignmentId, congregationId },
-    },
-    data: { assigneeId: null, hasConflict: false },
+    where: { id_congregationId: { id: assignmentId, congregationId } },
+    data: { assigneeId: null, assigneeGroupId: null, assigneeText: null, hasConflict: false },
   })
 
-  return { assignment, previousAssigneeId: existing.assigneeId }
+  return { assignment, previousAssigneeId: existing.assigneeId, previous: existing }
 }
 
 // `memberId` is Member.id, the id assignments carry (assigneeId / assistantId). An absence declared from an account

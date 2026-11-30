@@ -46,7 +46,9 @@ export function TemplateSchedules({
   const fetcher = useFetcher<{ status?: string; error?: Record<string, string[]> }>()
   const [picking, setPicking] = useState(false)
   const busy = fetcher.state !== 'idle'
-  const refusal = fetcher.state === 'idle' ? fetcher.data?.error?.['']?.join(' ') : undefined
+  // A switch saves on its own (InFormSwitch); its refusal reads here, as the list's own does.
+  const [switchRefusal, setSwitchRefusal] = useState<string>()
+  const refusal = (fetcher.state === 'idle' ? fetcher.data?.error?.['']?.join(' ') : undefined) ?? switchRefusal
   // The button pressed is gone or drawn again once the answer is back: focus goes to the list, not the page's body.
   const list = useRef<HTMLElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
@@ -58,7 +60,8 @@ export function TemplateSchedules({
     list.current?.focus()
   }, [fetcher.state])
   const submit = (intent: string, ids: number[], extra: Record<string, string> = {}) => {
-    refocus.current = intent !== 'use-schedule-template' && intent !== 'in-form-schedule-template'
+    refocus.current = intent !== 'use-schedule-template'
+    setSwitchRefusal(undefined)
     const form = new FormData()
     form.set('intent', intent)
     form.set('typeId', String(typeId))
@@ -112,12 +115,7 @@ export function TemplateSchedules({
                   </div>
                 )}
                 {row.inForm != null && (
-                  <InFormSwitch
-                    row={row}
-                    editable={editable}
-                    busy={busy}
-                    onChange={inForm => submit('in-form-schedule-template', [row.id], { inForm: String(inForm) })}
-                  />
+                  <InFormSwitch row={row} typeId={typeId} editable={editable} onRefused={setSwitchRefusal} />
                 )}
                 {editable && (
                   <>
@@ -254,27 +252,49 @@ function RowText({ row }: { row: TemplateScheduleRow }) {
 }
 
 /** « Dans le formulaire » (D59): the duties template's duties are filled in the event form, like the type's questions. */
+/**
+ * « Dans le formulaire » (D59), saved at once by its own fetcher: it shows the value asked while saving and is never
+ * disabled meanwhile, like « Afficher l’assistance »; several switches save side by side. A reader who may not change
+ * the type sees it read-only.
+ */
 function InFormSwitch({
   row,
+  typeId,
   editable,
-  busy,
-  onChange,
+  onRefused,
 }: {
   row: TemplateScheduleRow
+  typeId: number
   editable: boolean
-  busy: boolean
-  onChange: (inForm: boolean) => void
+  onRefused: (message: string | undefined) => void
 }) {
+  const fetcher = useFetcher<{ error?: Record<string, string[]> }>()
+  const asked = fetcher.formData?.get('inForm')
+  const refusal = fetcher.state === 'idle' ? fetcher.data?.error?.['']?.join(' ') : undefined
+  useEffect(() => {
+    if (refusal) onRefused(refusal)
+  }, [refusal, onRefused])
   const id = `in-form-${row.id}`
   return (
     <label htmlFor={id} className="flex min-h-11 shrink-0 items-center gap-2 px-1.5 text-faint text-xs">
       <span aria-hidden="true">{m.settings_template_schedules_in_form()}</span>
       <Switch
         id={id}
-        checked={row.inForm === true}
-        disabled={!editable || busy}
+        checked={asked != null ? asked === 'true' : row.inForm === true}
+        disabled={!editable}
         aria-label={m.settings_template_schedules_in_form_label({ name: row.title })}
-        onCheckedChange={onChange}
+        onCheckedChange={inForm => {
+          onRefused(undefined)
+          fetcher.submit(
+            {
+              intent: 'in-form-schedule-template',
+              typeId: String(typeId),
+              scheduleTemplateId: String(row.id),
+              inForm: String(inForm),
+            },
+            { method: 'post' },
+          )
+        }}
       />
     </label>
   )
