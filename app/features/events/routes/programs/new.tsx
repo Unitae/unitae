@@ -27,7 +27,7 @@ import { PageHeader } from '~/shared/ui/PageHeader'
 import { dayOf, isCalendarDay, mondayOf } from '~/shared/utils/calendar-day'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 import type { Route } from './+types/new'
-import { saveEventFieldAnswers } from './events/_event-field-answers.server'
+import { fieldRefusalErrors, saveEventFieldAnswers } from './events/_event-field-answers.server'
 
 type Session = Awaited<ReturnType<typeof getSession>>
 
@@ -105,8 +105,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     return redirect(next, { headers: { 'Set-Cookie': await commitSession(session) } })
   } catch (error) {
     if (error instanceof FieldAnswerRefused) {
-      const fieldErrors = { [`field-${error.fieldId}`]: [m.programs_edit_field_refused()] }
-      return data({ result: submission.reply({ fieldErrors }) }, { status: 400 })
+      return data({ result: submission.reply({ fieldErrors: fieldRefusalErrors(error.refusal) }) }, { status: 400 })
     }
     if (error instanceof ProgrammeExistsError) {
       const result = submission.reply({ fieldErrors: { day: [m.programs_new_error_exists()] } })
@@ -157,8 +156,9 @@ async function create(
           })
         ).id
   // A meeting created on its own answers its kind's questions, all or none (D15, D60): a refusal undoes the creation.
+  // The meeting may exist already: a question left blank leaves its answer.
   if (input.mode === 'single') {
-    const refused = await saveEventFieldAnswers(db, id, formData, ctx.congregationId, ctx.actorId)
+    const refused = await saveEventFieldAnswers(db, id, formData, ctx.congregationId, ctx.actorId, { keepGiven: true })
     if (refused != null) throw new FieldAnswerRefused(refused)
   }
   session.flash('success', m.programs_new_flash_single())
@@ -168,7 +168,7 @@ async function create(
 
 /** An answer to the kind's questions refused: the creation is undone, the question named. */
 class FieldAnswerRefused extends Error {
-  constructor(readonly fieldId: number) {
+  constructor(readonly refusal: NonNullable<Awaited<ReturnType<typeof saveEventFieldAnswers>>>) {
     super('field answer refused')
   }
 }

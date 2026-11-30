@@ -16,9 +16,17 @@ vi.mock('~/features/events/server/meeting-part-rooms.server', () => ({
   setMeetingPartRooms: () => Promise.resolve(meetingRooms.outcome),
 }))
 
-// The kind's questions (D15, D60): the question an answer is refused for, or null once saved.
-const answers = vi.hoisted(() => ({ refused: null as number | null }))
-vi.mock('./_event-field-answers.server', () => ({ saveEventFieldAnswers: () => Promise.resolve(answers.refused) }))
+// The kind's questions (D15, D60): the question an answer is refused for and why, or null once saved.
+const answers = vi.hoisted(() => ({ refused: null as { fieldId: number; reason: string } | null, saves: 0 }))
+vi.mock('./_event-field-answers.server', () => ({
+  saveEventFieldAnswers: () => {
+    answers.saves += 1
+    return Promise.resolve(answers.refused)
+  },
+  fieldRefusalErrors: ({ fieldId, reason }: { fieldId: number; reason: string }) => ({
+    [`field-${fieldId}`]: [reason],
+  }),
+}))
 
 const { handleEditIntent, kindsFilledBy } = await import('./_edit-event-intents.server')
 const {
@@ -56,6 +64,7 @@ function post(fields: Record<string, string>) {
 beforeEach(() => {
   vi.resetAllMocks()
   answers.refused = null
+  answers.saves = 0
 })
 
 // The action checked that the caller may edit the event in the URL. The writers find a part or a service by its id
@@ -163,10 +172,17 @@ describe('update-event and its questions', () => {
     expect(vi.mocked(updateEvent)).toHaveBeenCalledTimes(1)
   })
 
-  it('saves nothing of the form when an answer is refused, naming the question', async () => {
-    answers.refused = 5
+  it('saves nothing of the form when an answer is refused, naming the question and why', async () => {
+    answers.refused = { fieldId: 5, reason: 'link' }
     const result = (await post(fields)) as { reply: () => { error?: Record<string, string[]> } }
-    expect(result.reply().error).toHaveProperty('field-5')
+    expect(result.reply().error).toEqual({ 'field-5': ['link'] })
+    expect(vi.mocked(updateEvent)).not.toHaveBeenCalled()
+  })
+
+  it('saves no answer when the event’s own fields are refused', async () => {
+    const result = await post({ ...fields, name: '' })
+    expect(result).toMatchObject({ status: 'error' })
+    expect(answers.saves).toBe(0)
     expect(vi.mocked(updateEvent)).not.toHaveBeenCalled()
   })
 })

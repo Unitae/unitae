@@ -29,4 +29,8 @@ describe('answersFrom', () => {
     expect(answersFrom(form({ 'field-4': '__none__' }), fields)).toEqual([{ fieldId: 4, value: '' }])
     expect(answersFrom(form({ name: 'Réunion' }), fields)).toEqual([])
   })
+
+  it('sends a person that is not a member id as one, for the service to refuse rather than clear', () => {
+    expect(answersFrom(form({ 'field-2': 'abc' }), fields)).toEqual([{ fieldId: 2, memberId: Number.NaN }])
+  })
 })
