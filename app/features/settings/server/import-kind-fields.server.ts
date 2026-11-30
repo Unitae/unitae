@@ -35,7 +35,7 @@ interface KindFieldRecord {
 interface EventFieldValueRecord {
   eventId: number
   fieldId: number
-  value: string
+  value: unknown
   memberId: number | null
 }
 
@@ -109,7 +109,8 @@ export async function importKindFields(zip: JsZip, db: TransactionClient, idMap:
  */
 function cleanAnswer(question: Question, record: EventFieldValueRecord, memberId: number | null) {
   if (question.type === 'person') return memberId == null ? null : { value: '', memberId }
-  const raw = String(record.value ?? '')
+  if (typeof record.value !== 'string') return null
+  const raw = record.value
   if (question.type === 'choice') {
     const value = normalisedLine(raw)
     return value.length > 0 && value.length <= FIELD_VALUE_MAX.choice ? { value, memberId: null } : null
@@ -140,7 +141,12 @@ export async function importEventFieldValues(
     const eventId = idMap.getOptional('events', record.eventId)
     const fieldId = idMap.getOptional('event-kind-fields', record.fieldId)
     const memberId = record.memberId == null ? null : idMap.getOptional('members', record.memberId)
-    if (eventId == null || fieldId == null || (record.memberId != null && memberId == null)) continue
+    if (eventId == null || fieldId == null) continue
+    // A person who did not come back: a row left out, as one no form could have saved.
+    if (record.memberId != null && memberId == null) {
+      skipped.push([record.eventId, record.fieldId])
+      continue
+    }
     const question = questions.find(each => each.id === fieldId) as Question | undefined
     const answer = question == null ? null : cleanAnswer(question, record, memberId)
     if (answer == null) {

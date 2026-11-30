@@ -6478,7 +6478,7 @@
     "settings_template_fields_saved": "Informações guardadas.",
     "settings_template_fields_refused_name": "Dê um nome a esta informação.",
     "settings_template_fields_refused_options": "Adicione pelo menos uma opção.",
-    "settings_template_fields_refused_option_long": "Uma opção tem no máximo 200 caracteres.",
+    "settings_template_fields_refused_option_long": "Uma opção tem no máximo {max} caracteres.",
     "settings_template_fields_remove_title": "Retirar « {name} »?",
     "settings_template_fields_remove_description": "As respostas já dadas a esta informação, em todos os eventos deste tipo, são eliminadas.",
     "event_field_type_text": "Texto curto",

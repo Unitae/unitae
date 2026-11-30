@@ -115,6 +115,23 @@ describe('an event’s answers', () => {
     })
   })
 
+  it('refuses a member who has left, but keeps one an answer already names', async () => {
+    await inCongregation(async fixture => {
+      const { db, congregationId, actorId, eventId } = fixture
+      const q = await questions(fixture)
+      const left = await db.member.create({
+        data: { firstname: 'Parti', lastname: 'AILLEURS', leftAt: new Date('2026-01-01'), congregationId },
+      })
+      expect(
+        await setEventFieldValues(db, eventId, [{ fieldId: q.Contact, memberId: left.id }], congregationId, actorId),
+      ).toEqual({ ok: false, reason: 'person', fieldId: q.Contact })
+      await db.eventFieldValue.create({ data: { eventId, fieldId: q.Contact, memberId: left.id, congregationId } })
+      expect(
+        await setEventFieldValues(db, eventId, [{ fieldId: q.Contact, memberId: left.id }], congregationId, actorId),
+      ).toEqual({ ok: true })
+    })
+  })
+
   it('refuses a person of another congregation', async () => {
     await inCongregation(async fixture => {
       const { db, congregationId, actorId, eventId } = fixture

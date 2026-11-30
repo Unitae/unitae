@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A restore's kind questions and event answers (archive 2.27; spec D15, D60): re-pointed through the restored kinds,
-// events and members, matched to a kind's own question of the same name and sort, and held to the checks the forms
-// apply. A row that fails them is left out and logged with its ids.
+// events and members, matched to a kind's own question of the same name (as the form cleans it) and sort. A restore
+// keeps what the app keeps: a row no form could have saved, or whose person did not come back, is left out and logged
+// with its ids; a choice no longer offered and an answer to the event's former kind come back as they were.
 
 const files = vi.hoisted(() => ({ content: {} as Record<string, unknown[]> }))
 const logged = vi.hoisted(() => [] as { message: string; meta: unknown }[])
@@ -162,7 +163,7 @@ describe('importEventFieldValues', () => {
     return upserted.map(each => (each as { create: unknown }).create)
   }
 
-  it('restores each answer through the restored event, question and member; drops one that cannot point', async () => {
+  it('restores each answer through the restored event, question and member; logs one whose person did not come back', async () => {
     expect(
       await restore([
         { eventId: 10, fieldId: 1, value: 'Annexe', memberId: null },
@@ -174,6 +175,24 @@ describe('importEventFieldValues', () => {
       { eventId: 1000, fieldId: 50, value: 'Annexe', memberId: null, congregationId: 7 },
       { eventId: 1000, fieldId: 61, value: '', memberId: 500, congregationId: 7 },
     ])
+    // An event that did not come back took its answers with it; a person who did not is a row left out.
+    expect(logged.at(-1)?.meta).toEqual({ congregationId: 7, answers: [[10, 2]] })
+  })
+
+  it('leaves out a value that is not text, logging it', async () => {
+    expect(
+      await restore([
+        { eventId: 10, fieldId: 1, value: 42, memberId: null },
+        { eventId: 10, fieldId: 3, value: { option: 'Hybride' }, memberId: null },
+      ]),
+    ).toEqual([])
+    expect(logged.at(-1)?.meta).toEqual({
+      congregationId: 7,
+      answers: [
+        [10, 1],
+        [10, 3],
+      ],
+    })
   })
 
   it('keeps what the app keeps: a choice no longer offered, and an answer to the event’s former kind', async () => {

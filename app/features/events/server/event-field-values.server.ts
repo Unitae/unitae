@@ -49,7 +49,11 @@ async function answerOf(
   }
   if (answer.memberId == null) return { next: null }
   if (!Number.isInteger(answer.memberId) || answer.memberId <= 0) return { reason: 'person' }
-  const member = await db.member.findFirst({ where: { id: answer.memberId, congregationId }, select: { id: true } })
+  // Someone still with the congregation: one who has left stays only as an answer already given (unchanged).
+  const member = await db.member.findFirst({
+    where: { id: answer.memberId, congregationId, leftAt: null },
+    select: { id: true },
+  })
   return member == null ? { reason: 'person' } : { next: { value: '', memberId: member.id } }
 }
 

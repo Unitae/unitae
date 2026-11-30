@@ -17,10 +17,15 @@ vi.mock('~/features/events/server/meeting-part-rooms.server', () => ({
 }))
 
 // The kind's questions (D15, D60): the question an answer is refused for and why, or null once saved.
-const answers = vi.hoisted(() => ({ refused: null as { fieldId: number; reason: string } | null, saves: 0 }))
+const answers = vi.hoisted(() => ({
+  refused: null as { fieldId: number; reason: string } | null,
+  saves: 0,
+  options: [] as unknown[],
+}))
 vi.mock('./_event-field-answers.server', () => ({
-  saveEventFieldAnswers: () => {
+  saveEventFieldAnswers: (...args: unknown[]) => {
     answers.saves += 1
+    answers.options.push(args[5])
     return Promise.resolve(answers.refused)
   },
   fieldRefusalErrors: ({ fieldId, reason }: { fieldId: number; reason: string }) => ({
@@ -65,6 +70,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   answers.refused = null
   answers.saves = 0
+  answers.options = []
 })
 
 // The action checked that the caller may edit the event in the URL. The writers find a part or a service by its id
@@ -169,6 +175,8 @@ describe('update-event and its questions', () => {
   it('updates the event once its answers are saved', async () => {
     const result = await post(fields)
     expect(result).toMatchObject({ message: expect.any(String) })
+    // The editor clears a blanked answer: not « Une seule date »'s keepGiven.
+    expect(answers.options).toEqual([undefined])
     expect(vi.mocked(updateEvent)).toHaveBeenCalledTimes(1)
   })
 

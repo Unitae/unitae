@@ -1,5 +1,5 @@
 import { data } from 'react-router'
-import { isKindFieldType } from '~/features/events'
+import { FIELD_VALUE_MAX, isKindFieldType } from '~/features/events'
 import {
   createKindField,
   deleteKindField,
@@ -21,7 +21,7 @@ const REFUSALS: Record<KindFieldRefusal, () => string> = {
   name: () => m.settings_template_fields_refused_name(),
   type: () => m.common_generic_error(),
   options: () => m.settings_template_fields_refused_options(),
-  option: () => m.settings_template_fields_refused_option_long(),
+  option: () => m.settings_template_fields_refused_option_long({ max: FIELD_VALUE_MAX.choice }),
   system: () => m.settings_template_system_locked_intent(),
   stale: () => m.settings_template_schedules_stale(),
 }

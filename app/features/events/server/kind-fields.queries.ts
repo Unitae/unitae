@@ -62,7 +62,11 @@ export async function eventFieldForm(
           select,
           orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
         }),
-        db.member.findMany({ where: { congregationId, id: { in: namedIds }, leftAt: { not: null } }, select }),
+        db.member.findMany({
+          where: { congregationId, id: { in: namedIds }, leftAt: { not: null } },
+          select,
+          orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
+        }),
       ])
     : [[], []]
   return { fields, answers, people, named }
