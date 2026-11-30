@@ -7,7 +7,7 @@ const REMOVE_RE = /^Retirer « (.+) »$/
 const UP_RE = /^Monter /
 const DOWN_RE = /^Descendre /
 // A candidate's line: the one type using it, « aucun type » or « N types ».
-const USED_BY_RE = /Réunion de semaine|type/
+const USED_BY_RE = /Réunion de semaine|aucun type|\d+ types/
 const TYPE_PAGE_RE = /\/settings\/templates\?type=\d+/
 
 const saved = (page: Page) =>
