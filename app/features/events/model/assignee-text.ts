@@ -12,3 +12,16 @@ export function cleanAssigneeText(value: unknown): string | null {
   const cleaned = sanitizeText(value).trim()
   return cleaned === '' ? null : cleaned
 }
+
+/** Who held a duty before a write (D13): a person, a group, a text, or no one, as the audit of holder changes reads it. */
+export interface PreviousHolder {
+  assigneeId: number | null
+  assigneeGroupId: number | null
+  assigneeText: string | null
+}
+
+export const previousHolder = ({ assigneeId, assigneeGroupId, assigneeText }: PreviousHolder): PreviousHolder => ({
+  assigneeId,
+  assigneeGroupId,
+  assigneeText,
+})

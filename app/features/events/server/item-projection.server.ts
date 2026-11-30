@@ -118,7 +118,8 @@ const ORIGIN_KEYS = [
   'templateItem',
   'templateItemId',
   'schedule',
-  // A duty's group or text holder (spec D13), which the old rows never had: read from the item itself.
+  // A duty's group or text holder and whether it may take one (spec D13): the old rows never had them, so the old
+  // shape leaves them out.
   'allowsGroup',
   'allowsText',
   'assigneeGroupId',

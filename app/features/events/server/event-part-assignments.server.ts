@@ -1,3 +1,4 @@
+import { previousHolder } from '~/features/events/model/assignee-text'
 import { type ProgrammeTemplateCounts, programmeTemplate } from '~/features/events/model/empty-meetings'
 import { asItsMainRoom, roomBeingAssigned } from '~/features/events/model/part-rooms'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
@@ -286,13 +287,7 @@ export async function assignServicePart(
     data: { assigneeId, assigneeGroupId: null, assigneeText: null, hasConflict },
   })
 
-  // Who held it before, a group or a text included (D13): what the audit of holder changes will read.
-  const previous = {
-    assigneeId: existing.assigneeId,
-    assigneeGroupId: existing.assigneeGroupId,
-    assigneeText: existing.assigneeText,
-  }
-  return { assignment, previousAssigneeId, previous }
+  return { assignment, previousAssigneeId, previous: previousHolder(existing) }
 }
 
 export async function unassignPart(
@@ -327,9 +322,7 @@ export async function unassignServicePart(db: TransactionClient, assignmentId: n
   if (!existing) return null
 
   const assignment = await db.item.update({
-    where: {
-      id_congregationId: { id: assignmentId, congregationId },
-    },
+    where: { id_congregationId: { id: assignmentId, congregationId } },
     data: { assigneeId: null, assigneeGroupId: null, assigneeText: null, hasConflict: false },
   })
 

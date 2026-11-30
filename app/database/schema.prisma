@@ -1457,7 +1457,7 @@ model PartPreset {
   readerLabel          String?
   allowExternalSpeaker Boolean @default(false)
   // Whether a duty of this kind may go to a publisher group, or to free text (another congregation, an outside body),
-  // beside the roles allowed (spec D13, D61). Copied onto template items and items like the allowed roles.
+  // beside the roles allowed (spec D13, D61). Carried by the archive; nothing copies it onto template items yet.
   allowsGroup          Boolean @default(false)
   allowsText           Boolean @default(false)
 
@@ -1555,7 +1555,8 @@ model EventServicePartAllowedRole {
 
 // A part or a duty of a schedule template (plan T12): one table where TemplatePart and TemplateServicePart are two.
 // Until the writers move to it, triggers copy every write of those tables here (add_items migration), keyed by
-// `legacyPartId` / `legacyServiceId`; nothing writes it directly. Programme columns stay at their defaults on a duty.
+// `legacyPartId` / `legacyServiceId`; nothing writes it directly but `allowsGroup` / `allowsText`, which the old tables
+// never had (the archive restore writes them). Programme columns stay at their defaults on a duty.
 model TemplateItem {
   id                   Int     @id @default(autoincrement())
   name                 String
@@ -1569,7 +1570,8 @@ model TemplateItem {
   allowExternalSpeaker Boolean @default(false)
   speakerLabel         String?
   readerLabel          String?
-  // A duty given to a publisher group, or to free text (spec D61): from its preset, copied onto each item.
+  // Whether this duty may go to a publisher group, or to free text (spec D61): copied onto each meeting's item when the
+  // meeting is created.
   allowsGroup          Boolean @default(false)
   allowsText           Boolean @default(false)
 

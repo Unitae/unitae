@@ -1,4 +1,9 @@
-import { ASSIGNEE_TEXT_MAX, cleanAssigneeText } from '~/features/events/model/assignee-text'
+import {
+  ASSIGNEE_TEXT_MAX,
+  cleanAssigneeText,
+  type PreviousHolder,
+  previousHolder,
+} from '~/features/events/model/assignee-text'
 import { PROGRAMME_ASSIGNMENT_ERRORS } from '~/features/events/server/event-part.policy'
 import { lockItemRow } from '~/features/events/server/event-part-assignments.server'
 import { SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
@@ -7,13 +12,6 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 // A duty held by a publisher group, or by free text (another congregation, an outside body), instead of a person
 // (spec D13, D61): only where the duty allows it, never on a programme part. One holder at a time
 // (Item_assignee_check): either clears the person and the other. No absence and no cadence for them (D24).
-
-/** Who held a duty before a write: a person, a group, a text, or no one. */
-export interface PreviousHolder {
-  assigneeId: number | null
-  assigneeGroupId: number | null
-  assigneeText: string | null
-}
 
 type Outcome =
   | { error: string }
@@ -48,7 +46,7 @@ export async function assignServiceGroup(
     data: { assigneeId: null, assigneeGroupId: groupId, assigneeText: null, hasConflict: false },
     select: { id: true },
   })
-  return { assignment, previousAssigneeId: duty.assigneeId, previous: holderOf(duty) }
+  return { assignment, previousAssigneeId: duty.assigneeId, previous: previousHolder(duty) }
 }
 
 /**
@@ -73,11 +71,5 @@ export async function assignServiceText(
     data: { assigneeId: null, assigneeGroupId: null, assigneeText: written, hasConflict: false },
     select: { id: true },
   })
-  return { assignment, previousAssigneeId: duty.assigneeId, previous: holderOf(duty) }
+  return { assignment, previousAssigneeId: duty.assigneeId, previous: previousHolder(duty) }
 }
-
-const holderOf = ({ assigneeId, assigneeGroupId, assigneeText }: PreviousHolder): PreviousHolder => ({
-  assigneeId,
-  assigneeGroupId,
-  assigneeText,
-})
