@@ -27,6 +27,7 @@ spec; the plan adds no product decision of its own, only the technical choices l
 | T11 | **One event per occurrence, by constraint**: `Event.occurrenceDay` and a unique index on (`recurrenceRuleId`, `occurrenceDay`) (PR 7). The job inserts with `ON CONFLICT DO NOTHING`; dedupe and moves key on the rule, never on the kind and the day. | Eight rules of one kind share weekdays; a day-keyed check would skip one rule's events and let a split delete another rule's meeting. |
 | T8 | **One archive bump per PR that changes the format**, numbered in merge order from 2.16. Each previous version joins `SUPPORTED_ARCHIVE_VERSIONS` and has an import mapping, tested by importing an archive of that version kept as a fixture. | Same rule as every bump so far. |
 | T12 | **Parts and duties become one item** (spec D36): `TemplateItem`, `TemplateItemAllowedRole`, `Item`, `ItemAllowedRole` replace the eight item tables. Expanded right before the read switch (PR 3c) so PR 4 moves every item reader once, to items in schedules; PR 9 drops the old tables. | 61 of the 84 files reading items read both tables with the same logic twice; the read switch rewrites them anyway, so unifying then costs two PRs instead of a second rewrite. |
+| T13 | **Untouched is a mark the database keeps** (spec §5.1a, 7d-1c-1): `Event.contentChangedAt`, set by a trigger (`event_content_changed`) on the six tables holding an event's content (`Item`, `ItemRoom`, `ItemAllowedRole`, `Schedule`, `ScheduleRoom`, `EventFieldValue`), on the columns a person changes. A foreign key's cascade or SET NULL from a row deleted elsewhere is told apart by that row being gone; the system's own writes say so with `SET LOCAL app.system_content = 'on'`. `UNTOUCHED_EVENT` = origin `job`, no attendance, not `changedOnce`, `contentChangedAt` unset. Backfilled on events already holding an item or an answer. The archive does not carry it: the importer's writes mark what it restores, so a restored job meeting holding anything comes back prepared. | Comparing content cannot see an item or a schedule removed, so a deleting reader would take a prepared event; a mark set by every writer misses one forgotten, and the previous image's writes during the rollout. A trigger sees every write, theirs included, and errs on « touched ». |
 
 ## 2. Ground rules for every PR
 
@@ -155,8 +156,9 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7c | Multi-day kinds; a single event may run longer — shipped (#728, archive 2.32; follow-ups #731, #737) | bump | yes |
 | 7d-1a | Repetitions, expand: rule records, events linked to their occurrence, the job creating events within a rule (T11); no schedules given yet; the backfill is the job's first run, not the migration — shipped (#738) | — | none |
 | 7d-1b | Repetitions: the archive carries rules and the events' links to their occurrence and `schedulesGivenAt` (archive 2.34) — shipped (#741) | bump | none |
-| 7d-1c | Repetitions: the job gives events their kind's schedules (D65, D68, D71); the untouched-event test replacing `EMPTY_MEETING` (spec §5.1a) | — | none |
-| 7d-2 | Repetitions: « Répétitions » page and form (« À partir du ») | — | yes |
+| 7d-1c-1 | Repetitions: the untouched-event test replacing `EMPTY_MEETING` (spec §5.1a, T13): the mark, its trigger and backfill, every mover and deleter reading it | — | none |
+| 7d-1c-2 | Repetitions: the job gives events their kind's schedules (D65, D71), `schedulesGivenAt` set by every giver | — | yes (job meetings show their schedules) |
+| 7d-2 | Repetitions: « Répétitions » page and form (« À partir du »); a schedule the job fills entirely from the repetition starts published (D68) | — | yes |
 | 7d-3 | Repetitions: changing and stopping from a date; deleting a kind or a series, each after a warning (D55–D58, D67) | — | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
 | 7f | Demo seed with the new kinds | — | none |
@@ -657,13 +659,15 @@ touches (D63) and re-reads the help articles of its screens.
     migration, and the archive format is unchanged. **7d-1b** (archive 2.34, shipped in #741) carries the rules,
     ended ones included, and each event's link and `schedulesGivenAt`; a restore brings them back as they were
     (`import-recurrence-rules.server.ts`), values and assignees empty until 7d-2 sets their shape, and no mark, as
-    for the kinds. **7d-1c** gives schedules (D71 below) and replaces `EMPTY_MEETING` with the untouched-event
-    test. `RecurrenceRule` with values, in-form assignees,
+    for the kinds. **7d-1c** ships in two, the test first so no reader takes a meeting the job filled for a
+    prepared one: **7d-1c-1** replaces `EMPTY_MEETING` with the untouched-event test (T13; its own migration), and
+    **7d-1c-2** gives schedules (D71 below). `RecurrenceRule` with values, in-form assignees,
     validity and mark — no audience yet (7e adds it); `Event.recurrenceRuleId`, `occurrenceDay`,
-    `changedOnce`, unique index (T11); one migration for this step. Backfill one rule per recurring
+    `changedOnce`, unique index (T11); one migration for 7d-1a. Backfill one rule per recurring
     template, weekday and weekend meetings included (D58). The job creates each occurrence with the
-    kind's schedules through `giveProgramme`'s copy rules, a schedule filled entirely from the rule being
-    published (D68). **D71 is done by the new image's job, not a migration**: `Event.schedulesGivenAt`
+    kind's schedules through `giveProgramme`'s copy rules; a schedule filled entirely from the rule starting
+    published (D68) waits for 7d-2, when rules first hold assignees. **D71 is done by the new image's job, not a
+    migration**: `Event.schedulesGivenAt`
     (nullable) is set whenever an event gets its kind's schedules — the job, a series, by hand. Each run
     gives every job-made event of a kind that starts with schedules, holding none, without the marker and
     without an author (the old `EMPTY_MEETING`: one prepared then emptied before the switch stays empty),
@@ -671,10 +675,12 @@ touches (D63) and re-reads the help articles of its screens.
     during the rollout are filled too, an event whose schedules were removed on purpose (D65) is never
     refilled, and the copy rules stay in TypeScript. Test: a job event whose schedules were all removed is
     not refilled on the next run. The archive carries `schedulesGivenAt`, so a restore never refills them
-    either. The untouched-event test (spec §5.1a) replaces `EMPTY_MEETING` wherever it was read: the split
-    and « Arrêter » (move untouched events, offer prepared ones, delete after a warning, never touch
-    changed or counted ones), deleting a kind and a series passing the day (each deletes after a warning,
-    D67), and `reanchorEmptyMeetings` (untouched events only).
+    either. The job gives them as the system (`app.system_content`, T13), so the events it fills stay untouched.
+    The untouched-event test (spec §5.1a) replaces `EMPTY_MEETING` wherever it was read (7d-1c-1): moving a kind's
+    meetings after Réglages changed its day or hours, deleting a kind, a series passing a day, a restore clearing
+    the seeded meetings, and `reanchorEmptyMeetings` (untouched events only); the split and « Arrêter » (move
+    untouched events, offer prepared ones, delete after a warning, never touch changed or counted ones) read it
+    when 7d-3 brings them, as do deleting a kind and a series passing the day with their warnings (D67).
   - **7d-2 — the « Répétitions » page and form.** `createProgrammeSeries` / `createProgrammeOnDay` on a
     day the job filled point to its event (« Voir cet évènement ») instead of `fillMeeting`. « Répétitions »
     page under Réunions and the repetition form with « À partir du ».

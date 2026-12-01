@@ -144,7 +144,14 @@ const WITH_PART = {
     },
   ],
 }
-const BARE = { createdById: null, origin: 'job', attendance: null, _count: { items: 0 } }
+const BARE = {
+  createdById: null,
+  origin: 'job',
+  attendance: null,
+  changedOnce: false,
+  contentChangedAt: null,
+  _count: { items: 0 },
+}
 
 describe('bare events', () => {
   it('gives a bare event of the series its programme instead of creating a second one', async () => {
@@ -199,7 +206,7 @@ describe('bare events', () => {
 })
 
 describe('bare events, edge cases', () => {
-  it('deletes an empty meeting on a day the series passes on purpose, and counts it skipped', async () => {
+  it('deletes an untouched meeting on a day the series passes on purpose, and counts it skipped', async () => {
     vi.mocked(db.eventTemplate.findMany).mockResolvedValue([WITH_PART] as never)
     vi.mocked(db.event.findMany).mockResolvedValue([
       { id: 55, templateId: 270, startDate: new Date('2026-11-19T23:00:00Z'), ...BARE },
@@ -216,6 +223,28 @@ describe('bare events, edge cases', () => {
       where: expect.objectContaining({ id: 55, congregationId: 7, origin: 'job' }),
     })
     expect(db.item.create).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ created: [], skipped: 1 })
+  })
+
+  // Untouched only (spec §5.1a): holding no item is not enough once someone changed it, or it was moved on its own.
+  it.each([
+    ['changed on its own', { changedOnce: true }],
+    ['prepared then emptied', { contentChangedAt: new Date('2026-11-10T09:00:00Z') }],
+    ['read without what tells it', { changedOnce: undefined, contentChangedAt: undefined }],
+  ])('leaves a meeting %s on a day the series passes on purpose', async (_name, state) => {
+    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([WITH_PART] as never)
+    vi.mocked(db.event.findMany).mockResolvedValue([
+      { id: 55, templateId: 270, startDate: new Date('2026-11-19T23:00:00Z'), ...BARE, ...state },
+    ] as never)
+    recordEvents()
+
+    const result = await createProgrammeSeries(
+      db,
+      { templateIds: [270], from: '2026-11-16', to: '2026-11-22', skip: ['270:2026-11-19'] },
+      CTX,
+    )
+
+    expect(db.event.deleteMany).not.toHaveBeenCalled()
     expect(result).toMatchObject({ created: [], skipped: 1 })
   })
 

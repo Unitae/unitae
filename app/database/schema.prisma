@@ -1079,7 +1079,7 @@ model Event {
   createdBy   UserAccount? @relation("createdBy", fields: [createdById], references: [id], onDelete: SetNull)
   createdById Int?
   // Who created it: the recurring-events job (« job »), a person (« manual ») or a restore (« import »). Only the
-  // job's empty meetings move with their template or go with it; the author says who prepared it.
+  // job's untouched events (UNTOUCHED_EVENT) move with their template or go with it; the author says who prepared it.
   origin      String       @default("manual")
 
   // The repetition it stands for, and the repetition's day it stands for (kept when it is moved on its own): one event
@@ -1089,12 +1089,16 @@ model Event {
   recurrenceRule   RecurrenceRule? @relation(fields: [recurrenceRuleId], references: [id], onDelete: SetNull)
   recurrenceRuleId Int?
   occurrenceDay    String?
-  // Changed on its own (D21): set where an event is linked at other hours than its repetition's. Not honoured yet: moving
-  // or deleting a kind's meetings and a time zone change still read EMPTY_MEETING, not this (spec §5.1a).
+  // Changed on its own (D21): set where an event is linked at other hours than its repetition's. Such an event is never
+  // untouched: it does not move or go with its kind (spec §5.1a).
   changedOnce      Boolean         @default(false)
   // When it received its kind's schedules (D65, D71): set by whatever gives them, so the job never refills an event
   // whose schedules were removed on purpose. Not written yet: the job gives no schedules so far.
   schedulesGivenAt DateTime?
+  // When a person first changed what it holds: an item, who may take it or holds it in a room, a schedule or its rooms,
+  // an answer (spec §5.1a, plan T13). Kept by the database (event_content_changed): never written by the app. Unset on
+  // an untouched event; the system's own writes leave it so (`app.system_content`).
+  contentChangedAt DateTime?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/features/events/index.server', async () => ({
-  EMPTY_MEETING: (await import('~/features/events/server/empty-meetings.queries')).EMPTY_MEETING,
+  UNTOUCHED_EVENT: (await import('~/features/events/server/empty-meetings.queries')).UNTOUCHED_EVENT,
   getTemplateById: vi.fn(),
   listScheduleTemplatesForSettings: vi.fn(),
 }))

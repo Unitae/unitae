@@ -359,8 +359,9 @@ describe('reanchorEmptyMeetings', () => {
     expect(where).toMatchObject({
       congregationId: 1,
       origin: 'job',
-      items: { none: {} },
       attendance: { is: null },
+      changedOnce: false,
+      contentChangedAt: null,
     })
     expect(mockDb.event.update).toHaveBeenCalledWith({
       where: { id_congregationId: { id: 40, congregationId: 1 } },

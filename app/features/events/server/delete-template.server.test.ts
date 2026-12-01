@@ -90,8 +90,9 @@ describe('deleteTemplate', () => {
 
     const empty = {
       origin: 'job',
-      items: { none: {} },
       attendance: { is: null },
+      changedOnce: false,
+      contentChangedAt: null,
     }
     expect(vi.mocked(db.eventTemplate.findFirst).mock.calls[0]?.[0]?.select).toMatchObject({
       _count: { select: { events: { where: { NOT: empty } } } },

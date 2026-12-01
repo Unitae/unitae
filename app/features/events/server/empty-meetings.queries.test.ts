@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { countMeetingsToMove, EMPTY_MEETING } = await import('./empty-meetings.queries')
+const { countMeetingsToMove, UNTOUCHED_EVENT } = await import('./empty-meetings.queries')
 
 const db = {
   eventTemplate: { findFirst: vi.fn() },
@@ -35,7 +35,7 @@ describe('countMeetingsToMove', () => {
       congregationId: 1,
       status: 'draft',
       startDate: { gte: NOW },
-      ...EMPTY_MEETING,
+      ...UNTOUCHED_EVENT,
     })
   })
 

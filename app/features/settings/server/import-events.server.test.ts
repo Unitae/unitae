@@ -93,8 +93,9 @@ describe('importEvents', () => {
       where: {
         congregationId: 1,
         origin: 'job',
-        items: { none: {} },
         attendance: { is: null },
+        changedOnce: false,
+        contentChangedAt: null,
       },
     })
     expect(db.eventTemplate.updateMany).toHaveBeenCalledWith({

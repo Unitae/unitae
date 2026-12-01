@@ -4,7 +4,7 @@
 // `<id>`. Ids inside links and keys get the same treatment, and database timestamps become `<time>`. Everything else
 // stays as returned: lists keep the order the reader gave them, services included since every reader orders them.
 
-const VOLATILE_KEYS = new Set(['createdAt', 'updatedAt', 'processedAt', 'debounceUntil'])
+const VOLATILE_KEYS = new Set(['createdAt', 'updatedAt', 'processedAt', 'debounceUntil', 'contentChangedAt'])
 
 /** The table an id key points at. */
 const ID_TABLES: Record<string, string> = {

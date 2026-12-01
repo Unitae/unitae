@@ -4,7 +4,7 @@ import { EventStatus } from '~/features/events/model/event-status.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { withinValidity } from '~/features/events/model/recurrence-rule'
 import { planRecurringEvents } from '~/features/events/model/recurring-events'
-import { EMPTY_MEETING } from '~/features/events/server/empty-meetings.queries'
+import { UNTOUCHED_EVENT } from '~/features/events/server/empty-meetings.queries'
 import { syncKindRule } from '~/features/events/server/recurrence-rules.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -227,9 +227,9 @@ export async function extendRecurringEvents(
 }
 
 /**
- * When the congregation's time zone changes, the empty meetings created ahead keep their local day but take their
- * template's hours in the new zone — they were created in the old one. Prepared programmes, and meetings with counts,
- * keep their hours. Every other event of whole days not yet over (under way too) keeps its own days, prepared or made
+ * When the congregation's time zone changes, the untouched events created ahead keep their local day but take their
+ * template's hours in the new zone — they were created in the old one. Events someone prepared or changed on their own,
+ * and meetings with counts, keep their hours. Every other event of whole days not yet over (under way too) keeps its own days, prepared or made
  * by hand (user, 2026-11-30): a day has no hours to keep, only its place in the calendar. Events with counts are left
  * as they are.
  */
@@ -241,7 +241,7 @@ export async function reanchorEmptyMeetings(
   const meetings = await db.event.findMany({
     where: {
       congregationId,
-      ...EMPTY_MEETING,
+      ...UNTOUCHED_EVENT,
       templateId: { not: null },
       startDate: { gte: input.now },
     },

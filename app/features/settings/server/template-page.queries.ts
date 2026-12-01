@@ -1,4 +1,4 @@
-import { EMPTY_MEETING, getTemplateById, listScheduleTemplatesForSettings } from '~/features/events/index.server'
+import { getTemplateById, listScheduleTemplatesForSettings, UNTOUCHED_EVENT } from '~/features/events/index.server'
 import { listDelegatableRoles } from '~/shared/domain/roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { getRoleDisplayName } from '~/shared/types/role'
@@ -12,8 +12,8 @@ export async function getTemplatePage(db: TransactionClient, templateId: number,
   if (!template) return null
 
   const [eventCount, links, scheduleTemplates, delegatable] = await Promise.all([
-    // Empty meetings created ahead do not make a template « in use » (see deleteTemplate).
-    db.event.count({ where: { templateId, congregationId, NOT: EMPTY_MEETING } }),
+    // Untouched events created ahead do not make a template « in use » (see deleteTemplate).
+    db.event.count({ where: { templateId, congregationId, NOT: UNTOUCHED_EVENT } }),
     db.eventKindScheduleTemplate.findMany({
       where: { eventKindId: templateId, congregationId },
       select: { scheduleTemplateId: true, inForm: true },

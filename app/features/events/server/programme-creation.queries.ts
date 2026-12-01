@@ -1,8 +1,8 @@
-import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import type { KindFieldType } from '~/features/events/model/kind-field.type'
 import type { CreationTemplate, ExistingProgramme } from '~/features/events/model/programme-creation'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
+import { isUntouched } from '~/features/events/model/untouched-event'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayOf, startOfDay } from '~/shared/utils/calendar-day'
@@ -85,7 +85,15 @@ export async function getProgrammeCreationData(
     }),
     db.event.findMany({
       where: { ...toCome, items: { none: {} } },
-      select: { id: true, templateId: true, startDate: true, origin: true, attendance: { select: { id: true } } },
+      select: {
+        id: true,
+        templateId: true,
+        startDate: true,
+        origin: true,
+        attendance: { select: { id: true } },
+        changedOnce: true,
+        contentChangedAt: true,
+      },
     }),
   ])
   const lastDays = new Map(
@@ -119,11 +127,11 @@ export async function getProgrammeCreationData(
         ? []
         : [{ templateId: event.templateId, day: dayOf(event.startDate, timezone), eventId: event.id }],
     )
-  // A passed day removes only the job's empty meeting (EMPTY_MEETING): the row says so only for that one.
-  const ahead = onDays(waiting).map((event, index) => ({
-    ...event,
-    removable: waiting[index]?.origin === EventOrigin.Job && waiting[index]?.attendance == null,
-  }))
+  // A passed day removes only an untouched event (UNTOUCHED_EVENT): the row says so only for that one.
+  const ahead = onDays(waiting).map((event, index) => {
+    const state = waiting[index]
+    return { ...event, removable: state != null && isUntouched(state) }
+  })
   const asksPerson = templates.some(template => template.fields.some(field => field.type === 'person'))
   const people = asksPerson
     ? await db.member.findMany({

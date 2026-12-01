@@ -2,7 +2,8 @@ import { eventDatesOf } from '~/features/events/model/event-days'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { daysOnWeekday, programmeKey } from '~/features/events/model/programme-dates'
-import { EMPTY_MEETING } from '~/features/events/server/empty-meetings.queries'
+import { isUntouched } from '~/features/events/model/untouched-event'
+import { UNTOUCHED_EVENT } from '~/features/events/server/empty-meetings.queries'
 import {
   giveProgramme,
   kindTemplate,
@@ -81,8 +82,8 @@ export async function createProgrammeSeries(
     const key = programmeKey(template.id, day)
     const event = taken.get(key)
     if (skip.has(key) && (event == null || !event.programme)) {
-      // A day passed on purpose has no meeting: an empty one created ahead goes too. One with counts stays.
-      if (event?.empty) await removeEmptyMeeting(db, event.id, ctx)
+      // A day passed on purpose has no meeting: an untouched one created ahead goes too. One with counts stays.
+      if (event?.untouched) await removeUntouchedEvent(db, event.id, ctx)
       result.skipped++
     } else if (event && !event.programme && hasProgramme(template)) {
       result.created.push(await fillMeeting(db, template, event, day, ctx))
@@ -138,10 +139,10 @@ function hasProgramme(template: TemplateWithRelations): boolean {
   return template.parts.length > 0 || template.serviceParts.length > 0
 }
 
-/** Deletes an empty meeting created ahead on a day the series passes on purpose. */
-async function removeEmptyMeeting(db: TransactionClient, eventId: number, ctx: CreationContext) {
-  // Checked again in the query: only the job's empty meeting goes, whatever the caller read.
-  await db.event.deleteMany({ where: { id: eventId, congregationId: ctx.congregationId, ...EMPTY_MEETING } })
+/** Deletes an untouched event created ahead on a day the series passes on purpose. */
+async function removeUntouchedEvent(db: TransactionClient, eventId: number, ctx: CreationContext) {
+  // Checked again in the query: only an untouched event goes, whatever the caller read.
+  await db.event.deleteMany({ where: { id: eventId, congregationId: ctx.congregationId, ...UNTOUCHED_EVENT } })
   await auditInTransaction(db, {
     action: AuditAction.EventDeleted,
     congregationId: ctx.congregationId,
@@ -233,6 +234,8 @@ const EVENT_STATE = {
   createdById: true,
   origin: true,
   attendance: { select: { id: true } },
+  changedOnce: true,
+  contentChangedAt: true,
   _count: { select: { items: true } },
 } as const
 
@@ -240,6 +243,8 @@ interface EventState {
   createdById?: number | null
   origin?: string
   attendance?: { id: number } | null
+  changedOnce?: boolean
+  contentChangedAt?: Date | null
   _count?: { items: number }
 }
 
@@ -249,23 +254,29 @@ function hasParts(event: EventState): boolean {
 }
 
 /**
- * An empty meeting the recurring-events job created ahead (EMPTY_MEETING): origin « job », no programme, no attendance. Only
- * those may be deleted when a series passes their day — one someone made or prepared, or one with counts, stays.
+ * An untouched event (isUntouched, spec §5.1a): only those may be deleted when a series passes their day — one someone
+ * made, prepared or changed on its own, or one with counts, stays. An event read without what tells it is never one.
  */
-function isEmptyMeeting(event: EventState): boolean {
-  return event.origin === EventOrigin.Job && event.attendance == null && !hasParts(event)
+function isUntouchedState(event: EventState): boolean {
+  if (event.origin == null || event.changedOnce == null || event.contentChangedAt === undefined) return false
+  return isUntouched({
+    origin: event.origin,
+    attendance: event.attendance ?? null,
+    changedOnce: event.changedOnce,
+    contentChangedAt: event.contentChangedAt,
+  })
 }
 
 /** The events the templates already have between two days, by `programmeKey`: whether each has a programme, and whether
- * it is an empty meeting created ahead. */
+ * it is untouched. */
 interface ExistingEvent {
   id: number
   createdById: number | null
   origin: string
   /** It has parts or services. */
   programme: boolean
-  /** An empty meeting created ahead, which a passed day deletes. */
-  empty: boolean
+  /** Untouched (spec §5.1a): a passed day deletes it. */
+  untouched: boolean
 }
 
 async function existingProgrammes(
@@ -295,7 +306,7 @@ async function existingProgrammes(
       createdById: event.createdById,
       origin: event.origin,
       programme: hasParts(event),
-      empty: isEmptyMeeting(event),
+      untouched: isUntouchedState(event),
     })
   }
   return byDay
