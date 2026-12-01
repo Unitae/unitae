@@ -18,8 +18,8 @@ export interface SyncedKind extends KindRecurrence, EventKindDays {
   id: number
 }
 
-/** A repetition in force after syncKindRule, with its mark. */
-export type SyncedRule = RuleTerms & { generatedUntil: string | null }
+/** A repetition in force after syncKindRule, with its mark and its events' name (the kind's when unset). */
+export type SyncedRule = RuleTerms & { generatedUntil: string | null; name: string | null }
 
 interface SyncContext {
   congregationId: number
@@ -36,11 +36,13 @@ const RULE_SELECT = {
   validFrom: true,
   validUntil: true,
   generatedUntil: true,
+  name: true,
 } as const
 
 /**
- * Keeps a kind's repetition in step with the weekday and hours Réglages still sets on the kind (planKindRule), then links
- * its unlinked events on the repetition's weekday to their occurrence (planOccurrenceLinks). Its first run for a kind is
+ * Keeps a kind's repetition in step with the weekday and hours Réglages still sets on the kind while it holds one at most
+ * (planKindRule), then links its unlinked events to their occurrence of each repetition in force (planOccurrenceLinks;
+ * on a weekday two repetitions share, only an event at one's exact hours). Its first run for a kind is
  * the backfill of spec §7: the repetition starts on the kind's earliest past event and carries its mark, and its past
  * and coming events are linked. Later runs link any unlinked event of the kind on its weekday: an older worker's, a
  * series', one made by hand. A repetition that ends lets go of its events after its last day, and one that goes lets go
@@ -48,14 +50,10 @@ const RULE_SELECT = {
  *
  * Run by the recurring-events job and after a restore, with the kind's row locked. A kind it cannot read (unreadableKind)
  * is skipped and named, never failing the congregation's other kinds. Writes no audit entry: it only mirrors a kind whose
- * changes are audited where a person makes them. Returns the repetition in force, null when there is none, when the kind
- * cannot be read, or when it holds several (logged: none of them is planned).
+ * changes are audited where a person makes them. Returns the repetitions in force, in id order: none when the kind
+ * cannot be read.
  */
-export async function syncKindRule(
-  db: TransactionClient,
-  kind: SyncedKind,
-  ctx: SyncContext,
-): Promise<SyncedRule | null> {
+export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx: SyncContext): Promise<SyncedRule[]> {
   const { congregationId } = ctx
   const unreadable = unreadableKind(kind)
   if (unreadable != null) {
@@ -67,7 +65,7 @@ export async function syncKindRule(
       startTime: kind.startTime,
       endTime: kind.endTime,
     })
-    return null
+    return []
   }
   const rules = await db.recurrenceRule.findMany({
     where: { eventKindId: kind.id, congregationId },
@@ -114,19 +112,18 @@ export async function syncKindRule(
   }
 
   const current = (
-    await db.recurrenceRule.findMany({ where: { eventKindId: kind.id, congregationId }, select: RULE_SELECT })
-  ).filter(rule => inForce(rule, ctx.today))
-  if (current.length > 1) {
-    logger.error('Recurring kind skipped: it holds several repetitions in force', {
-      congregationId,
-      kindId: kind.id,
-      ruleIds: current.map(rule => rule.id),
+    await db.recurrenceRule.findMany({
+      where: { eventKindId: kind.id, congregationId },
+      select: RULE_SELECT,
+      orderBy: { id: 'asc' },
     })
+  ).filter(rule => inForce(rule, ctx.today))
+  for (const rule of current) {
+    // Another repetition on the same weekday: only an event at this one's exact hours is this one's occurrence.
+    const shared = current.some(other => other.id !== rule.id && other.weekDay === rule.weekDay)
+    await linkOccurrences(db, kind, rule, ctx, { exactHoursOnly: shared })
   }
-  if (current.length !== 1) return null
-  const [rule] = current as [SyncedRule]
-  await linkOccurrences(db, kind, rule, ctx)
-  return rule
+  return current
 }
 
 /**
@@ -146,7 +143,13 @@ async function letGo(
 }
 
 /** Links the kind's unlinked events within the repetition's validity to their occurrence: one event per occurrence. */
-async function linkOccurrences(db: TransactionClient, kind: SyncedKind, rule: SyncedRule, ctx: SyncContext) {
+async function linkOccurrences(
+  db: TransactionClient,
+  kind: SyncedKind,
+  rule: SyncedRule,
+  ctx: SyncContext,
+  { exactHoursOnly }: { exactHoursOnly: boolean },
+) {
   const { congregationId, timeZone } = ctx
   const [events, held] = await Promise.all([
     db.event.findMany({
@@ -171,6 +174,7 @@ async function linkOccurrences(db: TransactionClient, kind: SyncedKind, rule: Sy
     rule,
     kind,
     timeZone,
+    exactHoursOnly,
     held: new Set(held.flatMap(event => (event.occurrenceDay == null ? [] : [event.occurrenceDay]))),
   })
   for (const link of links) {

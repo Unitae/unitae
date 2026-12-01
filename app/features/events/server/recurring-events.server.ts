@@ -7,7 +7,7 @@ import { planRecurringEvents } from '~/features/events/model/recurring-events'
 import { UNTOUCHED_EVENT } from '~/features/events/server/empty-meetings.queries'
 import { giveKindSchedules, waitingKindIds } from '~/features/events/server/give-kind-schedules.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
-import { syncKindRule } from '~/features/events/server/recurrence-rules.server'
+import { type SyncedRule, syncKindRule } from '~/features/events/server/recurrence-rules.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -55,12 +55,14 @@ export async function createEmptyMeetings(
 
 /**
  * Keeps one recurring kind's events created ahead (see planRecurringEvents): the kind's repetition is first kept in step
- * with it (syncKindRule), then the repetition's weekday within its validity gives the days, each event linked to its
- * occurrence (its name and hours are still the kind's, which the repetition mirrors). The kind's row is locked first and
- * read again after the lock, so this and a series or an edit at the same moment cannot both create the same day, nor
- * create it on a weekday that just changed. While an older worker may still run (spec §7), this reads the later of the
- * kind's mark and the repetition's and raises both, so neither it nor the older worker, which reads only the kind's,
- * refills a day the other passed. Returns how many it created.
+ * with it while it holds one (syncKindRule), then each repetition in force gives its days — its weekday within its
+ * validity — and its events their hours and name (the kind's when it has none), each linked to its occurrence. A day is
+ * taken by an occurrence of the repetition, or by the day one of its events actually sits on (a meeting moved there),
+ * never by another repetition's event. The kind's row is locked first and read again after the lock, so this and an
+ * edit at the same moment cannot both create the same day, nor create it on a weekday that just changed. With one
+ * repetition, while an older worker may still run (spec §7), this reads the later of the kind's mark and the
+ * repetition's and raises both, so neither it nor the older worker, which reads only the kind's, refills a day the other
+ * passed; with several, each repetition its own mark, and the kind the latest. Returns how many it created.
  */
 async function extendTemplate(
   db: TransactionClient,
@@ -86,45 +88,39 @@ async function extendTemplate(
     return 0
   }
 
-  const rule = await syncKindRule(db, template, { congregationId, timeZone, today })
-  // None in force, or several (syncKindRule names the kind): nothing is planned.
-  if (rule == null) return 0
-  const generatedUntil = laterMark(template.generatedUntil, rule.generatedUntil)
-  const lastEvent =
-    generatedUntil == null
-      ? await db.event.findFirst({
-          where: { templateId, congregationId },
-          orderBy: { startDate: 'desc' },
-          select: { startDate: true },
-        })
-      : null
-  const [upcoming, occurrences] = await Promise.all([
-    db.event.findMany({
-      where: { templateId, congregationId, startDate: { gte: startOfDay(today, timeZone) } },
-      select: { startDate: true },
-    }),
-    // An occurrence whose event was moved on its own keeps its day: never a second event for it.
-    db.event.findMany({
-      where: { recurrenceRuleId: rule.id, congregationId, occurrenceDay: { gte: today } },
-      select: { occurrenceDay: true },
-    }),
-  ])
-  const planned = planRecurringEvents({
-    weekDay: rule.weekDay,
-    generatedUntil,
-    lastEventDay: lastEvent ? dayOf(lastEvent.startDate, timeZone) : null,
-    today,
-    existingDays: new Set([
-      ...upcoming.map(event => dayOf(event.startDate, timeZone)),
-      ...occurrences.flatMap(event => (event.occurrenceDay == null ? [] : [event.occurrenceDay])),
-    ]),
-  })
-  // Only within the repetition's validity.
-  const plan = { ...planned, days: planned.days.filter(day => withinValidity(rule, day)) }
-
-  const created = await createEmptyMeetings(db, template, plan.days, { congregationId, timeZone, ruleId: rule.id })
+  const rules = await syncKindRule(db, template, { congregationId, timeZone, today })
+  const single = rules.length === 1
+  let created = 0
+  let kindMark = template.generatedUntil
+  for (const rule of rules) {
+    // One repetition whose hours cannot be read is skipped and named; the kind's others still go.
+    if (!template.wholeDays && !(TIME.test(rule.startTime) && TIME.test(rule.endTime))) {
+      logger.error('Repetition skipped: its hours are not HH:MM', {
+        congregationId,
+        templateId,
+        ruleId: rule.id,
+        startTime: rule.startTime,
+        endTime: rule.endTime,
+      })
+      continue
+    }
+    const plan = await planRule(db, template, rule, { congregationId, timeZone, today, single })
+    created += await createEmptyMeetings(
+      db,
+      { ...template, name: rule.name ?? template.name, startTime: rule.startTime, endTime: rule.endTime },
+      plan.days,
+      { congregationId, timeZone, ruleId: rule.id },
+    )
+    if (plan.generatedUntil !== rule.generatedUntil) {
+      await db.recurrenceRule.update({
+        where: { id_congregationId: { id: rule.id, congregationId } },
+        data: { generatedUntil: laterMark(rule.generatedUntil, plan.generatedUntil) },
+      })
+    }
+    kindMark = laterMark(kindMark, plan.generatedUntil)
+  }
   if (created > 0) {
-    // In the transaction: the entry stands or falls with the events it counts.
+    // In the transaction: the entry stands or falls with the events it counts. One per kind, however many repetitions.
     await auditInTransaction(db, {
       action: AuditAction.RecurringEventsCreated,
       congregationId,
@@ -133,20 +129,61 @@ async function extendTemplate(
       metadata: { count: created },
     })
   }
-  // Both marks, each only forward.
-  if (plan.generatedUntil !== template.generatedUntil) {
+  // Each mark only forward.
+  if (kindMark !== template.generatedUntil) {
     await db.eventTemplate.update({
       where: { id_congregationId: { id: templateId, congregationId } },
-      data: { generatedUntil: laterMark(template.generatedUntil, plan.generatedUntil) },
-    })
-  }
-  if (plan.generatedUntil !== rule.generatedUntil) {
-    await db.recurrenceRule.update({
-      where: { id_congregationId: { id: rule.id, congregationId } },
-      data: { generatedUntil: laterMark(rule.generatedUntil, plan.generatedUntil) },
+      data: { generatedUntil: kindMark },
     })
   }
   return created
+}
+
+/**
+ * The days one repetition still needs, within its validity, and its new mark. With the kind's only repetition, the later
+ * of the two marks, and on a first run the kind's last event; with several, the repetition's own mark, and its own last
+ * event. A day is taken by its occurrences and by the days its events actually sit on.
+ */
+async function planRule(
+  db: TransactionClient,
+  template: { id: number; generatedUntil: string | null },
+  rule: SyncedRule,
+  ctx: { congregationId: number; timeZone: string; today: string; single: boolean },
+) {
+  const { congregationId, timeZone, today, single } = ctx
+  const generatedUntil = single ? laterMark(template.generatedUntil, rule.generatedUntil) : rule.generatedUntil
+  const lastEvent =
+    generatedUntil == null
+      ? await db.event.findFirst({
+          where: single ? { templateId: template.id, congregationId } : { recurrenceRuleId: rule.id, congregationId },
+          orderBy: { startDate: 'desc' },
+          select: { startDate: true },
+        })
+      : null
+  // Its events from today on, by occurrence or by the day they sit on: an occurrence whose event was moved keeps its
+  // day, and the day it moved to is taken too.
+  const own = await db.event.findMany({
+    where: {
+      recurrenceRuleId: rule.id,
+      congregationId,
+      OR: [{ occurrenceDay: { gte: today } }, { startDate: { gte: startOfDay(today, timeZone) } }],
+    },
+    select: { occurrenceDay: true, startDate: true },
+  })
+  const planned = planRecurringEvents({
+    weekDay: rule.weekDay,
+    generatedUntil,
+    lastEventDay: lastEvent ? dayOf(lastEvent.startDate, timeZone) : null,
+    today,
+    existingDays: new Set(
+      own.flatMap(event => [
+        dayOf(event.startDate, timeZone),
+        ...(event.occurrenceDay == null ? [] : [event.occurrenceDay]),
+      ]),
+    ),
+  })
+  // Only within the repetition's validity.
+  return { ...planned, days: planned.days.filter(day => withinValidity(rule, day)) }
 }
 
 /** Locks a kind's row for the rest of the transaction, then reads what its repetition and its events follow. */

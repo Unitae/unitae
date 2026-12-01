@@ -15,24 +15,27 @@ const mockDb = {
   $queryRaw: vi.fn(),
 }
 // The kind's repetition, kept in step with it (its own tests: recurrence-rules.server.integration.test.ts): its day and
-// hours, in force since long ago, with its own mark. Null for a kind no longer recurring.
+// hours, in force since long ago, with its own mark. None for a kind no longer recurring.
 let ruleMark: string | null = null
 const synced: { id: number; weekDay: number | null }[] = []
 vi.mock('./recurrence-rules.server', () => ({
   syncKindRule: vi.fn(
     (_db: unknown, kind: { id: number; weekDay: number | null; startTime: string; endTime: string }) => {
       synced.push({ id: kind.id, weekDay: kind.weekDay })
-      if (kind.weekDay == null) return Promise.resolve(null)
+      if (kind.weekDay == null) return Promise.resolve([])
       const { weekDay, startTime, endTime } = kind
-      return Promise.resolve({
-        id: 70 + kind.id,
-        weekDay,
-        startTime,
-        endTime,
-        validFrom: '2026-01-01',
-        validUntil: null,
-        generatedUntil: ruleMark,
-      })
+      return Promise.resolve([
+        {
+          id: 70 + kind.id,
+          weekDay,
+          startTime,
+          endTime,
+          validFrom: '2026-01-01',
+          validUntil: null,
+          generatedUntil: ruleMark,
+          name: null,
+        },
+      ])
     },
   ),
 }))
@@ -246,9 +249,9 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
     )
   })
 
-  it('plans nothing, and moves no mark, for a kind holding several repetitions in force', async () => {
+  it('plans nothing, and moves no mark, for a kind with no repetition in force', async () => {
     const { syncKindRule } = await import('./recurrence-rules.server')
-    vi.mocked(syncKindRule).mockResolvedValueOnce(null)
+    vi.mocked(syncKindRule).mockResolvedValueOnce([])
     expect(await run()).toBe(0)
     expect(mockDb.event.createMany).not.toHaveBeenCalled()
     expect(mockDb.eventTemplate.update).not.toHaveBeenCalled()
@@ -257,30 +260,36 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
 
   it('creates nothing before a repetition that starts later', async () => {
     const { syncKindRule } = await import('./recurrence-rules.server')
-    vi.mocked(syncKindRule).mockResolvedValueOnce({
-      id: 76,
-      weekDay: 4,
-      startTime: '19:00',
-      endTime: '20:45',
-      validFrom: '2027-01-10',
-      validUntil: null,
-      generatedUntil: null,
-    })
+    vi.mocked(syncKindRule).mockResolvedValueOnce([
+      {
+        id: 76,
+        weekDay: 4,
+        startTime: '19:00',
+        endTime: '20:45',
+        validFrom: '2027-01-10',
+        validUntil: null,
+        generatedUntil: null,
+        name: null,
+      },
+    ])
     await run()
     expect(createdDays()).toEqual(['2027-01-14'])
   })
 
   it('creates nothing outside the repetition’s validity', async () => {
     const { syncKindRule } = await import('./recurrence-rules.server')
-    vi.mocked(syncKindRule).mockResolvedValueOnce({
-      id: 76,
-      weekDay: 4,
-      startTime: '19:00',
-      endTime: '20:45',
-      validFrom: '2026-01-01',
-      validUntil: '2027-01-10',
-      generatedUntil: null,
-    })
+    vi.mocked(syncKindRule).mockResolvedValueOnce([
+      {
+        id: 76,
+        weekDay: 4,
+        startTime: '19:00',
+        endTime: '20:45',
+        validFrom: '2026-01-01',
+        validUntil: '2027-01-10',
+        generatedUntil: null,
+        name: null,
+      },
+    ])
     await run()
     expect(createdDays()).toEqual(['2027-01-07'])
   })

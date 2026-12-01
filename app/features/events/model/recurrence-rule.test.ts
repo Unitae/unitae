@@ -149,6 +149,16 @@ describe('planOccurrenceLinks', () => {
     expect(links).toEqual([{ id: 2, occurrenceDay: '2026-12-10', changedOnce: false }])
   })
 
+  // Another repetition of the kind on the same weekday: which one an event at other hours stands for cannot be told.
+  it('links only an event at its exact hours when the weekday is shared, leaving one at other hours unlinked', () => {
+    const links = planOccurrenceLinks({
+      ...input,
+      exactHoursOnly: true,
+      events: [event(1, '2026-12-03', { startTime: '18:30' }), event(2, '2026-12-10')],
+    })
+    expect(links).toEqual([{ id: 2, occurrenceDay: '2026-12-10', changedOnce: false }])
+  })
+
   it('links nothing outside the repetition’s validity', () => {
     const bounded = { ...rule, validFrom: '2026-12-10', validUntil: '2026-12-17' }
     const links = planOccurrenceLinks({
