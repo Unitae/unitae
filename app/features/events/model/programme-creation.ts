@@ -39,8 +39,6 @@ export interface ExistingProgramme {
   templateId: number
   day: string
   eventId: number
-  /** For a meeting created ahead: the job's own, untouched (UNTOUCHED_EVENT), which a passed day removes. */
-  removable?: boolean
 }
 
 /** One programme a series would hold. */
@@ -52,8 +50,6 @@ export interface PlannedProgramme {
   existingId: number | null
   /** A meeting created ahead that day without a programme: the series fills it rather than creating another. */
   aheadId: number | null
-  /** That meeting is the job's, which passing the day removes; one made by hand or emptied stays. */
-  aheadRemovable: boolean
 }
 
 export interface SeriesCount {
@@ -120,7 +116,7 @@ export function plannedSeries(
         const key = programmeKey(template.id, day)
         const prepared = known.get(key)?.eventId ?? null
         const waitingEvent = prepared == null ? waiting.get(key) : undefined
-        const none = { key, template, day, aheadRemovable: false }
+        const none = { key, template, day }
         // As createProgrammeSeries: a kind that brings nothing has nothing to fill its meeting with, which stays as it
         // is, counted with the existing ones.
         if (waitingEvent != null && template.schedules.length === 0) {
@@ -130,7 +126,6 @@ export function plannedSeries(
           ...none,
           existingId: prepared,
           aheadId: waitingEvent?.eventId ?? null,
-          aheadRemovable: waitingEvent?.removable === true,
         }
       }),
     )

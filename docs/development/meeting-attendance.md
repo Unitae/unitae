@@ -120,8 +120,8 @@ T13. Only untouched events are touched automatically:
   prepared or changed on their own, and meetings with counts, never move.
 - **Re-anchored** when the congregation's time zone changes (`reanchorEmptyMeetings`): same local day,
   template hours in the new zone.
-- **Deleted** with their template (they do not count as « in use »), and on a day a series passes on
-  purpose.
+- **Deleted** with their template (they do not count as « in use »). An unticked date in a series deletes
+  nothing (spec D73).
 
 Every write asks again that the event be untouched, so one a person changes meanwhile stays where it
 is.

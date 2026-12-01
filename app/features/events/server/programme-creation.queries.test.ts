@@ -208,13 +208,11 @@ describe('getProgrammeCreationData', () => {
     })
 
     expect(result.existing).toEqual([])
-    // Only an untouched one, a passed day removes: one made by hand, changed on its own, or whose content a person
-    // changed stays.
     expect(result.ahead).toEqual([
-      { templateId: 270, day: '2026-11-19', eventId: 4017, removable: true },
-      { templateId: 270, day: '2026-11-26', eventId: 4018, removable: false },
-      { templateId: 270, day: '2026-12-03', eventId: 4019, removable: false },
-      { templateId: 270, day: '2026-12-10', eventId: 4020, removable: false },
+      { templateId: 270, day: '2026-11-19', eventId: 4017 },
+      { templateId: 270, day: '2026-11-26', eventId: 4018 },
+      { templateId: 270, day: '2026-12-03', eventId: 4019 },
+      { templateId: 270, day: '2026-12-10', eventId: 4020 },
     ])
     // Meetings to come of those templates with no item at all.
     const aheadCall = vi

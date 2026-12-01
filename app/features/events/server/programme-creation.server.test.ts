@@ -214,59 +214,14 @@ describe('bare events', () => {
 })
 
 describe('bare events, edge cases', () => {
-  it('deletes an untouched meeting on a day the series passes on purpose, and counts it skipped', async () => {
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([WITH_PART] as never)
-    vi.mocked(db.event.findMany).mockResolvedValue([
-      { id: 55, templateId: 270, startDate: new Date('2026-11-19T23:00:00Z'), ...BARE },
-    ] as never)
-    vi.mocked(db.event.deleteMany).mockResolvedValue({ count: 1 } as never)
-    recordEvents()
-
-    const result = await createProgrammeSeries(
-      db,
-      { templateIds: [270], from: '2026-11-16', to: '2026-11-22', skip: ['270:2026-11-19'] },
-      CTX,
-    )
-
-    // Asked again in the write: one a person changed since it was read stays.
-    expect(db.event.deleteMany).toHaveBeenCalledWith({
-      where: {
-        id: 55,
-        congregationId: 7,
-        origin: 'job',
-        attendance: { is: null },
-        changedOnce: false,
-        contentChangedAt: null,
-      },
-    })
-    expect(deletedAudits()).toEqual([55])
-    expect(db.item.create).not.toHaveBeenCalled()
-    expect(result).toMatchObject({ created: [], skipped: 1 })
-  })
-
-  it('records no deletion when the meeting was changed between reading and deleting it', async () => {
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([WITH_PART] as never)
-    vi.mocked(db.event.findMany).mockResolvedValue([
-      { id: 55, templateId: 270, startDate: new Date('2026-11-19T23:00:00Z'), ...BARE },
-    ] as never)
-    vi.mocked(db.event.deleteMany).mockResolvedValue({ count: 0 } as never)
-    recordEvents()
-
-    const result = await createProgrammeSeries(
-      db,
-      { templateIds: [270], from: '2026-11-16', to: '2026-11-22', skip: ['270:2026-11-19'] },
-      CTX,
-    )
-
-    expect(deletedAudits()).toEqual([])
-    expect(result).toMatchObject({ created: [], skipped: 1 })
-  })
-
-  // Untouched only (spec §5.1a): holding no item is not enough once someone changed it, or it was moved on its own.
+  // An unticked date creates nothing that day, and removes nothing already there, whoever made it (user, 2026-12-01).
   it.each([
+    ['the job created ahead, untouched', {}],
     ['changed on its own', { changedOnce: true }],
     ['prepared then emptied', { contentChangedAt: new Date('2026-11-10T09:00:00Z') }],
-  ])('leaves a meeting %s on a day the series passes on purpose', async (_name, state) => {
+    ['made by hand', { origin: 'manual' }],
+    ['with counts', { attendance: { id: 1 } }],
+  ])('leaves a meeting %s on an unticked date, creating nothing', async (_name, state) => {
     vi.mocked(db.eventTemplate.findMany).mockResolvedValue([WITH_PART] as never)
     vi.mocked(db.event.findMany).mockResolvedValue([
       { id: 55, templateId: 270, startDate: new Date('2026-11-19T23:00:00Z'), ...BARE, ...state },
@@ -280,24 +235,8 @@ describe('bare events, edge cases', () => {
     )
 
     expect(db.event.deleteMany).not.toHaveBeenCalled()
-    expect(result).toMatchObject({ created: [], skipped: 1 })
-  })
-
-  // Made by hand, its author's account since deleted: empty and without an author, but not the job's to delete.
-  it('leaves a hand-made meeting on a day the series passes on purpose', async () => {
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([WITH_PART] as never)
-    vi.mocked(db.event.findMany).mockResolvedValue([
-      { id: 55, templateId: 270, startDate: new Date('2026-11-19T23:00:00Z'), ...BARE, origin: 'manual' },
-    ] as never)
-    recordEvents()
-
-    const result = await createProgrammeSeries(
-      db,
-      { templateIds: [270], from: '2026-11-16', to: '2026-11-22', skip: ['270:2026-11-19'] },
-      CTX,
-    )
-
-    expect(db.event.deleteMany).not.toHaveBeenCalled()
+    expect(deletedAudits()).toEqual([])
+    expect(db.item.create).not.toHaveBeenCalled()
     expect(result).toMatchObject({ created: [], skipped: 1 })
   })
 
@@ -394,24 +333,6 @@ describe('bare events, edge cases', () => {
 
     expect(db.event.update).not.toHaveBeenCalled()
     expect(db.item.create).toHaveBeenCalled()
-  })
-
-  it('never deletes a meeting with counts on a day the series passes, though it has no programme', async () => {
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([WITH_PART] as never)
-    vi.mocked(db.event.findMany).mockResolvedValue([
-      { id: 56, templateId: 270, startDate: new Date('2026-11-19T23:00:00Z'), ...BARE, attendance: { id: 1 } },
-    ] as never)
-    recordEvents()
-
-    const result = await createProgrammeSeries(
-      db,
-      { templateIds: [270], from: '2026-11-16', to: '2026-11-22', skip: ['270:2026-11-19'] },
-      CTX,
-    )
-
-    expect(db.event.deleteMany).not.toHaveBeenCalled()
-    expect(db.item.create).not.toHaveBeenCalled()
-    expect(result).toMatchObject({ created: [], skipped: 1 })
   })
 
   it('fills a counted meeting without a programme when created on its day', async () => {

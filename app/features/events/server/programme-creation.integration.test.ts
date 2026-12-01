@@ -203,10 +203,10 @@ describe('a whole-days type ignores a last day sent for it (integration)', () =>
   })
 })
 
-// A day a series passes on purpose takes the meeting created ahead only while untouched (spec §5.1a): one a person
-// answered holds no item, yet stays with its answer. The database marks it, the reader reads the mark, under RLS.
-describe('a series passing a day (integration)', () => {
-  it('deletes the untouched meeting created ahead, and keeps one a person answered, with its answer', async () => {
+// An unticked date creates nothing that day and removes nothing already there, whoever made it (user, 2026-12-01): the
+// meeting the job created ahead stays, untouched or answered. Under RLS.
+describe('a series with unticked dates (integration)', () => {
+  it('leaves the meetings created ahead on its unticked dates, the untouched one and the answered one', async () => {
     const [untouched, answered] = await withScope(congId, async tx => {
       const meeting = (day: string) =>
         tx.event.create({
@@ -248,8 +248,12 @@ describe('a series passing a day (integration)', () => {
       tx.event.findMany({
         where: { id: { in: [untouched, answered] } },
         select: { id: true, fieldValues: { select: { value: true } } },
+        orderBy: { id: 'asc' },
       }),
     )
-    expect(left).toEqual([{ id: answered, fieldValues: [{ value: 'Salle B' }] }])
+    expect(left).toEqual([
+      { id: untouched, fieldValues: [] },
+      { id: answered, fieldValues: [{ value: 'Salle B' }] },
+    ])
   })
 })
