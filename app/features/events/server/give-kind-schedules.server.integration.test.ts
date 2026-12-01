@@ -54,6 +54,8 @@ let after: Record<
 >
 let firstRun: number
 let secondRun: number
+/** « Event created » entries in the journal after the passes: the job's giving writes none (user, 2026-12-01). */
+let creationEntries: number
 /** A person's write in the same transaction, after the job's pass, still marks the event. */
 let markedAfterSystemBlock: Date | null
 
@@ -111,6 +113,10 @@ beforeAll(async () => {
     })
     await tx.eventFieldValue.create({ data: { eventId: ids.answered, fieldId: field.id, value: 'B', congregationId } })
     ids.bareKind = await meeting('Nettoyage', addDays(soon, 6), { templateId: bareKindId })
+    // Moved on its own (D21): still the job's empty meeting, given its schedules (D71).
+    ids.changedOnce = await meeting('Déplacée seule', addDays(soon, 7), { changedOnce: true })
+    ids.counted = await meeting('Comptée', addDays(soon, 8))
+    await tx.attendance.create({ data: { eventId: ids.counted, inPerson: 40, congregationId } })
   })
 
   const ctx = { congregationId, timeZone: PARIS, today }
@@ -132,6 +138,7 @@ beforeAll(async () => {
     const untouched = new Set(
       (await tx.event.findMany({ where: { congregationId, ...UNTOUCHED_EVENT }, select: { id: true } })).map(e => e.id),
     )
+    creationEntries = await tx.auditLog.count({ where: { action: 'event.created' } })
     const events = await tx.event.findMany({
       where: { id: { in: Object.values(ids) } },
       select: {
@@ -176,7 +183,7 @@ afterAll(async () => {
 
 describe('giveKindSchedules', () => {
   it('gives a meeting the job made, holding no schedule, its kind’s schedules, as the system', () => {
-    expect(firstRun).toBe(2)
+    expect(firstRun).toBe(3)
     expect(after.bare).toMatchObject({ items: 2, markedAt: null, untouched: true })
     expect(after.bare?.schedules.map(schedule => schedule.status)).toEqual(['draft', 'draft'])
     expect(after.bare?.givenAt).toBeInstanceOf(Date)
@@ -188,15 +195,24 @@ describe('giveKindSchedules', () => {
   })
 
   it('never refills one whose schedules were given before, nor gives one a person made, changed or prepared', () => {
-    for (const name of ['given', 'authored', 'manual', 'answered'] as const) {
+    for (const name of ['given', 'authored', 'manual', 'answered', 'counted'] as const) {
       expect(after[name], name).toMatchObject({ schedules: [], items: 0 })
     }
     expect(after.given?.givenAt).toEqual(new Date('2026-11-02'))
   })
 
-  it('leaves past meetings, and a kind with nothing to give, as they are, unmarked as given', () => {
+  it('leaves past meetings, and a kind with nothing to give, as they are, never recorded as given', () => {
     expect(after.past).toMatchObject({ schedules: [], items: 0, givenAt: null })
     expect(after.bareKind).toMatchObject({ schedules: [], items: 0, givenAt: null })
+  })
+
+  it('gives one changed on its own too, as the system: it stays the job’s, unmarked', () => {
+    expect(after.changedOnce).toMatchObject({ items: 2, markedAt: null, untouched: false })
+    expect(after.changedOnce?.givenAt).toBeInstanceOf(Date)
+  })
+
+  it('writes no « event created » entry in the journal for the meetings it gives', () => {
+    expect(creationEntries).toBe(0)
   })
 
   it('gives each meeting once', () => {
@@ -209,22 +225,58 @@ describe('giveKindSchedules', () => {
 })
 
 describe('the recurring-events job', () => {
-  it('gives the meetings it creates their kind’s schedules, as the system', async () => {
+  it('gives the meetings it creates their kind’s schedules, and those a stopped kind still holds', async () => {
     const outcome = await withScope(congregationId, async tx => {
       await tx.eventTemplate.update({ where: { id: kindId }, data: { weekDay: 4 } })
+      // A kind with no weekday any more, holding a meeting the job made before: not one the job extends.
+      const stoppedKind = (
+        await tx.eventTemplate.create({
+          data: {
+            name: 'Ancienne réunion',
+            key: `stopped-${ts}`,
+            congregationId,
+            parts: { create: [{ name: 'Discours', order: 1, congregationId }] },
+          },
+        })
+      ).id
+      const day = addDays(today, 12)
+      const stoppedMeeting = (
+        await tx.event.create({
+          data: {
+            name: 'Ancienne réunion',
+            templateId: stoppedKind,
+            origin: 'job',
+            status: 'draft',
+            startDate: combineLocalDateTime(day, '19:00', PARIS),
+            endDate: combineLocalDateTime(day, '20:45', PARIS),
+            congregationId,
+          },
+        })
+      ).id
       const before = new Set((await tx.event.findMany({ select: { id: true } })).map(event => event.id))
       await extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now: new Date() })
       const created = await tx.event.findMany({
         where: { templateId: kindId, id: { notIn: [...before] } },
         select: { schedulesGivenAt: true, contentChangedAt: true, _count: { select: { items: true } } },
       })
-      return created
+      const stopped = await tx.event.findFirstOrThrow({
+        where: { id: stoppedMeeting },
+        select: { contentChangedAt: true, _count: { select: { items: true } } },
+      })
+      const journal = await tx.auditLog.findMany({
+        where: { action: { in: ['event.created', 'event.recurring_created'] } },
+        select: { action: true, entityId: true },
+      })
+      return { created, stopped, journal }
     })
-    expect(outcome.length).toBeGreaterThan(0)
-    for (const event of outcome) {
+    expect(outcome.created.length).toBeGreaterThan(0)
+    for (const event of outcome.created) {
       expect(event).toMatchObject({ contentChangedAt: null, _count: { items: 2 } })
       expect(event.schedulesGivenAt).toBeInstanceOf(Date)
     }
+    expect(outcome.stopped).toEqual({ contentChangedAt: null, _count: { items: 1 } })
+    // The journal says the job created meetings (« N réunions créées »), never that it gave schedules.
+    expect(outcome.journal).toEqual([{ action: 'event.recurring_created', entityId: kindId }])
   })
 })
 
