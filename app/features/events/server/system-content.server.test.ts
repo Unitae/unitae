@@ -3,11 +3,14 @@ import { asSystemContent } from './system-content.server'
 
 // The system's own writes of an event's content (plan T13): while asSystemContent runs, the transaction-local setting
 // `app.system_content` is 'on', so the untouched-event trigger leaves the events it writes unmarked; afterwards it is
-// what it was before, so a person's write later in the same transaction marks again. A fake transaction holds the
-// setting the way Postgres does.
+// what it was before, so a person's write later in the same transaction marks again. A fake transaction holds the one
+// setting, as current_setting and set_config read and write it.
 
 /** A transaction holding `app.system_content`, as current_setting and set_config read and write it. */
-function transaction(initial = '', { failSet }: { failSet?: (value: string) => boolean } = {}) {
+function transaction(
+  initial = '',
+  { failSet, autocommit = false }: { failSet?: (value: string) => boolean; autocommit?: boolean } = {},
+) {
   const state = { value: initial }
   const db = {
     $queryRaw: (strings: TemplateStringsArray) => {
@@ -17,7 +20,8 @@ function transaction(initial = '', { failSet }: { failSet?: (value: string) => b
     $executeRaw: (strings: TemplateStringsArray, value: string) => {
       expect(strings.join('?')).toContain("set_config('app.system_content'")
       if (failSet?.(value)) return Promise.reject(new Error('current transaction is aborted'))
-      state.value = value
+      // Outside a transaction, a local setting ends with the statement that set it.
+      if (!autocommit) state.value = value
       return Promise.resolve(1)
     },
   }
@@ -25,6 +29,18 @@ function transaction(initial = '', { failSet }: { failSet?: (value: string) => b
 }
 
 describe('asSystemContent', () => {
+  it('refuses to run outside a transaction, where the setting would not hold and every write would be marked', async () => {
+    const { db } = transaction('', { autocommit: true })
+    let ran = false
+
+    await expect(
+      asSystemContent(db, async () => {
+        ran = true
+      }),
+    ).rejects.toThrow('needs a transaction')
+    expect(ran).toBe(false)
+  })
+
   it('says so while its work runs, then stops', async () => {
     const { db, state } = transaction()
     let during = ''
