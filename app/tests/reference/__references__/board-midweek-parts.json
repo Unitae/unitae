@@ -15,7 +15,7 @@
       "recurrenceRuleId": "<id>",
       "occurrenceDay": "2027-03-09",
       "changedOnce": false,
-      "schedulesGivenAt": null,
+      "schedulesGivenAt": "2027-03-03T09:00:00.000Z",
       "contentChangedAt": "<time>",
       "createdAt": "<time>",
       "updatedAt": "<time>",

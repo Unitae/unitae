@@ -15,7 +15,7 @@
       "recurrenceRuleId": "<id>",
       "occurrenceDay": "2027-03-16",
       "changedOnce": false,
-      "schedulesGivenAt": null,
+      "schedulesGivenAt": "2027-03-03T09:00:00.000Z",
       "contentChangedAt": "<time>",
       "createdAt": "<time>",
       "updatedAt": "<time>",
@@ -1673,12 +1673,11 @@
         "weekend-1",
         "midweek-3",
         "weekend-3",
-        "memorial-1"
-      ],
-      "blocked": [],
-      "awaiting": [
+        "memorial-1",
         "midweek-ahead-1"
       ],
+      "blocked": [],
+      "awaiting": [],
       "conflictedSchedules": 1
     },
     "notices": []
