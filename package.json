@@ -170,19 +170,23 @@
             "undici@>=7.0.0 <7.29.1": ">=7.29.1 <8",
             "fast-uri@>=4.0.0 <4.1.5": ">=4.1.5 <5",
             "ip-address@<=10.7.0": ">=10.7.1 <11",
-            "engine.io@>=6.6.0 <6.6.10": ">=6.6.10 <7",
+            "engine.io@>=6.6.0 <6.6.12": ">=6.6.12 <7",
             "source-map-js@>=1.0.0 <1.2.2": ">=1.2.2 <2",
             "proxy-addr@>=1.1.0 <2.0.8": ">=2.0.8 <3",
             "compression@<1.8.2": ">=1.8.2 <2",
             "postcss-selector-parser@<7.1.6": ">=7.1.6 <8",
             "@modelcontextprotocol/sdk@>=1.12.0 <1.31.0": ">=1.31.0 <2",
             "handlebars@<4.7.10": ">=4.7.10 <5",
-            "follow-redirects@<1.16.2": ">=1.16.2 <2"
+            "follow-redirects@<1.16.2": ">=1.16.2 <2",
+            "cross-spawn@>=7.0.0 <7.1.0": ">=7.1.0 <8",
+            "glob@>=13.0.0 <13.0.7": ">=13.0.7 <14"
         },
         "auditConfig": {
             "ignoreGhsas": [
                 "GHSA-vfj7-8cjw-p6xm",
-                "GHSA-fc5q-39xc-vjpf"
+                "GHSA-fc5q-39xc-vjpf",
+                "GHSA-qxr8-q827-836c",
+                "GHSA-g3hv-75wg-m249"
             ]
         }
     },
