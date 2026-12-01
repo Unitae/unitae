@@ -34,6 +34,9 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
 
 const { giveKindSchedules } = await import('./give-kind-schedules.server')
 const { extendRecurringEvents, UNTOUCHED_EVENT } = await import('~/features/events/index.server')
+const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
+const { addTemplateRoom, setTemplatePartRooms } = await import('./template-rooms.server')
+const { runWithLocale } = await import('~/shared/utils/locale-scope.server')
 
 const PARIS = 'Europe/Paris'
 const ts = Date.now()
@@ -222,5 +225,58 @@ describe('the recurring-events job', () => {
       expect(event).toMatchObject({ contentChangedAt: null, _count: { items: 2 } })
       expect(event.schedulesGivenAt).toBeInstanceOf(Date)
     }
+  })
+})
+
+describe('a kind whose second room reads like its unnamed main room', () => {
+  // Added from the English interface, where the main room reads « Main hall »: the job, writing in the congregation's
+  // French, reads both as « Salle principale ». Its meetings are still given their schedules, every night after too.
+  it('still has its meetings given their schedules', async () => {
+    const outcome = await withScope(congregationId, async tx => {
+      const roomsKind = (
+        await tx.eventTemplate.create({
+          data: {
+            name: 'Assemblée',
+            key: `rooms-${ts}`,
+            congregationId,
+            parts: { create: [{ name: 'Lecture', order: 1, congregationId }] },
+          },
+        })
+      ).id
+      await syncTemplateScheduleTemplates(tx, roomsKind, congregationId)
+      const programme = await tx.templatePart.findFirstOrThrow({
+        where: { scheduleTemplate: { eventKinds: { some: { eventKindId: roomsKind } } } },
+        select: { id: true, scheduleTemplateId: true },
+      })
+      if (programme.scheduleTemplateId == null) throw new Error('a programme template')
+      const scheduleTemplateId = programme.scheduleTemplateId
+      const added = await runWithLocale('en', () =>
+        addTemplateRoom(tx, scheduleTemplateId, 'Salle principale', congregationId, accountId),
+      )
+      if (added.outcome !== 'added') throw new Error(`room not added: ${added.outcome}`)
+      await setTemplatePartRooms(tx, scheduleTemplateId, programme.id, [added.id], congregationId)
+      const day = addDays(today, 15)
+      const meetingId = (
+        await tx.event.create({
+          data: {
+            name: 'Assemblée',
+            templateId: roomsKind,
+            origin: 'job',
+            status: 'draft',
+            startDate: combineLocalDateTime(day, '10:00', PARIS),
+            endDate: combineLocalDateTime(day, '12:00', PARIS),
+            congregationId,
+          },
+        })
+      ).id
+      const given = await giveKindSchedules(tx, { congregationId, timeZone: PARIS, today })
+      const meeting = await tx.event.findFirstOrThrow({
+        where: { id: meetingId },
+        select: { contentChangedAt: true, _count: { select: { items: true } } },
+      })
+      return { given, meeting }
+    })
+    expect(outcome.given).toBeGreaterThanOrEqual(1)
+    expect(outcome.meeting).toEqual({ contentChangedAt: null, _count: { items: 1 } })
   })
 })
