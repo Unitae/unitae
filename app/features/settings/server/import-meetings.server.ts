@@ -25,6 +25,7 @@ import { importEventFieldValues, importKindFields } from './import-kind-fields.s
 import { importKindScheduleTemplates } from './import-kind-schedule-templates.server'
 import { importMeetingRooms } from './import-meeting-rooms.server'
 import { importPartPresets } from './import-part-presets.server'
+import { importRecurrenceRules } from './import-recurrence-rules.server'
 import { importEventSchedules, importScheduleTemplates, settleImportedSchedules } from './import-schedules.server'
 import { importTemplateRooms } from './import-template-rooms.server'
 
@@ -72,6 +73,8 @@ export async function importMeetings(
   await progress()
 
   const withoutOrigin = await importEvents(zip, db, idMap, congregationId)
+  // The archive's repetitions (2.34), once the seeded ones are gone, and each event's link to its occurrence.
+  await importRecurrenceRules(zip, db, idMap, congregationId)
   await importAbsences(zip, db, idMap, congregationId)
   await importAttendance(zip, db, idMap, congregationId)
   await importEventFieldValues(zip, db, idMap, congregationId)
@@ -102,9 +105,9 @@ export async function importMeetings(
   await importTemplateRooms(zip, db, idMap, congregationId)
   // Then each meeting's rooms and its parts' rows (2.24).
   await importMeetingRooms(zip, db, idMap, congregationId)
-  // Archives carry no repetition yet: each recurring kind gets its own, from its first restored event, and its events
-  // their occurrences now, creating no event (importEvents removed the repetitions seeding gave). In the
-  // congregation's own zone, which a restore keeps.
+  // Each recurring kind kept in step with its repetition, creating no event: a 2.33 or older archive carries none, so
+  // each gets its own from its first restored event and its events their occurrences; a 2.34 one's are already in, and
+  // only an event the archive left unlinked is linked. In the congregation's own zone, which a restore keeps.
   const { timezone } = await db.congregation.findFirstOrThrow({
     where: { id: congregationId },
     select: { timezone: true },

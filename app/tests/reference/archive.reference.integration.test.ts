@@ -34,6 +34,7 @@ const MEETING_FILES = [
   'programme-template-service-roles',
   'programme-template-service-role-allowed-roles',
   'programme-template-responsibles',
+  'recurrence-rules',
   'events',
   'absences',
   'attendance',
