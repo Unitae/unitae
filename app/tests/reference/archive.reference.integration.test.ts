@@ -462,13 +462,14 @@ describe('the archive', () => {
     // Hugo's day-off is not restored as an event, nor its template: an absence is its row alone.
     expect(after.statuses).toEqual([{ _count: 18, status: 'draft' }])
     // No schedules in the archive: the restore gives them by the migration's rule, drafts like their events. Every
-    // meeting holds items since the job gives its meetings their kind's schedules (D65): two schedules each.
+    // archived meeting holds items, the fixture's job having given its meetings their kind's schedules (D65), but the
+    // one whose programme a person removed: two schedules for each of the other seventeen.
     expect(await itemsWithoutSchedule(olderTargetId)).toBe(0)
     expect(
       await withScope(olderTargetId, db =>
         db.schedule.groupBy({ by: ['status'], where: { congregationId: olderTargetId }, _count: true }),
       ),
-    ).toEqual([{ _count: 36, status: 'draft' }])
+    ).toEqual([{ _count: 34, status: 'draft' }])
     expect(after.hours.map(template => template.key)).not.toContain('day-off')
     expect(new Set(after.hours.map(template => `${template.startTime}–${template.endTime}`))).toEqual(
       new Set(['19:00–21:00']),

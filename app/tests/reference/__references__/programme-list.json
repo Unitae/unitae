@@ -230,14 +230,14 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
-      "awaitingProgramme": false,
+      "awaitingProgramme": true,
       "parts": {
-        "total": 5,
+        "total": 0,
         "filled": 0,
         "flagged": 0
       },
       "services": {
-        "total": 4,
+        "total": 0,
         "filled": 0,
         "flagged": 0
       }

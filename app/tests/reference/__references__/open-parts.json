@@ -36,13 +36,6 @@
       "count": 12
     },
     {
-      "eventId": "<event:weekend-ahead-2>",
-      "name": "Réunion du week-end",
-      "startDate": "2027-04-03T08:00:00.000Z",
-      "isDraft": true,
-      "count": 5
-    },
-    {
       "eventId": "<event:midweek-ahead-2>",
       "name": "Réunion de semaine",
       "startDate": "2027-04-06T17:00:00.000Z",

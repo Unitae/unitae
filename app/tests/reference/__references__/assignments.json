@@ -1677,7 +1677,9 @@
         "midweek-ahead-1"
       ],
       "blocked": [],
-      "awaiting": [],
+      "awaiting": [
+        "weekend-ahead-2"
+      ],
       "conflictedSchedules": 1
     },
     "notices": []
