@@ -95,8 +95,11 @@ their first run when they are created.
 
 - A template is **recurring** when it has a `weekDay` and is not a system template (`isRecurring` is
   kept equal to `weekDay != null`).
-- Its events are kept created `RECURRING_HORIZON_MONTHS` (2) calendar months ahead: template name and
-  hours, `status: draft`, `createdById: null`, each then given its kind's schedules (spec D65,
+- Its events are kept created `RECURRING_HORIZON_MONTHS` (2) calendar months ahead, by each of its
+  repetitions in force (`RecurrenceRule`, several per kind, plan 7d-2a): the repetition's weekday, hours
+  and name (the kind's when it has none), `status: draft`, `createdById: null`, each linked to its
+  occurrence (on a weekday two repetitions share, an existing event only at one's exact hours), each
+  then given its kind's schedules (spec D65,
   `giveKindSchedules`) as the system, so it stays untouched. A kind with nothing to give leaves its
   meetings bare, given its schedules once it has some; one whose schedules someone removed is never
   refilled by the job (`schedulesGivenAt`).

@@ -2219,7 +2219,7 @@ model RecurrenceRule {
   weekDay        Int
   startTime      String
   endTime        String
-  // Its events' name when set, else the kind's (D34). Not read yet: the job names its events after the kind.
+  // Its events' name when set, else the kind's (D34): the job names the events it creates so.
   name           String?
   // To be copied onto each event it creates: its answers to the kind's questions (D55) and the in-form schedules'
   // assignees (D59). Empty, and not read yet.
