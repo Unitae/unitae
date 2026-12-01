@@ -1,7 +1,7 @@
 # Implementation plan: event schedules and event documents
 
 **Status:** In progress (2026-12-01) — implementation plan for [event schedules](./event-schedules.md)
-and [event documents](./event-documents.md). PRs 0 to 6, PR 7's steps 7-0, 7a-1, 7b-1, 7b-2, 7c, 7d-1a, 7d-1b and 7d-1c-1,
+and [event documents](./event-documents.md). PRs 0 to 6, PR 7's steps 7-0, 7a-1, 7b-1, 7b-2, 7c, 7d-1a, 7d-1b, 7d-1c-1 and 7d-1c-2,
 and the first event document (Doc 1) have shipped; §3 says what is under way. Decisions D1–D72 are in the
 spec; the plan adds no product decision of its own, only the technical choices listed in §1.
 **Author:** Nathanaël Cherrier
@@ -157,7 +157,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7d-1a | Repetitions, expand: rule records, events linked to their occurrence, the job creating events within a rule (T11); no schedules given yet; the backfill is the job's first run, not the migration — shipped (#738) | — | none |
 | 7d-1b | Repetitions: the archive carries rules and the events' links to their occurrence and `schedulesGivenAt` (archive 2.34) — shipped (#741) | bump | none |
 | 7d-1c-1 | Repetitions: the untouched-event test replacing `EMPTY_MEETING` (spec §5.1a, T13): the mark, its trigger and backfill, every mover and deleter reading it — shipped (#742) | — | none |
-| 7d-1c-2 | Repetitions: the job gives events their kind's schedules (D65, D71), `schedulesGivenAt` set by every giver — in review | — | yes (job meetings show their schedules) |
+| 7d-1c-2 | Repetitions: the job gives events their kind's schedules (D65, D71), `schedulesGivenAt` set by every giver — shipped (#745) | — | yes (job meetings show their schedules) |
 | 7d-2 | Repetitions: « Répétitions » page and form (« À partir du »); a schedule the job fills entirely from the repetition starts published (D68) | — | yes |
 | 7d-3 | Repetitions: changing and stopping from a date; deleting a kind or a series, each after a warning (D55–D58, D67) | — | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
@@ -661,7 +661,7 @@ touches (D63) and re-reads the help articles of its screens.
     (`import-recurrence-rules.server.ts`), values and assignees empty until 7d-2 sets their shape, and no mark, as
     for the kinds. **7d-1c** ships in two, the test first so no reader takes a meeting the job filled for a
     prepared one: **7d-1c-1** replaces `EMPTY_MEETING` with the untouched-event test (T13; its own migration; shipped in #742), and
-    **7d-1c-2** gives schedules (D71 below; `giveKindSchedules`, in review), through one helper
+    **7d-1c-2** gives schedules (D71 below; `giveKindSchedules`, shipped in #745), through one helper
     (`asSystemContent`) that sets `app.system_content` with `set_config(..., true)` inside the job's transaction
     and puts back what it was afterwards, even after a failure (outside a transaction it would do nothing, and every
     event filled would be marked); its tests run the real job and find the events it filled unmarked, and find a
