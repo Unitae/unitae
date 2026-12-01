@@ -5,7 +5,7 @@ import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 
 // Deleting an account: its absences go with it when it has no record, since they belong to nobody else, and stay on the
 // record when it has one. Its events lose their author and stay what they were: a hand-made event never becomes an
-// empty meeting a template may move or delete. The audit trail counts the events it let go of.
+// untouched event a template may move or delete. The audit trail counts the events it let go of.
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,

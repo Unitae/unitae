@@ -27,7 +27,7 @@ spec; the plan adds no product decision of its own, only the technical choices l
 | T11 | **One event per occurrence, by constraint**: `Event.occurrenceDay` and a unique index on (`recurrenceRuleId`, `occurrenceDay`) (PR 7). The job inserts with `ON CONFLICT DO NOTHING`; dedupe and moves key on the rule, never on the kind and the day. | Eight rules of one kind share weekdays; a day-keyed check would skip one rule's events and let a split delete another rule's meeting. |
 | T8 | **One archive bump per PR that changes the format**, numbered in merge order from 2.16. Each previous version joins `SUPPORTED_ARCHIVE_VERSIONS` and has an import mapping, tested by importing an archive of that version kept as a fixture. | Same rule as every bump so far. |
 | T12 | **Parts and duties become one item** (spec D36): `TemplateItem`, `TemplateItemAllowedRole`, `Item`, `ItemAllowedRole` replace the eight item tables. Expanded right before the read switch (PR 3c) so PR 4 moves every item reader once, to items in schedules; PR 9 drops the old tables. | 61 of the 84 files reading items read both tables with the same logic twice; the read switch rewrites them anyway, so unifying then costs two PRs instead of a second rewrite. |
-| T13 | **Untouched is a mark the database keeps** (spec §5.1a, 7d-1c-1): `Event.contentChangedAt`, set by a trigger (`event_content_changed`) on the six tables holding an event's content (`Item`, `ItemRoom`, `ItemAllowedRole`, `Schedule`, `ScheduleRoom`, `EventFieldValue`), on the columns a person changes. A foreign key's cascade or SET NULL from a row deleted elsewhere is told apart by that row being gone; the system's own writes say so with `SET LOCAL app.system_content = 'on'`. `UNTOUCHED_EVENT` = origin `job`, no attendance, not `changedOnce`, `contentChangedAt` unset. Backfilled on events already holding an item or an answer. The archive does not carry it: the importer's writes mark what it restores, so a restored job meeting holding anything comes back prepared. | Comparing content cannot see an item or a schedule removed, so a deleting reader would take a prepared event; a mark set by every writer misses one forgotten, and the previous image's writes during the rollout. A trigger sees every write, theirs included, and errs on « touched ». |
+| T13 | **Untouched is a mark the database keeps** (spec §5.1a, 7d-1c-1): `Event.contentChangedAt`, set by a trigger (`event_content_changed`) on the six tables holding an event's content (`Item`, `ItemRoom`, `ItemAllowedRole`, `Schedule`, `ScheduleRoom`, `EventFieldValue`), on the columns a person changes. A foreign key's cascade or SET NULL from a row deleted elsewhere is told apart by that row being gone; the system's own writes say so with `SET LOCAL app.system_content = 'on'`. `UNTOUCHED_EVENT` = origin `job`, no attendance, not `changedOnce`, `contentChangedAt` unset. Backfilled on events already holding an item, an answer, a schedule (the job never gives one) or a legacy part or duty row. The archive does not carry it: the importer's writes mark what it restores, so a restored job meeting holding anything comes back prepared. | Comparing content cannot see an item or a schedule removed, so a deleting reader would take a prepared event; a mark set by every writer misses one forgotten, and the previous image's writes during the rollout. A trigger sees every write, theirs included, and errs on « touched ». |
 
 ## 2. Ground rules for every PR
 
@@ -661,7 +661,10 @@ touches (D63) and re-reads the help articles of its screens.
     (`import-recurrence-rules.server.ts`), values and assignees empty until 7d-2 sets their shape, and no mark, as
     for the kinds. **7d-1c** ships in two, the test first so no reader takes a meeting the job filled for a
     prepared one: **7d-1c-1** replaces `EMPTY_MEETING` with the untouched-event test (T13; its own migration; shipped in #742), and
-    **7d-1c-2** gives schedules (D71 below). `RecurrenceRule` with values, in-form assignees,
+    **7d-1c-2** gives schedules (D71 below), through one helper that sets `app.system_content` with `SET LOCAL`
+    inside the job's transaction and resets it in `finally` (outside a transaction it would do nothing, and every
+    event filled would be marked); its tests run the real job and find the events it filled unmarked, and find a
+    person's write after a system block, in the same transaction, still marked. `RecurrenceRule` with values, in-form assignees,
     validity and mark — no audience yet (7e adds it); `Event.recurrenceRuleId`, `occurrenceDay`,
     `changedOnce`, unique index (T11); one migration for 7d-1a. Backfill one rule per recurring
     template, weekday and weekend meetings included (D58). The job creates each occurrence with the
@@ -683,9 +686,10 @@ touches (D63) and re-reads the help articles of its screens.
     when 7d-3 brings them, as do deleting a kind and a series passing the day with their warnings (D67).
   - **7d-2 — the « Répétitions » page and form.** `createProgrammeSeries` / `createProgrammeOnDay` on a
     day the job filled point to its event (« Voir cet évènement ») instead of `fillMeeting`. « Répétitions »
-    page under Réunions and the repetition form with « À partir du ». A person changing a job-made event's day,
-    hours or name sets its `changedOnce` (D21; today only the job sets it, when it links an event at other hours),
-    so such an event stops being untouched (T13 watches what it holds, not the event's own row).
+    page under Réunions and the repetition form with « À partir du ». Today a person moving a job-made event (its
+    day or hours), changing its kind or adding a schedule makes it theirs (`origin` manual), but a rename leaves it
+    untouched: T13 watches what it holds, not the event's own row. 7d-2 sets `changedOnce` on a rename too (D21),
+    and stops a repetition letting go of its events (`letGo`) from clearing a `changedOnce` a person set.
   - **7d-3 — changing and stopping from a date; deleting with warnings.** The split and « Arrêter » from a
     date, and deleting a kind or a series, each after a warning (D55–D58, D67).
 - **7e — Audiences** (D35, D62): §13b, with roles beside groups and people, a default on the kind, and
@@ -751,7 +755,7 @@ CHECKs.
 
 ## 13b. PR 7e — Event audiences
 
-- Migration `add_event_audience`: `EventAudience` (spec §5), joining the untouched-event trigger (T13: an audience a person changes on one event changes what it holds), CHECKs keeping « event or rule » and
+- Migration `add_event_audience`: `EventAudience` (spec §5), joining the untouched-event trigger (T13: an audience a person changes on one event changes what it holds; it needs its own way to its event in `event_content_changed`, which refuses a table it has none for, rows on a rule left out, « gone » checks for its group, role and person keys, and the three lists of the migration test), CHECKs keeping « event or rule » and
   « group, role or person » exclusive (D62), `congregationId`, RLS, `TENANT_MODELS`; refused on a counted kind.
 - **One visibility rule** (TDD): `events/server/event-visibility.server.ts` exports the condition
   « for everyone, or the viewer is in its audience (a group, a role held at reading time, or the person),

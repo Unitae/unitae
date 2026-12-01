@@ -19,7 +19,7 @@ export interface ReleasedAccountEvents {
  * Its absences go with an account that has no record — nobody else is away on them, and they flagged no assignment,
  * since absences flag through the record. An account with a record leaves its absences on the record, which every list
  * reads them by: the rows stop naming the account (a row on no record moves onto the record, as linking does). Its
- * events lose their author and keep their origin, so a hand-made one never becomes an empty meeting a template may
+ * events lose their author and keep their origin, so a hand-made one never becomes an untouched event a template may
  * move or delete.
  */
 export async function releaseAccountEvents(
