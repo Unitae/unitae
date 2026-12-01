@@ -29,6 +29,7 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
 }
 
 const { createEmptyMeetings, extendRecurringEvents } = await import('./recurring-events.server')
+const { giveKindSchedules } = await import('./give-kind-schedules.server')
 const { createProgrammeSeries } = await import('./programme-creation.server')
 
 const PARIS = 'Europe/Paris'
@@ -224,7 +225,7 @@ describe('a meeting deleted between the previous image’s job and the new one',
 // The job gives its meetings their kind's schedules (D65, D71), as the system: once each, whichever writer runs beside
 // it. A kind with a part, so there is something to give.
 describe('the job giving its meetings their kind’s schedules, beside other writers', () => {
-  function kindWithPart(name: string, weekDay: number) {
+  function kindWithPart(name: string, weekDay: number | null) {
     return withScope(
       congregationId,
       async tx =>
@@ -243,6 +244,26 @@ describe('the job giving its meetings their kind’s schedules, beside other wri
         ).id,
     )
   }
+  /** A meeting the job made before, bare: waiting for its kind's schedules. */
+  function bareJobMeeting(templateId: number, day: string) {
+    const start = startOfDay(day, PARIS)
+    return withScope(
+      congregationId,
+      async tx =>
+        (
+          await tx.event.create({
+            data: {
+              name: 'Réunion',
+              templateId,
+              origin: 'job',
+              startDate: new Date(start.getTime() + 19 * 3_600_000),
+              endDate: new Date(start.getTime() + 20 * 3_600_000),
+              congregationId,
+            },
+          })
+        ).id,
+    )
+  }
   const held = (templateId: number) =>
     withScope(congregationId, tx =>
       tx.event.findMany({
@@ -255,15 +276,15 @@ describe('the job giving its meetings their kind’s schedules, beside other wri
         },
       }),
     )
+  const job = (now = new Date()) =>
+    withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now }))
 
-  it('gives what the previous image’s job made on its next run, each meeting once, untouched', async () => {
-    const templateId = await kindWithPart('given-beside-previous', 2)
+  // One after the other: the kind's lock serialises them anyway, and each order is then run for certain.
+  it('gives what the previous image’s job made on the new job’s next run, each meeting once, untouched', async () => {
+    const templateId = await kindWithPart('given-after-previous', 2)
     const now = new Date()
-    await Promise.all([
-      withScope(congregationId, tx => previousImageJob(tx, templateId, now)),
-      withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now })),
-    ])
-    await withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now }))
+    await withScope(congregationId, tx => previousImageJob(tx, templateId, now))
+    await job(now)
 
     const events = await held(templateId)
     expect(events.length).toBeGreaterThan(7)
@@ -273,37 +294,48 @@ describe('the job giving its meetings their kind’s schedules, beside other wri
     }
   })
 
-  it('gives each meeting once when two runs meet', async () => {
-    const templateId = await kindWithPart('given-twice-at-once', 3)
+  it('leaves the previous image’s job nothing to make after the new one, and gives nothing twice', async () => {
+    const templateId = await kindWithPart('previous-after-new', 6)
     const now = new Date()
-    await Promise.all([
-      withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now })),
-      withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now })),
-    ])
+    await job(now)
+    const first = (await held(templateId)).length
+    await withScope(congregationId, tx => previousImageJob(tx, templateId, now))
+    await job(now)
 
     const events = await held(templateId)
-    expect(events.length).toBeGreaterThan(7)
+    expect(events.length).toBe(first)
     for (const event of events) expect(event._count).toEqual({ items: 1, schedules: 1 })
   })
 
-  it('leaves a meeting to a person who gives it a schedule while the job runs', async () => {
-    const templateId = await kindWithPart('given-beside-person', 5)
-    // A bare meeting the job made before, waiting for its kind's schedules.
-    const meetingId = await withScope(congregationId, async tx => {
-      const day = addDays(dayOf(new Date(), PARIS), 9)
-      const start = startOfDay(day, PARIS)
-      return (
-        await tx.event.create({
-          data: {
-            name: 'Réunion',
-            templateId,
-            origin: 'job',
-            startDate: new Date(start.getTime() + 19 * 3_600_000),
-            endDate: new Date(start.getTime() + 20 * 3_600_000),
-            congregationId,
-          },
-        })
-      ).id
+  it('gives a stopped kind’s waiting meetings once when two givings meet', async () => {
+    const today = dayOf(new Date(), PARIS)
+    const templateId = await kindWithPart('given-twice-at-once', null)
+    for (const offset of [10, 11, 12]) await bareJobMeeting(templateId, addDays(today, offset))
+    const ctx = { congregationId, timeZone: PARIS, today }
+
+    const counts = await Promise.all([
+      withScope(congregationId, tx => giveKindSchedules(tx, ctx)),
+      withScope(congregationId, tx => giveKindSchedules(tx, ctx)),
+    ])
+
+    expect(counts[0] + counts[1]).toBe(3)
+    const events = await held(templateId)
+    expect(events.map(event => event._count)).toEqual([
+      { items: 1, schedules: 1 },
+      { items: 1, schedules: 1 },
+      { items: 1, schedules: 1 },
+    ])
+  })
+
+  it('leaves a meeting to a person who gives it a schedule while the job runs: it waits, reads it again', async () => {
+    const day = addDays(dayOf(new Date(), PARIS), 9)
+    // Off the kind's weekday: the job's occurrence linking never touches it, so only the giving meets the person.
+    const weekDay = (new Date(`${day}T12:00:00Z`).getUTCDay() + 3) % 7
+    const templateId = await kindWithPart('given-beside-person', weekDay)
+    const meetingId = await bareJobMeeting(templateId, day)
+    let added = () => undefined as void
+    const personAdded = new Promise<void>(resolve => {
+      added = resolve
     })
     let release = () => undefined as void
     const personHolds = new Promise<void>(resolve => {
@@ -312,20 +344,28 @@ describe('the job giving its meetings their kind’s schedules, beside other wri
     // The person's transaction adds a duties schedule, then waits before committing.
     const person = withScope(congregationId, async tx => {
       await tx.schedule.create({ data: { eventId: meetingId, kind: 'duty', key: 'duties', congregationId } })
+      added()
       await personHolds
     })
-    await new Promise(resolve => setTimeout(resolve, 100))
-    const job = withScope(congregationId, tx =>
-      extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now: new Date() }),
-    )
-    await new Promise(resolve => setTimeout(resolve, 200))
-    release()
-    await Promise.all([person, job])
+    await personAdded
+    const running = job()
+    try {
+      // The job reached the meeting and waits for the person: seen, not slept on.
+      await untilOneWaits()
+    } finally {
+      release()
+    }
+    await Promise.all([person, running])
 
-    const [meeting] = (await held(templateId)).filter(event => event.id === meetingId)
-    // The job waited for the person, read the meeting again, and left it: only the person's schedule, no part given.
+    const events = await held(templateId)
+    const meeting = events.find(event => event.id === meetingId)
+    // Read again once the person committed, and left: only the person's schedule, no part given.
     expect(meeting?._count).toEqual({ items: 0, schedules: 1 })
     expect(meeting?.schedulesGivenAt).toBeNull()
+    // The run did reach this kind: the meetings it made hold their part.
+    const others = events.filter(event => event.id !== meetingId)
+    expect(others.length).toBeGreaterThan(0)
+    for (const other of others) expect(other._count).toEqual({ items: 1, schedules: 1 })
   })
 })
 
