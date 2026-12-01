@@ -29,6 +29,7 @@ vi.mock('~/shared/infra/db.server', () => ({
       create: vi.fn(),
       createMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       deleteMany: vi.fn(),
     },
     item: { create: vi.fn() },

@@ -5,6 +5,7 @@ import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.typ
 import { withinValidity } from '~/features/events/model/recurrence-rule'
 import { planRecurringEvents } from '~/features/events/model/recurring-events'
 import { UNTOUCHED_EVENT } from '~/features/events/server/empty-meetings.queries'
+import { giveKindSchedules } from '~/features/events/server/give-kind-schedules.server'
 import { syncKindRule } from '~/features/events/server/recurrence-rules.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -209,10 +210,11 @@ function laterMark(a: string | null, b: string | null): string | null {
 }
 
 /**
- * Creates the events every recurring kind of a congregation still needs, two months ahead: bare draft events with no
- * author, which the people who prepare programmes fill in later. A kind is recurring when it has a weekday; the system
- * kinds never are. One that no longer has a weekday but still holds a repetition in force is read too, so it ends. Run
- * daily by the recurring-events job and once when a congregation is created.
+ * Creates the events every recurring kind of a congregation still needs, two months ahead: draft events with no author,
+ * each then given its kind's schedules as the system (giveKindSchedules, D65), which the people who prepare programmes
+ * fill in. A kind is recurring when it has a weekday; the system kinds never are. One that no longer has a weekday but
+ * still holds a repetition in force is read too, so it ends. Run daily by the recurring-events job and once when a
+ * congregation is created.
  */
 export async function extendRecurringEvents(
   db: TransactionClient,
@@ -223,6 +225,8 @@ export async function extendRecurringEvents(
   for (const id of await recurringKindIds(db, congregationId, today)) {
     created += await extendTemplate(db, id, { congregationId, timeZone, today })
   }
+  // Every meeting of the job still waiting for them, those just made and those made before (D71), whatever its kind.
+  await giveKindSchedules(db, { congregationId, timeZone, today })
   return created
 }
 

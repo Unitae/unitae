@@ -125,15 +125,18 @@ export async function lockTemplates(db: TransactionClient, templateIds: number[]
 
 /**
  * Gives an event its template's programme: its parts in order and its services, with who may take each. Used on a new
- * event, and on a meeting the recurring-events job created ahead with no programme yet, which is reused rather than
- * doubled.
+ * event, on a meeting the recurring-events job created ahead with no programme yet, which is reused rather than doubled,
+ * and by the job itself (giveKindSchedules). Whoever gives them, the event records when it received its kind's schedules
+ * (`schedulesGivenAt`, D71), so the job never refills one whose schedules were removed on purpose (D65). A person's
+ * giving is audited as the event's creation; the job's, with no actor (`actorId` null), is part of creating its
+ * meetings, audited there.
  */
 export async function giveProgramme(
   db: TransactionClient,
   template: TemplateWithRelations,
   eventId: number,
   day: string,
-  ctx: CreationContext,
+  ctx: Pick<CreationContext, 'congregationId'> & { actorId: number | null },
   { reused = false }: { reused?: boolean } = {},
 ): Promise<CreatedProgramme> {
   const { congregationId } = ctx
@@ -173,6 +176,8 @@ export async function giveProgramme(
     )
   }
 
+  await db.event.updateMany({ where: { id: event.id, congregationId }, data: { schedulesGivenAt: new Date() } })
+  if (ctx.actorId == null) return { id: event.id, templateId: template.id, day }
   // Awaited, in the same transaction: the record of who created it stands or falls with the programme.
   await auditInTransaction(db, {
     action: AuditAction.EventCreated,
