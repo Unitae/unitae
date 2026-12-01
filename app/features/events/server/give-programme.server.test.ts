@@ -23,7 +23,7 @@ vi.mock('~/shared/domain/audit.server', () => ({
 const { eventScheduleId, eventScheduleOfTemplate, eventSchedulesOf } = await import(
   '~/features/events/server/schedules.server'
 )
-const { giveProgramme } = await import('./give-programme.server')
+const { giveProgramme, writeKindSchedules } = await import('./give-programme.server')
 
 const db = {
   event: { updateMany: vi.fn() },
@@ -142,12 +142,14 @@ describe('giveProgramme', () => {
       data: { schedulesGivenAt: expect.any(Date) },
     })
   })
+})
 
-  // The recurring-events job has no actor: its giving is part of creating its meetings, audited as such.
-  it('records no creation in the audit trail when the system gives them, but still that they were given', async () => {
-    await giveProgramme(db as never, TEMPLATE, 55, '2026-11-19', { congregationId: 7, actorId: null })
+describe('writeKindSchedules', () => {
+  // What the recurring-events job writes (giveKindSchedules): the same schedules, the same record that they were given.
+  it('writes the kind’s schedules and records when the event received them', async () => {
+    await writeKindSchedules(db as never, TEMPLATE, 55, 7)
 
-    expect(auditInTransaction).not.toHaveBeenCalled()
+    expect(vi.mocked(eventSchedulesOf).mock.calls[0]?.slice(1, 4)).toEqual([55, ['programme'], 7])
     expect(db.event.updateMany).toHaveBeenCalledWith({
       where: { id: 55, congregationId: 7 },
       data: { schedulesGivenAt: expect.any(Date) },

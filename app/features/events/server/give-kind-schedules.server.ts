@@ -1,15 +1,15 @@
 import type { Prisma } from '~/database/generated/client'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import {
-  giveProgramme,
   kindTemplate,
   lockTemplates,
   TEMPLATE_INCLUDE,
+  writeKindSchedules,
 } from '~/features/events/server/give-programme.server'
 import { asSystemContent } from '~/features/events/server/system-content.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
-import { dayOf, startOfDay } from '~/shared/utils/calendar-day'
+import { startOfDay } from '~/shared/utils/calendar-day'
 
 const logger = createLogger('give-kind-schedules')
 
@@ -58,7 +58,7 @@ export async function waitingKindIds(db: TransactionClient, ctx: GivingContext):
  * Returns how many meetings received them.
  */
 export async function giveKindSchedules(db: TransactionClient, ctx: GivingContext): Promise<number> {
-  const { congregationId, timeZone } = ctx
+  const { congregationId } = ctx
   const waiting = waitingFor(ctx)
   let given = 0
   for (const kindId of await waitingKindIds(db, ctx)) {
@@ -75,13 +75,11 @@ export async function giveKindSchedules(db: TransactionClient, ctx: GivingContex
     await db.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ANY(${candidateIds}) AND "congregationId" = ${congregationId} ORDER BY "id" FOR UPDATE`
     const meetings = await db.event.findMany({
       where: { ...waiting, templateId: kindId, id: { in: candidateIds } },
-      select: { id: true, startDate: true },
+      select: { id: true },
       orderBy: { startDate: 'asc' },
     })
     await asSystemContent(db, async () => {
-      for (const meeting of meetings) {
-        await giveProgramme(db, kind, meeting.id, dayOf(meeting.startDate, timeZone), { congregationId, actorId: null })
-      }
+      for (const meeting of meetings) await writeKindSchedules(db, kind, meeting.id, congregationId)
     })
     given += meetings.length
   }
