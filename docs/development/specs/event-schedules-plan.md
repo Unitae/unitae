@@ -1,9 +1,9 @@
 # Implementation plan: event schedules and event documents
 
 **Status:** In progress (2026-11-30) — implementation plan for [event schedules](./event-schedules.md)
-and [event documents](./event-documents.md). PRs 0 to 6 and PR 7's steps 7-0, 7a-1, 7b-1, 7b-2 and 7c have
-shipped; §3 says what is under way. Decisions D1–D72 are in the spec; the plan adds no product decision of its
-own, only the technical choices listed in §1.
+and [event documents](./event-documents.md). PRs 0 to 6, PR 7's steps 7-0, 7a-1, 7b-1, 7b-2, 7c and 7d-1a,
+and the first event document (Doc 1) have shipped; §3 says what is under way. Decisions D1–D72 are in the
+spec; the plan adds no product decision of its own, only the technical choices listed in §1.
 **Author:** Nathanaël Cherrier
 **Related:** [Meeting Attendance](../meeting-attendance.md), [Data Transfer](../data-transfer.md),
 [Architecture Conventions](../architecture-conventions.md), [Permissions & Roles](../permissions-and-roles.md)
@@ -152,8 +152,9 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7-0 | The event kind's responsible: field, rights replacing D28/D50, Réglages for one's own kind (D54, D69, D70) — shipped (#722, #723, archive 2.26) | bump | yes |
 | 7a | Group and text assignees allowed part by part (D61) — 7a-1 (schema, server, archive 2.33) shipped (#729); 7a-2 (picker, notices, display) not started | bump | yes |
 | 7b | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) — 7b-1 (questions and answers) shipped (#727, archive 2.27); 7b-2 (in-form schedules, archive 2.30) shipped (#730; follow-ups #732, #733) | bump | yes |
-| 7c | Multi-day kinds; a single event may run longer — shipped (#728, archive 2.32; follow-ups #731) | bump | yes |
-| 7d-1 | Repetitions, expand: rule records, backfill, the job creating events from rules (D65, D68, D71), the untouched-event test replacing `EMPTY_MEETING` (spec §5.1a) | bump | none |
+| 7c | Multi-day kinds; a single event may run longer — shipped (#728, archive 2.32; follow-ups #731, #737) | bump | yes |
+| 7d-1a | Repetitions, expand: rule records, events linked to their occurrence, the job creating events within a rule (T11); no schedules given yet; the backfill is the job's first run, not the migration — shipped (#738) | — | none |
+| 7d-1b, 7d-1c | Repetitions, the rest of 7d-1: the archive carrying rules (7d-1b, named in #738), the job giving events their kind's schedules (D65, D68, D71), the untouched-event test replacing `EMPTY_MEETING` (spec §5.1a) — split between b and c to be confirmed | bump | none |
 | 7d-2 | Repetitions: « Répétitions » page and form (« À partir du ») | — | yes |
 | 7d-3 | Repetitions: changing and stopping from a date; deleting a kind or a series, each after a warning (D55–D58, D67) | — | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
@@ -162,10 +163,12 @@ about thirty non-test files; the read switch goes feature by feature.
 | 8b | Weekly calendar | — | yes |
 | 9 | Schedules — contract | — | none |
 | 10 | Rule contract | — | none |
-| Doc 1–3 | Event documents: Liste d’évènements, Tableau, Semaine type | — | yes |
+| Doc 1 | Event documents: Liste d’évènements — shipped (#736) | — | yes |
+| Doc 2 | Event documents: Tableau — its group cells read group assignees (set from 7a-2) | — | yes |
+| Doc 3 | Event documents: Semaine type — reads repetitions with their names, fields and conductors (7d-2) and audiences (7e) | — | yes |
 
 Outside the table: the dashboard's « Prochaine réunion » counts only the types that are counted in
-attendance (#734, open).
+attendance — shipped (#734).
 
 The sections below describe each stage; a stage split above ships its parts in that order, each with
 its own tests.
@@ -642,12 +645,17 @@ touches (D63) and re-reads the help articles of its screens.
   (archive 2.30; follow-ups #732, #733). `EventKindField` with types text, long text, choice,
   link, date, person, and `showOnDocuments`; `EventFieldValue`; `EventKindScheduleTemplate.inForm`. The
   event form built from its kind (fields; in-form schedules' duties filled in place). Archive (bump).
-- **7c — Multi-day kinds** (D14, D23). Shipped in #728 (archive 2.32; follow-ups #731): `EventKind.wholeDays` and `durationDays` (1–31,
+- **7c — Multi-day kinds** (D14, D23). Shipped in #728 (archive 2.32; follow-ups #731, and #737 for « Autre évènement » over whole days): `EventKind.wholeDays` and `durationDays` (1–31,
   more than one only for whole days) and `Event.allDay`; a whole-days event runs from its first day at
   00:00 to its last at 23:59 in the congregation's zone. `durationDays` and its CHECK; a single event's last day may go
   beyond the kind's default.
 - **7d — Repetitions** (D55–D58, D65, D67, D68, D71). Split in three, each shipping on its own:
-  - **7d-1 — records, backfill, the job** (bump). `RecurrenceRule` with values, in-form assignees,
+  - **7d-1 — records, backfill, the job** (bump). **7d-1a** shipped first, in #738: the
+    records, the events linked to their occurrence and the job creating within a rule, giving no
+    schedules yet; the backfill below is the job's first run for each kind (`syncKindRule`), not the
+    migration, and the archive format is unchanged. The rest — the archive carrying rules (7d-1b, named in #738), the job giving
+    schedules (D71 below) and the untouched-event test replacing `EMPTY_MEETING` — follows in 7d-1b and
+    7d-1c, split to be confirmed. `RecurrenceRule` with values, in-form assignees,
     validity and mark — no audience yet (7e adds it); `Event.recurrenceRuleId`, `occurrenceDay`,
     `changedOnce`, unique index (T11); one migration for this step. Backfill one rule per recurring
     template, weekday and weekend meetings included (D58). The job creates each occurrence with the
@@ -782,18 +790,23 @@ Once PR 9's image runs: drop the kind-level `weekDay`, `startTime`, `endTime`, `
 No table is renamed (T2). Fold the steady state into `docs/` (`meeting-attendance.md` — kinds and
 rules —, a new `events.md`, `data-transfer.md`, `permissions-and-roles.md`) and archive both specs.
 
-## 17. Event documents (after PR 7)
+## 17. Event documents
 
 Each PR adds one `DynamicType`, its config schema in `dynamic-config.schema.ts`, a builder in
 `display-board/server/` (published schedules only, displayed fields only), a screen view
 (`ui/dynamic/*View.tsx`), a react-pdf document sharing its layout through a pure planner in
 `display-board/model/`, the text block, render-gate tests and a route test of the PDF guards.
 
+Doc 1 shipped ahead of the rest of PR 7: it reads only kinds and their questions (6b, 7b-1).
+
 | PR | Type | Notes |
 |---|---|---|
-| Doc 1 | `events-list` | kinds, horizon; grouped by kind, sorted by date |
-| Doc 2 | `table` | one kind, one schedule, orientation duties / groups, row label, range; current week highlighted on screen only |
-| Doc 3 | `week` | rules in force today, part-of-day grid, changes to come and one-time changes within the horizon |
+| Doc 1 | `events-list` | **Shipped (#736).** Kinds, horizon (3, 6, 12 months or every event created; default 12); grouped by kind, sorted by date |
+| Doc 2 | `table` | one kind, one schedule, orientation duties / groups, row label, range; current week highlighted on screen only. Its group cells read group assignees (set from 7a-2) |
+| Doc 3 | `week` | rules in force today, part-of-day grid, changes to come and one-time changes within the horizon. Reads repetitions with their names, fields and conductors (7d-2) and audiences (7e) |
+
+Doc 1 left open: the audience filter, added with 7e (§13b's board builders take the visibility rule),
+and its artboard on the design canvas.
 
 `dynamicConfig` travels in the archive since PR 0, so the new types need no format change. The
 « Semaine type » prints a named rule's name in its cell (D34): no note of its own.
