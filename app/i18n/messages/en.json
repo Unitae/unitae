@@ -2538,13 +2538,13 @@
             }
         }
     ],
-    "programs_new_created_until": "Prepared up to {date}",
-    "programs_new_none_to_come": "No prepared meeting to come",
+    "programs_new_created_until": "Created up to {date}",
+    "programs_new_none_to_come": "No meeting created to come",
     "programs_new_no_meetings_title": "No regular meeting yet",
     "programs_new_no_meetings_body": "Meetings are created from the congregation’s event types: their day, hours and the schedules they use.",
     "programs_new_no_meetings_link": "Create a type in the settings",
     "programs_new_period_title": "Period",
-    "programs_new_period_description": "It starts the day after the last prepared meeting: nothing twice, nothing forgotten in between.",
+    "programs_new_period_description": "It starts the day after the last meeting created: nothing twice, nothing forgotten in between.",
     "programs_new_from_label": "From",
     "programs_new_to_label": "Until",
     "programs_new_until_label": "Until",
@@ -2562,7 +2562,7 @@
             }
         }
     ],
-    "programs_new_follows_last": "Right after the last prepared meeting, on {date}.",
+    "programs_new_follows_last": "Right after the last meeting created, on {date}.",
     "programs_new_template_title": "Kind",
     "programs_new_template_description": "A regular meeting can also be created on its own, on another day than usual.",
     "programs_new_freeform_name": "Other event",
@@ -2664,7 +2664,7 @@
     "programs_new_skip_hint": "Untick a date to skip it: circuit assembly week, convention…",
     "programs_new_row_create": "Create {name} on {date}",
     "programs_new_row_fill": "Complete {name} on {date}",
-    "programs_new_row_exists": "Prepared",
+    "programs_new_row_exists": "Already exists",
     "programs_new_row_skipped": "Skipped",
     "programs_new_row_skipped_ahead": "Skipped: the meeting created ahead is removed",
     "programs_new_nothing_left": "These weeks already have their meetings.",

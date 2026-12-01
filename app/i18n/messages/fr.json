@@ -2543,13 +2543,13 @@
             }
         }
     ],
-    "programs_new_created_until": "Préparées jusqu’au {date}",
-    "programs_new_none_to_come": "Aucune réunion préparée à venir",
+    "programs_new_created_until": "Créées jusqu’au {date}",
+    "programs_new_none_to_come": "Aucune réunion créée à venir",
     "programs_new_no_meetings_title": "Aucune réunion régulière pour l’instant",
     "programs_new_no_meetings_body": "Les réunions se créent à partir des types d’évènement de l’assemblée : leur jour, leurs horaires et les plannings qu’ils utilisent.",
     "programs_new_no_meetings_link": "Créer un type dans les réglages",
     "programs_new_period_title": "Période",
-    "programs_new_period_description": "Elle part du lendemain de la dernière réunion préparée : rien en double, rien d’oublié entre deux.",
+    "programs_new_period_description": "Elle part du lendemain de la dernière réunion créée : rien en double, rien d’oublié entre deux.",
     "programs_new_from_label": "Du",
     "programs_new_to_label": "Jusqu’au",
     "programs_new_until_label": "Jusqu’à",
@@ -2567,7 +2567,7 @@
             }
         }
     ],
-    "programs_new_follows_last": "À la suite de la dernière réunion préparée, le {date}.",
+    "programs_new_follows_last": "À la suite de la dernière réunion créée, le {date}.",
     "programs_new_template_title": "Type",
     "programs_new_template_description": "Une réunion régulière peut aussi se créer seule, un autre jour que le sien.",
     "programs_new_freeform_name": "Autre évènement",
@@ -2669,7 +2669,7 @@
     "programs_new_skip_hint": "Décochez une date pour la passer : semaine d’assemblée de circonscription, congrès…",
     "programs_new_row_create": "Créer {name} du {date}",
     "programs_new_row_fill": "Compléter {name} du {date}",
-    "programs_new_row_exists": "Préparée",
+    "programs_new_row_exists": "Existe déjà",
     "programs_new_row_skipped": "Passée",
     "programs_new_row_skipped_ahead": "Passée : la réunion créée d’avance est retirée",
     "programs_new_nothing_left": "Ces semaines ont déjà leurs réunions.",

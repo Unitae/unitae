@@ -2538,13 +2538,13 @@
             }
         }
     ],
-    "programs_new_created_until": "Preparadas até {date}",
-    "programs_new_none_to_come": "Não há reuniões preparadas futuras",
+    "programs_new_created_until": "Criadas até {date}",
+    "programs_new_none_to_come": "Não há reuniões criadas futuras",
     "programs_new_no_meetings_title": "Ainda não há reuniões regulares",
     "programs_new_no_meetings_body": "As reuniões são criadas a partir dos tipos de evento da congregação: os dias, as horas e os planeamentos que utilizam.",
     "programs_new_no_meetings_link": "Crie um tipo nas definições",
     "programs_new_period_title": "Período",
-    "programs_new_period_description": "Começa no dia seguinte à última reunião preparada: nada em duplicado, nada esquecido pelo meio.",
+    "programs_new_period_description": "Começa no dia seguinte à última reunião criada: nada em duplicado, nada esquecido pelo meio.",
     "programs_new_from_label": "De",
     "programs_new_to_label": "Até",
     "programs_new_until_label": "Até",
@@ -2562,7 +2562,7 @@
             }
         }
     ],
-    "programs_new_follows_last": "Logo a seguir à última reunião preparada, em {date}.",
+    "programs_new_follows_last": "Logo a seguir à última reunião criada, em {date}.",
     "programs_new_template_title": "Tipo",
     "programs_new_template_description": "Também pode criar uma reunião regular isoladamente, num dia diferente do habitual.",
     "programs_new_freeform_name": "Outro evento",
@@ -2664,7 +2664,7 @@
     "programs_new_skip_hint": "Desmarque uma data para a ignorar: semana da assembleia de circuito, congresso…",
     "programs_new_row_create": "Criar {name} em {date}",
     "programs_new_row_fill": "Completar {name} em {date}",
-    "programs_new_row_exists": "Preparada",
+    "programs_new_row_exists": "Já existe",
     "programs_new_row_skipped": "Ignorada",
     "programs_new_row_skipped_ahead": "Ignorada: a reunião criada antecipadamente é retirada",
     "programs_new_nothing_left": "Estas semanas já têm as suas reuniões.",

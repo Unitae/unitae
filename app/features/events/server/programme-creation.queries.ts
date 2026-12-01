@@ -10,7 +10,8 @@ import { dayOf, startOfDay } from '~/shared/utils/calendar-day'
 export interface ProgrammeCreationData {
   templates: CreationTemplate[]
   existing: ExistingProgramme[]
-  /** Meetings to come created ahead without a programme: a series fills them rather than creating others. */
+  /** Meetings to come still without a programme (created ahead while their kind had none to give, or theirs removed):
+   * a series fills them rather than creating others. */
   ahead: ExistingProgramme[]
   /** Whom a « person » question may name (D60): the congregation's people, when a kind asks for one. */
   people: { id: number; firstname: string | null; lastname: string | null }[]
@@ -68,8 +69,9 @@ export async function getProgrammeCreationData(
   if (rows.length === 0) return { templates: [], existing: [], ahead: [], people: [] }
 
   const ids = rows.map(row => row.id)
-  // Only events with a programme: a meeting the recurring-events job created ahead is a day still to prepare, which
-  // the series fills rather than starting after it.
+  // Only events holding their schedules: the job's meetings do (D65), so a kind's last day is as far as its meetings
+  // exist (« Créées jusqu'au », user 2026-12-01). One still without them, its kind having had nothing to give or its
+  // programme removed, is a day the series fills rather than starting after it.
   const hasProgramme = { items: { some: {} } }
   const toCome = { congregationId, templateId: { in: ids }, startDate: { gte: startOfDay(input.today, timezone) } }
   const [latest, upcoming, waiting] = await Promise.all([
