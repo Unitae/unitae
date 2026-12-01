@@ -159,10 +159,10 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7d-1b | Repetitions: the archive carries rules and the events' links to their occurrence and `schedulesGivenAt` (archive 2.34) — shipped (#741) | bump | none |
 | 7d-1c-1 | Repetitions: the untouched-event test replacing `EMPTY_MEETING` (spec §5.1a, T13): the mark, its trigger and backfill, every mover and deleter reading it — shipped (#742) | — | none |
 | 7d-1c-2 | Repetitions: the job gives events their kind's schedules (D65, D71), `schedulesGivenAt` set by every giver — shipped (#745) | — | yes (job meetings show their schedules) |
-| 7d-2a | Repetitions become the job's source: every rule in force planned, several per kind, each with its mark; its name and answers copied onto its events as the system; no more mirroring from the kind, whose day and hours in Réglages write its repetition until 7d-3a | — | none |
+| 7d-2a | The job plans every repetition in force, several per kind, each from its own weekday, hours, name and mark; one « N réunions créées » entry per kind; a kind with one repetition behaves exactly as today | — | none |
 | 7d-2b | « Créer un nouvel évènement » (D74): one event of any kind at a time, no series; on a day its repetition already made, « Voir cet évènement » | — | yes |
 | 7d-2c | « Répétitions » page under Réunions (D56): every repetition by kind, side panel, rights, help | — | yes |
-| 7d-2d | The repetition form: create and edit (rhythm, name, answers, in-form assignees); a schedule filled entirely from it starts published, without notice (D68, D72); a rename sets `changedOnce` (D21) and `letGo` keeps a person's | bump | yes |
+| 7d-2d | The repetition form: create and edit (rhythm, name, answers, in-form assignees), copied onto its events as the system; the job stops copying the kind's Réglages day and hours onto its repetition; a schedule filled entirely from it starts published, without notice (D68, D72); a rename sets `changedOnce` (D21) and `letGo` keeps a person's | bump | yes |
 | 7d-3a | Changing a repetition from a date (« À partir du »): its coming events listed with what each will do, untouched ones follow, « Déplacer aussi les N préparés », counted ones never move (D57, D67); day and hours leave Réglages (D58) | — | yes |
 | 7d-3b | « Arrêter » and deleting a kind, each after a warning saying what goes and who is told (D32, D67) | — | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
@@ -704,8 +704,14 @@ touches (D63) and re-reads the help articles of its screens.
     is never changed in two places, nor in none. Two facts fix the order: `planKindRule` plans nothing for a kind
     holding several rules in force (the kind gets no meetings), and `syncKindRule` copies the kind's Réglages weekday
     and hours onto its rule every night (ending or deleting it when the kind has none). So **7d-2a** comes first: the
-    job plans each rule in force from the rule itself and stops copying, and Réglages' day and hours write the kind's
-    repetition directly until **7d-3a** removes them (D58); every main commit of the stack stays coherent. **7d-2b**
+    job plans each rule in force from the rule itself (its existing days are its occurrences and the days its linked
+    events actually sit on, so a moved meeting is never made twice; with no mark it still starts after the kind's last
+    event, as a restore expects; two rules on one weekday link only an event at their exact hours). The copying stops
+    where a screen first writes a rule, **7d-2d**, and Réglages loses day and hours in **7d-3a** (D58): `main` stays
+    deployable up to 7d-2c, and **7d-2d to 7d-3b merge together**, or a kind's day could be changed in two places.
+    By 7d-2d, `reanchorEmptyMeetings` and the Réglages mover read an event's hours and weekday from its rule, not its
+    kind; and once the copying goes, the backfill (a kind with a weekday and no rule) must not bring back a stopped
+    repetition whose rule was deleted before it began. **7d-2b**
     replaces series creation with « Créer un nouvel évènement » (D74). **7d-2c** is the page, **7d-2d** the form and
     D68/D72 (archive bump: the rules' answers and assignees name fields and people, which a restore remaps), **7d-3a**
     the change from a date, **7d-3b** « Arrêter » and deleting a kind. Built from the round B boards (`TourB-Repetitions`,
