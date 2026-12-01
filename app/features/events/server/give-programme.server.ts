@@ -9,8 +9,8 @@ import { eventScheduleId, eventScheduleOfTemplate, eventSchedulesOf } from '~/fe
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// Copying a template's programme onto an event: used when a programme is created, and when an empty meeting created
-// ahead receives its programme.
+// Copying a template's programme onto an event: when a programme is created, when a meeting created ahead still without
+// one receives it, and when the recurring-events job gives its meetings their kind's schedules.
 
 export interface TemplateWithRelations {
   id: number
@@ -124,9 +124,8 @@ export async function lockTemplates(db: TransactionClient, templateIds: number[]
 }
 
 /**
- * Gives an event its template's programme: its parts in order and its services, with who may take each. Used on a new
- * event, and on a meeting the recurring-events job created ahead with no programme yet, which is reused rather than
- * doubled.
+ * Gives an event its template's programme, audited as the event's creation: on a new event, and on a meeting created
+ * ahead still without one, which is reused rather than doubled.
  */
 export async function giveProgramme(
   db: TransactionClient,
@@ -136,7 +135,32 @@ export async function giveProgramme(
   ctx: CreationContext,
   { reused = false }: { reused?: boolean } = {},
 ): Promise<CreatedProgramme> {
-  const { congregationId } = ctx
+  await writeKindSchedules(db, template, eventId, ctx.congregationId)
+  // Awaited, in the same transaction: the record of who created it stands or falls with the programme.
+  await auditInTransaction(db, {
+    action: AuditAction.EventCreated,
+    congregationId: ctx.congregationId,
+    actorId: ctx.actorId,
+    entityType: 'Event',
+    entityId: eventId,
+    // `reused`: the meeting existed, created ahead; this gave it its programme.
+    metadata: reused ? { templateId: template.id, day, reused: true } : { templateId: template.id, day },
+  })
+  return { id: eventId, templateId: template.id, day }
+}
+
+/**
+ * Writes the kind's schedules onto an event: its parts in order and its services, with who may take each. The event
+ * records when it received them (`schedulesGivenAt`, D71), so the job never refills one whose schedules were removed on
+ * purpose (D65). Not audited: giveProgramme records a person's giving; the recurring-events job's has no entry of its
+ * own, only its « N réunions créées » (user, 2026-12-01).
+ */
+export async function writeKindSchedules(
+  db: TransactionClient,
+  template: TemplateWithRelations,
+  eventId: number,
+  congregationId: number,
+): Promise<void> {
   const event = { id: eventId }
   // Its parts go into the event's programme, made from the kind's; its services into one schedule per duties template
   // they come from (user, 2026-11-27), those of none into the event's duties schedule.
@@ -173,17 +197,7 @@ export async function giveProgramme(
     )
   }
 
-  // Awaited, in the same transaction: the record of who created it stands or falls with the programme.
-  await auditInTransaction(db, {
-    action: AuditAction.EventCreated,
-    congregationId,
-    actorId: ctx.actorId,
-    entityType: 'Event',
-    entityId: event.id,
-    // `reused`: the meeting existed, created ahead; this gave it its programme.
-    metadata: reused ? { templateId: template.id, day, reused: true } : { templateId: template.id, day },
-  })
-  return { id: event.id, templateId: template.id, day }
+  await db.event.updateMany({ where: { id: event.id, congregationId }, data: { schedulesGivenAt: new Date() } })
 }
 
 /**

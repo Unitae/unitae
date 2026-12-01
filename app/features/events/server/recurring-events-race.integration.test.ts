@@ -22,13 +22,18 @@ const testDb = new PrismaClient({ adapter })
 type Tx = Parameters<Parameters<typeof testDb.$transaction>[0]>[0]
 
 function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  return testDb.$transaction(async tx => {
-    await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
-    return fn(tx)
-  })
+  return testDb.$transaction(
+    async tx => {
+      await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+      return fn(tx)
+    },
+    // Held open on purpose by the race cases: their own wait, not the 5 s default, says when one went wrong.
+    { timeout: 30_000 },
+  )
 }
 
 const { createEmptyMeetings, extendRecurringEvents } = await import('./recurring-events.server')
+const { giveKindSchedules } = await import('./give-kind-schedules.server')
 const { createProgrammeSeries } = await import('./programme-creation.server')
 
 const PARIS = 'Europe/Paris'
@@ -218,5 +223,265 @@ describe('a meeting deleted between the previous image’s job and the new one',
       extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now: weekLater }),
     )
     expect(await days(templateId)).not.toContain(deleted)
+  })
+})
+
+// The job gives its meetings their kind's schedules (D65, D71), as the system: once each, whichever writer runs beside
+// it. A kind with a part, so there is something to give.
+describe('the job giving its meetings their kind’s schedules, beside other writers', () => {
+  function kindWithPart(name: string, weekDay: number | null) {
+    return withScope(
+      congregationId,
+      async tx =>
+        (
+          await tx.eventTemplate.create({
+            data: {
+              name,
+              key: `${name}-${ts}`,
+              weekDay,
+              startTime: '19:00',
+              endTime: '20:45',
+              congregationId,
+              parts: { create: [{ name: 'Discours', order: 1, congregationId }] },
+            },
+          })
+        ).id,
+    )
+  }
+  /** A meeting the job made before, bare: waiting for its kind's schedules. */
+  function bareJobMeeting(templateId: number, day: string) {
+    const start = startOfDay(day, PARIS)
+    return withScope(
+      congregationId,
+      async tx =>
+        (
+          await tx.event.create({
+            data: {
+              name: 'Réunion',
+              templateId,
+              origin: 'job',
+              startDate: new Date(start.getTime() + 19 * 3_600_000),
+              endDate: new Date(start.getTime() + 20 * 3_600_000),
+              congregationId,
+            },
+          })
+        ).id,
+    )
+  }
+  const held = (templateId: number) =>
+    withScope(congregationId, tx =>
+      tx.event.findMany({
+        where: { templateId },
+        select: {
+          id: true,
+          contentChangedAt: true,
+          schedulesGivenAt: true,
+          _count: { select: { items: true, schedules: true } },
+        },
+      }),
+    )
+  const job = (now = new Date()) =>
+    withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now }))
+
+  // One after the other: the kind's lock serialises them anyway, and each order is then run for certain.
+  it('gives what the previous image’s job made on the new job’s next run, each meeting once, untouched', async () => {
+    const templateId = await kindWithPart('given-after-previous', 2)
+    const now = new Date()
+    await withScope(congregationId, tx => previousImageJob(tx, templateId, now))
+    await job(now)
+
+    const events = await held(templateId)
+    expect(events.length).toBeGreaterThan(7)
+    for (const event of events) {
+      expect(event).toMatchObject({ contentChangedAt: null, _count: { items: 1, schedules: 1 } })
+      expect(event.schedulesGivenAt).toBeInstanceOf(Date)
+    }
+  })
+
+  it('leaves the previous image’s job nothing to make after the new one, and gives nothing twice', async () => {
+    const templateId = await kindWithPart('previous-after-new', 6)
+    const now = new Date()
+    await job(now)
+    const first = (await held(templateId)).length
+    await withScope(congregationId, tx => previousImageJob(tx, templateId, now))
+    await job(now)
+
+    const events = await held(templateId)
+    expect(events.length).toBe(first)
+    for (const event of events) expect(event._count).toEqual({ items: 1, schedules: 1 })
+  })
+
+  it('gives a stopped kind’s waiting meetings once when two givings meet', async () => {
+    const today = dayOf(new Date(), PARIS)
+    const templateId = await kindWithPart('given-twice-at-once', null)
+    for (const offset of [10, 11, 12]) await bareJobMeeting(templateId, addDays(today, offset))
+    const ctx = { congregationId, timeZone: PARIS, today }
+    // A person editing the three meetings holds them while both givings start: they meet for certain.
+    const meetings = (await held(templateId)).map(event => event.id)
+    let holding = (_pid: number) => undefined as void
+    const holderReady = new Promise<number>(resolve => {
+      holding = resolve
+    })
+    let release = () => undefined as void
+    const released = new Promise<void>(resolve => {
+      release = resolve
+    })
+    const person = withScope(congregationId, async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ANY(${meetings}) ORDER BY "id" FOR UPDATE`
+      holding(await backendOf(tx))
+      await released
+    })
+    const holder = await holderReady
+    const givings = Promise.all([
+      withScope(congregationId, tx => giveKindSchedules(tx, ctx)),
+      withScope(congregationId, tx => giveKindSchedules(tx, ctx)),
+    ])
+    try {
+      // One waits on the person's meetings, the other behind it: both started before either could finish.
+      await untilWaiting({ blockedBy: holder })
+      await untilWaiting({ count: 2 })
+    } finally {
+      release()
+    }
+    await person
+    const counts = await givings
+
+    expect(counts[0] + counts[1]).toBe(3)
+    const events = await held(templateId)
+    expect(events.map(event => event._count)).toEqual([
+      { items: 1, schedules: 1 },
+      { items: 1, schedules: 1 },
+      { items: 1, schedules: 1 },
+    ])
+  })
+
+  it('leaves a meeting to a person who gives it a schedule while the job runs: it waits, reads it again', async () => {
+    const day = addDays(dayOf(new Date(), PARIS), 9)
+    // Off the kind's weekday: the job's occurrence linking never touches it, so only the giving meets the person.
+    const weekDay = (new Date(`${day}T12:00:00Z`).getUTCDay() + 3) % 7
+    const templateId = await kindWithPart('given-beside-person', weekDay)
+    const meetingId = await bareJobMeeting(templateId, day)
+    let added = (_pid: number) => undefined as void
+    const personAdded = new Promise<number>(resolve => {
+      added = resolve
+    })
+    let release = () => undefined as void
+    const personHolds = new Promise<void>(resolve => {
+      release = resolve
+    })
+    // The person's transaction adds a duties schedule, then waits before committing.
+    const person = withScope(congregationId, async tx => {
+      await tx.schedule.create({ data: { eventId: meetingId, kind: 'duty', key: 'duties', congregationId } })
+      added(await backendOf(tx))
+      await personHolds
+    })
+    const personPid = await personAdded
+    const running = job()
+    try {
+      // The job reached the meeting and waits for the person: seen, not slept on.
+      await untilWaiting({ blockedBy: personPid })
+    } finally {
+      release()
+    }
+    await Promise.all([person, running])
+
+    const events = await held(templateId)
+    const meeting = events.find(event => event.id === meetingId)
+    // Read again once the person committed, and left: only the person's schedule, no part given.
+    expect(meeting?._count).toEqual({ items: 0, schedules: 1 })
+    expect(meeting?.schedulesGivenAt).toBeNull()
+    // The run did reach this kind: the meetings it made hold their part.
+    const others = events.filter(event => event.id !== meetingId)
+    expect(others.length).toBeGreaterThan(0)
+    for (const other of others) expect(other._count).toEqual({ items: 1, schedules: 1 })
+  })
+})
+
+/** The backend of the transaction `tx` runs in: whom a writer under test waits on. */
+async function backendOf(tx: Tx): Promise<number> {
+  const [{ pid }] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`
+  return pid
+}
+
+/**
+ * Resolves once `count` transactions wait on a lock — when `blockedBy` is given, on that backend's own: the writer under
+ * test is held where the test says, by whom it says, and no other session's wait can stand in for it.
+ */
+async function untilWaiting({ blockedBy, count = 1 }: { blockedBy?: number; count?: number } = {}): Promise<void> {
+  const until = Date.now() + 10_000
+  while (Date.now() < until) {
+    const [{ waiting }] = await testDb.$queryRaw<{ waiting: number }[]>`
+      SELECT count(*)::int AS waiting FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'
+        AND (${blockedBy ?? null}::int IS NULL OR ${blockedBy ?? null}::int = ANY(pg_blocking_pids(pid)))`
+    if (waiting >= count) return
+    await new Promise(resolve => setTimeout(resolve, 20))
+  }
+  throw new Error(`fewer than ${count} transactions ever waited on a lock${blockedBy ? ` held by ${blockedBy}` : ''}`)
+}
+
+// A kind change locks its two kinds in id order (event-kind-change); so does series creation. The job takes every kind
+// it writes events of in that order too, the kinds whose meetings wait for their schedules with those it extends: a
+// stopped kind of a lower id is never taken after a recurring one, which would wait on each other in a cycle.
+describe('the job and a kind change, at the same moment', () => {
+  it('never wait on each other in a cycle', async () => {
+    const [stoppedKind, recurringKind] = await withScope(congregationId, async tx => {
+      const make = async (key: string, weekDay: number | null) =>
+        (
+          await tx.eventTemplate.create({
+            data: {
+              name: key,
+              key: `${key}-${ts}`,
+              weekDay,
+              startTime: '19:00',
+              endTime: '20:45',
+              congregationId,
+              parts: { create: [{ name: 'Discours', order: 1, congregationId }] },
+            },
+          })
+        ).id
+      // The lower id first: the stopped kind, with a meeting the job made before, waiting for its schedules.
+      const stopped = await make('stopped-kind', null)
+      const recurring = await make('recurring-kind', 4)
+      const day = addDays(dayOf(new Date(), PARIS), 10)
+      const start = startOfDay(day, PARIS)
+      await tx.event.create({
+        data: {
+          name: 'Réunion',
+          templateId: stopped,
+          origin: 'job',
+          startDate: new Date(start.getTime() + 19 * 3_600_000),
+          endDate: new Date(start.getTime() + 20 * 3_600_000),
+          congregationId,
+        },
+      })
+      return [stopped, recurring] as const
+    })
+
+    let stoppedHeld = () => undefined as void
+    const held = new Promise<void>(resolve => {
+      stoppedHeld = resolve
+    })
+    const kindChange = withScope(congregationId, async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${stoppedKind} FOR UPDATE`
+      const self = await backendOf(tx)
+      stoppedHeld()
+      await untilWaiting({ blockedBy: self })
+      await tx.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${recurringKind} FOR UPDATE`
+    })
+    await held
+    const job = withScope(congregationId, tx =>
+      extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now: new Date() }),
+    )
+    const outcomes = await Promise.allSettled([kindChange, job])
+
+    expect(outcomes.map(outcome => (outcome.status === 'rejected' ? String(outcome.reason) : 'done'))).toEqual([
+      'done',
+      'done',
+    ])
+    const given = await withScope(congregationId, tx =>
+      tx.event.findMany({ where: { templateId: stoppedKind }, select: { _count: { select: { items: true } } } }),
+    )
+    expect(given).toEqual([{ _count: { items: 1 } }])
   })
 })

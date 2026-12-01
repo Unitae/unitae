@@ -3,6 +3,7 @@ import { extendRecurringEvents } from '~/features/events/server/recurring-events
 import type { RecurringEventsJobData } from '~/features/events/server/recurring-events-queue.server'
 import { unscopedDb, withScope } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
+import { runInWorkerContext } from '~/shared/utils/worker-locale.server'
 
 const logger = createLogger('recurring-events-worker')
 
@@ -17,15 +18,16 @@ export async function handleRecurringEventsWork(job: Job<RecurringEventsJobData>
 
   const congregations = await unscopedDb.congregation.findMany({
     where: { active: true, suspendedAt: null },
-    select: { id: true, slug: true, timezone: true },
+    select: { id: true, slug: true, timezone: true, locale: true },
   })
 
   let created = 0
   let failed = 0
   for (const cong of congregations) {
     try {
-      created += await withScope(cong.id, db =>
-        extendRecurringEvents(db, { congregationId: cong.id, timeZone: cong.timezone, now }),
+      // In the congregation's language: what the job writes for it (a main room's « Salle principale ») is in it.
+      created += await runInWorkerContext(cong.locale, cong.timezone, () =>
+        withScope(cong.id, db => extendRecurringEvents(db, { congregationId: cong.id, timeZone: cong.timezone, now })),
       )
     } catch (error) {
       failed++

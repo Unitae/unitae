@@ -22,7 +22,7 @@ Um planeamento de serviços também pode ser preenchido no formulário do evento
 
 ## Criar reuniões
 
-Em **Reuniões › Programas**, **Novo** abre **Criar reuniões**. Cada reunião criada vem com os planeamentos que o seu tipo utiliza: a página mostra-os sob cada tipo, com o que contêm. As reuniões já criadas antecipadamente, ainda vazias, recebem os seus em vez de serem criadas outra vez; as que já estão preparadas não mudam.
+Em **Reuniões › Programas**, **Novo** abre **Criar reuniões**. Cada reunião criada vem com os planeamentos que o seu tipo utiliza: a página mostra-os sob cada tipo, com o que contêm. As reuniões criadas antecipadamente já vêm com os planeamentos do seu tipo, e uma data que já tenha uma não é criada outra vez: a que tem os seus planeamentos não muda, a que ficou sem programa recebe-os.
 
 Uma data desmarcada é ignorada: nada é criado nesse dia, e uma reunião que já lá exista mantém-se. Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa reunião. Uma reunião tem um planeamento espiritual e tantos planeamentos de serviços quantos precisar: outro modelo de serviços (uma videoconferência, uma limpeza…) adiciona-se com **Adicionar um planeamento**.
 
@@ -50,7 +50,7 @@ Um planeamento não é publicado:
 - enquanto alguém designado estiver ausente nesse dia: o seu bloco indica-o, e em que parte; designe outra pessoa, ou retire-a. Os outros planeamentos da reunião não ficam retidos;
 - enquanto estiver vazio: nenhum planeamento é obrigatório, por isso um sem partes nem serviços fica em rascunho.
 
-Uma reunião criada com antecedência sem programa propõe **Criar o programa** em vez de a publicar.
+Uma reunião que ficou sem programa embora o seu tipo tenha um propõe **Criar o programa** em vez de a publicar.
 
 Para retomar um planeamento, clique em **Voltar ao rascunho** no seu bloco: sai do quadro. Os outros planeamentos continuam publicados.
 

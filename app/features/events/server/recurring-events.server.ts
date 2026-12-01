@@ -5,6 +5,8 @@ import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.typ
 import { withinValidity } from '~/features/events/model/recurrence-rule'
 import { planRecurringEvents } from '~/features/events/model/recurring-events'
 import { UNTOUCHED_EVENT } from '~/features/events/server/empty-meetings.queries'
+import { giveKindSchedules, waitingKindIds } from '~/features/events/server/give-kind-schedules.server'
+import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { syncKindRule } from '~/features/events/server/recurrence-rules.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -23,8 +25,9 @@ interface MeetingTemplate extends EventKindDays {
  * Creates empty meetings of a template on the given local days: the kind's name, and its hours in the congregation's zone
  * or its whole days (D14), draft, no author, origin « job » — a meeting nobody has prepared yet. Shared by the job, whose
  * `ruleId` links each to its occurrence (the name and hours stay the kind's, which its repetition mirrors), and by a
- * series that starts beyond the horizon, whose meetings the job links on its next run. An occurrence already held is
- * skipped rather than failing the run (plan T11). Returns how many it created.
+ * series that starts beyond the horizon, whose meetings the job links on its next run. Bare when made: the job gives
+ * them their kind's schedules (giveKindSchedules), its own in the same run, a series' on its next. An occurrence
+ * already held is skipped rather than failing the run (plan T11). Returns how many it created.
  */
 export async function createEmptyMeetings(
   db: TransactionClient,
@@ -209,10 +212,12 @@ function laterMark(a: string | null, b: string | null): string | null {
 }
 
 /**
- * Creates the events every recurring kind of a congregation still needs, two months ahead: bare draft events with no
- * author, which the people who prepare programmes fill in later. A kind is recurring when it has a weekday; the system
- * kinds never are. One that no longer has a weekday but still holds a repetition in force is read too, so it ends. Run
- * daily by the recurring-events job and once when a congregation is created.
+ * Creates the events every recurring kind of a congregation still needs, two months ahead: draft events with no author.
+ * Then every meeting of the job still waiting for its kind's schedules, these and earlier ones, is given them as the
+ * system when its kind has some (giveKindSchedules, D65, D71), for the people who prepare programmes to fill in. A
+ * kind is recurring when it has a weekday; the system kinds never are. One that no longer has a weekday but still holds
+ * a repetition in force is read too, so it ends. Run daily by the recurring-events job and once when a congregation is
+ * created.
  */
 export async function extendRecurringEvents(
   db: TransactionClient,
@@ -220,9 +225,17 @@ export async function extendRecurringEvents(
 ): Promise<number> {
   const today = dayOf(now, timeZone)
   let created = 0
-  for (const id of await recurringKindIds(db, congregationId, today)) {
+  const kindIds = await recurringKindIds(db, congregationId, today)
+  // Every kind whose events this run writes, locked at once in id order as series creation and a kind change lock
+  // theirs: those it extends, and those whose meetings wait for their schedules. A stopped kind taken after a recurring
+  // one of a higher id could wait on a kind change in a cycle.
+  const waiting = await waitingKindIds(db, { congregationId, timeZone, today })
+  await lockTemplates(db, [...new Set([...kindIds, ...waiting])], congregationId)
+  for (const id of kindIds) {
     created += await extendTemplate(db, id, { congregationId, timeZone, today })
   }
+  // Every meeting of the job still waiting for them, those just made and those made before (D71), whatever its kind.
+  await giveKindSchedules(db, { congregationId, timeZone, today })
   return created
 }
 

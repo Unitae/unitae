@@ -14,14 +14,14 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
-      "awaitingProgramme": true,
+      "awaitingProgramme": false,
       "parts": {
-        "total": 0,
+        "total": 5,
         "filled": 0,
         "flagged": 0
       },
       "services": {
-        "total": 0,
+        "total": 4,
         "filled": 0,
         "flagged": 0
       }
@@ -206,14 +206,14 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
-      "awaitingProgramme": true,
+      "awaitingProgramme": false,
       "parts": {
-        "total": 0,
+        "total": 12,
         "filled": 0,
         "flagged": 0
       },
       "services": {
-        "total": 0,
+        "total": 4,
         "filled": 0,
         "flagged": 0
       }
@@ -254,14 +254,14 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
-      "awaitingProgramme": true,
+      "awaitingProgramme": false,
       "parts": {
-        "total": 0,
+        "total": 12,
         "filled": 0,
         "flagged": 0
       },
       "services": {
-        "total": 0,
+        "total": 4,
         "filled": 0,
         "flagged": 0
       }
@@ -278,14 +278,14 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
-      "awaitingProgramme": true,
+      "awaitingProgramme": false,
       "parts": {
-        "total": 0,
+        "total": 5,
         "filled": 0,
         "flagged": 0
       },
       "services": {
-        "total": 0,
+        "total": 4,
         "filled": 0,
         "flagged": 0
       }
@@ -302,14 +302,14 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
-      "awaitingProgramme": true,
+      "awaitingProgramme": false,
       "parts": {
-        "total": 0,
+        "total": 12,
         "filled": 0,
         "flagged": 0
       },
       "services": {
-        "total": 0,
+        "total": 4,
         "filled": 0,
         "flagged": 0
       }
@@ -326,14 +326,14 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
-      "awaitingProgramme": true,
+      "awaitingProgramme": false,
       "parts": {
-        "total": 0,
+        "total": 5,
         "filled": 0,
         "flagged": 0
       },
       "services": {
-        "total": 0,
+        "total": 4,
         "filled": 0,
         "flagged": 0
       }
@@ -350,14 +350,14 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
-      "awaitingProgramme": true,
+      "awaitingProgramme": false,
       "parts": {
-        "total": 0,
+        "total": 12,
         "filled": 0,
         "flagged": 0
       },
       "services": {
-        "total": 0,
+        "total": 4,
         "filled": 0,
         "flagged": 0
       }
@@ -374,14 +374,14 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
-      "awaitingProgramme": true,
+      "awaitingProgramme": false,
       "parts": {
-        "total": 0,
+        "total": 5,
         "filled": 0,
         "flagged": 0
       },
       "services": {
-        "total": 0,
+        "total": 4,
         "filled": 0,
         "flagged": 0
       }
@@ -398,14 +398,14 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
-      "awaitingProgramme": true,
+      "awaitingProgramme": false,
       "parts": {
-        "total": 0,
+        "total": 12,
         "filled": 0,
         "flagged": 0
       },
       "services": {
-        "total": 0,
+        "total": 4,
         "filled": 0,
         "flagged": 0
       }

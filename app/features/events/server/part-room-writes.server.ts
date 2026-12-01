@@ -50,7 +50,9 @@ export async function writeRoom(
 /**
  * Holds a new meeting part in its other rooms (parallel rooms R4: one item, a row per room), after the item is written:
  * its trigger gives the part its main room's row and removes any room no part is in, so each room is made with its row,
- * never before the item. A room keeps its template's place; one another part made already is found by its name.
+ * never before the item. A room keeps its template's place; one another part made already is found by its name. One
+ * the item holds already is held once: two of the template's rooms can read alike in the writer's language (one named
+ * like the unnamed main room from another language's editor), and the meeting is still written.
  */
 export async function holdInRooms(
   db: TransactionClient,
@@ -65,7 +67,7 @@ export async function holdInRooms(
       update: {},
       select: { id: true },
     })
-    await db.itemRoom.create({ data: { itemId: item.id, roomId: room.id, congregationId } })
+    await db.itemRoom.createMany({ data: [{ itemId: item.id, roomId: room.id, congregationId }], skipDuplicates: true })
   }
 }
 

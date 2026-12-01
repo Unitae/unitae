@@ -23,9 +23,10 @@ vi.mock('~/shared/domain/audit.server', () => ({
 const { eventScheduleId, eventScheduleOfTemplate, eventSchedulesOf } = await import(
   '~/features/events/server/schedules.server'
 )
-const { giveProgramme } = await import('./give-programme.server')
+const { giveProgramme, writeKindSchedules } = await import('./give-programme.server')
 
 const db = {
+  event: { updateMany: vi.fn() },
   item: { create: vi.fn() },
   schedule: { count: vi.fn().mockResolvedValue(0) },
   itemAllowedRole: { createMany: vi.fn() },
@@ -129,6 +130,29 @@ describe('giveProgramme', () => {
       entityId: 55,
       actorId: 42,
       metadata: { templateId: 270, day: '2026-11-19', reused: true },
+    })
+  })
+
+  // D71: whoever gives them, the event says it received its kind's schedules, so the job never refills it.
+  it('records when the event received its kind’s schedules', async () => {
+    await giveProgramme(db as never, TEMPLATE, 55, '2026-11-19', CTX)
+
+    expect(db.event.updateMany).toHaveBeenCalledWith({
+      where: { id: 55, congregationId: 7 },
+      data: { schedulesGivenAt: expect.any(Date) },
+    })
+  })
+})
+
+describe('writeKindSchedules', () => {
+  // What the recurring-events job writes (giveKindSchedules): the same schedules, the same record that they were given.
+  it('writes the kind’s schedules and records when the event received them', async () => {
+    await writeKindSchedules(db as never, TEMPLATE, 55, 7)
+
+    expect(vi.mocked(eventSchedulesOf).mock.calls[0]?.slice(1, 4)).toEqual([55, ['programme'], 7])
+    expect(db.event.updateMany).toHaveBeenCalledWith({
+      where: { id: 55, congregationId: 7 },
+      data: { schedulesGivenAt: expect.any(Date) },
     })
   })
 })

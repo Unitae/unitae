@@ -14,6 +14,7 @@ import { setTemplateResponsible } from '~/features/events/server/event-templates
 import { createExternalSpeaker } from '~/features/events/server/external-speakers.server'
 import { createProgrammeOnDay, createProgrammeSeries } from '~/features/events/server/programme-creation.server'
 import { extendRecurringEvents } from '~/features/events/server/recurring-events.server'
+import { deleteSchedule } from '~/features/events/server/schedule-changes.server'
 import { seedDefaultTemplates } from '~/features/events/server/seed-templates.server'
 import { createDirect } from '~/features/publishers/server/member.aggregate'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
@@ -229,8 +230,8 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
       throw new Error(`the fixture expected 6 new programmes, the series made ${series.created.length}`)
     }
     await createProgrammeOnDay(db, { templateId: templates('memorial'), day: '2027-03-22' }, ctx)
-    // The empty meetings created ahead: the one the series fills in before its first day, then the daily job's, two
-    // months past today.
+    // The meetings created ahead: the one the series makes before its first day, then the daily job's, two months past
+    // today, each given its kind's schedules by the job.
     const created = await extendRecurringEvents(db, {
       congregationId,
       timeZone: REFERENCE_TIMEZONE,
@@ -258,6 +259,22 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
     }
   })
   const event = lookup(ids.get('event') ?? new Map(), 'event')
+
+  // A person removes the programme of one meeting created ahead, schedule by schedule: it waits for its programme again
+  // (« Pas encore de programme »), and the job, which gave it, never refills it.
+  await withScope(congregationId, async db => {
+    const schedules = await db.schedule.findMany({
+      where: { eventId: event('weekend-ahead-2'), congregationId },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    })
+    if (schedules.length === 0) throw new Error('the fixture expected weekend-ahead-2 to hold its schedules')
+    for (const schedule of schedules) {
+      if ((await deleteSchedule(db, schedule.id, congregationId, adminId)) == null) {
+        throw new Error('the fixture could not remove a schedule of weekend-ahead-2')
+      }
+    }
+  })
 
   // An absence for Hugo over the second midweek meeting.
   await withScope(congregationId, async db => {

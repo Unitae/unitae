@@ -89,7 +89,7 @@ export async function releaseEvent(
   // not re-fire notifications on every retry.
   if (event.status === EventStatus.Released) return { event, notifyTargets: [] }
 
-  // A meeting created ahead has nothing to publish until it has its programme.
+  // A meeting waiting for its programme (isAwaitingProgramme) has nothing to publish until it has it.
   if (
     isAwaitingProgramme({
       parts: event.eventParts.length,

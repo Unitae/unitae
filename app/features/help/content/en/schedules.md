@@ -22,7 +22,7 @@ A services schedule can also be filled in the event form, like the conductors of
 
 ## Create meetings
 
-In **Meetings › Programs**, **New** opens **Create meetings**. Each meeting created comes with the schedules its kind uses: the page shows them under each kind, with what they hold. Meetings already created ahead, still empty, receive theirs instead of being created again; those already prepared do not change.
+In **Meetings › Programs**, **New** opens **Create meetings**. Each meeting created comes with the schedules its kind uses: the page shows them under each kind, with what they hold. Meetings created ahead already come with their kind’s schedules, and a date that already has one is not created again: one holding its schedules does not change, one left without a program receives them.
 
 An unticked date is skipped: nothing is created that day, and a meeting already there stays. A schedule a meeting does not need can be deleted afterwards from that meeting. A meeting has one spiritual schedule, and as many services schedules as needed: another services template (a videoconference, a cleaning…) is added with **Add a schedule**.
 
@@ -50,7 +50,7 @@ A schedule cannot be published:
 - while someone assigned is away that day: its block says so, and on which part; assign someone else, or remove them. The meeting’s other schedules are not held back;
 - while it is empty: no schedule is required, so one with no part or service stays a draft.
 
-A meeting created ahead with no program offers **Create the program** instead of publishing it.
+A meeting left without a program while its kind has one offers **Create the program** instead of publishing it.
 
 To take a schedule back, click **Move back to draft** in its block: it leaves the board. The other schedules stay published.
 

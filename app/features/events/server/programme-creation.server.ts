@@ -94,7 +94,8 @@ export async function createProgrammeSeries(
 /**
  * After a series, a recurring template's events exist up to its end: its high-water mark moves there, so a day passed in
  * it is never filled later by the recurring-events job. When the series starts beyond the mark, the weeks in between
- * get their empty meetings first — otherwise moving the mark would leave them never created.
+ * get their meetings first, bare until the job's next run gives them their kind's schedules — otherwise moving the mark
+ * would leave them never created.
  */
 async function coverUpTo(
   db: TransactionClient,

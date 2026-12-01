@@ -53,7 +53,7 @@ interface EventViewProps {
     schedules: EventScheduleView[]
     facts?: { name: string; type: string; value: string }[]
   }
-  /** A meeting created ahead with no programme yet: « Créer le programme » replaces publishing it. */
+  /** A meeting waiting for its programme (isAwaitingProgramme): « Créer le programme » replaces publishing it. */
   awaitingProgramme: boolean
   /** The meeting has counts: deleting it removes only its programme. */
   hasAttendance: boolean

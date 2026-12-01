@@ -130,15 +130,15 @@ campaign attributions, resume).
 
 ### Recurring Events Queue
 
-Keeps every template with a weekday (system templates excepted) created two months ahead, as bare draft events with
-no author that the people who prepare programmes fill in later.
+Keeps every template with a weekday (system templates excepted) created two months ahead, as draft events with no
+author, each holding its kind's schedules, which the people who prepare programmes fill in.
 
 - **Producer**: `app/features/events/server/recurring-events-queue.server.ts`
 - **Handler**: `app/features/events/jobs/handle-recurring-events-work.server.ts`
 - **Concurrency**: 1
 - **Retries**: None (1 attempt only — the pass is idempotent and the next tick converges)
 - **Schedule**: `recurringEventsQueue.upsertJobScheduler('recurring-events-daily', { pattern: '0 <RECURRING_EVENTS_CRON_HOUR_UTC> * * *', tz: 'UTC' })` — daily at 01:00 UTC, before campaigns and retention, plus one catch-up sweep at boot.
-- **Behaviour**: For each active, non-suspended congregation, in its own time zone and with per-tenant error isolation, `extendRecurringEvents` locks each template row, then creates the missing days after the template's high-water mark (`EventTemplate.generatedUntil`, a local `YYYY-MM-DD` day) and raises it. It only ever goes forward from that mark, so a day someone removed — an assembly week — is never refilled. Registration and first-account setup run the same function once, so a new congregation starts with its first two months.
+- **Behaviour**: For each active, non-suspended congregation, in its own time zone and with per-tenant error isolation, `extendRecurringEvents` locks each template row, then creates the missing days after the template's high-water mark (`EventTemplate.generatedUntil`, a local `YYYY-MM-DD` day) and raises it. It only ever goes forward from that mark, so a day someone removed — an assembly week — is never refilled. Then `giveKindSchedules` gives every meeting of the job still waiting for them its kind's schedules, as the system (`asSystemContent`, so they stay untouched): those just made, and those made before whose kind now has something to give; never one given them before (`schedulesGivenAt`) or changed by a person. All the kinds it writes events of are locked at once, in id order. Each congregation runs in its own language (`runInWorkerContext`): an unnamed main room is written in it. Registration and first-account setup run the same function once, so a new congregation starts with its first two months.
 
 ## Worker Locale Support
 

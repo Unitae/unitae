@@ -132,7 +132,7 @@ function Fill({ counts }: { counts: { total: number; filled: number } }) {
   )
 }
 
-// A meeting created ahead is not a draft someone forgot to publish: it waits for its programme, in a neutral state.
+// A meeting waiting for its programme is not a draft someone forgot to publish: it shows so, in a neutral state.
 function State({ draft, awaiting }: { draft: boolean; awaiting: boolean }) {
   if (awaiting) return <Status tone="neutral">{m.programs_awaiting_badge()}</Status>
   return draft ? (

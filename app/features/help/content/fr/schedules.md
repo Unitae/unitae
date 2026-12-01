@@ -22,7 +22,7 @@ Un planning de services peut aussi se remplir dans le formulaire de l’évènem
 
 ## Créer des réunions
 
-Dans **Réunions › Programmes**, **Nouveau** ouvre **Créer des réunions**. Chaque réunion créée arrive avec les plannings qu’utilise son type : la page les montre sous chaque type, avec ce qu’ils contiennent. Les réunions déjà créées d’avance, encore vides, reçoivent les leurs au lieu d’être créées une seconde fois ; celles déjà préparées ne changent pas.
+Dans **Réunions › Programmes**, **Nouveau** ouvre **Créer des réunions**. Chaque réunion créée arrive avec les plannings qu’utilise son type : la page les montre sous chaque type, avec ce qu’ils contiennent. Les réunions créées d’avance arrivent déjà avec les plannings de leur type, et une date qui en a déjà une n’est pas créée une seconde fois : celle qui a ses plannings ne change pas, celle restée sans programme les reçoit.
 
 Une date décochée est passée : rien n’est créé ce jour-là, et une réunion qui y existe déjà reste. Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services (une visioconférence, un nettoyage…) s’ajoute avec **Ajouter un planning**.
 
@@ -50,7 +50,7 @@ Un planning ne se publie pas :
 - tant qu’une personne attribuée est absente ce jour-là : son bloc le dit, et sur quelle partie ; attribuez quelqu’un d’autre, ou retirez-la. Les autres plannings de la réunion ne sont pas retenus pour autant ;
 - tant qu’il est vide : aucun planning n’est obligatoire, un planning sans partie ni service reste en brouillon.
 
-Une réunion créée à l’avance sans programme propose **Créer le programme** plutôt que de la publier.
+Une réunion restée sans programme alors que son type en a un propose **Créer le programme** plutôt que de la publier.
 
 Pour reprendre un planning, cliquez sur **Repasser en brouillon** dans son bloc : il disparaît du tableau. Les autres plannings restent publiés.
 

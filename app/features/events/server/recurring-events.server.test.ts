@@ -129,7 +129,9 @@ describe('extendRecurringEvents', () => {
 
     await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
 
-    expect(order).toEqual(['lock', 'mark'])
+    // Locked first (all the run's kinds at once, then this one again where it is read): never read before a lock.
+    expect(order[0]).toBe('lock')
+    expect(order.indexOf('mark')).toBeGreaterThan(0)
   })
 
   it('raises the template’s mark to the horizon', async () => {
