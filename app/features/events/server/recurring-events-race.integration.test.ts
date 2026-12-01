@@ -328,3 +328,81 @@ describe('the job giving its meetings their kind’s schedules, beside other wri
     expect(meeting?.schedulesGivenAt).toBeNull()
   })
 })
+
+/** Resolves once a transaction of this database waits on a lock: the writer under test is held where the test says. */
+async function untilOneWaits(timeoutMs = 10_000): Promise<void> {
+  const until = Date.now() + timeoutMs
+  while (Date.now() < until) {
+    const [{ waiting }] = await testDb.$queryRaw<{ waiting: number }[]>`
+      SELECT count(*)::int AS waiting FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'`
+    if (waiting > 0) return
+    await new Promise(resolve => setTimeout(resolve, 20))
+  }
+  throw new Error('no transaction ever waited on a lock')
+}
+
+// A kind change locks its two kinds in id order (event-kind-change); so does series creation. The job takes every kind
+// it writes events of in that order too, the kinds whose meetings wait for their schedules with those it extends: a
+// stopped kind of a lower id is never taken after a recurring one, which would wait on each other in a cycle.
+describe('the job and a kind change, at the same moment', () => {
+  it('never wait on each other in a cycle', async () => {
+    const [stoppedKind, recurringKind] = await withScope(congregationId, async tx => {
+      const make = async (key: string, weekDay: number | null) =>
+        (
+          await tx.eventTemplate.create({
+            data: {
+              name: key,
+              key: `${key}-${ts}`,
+              weekDay,
+              startTime: '19:00',
+              endTime: '20:45',
+              congregationId,
+              parts: { create: [{ name: 'Discours', order: 1, congregationId }] },
+            },
+          })
+        ).id
+      // The lower id first: the stopped kind, with a meeting the job made before, waiting for its schedules.
+      const stopped = await make('stopped-kind', null)
+      const recurring = await make('recurring-kind', 4)
+      const day = addDays(dayOf(new Date(), PARIS), 10)
+      const start = startOfDay(day, PARIS)
+      await tx.event.create({
+        data: {
+          name: 'Réunion',
+          templateId: stopped,
+          origin: 'job',
+          startDate: new Date(start.getTime() + 19 * 3_600_000),
+          endDate: new Date(start.getTime() + 20 * 3_600_000),
+          congregationId,
+        },
+      })
+      return [stopped, recurring] as const
+    })
+
+    let stoppedHeld = () => undefined as void
+    const held = new Promise<void>(resolve => {
+      stoppedHeld = resolve
+    })
+    const kindChange = withScope(congregationId, async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${stoppedKind} FOR UPDATE`
+      stoppedHeld()
+      await untilOneWaits()
+      await tx.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${recurringKind} FOR UPDATE`
+    })
+    await held
+    const job = withScope(congregationId, tx =>
+      extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now: new Date() }),
+    )
+    const outcomes = await Promise.allSettled([kindChange, job])
+
+    expect(outcomes.map(outcome => (outcome.status === 'rejected' ? String(outcome.reason) : 'done'))).toEqual([
+      'done',
+      'done',
+    ])
+    const given = await withScope(congregationId, tx =>
+      tx.event.findMany({ where: { templateId: stoppedKind }, select: { _count: { select: { items: true } } } }),
+    )
+    expect(given).toEqual([{ _count: { items: 1 } }])
+  })
+})

@@ -5,7 +5,8 @@ import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.typ
 import { withinValidity } from '~/features/events/model/recurrence-rule'
 import { planRecurringEvents } from '~/features/events/model/recurring-events'
 import { UNTOUCHED_EVENT } from '~/features/events/server/empty-meetings.queries'
-import { giveKindSchedules } from '~/features/events/server/give-kind-schedules.server'
+import { giveKindSchedules, waitingKindIds } from '~/features/events/server/give-kind-schedules.server'
+import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { syncKindRule } from '~/features/events/server/recurrence-rules.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -222,7 +223,13 @@ export async function extendRecurringEvents(
 ): Promise<number> {
   const today = dayOf(now, timeZone)
   let created = 0
-  for (const id of await recurringKindIds(db, congregationId, today)) {
+  const kindIds = await recurringKindIds(db, congregationId, today)
+  // Every kind whose events this run writes, locked at once in id order as series creation and a kind change lock
+  // theirs: those it extends, and those whose meetings wait for their schedules. A stopped kind taken after a recurring
+  // one of a higher id could wait on a kind change in a cycle.
+  const waiting = await waitingKindIds(db, { congregationId, timeZone, today })
+  await lockTemplates(db, [...new Set([...kindIds, ...waiting])], congregationId)
+  for (const id of kindIds) {
     created += await extendTemplate(db, id, { congregationId, timeZone, today })
   }
   // Every meeting of the job still waiting for them, those just made and those made before (D71), whatever its kind.
