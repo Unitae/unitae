@@ -23,6 +23,8 @@ interface Day {
   typed: string
   /** As the attendance list writes it. */
   written: string
+  /** As the attendance list heads its month. */
+  month: string
   serviceYear: number
 }
 
@@ -39,6 +41,7 @@ function dayFrom(offset: number, weekday?: number): Day {
   return {
     typed,
     written: format({ weekday: 'short', day: 'numeric', month: 'short' }),
+    month: format({ month: 'long', year: 'numeric' }),
     serviceYear: month >= 9 ? year : year - 1,
   }
 }
@@ -129,6 +132,13 @@ test.describe('Meeting attendance', () => {
     await saveDetails(page)
 
     await page.goto(`/attendance?year=${past.serviceYear}`)
+    // Only the most recent month is open: in a month's first week, last Saturday is in the folded month before.
+    // Retried, as a click landing before the page is hydrated opens nothing.
+    const month = page.getByRole('button', { name: new RegExp(`^${past.month}`) })
+    await expect(async () => {
+      if ((await month.getAttribute('aria-expanded')) === 'false') await month.click()
+      await expect(month).toHaveAttribute('aria-expanded', 'true', { timeout: 1000 })
+    }).toPass()
     await page
       .getByRole('button', { name: `Voir l’assistance du ${past.written}` })
       .first()
