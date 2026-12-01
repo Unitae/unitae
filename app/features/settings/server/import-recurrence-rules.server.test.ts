@@ -78,10 +78,21 @@ beforeEach(() => {
 })
 
 describe('importRecurrenceRules', () => {
-  it('clears the seeded repetitions, even when the archive carries no repetition and no event', async () => {
+  it('clears the seeded repetitions before bringing the archive’s, even when the archive carries no event', async () => {
+    files.content['recurrence-rules'] = [rule({})]
+
     await importRecurrenceRules({} as never, db as never, idMap(), 7)
 
     expect(db.recurrenceRule.deleteMany).toHaveBeenCalledWith({ where: { congregationId: 7 } })
+    expect(db.recurrenceRule.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
+      db.recurrenceRule.create.mock.invocationCallOrder[0]!,
+    )
+  })
+
+  it('leaves the congregation’s repetitions alone when the archive brings none', async () => {
+    await importRecurrenceRules({} as never, db as never, idMap(), 7)
+
+    expect(db.recurrenceRule.deleteMany).not.toHaveBeenCalled()
     expect(created).toEqual([])
     expect(updated).toEqual([])
   })

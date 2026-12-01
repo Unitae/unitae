@@ -48,8 +48,9 @@ interface RuleData {
  * its kind's schedules (D71). Run right after importEvents, in the same transaction, so the job's first run after the
  * restore reads them.
  *
- * The repetitions seeding gave go first, here as well as in importEvents, which clears them only beside events: a kind
- * holding a seeded repetition and the archive's would hold two in force, and the job would stop planning it.
+ * When the archive brings repetitions, the congregation's (those seeding gave) go first, here as well as in importEvents,
+ * which clears them only beside events: a kind holding a seeded repetition and the archive's would hold two in force,
+ * and the job would stop planning it. An archive bringing none leaves them as importEvents left them.
  *
  * A row the database would refuse would undo the whole restore, so it is checked first and left out, named in one log
  * line: a repetition whose kind did not come back, with a weekday other than 0 to 6, hours that are not text, or days
@@ -65,11 +66,12 @@ export async function importRecurrenceRules(
   idMap: EntityIdMap,
   congregationId: number,
 ): Promise<void> {
-  await db.recurrenceRule.deleteMany({ where: { congregationId } })
+  const rules = await readNdjsonFile<ArchivedRule>(zip, 'recurrence-rules')
+  if (rules.length > 0) await db.recurrenceRule.deleteMany({ where: { congregationId } })
 
   const faults: Record<RuleFault, number[]> = { kind: [], weekday: [], hours: [], validity: [] }
   const withoutValues: number[] = []
-  for (const rule of await readNdjsonFile<ArchivedRule>(zip, 'recurrence-rules')) {
+  for (const rule of rules) {
     const data = readRule(rule, idMap.getOptional('programme-templates', rule.eventKindId))
     if (typeof data === 'string') {
       faults[data].push(rule.id)
