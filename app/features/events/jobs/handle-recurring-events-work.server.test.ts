@@ -7,6 +7,8 @@ vi.mock('~/shared/infra/db.server', () => ({
 }))
 vi.mock('~/features/events/server/recurring-events.server', () => ({ extendRecurringEvents: vi.fn() }))
 
+// The namespace, not a destructured copy: the override is installed when the handler's modules load.
+const runtime = await import('~/i18n/paraglide/runtime')
 const { unscopedDb, withScope } = await import('~/shared/infra/db.server')
 const { extendRecurringEvents } = await import('~/features/events/server/recurring-events.server')
 const { handleRecurringEventsWork } = await import('./handle-recurring-events-work.server')
@@ -40,6 +42,27 @@ describe('handleRecurringEventsWork', () => {
         [2, 'America/Toronto'],
       ],
     )
+  })
+
+  it('runs each congregation in its own language: what the job writes for it is in that language', async () => {
+    vi.mocked(unscopedDb.congregation.findMany).mockResolvedValue([
+      { id: 1, slug: 'lilas', timezone: 'Europe/Paris', locale: 'en' },
+      { id: 2, slug: 'porto', timezone: 'Europe/Lisbon', locale: 'pt-PT' },
+      { id: 3, slug: 'vieille', timezone: 'Europe/Paris', locale: 'xx' },
+    ] as never)
+    const seen: string[] = []
+    vi.mocked(extendRecurringEvents).mockImplementation(async () => {
+      seen.push(runtime.getLocale())
+      return 0
+    })
+
+    await handleRecurringEventsWork(job)
+
+    expect(vi.mocked(unscopedDb.congregation.findMany).mock.calls[0]?.[0]).toMatchObject({
+      select: { locale: true },
+    })
+    // An unknown language falls back to the default one, as everywhere else.
+    expect(seen).toEqual(['en', 'pt-PT', 'fr'])
   })
 
   it('keeps going when one congregation fails', async () => {
