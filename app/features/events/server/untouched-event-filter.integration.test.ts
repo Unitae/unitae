@@ -24,8 +24,9 @@ afterAll(async () => {
 })
 
 describe('UNTOUCHED_EVENT', () => {
-  it('takes an event the job created that nobody changed, and none other', async () => {
+  it('takes an event the job created that nobody changed, and none other; its negation takes the others', async () => {
     let untouched: string[] | undefined
+    let touched: string[] | undefined
     try {
       await testDb.$transaction(async tx => {
         const stamp = `untouched-filter-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
@@ -80,6 +81,14 @@ describe('UNTOUCHED_EVENT', () => {
             orderBy: { name: 'asc' },
           })
         ).map(event => event.name)
+        // Deleting a kind, its « in use » count and the days a move finds taken read the negation.
+        touched = (
+          await tx.event.findMany({
+            where: { congregationId, NOT: UNTOUCHED_EVENT },
+            select: { name: true },
+            orderBy: { name: 'asc' },
+          })
+        ).map(event => event.name)
         throw new Rollback()
       })
     } catch (error) {
@@ -87,5 +96,14 @@ describe('UNTOUCHED_EVENT', () => {
     }
 
     expect(untouched).toEqual(['Avec un planning vide', 'Vide'])
+    expect(touched).toEqual([
+      'Avec l’assistance',
+      'Avec un service',
+      'Avec une partie',
+      'Avec une réponse',
+      'Changée à part',
+      'Faite à la main',
+      'Préparée puis vidée',
+    ])
   })
 })

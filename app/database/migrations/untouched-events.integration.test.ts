@@ -17,6 +17,9 @@ const SQL = readFileSync(join(import.meta.dirname, '20261217090000_untouched_eve
 
 class Rollback extends Error {}
 
+/** The column list of a trigger's « UPDATE OF … ON », as pg_get_triggerdef writes it. */
+const UPDATE_OF = /UPDATE OF (.+?) ON /
+
 afterAll(async () => {
   await testDb.$disconnect()
 })
@@ -100,6 +103,50 @@ describe('untouched_events', () => {
       'Schedule',
       'ScheduleRoom',
     ])
+  })
+
+  // The trigger watches the columns a person changes: an allow-list, so a column added later would go unwatched, the
+  // unsafe way. Every column is either watched or named here as not a person's change; one added fails until decided.
+  it('watches every column of the six tables a person changes, and names the others', async () => {
+    const UNWATCHED: Record<string, string[]> = {
+      EventFieldValue: ['congregationId', 'createdAt', 'eventId', 'id', 'updatedAt'],
+      Item: [
+        'congregationId',
+        'createdAt',
+        'eventId',
+        'hasConflict',
+        'id',
+        'legacyPartId',
+        'legacyServiceId',
+        'presetId',
+        'templateItemId',
+        'updatedAt',
+      ],
+      ItemAllowedRole: ['congregationId'],
+      ItemRoom: ['congregationId', 'createdAt', 'hasConflict', 'id', 'updatedAt'],
+      Schedule: ['congregationId', 'createdAt', 'eventId', 'id', 'scheduleTemplateId', 'updatedAt'],
+      ScheduleRoom: ['congregationId', 'createdAt', 'id', 'updatedAt'],
+    }
+    const columns = await testDb.$queryRaw<{ table: string; column: string }[]>`
+      SELECT "table_name" AS "table", "column_name" AS "column" FROM information_schema.columns
+      WHERE "table_name" IN ('Item', 'ItemRoom', 'ItemAllowedRole', 'Schedule', 'ScheduleRoom', 'EventFieldValue')`
+    const triggers = await testDb.$queryRaw<{ table: string; definition: string }[]>`
+      SELECT c."relname" AS "table", pg_get_triggerdef(t."oid") AS "definition"
+      FROM pg_trigger t JOIN pg_class c ON c."oid" = t."tgrelid" JOIN pg_proc p ON p."oid" = t."tgfoid"
+      WHERE p."proname" = 'event_content_changed' AND NOT t."tgisinternal"`
+    const watched = new Map(
+      triggers.map(({ table, definition }) => [
+        table,
+        new Set((UPDATE_OF.exec(definition)?.[1] ?? '').split(',').map(column => column.trim().replaceAll('"', ''))),
+      ]),
+    )
+    const undecided = columns
+      .filter(({ table, column }) => !watched.get(table)?.has(column) && !UNWATCHED[table]?.includes(column))
+      .map(({ table, column }) => `${table}.${column}`)
+    const both = columns
+      .filter(({ table, column }) => watched.get(table)?.has(column) && UNWATCHED[table]?.includes(column))
+      .map(({ table, column }) => `${table}.${column}`)
+    expect({ undecided, both }).toEqual({ undecided: [], both: [] })
   })
 
   describe('the backfill', () => {

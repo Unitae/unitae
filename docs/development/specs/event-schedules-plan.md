@@ -683,7 +683,9 @@ touches (D63) and re-reads the help articles of its screens.
     when 7d-3 brings them, as do deleting a kind and a series passing the day with their warnings (D67).
   - **7d-2 — the « Répétitions » page and form.** `createProgrammeSeries` / `createProgrammeOnDay` on a
     day the job filled point to its event (« Voir cet évènement ») instead of `fillMeeting`. « Répétitions »
-    page under Réunions and the repetition form with « À partir du ».
+    page under Réunions and the repetition form with « À partir du ». A person changing a job-made event's day,
+    hours or name sets its `changedOnce` (D21; today only the job sets it, when it links an event at other hours),
+    so such an event stops being untouched (T13 watches what it holds, not the event's own row).
   - **7d-3 — changing and stopping from a date; deleting with warnings.** The split and « Arrêter » from a
     date, and deleting a kind or a series, each after a warning (D55–D58, D67).
 - **7e — Audiences** (D35, D62): §13b, with roles beside groups and people, a default on the kind, and
@@ -749,7 +751,7 @@ CHECKs.
 
 ## 13b. PR 7e — Event audiences
 
-- Migration `add_event_audience`: `EventAudience` (spec §5), CHECKs keeping « event or rule » and
+- Migration `add_event_audience`: `EventAudience` (spec §5), joining the untouched-event trigger (T13: an audience a person changes on one event changes what it holds), CHECKs keeping « event or rule » and
   « group, role or person » exclusive (D62), `congregationId`, RLS, `TENANT_MODELS`; refused on a counted kind.
 - **One visibility rule** (TDD): `events/server/event-visibility.server.ts` exports the condition
   « for everyone, or the viewer is in its audience (a group, a role held at reading time, or the person),
