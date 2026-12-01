@@ -1094,12 +1094,12 @@ model Event {
   // letting go of its events clears it.
   changedOnce      Boolean         @default(false)
   // When it received its kind's schedules (D65, D71): set by whatever gives them, so the job never refills an event
-  // whose schedules were removed on purpose. Not written yet: the job gives no schedules so far.
+  // whose schedules were removed on purpose: a person giving a programme, and the job giving its meetings theirs.
   schedulesGivenAt DateTime?
   // When a person first changed what it holds: an item, who may take it or holds it in a room, a schedule or its rooms,
   // an answer (spec §5.1a, plan T13). Kept by the database (event_content_changed): never written by the app. Unset on
-  // an untouched event. The system's own writes, which say so with `app.system_content`, leave it unset: none yet,
-  // 7d-1c-2's job will be the first.
+  // an untouched event. The system's own writes, which say so with `app.system_content`, leave it unset: the
+  // recurring-events job giving its meetings their kind's schedules (asSystemContent).
   contentChangedAt DateTime?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt

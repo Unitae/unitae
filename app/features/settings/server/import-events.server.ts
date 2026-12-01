@@ -19,8 +19,8 @@ const logger = createLogger('import-events')
  * from the absences file (2.19 on), or from the day-off's author when the file does not cover it. One the file does not
  * cover and whose author did not come is skipped and counted: nothing else says whose it is, so its absence is lost.
  *
- * A fresh congregation already has its first two months of empty meetings from seeding: the archive's meetings replace
- * them, and the recurring-events job starts again after the last imported one.
+ * A fresh congregation already has its first two months of meetings from seeding, untouched: the archive's meetings
+ * replace them, and the recurring-events job starts again after the last imported one.
  *
  * Each event keeps its status from v2.16 on; an archive without one, or with a status this version does not know,
  * imports it as a draft — the latter said in the log.

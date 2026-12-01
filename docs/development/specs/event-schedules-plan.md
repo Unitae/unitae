@@ -27,7 +27,7 @@ spec; the plan adds no product decision of its own, only the technical choices l
 | T11 | **One event per occurrence, by constraint**: `Event.occurrenceDay` and a unique index on (`recurrenceRuleId`, `occurrenceDay`) (PR 7). The job inserts with `ON CONFLICT DO NOTHING`; dedupe and moves key on the rule, never on the kind and the day. | Eight rules of one kind share weekdays; a day-keyed check would skip one rule's events and let a split delete another rule's meeting. |
 | T8 | **One archive bump per PR that changes the format**, numbered in merge order from 2.16. Each previous version joins `SUPPORTED_ARCHIVE_VERSIONS` and has an import mapping, tested by importing an archive of that version kept as a fixture. | Same rule as every bump so far. |
 | T12 | **Parts and duties become one item** (spec D36): `TemplateItem`, `TemplateItemAllowedRole`, `Item`, `ItemAllowedRole` replace the eight item tables. Expanded right before the read switch (PR 3c) so PR 4 moves every item reader once, to items in schedules; PR 9 drops the old tables. | 61 of the 84 files reading items read both tables with the same logic twice; the read switch rewrites them anyway, so unifying then costs two PRs instead of a second rewrite. |
-| T13 | **Untouched is a mark the database keeps** (spec §5.1a, 7d-1c-1): `Event.contentChangedAt`, set by a trigger (`event_content_changed`) on the six tables holding an event's content (`Item`, `ItemRoom`, `ItemAllowedRole`, `Schedule`, `ScheduleRoom`, `EventFieldValue`), on the columns a person changes. A foreign key's cascade or SET NULL from a row deleted elsewhere is told apart by that row being gone; the system's own writes say so with `SET LOCAL app.system_content = 'on'`. `UNTOUCHED_EVENT` = origin `job`, no attendance, not `changedOnce`, `contentChangedAt` unset. Backfilled on events already holding an item, an answer, a schedule (the job never gives one) or a legacy part or duty row. The archive does not carry it: the importer's writes mark what it restores, so a restored job meeting holding anything comes back prepared. | Comparing content cannot see an item or a schedule removed, so a deleting reader would take a prepared event; a mark set by every writer misses one forgotten, and the previous image's writes during the rollout. A trigger sees every write, theirs included, and errs on « touched ». |
+| T13 | **Untouched is a mark the database keeps** (spec §5.1a, 7d-1c-1): `Event.contentChangedAt`, set by a trigger (`event_content_changed`) on the six tables holding an event's content (`Item`, `ItemRoom`, `ItemAllowedRole`, `Schedule`, `ScheduleRoom`, `EventFieldValue`), on the columns a person changes. A foreign key's cascade or SET NULL from a row deleted elsewhere is told apart by that row being gone; the system's own writes say so with `SET LOCAL app.system_content = 'on'`. `UNTOUCHED_EVENT` = origin `job`, no attendance, not `changedOnce`, `contentChangedAt` unset. Backfilled on events already holding an item, an answer, a schedule (the job had never given one then) or a legacy part or duty row. The archive does not carry it: the importer's writes mark what it restores, so a restored job meeting holding anything comes back prepared — since 7d-1c-2 every job meeting does; a follow-up carries the mark in the archive (agreed 2026-12-01). | Comparing content cannot see an item or a schedule removed, so a deleting reader would take a prepared event; a mark set by every writer misses one forgotten, and the previous image's writes during the rollout. A trigger sees every write, theirs included, and errs on « touched ». |
 
 ## 2. Ground rules for every PR
 
@@ -79,7 +79,8 @@ first and the refactor is held to them.
 events-reference.ts`: fixed seed, fixed clock, built through today's service functions) covering
 two meeting kinds and the Mémorial, programmes published and draft, services, parts with assistants
 and external speakers, allowed roles, absences with conflicts, template responsibles of both scopes,
-empty meetings, counted meetings, and a board programme document per configuration (by date, by
+meetings created ahead (one whose programme a person removed, waiting for it again), counted meetings, and a board
+programme document per configuration (by date, by
 template, parts only, services only). Integration tests (`*.reference.integration.test.ts`) run the
 real readers on it and compare to committed reference files:
 
@@ -662,14 +663,19 @@ touches (D63) and re-reads the help articles of its screens.
     for the kinds. **7d-1c** ships in two, the test first so no reader takes a meeting the job filled for a
     prepared one: **7d-1c-1** replaces `EMPTY_MEETING` with the untouched-event test (T13; its own migration; shipped in #742), and
     **7d-1c-2** gives schedules (D71 below; `giveKindSchedules`, shipped in #745), through one helper
-    (`asSystemContent`) that sets `app.system_content` with `set_config(..., true)` inside the job's transaction
-    and puts back what it was afterwards, even after a failure (outside a transaction it would do nothing, and every
-    event filled would be marked); its tests run the real job and find the events it filled unmarked, and find a
-    person's write after a system block, in the same transaction, still marked. Beyond the wording below: only
-    meetings from today on, never one a person changed (`contentChangedAt`) or counted, a kind with nothing to give
-    leaving its meetings bare and unmarked, and no audit row per meeting (the job's creation is audited). Each kind's
-    row, then its meetings, are locked and read again before giving. A new congregation's first run (18 meetings, 36
-    schedules, 225 items) takes about half a second, well within the transaction's 5 s. `RecurrenceRule` with values, in-form assignees,
+    (`asSystemContent`) that sets `app.system_content` with `set_config(..., true)` inside the job's transaction,
+    refuses to run outside one (the setting would not hold, and every event filled would be marked), and puts back what
+    it was afterwards (after a failure, the transaction's rollback does); its tests run the real job and find the events
+    it filled unmarked, and find a person's write after a system block, in the same transaction, still marked. Beyond
+    the wording below: only meetings from today on, never one a person changed (`contentChangedAt`) or counted, one
+    changed on its own (`changedOnce`) given too, a kind with nothing to give leaving its meetings bare with
+    `schedulesGivenAt` unset, and no « Journal d'audit » entry for the giving, only the job's « N réunions créées »
+    (owner, 2026-12-01). The job locks every kind it writes events of at once, in id order (a stopped kind with waiting
+    meetings included, or it deadlocks with a kind change), and runs each congregation in its language. Measured on a
+    new congregation (18 meetings, 36 schedules, 225 items), 2026-12-01: about half a second, against the
+    transaction's 5 s. Owner's answers on the review: « Créer des réunions » says « Créées jusqu'au »; a restore brings
+    every job meeting back prepared (the archive lacks the mark), fixed by a follow-up step that carries it;
+    the reference fixture keeps a meeting whose programme was removed. `RecurrenceRule` with values, in-form assignees,
     validity and mark — no audience yet (7e adds it); `Event.recurrenceRuleId`, `occurrenceDay`,
     `changedOnce`, unique index (T11); one migration for 7d-1a. Backfill one rule per recurring
     template, weekday and weekend meetings included (D58). The job creates each occurrence with the

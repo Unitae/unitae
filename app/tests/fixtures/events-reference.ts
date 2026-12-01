@@ -230,8 +230,8 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
       throw new Error(`the fixture expected 6 new programmes, the series made ${series.created.length}`)
     }
     await createProgrammeOnDay(db, { templateId: templates('memorial'), day: '2027-03-22' }, ctx)
-    // The empty meetings created ahead: the one the series fills in before its first day, then the daily job's, two
-    // months past today.
+    // The meetings created ahead: the one the series makes before its first day, then the daily job's, two months past
+    // today, each given its kind's schedules by the job.
     const created = await extendRecurringEvents(db, {
       congregationId,
       timeZone: REFERENCE_TIMEZONE,

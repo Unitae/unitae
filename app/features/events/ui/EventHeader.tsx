@@ -19,7 +19,7 @@ interface EventHeaderProps {
   event: { id: number; name: string; status: string; startDate: Date | string; facts?: EventFact[] }
   timeZone: string
   subtitle: string
-  /** A meeting created ahead with no programme yet: « Créer le programme » replaces publishing it. */
+  /** A meeting waiting for its programme (isAwaitingProgramme): « Créer le programme » replaces publishing it. */
   awaitingProgramme: boolean
   /** « Tout publier » on an event holding schedules (D43); null for one without, which publishes as a whole. */
   publishAll: { count: number; everyone: boolean; unfilled: number } | null

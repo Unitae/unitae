@@ -5,8 +5,9 @@ import { ScheduleKind } from './schedule.type'
 
 /**
  * A meeting waiting for its programme: an event with neither parts nor services yet, of a template that has some to
- * give it — created ahead by the recurring-events job, or emptied when its programme was deleted but its attendance
- * kept. The programmes list says « Pas encore de programme » instead of a draft status, and it cannot be published.
+ * give it — its programme removed (its attendance kept, or schedule by schedule), or created ahead while its kind had
+ * nothing to give (the recurring-events job gives the others their schedules). The programmes list says « Pas encore de
+ * programme » instead of a draft status, and it cannot be published.
  * « Autre évènement » and a template with nothing to give never wait for one: their events are published as they are.
  */
 export function isAwaitingProgramme(event: {
