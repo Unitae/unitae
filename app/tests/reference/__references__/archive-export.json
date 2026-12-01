@@ -733,6 +733,32 @@
       "scope": "service"
     }
   ],
+  "recurrence-rules": [
+    {
+      "id": "<id>",
+      "eventKindId": "<id>",
+      "weekDay": 2,
+      "startTime": "19:00",
+      "endTime": "20:45",
+      "name": null,
+      "fieldValues": {},
+      "assignees": {},
+      "validFrom": "2027-03-03",
+      "validUntil": null
+    },
+    {
+      "id": "<id>",
+      "eventKindId": "<id>",
+      "weekDay": 6,
+      "startTime": "10:00",
+      "endTime": "11:45",
+      "name": null,
+      "fieldValues": {},
+      "assignees": {},
+      "validFrom": "2027-03-03",
+      "validUntil": null
+    }
+  ],
   "events": [
     {
       "id": "<id>",
@@ -745,7 +771,11 @@
       "createdById": "<account:admin>",
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "manual"
+      "origin": "manual",
+      "recurrenceRuleId": null,
+      "occurrenceDay": null,
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -758,7 +788,11 @@
       "createdById": "<account:admin>",
       "createdAt": "<time>",
       "status": "released",
-      "origin": "manual"
+      "origin": "manual",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-03-09",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -771,7 +805,11 @@
       "createdById": "<account:admin>",
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "manual"
+      "origin": "manual",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-03-16",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -784,7 +822,11 @@
       "createdById": "<account:admin>",
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "manual"
+      "origin": "manual",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-03-23",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -797,7 +839,11 @@
       "createdById": null,
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "job"
+      "origin": "job",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-03-30",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -810,7 +856,11 @@
       "createdById": null,
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "job"
+      "origin": "job",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-04-06",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -823,7 +873,11 @@
       "createdById": null,
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "job"
+      "origin": "job",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-04-13",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -836,7 +890,11 @@
       "createdById": null,
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "job"
+      "origin": "job",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-04-20",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -849,7 +907,11 @@
       "createdById": null,
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "job"
+      "origin": "job",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-04-27",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -862,7 +924,11 @@
       "createdById": null,
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "job"
+      "origin": "job",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-03-06",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -875,7 +941,11 @@
       "createdById": "<account:admin>",
       "createdAt": "<time>",
       "status": "released",
-      "origin": "manual"
+      "origin": "manual",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-03-13",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -888,7 +958,11 @@
       "createdById": "<account:admin>",
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "manual"
+      "origin": "manual",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-03-20",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -901,7 +975,11 @@
       "createdById": "<account:admin>",
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "manual"
+      "origin": "manual",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-03-27",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -914,7 +992,11 @@
       "createdById": null,
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "job"
+      "origin": "job",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-04-03",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -927,7 +1009,11 @@
       "createdById": null,
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "job"
+      "origin": "job",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-04-10",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -940,7 +1026,11 @@
       "createdById": null,
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "job"
+      "origin": "job",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-04-17",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -953,7 +1043,11 @@
       "createdById": null,
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "job"
+      "origin": "job",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-04-24",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     },
     {
       "id": "<id>",
@@ -966,7 +1060,11 @@
       "createdById": null,
       "createdAt": "<time>",
       "status": "draft",
-      "origin": "job"
+      "origin": "job",
+      "recurrenceRuleId": "<id>",
+      "occurrenceDay": "2027-05-01",
+      "changedOnce": false,
+      "schedulesGivenAt": null
     }
   ],
   "absences": [

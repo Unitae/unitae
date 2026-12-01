@@ -711,6 +711,27 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
+      // Each kind's repetitions, ended ones included (2.34, D55). Not their mark: a kind's is not carried either, and a
+      // restore starts the job again from the restored events.
+      name: 'recurrence-rules',
+      export: () =>
+        db.recurrenceRule.findMany({
+          select: {
+            id: true,
+            eventKindId: true,
+            weekDay: true,
+            startTime: true,
+            endTime: true,
+            name: true,
+            fieldValues: true,
+            assignees: true,
+            validFrom: true,
+            validUntil: true,
+          },
+          orderBy: { id: 'asc' },
+        }),
+    },
+    {
       name: 'events',
       export: () =>
         db.event.findMany({
@@ -727,6 +748,12 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             createdAt: true,
             status: true,
             origin: true,
+            // The occurrence it stands for, whether it was changed on its own (D21) and when it got its kind's
+            // schedules (D71) (2.34).
+            recurrenceRuleId: true,
+            occurrenceDay: true,
+            changedOnce: true,
+            schedulesGivenAt: true,
           },
         }),
     },

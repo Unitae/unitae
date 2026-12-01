@@ -79,14 +79,14 @@ describe('ARCHIVE_VERSION', () => {
     expect(SUPPORTED_ARCHIVE_VERSIONS).toContain(ARCHIVE_VERSION)
   })
 
-  // 2.30 and 2.32 shipped before group and text holders (2.33); 2.28, 2.29 and 2.31 were never written.
-  it('reads a 2.30 and a 2.32 archive, and lists no version never written', () => {
-    expect(SUPPORTED_ARCHIVE_VERSIONS.slice(-3)).toEqual(['2.30', '2.32', '2.33'])
+  // 2.30, 2.32 and 2.33 shipped before the repetitions (2.34); 2.28, 2.29 and 2.31 were never written.
+  it('reads a 2.30, a 2.32 and a 2.33 archive, and lists no version never written', () => {
+    expect(SUPPORTED_ARCHIVE_VERSIONS.slice(-4)).toEqual(['2.30', '2.32', '2.33', '2.34'])
     for (const never of ['2.28', '2.29', '2.31']) expect(SUPPORTED_ARCHIVE_VERSIONS).not.toContain(never)
   })
 
-  it('is the current 2.33 schema version', () => {
-    expect(ARCHIVE_VERSION).toBe('2.33')
+  it('is the current 2.34 schema version', () => {
+    expect(ARCHIVE_VERSION).toBe('2.34')
   })
 
   it('still imports 2.22 archives, whose template items all belong to a kind', () => {
@@ -196,6 +196,12 @@ describe('ENTITY_FILES', () => {
     const eventsIndex = ENTITY_FILES.indexOf('events')
 
     expect(templatesIndex).toBeLessThan(eventsIndex)
+  })
+
+  it('has the repetitions after the kinds they belong to and before the events that name them (2.34)', () => {
+    const at = (file: EntityFile) => ENTITY_FILES.indexOf(file)
+    expect(at('recurrence-rules')).toBeGreaterThan(at('programme-templates'))
+    expect(at('recurrence-rules')).toBeLessThan(at('events'))
   })
 
   it('has roles before role-permissions (dependency order)', () => {

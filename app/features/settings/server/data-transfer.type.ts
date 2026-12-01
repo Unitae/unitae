@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.33'
+export const ARCHIVE_VERSION = '2.34'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -119,6 +119,12 @@ export const ARCHIVE_VERSION = '2.33'
 // app would save: a group or a text only on a duty that allows it, never beside a person, a group only if it came back,
 // a text cleaned as the form cleans it and no longer than it takes; a blank or non-text value is dropped. Whatever is
 // left out is named in one log line, and the import goes on. A 2.32 or older archive restores every duty as before.
+// v2.34 carries the repetitions (spec D55, plan 7d-1b): `recurrence-rules.ndjson` (each one's kind, weekday, hours, name,
+// values, assignees and validity — not its mark, as a kind's is not carried either), and `events.ndjson` gains
+// `recurrenceRuleId`, `occurrenceDay`, `changedOnce` and `schedulesGivenAt`. A restore brings each repetition back under
+// its restored kind and each event's link as they were, leaving out (and logging) a row the database would refuse or a
+// link that cannot hold; values and assignees come back empty until the repetition form sets their shape. A 2.33 or
+// older archive carries none: each recurring kind gets its repetition from its first restored event, as before.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
@@ -155,6 +161,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.30',
   '2.32',
   '2.33',
+  '2.34',
 ] as const
 
 export interface ManifestJson {
@@ -225,6 +232,7 @@ export const ENTITY_FILES = [
   'programme-template-service-roles',
   'programme-template-service-role-allowed-roles',
   'programme-template-responsibles',
+  'recurrence-rules',
   'events',
   'absences',
   'attendance',

@@ -1,7 +1,7 @@
 # Implementation plan: event schedules and event documents
 
-**Status:** In progress (2026-11-30) — implementation plan for [event schedules](./event-schedules.md)
-and [event documents](./event-documents.md). PRs 0 to 6, PR 7's steps 7-0, 7a-1, 7b-1, 7b-2, 7c and 7d-1a,
+**Status:** In progress (2026-12-01) — implementation plan for [event schedules](./event-schedules.md)
+and [event documents](./event-documents.md). PRs 0 to 6, PR 7's steps 7-0, 7a-1, 7b-1, 7b-2, 7c, 7d-1a and 7d-1b,
 and the first event document (Doc 1) have shipped; §3 says what is under way. Decisions D1–D72 are in the
 spec; the plan adds no product decision of its own, only the technical choices listed in §1.
 **Author:** Nathanaël Cherrier
@@ -154,7 +154,8 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7b | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) — 7b-1 (questions and answers) shipped (#727, archive 2.27); 7b-2 (in-form schedules, archive 2.30) shipped (#730; follow-ups #732, #733) | bump | yes |
 | 7c | Multi-day kinds; a single event may run longer — shipped (#728, archive 2.32; follow-ups #731, #737) | bump | yes |
 | 7d-1a | Repetitions, expand: rule records, events linked to their occurrence, the job creating events within a rule (T11); no schedules given yet; the backfill is the job's first run, not the migration — shipped (#738) | — | none |
-| 7d-1b, 7d-1c | Repetitions, the rest of 7d-1: the archive carrying rules (7d-1b, named in #738), the job giving events their kind's schedules (D65, D68, D71), the untouched-event test replacing `EMPTY_MEETING` (spec §5.1a) — split between b and c to be confirmed | bump | none |
+| 7d-1b | Repetitions: the archive carries rules and the events' links to their occurrence and `schedulesGivenAt` (archive 2.34) — shipped (#741) | bump | none |
+| 7d-1c | Repetitions: the job gives events their kind's schedules (D65, D68, D71); the untouched-event test replacing `EMPTY_MEETING` (spec §5.1a) | — | none |
 | 7d-2 | Repetitions: « Répétitions » page and form (« À partir du ») | — | yes |
 | 7d-3 | Repetitions: changing and stopping from a date; deleting a kind or a series, each after a warning (D55–D58, D67) | — | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
@@ -653,9 +654,11 @@ touches (D63) and re-reads the help articles of its screens.
   - **7d-1 — records, backfill, the job** (bump). **7d-1a** shipped first, in #738: the
     records, the events linked to their occurrence and the job creating within a rule, giving no
     schedules yet; the backfill below is the job's first run for each kind (`syncKindRule`), not the
-    migration, and the archive format is unchanged. The rest — the archive carrying rules (7d-1b, named in #738), the job giving
-    schedules (D71 below) and the untouched-event test replacing `EMPTY_MEETING` — follows in 7d-1b and
-    7d-1c, split to be confirmed. `RecurrenceRule` with values, in-form assignees,
+    migration, and the archive format is unchanged. **7d-1b** (archive 2.34, shipped in #741) carries the rules,
+    ended ones included, and each event's link and `schedulesGivenAt`; a restore brings them back as they were
+    (`import-recurrence-rules.server.ts`), values and assignees empty until 7d-2 sets their shape, and no mark, as
+    for the kinds. **7d-1c** gives schedules (D71 below) and replaces `EMPTY_MEETING` with the untouched-event
+    test. `RecurrenceRule` with values, in-form assignees,
     validity and mark — no audience yet (7e adds it); `Event.recurrenceRuleId`, `occurrenceDay`,
     `changedOnce`, unique index (T11); one migration for this step. Backfill one rule per recurring
     template, weekday and weekend meetings included (D58). The job creates each occurrence with the
@@ -706,8 +709,8 @@ refills a passed day nor creates on the old weekday. PR 8 stops writing the temp
 the new rule inherits the old mark; moves and collisions key on the rule, never on another rule's
 meeting), `stop-rule.server.ts` for « Arrêter la répétition » (D32),
 the empty-meeting definition of §5.1a in `empty-meetings.queries.ts`. `reanchorEmptyMeetings`,
-`createProgrammeSeries`, `createProgrammeOnDay` read rules. Import creates rules before events, so the
-first run does not refill imported weeks.
+`createProgrammeSeries`, `createProgrammeOnDay` read rules. Import restores the rules and the events' links in
+the same transaction as the events (7d-1b), so the first run does not refill imported weeks.
 
 **Group and text assignees** (D13, D24):
 
