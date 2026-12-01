@@ -254,6 +254,7 @@ describe('the recurring-events job', () => {
         })
       ).id
       const before = new Set((await tx.event.findMany({ select: { id: true } })).map(event => event.id))
+      const lastEntry = (await tx.auditLog.aggregate({ _max: { id: true } }))._max.id ?? 0
       await extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now: new Date() })
       const created = await tx.event.findMany({
         where: { templateId: kindId, id: { notIn: [...before] } },
@@ -263,8 +264,9 @@ describe('the recurring-events job', () => {
         where: { id: stoppedMeeting },
         select: { contentChangedAt: true, _count: { select: { items: true } } },
       })
+      // What this run wrote in the journal, whatever ran before it.
       const journal = await tx.auditLog.findMany({
-        where: { action: { in: ['event.created', 'event.recurring_created'] } },
+        where: { id: { gt: lastEntry }, action: { in: ['event.created', 'event.recurring_created'] } },
         select: { action: true, entityId: true },
       })
       return { created, stopped, journal }
@@ -281,7 +283,7 @@ describe('the recurring-events job', () => {
 })
 
 describe('a kind whose second room reads like its unnamed main room', () => {
-  // Added from the English interface, where the main room reads « Main hall »: the job, writing in the congregation's
+  // Added from the English interface, where the main room reads « Main room »: the job, writing in the congregation's
   // French, reads both as « Salle principale ». Its meetings are still given their schedules, every night after too.
   it('still has its meetings given their schedules', async () => {
     const outcome = await withScope(congregationId, async tx => {
@@ -306,7 +308,8 @@ describe('a kind whose second room reads like its unnamed main room', () => {
         addTemplateRoom(tx, scheduleTemplateId, 'Salle principale', congregationId, accountId),
       )
       if (added.outcome !== 'added') throw new Error(`room not added: ${added.outcome}`)
-      await setTemplatePartRooms(tx, scheduleTemplateId, programme.id, [added.id], congregationId)
+      const saved = await setTemplatePartRooms(tx, scheduleTemplateId, programme.id, [added.id], congregationId)
+      if (saved !== 'saved') throw new Error(`part not held in both rooms: ${saved}`)
       const day = addDays(today, 15)
       const meetingId = (
         await tx.event.create({
@@ -321,14 +324,21 @@ describe('a kind whose second room reads like its unnamed main room', () => {
           },
         })
       ).id
-      const given = await giveKindSchedules(tx, { congregationId, timeZone: PARIS, today })
+      // The job writing in French, the congregation's language.
+      const given = await runWithLocale('fr', () => giveKindSchedules(tx, { congregationId, timeZone: PARIS, today }))
       const meeting = await tx.event.findFirstOrThrow({
         where: { id: meetingId },
         select: { contentChangedAt: true, _count: { select: { items: true } } },
       })
-      return { given, meeting }
+      const rooms = await tx.itemRoom.findMany({
+        where: { item: { eventId: meetingId } },
+        select: { room: { select: { name: true } } },
+      })
+      return { given, meeting, rooms }
     })
     expect(outcome.given).toBeGreaterThanOrEqual(1)
     expect(outcome.meeting).toEqual({ contentChangedAt: null, _count: { items: 1 } })
+    // Both rooms read alike: the part is held once, there.
+    expect(outcome.rooms).toEqual([{ room: { name: 'Salle principale' } }])
   })
 })
