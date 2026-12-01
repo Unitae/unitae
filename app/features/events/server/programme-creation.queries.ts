@@ -127,11 +127,9 @@ export async function getProgrammeCreationData(
         ? []
         : [{ templateId: event.templateId, day: dayOf(event.startDate, timezone), eventId: event.id }],
     )
-  // A passed day removes only an untouched event (UNTOUCHED_EVENT): the row says so only for that one.
-  const ahead = onDays(waiting).map((event, index) => {
-    const state = waiting[index]
-    return { ...event, removable: state != null && isUntouched(state) }
-  })
+  // A passed day removes only an untouched event (UNTOUCHED_EVENT): the row says so only for that one. Each row read
+  // with its own event, never paired by position.
+  const ahead = waiting.flatMap(event => onDays([event]).map(row => ({ ...row, removable: isUntouched(event) })))
   const asksPerson = templates.some(template => template.fields.some(field => field.type === 'person'))
   const people = asksPerson
     ? await db.member.findMany({

@@ -1,22 +1,27 @@
+import type { Prisma } from '~/database/generated/client'
 import { planMeetingMoves } from '~/features/events/model/empty-meetings'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { EventStatus } from '~/features/events/model/event-status.type'
+import type { UntouchedState } from '~/features/events/model/untouched-event'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays, dayOf, startOfDay } from '~/shared/utils/calendar-day'
 
 /**
- * An untouched event (spec §5.1a): created by the recurring-events job (origin « job »), with no attendance, not changed
- * on its own (D21), and nothing it holds ever changed by a person — the database keeps that mark, contentChangedAt (plan
- * T13). They are the only events that move with their kind, or go with it. Not its author: deleting an account clears
- * the author of what it made, which must never turn into something a kind may move or delete. isUntouched is the same
- * test for an event already read.
+ * An untouched event (spec §5.1a): created by the recurring-events job (origin « job »), with no attendance, not
+ * changed on its own (D21), and nothing it holds changed by a person — the database keeps that mark, contentChangedAt
+ * (plan T13), from the untouched_events migration on, which marked every event then holding something. They are the
+ * only events that move with their kind, or go with it. Not its author: deleting an account clears the author of what it
+ * made, which must never turn into something a kind may move or delete. isUntouched is the same test for an event
+ * already read.
  */
 export const UNTOUCHED_EVENT = {
   origin: EventOrigin.Job,
   attendance: { is: null },
   changedOnce: false,
   contentChangedAt: null,
-}
+  // Every field isUntouched reads, each an Event column: a typo, a column gone or a field added to one alone fails
+  // typecheck. Their values are tied by untouched-event-filter.integration.test.ts.
+} satisfies Required<Pick<Prisma.EventWhereInput, keyof UntouchedState>>
 
 interface PlacingContext {
   congregationId: number
@@ -68,7 +73,9 @@ export async function planTemplateMeetingMoves(
   })
 }
 
-/** How many untouched events ahead « Déplacer les N évènements à venir » would move or delete: 0 when all are in place. */
+/**
+ * How many untouched events ahead « Déplacer les N évènements à venir » would move or delete: 0 when all are in place.
+ */
 export async function countMeetingsToMove(db: TransactionClient, templateId: number, ctx: PlacingContext) {
   const plan = await planTemplateMeetingMoves(db, templateId, ctx)
   return plan ? plan.move.length + plan.remove.length : 0

@@ -89,6 +89,14 @@ beforeAll(async () => {
     await tx.attendance.create({ data: { eventId: ids.counted, inPerson: 80, congregationId } })
     // Made by hand, its author's account since deleted: empty and without an author, but nobody's to move or delete.
     ids.handMade = (await meeting('2026-12-15', { origin: 'manual' })).id
+    // Answered by a person, and holding nothing else: no item, yet no longer the job's to move (spec §5.1a).
+    ids.answered = (await meeting('2026-12-22')).id
+    const field = await tx.eventKindField.create({
+      data: { eventKindId: templateId, name: 'Lieu', type: 'text', congregationId },
+    })
+    await tx.eventFieldValue.create({
+      data: { eventId: ids.answered, fieldId: field.id, value: 'Salle B', congregationId },
+    })
     // The week of 30 November already has its programme on the Thursday.
     ids.prepared = (
       await tx.event.create({
@@ -134,7 +142,7 @@ const days = () =>
     ),
   )
 
-describe('empty meetings against the database', () => {
+describe('meetings created ahead, against the database', () => {
   // Made by hand, its author's account since deleted: « Créer le programme » names whoever prepares it, keeps its day.
   it('names whoever gives a hand-made meeting without an author its programme, leaving it where it is', async () => {
     const day = tuesday('2027-01-12')
@@ -183,7 +191,7 @@ describe('empty meetings against the database', () => {
     expect(awaiting).toMatchObject({ [ids.week1]: true, [ids.prepared]: false })
   })
 
-  it('moves each empty meeting to its week’s Thursday, deletes the one whose week has its programme, and leaves the counted one', async () => {
+  it('moves each untouched event to its week’s Thursday, deletes the one whose week has its programme, and leaves the counted and the answered one', async () => {
     expect(await withScope(congregationId, tx => countMeetingsToMove(tx, templateId, ctx()))).toBe(3)
 
     const result = await withScope(congregationId, tx => moveEmptyMeetings(tx, templateId, { ...ctx(), actorId }))
@@ -196,11 +204,12 @@ describe('empty meetings against the database', () => {
     expect(after[ids.counted]).toBe('2026-12-08')
     expect(after[ids.prepared]).toBe('2026-12-03')
     expect(after[ids.handMade]).toBe('2026-12-15')
+    expect(after[ids.answered]).toBe('2026-12-22')
     expect(await withScope(congregationId, tx => countMeetingsToMove(tx, templateId, ctx()))).toBe(0)
   })
 
   // A type made of whole days (D14): its empty meetings move to whole days, and back to hours, and then stay put.
-  it('moves the empty meetings to whole days when the type becomes made of them, and back to hours', async () => {
+  it('moves the untouched events to whole days when the type becomes made of them, and back to hours', async () => {
     const kindId = await withScope(congregationId, async tx => {
       const kind = await tx.eventTemplate.create({
         data: {

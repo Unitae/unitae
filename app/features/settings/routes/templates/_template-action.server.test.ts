@@ -237,8 +237,8 @@ describe('handleTemplateAction', () => {
     },
   )
 
-  // Whoever may change the template's day — its responsible too — brings its empty meetings along.
-  it('moves the empty meetings ahead for a responsible, in the congregation’s zone', async () => {
+  // Whoever may change the template's day — its responsible too — brings its untouched events along.
+  it('moves the untouched events ahead for a responsible, in the congregation’s zone', async () => {
     const result = await handleTemplateAction(dbWith('study'), 4, form({ intent: 'move-meetings' }), RESPONSIBLE)
 
     expect(writes).toEqual(['move-meetings 4 Europe/Paris 8'])

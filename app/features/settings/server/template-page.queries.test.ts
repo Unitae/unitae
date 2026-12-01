@@ -63,9 +63,16 @@ describe('getTemplatePage', () => {
     expect(page?.roles).toEqual([{ id: 5, label: 'Sono' }])
   })
 
-  it('says how many programmes use it', async () => {
+  it('says how many programmes use it: every event but the untouched ones', async () => {
     const page = await getTemplatePage(db as never, 12, 3)
 
     expect(page?.eventCount).toBe(42)
+    expect(db.event.count).toHaveBeenCalledWith({
+      where: {
+        templateId: 12,
+        congregationId: 3,
+        NOT: { origin: 'job', attendance: { is: null }, changedOnce: false, contentChangedAt: null },
+      },
+    })
   })
 })

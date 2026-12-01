@@ -254,8 +254,9 @@ export async function reanchorEmptyMeetings(
   for (const meeting of meetings) {
     if (!meeting.template) continue
     const day = dayOf(meeting.startDate, input.previousTimeZone)
-    await db.event.update({
-      where: { id_congregationId: { id: meeting.id, congregationId } },
+    // Asked again in the write, as every mover does: one a person changed meanwhile keeps its hours.
+    await db.event.updateMany({
+      where: { id: meeting.id, congregationId, ...UNTOUCHED_EVENT },
       data: eventDatesOf(meeting.template, day, input.timeZone),
     })
   }

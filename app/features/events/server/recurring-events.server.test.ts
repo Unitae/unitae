@@ -10,7 +10,7 @@ vi.mock('~/shared/infra/logger.server', () => ({ createLogger: () => ({ error: l
 
 const mockDb = {
   eventTemplate: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
-  event: { findFirst: vi.fn(), findMany: vi.fn(), createMany: vi.fn(), update: vi.fn() },
+  event: { findFirst: vi.fn(), findMany: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   recurrenceRule: { update: vi.fn() },
   $queryRaw: vi.fn(),
 }
@@ -339,7 +339,7 @@ describe('extendRecurringEvents, a kind lasting whole days (D14)', () => {
 })
 
 describe('reanchorEmptyMeetings', () => {
-  it('moves the empty meetings created ahead to the same local day and hours in the new zone', async () => {
+  it('moves the untouched events created ahead to the same local day and hours in the new zone', async () => {
     // Created at 19:00 Paris on Thursday 19 November; the congregation is in fact in Réunion (UTC+4).
     mockDb.event.findMany
       .mockResolvedValueOnce([
@@ -363,8 +363,16 @@ describe('reanchorEmptyMeetings', () => {
       changedOnce: false,
       contentChangedAt: null,
     })
-    expect(mockDb.event.update).toHaveBeenCalledWith({
-      where: { id_congregationId: { id: 40, congregationId: 1 } },
+    // The write asks again that it be untouched: one a person changed meanwhile keeps the hours they gave it.
+    expect(mockDb.event.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 40,
+        congregationId: 1,
+        origin: 'job',
+        attendance: { is: null },
+        changedOnce: false,
+        contentChangedAt: null,
+      },
       data: { startDate: new Date('2026-11-19T15:00:00Z'), endDate: new Date('2026-11-19T16:45:00Z'), allDay: false },
     })
   })

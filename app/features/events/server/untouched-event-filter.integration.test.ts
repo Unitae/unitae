@@ -2,13 +2,14 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
+import { isUntouched } from '~/features/events/model/untouched-event'
 import { UNTOUCHED_EVENT } from './empty-meetings.queries'
 
 // UNTOUCHED_EVENT decides which events the system may move or delete with their kind (spec §5.1a): created by the job,
-// with no attendance, not changed on its own, and nothing it holds ever changed by a person — the database keeps that
-// mark (contentChangedAt). It replaces EMPTY_MEETING, « holding no item », which a meeting prepared then emptied, or one
+// with no attendance, not changed on its own, and nothing it holds changed by a person — the database keeps that mark
+// (contentChangedAt). It replaces EMPTY_MEETING, « holding no item », which a meeting prepared then emptied, or one
 // changed on its own or answered, passed. A duty is something in it (plan T12): a meeting holding only its duties is
-// never untouched. Under the runtime role, rolled back.
+// never untouched. isUntouched, the same test on rows already read, must agree. Under the runtime role, rolled back.
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -27,6 +28,7 @@ describe('UNTOUCHED_EVENT', () => {
   it('takes an event the job created that nobody changed, and none other; its negation takes the others', async () => {
     let untouched: string[] | undefined
     let touched: string[] | undefined
+    let inMemory: string[] | undefined
     try {
       await testDb.$transaction(async tx => {
         const stamp = `untouched-filter-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
@@ -89,6 +91,22 @@ describe('UNTOUCHED_EVENT', () => {
             orderBy: { name: 'asc' },
           })
         ).map(event => event.name)
+        // The same test on rows already read (isUntouched) must take the same events: their values are tied here.
+        inMemory = (
+          await tx.event.findMany({
+            where: { congregationId },
+            select: {
+              name: true,
+              origin: true,
+              attendance: { select: { id: true } },
+              changedOnce: true,
+              contentChangedAt: true,
+            },
+            orderBy: { name: 'asc' },
+          })
+        )
+          .filter(isUntouched)
+          .map(event => event.name)
         throw new Rollback()
       })
     } catch (error) {
@@ -96,6 +114,7 @@ describe('UNTOUCHED_EVENT', () => {
     }
 
     expect(untouched).toEqual(['Avec un planning vide', 'Vide'])
+    expect(inMemory).toEqual(untouched)
     expect(touched).toEqual([
       'Avec l’assistance',
       'Avec un service',

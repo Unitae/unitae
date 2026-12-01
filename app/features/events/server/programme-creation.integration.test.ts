@@ -202,3 +202,54 @@ describe('a whole-days type ignores a last day sent for it (integration)', () =>
     expect(event.endDate).toEqual(combineLocalDateTime('2027-10-06', '23:59', MARTINIQUE))
   })
 })
+
+// A day a series passes on purpose takes the meeting created ahead only while untouched (spec §5.1a): one a person
+// answered holds no item, yet stays with its answer. The database marks it, the reader reads the mark, under RLS.
+describe('a series passing a day (integration)', () => {
+  it('deletes the untouched meeting created ahead, and keeps one a person answered, with its answer', async () => {
+    const [untouched, answered] = await withScope(congId, async tx => {
+      const meeting = (day: string) =>
+        tx.event.create({
+          data: {
+            name: 'Réunion de semaine',
+            templateId: midweekId,
+            origin: 'job',
+            startDate: combineLocalDateTime(day, '19:00', MARTINIQUE),
+            endDate: combineLocalDateTime(day, '20:45', MARTINIQUE),
+            congregationId: congId,
+          },
+        })
+      const ahead = await meeting('2027-01-07')
+      const kept = await meeting('2027-01-14')
+      const field = await tx.eventKindField.create({
+        data: { eventKindId: midweekId, name: 'Lieu', type: 'text', congregationId: congId },
+      })
+      await tx.eventFieldValue.create({
+        data: { eventId: kept.id, fieldId: field.id, value: 'Salle B', congregationId: congId },
+      })
+      return [ahead.id, kept.id]
+    })
+
+    const result = await withScope(congId, tx =>
+      createProgrammeSeries(
+        tx,
+        {
+          templateIds: [midweekId],
+          from: '2027-01-04',
+          to: '2027-01-17',
+          skip: [`${midweekId}:2027-01-07`, `${midweekId}:2027-01-14`],
+        },
+        ctx(),
+      ),
+    )
+
+    expect(result).toMatchObject({ created: [], skipped: 2 })
+    const left = await withScope(congId, tx =>
+      tx.event.findMany({
+        where: { id: { in: [untouched, answered] } },
+        select: { id: true, fieldValues: { select: { value: true } } },
+      }),
+    )
+    expect(left).toEqual([{ id: answered, fieldValues: [{ value: 'Salle B' }] }])
+  })
+})

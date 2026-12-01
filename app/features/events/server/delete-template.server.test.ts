@@ -78,8 +78,8 @@ describe('deleteTemplate', () => {
     )
   })
 
-  // Every recurring template has empty meetings created ahead: they say nothing about the template being in use.
-  it('counts only the events that are not empty meetings, and deletes those with the template', async () => {
+  // Every recurring template has untouched events created ahead: they say nothing about the template being in use.
+  it('counts only the events that are not untouched, and deletes the untouched ones with the template', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
       key: 'study',
       name: 'Étude',
@@ -88,16 +88,16 @@ describe('deleteTemplate', () => {
 
     const result = await deleteTemplate(db, 7, 1, 9)
 
-    const empty = {
+    const untouched = {
       origin: 'job',
       attendance: { is: null },
       changedOnce: false,
       contentChangedAt: null,
     }
     expect(vi.mocked(db.eventTemplate.findFirst).mock.calls[0]?.[0]?.select).toMatchObject({
-      _count: { select: { events: { where: { NOT: empty } } } },
+      _count: { select: { events: { where: { NOT: untouched } } } },
     })
-    expect(db.event.deleteMany).toHaveBeenCalledWith({ where: { templateId: 7, congregationId: 1, ...empty } })
+    expect(db.event.deleteMany).toHaveBeenCalledWith({ where: { templateId: 7, congregationId: 1, ...untouched } })
     expect(result).toEqual({ ok: true, name: 'Étude' })
   })
 

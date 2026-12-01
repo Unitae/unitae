@@ -19,6 +19,8 @@ class Rollback extends Error {}
 
 /** The column list of a trigger's « UPDATE OF … ON », as pg_get_triggerdef writes it. */
 const UPDATE_OF = /UPDATE OF (.+?) ON /
+/** A row trigger after every write: insert, delete and the watched updates. */
+const EVERY_WRITE = /AFTER INSERT OR DELETE OR UPDATE OF .+ FOR EACH ROW/
 
 afterAll(async () => {
   await testDb.$disconnect()
@@ -147,28 +149,35 @@ describe('untouched_events', () => {
       .filter(({ table, column }) => watched.get(table)?.has(column) && UNWATCHED[table]?.includes(column))
       .map(({ table, column }) => `${table}.${column}`)
     expect({ undecided, both }).toEqual({ undecided: [], both: [] })
+    // Rows added and removed mark it too: a trigger re-created without them would pass the column check above.
+    for (const { table, definition } of triggers) expect(definition, table).toMatch(EVERY_WRITE)
   })
 
   describe('the backfill', () => {
+    /** A mark the backfill could not have written: one it keeps proves it only fills the unset ones. */
+    const SENTINEL = new Date('2020-01-01T00:00:00Z')
+
     // Built before the file runs, each mark then cleared: the state before the migration.
     const backfill = () => {
       const ids: Record<string, number> = {}
+      const read = (markedAt: Fixture['markedAt']) =>
+        Promise.all(Object.entries(ids).map(async ([name, id]) => [name, await markedAt(id)] as const)).then(
+          Object.fromEntries,
+        )
       return migrated(
         async (tx, { markedAt }) => {
-          const first = Object.fromEntries(
-            await Promise.all(Object.entries(ids).map(async ([name, id]) => [name, await markedAt(id)] as const)),
-          )
+          const first = await read(markedAt)
+          // A second run in the same transaction would stamp the same time: a sentinel tells a kept mark apart.
+          await tx.event.update({ where: { id: ids.withItem }, data: { contentChangedAt: SENTINEL } })
           await tx.$executeRawUnsafe(SQL)
-          const again = Object.fromEntries(
-            await Promise.all(Object.entries(ids).map(async ([name, id]) => [name, await markedAt(id)] as const)),
-          )
-          return { first, again }
+          return { first, again: await read(markedAt) }
         },
         async (tx, { congregationId, kindId, fresh }) => {
           ids.empty = await fresh()
           ids.withItem = await fresh()
           ids.withAnswer = await fresh()
           ids.withEmptySchedule = await fresh()
+          ids.withLegacyPart = await fresh()
           await tx.item.create({ data: { name: 'Lecture', eventId: ids.withItem, congregationId } as never })
           const field = await tx.eventKindField.create({
             data: { eventKindId: kindId, name: 'Lieu', type: 'text', congregationId },
@@ -179,23 +188,29 @@ describe('untouched_events', () => {
           await tx.schedule.create({
             data: { eventId: ids.withEmptySchedule, kind: 'duty', key: 'duties', congregationId },
           })
+          // A legacy part whose item the app later deleted on its own: the part row is all that is left of it.
+          const part = await tx.eventPart.create({
+            data: { name: 'Discours', eventId: ids.withLegacyPart, congregationId },
+          })
+          await tx.item.deleteMany({ where: { legacyPartId: part.id } })
           await tx.event.updateMany({ where: { congregationId }, data: { contentChangedAt: null } })
         },
       )
     }
 
-    it('marks the events that already hold items or answers, and leaves the others unset', async () => {
+    it('marks the events already holding something, and leaves those holding nothing unset', async () => {
       const { first } = await backfill()
       expect(first.empty).toBeNull()
-      // As before: an empty meeting was one holding no item, whatever its schedules.
-      expect(first.withEmptySchedule).toBeNull()
       expect(first.withItem).toBeInstanceOf(Date)
       expect(first.withAnswer).toBeInstanceOf(Date)
+      // The job has never given an event a schedule: one left without items came from a person.
+      expect(first.withEmptySchedule).toBeInstanceOf(Date)
+      expect(first.withLegacyPart).toBeInstanceOf(Date)
     })
 
     it('is safe to run again: an event keeps its mark, an unset one stays unset', async () => {
       const { first, again } = await backfill()
-      expect(again).toEqual(first)
+      expect(again).toEqual({ ...first, withItem: SENTINEL })
     })
   })
 
@@ -285,6 +300,86 @@ describe('untouched_events', () => {
           await tx.eventFieldValue.create({ data: { eventId, fieldId: field.id, value: 'Salle B', congregationId } })
         },
       ],
+      [
+        'an answer changed',
+        async (tx, fixture, eventId) => {
+          const answer = await unmarkedAnswer(tx, fixture, eventId, 'text')
+          await tx.eventFieldValue.update({ where: { id: answer.id }, data: { value: 'Salle C' } })
+        },
+      ],
+      [
+        'who may take an item, its slot changed',
+        async (tx, { congregationId }, eventId) => {
+          const { item, roleId } = await unmarkedAllowedRole(tx, congregationId, eventId)
+          await tx.itemAllowedRole.update({
+            where: { itemId_roleId_slot: { itemId: item, roleId, slot: 'main' } },
+            data: { slot: 'second' },
+          })
+        },
+      ],
+      [
+        'someone’s row in a room removed',
+        async (tx, { congregationId }, eventId) => {
+          const room = await unmarkedItemRoom(tx, congregationId, eventId)
+          await tx.itemRoom.delete({ where: { id: room } })
+        },
+      ],
+      [
+        'a room renamed',
+        async (tx, { congregationId }, eventId) => {
+          const room = await unmarkedScheduleRoom(tx, congregationId, eventId)
+          await tx.scheduleRoom.update({ where: { id: room }, data: { name: 'Salle B' } })
+        },
+      ],
+      [
+        'a room removed',
+        async (tx, { congregationId }, eventId) => {
+          const room = await unmarkedScheduleRoom(tx, congregationId, eventId)
+          await tx.scheduleRoom.delete({ where: { id: room } })
+        },
+      ],
+      // The person's twin of each row-gone check: the same deletion or clearing, the row it followed still there.
+      [
+        'who may take an item, removed while the role stays',
+        async (tx, { congregationId }, eventId) => {
+          const { item, roleId } = await unmarkedAllowedRole(tx, congregationId, eventId)
+          await tx.itemAllowedRole.delete({ where: { itemId_roleId_slot: { itemId: item, roleId, slot: 'main' } } })
+        },
+      ],
+      [
+        'an answer cleared while its question stays',
+        async (tx, fixture, eventId) => {
+          const answer = await unmarkedAnswer(tx, fixture, eventId, 'text')
+          await tx.eventFieldValue.delete({ where: { id: answer.id } })
+        },
+      ],
+      [
+        'a person answer cleared while the person stays',
+        async (tx, fixture, eventId) => {
+          const answer = await unmarkedAnswer(tx, fixture, eventId, 'person')
+          await tx.eventFieldValue.delete({ where: { id: answer.id } })
+        },
+      ],
+      ...(['assigneeId', 'assistantId', 'externalSpeakerId', 'assigneeGroupId'] as const).map(
+        column =>
+          [
+            `an item’s ${column} cleared while it stays`,
+            async (tx: Tx, { congregationId }: Fixture, eventId: number) => {
+              const item = await unmarkedItemHolding(tx, congregationId, eventId, column === 'assigneeGroupId')
+              await tx.item.update({ where: { id: item }, data: { [column]: null } })
+            },
+          ] as [string, (tx: Tx, f: Fixture, eventId: number) => Promise<void>],
+      ),
+      ...(['assigneeId', 'assistantId', 'externalSpeakerId'] as const).map(
+        column =>
+          [
+            `someone’s ${column} in a room cleared while they stay`,
+            async (tx: Tx, { congregationId }: Fixture, eventId: number) => {
+              const room = await unmarkedItemRoomHolding(tx, congregationId, eventId)
+              await tx.itemRoom.update({ where: { id: room }, data: { [column]: null } })
+            },
+          ] as [string, (tx: Tx, f: Fixture, eventId: number) => Promise<void>],
+      ),
     ]
 
     for (const [name, change] of cases) {
@@ -299,6 +394,17 @@ describe('untouched_events', () => {
         expect(outcome.after).toBeInstanceOf(Date)
       })
     }
+
+    it('keeps the first change’s mark: a later one leaves it as it is', async () => {
+      const first = new Date('2020-01-01T00:00:00Z')
+      const kept = await migrated(async (tx, fixture) => {
+        const eventId = await fixture.fresh()
+        await tx.event.update({ where: { id: eventId }, data: { contentChangedAt: first } })
+        await tx.item.create({ data: { eventId, congregationId: fixture.congregationId } as never })
+        return fixture.markedAt(eventId)
+      })
+      expect(kept).toEqual(first)
+    })
   })
 
   describe('what is not a person’s change leaves it unset', () => {
@@ -315,8 +421,9 @@ describe('untouched_events', () => {
       expect(marked).toBeNull()
     })
 
-    // Each foreign key that cascades into these tables, or sets one of their watched columns to null, from a row deleted
-    // elsewhere: a preset, a role, a kind's question, a person, a speaker, a group.
+    // A row deleted elsewhere reaching these tables, one of each: a preset (an unwatched SET NULL), a role, a kind's
+    // question, a person (an answer, an assignee and an assistant, on an item and in a room), a speaker (on an item and
+    // in a room), a group. The catalog guard below lists every such key.
     it('a SET NULL or a cascade from deleting a row elsewhere', async () => {
       const marked = await migrated(async (tx, fixture) => {
         const { congregationId, kindId } = fixture
@@ -354,9 +461,13 @@ describe('untouched_events', () => {
           })
         })
         const room = await unmarkedItemRoom(tx, congregationId, eventId)
+        const roomSpeaker = await tx.externalSpeaker.create({ data: { name: 'Frère Moreau', congregationId } })
         await systemWrite(tx, () =>
           tx.itemRoom
-            .update({ where: { id: room }, data: { assigneeId: assignee.id, assistantId: assistant.id } })
+            .update({
+              where: { id: room },
+              data: { assigneeId: assignee.id, assistantId: assistant.id, externalSpeakerId: roomSpeaker.id },
+            })
             .then(),
         )
         await tx.partPreset.delete({ where: { id: preset.id } })
@@ -364,7 +475,7 @@ describe('untouched_events', () => {
         await tx.eventKindField.delete({ where: { id: field.id } })
         await tx.member.delete({ where: { id: person.id } })
         await tx.member.deleteMany({ where: { id: { in: [assignee.id, assistant.id] } } })
-        await tx.externalSpeaker.delete({ where: { id: speaker.id } })
+        await tx.externalSpeaker.deleteMany({ where: { id: { in: [speaker.id, roomSpeaker.id] } } })
         await tx.publisherGroup.delete({ where: { id: group.id } })
         return fixture.markedAt(eventId)
       })
@@ -382,9 +493,9 @@ describe('untouched_events', () => {
           AND tc."table_name" IN ('Item', 'ItemRoom', 'ItemAllowedRole', 'Schedule', 'ScheduleRoom', 'EventFieldValue')
           AND kcu."column_name" <> 'congregationId'
         ORDER BY 1`
-      // How each is handled — gone: told apart by the row it followed being gone; lookup: its event, schedule, item or
-      // room goes with it, so no event is found; unwatched: not a column the trigger watches; marked: a person's own
-      // deletion of that row elsewhere marks the event already.
+      // How each is handled — gone: told apart by the row it followed being gone; lookup: its event, or the schedule or
+      // item it reaches its event through, goes with it, so no event is found; unwatched: not a column the trigger
+      // watches; marked: the schedule or room it follows is a person's own deletion, which marks the event already.
       expect(keys.map(row => row.key)).toEqual([
         'EventFieldValue.eventId CASCADE', // lookup
         'EventFieldValue.fieldId CASCADE', // gone
@@ -393,7 +504,7 @@ describe('untouched_events', () => {
         'Item.assigneeId SET NULL', // gone
         'Item.assistantId SET NULL', // gone
         'Item.eventId CASCADE', // lookup
-        'Item.eventId CASCADE', // lookup (with its schedule)
+        'Item.eventId CASCADE', // marked: a schedule removed (the composite key's other column)
         'Item.externalSpeakerId SET NULL', // gone
         'Item.presetId SET NULL', // unwatched
         'Item.scheduleId CASCADE', // marked: a schedule removed
@@ -485,4 +596,95 @@ async function unmarkedItemRoom(tx: Tx, congregationId: number, eventId: number)
     id = (await tx.itemRoom.findFirstOrThrow({ where: { itemId: item.id }, select: { id: true } })).id
   })
   return id
+}
+
+/** A schedule room of the event, written as the system does: the main room the database gives a new programme. */
+async function unmarkedScheduleRoom(tx: Tx, congregationId: number, eventId: number): Promise<number> {
+  let id = 0
+  await systemWrite(tx, async () => {
+    const schedule = await tx.schedule.create({
+      data: { eventId, kind: 'programme', key: 'programme', congregationId },
+    })
+    id = (await tx.scheduleRoom.findFirstOrThrow({ where: { scheduleId: schedule.id }, select: { id: true } })).id
+  })
+  return id
+}
+
+/** Who may take an item of the event, written as the system does. */
+async function unmarkedAllowedRole(tx: Tx, congregationId: number, eventId: number) {
+  const item = await unmarkedItem(tx, congregationId, eventId)
+  const role = await tx.role.create({ data: { key: `role-${eventId}`, congregationId } })
+  await systemWrite(tx, () =>
+    tx.itemAllowedRole.create({ data: { itemId: item, roleId: role.id, slot: 'main', congregationId } }).then(),
+  )
+  return { item, roleId: role.id }
+}
+
+/** An answer of the event to a question of its kind, written as the system does. */
+async function unmarkedAnswer(tx: Tx, { congregationId, kindId }: Fixture, eventId: number, type: 'text' | 'person') {
+  const field = await tx.eventKindField.create({
+    data: { eventKindId: kindId, name: `${type} ${eventId}`, type, congregationId },
+  })
+  const member =
+    type === 'person' ? await tx.member.create({ data: { firstname: 'Luc', lastname: 'Petit', congregationId } }) : null
+  let answer = { id: 0 }
+  await systemWrite(tx, async () => {
+    answer = await tx.eventFieldValue.create({
+      data: {
+        eventId,
+        fieldId: field.id,
+        value: type === 'text' ? 'Salle B' : '',
+        memberId: member?.id ?? null,
+        congregationId,
+      },
+    })
+  })
+  return answer
+}
+
+/**
+ * An item of the event written as the system does, holding a group, or else an assignee, an assistant and a speaker: a
+ * person, a group and a text never hold one item together (Item_assignee_check).
+ */
+async function unmarkedItemHolding(tx: Tx, congregationId: number, eventId: number, byGroup: boolean): Promise<number> {
+  const { assignee, assistant, speaker, group } = await holders(tx, congregationId, eventId)
+  let id = 0
+  await systemWrite(tx, async () => {
+    const held = byGroup
+      ? { allowsGroup: true, assigneeGroupId: group }
+      : { assigneeId: assignee, assistantId: assistant, externalSpeakerId: speaker }
+    id = (await tx.item.create({ data: { eventId, ...held, congregationId } as never })).id
+  })
+  return id
+}
+
+/** An item's row in a room holding an assignee, an assistant and a speaker, written as the system does. */
+async function unmarkedItemRoomHolding(tx: Tx, congregationId: number, eventId: number): Promise<number> {
+  const { assignee, assistant, speaker } = await holders(tx, congregationId, eventId)
+  const room = await unmarkedItemRoom(tx, congregationId, eventId)
+  await systemWrite(tx, () =>
+    tx.itemRoom
+      .update({
+        where: { id: room },
+        data: { assigneeId: assignee, assistantId: assistant, externalSpeakerId: speaker },
+      })
+      .then(),
+  )
+  return room
+}
+
+/** People, a speaker and a group to hold an item. */
+async function holders(tx: Tx, congregationId: number, eventId: number) {
+  const person = (firstname: string) =>
+    tx.member.create({ data: { firstname, lastname: `${eventId}`, congregationId } }).then(member => member.id)
+  const assignee = await person('Paul')
+  const assistant = await person('Marc')
+  const overseer = await person('Jean')
+  const speaker = (await tx.externalSpeaker.create({ data: { name: 'Frère Durand', congregationId } })).id
+  const group = (
+    await tx.publisherGroup.create({
+      data: { name: `Groupe ${eventId}`, adress: '', responsibleId: overseer, congregationId },
+    })
+  ).id
+  return { assignee, assistant, speaker, group }
 }

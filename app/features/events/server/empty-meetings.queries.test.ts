@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { countMeetingsToMove, UNTOUCHED_EVENT } = await import('./empty-meetings.queries')
+const { countMeetingsToMove } = await import('./empty-meetings.queries')
 
 const db = {
   eventTemplate: { findFirst: vi.fn() },
@@ -16,8 +16,8 @@ beforeEach(() => {
 })
 
 describe('countMeetingsToMove', () => {
-  // Two empty meetings still on the seeded Tuesday; one week already has its programme on Thursday.
-  it('counts the empty meetings ahead not at the template’s day and hours, moved or made redundant', async () => {
+  // Two untouched events still on the seeded Tuesday; one week already has its programme on Thursday.
+  it('counts the untouched events ahead not at the template’s day and hours, moved or made redundant', async () => {
     db.event.findMany.mockImplementation(({ where }: { where: Record<string, unknown> }) =>
       Promise.resolve(
         where.NOT
@@ -35,7 +35,10 @@ describe('countMeetingsToMove', () => {
       congregationId: 1,
       status: 'draft',
       startDate: { gte: NOW },
-      ...UNTOUCHED_EVENT,
+      origin: 'job',
+      attendance: { is: null },
+      changedOnce: false,
+      contentChangedAt: null,
     })
   })
 

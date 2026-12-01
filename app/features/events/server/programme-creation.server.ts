@@ -1,3 +1,4 @@
+import type { Prisma } from '~/database/generated/client'
 import { eventDatesOf } from '~/features/events/model/event-days'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
@@ -141,8 +142,12 @@ function hasProgramme(template: TemplateWithRelations): boolean {
 
 /** Deletes an untouched event created ahead on a day the series passes on purpose. */
 async function removeUntouchedEvent(db: TransactionClient, eventId: number, ctx: CreationContext) {
-  // Checked again in the query: only an untouched event goes, whatever the caller read.
-  await db.event.deleteMany({ where: { id: eventId, congregationId: ctx.congregationId, ...UNTOUCHED_EVENT } })
+  // Checked again in the query: only an untouched event goes, whatever the caller read. One a person changed since
+  // stays, and no deletion is recorded.
+  const { count } = await db.event.deleteMany({
+    where: { id: eventId, congregationId: ctx.congregationId, ...UNTOUCHED_EVENT },
+  })
+  if (count === 0) return
   await auditInTransaction(db, {
     action: AuditAction.EventDeleted,
     congregationId: ctx.congregationId,
@@ -237,34 +242,14 @@ const EVENT_STATE = {
   changedOnce: true,
   contentChangedAt: true,
   _count: { select: { items: true } },
-} as const
+} as const satisfies Prisma.EventSelect
 
-interface EventState {
-  createdById?: number | null
-  origin?: string
-  attendance?: { id: number } | null
-  changedOnce?: boolean
-  contentChangedAt?: Date | null
-  _count?: { items: number }
-}
+/** An event as EVENT_STATE reads it: a field dropped from the select fails typecheck wherever it is read. */
+type EventState = Prisma.EventGetPayload<{ select: typeof EVENT_STATE }>
 
 /** The event has a programme: parts or services. One without is filled when someone asks for its programme. */
 function hasParts(event: EventState): boolean {
   return event._count == null || event._count.items > 0
-}
-
-/**
- * An untouched event (isUntouched, spec §5.1a): only those may be deleted when a series passes their day — one someone
- * made, prepared or changed on its own, or one with counts, stays. An event read without what tells it is never one.
- */
-function isUntouchedState(event: EventState): boolean {
-  if (event.origin == null || event.changedOnce == null || event.contentChangedAt === undefined) return false
-  return isUntouched({
-    origin: event.origin,
-    attendance: event.attendance ?? null,
-    changedOnce: event.changedOnce,
-    contentChangedAt: event.contentChangedAt,
-  })
 }
 
 /** The events the templates already have between two days, by `programmeKey`: whether each has a programme, and whether
@@ -275,7 +260,7 @@ interface ExistingEvent {
   origin: string
   /** It has parts or services. */
   programme: boolean
-  /** Untouched (spec §5.1a): a passed day deletes it. */
+  /** Untouched (spec §5.1a): a passed day deletes it while it has no programme. */
   untouched: boolean
 }
 
@@ -306,7 +291,7 @@ async function existingProgrammes(
       createdById: event.createdById,
       origin: event.origin,
       programme: hasParts(event),
-      untouched: isUntouchedState(event),
+      untouched: isUntouched(event),
     })
   }
   return byDay
