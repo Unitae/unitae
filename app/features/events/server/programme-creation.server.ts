@@ -3,8 +3,6 @@ import { eventDatesOf } from '~/features/events/model/event-days'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { daysOnWeekday, programmeKey } from '~/features/events/model/programme-dates'
-import { isUntouched } from '~/features/events/model/untouched-event'
-import { UNTOUCHED_EVENT } from '~/features/events/server/empty-meetings.queries'
 import {
   giveProgramme,
   kindTemplate,
@@ -13,7 +11,6 @@ import {
   type TemplateWithRelations,
 } from '~/features/events/server/give-programme.server'
 import { createEmptyMeetings } from '~/features/events/server/recurring-events.server'
-import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import { ConflictError, NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays, dayOf, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
@@ -83,8 +80,7 @@ export async function createProgrammeSeries(
     const key = programmeKey(template.id, day)
     const event = taken.get(key)
     if (skip.has(key) && (event == null || !event.programme)) {
-      // A day passed on purpose has no meeting: an untouched one created ahead goes too. One with counts stays.
-      if (event?.untouched) await removeUntouchedEvent(db, event.id, ctx)
+      // An unticked date creates nothing that day, and removes nothing already there, whoever made it (user, 2026-12-01).
       result.skipped++
     } else if (event && !event.programme && hasProgramme(template)) {
       result.created.push(await fillMeeting(db, template, event, day, ctx))
@@ -138,23 +134,6 @@ async function raiseMark(db: TransactionClient, template: TemplateWithRelations,
 /** The template gives an event something: parts or services. One with neither cannot fill a meeting. */
 function hasProgramme(template: TemplateWithRelations): boolean {
   return template.parts.length > 0 || template.serviceParts.length > 0
-}
-
-/** Deletes an untouched event created ahead on a day the series passes on purpose. */
-async function removeUntouchedEvent(db: TransactionClient, eventId: number, ctx: CreationContext) {
-  // Checked again in the query: only an untouched event goes, whatever the caller read. One a person changed since
-  // stays, and no deletion is recorded.
-  const { count } = await db.event.deleteMany({
-    where: { id: eventId, congregationId: ctx.congregationId, ...UNTOUCHED_EVENT },
-  })
-  if (count === 0) return
-  await auditInTransaction(db, {
-    action: AuditAction.EventDeleted,
-    congregationId: ctx.congregationId,
-    actorId: ctx.actorId,
-    entityType: 'Event',
-    entityId: eventId,
-  })
 }
 
 /**
@@ -238,9 +217,6 @@ const EVENT_STATE = {
   id: true,
   createdById: true,
   origin: true,
-  attendance: { select: { id: true } },
-  changedOnce: true,
-  contentChangedAt: true,
   _count: { select: { items: true } },
 } as const satisfies Prisma.EventSelect
 
@@ -252,16 +228,13 @@ function hasParts(event: EventState): boolean {
   return event._count == null || event._count.items > 0
 }
 
-/** The events the templates already have between two days, by `programmeKey`: whether each has a programme, and whether
- * it is untouched. */
+/** The events the templates already have between two days, by `programmeKey`: whether each has a programme. */
 interface ExistingEvent {
   id: number
   createdById: number | null
   origin: string
   /** It has parts or services. */
   programme: boolean
-  /** Untouched (spec §5.1a): a passed day deletes it while it has no programme. */
-  untouched: boolean
 }
 
 async function existingProgrammes(
@@ -291,7 +264,6 @@ async function existingProgrammes(
       createdById: event.createdById,
       origin: event.origin,
       programme: hasParts(event),
-      untouched: isUntouched(event),
     })
   }
   return byDay

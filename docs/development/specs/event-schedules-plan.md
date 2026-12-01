@@ -2,7 +2,7 @@
 
 **Status:** In progress (2026-12-01) — implementation plan for [event schedules](./event-schedules.md)
 and [event documents](./event-documents.md). PRs 0 to 6, PR 7's steps 7-0, 7a-1, 7b-1, 7b-2, 7c, 7d-1a, 7d-1b and 7d-1c-1,
-and the first event document (Doc 1) have shipped; §3 says what is under way. Decisions D1–D72 are in the
+and the first event document (Doc 1) have shipped; §3 says what is under way. Decisions D1–D73 are in the
 spec; the plan adds no product decision of its own, only the technical choices listed in §1.
 **Author:** Nathanaël Cherrier
 **Related:** [Meeting Attendance](../meeting-attendance.md), [Data Transfer](../data-transfer.md),
@@ -680,10 +680,11 @@ touches (D63) and re-reads the help articles of its screens.
     not refilled on the next run. The archive carries `schedulesGivenAt`, so a restore never refills them
     either. The job gives them as the system (`app.system_content`, T13), so the events it fills stay untouched.
     The untouched-event test (spec §5.1a) replaces `EMPTY_MEETING` wherever it was read (7d-1c-1): moving a kind's
-    meetings after Réglages changed its day or hours, deleting a kind, a series passing a day, a restore clearing
-    the seeded meetings, and `reanchorEmptyMeetings` (untouched events only); the split and « Arrêter » (move
-    untouched events, offer prepared ones, delete after a warning, never touch changed or counted ones) read it
-    when 7d-3 brings them, as do deleting a kind and a series passing the day with their warnings (D67).
+    meetings after Réglages changed its day or hours, deleting a kind, a restore clearing the seeded meetings, and
+    `reanchorEmptyMeetings` (untouched events only). A series no longer deletes anything on an unticked date (D73,
+    shipped beside 7d-1c-2). The split and « Arrêter » (move untouched events, offer prepared ones, delete after a
+    warning, never touch changed or counted ones) read it when 7d-3 brings them, as does deleting a kind with its
+    warning (D67).
   - **7d-2 — the « Répétitions » page and form.** `createProgrammeSeries` / `createProgrammeOnDay` on a
     day the job filled point to its event (« Voir cet évènement ») instead of `fillMeeting`. « Répétitions »
     page under Réunions and the repetition form with « À partir du ». Today a person moving a job-made event (its
