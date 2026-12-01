@@ -1,5 +1,5 @@
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
-import { EMPTY_MEETING } from '~/features/events/server/empty-meetings.queries'
+import { UNTOUCHED_EVENT } from '~/features/events/server/empty-meetings.queries'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { deleteTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
@@ -18,7 +18,7 @@ export async function deleteTemplate(
 ): Promise<DeleteTemplateResult> {
   const template = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
-    select: { key: true, name: true, _count: { select: { events: { where: { NOT: EMPTY_MEETING } } } } },
+    select: { key: true, name: true, _count: { select: { events: { where: { NOT: UNTOUCHED_EVENT } } } } },
   })
   if (!template) return { ok: false, reason: 'not-found' }
 
@@ -34,10 +34,10 @@ export async function deleteTemplate(
 
   // The template's row is locked before its meetings', the order of every path that writes both.
   await lockTemplates(db, [templateId], congregationId)
-  // The empty meetings go first, or they would be orphaned like any other event. Then parts, serviceParts,
+  // The untouched events go first, or they would be orphaned like any other event. Then parts, serviceParts,
   // responsibles and their allowed-role rows all cascade (onDelete: Cascade) from the template FK. Its schedule templates
   // do not (an event kind's suggestions are meant to be shared): the ones only it suggests are deleted with it.
-  await db.event.deleteMany({ where: { templateId, congregationId, ...EMPTY_MEETING } })
+  await db.event.deleteMany({ where: { templateId, congregationId, ...UNTOUCHED_EVENT } })
   const { boardDocuments } = await deleteTemplateScheduleTemplates(db, templateId, congregationId)
   await db.eventTemplate.delete({
     where: { id_congregationId: { id: templateId, congregationId } },

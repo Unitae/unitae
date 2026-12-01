@@ -1,6 +1,6 @@
 import type JsZip from 'jszip'
 import { EventOrigin, EventStatus, EventTemplateKey, isEventOrigin } from '~/features/events'
-import { EMPTY_MEETING } from '~/features/events/index.server'
+import { UNTOUCHED_EVENT } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
@@ -53,10 +53,10 @@ export async function importEvents(
       .filter(template => template.key === EventTemplateKey.DayOff)
       .map(template => template.id),
   )
-  // A fresh congregation's seeded empty meetings go — never one with attendance — with every kind's mark and seeded
+  // A fresh congregation's seeded untouched events go — never one with counts — with every kind's mark and seeded
   // repetition: the job starts again after the last imported meeting, on the archive's weekdays (see importMeetings).
   await db.event.deleteMany({
-    where: { congregationId, ...EMPTY_MEETING },
+    where: { congregationId, ...UNTOUCHED_EVENT },
   })
   await db.eventTemplate.updateMany({ where: { congregationId }, data: { generatedUntil: null } })
   await db.recurrenceRule.deleteMany({ where: { congregationId } })

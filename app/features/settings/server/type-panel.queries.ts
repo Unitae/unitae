@@ -7,7 +7,7 @@ import { getRoleDisplayName } from '~/shared/types/role'
 
 /**
  * What a meeting type's side panel shows on « Types d’évènement » (6b-2b): its own fields, how many programmes use it,
- * its empty meetings ahead off its day or hours, the schedule templates it uses and those it may come to use (one
+ * its untouched events ahead off its day or hours, the schedule templates it uses and those it may come to use (one
  * programme, any duties templates). Null for a type of another congregation.
  */
 export async function getTypePanel(
@@ -19,7 +19,7 @@ export async function getTypePanel(
   const page = await getTemplatePage(db, templateId, congregationId)
   if (!page) return null
   const builtIn = isSystemTemplate(page.template.key)
-  // Empty meetings ahead still on the type's old day or hours, which a manager may bring along.
+  // Untouched events ahead still on the type's old day or hours, which a manager may bring along.
   const meetingsToMove = builtIn
     ? 0
     : await countMeetingsToMove(db, templateId, { congregationId, timeZone, now: new Date() })

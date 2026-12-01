@@ -39,7 +39,7 @@ export interface ExistingProgramme {
   templateId: number
   day: string
   eventId: number
-  /** For a meeting created ahead: the job's own, empty and without counts (EMPTY_MEETING), which a passed day removes. */
+  /** For a meeting created ahead: the job's own, untouched (UNTOUCHED_EVENT), which a passed day removes. */
   removable?: boolean
 }
 

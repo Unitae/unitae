@@ -2,7 +2,7 @@
 
 « Assistance aux réunions »: the two counts taken at every meeting, the figures the secretary reports
 to the branch, and the meetings created ahead so there is always one to count. Code lives in
-`features/events` (attendance, recurring events, empty meetings), with an entry card on the dashboard
+`features/events` (attendance, recurring events, untouched events), with an entry card on the dashboard
 and a line on the board's programme document.
 
 ## Counts
@@ -101,27 +101,35 @@ their first run when they are created.
   template's events exist, or were left out on purpose, up to here ». The job only ever creates after
   it, so a deleted or passed week never comes back. Every path that creates a template's events
   raises it: the job, and series creation up to the end of the series.
-- **Locks.** Nothing keys an event on (template, day). The job, series creation and moving empty
-  meetings lock the template row first (`lockTemplates`, in id order), so two of them never create
+- **Locks.** Nothing keys an event on (template, day). The job, series creation and moving untouched
+  events lock the template row first (`lockTemplates`, in id order), so two of them never create
   the same day. `recurring-events-race.integration.test.ts` runs the job and a series together.
 
-### Empty meetings
+### Untouched events
 
-`EMPTY_MEETING` (`empty-meetings.queries.ts`): no author, no part, no service, no attendance. Only
-empty meetings are touched automatically:
+`UNTOUCHED_EVENT` (`empty-meetings.queries.ts`, and `isUntouched` for an event already read; spec
+§5.1a): created by the recurring-events job (`origin` « job »), no attendance, not `changedOnce`, and
+nothing it holds ever changed by a person. That last part is a mark the database keeps,
+`Event.contentChangedAt`, set by a trigger on the tables holding an event's content (items, who may
+take them or holds them in a room, schedules and their rooms, answers); see the event schedules plan,
+T13. Only untouched events are touched automatically:
 
 - **Moved** when a template's weekday or hours change, by the explicit « Déplacer les N réunions à
   venir » (`moveEmptyMeetings`): each goes to the new day of its own week, so a deleted week stays
-  deleted; one whose week already has its meeting on that day is deleted. Prepared meetings and
-  meetings with counts never move.
+  deleted; one whose week already has its meeting on that day is deleted. Events someone made,
+  prepared or changed on their own, and meetings with counts, never move.
 - **Re-anchored** when the congregation's time zone changes (`reanchorEmptyMeetings`): same local day,
   template hours in the new zone.
 - **Deleted** with their template (they do not count as « in use »), and on a day a series passes on
   purpose.
-- **Filled**, not duplicated, when someone creates a programme on their day: series creation and
-  single-day creation give an existing event without a programme the template's parts and services
-  (`fillMeeting`). An empty meeting takes the template's current name and hours and the person as
-  author; an event someone prepared, then emptied, keeps its own.
+
+Every write asks again that the event be untouched, so one a person changes meanwhile stays where it
+is.
+
+Separately, a meeting without a programme is **filled**, not duplicated, when someone creates a
+programme on its day: series creation and single-day creation give an existing event without a
+programme the template's parts and services (`fillMeeting`). One the job created takes the
+template's current name and hours and the person as author; one someone made keeps its own.
 
 The programme list shows meetings without a programme as « <template name> · Pas encore de
 programme ».

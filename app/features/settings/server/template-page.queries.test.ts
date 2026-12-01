@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/features/events/index.server', async () => ({
-  EMPTY_MEETING: (await import('~/features/events/server/empty-meetings.queries')).EMPTY_MEETING,
+  UNTOUCHED_EVENT: (await import('~/features/events/server/empty-meetings.queries')).UNTOUCHED_EVENT,
   getTemplateById: vi.fn(),
   listScheduleTemplatesForSettings: vi.fn(),
 }))
@@ -63,9 +63,16 @@ describe('getTemplatePage', () => {
     expect(page?.roles).toEqual([{ id: 5, label: 'Sono' }])
   })
 
-  it('says how many programmes use it', async () => {
+  it('says how many programmes use it: every event but the untouched ones', async () => {
     const page = await getTemplatePage(db as never, 12, 3)
 
     expect(page?.eventCount).toBe(42)
+    expect(db.event.count).toHaveBeenCalledWith({
+      where: {
+        templateId: 12,
+        congregationId: 3,
+        NOT: { origin: 'job', attendance: { is: null }, changedOnce: false, contentChangedAt: null },
+      },
+    })
   })
 })

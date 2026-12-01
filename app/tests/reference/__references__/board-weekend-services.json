@@ -16,6 +16,7 @@
       "occurrenceDay": "2027-03-13",
       "changedOnce": false,
       "schedulesGivenAt": null,
+      "contentChangedAt": "<time>",
       "createdAt": "<time>",
       "updatedAt": "<time>",
       "congregationId": "<id>",

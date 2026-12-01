@@ -16,7 +16,7 @@ vi.mock('~/features/events/server/schedule-templates.server', () => ({
 }))
 
 vi.mock('~/shared/domain/audit.server', () => ({
-  AuditAction: { EventCreated: 'event.created' },
+  AuditAction: { EventCreated: 'event.created', EventDeleted: 'event.deleted' },
   auditInTransaction: vi.fn().mockResolvedValue({}),
 }))
 
@@ -48,6 +48,14 @@ const { createProgrammeOnDay, createProgrammeSeries, ProgrammeExistsError } = aw
 )
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 const { auditInTransaction } = await import('~/shared/domain/audit.server')
+
+/** The events the audit log says were deleted. */
+const deletedAudits = () =>
+  vi
+    .mocked(auditInTransaction)
+    .mock.calls.map(([, entry]) => entry)
+    .filter(entry => entry.action === 'event.deleted')
+    .map(entry => entry.entityId)
 const { NotFoundError } = await import('~/shared/errors/app-error.server')
 
 const MARTINIQUE = 'America/Martinique'
@@ -144,7 +152,14 @@ const WITH_PART = {
     },
   ],
 }
-const BARE = { createdById: null, origin: 'job', attendance: null, _count: { items: 0 } }
+const BARE = {
+  createdById: null,
+  origin: 'job',
+  attendance: null,
+  changedOnce: false,
+  contentChangedAt: null,
+  _count: { items: 0 },
+}
 
 describe('bare events', () => {
   it('gives a bare event of the series its programme instead of creating a second one', async () => {
@@ -199,10 +214,62 @@ describe('bare events', () => {
 })
 
 describe('bare events, edge cases', () => {
-  it('deletes an empty meeting on a day the series passes on purpose, and counts it skipped', async () => {
+  it('deletes an untouched meeting on a day the series passes on purpose, and counts it skipped', async () => {
     vi.mocked(db.eventTemplate.findMany).mockResolvedValue([WITH_PART] as never)
     vi.mocked(db.event.findMany).mockResolvedValue([
       { id: 55, templateId: 270, startDate: new Date('2026-11-19T23:00:00Z'), ...BARE },
+    ] as never)
+    vi.mocked(db.event.deleteMany).mockResolvedValue({ count: 1 } as never)
+    recordEvents()
+
+    const result = await createProgrammeSeries(
+      db,
+      { templateIds: [270], from: '2026-11-16', to: '2026-11-22', skip: ['270:2026-11-19'] },
+      CTX,
+    )
+
+    // Asked again in the write: one a person changed since it was read stays.
+    expect(db.event.deleteMany).toHaveBeenCalledWith({
+      where: {
+        id: 55,
+        congregationId: 7,
+        origin: 'job',
+        attendance: { is: null },
+        changedOnce: false,
+        contentChangedAt: null,
+      },
+    })
+    expect(deletedAudits()).toEqual([55])
+    expect(db.item.create).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ created: [], skipped: 1 })
+  })
+
+  it('records no deletion when the meeting was changed between reading and deleting it', async () => {
+    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([WITH_PART] as never)
+    vi.mocked(db.event.findMany).mockResolvedValue([
+      { id: 55, templateId: 270, startDate: new Date('2026-11-19T23:00:00Z'), ...BARE },
+    ] as never)
+    vi.mocked(db.event.deleteMany).mockResolvedValue({ count: 0 } as never)
+    recordEvents()
+
+    const result = await createProgrammeSeries(
+      db,
+      { templateIds: [270], from: '2026-11-16', to: '2026-11-22', skip: ['270:2026-11-19'] },
+      CTX,
+    )
+
+    expect(deletedAudits()).toEqual([])
+    expect(result).toMatchObject({ created: [], skipped: 1 })
+  })
+
+  // Untouched only (spec §5.1a): holding no item is not enough once someone changed it, or it was moved on its own.
+  it.each([
+    ['changed on its own', { changedOnce: true }],
+    ['prepared then emptied', { contentChangedAt: new Date('2026-11-10T09:00:00Z') }],
+  ])('leaves a meeting %s on a day the series passes on purpose', async (_name, state) => {
+    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([WITH_PART] as never)
+    vi.mocked(db.event.findMany).mockResolvedValue([
+      { id: 55, templateId: 270, startDate: new Date('2026-11-19T23:00:00Z'), ...BARE, ...state },
     ] as never)
     recordEvents()
 
@@ -212,10 +279,7 @@ describe('bare events, edge cases', () => {
       CTX,
     )
 
-    expect(db.event.deleteMany).toHaveBeenCalledWith({
-      where: expect.objectContaining({ id: 55, congregationId: 7, origin: 'job' }),
-    })
-    expect(db.item.create).not.toHaveBeenCalled()
+    expect(db.event.deleteMany).not.toHaveBeenCalled()
     expect(result).toMatchObject({ created: [], skipped: 1 })
   })
 

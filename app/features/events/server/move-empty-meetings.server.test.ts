@@ -7,7 +7,8 @@ vi.mock('~/shared/domain/audit.server', () => ({
 }))
 
 const { moveEmptyMeetings } = await import('./move-empty-meetings.server')
-const { EMPTY_MEETING } = await import('./empty-meetings.queries')
+
+const UNTOUCHED = { origin: 'job', attendance: { is: null }, changedOnce: false, contentChangedAt: null }
 
 const db = {
   eventTemplate: { findFirst: vi.fn() },
@@ -34,17 +35,17 @@ beforeEach(() => {
 })
 
 describe('moveEmptyMeetings', () => {
-  it('moves each empty meeting into its week’s new day, and deletes the one whose week already has its meeting', async () => {
+  it('moves each untouched event into its week’s new day, and deletes the one whose week already has its meeting', async () => {
     const result = await moveEmptyMeetings(db as never, 6, CTX)
 
     expect(result).toEqual({ moved: 1, removed: 1 })
-    // Only while still empty: written as the plan was made, never over a programme or counts that came meanwhile.
+    // Only while still untouched: never over what a person changed, or counts, since the plan was made.
     expect(db.event.updateMany).toHaveBeenCalledWith({
-      where: { id: 1, congregationId: 1, ...EMPTY_MEETING },
+      where: { id: 1, congregationId: 1, ...UNTOUCHED },
       data: { startDate: new Date('2026-11-19T18:00:00Z'), endDate: new Date('2026-11-19T19:45:00Z'), allDay: false },
     })
     expect(db.event.deleteMany).toHaveBeenCalledWith({
-      where: { id: { in: [2] }, congregationId: 1, ...EMPTY_MEETING },
+      where: { id: { in: [2] }, congregationId: 1, ...UNTOUCHED },
     })
     expect(audit).toHaveBeenCalledWith(
       expect.objectContaining({
