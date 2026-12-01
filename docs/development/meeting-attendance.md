@@ -95,8 +95,10 @@ their first run when they are created.
 
 - A template is **recurring** when it has a `weekDay` and is not a system template (`isRecurring` is
   kept equal to `weekDay != null`).
-- Its events are kept created `RECURRING_HORIZON_MONTHS` (2) calendar months ahead, as **empty
-  meetings**: template name and hours, `status: draft`, `createdById: null`, no parts, no services.
+- Its events are kept created `RECURRING_HORIZON_MONTHS` (2) calendar months ahead: template name and
+  hours, `status: draft`, `createdById: null`, each then given its kind's schedules (spec D65,
+  `giveKindSchedules`) as the system, so it stays untouched. A kind with nothing to give leaves its
+  meetings bare; one whose schedules someone removed is never refilled (`schedulesGivenAt`).
 - **High-water mark.** `EventTemplate.generatedUntil` (a local day `YYYY-MM-DD`) means « this
   template's events exist, or were left out on purpose, up to here ». The job only ever creates after
   it, so a deleted or passed week never comes back. Every path that creates a template's events
@@ -126,10 +128,11 @@ T13. Only untouched events are touched automatically:
 Every write asks again that the event be untouched, so one a person changes meanwhile stays where it
 is.
 
-Separately, a meeting without a programme is **filled**, not duplicated, when someone creates a
-programme on its day: series creation and single-day creation give an existing event without a
-programme the template's parts and services (`fillMeeting`). One the job created takes the
-template's current name and hours and the person as author; one someone made keeps its own.
+Separately, a meeting still without a programme while its kind has one (its programme removed, or
+made before its kind had one) is **filled**, not duplicated, when someone creates a programme on its
+day: series creation and single-day creation give it the template's parts and services
+(`fillMeeting`). One the job created takes the template's current name and hours and the person as
+author; one someone made keeps its own.
 
 The programme list shows meetings without a programme as « <template name> · Pas encore de
 programme ».

@@ -157,7 +157,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7d-1a | Repetitions, expand: rule records, events linked to their occurrence, the job creating events within a rule (T11); no schedules given yet; the backfill is the job's first run, not the migration — shipped (#738) | — | none |
 | 7d-1b | Repetitions: the archive carries rules and the events' links to their occurrence and `schedulesGivenAt` (archive 2.34) — shipped (#741) | bump | none |
 | 7d-1c-1 | Repetitions: the untouched-event test replacing `EMPTY_MEETING` (spec §5.1a, T13): the mark, its trigger and backfill, every mover and deleter reading it — shipped (#742) | — | none |
-| 7d-1c-2 | Repetitions: the job gives events their kind's schedules (D65, D71), `schedulesGivenAt` set by every giver | — | yes (job meetings show their schedules) |
+| 7d-1c-2 | Repetitions: the job gives events their kind's schedules (D65, D71), `schedulesGivenAt` set by every giver — in review | — | yes (job meetings show their schedules) |
 | 7d-2 | Repetitions: « Répétitions » page and form (« À partir du »); a schedule the job fills entirely from the repetition starts published (D68) | — | yes |
 | 7d-3 | Repetitions: changing and stopping from a date; deleting a kind or a series, each after a warning (D55–D58, D67) | — | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
@@ -661,10 +661,15 @@ touches (D63) and re-reads the help articles of its screens.
     (`import-recurrence-rules.server.ts`), values and assignees empty until 7d-2 sets their shape, and no mark, as
     for the kinds. **7d-1c** ships in two, the test first so no reader takes a meeting the job filled for a
     prepared one: **7d-1c-1** replaces `EMPTY_MEETING` with the untouched-event test (T13; its own migration; shipped in #742), and
-    **7d-1c-2** gives schedules (D71 below), through one helper that sets `app.system_content` with `SET LOCAL`
-    inside the job's transaction and resets it in `finally` (outside a transaction it would do nothing, and every
+    **7d-1c-2** gives schedules (D71 below; `giveKindSchedules`, in review), through one helper
+    (`asSystemContent`) that sets `app.system_content` with `set_config(..., true)` inside the job's transaction
+    and puts back what it was afterwards, even after a failure (outside a transaction it would do nothing, and every
     event filled would be marked); its tests run the real job and find the events it filled unmarked, and find a
-    person's write after a system block, in the same transaction, still marked. `RecurrenceRule` with values, in-form assignees,
+    person's write after a system block, in the same transaction, still marked. Beyond the wording below: only
+    meetings from today on, never one a person changed (`contentChangedAt`) or counted, a kind with nothing to give
+    leaving its meetings bare and unmarked, and no audit row per meeting (the job's creation is audited). Each kind's
+    row, then its meetings, are locked and read again before giving. A new congregation's first run (18 meetings, 36
+    schedules, 225 items) takes about half a second, well within the transaction's 5 s. `RecurrenceRule` with values, in-form assignees,
     validity and mark — no audience yet (7e adds it); `Event.recurrenceRuleId`, `occurrenceDay`,
     `changedOnce`, unique index (T11); one migration for 7d-1a. Backfill one rule per recurring
     template, weekday and weekend meetings included (D58). The job creates each occurrence with the
