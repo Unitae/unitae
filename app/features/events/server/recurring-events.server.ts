@@ -26,8 +26,8 @@ interface MeetingTemplate extends EventKindDays {
  * or its whole days (D14), draft, no author, origin « job » — a meeting nobody has prepared yet. Shared by the job, whose
  * `ruleId` links each to its occurrence (the name and hours stay the kind's, which its repetition mirrors), and by a
  * series that starts beyond the horizon, whose meetings the job links on its next run. Bare when made: the job gives
- * them their kind's schedules (giveKindSchedules), its own in the same run, a series' on its next. An occurrence already
- * held is skipped rather than failing the run (plan T11). Returns how many it created.
+ * them their kind's schedules (giveKindSchedules), its own in the same run, a series' on its next. An occurrence
+ * already held is skipped rather than failing the run (plan T11). Returns how many it created.
  */
 export async function createEmptyMeetings(
   db: TransactionClient,
@@ -214,9 +214,10 @@ function laterMark(a: string | null, b: string | null): string | null {
 /**
  * Creates the events every recurring kind of a congregation still needs, two months ahead: draft events with no author.
  * Then every meeting of the job still waiting for its kind's schedules, these and earlier ones, is given them as the
- * system when its kind has some (giveKindSchedules, D65, D71), for the people who prepare programmes to fill in. A kind is recurring when it has a weekday; the system kinds never are. One that no longer has a weekday but
- * still holds a repetition in force is read too, so it ends. Run daily by the recurring-events job and once when a
- * congregation is created.
+ * system when its kind has some (giveKindSchedules, D65, D71), for the people who prepare programmes to fill in. A
+ * kind is recurring when it has a weekday; the system kinds never are. One that no longer has a weekday but still holds
+ * a repetition in force is read too, so it ends. Run daily by the recurring-events job and once when a congregation is
+ * created.
  */
 export async function extendRecurringEvents(
   db: TransactionClient,

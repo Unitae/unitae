@@ -385,7 +385,8 @@ describe('assignments, publishing and their notices', () => {
     // Bulk: published ones, one blocked by an absence, one waiting for its programme.
     await declareAbsence('jean', '2027-03-23', '2027-03-23')
     await step('bulk publish', async () => {
-      // A meeting created ahead holding its schedules is published with the others; one whose programme was removed waits.
+      // A meeting created ahead holding its schedules is published with the others; one whose programme was removed
+      // waits.
       const names = ['weekend-1', 'midweek-3', 'weekend-3', 'memorial-1', 'midweek-ahead-1', 'weekend-ahead-2']
       // The administrator holds every right, « Publier » included.
       const result = await bulkReleaseEvents(

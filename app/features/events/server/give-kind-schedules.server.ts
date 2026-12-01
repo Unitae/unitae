@@ -19,8 +19,8 @@ type GivingContext = { congregationId: number; timeZone: string; today: string }
  * A meeting still waiting for its kind's schedules: one the job made with no author, never given them
  * (`schedulesGivenAt`, so one whose schedules were removed on purpose is never refilled), nothing a person changed
  * (`contentChangedAt`), no counts, holding no schedule, from today on. One changed on its own (`changedOnce`, D21) is
- * given them too: its day or hours moved, it is still the job's empty meeting (D71 « existing job-made empty meetings »),
- * and giving them as the system changes neither.
+ * given them too: its day or hours moved, it is still the job's empty meeting (D71 « existing job-made empty
+ * meetings »), and giving them as the system changes neither.
  */
 function waitingFor({ congregationId, timeZone, today }: GivingContext) {
   return {
@@ -35,7 +35,7 @@ function waitingFor({ congregationId, timeZone, today }: GivingContext) {
   } satisfies Prisma.EventWhereInput
 }
 
-/** The kinds holding a meeting that waits for its schedules, in id order: the job locks them with the kinds it extends. */
+/** The kinds holding a meeting waiting for its schedules, in id order: the job locks them with the kinds it extends. */
 export async function waitingKindIds(db: TransactionClient, ctx: GivingContext): Promise<number[]> {
   const rows = await db.event.findMany({
     where: { ...waitingFor(ctx), templateId: { not: null } },

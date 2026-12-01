@@ -29,7 +29,8 @@ function transaction(
 }
 
 describe('asSystemContent', () => {
-  it('refuses to run outside a transaction, where the setting would not hold and every write would be marked', async () => {
+  // Outside a transaction the setting would not hold, and every write would be marked.
+  it('refuses to run outside a transaction', async () => {
     const { db } = transaction('', { autocommit: true })
     let ran = false
 
