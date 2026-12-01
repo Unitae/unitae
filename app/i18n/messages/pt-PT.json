@@ -2666,7 +2666,6 @@
     "programs_new_row_fill": "Completar {name} em {date}",
     "programs_new_row_exists": "Já existe",
     "programs_new_row_skipped": "Ignorada",
-    "programs_new_row_skipped_ahead": "Ignorada: a reunião criada antecipadamente é retirada",
     "programs_new_nothing_left": "Estas semanas já têm as suas reuniões.",
     "programs_new_go_further": "Ir para o fim de {month}",
     "programs_new_tick_meeting": "Assinale uma reunião para ver as datas.",

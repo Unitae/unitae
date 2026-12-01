@@ -24,7 +24,7 @@ Un planning de services peut aussi se remplir dans le formulaire de l’évènem
 
 Dans **Réunions › Programmes**, **Nouveau** ouvre **Créer des réunions**. Chaque réunion créée arrive avec les plannings qu’utilise son type : la page les montre sous chaque type, avec ce qu’ils contiennent. Les réunions créées d’avance arrivent déjà avec les plannings de leur type, et une date qui en a déjà une n’est pas créée une seconde fois : celle qui a ses plannings ne change pas, celle restée sans programme les reçoit.
 
-Une date décochée est passée ; si une réunion avait été créée d’avance ce jour-là et que personne n’y a rien changé, elle est retirée. Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services (une visioconférence, un nettoyage…) s’ajoute avec **Ajouter un planning**.
+Une date décochée est passée : rien n’est créé ce jour-là, et une réunion qui y existe déjà reste. Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services (une visioconférence, un nettoyage…) s’ajoute avec **Ajouter un planning**.
 
 ## Les évènements de plusieurs jours
 

@@ -2,7 +2,6 @@ import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.typ
 import type { KindFieldType } from '~/features/events/model/kind-field.type'
 import type { CreationTemplate, ExistingProgramme } from '~/features/events/model/programme-creation'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
-import { isUntouched } from '~/features/events/model/untouched-event'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayOf, startOfDay } from '~/shared/utils/calendar-day'
@@ -87,15 +86,7 @@ export async function getProgrammeCreationData(
     }),
     db.event.findMany({
       where: { ...toCome, items: { none: {} } },
-      select: {
-        id: true,
-        templateId: true,
-        startDate: true,
-        origin: true,
-        attendance: { select: { id: true } },
-        changedOnce: true,
-        contentChangedAt: true,
-      },
+      select: { id: true, templateId: true, startDate: true },
     }),
   ])
   const lastDays = new Map(
@@ -129,9 +120,7 @@ export async function getProgrammeCreationData(
         ? []
         : [{ templateId: event.templateId, day: dayOf(event.startDate, timezone), eventId: event.id }],
     )
-  // A passed day removes only an untouched event (UNTOUCHED_EVENT): the row says so only for that one. Each row read
-  // with its own event, never paired by position.
-  const ahead = waiting.flatMap(event => onDays([event]).map(row => ({ ...row, removable: isUntouched(event) })))
+  const ahead = onDays(waiting)
   const asksPerson = templates.some(template => template.fields.some(field => field.type === 'person'))
   const people = asksPerson
     ? await db.member.findMany({

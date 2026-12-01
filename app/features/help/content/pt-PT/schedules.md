@@ -24,7 +24,7 @@ Um planeamento de serviços também pode ser preenchido no formulário do evento
 
 Em **Reuniões › Programas**, **Novo** abre **Criar reuniões**. Cada reunião criada vem com os planeamentos que o seu tipo utiliza: a página mostra-os sob cada tipo, com o que contêm. As reuniões criadas antecipadamente já vêm com os planeamentos do seu tipo, e uma data que já tenha uma não é criada outra vez: a que tem os seus planeamentos não muda, a que ficou sem programa recebe-os.
 
-Uma data desmarcada é ignorada; se uma reunião tinha sido criada antecipadamente nesse dia e ninguém lhe alterou nada, é retirada. Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa reunião. Uma reunião tem um planeamento espiritual e tantos planeamentos de serviços quantos precisar: outro modelo de serviços (uma videoconferência, uma limpeza…) adiciona-se com **Adicionar um planeamento**.
+Uma data desmarcada é ignorada: nada é criado nesse dia, e uma reunião que já lá exista mantém-se. Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa reunião. Uma reunião tem um planeamento espiritual e tantos planeamentos de serviços quantos precisar: outro modelo de serviços (uma videoconferência, uma limpeza…) adiciona-se com **Adicionar um planeamento**.
 
 ## Eventos de vários dias
 
