@@ -710,7 +710,14 @@ touches (D63) and re-reads the help articles of its screens.
     where a screen first writes a rule, **7d-2d**, and Réglages loses day and hours in **7d-3a** (D58): `main` stays
     deployable up to 7d-2c, and **7d-2d to 7d-3b merge together**, or a kind's day could be changed in two places.
     By 7d-2d, `reanchorEmptyMeetings` and the Réglages mover read an event's hours and weekday from its rule, not its
-    kind; and once the copying goes, the backfill (a kind with a weekday and no rule) must not bring back a stopped
+    kind: today, for a kind holding several rules, « Déplacer » puts them all on the kind's one day (deleting the
+    second's events there) and a time-zone change gives them all the kind's hours. Until then nothing but a restored
+    archive can hold two rules in force: only `syncKindRule` creates one, when none is. Two more things wait for the
+    first screen that writes a rule, both from reading « one rule in force » as « the kind's only rule »
+    (`planKindRule`, and `single` in `extendTemplate`): when one of two rules ends, the copying rewrites the one left to
+    the kind's day and hours; and a rule that takes over from another on a date reads the kind's mark, so its first two
+    months are taken for left out on purpose. A kind just made recurring, with one event made by hand ahead and no mark,
+    still starts after that event, as a restore expects. And once the copying goes, the backfill (a kind with a weekday and no rule) must not bring back a stopped
     repetition whose rule was deleted before it began. **7d-2b**
     replaces series creation with « Créer un nouvel évènement » (D74). **7d-2c** is the page, **7d-2d** the form and
     D68/D72 (archive bump: the rules' answers and assignees name fields and people, which a restore remaps), **7d-3a**
