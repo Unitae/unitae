@@ -38,7 +38,10 @@ export class ProgrammeExistsError extends ConflictError {
 // created from a system template.
 const NOT_A_SYSTEM_TEMPLATE = { notIn: [...SYSTEM_TEMPLATE_KEYS] }
 
-/** When the event takes place, beyond its day: hours of a timed kind, or the last day of a whole-days one. */
+/**
+ * When the event takes place, beyond its day: hours of a timed kind, or the last day of a whole-days one. Not given, the
+ * kind's; blank, refused: a person cleared it.
+ */
 export interface CreationTiming {
   startTime?: string
   endTime?: string
@@ -50,11 +53,11 @@ const HOURS = /^([01]\d|2[0-3]):[0-5]\d$/
 /**
  * « Créer un nouvel évènement » (D74): one event of any kind the congregation plans programmes with, on that day, at the
  * hours given or its kind's, or from that day to the last day given or its kind's own length (D14, D59), with its
- * kind's schedules. The hours and last day are refused like « Modifier la réunion »'s: named, never guessed. A day the kind already has an event on is
- * refused, naming that event for the page to point to (« Voir cet évènement »): never a second one, and never one
- * filled here — a meeting created ahead without its programme offers « Créer le programme » on its own page. The event
- * belongs to no repetition: when the job reaches that day, it counts as a repetition's occurrence only at that
- * repetition's exact hours.
+ * kind's schedules. Hours or a last day that are wrong, or cleared, are refused under their field like « Modifier la
+ * réunion »'s, never replaced by the kind's. A day the kind already has an event on is refused, naming that event for the
+ * page to point to (« Voir cet évènement »): never a second one, and never one filled here — a meeting created ahead
+ * without its programme offers « Créer le programme » on its own page. The event belongs to no repetition: when the job
+ * reaches that day, it counts as a repetition's occurrence only at that repetition's exact hours.
  */
 export async function createProgrammeOnDay(
   db: TransactionClient,
@@ -98,7 +101,7 @@ function datesOf(
     if (lastDay == null) return eventDatesOf(template, day, timeZone)
     const counted = parseAttendanceKind(attendanceKind ?? '') !== AttendanceKind.None
     const refused =
-      lastDayRefusal(day, lastDay, counted) ??
+      lastDayRefusal(day, lastDay === '' ? undefined : lastDay, counted) ??
       (daysBetween(day, lastDay) + 1 > MAX_KIND_DAYS ? m.programs_new_last_day_too_long({ max: MAX_KIND_DAYS }) : null)
     if (refused != null) throw new ValidationError('lastDay', refused)
     return eventDatesOf(template, day, timeZone, lastDay)

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as m from '~/i18n/paraglide/messages'
 import { dayOf } from '~/shared/utils/calendar-day'
 
 // Schedules are written beside the items (the schedules' expand step); their own tests cover them.
@@ -260,6 +261,81 @@ describe('createProgrammeOnDay', () => {
     ).catch(error => error)
 
     expect(refusal).toMatchObject({ field: 'lastDay' })
+  })
+
+  // Cleared fields are refused under themselves, like « Modifier la réunion »'s: never replaced by the kind's (a field
+  // not sent at all, an older open page, is the kind's).
+  it.each([
+    ['startTime', { startTime: '', endTime: '19:30' }],
+    ['endTime', { startTime: '18:00', endTime: '' }],
+    ['endTime', { startTime: '18:00', endTime: '24:00' }],
+    ['endTime', { startTime: '18:00', endTime: '18:00' }],
+    // One side given against the kind's own other side.
+    ['endTime', { startTime: '21:00' }],
+  ])('refuses the hours of a timed kind under %s', async (field, hours) => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+
+    const refusal = await createProgrammeOnDay(db, { templateId: 270, day: '2027-01-21', ...hours }, CTX).catch(
+      error => error,
+    )
+
+    expect(refusal).toBeInstanceOf(ValidationError)
+    expect(refusal.field).toBe(field)
+    expect(db.event.create).not.toHaveBeenCalled()
+  })
+
+  // Both hours fall on the day itself: such an event would end before it starts. The person gives it other hours.
+  it('refuses a kind whose own hours run past midnight, under its end', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
+      ...MIDWEEK,
+      startTime: '22:00',
+      endTime: '00:30',
+    } as never)
+
+    const refusal = await createProgrammeOnDay(db, { templateId: 270, day: '2027-01-21' }, CTX).catch(error => error)
+
+    expect(refusal).toMatchObject({ field: 'endTime' })
+  })
+
+  it.each([
+    ['cleared', '', m.programs_edit_last_day_required()],
+    ['before the first', '2027-02-28', m.programs_edit_last_day_before()],
+    ['a month and a day on', '2027-04-01', m.programs_new_last_day_too_long({ max: 31 })],
+  ])('refuses a last day of a whole-days kind that is %s, saying so', async (_label, lastDay, message) => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never)
+
+    const refusal = await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01', lastDay }, CTX).catch(
+      error => error,
+    )
+
+    expect(refusal).toMatchObject({ field: 'lastDay', message })
+  })
+
+  it('takes a last day a month on, the longest, and a counted kind’s own one day', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never)
+    const events = recordEvents()
+    await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01', lastDay: '2027-03-31' }, CTX)
+    expect(dayOf(events[0]?.endDate ?? new Date(0), MARTINIQUE)).toBe('2027-03-31')
+
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
+      ...MIDWEEK,
+      wholeDays: true,
+      durationDays: 1,
+      attendanceKind: 'midweek',
+    } as never)
+    await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01', lastDay: '2027-03-01' }, CTX)
+    expect(dayOf(events[1]?.endDate ?? new Date(0), MARTINIQUE)).toBe('2027-03-01')
+  })
+
+  it('reads only what the kind needs: a last day on a timed kind and hours on a whole-days one are ignored', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    const events = recordEvents()
+    await createProgrammeOnDay(db, { templateId: 270, day: '2027-01-21', lastDay: '2027-01-25' }, CTX)
+    expect(hour(events[0]?.startDate)).toBe('19:00')
+
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, wholeDays: true, durationDays: 3 } as never)
+    await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01', startTime: '18:00', endTime: '19:00' }, CTX)
+    expect(dayOf(events[1]?.endDate ?? new Date(0), MARTINIQUE)).toBe('2027-03-03')
   })
 
   it('refuses a day the template already has a programme on, naming it', async () => {

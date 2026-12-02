@@ -4,7 +4,8 @@ import { isCalendarDay } from '~/shared/utils/calendar-day'
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 /**
- * « Créer un nouvel évènement », in its two modes. `today` is the congregation's calendar day: nothing is created before it.
+ * « Créer un nouvel évènement », for an event of a kind or « Autre évènement ». `today` is the congregation's calendar day:
+ * nothing is created before it.
  */
 export function programmeCreationSchema(today: string) {
   const day = z
@@ -12,8 +13,9 @@ export function programmeCreationSchema(today: string) {
     .refine(value => isCalendarDay(value), { error: () => m.programs_new_error_day(), abort: true })
     .refine(value => value >= today, { error: () => m.programs_new_error_past() })
 
-  // Its hours, or its last day over whole days, as the form sends them for the kind: the server reads what its kind
-  // needs and refuses the rest (createProgrammeOnDay).
+  // Its hours, or its last day over whole days, as the form sends them for the kind: createProgrammeOnDay reads the ones
+  // its kind needs, ignores the others, and refuses a cleared one. Blank reads as unset here, as Conform has it: the
+  // route tells a cleared field from one not sent.
   const optional = (schema: z.ZodString) => z.preprocess(value => (value === '' ? undefined : value), schema.optional())
   const single = z.object({
     mode: z.literal('single'),

@@ -11,7 +11,8 @@ import { isCalendarDay } from '~/shared/utils/calendar-day'
 import { cn } from '~/shared/utils/utils'
 import { EventFieldInputs } from '../EventFieldInputs'
 import { CreationScheduleList } from './CreationScheduleList'
-import { DayField, FieldError } from './creation-fields'
+import type { CreationErrors } from './creation-errors'
+import { DayField, FieldError, TimeField } from './creation-fields'
 import { templateLine, weekdayName } from './creation-labels'
 import type { FreeformSpan, ProgrammeCreationState } from './use-programme-creation'
 
@@ -20,16 +21,16 @@ const FREEFORM = 'freeform'
 interface SectionsProps {
   state: ProgrammeCreationState
   templates: CreationTemplate[]
-  errors: Record<string, string[] | null | undefined>
+  errors: CreationErrors
   today: string
   canFreeform: boolean
-  /** The programme the template already has on the day refused. */
+  /** The event the kind already has on the day refused. */
   existingId: number | undefined
   /** Whom a « person » question may name (D60). */
   people: PersonOption[]
 }
 
-/** « Une seule date »: any template, a regular meeting included, or another event with its own name and hours. */
+/** What to create and when: any kind's event, a regular meeting included, or another event with its own name and hours. */
 export function CreationSingleSections(props: SectionsProps) {
   const { state, templates, errors, today, canFreeform, existingId, people } = props
   const { template } = state
@@ -169,16 +170,7 @@ export function CreationSingleSections(props: SectionsProps) {
               {m.programs_new_see_existing()}
             </Link>
           )}
-          {!wholeDays && (freeform || template != null) && (
-            <HoursFields
-              key={template?.id ?? FREEFORM}
-              errors={errors}
-              start={freeform ? undefined : state.startTime}
-              end={freeform ? undefined : state.endTime}
-              onStart={freeform ? undefined : state.setStartTime}
-              onEnd={freeform ? undefined : state.setEndTime}
-            />
-          )}
+          {!wholeDays && <HoursFields errors={errors} state={state} />}
           {moved && template?.weekDay != null && weekDay != null && (
             <p className="col-span-full text-faint text-sm">
               {m.programs_new_moved_hint({ usual: weekdayName(template.weekDay) })}
@@ -198,48 +190,25 @@ export function CreationSingleSections(props: SectionsProps) {
 }
 
 /** The start and the end: « Autre évènement »'s own, or a kind's prefilled with its usual hours and editable. */
-function HoursFields({
-  errors,
-  start,
-  end,
-  onStart,
-  onEnd,
-}: {
-  errors: Record<string, string[] | null | undefined>
-  start?: string
-  end?: string
-  onStart?: (value: string) => void
-  onEnd?: (value: string) => void
-}) {
-  const controlled = onStart != null && onEnd != null
-  const value = (text: string | undefined, change?: (next: string) => void) =>
-    controlled
-      ? { value: text ?? '', onChange: (event: { target: { value: string } }) => change?.(event.target.value) }
-      : {}
+function HoursFields({ errors, state }: { errors: CreationErrors; state: ProgrammeCreationState }) {
   return (
     <>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="creation-start">{m.programs_new_start_label()}</Label>
-        <Input
-          id="creation-start"
-          name="startTime"
-          type="time"
-          aria-invalid={errors.startTime != null}
-          {...value(start, onStart)}
-        />
-        <FieldError messages={errors.startTime} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="creation-end">{m.programs_new_end_label()}</Label>
-        <Input
-          id="creation-end"
-          name="endTime"
-          type="time"
-          aria-invalid={errors.endTime != null}
-          {...value(end, onEnd)}
-        />
-        <FieldError messages={errors.endTime} />
-      </div>
+      <TimeField
+        id="creation-start"
+        name="startTime"
+        label={m.programs_new_start_label()}
+        value={state.startTime}
+        onChange={state.setStartTime}
+        errors={errors.startTime}
+      />
+      <TimeField
+        id="creation-end"
+        name="endTime"
+        label={m.programs_new_end_label()}
+        value={state.endTime}
+        onChange={state.setEndTime}
+        errors={errors.endTime}
+      />
     </>
   )
 }

@@ -16,7 +16,8 @@ describe('programmeCreationSchema', () => {
     expect(issues({ mode: 'single', templateId: '272', day: '2026-11-10' })).toEqual({})
   })
 
-  // « Créer un nouvel évènement » gives any kind its own hours or last day; blank is the kind's.
+  // « Créer un nouvel évènement » gives any kind its own hours or last day; the route tells a cleared one from one not
+  // sent.
   it('reads a kind’s hours and last day, blank ones as unset, and refuses a last day that is not a day', () => {
     expect(
       schema.parse({

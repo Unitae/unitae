@@ -16,7 +16,7 @@ interface Options {
 }
 
 /** Hours or a last day a person gave a kind's event, beyond the kind's own; unset while they keep the kind's. */
-export interface KindTiming {
+interface KindTiming {
   startTime?: string
   endTime?: string
   lastDay?: string
@@ -30,6 +30,7 @@ export function useProgrammeCreation({ templates, canFreeform, day: initialDay }
   // « Autre évènement »: a few hours on its day, or whole days; its last day follows its first until the person edits it.
   const [span, setSpan] = useState<FreeformSpan>('hours')
   const [lastDayEdit, setLastDayEdit] = useState<string | null>(null)
+  const [freeformHours, setFreeformHours] = useState({ startTime: '', endTime: '' })
   // Per kind, so switching kinds back and forth keeps what was typed for each.
   const [timings, setTimings] = useState<Record<number, KindTiming>>({})
 
@@ -37,16 +38,18 @@ export function useProgrammeCreation({ templates, canFreeform, day: initialDay }
   const own = template == null ? undefined : timings[template.id]
   const setTiming = (change: KindTiming) =>
     template != null && setTimings(current => ({ ...current, [template.id]: { ...current[template.id], ...change } }))
+  const setHours = (change: Partial<typeof freeformHours>) =>
+    choice === 'freeform' ? setFreeformHours(current => ({ ...current, ...change })) : setTiming(change)
 
   return {
     choice,
     setChoice,
     template,
-    /** The kind's hours, or what the person gave instead. */
-    startTime: own?.startTime ?? template?.startTime ?? '',
-    endTime: own?.endTime ?? template?.endTime ?? '',
-    setStartTime: (startTime: string) => setTiming({ startTime }),
-    setEndTime: (endTime: string) => setTiming({ endTime }),
+    /** The kind's hours, or what the person gave instead; « Autre évènement »'s own. */
+    startTime: choice === 'freeform' ? freeformHours.startTime : (own?.startTime ?? template?.startTime ?? ''),
+    endTime: choice === 'freeform' ? freeformHours.endTime : (own?.endTime ?? template?.endTime ?? ''),
+    setStartTime: (startTime: string) => setHours({ startTime }),
+    setEndTime: (endTime: string) => setHours({ endTime }),
     /** The last day of a whole-days kind: the kind's own length from its first day, or what the person gave. */
     kindLastDay:
       template?.wholeDays && isCalendarDay(day)

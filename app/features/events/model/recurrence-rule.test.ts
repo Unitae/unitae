@@ -153,6 +153,17 @@ describe('planOccurrenceLinks', () => {
     expect(links).toEqual([{ id: 2, occurrenceDay: '2026-12-10' }])
   })
 
+  it('links only an event at its exact hours: its end and its whole-day flag count too', () => {
+    expect(planOccurrenceLinks({ ...input, events: [event(1, '2026-12-03', { endTime: '20:00' })] })).toEqual([])
+    const whole = { wholeDays: true, durationDays: 1, startTime: '', endTime: '' }
+    const days = eventDatesOf(whole, '2026-11-30', ZONE)
+    const monday = { ...rule, weekDay: 1 }
+    const at = (allDay: boolean) =>
+      planOccurrenceLinks({ ...input, rule: monday, kind: whole, events: [{ id: 1, ...days, allDay }] })
+    expect(at(true)).toEqual([{ id: 1, occurrenceDay: '2026-11-30' }])
+    expect(at(false)).toEqual([])
+  })
+
   it('links nothing outside the repetition’s validity', () => {
     const bounded = { ...rule, validFrom: '2026-12-10', validUntil: '2026-12-17' }
     const links = planOccurrenceLinks({

@@ -8,14 +8,9 @@ import type { PersonOption } from '~/shared/ui/PersonDropdown'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { SinglePreview } from './CreationPreview'
 import { CreationSingleSections } from './CreationSingleSections'
+import { type CreationActionData, standingRefusal } from './creation-errors'
 import { FieldError } from './creation-fields'
 import { useProgrammeCreation } from './use-programme-creation'
-
-/** What the action answers when it refuses: the form's errors, and the event a taken day already has. */
-export interface CreationActionData {
-  result: { error?: Record<string, string[] | null> | null }
-  existingId?: number
-}
 
 interface ProgrammeCreationFormProps {
   templates: CreationTemplate[]
@@ -43,7 +38,7 @@ export function ProgrammeCreationForm({
   result,
 }: ProgrammeCreationFormProps) {
   const state = useProgrammeCreation({ templates, canFreeform: canManage, day })
-  const errors = result?.result.error ?? {}
+  const { errors, existingId } = standingRefusal(result, state)
 
   return (
     <Form method="post" className="flex flex-col gap-4 pb-24">
@@ -56,7 +51,7 @@ export function ProgrammeCreationForm({
             errors={errors}
             today={today}
             canFreeform={canManage}
-            existingId={result?.existingId}
+            existingId={existingId}
             people={people}
           />
           <FieldError messages={errors['']} />
