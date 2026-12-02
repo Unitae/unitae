@@ -1,8 +1,14 @@
 import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { data, redirect, useFetcher, useSearchParams } from 'react-router'
-import { isSystemTemplate, type ProgrammeTemplateCounts, programmeTemplate } from '~/features/events'
-import { canEditKindSettings, getTemplates, responsibleKindIds } from '~/features/events/index.server'
+import { isSystemTemplate, kindHabit, type ProgrammeTemplateCounts, programmeTemplate } from '~/features/events'
+import {
+  canChangeEventsOfKind,
+  canEditKindSettings,
+  getTemplates,
+  kindHabits,
+  responsibleKindIds,
+} from '~/features/events/index.server'
 import { setProgrammeShowsAttendance } from '~/features/settings/server/programme-attendance-setting.server'
 import { getTypePanel } from '~/features/settings/server/type-panel.queries'
 import { NewTemplateDialog } from '~/features/settings/ui/NewTemplateDialog'
@@ -25,6 +31,7 @@ import { useUnsavedChanges } from '~/shared/ui/hooks/use-unsaved-changes'
 import { SettingRow } from '~/shared/ui/SettingRow'
 import { Switch } from '~/shared/ui/switch'
 import { DiscardChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
+import { dayOf } from '~/shared/utils/calendar-day'
 import { okWithToast, redirectWithToast } from '../_toast.server'
 import { handleTemplateAction } from './_template-action.server'
 import type { Route } from './+types/list'
@@ -40,14 +47,22 @@ function countsOf(template: ProgrammeTemplateCounts) {
 export function loader({ request, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
   const isManager = permissions.has(Permission.CanManageProgramTemplates)
+  const can = (permission: Permission) => permissions.has(permission)
+  const userId = context.get(currentAccountContext).id
 
   return withScopeFromContext(context, async (db, congregationId) => {
     // The templates' managers every kind; a kind's own responsible, theirs alone (D70). A schedule template's
     // responsible fills its schedules on the meetings, nothing here (6a-1c).
-    const own = isManager ? null : await responsibleKindIds(db, context.get(currentAccountContext).id, congregationId)
+    const own = isManager ? null : await responsibleKindIds(db, userId, congregationId)
     if (own != null && own.length === 0) throw redirect('/settings')
 
+    const today = dayOf(new Date(), context.get(congregationContext).timezone)
     const all = await getTemplates(db, congregationId)
+    const habits = await kindHabits(
+      db,
+      all.map(template => template.id),
+      { congregationId, today },
+    )
     const rows: TemplateRow[] = all
       .filter(template => own == null || own.includes(template.id))
       .map(template => ({
@@ -55,11 +70,10 @@ export function loader({ request, context }: Route.LoaderArgs) {
         key: template.key,
         name: template.name,
         color: template.color,
-        weekDay: template.weekDay,
-        startTime: template.startTime,
+        // Its day and hours are its repetitions' (D77).
+        habit: habits.get(template.id) ?? kindHabit([], today),
         wholeDays: template.wholeDays,
         durationDays: template.durationDays,
-        endTime: template.endTime,
         // What its schedule templates hold (6b-0).
         ...countsOf(template),
         responsible: template.responsibleRole,
@@ -67,13 +81,14 @@ export function loader({ request, context }: Route.LoaderArgs) {
     // The type open in the side panel (`?type=`, 6b-2b): its fields and the schedule templates it uses.
     const open = Number(new URL(request.url).searchParams.get('type'))
     const panel =
-      Number.isInteger(open) && rows.some(row => row.id === open)
-        ? await getTypePanel(db, open, { congregationId, timeZone: context.get(congregationContext).timezone })
-        : null
+      Number.isInteger(open) && rows.some(row => row.id === open) ? await getTypePanel(db, open, congregationId) : null
     // Who answers for the type is the managers' to set: a kind's responsible gets no roles to pick from.
     const type = panel == null || isManager ? panel : { ...panel, roles: [], storedRole: null }
     return {
       type,
+      // « Récurrences » in its panel: when it takes place, and the way to them for whoever may see them (D56).
+      habit: rows.find(row => row.id === panel?.id)?.habit ?? kindHabit([], today),
+      seesRepetitions: panel != null && (await canChangeEventsOfKind(db, can, userId, panel.id, congregationId)),
       templates: rows.filter(row => !isSystemTemplate(row.key)),
       builtIn: isManager ? rows.filter(row => isSystemTemplate(row.key)) : [],
       isManager,
@@ -133,7 +148,7 @@ async function typeAction(
 }
 
 export default function TemplateListPage({ loaderData }: Route.ComponentProps) {
-  const { type, templates, builtIn, isManager, showsAttendance } = loaderData
+  const { type, habit, seesRepetitions, templates, builtIn, isManager, showsAttendance } = loaderData
   const [creating, setCreating] = useState(false)
   // The open type, docked beside the list from 1280 px, a sheet below; leaving it with changes not saved asks first.
   const docked = useMediaQuery('(min-width: 1280px)') === true
@@ -154,7 +169,15 @@ export default function TemplateListPage({ loaderData }: Route.ComponentProps) {
     ;(row ?? document.querySelector<HTMLElement>('[data-row-primary]'))?.focus()
   }, [type])
   const panel = type && (
-    <TypePanel type={type} manager={isManager} docked={docked} onClose={close} onDirtyChange={setDirty} />
+    <TypePanel
+      type={type}
+      habit={habit}
+      seesRepetitions={seesRepetitions}
+      manager={isManager}
+      docked={docked}
+      onClose={close}
+      onDirtyChange={setDirty}
+    />
   )
   const attendanceFetcher = useFetcher()
   // Shown as asked while the change is on its way.

@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { isUntouched } from '~/features/events/model/untouched-event'
-import { UNTOUCHED_EVENT } from './empty-meetings.queries'
+import { UNTOUCHED_EVENT } from './untouched-event-filter'
 
 // UNTOUCHED_EVENT decides which events the system may move or delete with their kind (spec §5.1a): created by the job,
 // with no attendance, not changed on its own, and nothing it holds changed by a person — the database keeps that mark

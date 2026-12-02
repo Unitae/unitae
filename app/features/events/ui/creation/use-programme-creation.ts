@@ -46,8 +46,8 @@ export function useProgrammeCreation({ templates, canFreeform, day: initialDay }
     setChoice,
     template,
     /** The kind's hours, or what the person gave instead; « Autre évènement »'s own. */
-    startTime: choice === 'freeform' ? freeformHours.startTime : (own?.startTime ?? template?.startTime ?? ''),
-    endTime: choice === 'freeform' ? freeformHours.endTime : (own?.endTime ?? template?.endTime ?? ''),
+    startTime: choice === 'freeform' ? freeformHours.startTime : (own?.startTime ?? template?.habit.startTime ?? ''),
+    endTime: choice === 'freeform' ? freeformHours.endTime : (own?.endTime ?? template?.habit.endTime ?? ''),
     setStartTime: (startTime: string) => setHours({ startTime }),
     setEndTime: (endTime: string) => setHours({ endTime }),
     /** The last day of a whole-days kind: the kind's own length from its first day, or what the person gave. */

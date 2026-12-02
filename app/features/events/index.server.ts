@@ -9,7 +9,6 @@ export { deleteScheduleTemplate } from './server/delete-schedule-template.server
 export { deleteTemplate } from './server/delete-template.server'
 export { duplicateScheduleTemplate } from './server/duplicate-schedule-template.server'
 export { duplicateTemplate } from './server/duplicate-template.server'
-export { countMeetingsToMove, UNTOUCHED_EVENT } from './server/empty-meetings.queries'
 export {
   type FieldAnswer,
   type FieldAnswerRefusal,
@@ -62,6 +61,7 @@ export {
   orderKindFields,
   updateKindField,
 } from './server/kind-fields.server'
+export { kindComesBack, kindHabits } from './server/kind-habit.queries'
 export { type KindResponsibleRefusal, setEventKindResponsible } from './server/kind-responsible.server'
 export {
   type AddKindScheduleTemplateRefusal,
@@ -78,7 +78,6 @@ export {
   type LastAssignment,
   type NextAbsence,
 } from './server/member-engagement.queries'
-export { moveEmptyMeetings } from './server/move-empty-meetings.server'
 export { eventsNotifications } from './server/notifications.server'
 export { getOurSpeakerListPage } from './server/our-speakers.queries'
 export { removeOurSpeakerEntry } from './server/our-speakers.server'
@@ -90,6 +89,7 @@ export { extendRecurringEvents, reanchorEmptyMeetings, syncRecurringKinds } from
 export { reorderTemplateServices } from './server/reorder-services.server'
 export {
   answersForASchedule,
+  canChangeEventsOfKind,
   canEditKindSettings,
   responsibleKindIds,
 } from './server/schedule-rights.server'
@@ -125,3 +125,4 @@ export {
   renameTemplateSection,
   templatePartPlace,
 } from './server/template-sections.server'
+export { UNTOUCHED_EVENT } from './server/untouched-event-filter'

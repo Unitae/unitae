@@ -3,7 +3,7 @@
 **Status:** In progress (2026-12-02) — implementation plan for [event schedules](./event-schedules.md)
 and [event documents](./event-documents.md). PRs 0 to 6, PR 7's steps 7-0, 7a-1, 7b-1, 7b-2, 7c, 7d-1a, 7d-1b,
 7d-1c-1, 7d-1c-2, 7d-2a and 7d-2b, and the first event document (Doc 1) have shipped; §3 says what is under way.
-Decisions D1–D76 are in the spec; the plan adds no product decision of its own, only the technical choices listed in §1.
+Decisions D1–D77 are in the spec; the plan adds no product decision of its own, only the technical choices listed in §1.
 **Author:** Nathanaël Cherrier
 **Related:** [Meeting Attendance](../meeting-attendance.md), [Data Transfer](../data-transfer.md),
 [Architecture Conventions](../architecture-conventions.md), [Permissions & Roles](../permissions-and-roles.md)
@@ -164,7 +164,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7d-2c | « Répétitions » page under Réunions (D56), named « Évènements récurrents », a repetition « une récurrence » in the UI (user, 2026-12-02): every repetition by kind, side panel, rights, help — read only (its row's change to come, ended ones on request, the panel linking to the kind in Réglages until 7d-2d) — shipped (#750) | — | yes |
 | 7d-2d | The repetition form: create (rhythm, name, answers, in-form assignees) and change its values, copied onto its events as the system; the job stops copying the kind's Réglages day and hours onto its repetition (the backfill gives one only to a kind that never had one, so `letGo` lost its last caller and went); a schedule filled entirely from it starts published, without notice (D68, D72), a person it names told once on save by the assignment e-mail; a rename or a move sets `changedOnce` (D21); the mover, the time-zone re-anchoring and the kind's mark read the repetition; the event form's « Propre à cet évènement » / « revenir à … » (user, 2026-12-02); archive 2.35 — shipped (#751, before 7d-3a and 7d-3b: `main` is not deployed until they are in). Its rhythm changes from a date (7d-3a); an answer changed on the event form does not set `changedOnce` yet, and in-form duties show no mark | bump | yes |
 | 7d-3a-1 | Changing a repetition from a date (« À partir du »): its coming events listed with what each will do (one plan for the list and the save), untouched ones follow, « Déplacer aussi les N préparés », counted ones never move, one e-mail per person moved (D57, D67, D76) — in review | — | yes |
-| 7d-3a-2 | Day and hours leave Réglages (D58): a new event or repetition of a kind starts from its latest repetition's hours | — | yes |
+| 7d-3a-2 | Day and hours leave Réglages (D58, D77), « Déplacer les évènements à venir » with them: a new event or repetition of a kind starts from its latest repetition's hours. The kind's columns stay, read by the backfill, older archives and an image still running — in review | — | yes |
 | 7d-3b | « Arrêter » and deleting a kind, each after a warning saying what goes and who is told (D32, D67) | — | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
 | 7f | Demo seed with the new kinds | — | none |
@@ -193,7 +193,7 @@ Bugs in today's code that would otherwise flow into the backfills, and the origi
 | Whom to warn | `list-user-conflicts-in-range.server.ts` resolves a responsible role's people through the same rule as `resolveEffectiveRoleIds` (accounts holding it by hand or through a member seat), not `role.members.user` only. |
 | Apply template | `listApplicableTemplates` (`events-auth.server.ts`) never offers a system template: applying « day-off » turned a meeting into an absence. |
 | Account deletion | `deleteAccount` (`settings/server/delete-account.server.ts`) no longer ends in a foreign-key error: the account's day-off events whose owner has no record are deleted with it, its other events lose their author (`createdById` → null). Day-offs of an account linked to a record are handed to the record in PR 1; until then deletion is refused for them with « Ce compte a des absences » (`AccountRefusal`). Its origin stays `manual`, so a hand-made event never becomes an empty meeting a template move may delete. |
-| Origin (T10) | Migration `add_event_origin`: `Event.origin` (`job` / `manual` / `import`, CHECK, default `manual`), backfilled `job` where `createdById` is null and the event has no part, service or count, `manual` otherwise. `createEmptyMeetings` writes `job`, imports `import`; `EMPTY_MEETING` (`empty-meetings.queries.ts`) and `reanchorEmptyMeetings` test `origin = 'job'` instead of a null author. The previous image creates events with the default `manual` — its empty meetings during the rollout are fixed by a second run of the backfill in PR 1. Archive: `events.ndjson` carries it. |
+| Origin (T10) | Migration `add_event_origin`: `Event.origin` (`job` / `manual` / `import`, CHECK, default `manual`), backfilled `job` where `createdById` is null and the event has no part, service or count, `manual` otherwise. `createEmptyMeetings` writes `job`, imports `import`; `EMPTY_MEETING` (`untouched-event-filter.ts`) and `reanchorEmptyMeetings` test `origin = 'job'` instead of a null author. The previous image creates events with the default `manual` — its empty meetings during the rollout are fixed by a second run of the backfill in PR 1. Archive: `events.ndjson` carries it. |
 | Absences on the board | Found by the reference suite: the programme document's form ticks every template by default, the « day-off » template included, so the board's programme lists each absence as a dated « Absence » entry. The form (`ProgrammeConfigFields.tsx`, `dynamic-form.queries.ts`) and the builders (`dynamic-documents.server.ts`) leave system templates out; stored configurations that include it are read without it. |
 | Board documents on import | Found by the reference suite: `importBoardDynamicDocumentSettings` matches an existing document on (type, ref), and every programme document has a null ref, so an archive with several keeps only the last one. Each archived document is created, matched only through the id map. |
 | Order of services | Found by the reference suite: services are read without an `ORDER BY` in the board builders, the release notices and the calendar feed, so the printed sheet lists them in whatever order the database returns. Ordered by their position in the template (the template service part's id, the order they were created in) wherever they are read. |
@@ -761,7 +761,7 @@ refills a passed day nor creates on the old weekday. PR 8 stops writing the temp
 `moveEmptyMeetings` becomes the rule split of spec §5.6 (D20–D22): new `split-rule.server.ts` (TDD;
 the new rule inherits the old mark; moves and collisions key on the rule, never on another rule's
 meeting), `stop-rule.server.ts` for « Arrêter la répétition » (D32),
-the empty-meeting definition of §5.1a in `empty-meetings.queries.ts`. `reanchorEmptyMeetings`,
+the empty-meeting definition of §5.1a in `untouched-event-filter.ts`. `reanchorEmptyMeetings`,
 `createProgrammeSeries`, `createProgrammeOnDay` read rules. Import restores the rules and the events' links in
 the same transaction as the events (7d-1b), so the first run does not refill imported weeks.
 
@@ -874,7 +874,7 @@ Inventory of November 2026 (test files excluded). Paths under `features/`.
 **`Event.status` (~40 files).** Writers: `events/server/event-status.server.ts`,
 `event-status.policy.ts`, `event-status-bulk.server.ts`, `delete-events.server.ts`,
 `recurring-events.server.ts`, `days-off.server.ts`. Readers: events `model/programme-access.ts`,
-`programme-list.queries.ts`, `empty-meetings.queries.ts`, `event-part-assignments.server.ts`,
+`programme-list.queries.ts`, `untouched-event-filter.ts`, `event-part-assignments.server.ts`,
 `notify-assignment.server.ts`, `build-share-message.server.ts`, `days-off.queries.ts`,
 `list-user-conflicts-in-range.server.ts`, `personal-assignments.server.ts`,
 `member-engagement.queries.ts`, `cadence-shared.server.ts`, `list-user-cadence.server.ts`,

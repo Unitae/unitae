@@ -2,18 +2,14 @@ import { getFormProps, getInputProps, type SubmissionResult, useForm } from '@co
 import { parseWithZod } from '@conform-to/zod/v4'
 import { useEffect, useRef } from 'react'
 import { useFetcher } from 'react-router'
-import { dayLabel } from '~/features/events'
 import { createTemplateSchema } from '~/features/settings/schemas/template.schema'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '~/shared/ui/dialog'
 import { Input } from '~/shared/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select'
 import { SettingsField } from './SettingsField'
 
-const WEEK = [1, 2, 3, 4, 5, 6, 0]
-
-/** Creates a type from its name, day and times; its side panel opens to fill it in, and the dialog closes. */
+/** Creates a type from its name; its side panel opens to fill it in, and the dialog closes. */
 export function NewTemplateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const fetcher = useFetcher<SubmissionResult<string[]>>()
   const [form, fields] = useForm({
@@ -50,37 +46,6 @@ export function NewTemplateDialog({ open, onOpenChange }: { open: boolean; onOpe
               autoComplete="off"
             />
           </SettingsField>
-          <SettingsField id={fields.weekDay.id} label={m.settings_template_edit_weekday_label()}>
-            <Select name={fields.weekDay.name} defaultValue="none">
-              <SelectTrigger id={fields.weekDay.id} className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">{m.settings_templates_one_time()}</SelectItem>
-                {WEEK.map(day => (
-                  <SelectItem key={day} value={String(day)}>
-                    {dayLabel(day)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </SettingsField>
-          <div className="grid grid-cols-2 gap-3">
-            <SettingsField
-              id={fields.startTime.id}
-              label={m.settings_template_edit_start_time_label()}
-              error={fields.startTime.errors?.[0]}
-            >
-              <Input {...getInputProps(fields.startTime, { type: 'time' })} defaultValue="19:00" />
-            </SettingsField>
-            <SettingsField
-              id={fields.endTime.id}
-              label={m.settings_template_edit_end_time_label()}
-              error={fields.endTime.errors?.[0]}
-            >
-              <Input {...getInputProps(fields.endTime, { type: 'time' })} defaultValue="21:00" />
-            </SettingsField>
-          </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {m.common_cancel()}

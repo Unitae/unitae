@@ -11,6 +11,7 @@ const PANEL_TITLE_RE = /^Chaque /
 const NO_MATCH = 'Aucune récurrence ne correspond.'
 const NEW_URL_RE = /\/programs\/repetitions\/new/
 const KIND_URL_RE = /[?&]kind=\d+/
+const TYPE_HOURS_RE = /· \d{2}:\d{2} – \d{2}:\d{2}/
 
 test.describe('Repetitions page', () => {
   test.beforeEach(async ({ page }) => {
@@ -83,5 +84,17 @@ test.describe('Repetitions page', () => {
     await expect(page.getByText('1 modification non enregistrée')).toBeVisible()
     await page.getByRole('link', { name: 'Annuler' }).click()
     await expect(page).toHaveURL(OPEN_URL_RE)
+  })
+
+  // A type has no day or hours of its own: its panel says which repetitions it has, and opens them.
+  test('is reached from a type that comes back, in Réglages', async ({ page }) => {
+    await page.goto('/settings/templates')
+    await page.waitForLoadState('networkidle')
+    const row = page.getByRole('row').filter({ hasText: TYPE_HOURS_RE }).first()
+    if ((await row.count()) === 0) test.skip()
+    await row.getByRole('link').click()
+    await page.getByRole('region', { name: 'Récurrences' }).getByRole('link', { name: 'Voir' }).click()
+    await expect(page).toHaveURL(KIND_URL_RE)
+    await expect(page.getByRole('heading', { level: 1, name: 'Évènements récurrents' })).toBeVisible()
   })
 })

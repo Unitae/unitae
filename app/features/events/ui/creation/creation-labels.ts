@@ -13,21 +13,22 @@ export function weekdayName(weekDay: number): string {
 }
 
 /** Its hours, « 19:00 – 20:45 », or for a type made of whole days its number of days, « 7 jours » (D14). */
-export function hoursLabel(template: {
-  startTime: string
-  endTime: string
-  wholeDays?: boolean
-  durationDays?: number
-}): string {
-  if (template.wholeDays) return m.events_kind_days({ count: template.durationDays ?? 1 })
-  return `${template.startTime} – ${template.endTime}`
+function hoursLabel(template: CreationTemplate): string {
+  if (template.wholeDays) return m.events_kind_days({ count: template.durationDays })
+  return `${template.habit.startTime} – ${template.habit.endTime}`
 }
 
-/** « Habituellement le jeudi · 19:00 – 20:45 »; the hours alone for a kind without a day of its own. */
+/**
+ * « Habituellement le jeudi · 19:00 – 20:45 » for a kind that comes back on one day, « 8 récurrences » on several; for one
+ * that does not come back, its days, else nothing: it has no hours of its own (D77).
+ */
 export function templateLine(template: CreationTemplate): string {
-  const hours = hoursLabel(template)
-  if (template.weekDay == null) return hours
-  return m.programs_new_usually({ weekday: weekdayName(template.weekDay), hours })
+  const { usualDay, count } = template.habit
+  if (usualDay != null) {
+    return m.programs_new_usually({ weekday: weekdayName(usualDay), hours: hoursLabel(template) })
+  }
+  if (count > 1) return m.repetitions_count({ count })
+  return template.wholeDays ? hoursLabel(template) : ''
 }
 
 /** What a schedule holds: « 15 parties », « 4 services ». */

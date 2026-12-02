@@ -55,12 +55,8 @@ export async function updateTemplate(
   templateId: number,
   data: {
     name?: string
-    weekDay?: number | null
-    isRecurring?: boolean
     description?: string
     color?: string
-    startTime?: string
-    endTime?: string
     attendanceKind?: AttendanceKind
   },
   congregationId: number,
@@ -74,18 +70,12 @@ export async function updateTemplate(
     select: {
       key: true,
       name: true,
-      weekDay: true,
-      isRecurring: true,
       description: true,
       color: true,
-      startTime: true,
-      endTime: true,
       attendanceKind: true,
     },
   })
-  // Recurrence is « has a weekday »: the column follows the day whenever the day is written.
-  const withRecurrence = data.weekDay !== undefined ? { ...data, isRecurring: data.weekDay != null } : data
-  const scoped = existing != null && isSystemTemplate(existing.key) ? { color: data.color } : withRecurrence
+  const scoped = existing != null && isSystemTemplate(existing.key) ? { color: data.color } : data
   // Only what differs from the saved template is written and logged: a save that changes nothing leaves no trace.
   const changed = Object.fromEntries(
     Object.entries(scoped).filter(

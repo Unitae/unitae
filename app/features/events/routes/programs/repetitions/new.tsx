@@ -1,6 +1,7 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { data, Link, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
+import { MAX_WEEKLY_KIND_DAYS } from '~/features/events/model/event-days'
 import { repetitionCreationSchema } from '~/features/events/schemas/repetition.schema'
 import { canManageAnyProgram, listApplicableTemplates } from '~/features/events/server/events-auth.server'
 import { repetitionFormData } from '~/features/events/server/repetition-form.queries'
@@ -38,27 +39,29 @@ function rightsOf(context: Route.LoaderArgs['context']) {
  */
 export function loader({ request, context }: Route.LoaderArgs) {
   const { can, userId } = rightsOf(context)
+  const today = dayOf(new Date(), context.get(congregationContext).timezone)
   const chosen = Number(new URL(request.url).searchParams.get('kind'))
   return withScopeFromContext(context, async (db, congregationId) => {
     if (!(await canManageAnyProgram(db, can, userId, congregationId))) throw redirect('/')
     const kinds = await listApplicableTemplates(db, can, userId, congregationId)
     const form =
       Number.isInteger(chosen) && kinds.some(kind => kind.id === chosen)
-        ? await repetitionFormData(db, { kindId: chosen, ruleId: null }, congregationId)
+        ? await repetitionFormData(db, { kindId: chosen, ruleId: null }, congregationId, today)
         : null
-    return { kinds, form, today: dayOf(new Date(), context.get(congregationContext).timezone) }
+    return { kinds, form, today }
   })
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
   const { can, userId } = rightsOf(context)
+  const today = dayOf(new Date(), context.get(congregationContext).timezone)
   const formData = await request.formData()
   const kindId = Number(formData.get('kindId'))
   const outcome = await withScopeFromContext(context, async (db, congregationId) => {
     if (!Number.isInteger(kindId) || !(await canChangeEventsOfKind(db, can, userId, kindId, congregationId))) {
       throw redirect(BACK)
     }
-    const form = await repetitionFormData(db, { kindId, ruleId: null }, congregationId)
+    const form = await repetitionFormData(db, { kindId, ruleId: null }, congregationId, today)
     if (form == null) throw redirect(BACK)
     const submission = parseWithZod(formData, { schema: repetitionCreationSchema({ wholeDays: form.kind.wholeDays }) })
     if (submission.status !== 'success') return { errors: submission.error ?? {} }
@@ -70,9 +73,9 @@ export async function action({ request, context }: Route.ActionArgs) {
       kindId,
       {
         ...rhythm,
-        // A kind of whole days has no hours: its repetition keeps its kind's, which its events never read.
-        startTime: startTime ?? form.kind.startTime,
-        endTime: endTime ?? form.kind.endTime,
+        // A kind of whole days has no hours: its repetition takes its habit's, which its events never read.
+        startTime: startTime ?? form.kind.habit.startTime,
+        endTime: endTime ?? form.kind.habit.endTime,
         validUntil: validUntil ?? null,
         name: name ?? null,
         ...parsed.values,
@@ -80,6 +83,9 @@ export async function action({ request, context }: Route.ActionArgs) {
       { congregationId, actorId: userId },
     )
     if (created == null) throw redirect(BACK)
+    if ('refused' in created) {
+      return { errors: { '': [m.settings_template_duration_week({ max: MAX_WEEKLY_KIND_DAYS })] } }
+    }
     return { created: created.id }
   })
   if ('errors' in outcome) return data({ errors: outcome.errors as Record<string, string[]> }, { status: 400 })

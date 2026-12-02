@@ -62,13 +62,13 @@ describe('duplicateTemplate', () => {
     expect(copy?.id).toBe(40)
     expect(vi.mocked(db.eventTemplate.create).mock.calls[0][0].data).toMatchObject({
       description: 'Vie et ministère',
-      weekDay: 4,
-      isRecurring: true,
       attendanceKind: 'midweek',
-      startTime: '19:00',
-      endTime: '20:45',
       congregationId: 1,
     })
+    // Not the day an older one left on it: the job would make a repetition of it, which Réglages no longer shows (D77).
+    const written = vi.mocked(db.eventTemplate.create).mock.calls[0][0].data
+    expect(written).toMatchObject({ isRecurring: false })
+    expect(written).not.toHaveProperty('weekDay')
     expect(vi.mocked(db.eventKindScheduleTemplate.createMany).mock.calls[0][0]).toEqual({
       data: [
         { eventKindId: 40, scheduleTemplateId: 8, order: 0, inForm: false, congregationId: 1 },

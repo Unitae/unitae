@@ -1043,13 +1043,10 @@
     "settings_general_password_security_scope_everyone": "Everyone",
     "settings_general_password_security_scope_everyone_hint": "Every account in the congregation.",
     "settings_templates_meta_title": "Event types - Settings - Unitae",
-    "settings_templates_subtitle": "What repeats from one event to the next: day, times, attendance and the schedules used.",
-    "settings_templates_subtitle_responsible": "What repeats from one event to the next: day, times and the schedules used.",
+    "settings_templates_subtitle": "What repeats from one event to the next: length, attendance and the schedules used.",
+    "settings_templates_subtitle_responsible": "What repeats from one event to the next: length and the schedules used.",
     "settings_templates_new_button": "New type",
     "settings_templates_one_time": "One-off",
-    "settings_template_edit_weekday_label": "Day of the week",
-    "settings_template_edit_start_time_label": "Start time",
-    "settings_template_edit_end_time_label": "End time",
     "settings_template_edit_color_label": "Colour",
     "settings_template_system_body_freeform": "Reserved by the app for one-time events that do not fit a recurring type.",
     "settings_template_schedules_in_form": "In the form",
@@ -2534,11 +2531,11 @@
         }
     ],
     "programs_new_template_title": "Kind",
-    "programs_new_template_description": "The kind gives its hours and its schedules.",
+    "programs_new_template_description": "The kind gives its schedules.",
     "programs_new_freeform_name": "Other event",
     "programs_new_freeform_description": "A name and hours; parts are added afterwards",
     "programs_new_date_title": "Date",
-    "programs_new_date_description_template": "The hours come from the kind; you can change them.",
+    "programs_new_date_description_template": "The times are those of its latest recurring event; you can change them.",
     "programs_new_date_description_freeform": "Its name in the list and on the board, its day and its hours.",
     "programs_new_date_description_template_days": "Its first and last day; the kind gives its length, which you can change.",
     "programs_new_date_description_freeform_days": "Its name in the list and on the board, its first and last day.",
@@ -2670,7 +2667,7 @@
     "programs_edit_section_name_title": "The meeting",
     "programs_edit_section_name_body": "Its name, as it shows on the board and in e-mails.",
     "programs_edit_section_when_title": "Date and times",
-    "programs_edit_section_when_body": "They hold for this meeting only; its kind keeps its own.",
+    "programs_edit_section_when_body": "They hold for this meeting only.",
     "programs_edit_first_day_label": "First day",
     "programs_edit_last_day_label": "Last day",
     "programs_edit_section_days_title": "Dates",
@@ -6304,60 +6301,6 @@
     "settings_templates_new_submit": "Create the type",
     "settings_templates_name_required": "Enter the type’s name.",
     "settings_template_page_subtitle": "Event type",
-    "settings_template_move_meetings_title": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} upcoming event is not on the type’s day, time or length.",
-                "countPlural=*": "{count} upcoming events are not on the type’s day, time or length."
-            }
-        }
-    ],
-    "settings_template_move_meetings_body": "Each event without a program goes to the type’s day in its own week. A week that already has its event on that day keeps it, and deleted weeks stay deleted.",
-    "settings_template_move_meetings_button": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Move the upcoming event",
-                "countPlural=*": "Move the {count} upcoming events"
-            }
-        }
-    ],
-    "settings_template_move_meetings_moved": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} event moved.",
-                "countPlural=*": "{count} events moved."
-            }
-        }
-    ],
-    "settings_template_move_meetings_removed": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} event deleted: its week already had one.",
-                "countPlural=*": "{count} events deleted: their week already had one."
-            }
-        }
-    ],
-    "settings_template_move_meetings_none": "The upcoming events are already on the type’s day and time.",
     "settings_template_page_used": [
         {
             "declarations": [
@@ -8147,6 +8090,22 @@
     "repetitions_form_submit": "Save",
     "repetitions_flash_created": "Recurring event created. Its events are created overnight.",
     "repetitions_flash_saved": "Recurring event saved.",
+    "repetitions_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} recurring event",
+                "countPlural=*": "{count} recurring events"
+            }
+        }
+    ],
+    "settings_template_repetitions": "Recurring events",
+    "settings_template_repetitions_none": "None: its events are created one by one.",
+    "settings_template_repetitions_see": "View",
     "repetitions_change_from": "From",
     "repetitions_change_list": "Coming events",
     "repetitions_change_none": "No event created from that date on. The next ones will take the new values.",

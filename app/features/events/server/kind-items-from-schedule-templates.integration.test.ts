@@ -167,6 +167,7 @@ describe('a meeting type’s items, from the schedule templates it uses', () => 
           const form = await getProgrammeCreationData(db, {
             congregationId,
             templateIds: [two.id, loose.id],
+            today: '2026-12-02',
           })
           const offered = (id: number) => {
             const row = form.templates.find(each => each.id === id)

@@ -1,6 +1,7 @@
 import { AttendanceKind, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
 import { eventDatesOf, MAX_KIND_DAYS } from '~/features/events/model/event-days'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
+import { type KindHabit, kindHabit } from '~/features/events/model/kind-habit'
 import { lastDayRefusal } from '~/features/events/schemas/program-edit.schema'
 import {
   giveProgramme,
@@ -9,10 +10,11 @@ import {
   TEMPLATE_INCLUDE,
   type TemplateWithRelations,
 } from '~/features/events/server/give-programme.server'
+import { kindHabits } from '~/features/events/server/kind-habit.queries'
 import * as m from '~/i18n/paraglide/messages'
 import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { daysBetween, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
+import { dayOf, daysBetween, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
 
 /** Who creates, for which congregation, and the zone its days are counted in. */
 export interface CreationContext {
@@ -39,8 +41,8 @@ export class ProgrammeExistsError extends ConflictError {
 const NOT_A_SYSTEM_TEMPLATE = { notIn: [...SYSTEM_TEMPLATE_KEYS] }
 
 /**
- * When the event takes place, beyond its day: hours of a timed kind, or the last day of a whole-days one. Not given, the
- * kind's; blank, refused: a person cleared it.
+ * When the event takes place, beyond its day: hours of a timed kind, or the last day of a whole-days one. Not given, its
+ * latest repetition's hours (kindHabit) or its kind's length; blank, refused: a person cleared it.
  */
 export interface CreationTiming {
   startTime?: string
@@ -71,7 +73,9 @@ export async function createProgrammeOnDay(
   })
   const template: TemplateWithRelations | null = loaded && kindTemplate(loaded)
   if (!template || !loaded) throw new NotFoundError('EventTemplate', input.templateId)
-  const dates = datesOf(template, loaded.attendanceKind, input, ctx.timezone)
+  const today = dayOf(new Date(), ctx.timezone)
+  const habit = (await kindHabits(db, [template.id], { congregationId: ctx.congregationId, today })).get(template.id)
+  const dates = datesOf(template, habit ?? kindHabit([], today), loaded.attendanceKind, input, ctx.timezone)
 
   await lockTemplates(db, [template.id], ctx.congregationId)
   const sameDay = await db.event.findMany({
@@ -92,6 +96,7 @@ export async function createProgrammeOnDay(
 /** The event's dates from its kind and what the form gives beyond it; refused with the field named. */
 function datesOf(
   template: TemplateWithRelations,
+  habit: KindHabit,
   attendanceKind: string | null | undefined,
   input: { day: string } & CreationTiming,
   timeZone: string,
@@ -107,8 +112,8 @@ function datesOf(
     if (refused != null) throw new ValidationError('lastDay', refused)
     return eventDatesOf(template, day, timeZone, lastDay)
   }
-  const startTime = input.startTime ?? template.startTime
-  const endTime = input.endTime ?? template.endTime
+  const startTime = input.startTime ?? habit.startTime
+  const endTime = input.endTime ?? habit.endTime
   if (!HOURS.test(startTime)) throw new ValidationError('startTime', m.programs_new_error_time())
   if (!HOURS.test(endTime)) throw new ValidationError('endTime', m.programs_new_error_time())
   if (endTime <= startTime) throw new ValidationError('endTime', m.programs_new_error_end_before_start())

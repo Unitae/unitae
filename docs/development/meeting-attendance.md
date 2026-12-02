@@ -93,9 +93,9 @@ A daily worker job (`recurring-events`, 01:00 UTC, see [Background Processing](.
 calls `extendRecurringEvents` for every active, non-suspended congregation. New congregations get
 their first run when they are created.
 
-- A template is **recurring** when it has a `weekDay` and is not a system template (`isRecurring` is
-  kept equal to `weekDay != null`). One with no weekday that still holds repetitions in force is read
-  too: a single one ends, several are planned.
+- A template **comes back** when it holds a repetition in force. Its own `weekDay` and hours, which no
+  screen sets any more (spec D77), are read for one thing: a template with a weekday that never had a
+  repetition gets its first from them.
 - Its events are kept created `RECURRING_HORIZON_MONTHS` (2) calendar months ahead, by each of its
   repetitions in force (`RecurrenceRule`, several per kind, plan 7d-2a): the repetition's weekday, hours
   and name (the kind's when it has none), `status: draft`, `createdById: null`, each linked to its
@@ -119,19 +119,19 @@ their first run when they are created.
 
 ### Untouched events
 
-`UNTOUCHED_EVENT` (`empty-meetings.queries.ts`, and `isUntouched` for an event already read; spec
+`UNTOUCHED_EVENT` (`untouched-event-filter.ts`, and `isUntouched` for an event already read; spec
 §5.1a): created by the recurring-events job (`origin` « job »), no attendance, not `changedOnce`, and
 nothing it holds ever changed by a person. That last part is a mark the database keeps,
 `Event.contentChangedAt`, set by a trigger on the tables holding an event's content (items, who may
 take them or holds them in a room, schedules and their rooms, answers); see the event schedules plan,
 T13. Only untouched events are touched automatically:
 
-- **Moved** when a template's weekday or hours change, by the explicit « Déplacer les N réunions à
-  venir » (`moveEmptyMeetings`): each goes to the new day of its own week, so a deleted week stays
-  deleted; one whose week already has its meeting on that day is deleted. Events someone made,
-  prepared or changed on their own, and meetings with counts, never move.
+- **Moved** when their repetition changes from a date (`changeRepetition`, spec D57, D76): each goes to
+  the new day of its own week, so a deleted week stays deleted; one whose new exact hours already hold
+  an event of the kind is deleted. Prepared ones move only when asked, and those changed on their own
+  or with counts never do.
 - **Re-anchored** when the congregation's time zone changes (`reanchorEmptyMeetings`): same local day,
-  template hours in the new zone.
+  their repetition's hours in the new zone.
 - **Deleted** with their template (they do not count as « in use »).
 
 Every write asks again that the event be untouched, so one a person changes meanwhile stays where it

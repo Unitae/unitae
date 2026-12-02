@@ -1,6 +1,6 @@
-import { type Ref, useState } from 'react'
+import { type ReactNode, type Ref, useState } from 'react'
 import type { useFetcher } from 'react-router'
-import { dayLabel, MAX_KIND_DAYS, MAX_WEEKLY_KIND_DAYS, parseAttendanceKind } from '~/features/events'
+import { MAX_KIND_DAYS, MAX_WEEKLY_KIND_DAYS, parseAttendanceKind } from '~/features/events'
 import { AttendanceKindField } from '~/features/settings/ui/AttendanceKindField'
 import * as m from '~/i18n/paraglide/messages'
 import { ColorSwatches } from '~/shared/ui/ColorSwatches'
@@ -11,13 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~
 import { cn } from '~/shared/utils/utils'
 
 const NONE = 'none'
-const WEEK = [1, 2, 3, 4, 5, 6, 0]
 
 export interface TemplateInfo {
   name: string
-  weekDay: number | null
-  startTime: string
-  endTime: string
   color: string
   attendanceKind: string
   /** The type's own responsible (D54). */
@@ -31,6 +27,8 @@ interface TemplateInfoFieldsProps {
   template: TemplateInfo
   /** A built-in template: only its colour. */
   builtIn: boolean
+  /** It comes back every week: 7 days at most. */
+  comesBack: boolean
   /** A template manager: how its meetings count in attendance, and where its responsibles are set. */
   manager: boolean
   editable: boolean
@@ -39,10 +37,12 @@ interface TemplateInfoFieldsProps {
   roles: { id: number; label: string }[]
   /** A stored responsible the list no longer offers: shown as it is, kept unless another is picked. */
   storedRole?: { id: number; label: string } | null
+  /** Under its length: when it takes place, which its repetitions say (D77). */
+  afterLength?: ReactNode
 }
 
 /**
- * A type's name, day, length or hours, colour and attendance as a form of their own: the side panel of « Types
+ * A type's name, length, colour and attendance as a form of their own: the side panel of « Types
  * d’évènement » draws its save (6b-2b), and `typeId` names the type the list's action writes.
  */
 export function TemplateInfoFields({
@@ -51,75 +51,30 @@ export function TemplateInfoFields({
   typeId,
   template,
   builtIn,
+  comesBack,
   manager,
   editable,
   fetcher,
   roles,
   storedRole,
+  afterLength,
 }: TemplateInfoFieldsProps & {
   formId: string
   formRef: Ref<HTMLFormElement>
   typeId?: number
 }) {
   const [color, setColor] = useState(template.color)
-  // Whole days have no hours: the hours give way to the number of days.
   const [wholeDays, setWholeDays] = useState(template.wholeDays)
-  // What the days depend on, as picked: 7 at most for a type coming back every week, and a counted type lasts one day
-  // (D23), so a single event of it can't be extended either.
-  const [weekDay, setWeekDay] = useState(template.weekDay == null ? NONE : String(template.weekDay))
+  // A counted type lasts one day (D23), so a single event of it can't be extended either.
   const [counted, setCounted] = useState(parseAttendanceKind(template.attendanceKind) !== 'none')
   return (
     <fetcher.Form id={formId} ref={formRef} method="post" className="@container flex flex-col gap-4">
       <input type="hidden" name="intent" value="update-template" />
       {typeId != null && <input type="hidden" name="typeId" value={typeId} />}
       {!builtIn && (
-        <div className="grid grid-cols-2 items-end gap-3 @xl:grid-cols-[minmax(200px,2fr)_repeat(3,minmax(110px,1fr))]">
-          <div className="col-span-2 flex flex-col gap-1.5 @xl:col-span-1">
-            <Label htmlFor="template-name">{m.common_name()}</Label>
-            <Input id="template-name" name="name" defaultValue={template.name} required disabled={!editable} />
-          </div>
-          <div className="col-span-2 flex min-w-0 flex-col gap-1.5 @md:col-span-1">
-            <Label htmlFor="template-weekday">{m.settings_template_edit_weekday_label()}</Label>
-            <Select name="weekDay" value={weekDay} onValueChange={setWeekDay} disabled={!editable}>
-              <SelectTrigger id="template-weekday" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>{m.settings_templates_one_time()}</SelectItem>
-                {WEEK.map(day => (
-                  <SelectItem key={day} value={String(day)}>
-                    {dayLabel(day)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {!wholeDays && (
-            <>
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <Label htmlFor="template-start">{m.settings_template_edit_start_time_label()}</Label>
-                <Input
-                  id="template-start"
-                  name="startTime"
-                  type="time"
-                  defaultValue={template.startTime}
-                  required
-                  disabled={!editable}
-                />
-              </div>
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <Label htmlFor="template-end">{m.settings_template_edit_end_time_label()}</Label>
-                <Input
-                  id="template-end"
-                  name="endTime"
-                  type="time"
-                  defaultValue={template.endTime}
-                  required
-                  disabled={!editable}
-                />
-              </div>
-            </>
-          )}
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="template-name">{m.common_name()}</Label>
+          <Input id="template-name" name="name" defaultValue={template.name} required disabled={!editable} />
         </div>
       )}
       {!builtIn && (
@@ -127,11 +82,12 @@ export function TemplateInfoFields({
           wholeDays={wholeDays}
           onWholeDaysChange={setWholeDays}
           durationDays={template.durationDays}
-          maxDays={counted ? 1 : weekDay === NONE ? MAX_KIND_DAYS : MAX_WEEKLY_KIND_DAYS}
+          maxDays={counted ? 1 : comesBack ? MAX_WEEKLY_KIND_DAYS : MAX_KIND_DAYS}
           counted={counted}
           disabled={!editable}
         />
       )}
+      {afterLength}
       <div className="flex flex-col gap-1.5">
         <span className="font-medium text-sm">{m.settings_template_edit_color_label()}</span>
         {editable ? (

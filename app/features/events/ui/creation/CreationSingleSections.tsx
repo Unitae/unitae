@@ -37,7 +37,8 @@ export function CreationSingleSections(props: SectionsProps) {
   const freeform = state.choice === FREEFORM
   const weekDay = isCalendarDay(state.day) ? new Date(`${state.day}T12:00:00Z`).getUTCDay() : null
   const wholeDays = freeform ? state.span === 'days' : template?.wholeDays === true
-  const moved = template?.weekDay != null && weekDay != null && weekDay !== template.weekDay
+  const usualDay = template?.habit.usualDay ?? null
+  const moved = usualDay != null && weekDay != null && weekDay !== usualDay
   const dateField = (
     <DayField
       id="creation-day"
@@ -171,9 +172,9 @@ export function CreationSingleSections(props: SectionsProps) {
             </Link>
           )}
           {!wholeDays && <HoursFields errors={errors} state={state} />}
-          {moved && template?.weekDay != null && weekDay != null && (
+          {moved && (
             <p className="col-span-full text-faint text-sm">
-              {m.programs_new_moved_hint({ usual: weekdayName(template.weekDay) })}
+              {m.programs_new_moved_hint({ usual: weekdayName(usualDay) })}
             </p>
           )}
         </FormSection>

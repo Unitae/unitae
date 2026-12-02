@@ -52,7 +52,7 @@ export function loader({ context, request }: Route.LoaderArgs) {
     // The kinds whose own responsible the caller is (D54).
     const templateIds = canManage ? null : await responsibleKindIds(db, accountId, congregationId)
     if (templateIds?.length === 0) throw redirect('/programs')
-    const { templates, people } = await getProgrammeCreationData(db, { congregationId, templateIds })
+    const { templates, people } = await getProgrammeCreationData(db, { congregationId, templateIds, today })
     return {
       templates,
       people,

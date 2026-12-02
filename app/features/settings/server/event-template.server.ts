@@ -6,9 +6,6 @@ export async function createEventTemplate(
   data: {
     name: string
     key: string
-    weekDay: number | null
-    startTime: string
-    endTime: string
     congregationId: number
     actorId: number
   },
@@ -17,10 +14,8 @@ export async function createEventTemplate(
     data: {
       name: data.name,
       key: data.key,
-      weekDay: data.weekDay,
-      isRecurring: data.weekDay != null,
-      startTime: data.startTime,
-      endTime: data.endTime,
+      // Its repetitions say when it takes place (D77).
+      isRecurring: false,
       congregationId: data.congregationId,
     },
   })

@@ -37,6 +37,7 @@ vi.mock('~/shared/infra/db.server', () => ({
     schedule: { count: vi.fn().mockResolvedValue(0) },
     itemAllowedRole: { createMany: vi.fn() },
     templateItem: { findMany: vi.fn() },
+    recurrenceRule: { findMany: vi.fn() },
     $queryRaw: vi.fn(),
     $executeRaw: vi.fn(),
   },
@@ -57,15 +58,25 @@ const CTX = { congregationId: 7, timezone: MARTINIQUE, actorId: 42 }
 const PROGRAMME_SCHEDULE = 500
 const DUTY_SCHEDULE = 600
 
+// A kind's own hours are no longer read (D77): an older one's, here, on purpose unlike its repetition's.
 const MIDWEEK = {
   id: 270,
   key: 'midweek-meeting',
   name: 'Réunion de semaine',
   weekDay: 4,
-  startTime: '19:00',
-  endTime: '20:45',
+  startTime: '06:00',
+  endTime: '07:00',
   parts: [],
   serviceParts: [],
+}
+const THURSDAYS = {
+  id: 9,
+  eventKindId: 270,
+  weekDay: 4,
+  startTime: '19:00',
+  endTime: '20:45',
+  validFrom: '2020-01-01',
+  validUntil: null,
 }
 const WEEKEND = {
   ...MIDWEEK,
@@ -116,6 +127,7 @@ beforeEach(() => {
   vi.mocked(db.item.create).mockImplementation((({ data }: { data: { scheduleId: number } }) =>
     Promise.resolve({ id: data.scheduleId === DUTY_SCHEDULE ? 800 : 700 })) as never)
   vi.mocked(db.templateItem.findMany).mockResolvedValue([] as never)
+  vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([THURSDAYS] as never)
 })
 
 /** The data of the items created in one schedule, in creation order. */
@@ -155,8 +167,8 @@ const BARE = {
 }
 
 describe('createProgrammeOnDay', () => {
-  it('creates the programme on that day at the template hours, in the congregation zone', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, key: 'memorial', weekDay: null } as never)
+  it('creates the programme on that day at its repetition’s hours, in the congregation zone', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
     const events = recordEvents()
 
     const result = await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-23' }, CTX)
@@ -164,6 +176,16 @@ describe('createProgrammeOnDay', () => {
     expect(result).toEqual({ id: 100, templateId: 270, day: '2027-03-23' })
     expect(dayOf(events[0]?.startDate ?? new Date(0), MARTINIQUE)).toBe('2027-03-23')
     expect(hour(events[0]?.startDate)).toBe('19:00')
+  })
+
+  it('creates one of a kind that never came back from 19:00 to 21:00', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, key: 'memorial' } as never)
+    vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([] as never)
+    const events = recordEvents()
+
+    await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-23' }, CTX)
+
+    expect([hour(events[0]?.startDate), hour(events[0]?.endDate)]).toEqual(['19:00', '21:00'])
   })
 
   it('creates a regular meeting on another day than its own, for a week it moves', async () => {
@@ -175,8 +197,8 @@ describe('createProgrammeOnDay', () => {
     expect(dayOf(events[0]?.startDate ?? new Date(0), MARTINIQUE)).toBe('2027-01-19')
   })
 
-  // The form gives any kind its own hours or last day, prefilled from the kind (user, 2026-12-02).
-  it('creates the event at the hours given instead of its kind’s', async () => {
+  // The form gives any kind its own hours or last day, prefilled (user, 2026-12-02).
+  it('creates the event at the hours given instead', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
     const events = recordEvents()
 
@@ -285,12 +307,11 @@ describe('createProgrammeOnDay', () => {
   })
 
   // Both hours fall on the day itself: such an event would end before it starts. The person gives it other hours.
-  it('refuses a kind whose own hours run past midnight, under its end', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
-      ...MIDWEEK,
-      startTime: '22:00',
-      endTime: '00:30',
-    } as never)
+  it('refuses hours running past midnight, under their end', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([
+      { ...THURSDAYS, startTime: '22:00', endTime: '00:30' },
+    ] as never)
 
     const refusal = await createProgrammeOnDay(db, { templateId: 270, day: '2027-01-21' }, CTX).catch(error => error)
 
