@@ -130,8 +130,10 @@ describe('planRepetitionChange', () => {
     const events = [event(1, '2026-12-09', 'own'), event(2, '2026-12-16', 'counted')]
     expect(outcomes(plan(events, MONDAY, { movePrepared: true }))).toEqual([
       [1, 'own', '2026-12-07'],
-      [2, 'counted', '2026-12-14'],
+      [2, 'counted', '2026-12-16'],
     ])
+    // Nothing ever offers to move it: it keeps standing for its own day.
+    expect(plan(events, MONDAY)[1]).toMatchObject({ link: 'same' })
   })
 
   it('leaves one already begun as it is, and one whose new time is past where it is', () => {

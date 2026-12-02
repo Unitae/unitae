@@ -86,7 +86,7 @@ export function weeksDone(mark: string | null, weekDay: number): string | null {
 /**
  * What each of a repetition's events from the change on does, in the order given. One that stays stands for its week's
  * day of the repetition in force after the change, like any event changed on its own (D21): the job makes no second one
- * there, and « revenir à … » leads to it.
+ * there, and « revenir à … » leads to it. One with counts, or begun, keeps standing for its own day.
  */
 export function planRepetitionChange(input: {
   /** Its events standing for a day from the change on. */
@@ -127,7 +127,7 @@ interface AskedEvent {
   day: string
   dates: EventDates
   moves: boolean
-  /** Begun, or with no day there before its end: it stands for what it stood for. */
+  /** Begun, counted (nothing ever offers to move it), or with no day there before its end: it stands for what it stood. */
   keepsLink: boolean
   /** Why it stays, whatever the days; null when it follows if there is room. */
   stays: ChangeOutcome | null
@@ -146,7 +146,7 @@ function askedOf(event: ComingEvent, input: Parameters<typeof planRepetitionChan
   else if (ends) stays = 'end'
   else if (dates.startDate < now) stays = 'late'
   else if (event.state === 'prepared' && moves && !input.movePrepared) stays = 'left'
-  return { event, day, dates, moves, keepsLink: begun || ends, stays }
+  return { event, day, dates, moves, keepsLink: begun || ends || event.state === 'counted', stays }
 }
 
 /** The days taken by the events that stay or don't move: those they stand for, and those they sit on, as the job counts. */

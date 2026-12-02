@@ -8201,8 +8201,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} prepared event stayed as it was.",
-                "countPlural=*": "{count} prepared events stayed as they were."
+                "countPlural=one": "{count} event stayed as it was.",
+                "countPlural=*": "{count} events stayed as they were."
             }
         }
     ],

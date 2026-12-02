@@ -132,6 +132,17 @@ describe('repetitionComing', () => {
     expect(await read({})).toEqual([])
   })
 
+  // One that stayed when its repetition changed stands for that week's new day, wherever it sits: the week is not deleted.
+  it('names no day deleted whose event stayed on another', async () => {
+    const deleted = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { rule: '2026-12-17' })
+      await f.event('2026-12-02', { startDate: combineLocalDateTime('2026-12-03', '19:00', PARIS), changedOnce: true })
+      await f.event('2026-12-09')
+      return (await f.coming()).deleted
+    })
+    expect(deleted).toEqual(['2026-12-16'])
+  })
+
   it('gives the kind’s events no repetition holds, and nothing of another congregation’s repetition', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)
