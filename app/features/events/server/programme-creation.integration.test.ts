@@ -30,6 +30,7 @@ let accountId: number
 let midweekId: number
 let memorialId: number
 let freeformId: number
+let existingId: number
 
 const ctx = () => ({ congregationId: congId, timezone: MARTINIQUE, actorId: accountId })
 
@@ -65,19 +66,20 @@ beforeAll(async () => {
         data: { name: 'Autre événement', key: 'freeform', isRecurring: false, congregationId: congId },
       })
     ).id
-    // Thursday 19 November, 19:00 in Martinique: already Friday in UTC. A programme already prepared — it has a part —
-    // unlike an empty meeting created ahead, which a series fills.
-    await tx.event.create({
-      data: {
-        name: 'Réunion de semaine',
-        templateId: midweek.id,
-        startDate: combineLocalDateTime('2026-11-19', '19:00', MARTINIQUE),
-        endDate: combineLocalDateTime('2026-11-19', '20:45', MARTINIQUE),
-        createdById: account.id,
-        congregationId: congId,
-        eventParts: { create: [{ name: 'Joyaux', congregationId: congId }] },
-      },
-    })
+    // Thursday 19 November, 20:30 in Martinique: already Friday in UTC. A programme already prepared.
+    existingId = (
+      await tx.event.create({
+        data: {
+          name: 'Réunion de semaine',
+          templateId: midweek.id,
+          startDate: combineLocalDateTime('2026-11-19', '20:30', MARTINIQUE),
+          endDate: combineLocalDateTime('2026-11-19', '22:15', MARTINIQUE),
+          createdById: account.id,
+          congregationId: congId,
+          eventParts: { create: [{ name: 'Joyaux', congregationId: congId }] },
+        },
+      })
+    ).id
   })
 })
 
@@ -116,8 +118,17 @@ describe('programme creation west of UTC (integration)', () => {
       createProgrammeOnDay(tx, { templateId: midweekId, day: '2026-11-19' }, ctx()),
     ).catch(error => error)
 
-    expect(refusal).toMatchObject({ message: 'programme_exists' })
-    expect(typeof refusal.eventId).toBe('number')
+    expect(refusal).toMatchObject({ message: 'programme_exists', eventId: existingId })
+  })
+
+  // The refusal is for that kind on that Martinique day: the Friday the event's UTC date names is free, and so is the day
+  // for another kind.
+  it('leaves the next day to the kind, and the same day to another', async () => {
+    const onDay = (templateId: number, day: string) =>
+      withScope(congId, tx => createProgrammeOnDay(tx, { templateId, day }, ctx()))
+
+    expect((await onDay(midweekId, '2026-11-20')).day).toBe('2026-11-20')
+    expect((await onDay(memorialId, '2026-11-19')).day).toBe('2026-11-19')
   })
 
   it('creates the Memorial on its day', async () => {
@@ -157,7 +168,7 @@ describe('programme creation west of UTC (integration)', () => {
     })
   })
 
-  // A system template has nothing for a programme to copy: none is created from it, on a day or in a series.
+  // A system template has nothing for a programme to copy: none is created from it.
   it('never creates a programme from the freeform template', async () => {
     const before = await testDb.event.count({ where: { congregationId: congId, templateId: freeformId } })
 
@@ -168,8 +179,6 @@ describe('programme creation west of UTC (integration)', () => {
   })
 })
 
-// A type made of whole days keeps its own length: a last day sent for it (never sent by the form) is ignored, since
-// only « Autre évènement » takes one (the server decides, not the client).
 // The form offers any whole-days kind a last day, prefilled with its own length: a single event may run longer (D59).
 describe('a whole-days type, with a last day (integration)', () => {
   it('runs to the last day given, in the congregation’s zone', async () => {
