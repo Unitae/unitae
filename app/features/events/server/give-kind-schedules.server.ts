@@ -6,6 +6,7 @@ import {
   TEMPLATE_INCLUDE,
   writeKindSchedules,
 } from '~/features/events/server/give-programme.server'
+import { giveRuleAssignees } from '~/features/events/server/rule-values.server'
 import { asSystemContent } from '~/features/events/server/system-content.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -79,7 +80,11 @@ export async function giveKindSchedules(db: TransactionClient, ctx: GivingContex
       orderBy: { startDate: 'asc' },
     })
     await asSystemContent(db, async () => {
-      for (const meeting of meetings) await writeKindSchedules(db, kind, meeting.id, congregationId)
+      for (const meeting of meetings) {
+        await writeKindSchedules(db, kind, meeting.id, congregationId)
+        // Its repetition's people in its in-form duties, a schedule they fill entirely published (D55, D68, D72).
+        await giveRuleAssignees(db, meeting.id, congregationId)
+      }
     })
     given += meetings.length
   }

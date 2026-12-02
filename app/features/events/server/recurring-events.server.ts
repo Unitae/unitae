@@ -8,6 +8,7 @@ import { UNTOUCHED_EVENT } from '~/features/events/server/empty-meetings.queries
 import { giveKindSchedules, waitingKindIds } from '~/features/events/server/give-kind-schedules.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { type SyncedRule, syncKindRule } from '~/features/events/server/recurrence-rules.server'
+import { giveRuleAnswers } from '~/features/events/server/rule-values.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayOf, startOfDay } from '~/shared/utils/calendar-day'
@@ -76,12 +77,26 @@ async function extendTemplate(
   let kindMark = template.generatedUntil
   for (const rule of rules) {
     const plan = await planRule(db, template, rule, { congregationId, timeZone, today, single })
-    created += await createEmptyMeetings(
+    const made = await createEmptyMeetings(
       db,
       { ...template, name: rule.name ?? template.name, startTime: rule.startTime, endTime: rule.endTime },
       plan.days,
       { congregationId, timeZone, ruleId: rule.id },
     )
+    created += made
+    // The repetition's answers reach the events it just made (D55); its in-form people come with their schedules.
+    if (made > 0) {
+      const events = await db.event.findMany({
+        where: { recurrenceRuleId: rule.id, congregationId, occurrenceDay: { in: plan.days } },
+        select: { id: true },
+      })
+      await giveRuleAnswers(
+        db,
+        rule.id,
+        events.map(event => event.id),
+        congregationId,
+      )
+    }
     if (plan.generatedUntil !== rule.generatedUntil) {
       await db.recurrenceRule.update({
         where: { id_congregationId: { id: rule.id, congregationId } },

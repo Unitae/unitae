@@ -12,8 +12,11 @@ import { EVENT_STATUS_ERRORS, type PublishRefusal, scheduleRefusal } from './eve
 import { ASSIGNMENT_SELECT } from './event-status.server'
 import { cancelPendingAssignmentNotices } from './notify-assignment.server'
 import { computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
+import { settleEventStatus } from './settle-event-status.server'
 
 export type { PublishRefusal }
+// Its own module, so the job's writers reach it without the publishing's notices (rule-values.server).
+export { settleEventStatus }
 
 // Each schedule is published on its own (plan §10, D8, D51): its own conflicts block it, its own assignees are told,
 // its own pending notices go when it is withdrawn. `Event.status` stays written until PR 6: released while any of its
@@ -67,32 +70,6 @@ export async function canPublishSchedule(
     })
   }
   return allowed
-}
-
-/**
- * Gives events their schedules' status: released while any schedule is published, a draft once none is (D51). An
- * event holding no schedule keeps its status (D46). The caller holds the events' rows (lockEvent), so two schedules of
- * one event changing at once cannot leave it reading a draft with a schedule published.
- */
-export async function settleEventStatus(db: TransactionClient, eventIds: number[], congregationId: number) {
-  if (eventIds.length === 0) return
-  const scoped = { id: { in: eventIds }, congregationId }
-  await db.event.updateMany({
-    where: {
-      ...scoped,
-      schedules: { some: { status: ScheduleStatus.Published } },
-      status: { not: EventStatus.Released },
-    },
-    data: { status: EventStatus.Released },
-  })
-  await db.event.updateMany({
-    where: {
-      ...scoped,
-      schedules: { some: {}, none: { status: ScheduleStatus.Published } },
-      status: { not: EventStatus.Draft },
-    },
-    data: { status: EventStatus.Draft },
-  })
 }
 
 /** The schedule's event row, locked for the rest of the transaction, as eventScheduleId does. */

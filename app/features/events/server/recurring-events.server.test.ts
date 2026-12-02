@@ -17,6 +17,8 @@ const mockDb = {
 // hours, in force since long ago, with its own mark. None for a kind no longer recurring.
 let ruleMark: string | null = null
 const synced: { id: number; weekDay: number | null }[] = []
+// A repetition's answers and people are rule-values' integration test.
+vi.mock('./rule-values.server', () => ({ giveRuleAnswers: vi.fn(), giveRuleAssignees: vi.fn() }))
 vi.mock('./recurrence-rules.server', () => ({
   syncKindRule: vi.fn(
     (_db: unknown, kind: { id: number; weekDay: number | null; startTime: string; endTime: string }) => {
