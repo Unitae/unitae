@@ -111,6 +111,10 @@ const FIELD_FORM = {
   people: [],
 }
 vi.mock('~/features/events/server/kind-fields.queries', () => ({ eventFieldForm: () => Promise.resolve(FIELD_FORM) }))
+// What a repetition says of the event is its own integration test's: none here.
+vi.mock('~/features/events/server/event-own-values.queries', () => ({
+  repetitionOriginOf: () => Promise.resolve(null),
+}))
 // The schedules its kind fills in the form (D59) that the reader fills: the query's own test owns the rule.
 vi.mock('~/features/events/server/in-form-schedules.queries', () => ({
   inFormSchedules: () => Promise.resolve(state.inForm),

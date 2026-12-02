@@ -24,4 +24,10 @@ Cada linha indica o dia e o horário da recorrência, o seu nome (o do tipo, qua
 
 Clique numa linha: a recorrência abre-se ao lado da lista num ecrã grande, por cima num ecrã mais pequeno. Mostra desde quando está em vigor, até quando, o nome e os eventos por vir, incluindo os que têm valores próprios, alterados só para eles. As setas do painel passam à recorrência anterior ou seguinte.
 
-Por agora, o dia e o horário de uma recorrência definem-se no seu tipo, em **Definições › Tipos de evento**: **Abrir o tipo** leva até lá, para quem pode alterar esse tipo, exceto numa recorrência terminada.
+## Criar e alterar uma recorrência
+
+**Nova recorrência**, no topo da página, pede primeiro o tipo e depois o ritmo: o dia da semana, o horário (nenhum para um tipo de dias inteiros), a partir de quando e, se terminar, até quando. Dê-lhe um nome se os seus eventos não usarem o do tipo, responda às perguntas do tipo e escolha as pessoas dos serviços preenchidos no formulário, como os dirigentes. Os seus eventos são criados durante a noite, com dois meses de antecedência, cada um com essas respostas e pessoas; um planeamento que elas preencham por completo é publicado de imediato, sem avisar mais ninguém.
+
+Cada pessoa escolhida é avisada uma vez, por e-mail, quando grava a recorrência.
+
+No painel de uma recorrência, **Alterar** muda o nome, as respostas e as pessoas, para os eventos que cria a seguir. O dia e o horário mudam a partir de uma data. Um evento que se renomeia ou desloca passa a ser próprio: a recorrência deixa de o alterar.

@@ -26,8 +26,10 @@ export type SyncedRule = RuleTerms & { generatedUntil: string | null; name: stri
 export interface SyncedRules {
   /** In force and readable, in id order: each plans its own days. */
   rules: SyncedRule[]
-  /** How many are in force, the skipped ones included: one means a single repetition. 0 when the kind itself is skipped. */
+  /** How many are in force, the skipped ones included. 0 when the kind itself is skipped. */
   inForce: number
+  /** How many the kind holds, ended ones included: one means the kind's only repetition, which shares its mark. */
+  total: number
 }
 
 interface SyncContext {
@@ -49,13 +51,11 @@ const RULE_SELECT = {
 } as const
 
 /**
- * Keeps a kind's repetition in step with the weekday and hours Réglages still sets on the kind while it holds one at most
- * (planKindRule), then links its unlinked events to their occurrence of each repetition in force (planOccurrenceLinks:
- * only an event at a repetition's exact hours; one at other hours is an event of its own). Its first run for a kind is
- * the backfill of spec §7: the repetition starts on the kind's earliest past event and carries its mark, and its past
- * and coming events at its hours are linked. Later runs link any unlinked event of the kind at a repetition's exact
- * hours: an older worker's, or one made by hand there. A repetition that ends lets go of its events after its last day,
- * and one that goes lets go of all of them, so a later repetition can take them.
+ * Gives a recurring kind that never had a repetition its first one (planKindRule, the backfill of spec §7: it starts on
+ * the kind's earliest past event and carries its mark), then links the kind's unlinked events to their occurrence of
+ * each repetition in force (planOccurrenceLinks: only an event at a repetition's exact hours; one at other hours is an
+ * event of its own): an older worker's, or one made by hand there. A kind's repetitions are otherwise their own (plan
+ * 7d-2d): Réglages' day and hours no longer reach them.
  *
  * Run by the recurring-events job and after a restore, with the kind's row locked. A kind it cannot read (unreadableKind,
  * asked while it holds one at most) is skipped and named, and so is a repetition whose hours cannot be read
@@ -69,8 +69,8 @@ export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx:
     select: RULE_SELECT,
     orderBy: { id: 'asc' },
   })
-  // With several in force, the kind's weekday and hours are not copied onto any (planKindRule): what they say is moot.
-  const unreadable = rules.filter(rule => inForce(rule, ctx.today)).length > 1 ? null : unreadableKind(kind)
+  // The kind's own weekday and hours are read for the backfill alone: once it holds a repetition, what they say is moot.
+  const unreadable = rules.length > 0 ? null : unreadableKind(kind)
   if (unreadable != null) {
     logger.error('Recurring kind skipped: its weekday or hours cannot be read', {
       congregationId,
@@ -80,7 +80,7 @@ export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx:
       startTime: kind.startTime,
       endTime: kind.endTime,
     })
-    return { rules: [], inForce: 0 }
+    return { rules: [], inForce: 0, total: 0 }
   }
   const first =
     rules.length === 0
@@ -97,37 +97,14 @@ export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx:
     firstEventDay: first ? dayOf(first.startDate, ctx.timeZone) : null,
   })
 
-  switch (change?.kind) {
-    case 'create':
-      await db.recurrenceRule.create({ data: { ...change.rule, eventKindId: kind.id, congregationId } })
-      break
-    case 'update': {
-      const { id, ...terms } = change.rule
-      await db.recurrenceRule.update({ where: { id_congregationId: { id, congregationId } }, data: terms })
-      break
-    }
-    case 'end':
-      await letGo(db, change.id, { after: change.validUntil }, congregationId)
-      await db.recurrenceRule.update({
-        where: { id_congregationId: { id: change.id, congregationId } },
-        data: { validUntil: change.validUntil },
-      })
-      break
-    case 'remove':
-      await letGo(db, change.id, { after: null }, congregationId)
-      await db.recurrenceRule.delete({ where: { id_congregationId: { id: change.id, congregationId } } })
-      break
-    case undefined:
-      break
-  }
+  if (change != null) await db.recurrenceRule.create({ data: { ...change.rule, eventKindId: kind.id, congregationId } })
 
-  const current = (
-    await db.recurrenceRule.findMany({
-      where: { eventKindId: kind.id, congregationId },
-      select: RULE_SELECT,
-      orderBy: { id: 'asc' },
-    })
-  ).filter(rule => inForce(rule, ctx.today))
+  const held = await db.recurrenceRule.findMany({
+    where: { eventKindId: kind.id, congregationId },
+    select: RULE_SELECT,
+    orderBy: { id: 'asc' },
+  })
+  const current = held.filter(rule => inForce(rule, ctx.today))
   const readable: SyncedRule[] = []
   for (const rule of current) {
     // One repetition whose hours cannot be read is skipped and named: the kind's others still go, and so does every
@@ -146,23 +123,7 @@ export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx:
     // The unlinked events at its exact hours are its occurrences: one at other hours is an event of its own.
     await linkOccurrences(db, kind, rule, ctx)
   }
-  return { rules: readable, inForce: current.length }
-}
-
-/**
- * Unlinks a repetition's events after its last day (every one when `after` is null), as unlinked events: no occurrence,
- * not changed on their own, so a later repetition of the kind can link them.
- */
-async function letGo(
-  db: TransactionClient,
-  ruleId: number,
-  { after }: { after: string | null },
-  congregationId: number,
-) {
-  await db.event.updateMany({
-    where: { recurrenceRuleId: ruleId, congregationId, ...(after == null ? {} : { occurrenceDay: { gt: after } }) },
-    data: { recurrenceRuleId: null, occurrenceDay: null, changedOnce: false },
-  })
+  return { rules: readable, inForce: current.length, total: held.length }
 }
 
 /** Links the kind's unlinked events within the repetition's validity to their occurrence: one event per occurrence. */

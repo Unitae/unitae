@@ -4,7 +4,8 @@ import type { RepetitionGroup, RepetitionRow } from '~/features/events/model/rep
 import * as m from '~/i18n/paraglide/messages'
 import { shortDay } from '~/shared/utils/format-day'
 
-type Kind = RepetitionGroup['kind']
+/** What the labels read of a kind: whether its events last whole days, and how many. */
+type Kind = Pick<RepetitionGroup['kind'], 'wholeDays' | 'durationDays'>
 
 /** When a repetition's events take place, on its row: « Mer. 9:30 – 11:00 », or « Lun. · 7 jours » for whole days. */
 export function repetitionWhen(row: Pick<RepetitionRow, 'weekDay' | 'startTime' | 'endTime'>, kind: Kind): string {

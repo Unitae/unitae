@@ -187,6 +187,8 @@ export const AuditAction = {
   ProgrammeRemoved: 'event.programme_removed',
   RecurringEventsCreated: 'event.recurring_created',
   RecurringEventsMoved: 'event.recurring_moved',
+  RecurrenceRuleCreated: 'recurrence_rule.created',
+  RecurrenceRuleUpdated: 'recurrence_rule.updated',
 
   // Programme events
   EventCreated: 'event.created',

@@ -1,0 +1,70 @@
+import { eventDatesOf } from '~/features/events/model/event-days'
+import type { EventFieldValue } from '~/features/events/model/kind-field.type'
+import { type RuleAssignees, readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
+import type { TransactionClient } from '~/shared/infra/db.server'
+
+/**
+ * What an event's repetition says of it (spec D55, §5.6): its name, its day and hours (on the day it stands for), its
+ * answers and its in-form people. The event form marks what the event holds otherwise « Propre à cet évènement ».
+ */
+export interface RepetitionOrigin {
+  ruleId: number
+  weekDay: number
+  startTime: string
+  endTime: string
+  name: string
+  /** The repetition's dates on the day the event stands for. */
+  startDate: Date
+  endDate: Date
+  answers: EventFieldValue[]
+  assignees: RuleAssignees
+}
+
+/** The repetition an event stands for, read as it would make the event; null for an event no repetition holds. */
+export async function repetitionOriginOf(
+  db: TransactionClient,
+  eventId: number,
+  congregationId: number,
+  timeZone: string,
+): Promise<RepetitionOrigin | null> {
+  const event = await db.event.findFirst({
+    where: { id: eventId, congregationId },
+    select: {
+      occurrenceDay: true,
+      recurrenceRule: {
+        select: {
+          id: true,
+          weekDay: true,
+          startTime: true,
+          endTime: true,
+          name: true,
+          fieldValues: true,
+          assignees: true,
+          eventKind: { select: { name: true, wholeDays: true, durationDays: true } },
+        },
+      },
+    },
+  })
+  const rule = event?.recurrenceRule
+  if (rule == null || event?.occurrenceDay == null) return null
+  const dates = eventDatesOf(
+    { ...rule.eventKind, startTime: rule.startTime, endTime: rule.endTime },
+    event.occurrenceDay,
+    timeZone,
+  )
+  return {
+    ruleId: rule.id,
+    weekDay: rule.weekDay,
+    startTime: rule.startTime,
+    endTime: rule.endTime,
+    name: rule.name ?? rule.eventKind.name,
+    startDate: dates.startDate,
+    endDate: dates.endDate,
+    answers: Object.entries(readRuleAnswers(rule.fieldValues)).map(([fieldId, answer]) => ({
+      fieldId: Number(fieldId),
+      value: answer.value,
+      memberId: answer.memberId,
+    })),
+    assignees: readRuleAssignees(rule.assignees),
+  }
+}

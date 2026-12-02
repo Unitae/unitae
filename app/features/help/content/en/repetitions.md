@@ -24,4 +24,10 @@ Each row gives the day and times of the recurring event, its name (the type’s 
 
 Click a row: the recurring event opens beside the list on a large screen, over it on a smaller one. It shows since when it has been in force, until when, its name and its upcoming events, including those with values of their own, changed for themselves only. The panel’s arrows go to the previous or next recurring event.
 
-For now, a recurring event’s day and times are set on its type, in **Settings › Event types**: **Open the type** takes you there, for those who may change that type, except on an ended recurring event.
+## Creating and editing a recurring event
+
+**New recurring event**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions and choose the people of its services filled in the form, such as the conductors. Its events are created overnight, two months ahead, each with those answers and people; a schedule they fill entirely is published at once, telling no one else.
+
+Each person chosen is told once, by e-mail, when you save the recurring event.
+
+In a recurring event’s panel, **Edit** changes its name, answers and people, for the events it creates afterwards. Its day and times change from a date. An event that is renamed or moved becomes its own: the recurring event no longer changes it.

@@ -106,3 +106,49 @@ describe('reanchorEmptyMeetings, for events of whole days', () => {
     })
   })
 })
+
+describe('reanchorEmptyMeetings, for events of a repetition', () => {
+  // A kind's repetitions hold their own hours (plan 7d-2d): an untouched event keeps its repetition's, not its kind's.
+  it('keeps an untouched event at its repetition’s hours in the new zone, not its kind’s', async () => {
+    await inCongregation(async ({ db, congregationId }) => {
+      const kind = await db.eventTemplate.create({
+        data: { name: 'Prédication', key: 'preaching', startTime: '19:00', endTime: '20:00', congregationId },
+      })
+      const rule = await db.recurrenceRule.create({
+        data: {
+          eventKindId: kind.id,
+          weekDay: 3,
+          startTime: '09:30',
+          endTime: '11:00',
+          validFrom: '2026-11-01',
+          congregationId,
+        },
+      })
+      // Wednesday 9 December, 9:30 to 11:00 in Paris.
+      const meeting = await db.event.create({
+        data: {
+          name: 'Prédication',
+          templateId: kind.id,
+          origin: 'job',
+          recurrenceRuleId: rule.id,
+          occurrenceDay: '2026-12-09',
+          startDate: new Date('2026-12-09T08:30:00Z'),
+          endDate: new Date('2026-12-09T10:00:00Z'),
+          congregationId,
+        },
+      })
+
+      await reanchorEmptyMeetings(db, {
+        congregationId,
+        previousTimeZone: 'Europe/Paris',
+        timeZone: 'Indian/Reunion',
+        now: NOW,
+      })
+
+      // 9:30 to 11:00 in Réunion (UTC+4).
+      expect(
+        await db.event.findFirstOrThrow({ where: { id: meeting.id }, select: { startDate: true, endDate: true } }),
+      ).toEqual({ startDate: new Date('2026-12-09T05:30:00Z'), endDate: new Date('2026-12-09T07:00:00Z') })
+    })
+  })
+})

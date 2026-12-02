@@ -35,45 +35,22 @@ describe('planKindRule', () => {
     expect(planKindRule({ kind, rules: [rule], today: TODAY, firstEventDay: '2026-09-03' })).toBeNull()
   })
 
-  it('follows its kind’s new day and hours in place, while the kind still carries them', () => {
-    const moved = { ...kind, weekDay: 3, startTime: '19:30' }
-    expect(planKindRule({ kind: moved, rules: [rule], today: TODAY, firstEventDay: null })).toEqual({
-      kind: 'update',
-      rule: { id: 7, weekDay: 3, startTime: '19:30', endTime: '20:45' },
-    })
-    // Its end time alone.
-    expect(
-      planKindRule({ kind: { ...kind, endTime: '21:00' }, rules: [rule], today: TODAY, firstEventDay: null }),
-    ).toEqual({ kind: 'update', rule: { id: 7, weekDay: 4, startTime: '19:00', endTime: '21:00' } })
-  })
-
-  it('ends the repetition the day before when its kind stops recurring, or drops one that never began', () => {
+  // From the repetition form on (plan 7d-2d), a kind's repetitions are their own: Réglages' day and hours no longer reach
+  // them, and a kind that stops recurring there keeps them until they are stopped.
+  it('leaves a repetition alone when its kind’s day or hours change, or when the kind stops recurring', () => {
+    const moved = { ...kind, weekDay: 3, startTime: '19:30', endTime: '21:00' }
+    expect(planKindRule({ kind: moved, rules: [rule], today: TODAY, firstEventDay: null })).toBeNull()
     const stopped = { ...kind, weekDay: null }
-    expect(planKindRule({ kind: stopped, rules: [rule], today: TODAY, firstEventDay: null })).toEqual({
-      kind: 'end',
-      id: 7,
-      validUntil: '2026-11-29',
-    })
-    // Begun yesterday: it ends, holding that one day.
-    const yesterday = { ...rule, validFrom: '2026-11-29' }
-    expect(planKindRule({ kind: stopped, rules: [yesterday], today: TODAY, firstEventDay: null })).toEqual({
-      kind: 'end',
-      id: 7,
-      validUntil: '2026-11-29',
-    })
-    for (const validFrom of [TODAY, '2026-12-03']) {
-      expect(
-        planKindRule({ kind: stopped, rules: [{ ...rule, validFrom }], today: TODAY, firstEventDay: null }),
-      ).toEqual({ kind: 'remove', id: 7 })
-    }
+    expect(planKindRule({ kind: stopped, rules: [rule], today: TODAY, firstEventDay: null })).toBeNull()
+    expect(
+      planKindRule({ kind: stopped, rules: [{ ...rule, validFrom: '2026-12-03' }], today: TODAY, firstEventDay: null }),
+    ).toBeNull()
   })
 
-  it('reads only the repetitions still in force, and never touches a kind holding several', () => {
+  // The backfill gives a repetition only to a kind that never had one: an ended repetition stays ended.
+  it('gives no new repetition to a kind whose repetitions have all ended, nor touches a kind holding several', () => {
     const ended = { ...rule, id: 6, validUntil: '2026-10-31' }
-    expect(planKindRule({ kind, rules: [ended], today: TODAY, firstEventDay: '2026-09-03' })).toMatchObject({
-      kind: 'create',
-      rule: { validFrom: TODAY },
-    })
+    expect(planKindRule({ kind, rules: [ended], today: TODAY, firstEventDay: '2026-09-03' })).toBeNull()
     const other = { ...rule, id: 8, weekDay: 0 }
     expect(
       planKindRule({ kind: { ...kind, weekDay: 2 }, rules: [rule, other], today: TODAY, firstEventDay: null }),

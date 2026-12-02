@@ -17,7 +17,7 @@ import { DiscardChangesDialog, UnsavedChangesDialog } from '~/shared/ui/UnsavedC
 import { formatEventDate } from '~/shared/utils/event-time'
 import { cn } from '~/shared/utils/utils'
 import type { EventFieldFormData } from './EventFieldInputs'
-import { EventInfoPanel } from './EventInfoPanel'
+import { EventInfoPanel, type EventOrigin } from './EventInfoPanel'
 import { EventProgrammePanel, type PartAssignment, reorderPartIds } from './EventProgrammePanel'
 import { EventServicesPanel, type ServicePartAssignment } from './EventServicesPanel'
 import { type InFormData, InFormSchedules } from './InFormSchedules'
@@ -70,6 +70,8 @@ interface EventEditorProps {
    * them.
    */
   inForm?: InFormData
+  /** What its repetition says of it (D55, §5.6), on « Modifier la réunion » of an event a repetition holds. */
+  origin?: EventOrigin
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: the page wires three panels, a docked or sheet editor and their guards
@@ -87,6 +89,7 @@ export function EventEditor({
   focus,
   fieldForm,
   inForm,
+  origin,
 }: EventEditorProps) {
   const infoFetcher = useFetcher()
   const partFetcher = useFetcher()
@@ -225,6 +228,7 @@ export function EventEditor({
               fetcher={infoFetcher}
               onDirtyChange={setInfoDirty}
               fieldForm={fieldForm}
+              origin={origin}
             />
           )}
           {focus == null && inForm != null && (

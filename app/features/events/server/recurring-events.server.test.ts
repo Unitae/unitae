@@ -17,14 +17,17 @@ const mockDb = {
 // hours, in force since long ago, with its own mark. None for a kind no longer recurring.
 let ruleMark: string | null = null
 const synced: { id: number; weekDay: number | null }[] = []
+// A repetition's answers and people are rule-values' integration test.
+vi.mock('./rule-values.server', () => ({ giveRuleAnswers: vi.fn(), giveRuleAssignees: vi.fn() }))
 vi.mock('./recurrence-rules.server', () => ({
   syncKindRule: vi.fn(
     (_db: unknown, kind: { id: number; weekDay: number | null; startTime: string; endTime: string }) => {
       synced.push({ id: kind.id, weekDay: kind.weekDay })
-      if (kind.weekDay == null) return Promise.resolve({ rules: [], inForce: 0 })
+      if (kind.weekDay == null) return Promise.resolve({ rules: [], inForce: 0, total: 0 })
       const { weekDay, startTime, endTime } = kind
       return Promise.resolve({
         inForce: 1,
+        total: 1,
         rules: [
           {
             id: 70 + kind.id,
@@ -240,7 +243,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
 
   it('plans nothing, and moves no mark, for a kind with no repetition in force', async () => {
     const { syncKindRule } = await import('./recurrence-rules.server')
-    vi.mocked(syncKindRule).mockResolvedValueOnce({ rules: [], inForce: 0 })
+    vi.mocked(syncKindRule).mockResolvedValueOnce({ rules: [], inForce: 0, total: 0 })
     expect(await run()).toBe(0)
     expect(mockDb.event.createMany).not.toHaveBeenCalled()
     expect(mockDb.eventTemplate.update).not.toHaveBeenCalled()
@@ -251,6 +254,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
     const { syncKindRule } = await import('./recurrence-rules.server')
     vi.mocked(syncKindRule).mockResolvedValueOnce({
       inForce: 1,
+      total: 1,
       rules: [
         {
           id: 76,
@@ -272,6 +276,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
     const { syncKindRule } = await import('./recurrence-rules.server')
     vi.mocked(syncKindRule).mockResolvedValueOnce({
       inForce: 1,
+      total: 1,
       rules: [
         {
           id: 76,

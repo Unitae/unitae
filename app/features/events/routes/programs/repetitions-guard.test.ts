@@ -54,17 +54,17 @@ beforeEach(() => {
 })
 
 describe('/programs/repetitions — who sees which repetitions', () => {
-  it('shows every kind to « Gérer », and opens every kind in Réglages to the templates’ managers', async () => {
-    const page = await loadWith([Permission.CanManagePrograms, Permission.CanManageProgramTemplates])
+  it('shows « Gérer » every kind’s repetitions, each one it may change', async () => {
+    const page = await loadWith([Permission.CanManagePrograms])
 
-    expect(page).toMatchObject({ groups: [{ asked: 'every kind', ended: false }], settingsKinds: 'all' })
+    expect(page).toMatchObject({ groups: [{ asked: 'every kind', ended: false }], editableKinds: 'all' })
   })
 
-  it('shows a kind’s own responsible the repetitions of their kinds only, and opens those in Réglages', async () => {
+  it('shows a kind’s own responsible the repetitions of their kinds only, and lets them change those', async () => {
     own.ids = [7, 9]
     const page = await loadWith([])
 
-    expect(page).toMatchObject({ groups: [{ asked: [7, 9] }], settingsKinds: [7, 9] })
+    expect(page).toMatchObject({ groups: [{ asked: [7, 9] }], editableKinds: [7, 9] })
   })
 
   it('lists the ended repetitions when asked', async () => {

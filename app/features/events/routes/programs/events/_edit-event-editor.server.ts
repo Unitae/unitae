@@ -5,6 +5,7 @@ import {
   getServicePartAssignmentAllowedRoleIdsForParts,
 } from '~/features/events/server/allowed-roles.queries'
 import { buildAssignmentCandidates } from '~/features/events/server/assignment-candidates.server'
+import { repetitionOriginOf } from '~/features/events/server/event-own-values.queries'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { meetingPartPlaces } from '~/features/events/server/event-part-rooms.queries'
 import { inFormSchedules } from '~/features/events/server/in-form-schedules.queries'
@@ -55,6 +56,11 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
       focused == null
         ? await meetingForm(db, can, { userId: currentUser.id, congregationId }, whole)
         : { fieldForm: null, inForm: null }
+    // What its repetition says of it, so the form marks what is its own (D55, §5.6).
+    const origin =
+      focused == null
+        ? await repetitionOriginOf(db, eventId, congregationId, context.get(congregationContext).timezone)
+        : null
 
     const [allRoles, partRoles, serviceRoles, presets] = await Promise.all([
       listRoles(db, congregationId),
@@ -103,6 +109,7 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
       timezone: context.get(congregationContext).timezone,
       ...(fieldForm == null ? {} : { fieldForm }),
       ...(inForm == null ? {} : { inForm }),
+      ...(origin == null ? {} : { origin }),
       // Changing a schedule's structure fills it too: its own section is the one shown and editable.
       canFillParts: isProgramme,
       canFillServices: focused != null && !isProgramme,

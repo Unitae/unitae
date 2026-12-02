@@ -1,11 +1,12 @@
-import { Repeat } from 'lucide-react'
+import { Plus, Repeat } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { filterRepetitionGroups } from '~/features/events/model/repetitions'
 import type { RepetitionGroup } from '~/features/events/model/repetitions.type'
 import { RepetitionList } from '~/features/events/ui/RepetitionList'
 import { RepetitionPanel } from '~/features/events/ui/RepetitionPanel'
 import * as m from '~/i18n/paraglide/messages'
+import { Button } from '~/shared/ui/button'
 import { EmptyState } from '~/shared/ui/EmptyState'
 import { FilterChipBar } from '~/shared/ui/filters/FilterChipBar'
 import { FiltersPopover } from '~/shared/ui/filters/FiltersPopover'
@@ -24,8 +25,8 @@ export interface RepetitionsPage {
   showsEnded: boolean
   /** Some repetition of the reader's kinds has ended: the « terminées » switch stays while none is in force. */
   hasEnded: boolean
-  /** The kinds the reader may open in Réglages: every one, or theirs. */
-  settingsKinds: 'all' | number[]
+  /** The kinds whose repetitions the reader may create and change: every one, or theirs (D54, D56). */
+  editableKinds: 'all' | number[]
 }
 
 const DOCKED = '(min-width: 1280px)'
@@ -77,7 +78,7 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
         row={open.row}
         kind={open.kind}
         today={page.today}
-        canOpenKind={page.settingsKinds === 'all' || page.settingsKinds.includes(open.kind.id)}
+        canEdit={page.editableKinds === 'all' || page.editableKinds.includes(open.kind.id)}
         docked={docked}
         walk={sidePanelWalk(walk, { previous: m.repetitions_walk_previous(), next: m.repetitions_walk_next() })}
         onClose={() => select(null)}
@@ -90,6 +91,14 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
     <div data-sticky-content="" className="flex flex-col gap-5">
       <PageTopbar
         trail={[{ label: m.sidebar_meetings() }, { label: m.repetitions_title() }]}
+        actions={
+          <Button asChild size="sm">
+            <Link to="/programs/repetitions/new">
+              <Plus aria-hidden="true" />
+              {m.repetitions_new()}
+            </Link>
+          </Button>
+        }
         className="mb-0"
         help={help}
       >
@@ -103,7 +112,16 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
       </PageTopbar>
 
       {nothingAtAll ? (
-        <EmptyState icon={Repeat} title={m.repetitions_empty_title()} description={m.repetitions_empty_description()} />
+        <EmptyState
+          icon={Repeat}
+          title={m.repetitions_empty_title()}
+          description={m.repetitions_empty_description()}
+          action={
+            <Button asChild size="sm">
+              <Link to="/programs/repetitions/new">{m.repetitions_new()}</Link>
+            </Button>
+          }
+        />
       ) : (
         <ListWithPanel panel={docked ? panel : null} onPanelKeyDown={walk?.onKeyDown}>
           <div className="flex flex-wrap items-center gap-2">
