@@ -359,7 +359,8 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
     expect(outcome.rules).toEqual([{ validUntil: null }, { validUntil: null }])
   })
 
-  it('ends the one repetition of a kind that lost its weekday, creating nothing', async () => {
+  // Réglages' weekday no longer reaches a kind's repetitions (plan 7d-2d): one that loses it keeps planning them.
+  it('keeps planning the repetition of a kind that lost its weekday in Réglages', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
       const { kindId } = await kindWithRules(tx, congregationId, { weekDay: null }, [
         { weekDay: 1, startTime: '17:45', endTime: '18:45' },
@@ -368,12 +369,12 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
       const rules = await tx.recurrenceRule.findMany({ where: { eventKindId: kindId }, select: { validUntil: true } })
       return { events: await eventsOf(tx, kindId), rules }
     })
-    expect(outcome.events).toEqual([])
-    // The day before the run.
-    expect(outcome.rules).toEqual([{ validUntil: '2026-11-15' }])
+    expect(outcome.events).toHaveLength(9)
+    expect(outcome.rules).toEqual([{ validUntil: null }])
   })
 
-  it('leaves the one repetition of a kind whose own hours cannot be read as it is, and other kinds their meetings', async () => {
+  // Once a kind holds a repetition, its own hours are read no more: a « 7pm » left on it stops nothing.
+  it('plans the one repetition of a kind whose own hours cannot be read, never copying them onto it', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
       const { kindId } = await kindWithRules(tx, congregationId, { weekDay: 1 }, [
         { weekDay: 1, startTime: '17:45', endTime: '18:45' },
@@ -391,7 +392,7 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
     })
     // Never the kind's « 7pm » copied onto it.
     expect(outcome.rules).toEqual([{ startTime: '17:45', endTime: '18:45', validUntil: null }])
-    expect(outcome.events).toEqual([])
+    expect(outcome.events).toHaveLength(9)
     expect(outcome.others).toHaveLength(9)
   })
 

@@ -157,7 +157,8 @@ describe('syncKindRule', () => {
     expect(linked).toEqual({ occurrenceDay: '2026-12-03', changedOnce: false })
   })
 
-  it('follows a kind moved to another day in place, and ends its repetition when it stops recurring', async () => {
+  // From the repetition form on (plan 7d-2d), Réglages' day and hours no longer reach a kind's repetition.
+  it('leaves a repetition as it is when its kind moves to another day, or stops recurring, in Réglages', async () => {
     const steps = await inCongregation(PARIS, async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
         data: { name: 'Week-end', key: 'weekend', weekDay: 6, startTime: '10:00', endTime: '11:45', congregationId },
@@ -170,15 +171,13 @@ describe('syncKindRule', () => {
           select: { weekDay: true, startTime: true, validFrom: true, validUntil: true },
         })
       }
-      // Backdate its start, so ending it keeps a day in force.
-      await sync({ weekDay: 6 })
-      await tx.recurrenceRule.updateMany({ data: { validFrom: '2026-10-03' } })
-      return { moved: await sync({ weekDay: 0, startTime: '09:30' }), stopped: await sync({ weekDay: null }) }
+      const first = await sync({ weekDay: 6 })
+      return { first, moved: await sync({ weekDay: 0, startTime: '09:30' }), stopped: await sync({ weekDay: null }) }
     })
-    expect(steps.moved).toEqual([{ weekDay: 0, startTime: '09:30', validFrom: '2026-10-03', validUntil: null }])
-    expect(steps.stopped).toEqual([
-      { weekDay: 0, startTime: '09:30', validFrom: '2026-10-03', validUntil: '2026-11-29' },
-    ])
+    const kept = [{ weekDay: 6, startTime: '10:00', validFrom: TODAY, validUntil: null }]
+    expect(steps.first).toEqual(kept)
+    expect(steps.moved).toEqual(kept)
+    expect(steps.stopped).toEqual(kept)
   })
 
   it('gives a whole-days kind its repetition by its first day and length', async () => {
@@ -220,56 +219,37 @@ describe('syncKindRule', () => {
     ])
   })
 
-  it('lets go of the events after its last day when a kind stops recurring, for its next repetition to take', async () => {
+  // The backfill gives a repetition only to a kind that never had one: an ended repetition stays ended, its events kept.
+  it('gives no new repetition to a kind whose repetition has ended, and leaves its events linked to it', async () => {
     const result = await inCongregation(PARIS, async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
         data: { name: 'Semaine', key: 'again', weekDay: 4, startTime: '19:00', endTime: '20:45', congregationId },
       })
       const ctx = { congregationId, timeZone: PARIS, today: TODAY }
-      const event = (startDate: string, endDate: string) =>
-        tx.event.create({
-          data: {
-            name: 'S',
-            startDate: at(startDate),
-            endDate: at(endDate),
-            templateId: kind.id,
-            origin: 'job',
-            congregationId,
-          },
-        })
-      // Thursday 19 November (past) and 10 December (ahead), at its hours.
-      await event('2026-11-19T18:00:00Z', '2026-11-19T19:45:00Z')
-      await event('2026-12-10T18:00:00Z', '2026-12-10T19:45:00Z')
-      const sync = async (weekDay: number | null) => {
-        const loaded = await tx.eventTemplate.update({ where: { id: kind.id }, data: { weekDay } })
-        const { rules } = await syncKindRule(tx, loaded, ctx)
-        return rules[0]
+      // Thursday 10 December, ahead, at its hours.
+      await tx.event.create({
+        data: {
+          name: 'S',
+          startDate: at('2026-12-10T18:00:00Z'),
+          endDate: at('2026-12-10T19:45:00Z'),
+          templateId: kind.id,
+          origin: 'job',
+          congregationId,
+        },
+      })
+      const loaded = await tx.eventTemplate.findFirstOrThrow({ where: { id: kind.id } })
+      const { rules } = await syncKindRule(tx, loaded, ctx)
+      const first = rules[0]?.id
+      await tx.recurrenceRule.updateMany({ data: { validFrom: '2026-10-01', validUntil: '2026-11-26' } })
+      await syncKindRule(tx, loaded, ctx)
+      return {
+        first,
+        rules: await tx.recurrenceRule.count(),
+        event: await tx.event.findFirstOrThrow({ select: { recurrenceRuleId: true, occurrenceDay: true } }),
       }
-      const first = await sync(4)
-      await sync(null)
-      const afterEnd = await tx.event.findMany({
-        orderBy: { startDate: 'asc' },
-        select: { recurrenceRuleId: true, occurrenceDay: true },
-      })
-      const second = await sync(4)
-      const afterAgain = await tx.event.findMany({
-        orderBy: { startDate: 'asc' },
-        select: { recurrenceRuleId: true, occurrenceDay: true },
-      })
-      return { first: first?.id, second, afterEnd, afterAgain, rules: await tx.recurrenceRule.count() }
     })
-    // Ended, it keeps its past event and lets the coming one go.
-    expect(result.afterEnd).toEqual([
-      { recurrenceRuleId: result.first, occurrenceDay: '2026-11-19' },
-      { recurrenceRuleId: null, occurrenceDay: null },
-    ])
-    // Recurring again: a second repetition from today, which takes the coming event; the past one stays with the first.
-    expect(result.rules).toBe(2)
-    expect(result.second).toMatchObject({ validFrom: TODAY, validUntil: null })
-    expect(result.afterAgain).toEqual([
-      { recurrenceRuleId: result.first, occurrenceDay: '2026-11-19' },
-      { recurrenceRuleId: result.second?.id, occurrenceDay: '2026-12-10' },
-    ])
+    expect(result.rules).toBe(1)
+    expect(result.event).toEqual({ recurrenceRuleId: result.first, occurrenceDay: '2026-12-10' })
   })
 
   it('never links a second event to an occurrence already held, nor two events of one day', async () => {

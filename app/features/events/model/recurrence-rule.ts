@@ -21,13 +21,11 @@ export interface KindRecurrence {
   generatedUntil: string | null
 }
 
-/** What keeping a kind's repetition in step with it takes: one change, or none. */
-export type RuleChange =
-  | { kind: 'create'; rule: Omit<RuleTerms, 'id' | 'validUntil'> & { generatedUntil: string | null } }
-  | { kind: 'update'; rule: Pick<RuleTerms, 'id' | 'weekDay' | 'startTime' | 'endTime'> }
-  | { kind: 'end'; id: number; validUntil: string }
-  | { kind: 'remove'; id: number }
-  | null
+/** What the backfill gives a kind: its first repetition, or nothing. */
+export type RuleChange = {
+  kind: 'create'
+  rule: Omit<RuleTerms, 'id' | 'validUntil'> & { generatedUntil: string | null }
+} | null
 
 /** Whether a repetition is still in force on `today`: open-ended, or ending on it or later. */
 export const inForce = (rule: Pick<RuleTerms, 'validUntil'>, today: string) =>
@@ -52,10 +50,10 @@ export function unreadableKind(kind: KindRecurrence & { wholeDays: boolean }): '
 }
 
 /**
- * Keeps a kind's repetition in step with its weekday and hours, which Réglages still sets: a recurring kind with none in
- * force gets one, the first ever starting on its earliest past event (the backfill, spec §7), else today, and a later one
- * today; one in force follows the kind's day and hours in place; a kind no longer recurring ends it the day before, or
- * drops one that never began. A kind holding several repetitions in force is never changed here.
+ * The backfill (spec §7): a recurring kind that never had a repetition gets one, at its weekday and hours, starting on
+ * its earliest past event, else today. Nothing else: from the repetition form on (plan 7d-2d) a kind's repetitions are
+ * their own, so Réglages' day and hours no longer reach them, a kind that stops recurring there keeps them until they are
+ * stopped, and a kind whose repetitions have all ended gets no new one.
  */
 export function planKindRule(input: {
   kind: KindRecurrence
@@ -65,33 +63,17 @@ export function planKindRule(input: {
   firstEventDay: string | null
 }): RuleChange {
   const { kind, today } = input
-  const current = input.rules.filter(rule => inForce(rule, today))
-  if (current.length > 1) return null
-  const [rule] = current
-  if (kind.weekDay == null) {
-    if (rule == null) return null
-    const yesterday = addDays(today, -1)
-    return rule.validFrom > yesterday
-      ? { kind: 'remove', id: rule.id }
-      : { kind: 'end', id: rule.id, validUntil: yesterday }
-  }
-  if (rule == null) {
-    const first = input.rules.length === 0 && input.firstEventDay != null && input.firstEventDay < today
-    return {
-      kind: 'create',
-      rule: {
-        weekDay: kind.weekDay,
-        startTime: kind.startTime,
-        endTime: kind.endTime,
-        validFrom: first ? (input.firstEventDay as string) : today,
-        generatedUntil: kind.generatedUntil,
-      },
-    }
-  }
-  if (rule.weekDay === kind.weekDay && rule.startTime === kind.startTime && rule.endTime === kind.endTime) return null
+  if (input.rules.length > 0 || kind.weekDay == null) return null
+  const first = input.firstEventDay != null && input.firstEventDay < today
   return {
-    kind: 'update',
-    rule: { id: rule.id, weekDay: kind.weekDay, startTime: kind.startTime, endTime: kind.endTime },
+    kind: 'create',
+    rule: {
+      weekDay: kind.weekDay,
+      startTime: kind.startTime,
+      endTime: kind.endTime,
+      validFrom: first ? (input.firstEventDay as string) : today,
+      generatedUntil: kind.generatedUntil,
+    },
   }
 }
 
