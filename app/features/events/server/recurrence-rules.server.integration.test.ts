@@ -351,7 +351,7 @@ describe('syncKindRule', () => {
             congregationId,
           },
         })
-        expect(await syncKindRule(tx, kind, ctx)).toEqual({ rules: [], inForce: 0 })
+        expect(await syncKindRule(tx, kind, ctx)).toEqual({ rules: [], inForce: 0, total: 0 })
       }
       return tx.recurrenceRule.count()
     })

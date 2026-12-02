@@ -45,7 +45,15 @@ export async function planTemplateMeetingMoves(
   if (template?.weekDay == null) return null
   const [meetings, others] = await Promise.all([
     db.event.findMany({
-      where: { templateId, congregationId, status: EventStatus.Draft, startDate: { gte: now }, ...UNTOUCHED_EVENT },
+      // A meeting a repetition holds sits where its repetition says (plan 7d-2d): only the kind's others follow its day.
+      where: {
+        templateId,
+        congregationId,
+        status: EventStatus.Draft,
+        startDate: { gte: now },
+        recurrenceRuleId: null,
+        ...UNTOUCHED_EVENT,
+      },
       select: { id: true, startDate: true, endDate: true, allDay: true },
       orderBy: { startDate: 'asc' },
     }),

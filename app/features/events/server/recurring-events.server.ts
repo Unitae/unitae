@@ -66,10 +66,12 @@ async function extendTemplate(
 ): Promise<number> {
   const template = await lockedKind(db, templateId, congregationId)
   if (template == null) return 0
-  const { rules, inForce } = await syncKindRule(db, template, { congregationId, timeZone, today })
+  const { rules, inForce, total } = await syncKindRule(db, template, { congregationId, timeZone, today })
   // None in force, or none readable (syncKindRule names them): nothing is planned.
   if (rules.length === 0) return 0
-  const single = inForce === 1
+  // The kind's only repetition ever shares its mark; one among others, ended ones included, keeps its own (plan 7d-2d:
+  // one taking over from another would take its first weeks for left out on purpose).
+  const single = total === 1
   let created = 0
   let kindMark = template.generatedUntil
   for (const rule of rules) {
@@ -109,7 +111,7 @@ async function extendTemplate(
 }
 
 /**
- * The days one repetition still needs, within its validity, and its new mark. With the kind's only repetition, the later
+ * The days one repetition still needs, within its validity, and its new mark. With the kind's only repetition ever, the later
  * of the two marks, and on a first run the kind's last event; with several, the repetition's own mark, and its own last
  * event. A day is taken by its occurrences and by the days its events actually sit on.
  */
@@ -247,7 +249,7 @@ export async function extendRecurringEvents(
 
 /**
  * When the congregation's time zone changes, the untouched events created ahead keep their local day but take their
- * template's hours in the new zone — they were created in the old one. Events someone prepared or changed on their own,
+ * repetition's hours in the new zone (their kind's for one no repetition holds) — they were created in the old one. Events someone prepared or changed on their own,
  * and meetings with counts, keep their hours. Every other event of whole days not yet over (under way too) keeps its own days, prepared or made
  * by hand (user, 2026-11-30): a day has no hours to keep, only its place in the calendar. Events with counts are left
  * as they are.
@@ -268,15 +270,18 @@ export async function reanchorEmptyMeetings(
       id: true,
       startDate: true,
       template: { select: { startTime: true, endTime: true, wholeDays: true, durationDays: true } },
+      // A repetition holds its own hours (plan 7d-2d): its events keep them, not their kind's.
+      recurrenceRule: { select: { startTime: true, endTime: true } },
     },
   })
   for (const meeting of meetings) {
     if (!meeting.template) continue
     const day = dayOf(meeting.startDate, input.previousTimeZone)
+    const terms = { ...meeting.template, ...meeting.recurrenceRule }
     // Asked again in the write, as every mover does: one a person changed meanwhile keeps its hours.
     await db.event.updateMany({
       where: { id: meeting.id, congregationId, ...UNTOUCHED_EVENT },
-      data: eventDatesOf(meeting.template, day, input.timeZone),
+      data: eventDatesOf(terms, day, input.timeZone),
     })
   }
   // Every other event of whole days not yet over: its own first and last day (D59), in the new zone.

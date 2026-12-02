@@ -26,8 +26,10 @@ export type SyncedRule = RuleTerms & { generatedUntil: string | null; name: stri
 export interface SyncedRules {
   /** In force and readable, in id order: each plans its own days. */
   rules: SyncedRule[]
-  /** How many are in force, the skipped ones included: one means a single repetition. 0 when the kind itself is skipped. */
+  /** How many are in force, the skipped ones included. 0 when the kind itself is skipped. */
   inForce: number
+  /** How many the kind holds, ended ones included: one means the kind's only repetition, which shares its mark. */
+  total: number
 }
 
 interface SyncContext {
@@ -78,7 +80,7 @@ export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx:
       startTime: kind.startTime,
       endTime: kind.endTime,
     })
-    return { rules: [], inForce: 0 }
+    return { rules: [], inForce: 0, total: 0 }
   }
   const first =
     rules.length === 0
@@ -97,13 +99,12 @@ export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx:
 
   if (change != null) await db.recurrenceRule.create({ data: { ...change.rule, eventKindId: kind.id, congregationId } })
 
-  const current = (
-    await db.recurrenceRule.findMany({
-      where: { eventKindId: kind.id, congregationId },
-      select: RULE_SELECT,
-      orderBy: { id: 'asc' },
-    })
-  ).filter(rule => inForce(rule, ctx.today))
+  const held = await db.recurrenceRule.findMany({
+    where: { eventKindId: kind.id, congregationId },
+    select: RULE_SELECT,
+    orderBy: { id: 'asc' },
+  })
+  const current = held.filter(rule => inForce(rule, ctx.today))
   const readable: SyncedRule[] = []
   for (const rule of current) {
     // One repetition whose hours cannot be read is skipped and named: the kind's others still go, and so does every
@@ -122,7 +123,7 @@ export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx:
     // The unlinked events at its exact hours are its occurrences: one at other hours is an event of its own.
     await linkOccurrences(db, kind, rule, ctx)
   }
-  return { rules: readable, inForce: current.length }
+  return { rules: readable, inForce: current.length, total: held.length }
 }
 
 /** Links the kind's unlinked events within the repetition's validity to their occurrence: one event per occurrence. */

@@ -359,6 +359,36 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
     expect(outcome.rules).toEqual([{ validUntil: null }, { validUntil: null }])
   })
 
+  // A repetition taking over from an ended one is not the kind's only one: it never borrows the kind's mark, which would
+  // take its first weeks for left out on purpose.
+  it('plans a repetition that replaced an ended one from its own mark, not its kind’s', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const { kindId, ruleIds } = await kindWithRules(tx, congregationId, { weekDay: null }, [
+        { weekDay: 1, startTime: '17:45', endTime: '18:45' },
+      ])
+      // The first ran far ahead and ended; the kind still carries its mark.
+      await tx.recurrenceRule.update({
+        where: { id: ruleIds[0] },
+        data: { validUntil: '2026-11-08', generatedUntil: '2027-03-01' },
+      })
+      await tx.eventTemplate.update({ where: { id: kindId }, data: { generatedUntil: '2027-03-01' } })
+      await tx.recurrenceRule.create({
+        data: {
+          eventKindId: kindId,
+          weekDay: 3,
+          startTime: '09:30',
+          endTime: '11:00',
+          validFrom: '2026-11-09',
+          congregationId,
+        },
+      })
+      await run(tx, congregationId)
+      return eventsOf(tx, kindId)
+    })
+    // Every Wednesday from 18 November to the horizon.
+    expect(outcome).toHaveLength(9)
+  })
+
   // Réglages' weekday no longer reaches a kind's repetitions (plan 7d-2d): one that loses it keeps planning them.
   it('keeps planning the repetition of a kind that lost its weekday in Réglages', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
