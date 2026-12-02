@@ -11,8 +11,8 @@ interface RepetitionPanelProps {
   row: RepetitionRow
   kind: RepetitionGroup['kind']
   today: string
-  /** The reader may open the kind in Réglages, where its day and hours are set until the repetition form (7d-2d). */
-  canOpenKind: boolean
+  /** The reader may change this repetition: « Gérer », or its kind's responsible (D54, D56). */
+  canEdit: boolean
   docked: boolean
   walk?: SidePanelWalk
   onClose: () => void
@@ -23,9 +23,9 @@ const longDay = (day: string) => formatDay(day, { day: 'numeric', month: 'short'
 /**
  * One repetition in the side panel (board TourB-Repetitions, D56): docked beside the list from 1280 px, a sheet below.
  * When it started or starts, until when, its name, its coming events and those changed on their own, and its change to
- * come. Read only for now: its form comes with 7d-2d, so its day and hours are still changed on its kind.
+ * come, and « Modifier » for whoever may change it.
  */
-export function RepetitionPanel({ row, kind, today, canOpenKind, docked, walk, onClose }: RepetitionPanelProps) {
+export function RepetitionPanel({ row, kind, today, canEdit, docked, walk, onClose }: RepetitionPanelProps) {
   const title = repetitionTitle(row, kind)
   const body = (
     <div className="flex flex-col gap-4 text-sm">
@@ -60,11 +60,10 @@ export function RepetitionPanel({ row, kind, today, canOpenKind, docked, walk, o
           {changeWhat(row)}
         </p>
       )}
-      {canOpenKind && !row.ended && (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-muted-foreground m-0">{m.repetitions_panel_settings()}</p>
-          <Button asChild size="sm" variant="outline">
-            <Link to={`/settings/templates?type=${kind.id}`}>{m.repetitions_panel_open_settings()}</Link>
+      {canEdit && !row.ended && (
+        <div>
+          <Button asChild size="sm">
+            <Link to={`/programs/repetitions/${row.id}/edit`}>{m.repetitions_panel_edit()}</Link>
           </Button>
         </div>
       )}
