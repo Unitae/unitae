@@ -24,7 +24,7 @@ interface RepetitionRhythmProps {
 export function RepetitionRhythm({ terms, onChange, wholeDays, errors, children }: RepetitionRhythmProps) {
   return (
     <FormSection title={m.repetitions_form_rhythm()} description={m.repetitions_form_rhythm_body()}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="col-span-full grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <Label htmlFor="repetition-weekday">{m.repetitions_form_weekday()}</Label>
           <Select

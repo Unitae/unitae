@@ -142,6 +142,7 @@ Canvas page « plannings », Tour B rows; the user's answers are on its notes `t
 | D73 | **An unticked date creates nothing, and removes nothing** (decided 2026-12-01): on « Créer des réunions », unticking a date means no event is created that day; an event already there stays, whoever made it (a person or the repetition job). Revises D67 for a series: a series passing a day deletes nothing. Deleting an event stays on its own page. |
 | D74 | **No series: « Créer un nouvel évènement » creates one event** (decided 2026-12-01): « Créer des réunions » and its « Plusieurs semaines » go; the page becomes « Créer un nouvel évènement », one event of any kind at a time. Anything that recurs is a repetition (D56), whose job creates its events two months ahead; creating further ahead is the repetition's business, not a series'. On a day where a repetition already made that kind's event, it points to it (« Voir cet évènement », §5.1a). Revises D12; leaves D73 nothing to apply to. |
 | D75 | **An event belongs to a repetition only at its exact hours** (decided 2026-12-02): « Créer un nouvel évènement » (D74) gives any kind's event its own hours, prefilled from the kind (first and last day for a whole-days kind, up to 31 days, one day only for a counted kind, D23), and never ties it to a repetition. When the job reaches the day, an existing event at a repetition's exact hours (or its kind's exact days) is that repetition's occurrence, and it makes no second one; at other hours it is an event of its own and the repetition makes its own. A day the kind already has an event on is refused on the form, pointing to it (« Voir cet évènement »); a second one-off goes through « Autre évènement ». Linking never sets `changedOnce`; a person changing an event does, from 7d-2d (D21). |
+| D76 | **How a repetition changes from a date** (decided 2026-12-02, refining D57, D67, D72): a save of its form from « À partir du » on. (1) In a week where the new weekday falls before the date and the old one has not passed, that week's event stays and the change starts the day after it: no week is skipped, nothing moves before the date. (2) « Déplacer aussi les N évènements préparés » is about moving, unticked by default: a prepared event that does not move takes the new values without asking, keeping what it holds of its own. (3) People of a published schedule it moves get **one e-mail each**, listing their moved assignments from the old date to the new; a person the repetition itself names is told once about the repetition, when its day or hours change. (4) A person replaced on a repetition is not told; only the one newly named is. |
 
 ## 4. Current implementation (verified)
 
@@ -419,12 +420,15 @@ question on one of its events:
   rule starts on that day with the new values. The future events of the old rule from that day on that
   were not `changedOnce` go to the new rule, each to the new weekday within its own week, with the new
   rule's times, field values, audience and in-form assignees — so a deleted week stays deleted. The new
-  rule inherits the old one's `generatedUntil`, so no passed week comes back.
+  rule inherits the weeks the old one made (the Sunday of the last week it made an event of, from its
+  `generatedUntil`), so no passed week comes back and none is left out. From its first day or before, the
+  rule is changed in place.
   - **untouched events** (§5.1a) follow by themselves; one whose week already has its event on the new
     day is deleted;
   - **prepared events** are offered: « Déplacer aussi les N évènements préparés » (kept on purpose,
     D57). Moved, they keep their schedules, and the assignees of their published schedules are told.
-    Left, they stay where they are, linked to the old rule, and are marked `changedOnce`;
+    Left, they stay where they are, linked to the old rule, and are marked `changedOnce`. One that does
+    not move (only values change) takes the new values without asking, but what it holds of its own (D76);
   - **an event with attendance counts never moves**, even on the day the rule is split.
 - **« Arrêter la répétition »** (D32, D67): the rule gets `validUntil` = the day before; after it, the
   events are deleted with their schedules after a warning dialog saying what goes and who is told;

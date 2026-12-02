@@ -32,8 +32,9 @@ export interface ComingEvent extends EventDates {
 }
 
 /**
- * What an event does: it follows the change, or stays — prepared and not asked to follow (or with no room on its new
- * day), changed on its own, counted, or already past — or is dropped, its new day already having its event.
+ * What an event does: it follows the change, or stays — prepared and not asked to move (or with no room on its new day),
+ * changed on its own, counted, or already past — or is dropped, its new day already having its event. A prepared event
+ * that does not move follows without asking: what it holds of its own it keeps.
  */
 export type ChangeOutcome = 'follows' | 'left' | 'own' | 'counted' | 'past' | 'dropped'
 
@@ -97,30 +98,33 @@ export function planRepetitionChange(input: {
   now: Date
 }): PlannedEvent[] {
   const { kind, after, now } = input
-  const held = new Set(
-    input.inPlace
-      ? input.events.filter(event => staysPut(event, input.movePrepared)).map(event => event.occurrenceDay)
-      : [],
-  )
   const stays = (event: ComingEvent, outcome: ChangeOutcome): PlannedEvent => {
     const { id, startDate, endDate, allDay } = event
     return { id, outcome, day: event.occurrenceDay, moves: false, startDate, endDate, allDay }
   }
-  return input.events.map(event => {
-    if (event.state === 'counted' || event.state === 'own') return stays(event, event.state)
+  // Where each would go, and those that stay whatever the days.
+  const asked = input.events.map(event => {
     const day = dayInSameWeek(event.occurrenceDay, after.weekDay)
     const dates = eventDatesOf({ ...kind, ...after }, day, input.timeZone)
-    if (event.startDate < now || dates.startDate < now) return stays(event, 'past')
-    if (event.state === 'prepared' && !input.movePrepared) return stays(event, 'left')
+    const moves = !sameDates(event, dates)
+    const stay = (): ChangeOutcome | null => {
+      if (event.state === 'counted' || event.state === 'own') return event.state
+      if (event.startDate < now || dates.startDate < now) return 'past'
+      return event.state === 'prepared' && moves && !input.movePrepared ? 'left' : null
+    }
+    return { event, day, dates, moves, stays: stay() }
+  })
+  const held = new Set(
+    input.inPlace ? asked.filter(each => each.stays != null).map(each => each.event.occurrenceDay) : [],
+  )
+  return asked.map(({ event, day, dates, moves, stays: outcome }) => {
+    if (outcome != null) return stays(event, outcome)
     const doubled = held.has(day) || input.taken.some(other => sameDates(other, dates))
     if (doubled) return stays(event, event.state === 'prepared' ? 'left' : 'dropped')
     held.add(day)
-    return { id: event.id, outcome: 'follows', day, moves: !sameDates(event, dates), ...dates }
+    return { id: event.id, outcome: 'follows', day, moves, ...dates }
   })
 }
-
-const staysPut = (event: ComingEvent, movePrepared: boolean) =>
-  event.state === 'own' || event.state === 'counted' || (event.state === 'prepared' && !movePrepared)
 
 function sameDates(a: EventDates, b: EventDates): boolean {
   return (

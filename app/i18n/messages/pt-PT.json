@@ -8176,19 +8176,6 @@
             }
         }
     ],
-    "repetitions_change_apply_prepared": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Alterar também o evento preparado",
-                "countPlural=*": "Alterar também os {count} eventos preparados"
-            }
-        }
-    ],
     "repetitions_change_prepared_hint": "As pessoas de um planeamento publicado são avisadas.",
     "repetitions_error_from": "Nem antes de hoje, nem depois do seu último dia.",
     "repetitions_flash_moved": [

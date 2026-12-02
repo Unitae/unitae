@@ -116,6 +116,13 @@ describe('planRepetitionChange', () => {
     expect(outcomes(plan(events, MONDAY, { movePrepared: true }))).toEqual([[1, 'follows', '2026-12-07']])
   })
 
+  // The box is about moving (D57): what an event holds of its own it keeps, and the rest follows its repetition.
+  it('gives a prepared event that does not move the new values without asking', () => {
+    const events = [event(1, '2026-12-09', 'prepared')]
+    expect(plan(events, WEDNESDAY)).toMatchObject([{ id: 1, outcome: 'follows', moves: false }])
+    expect(plan(events, WEDNESDAY, { inPlace: true })).toMatchObject([{ id: 1, outcome: 'follows', moves: false }])
+  })
+
   it('never moves one changed on its own, nor one with counts, asked or not', () => {
     const events = [event(1, '2026-12-09', 'own'), event(2, '2026-12-16', 'counted')]
     expect(outcomes(plan(events, MONDAY, { movePrepared: true }))).toEqual([

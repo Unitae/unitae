@@ -80,7 +80,7 @@ export function RepetitionValueFields({
   return (
     <>
       <FormSection title={m.repetitions_form_name()} description={m.repetitions_form_name_body()}>
-        <div className="flex flex-col gap-1.5">
+        <div className="col-span-full flex flex-col gap-1.5">
           <Label htmlFor="repetition-name">{m.repetitions_form_name()}</Label>
           <Input
             id="repetition-name"
@@ -101,7 +101,7 @@ export function RepetitionValueFields({
           title={[...new Set(form.duties.map(duty => duty.scheduleName ?? duty.name))].join(', ')}
           description={m.repetitions_form_duties_body()}
         >
-          <div className="flex flex-col gap-4">
+          <div className="col-span-full flex flex-col gap-4">
             {form.duties.map(duty => (
               <div key={duty.id} className="flex flex-col gap-1.5">
                 <Label htmlFor={`duty-${duty.id}`}>{duty.name}</Label>

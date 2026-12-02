@@ -7,8 +7,8 @@ import { cn } from '~/shared/utils/utils'
 
 interface RepetitionChangeListProps {
   rows: ChangeRow[]
-  /** The prepared events the box would take along, and whether they would move or only take the new values. */
-  prepared: { count: number; moves: boolean }
+  /** How many prepared events the box would move; none, no box. */
+  prepared: number
   movePrepared: boolean
   onMovePreparedChange: (checked: boolean) => void
 }
@@ -26,6 +26,24 @@ export function RepetitionChangeList({
   return (
     <aside className="flex flex-col gap-3 xl:w-[360px] xl:shrink-0">
       <Panel title={m.repetitions_change_list()}>
+        {/* Above the list, which may be long: whether the prepared ones move is asked before it is read. */}
+        {prepared > 0 && (
+          <div className="flex items-start gap-2.5 border-border border-b px-4 py-2.5">
+            <Checkbox
+              id="repetition-move-prepared"
+              name="movePrepared"
+              checked={movePrepared}
+              onCheckedChange={checked => onMovePreparedChange(checked === true)}
+              className="mt-0.5"
+            />
+            <div className="flex flex-col gap-0.5">
+              <Label htmlFor="repetition-move-prepared" className="font-normal">
+                {m.repetitions_change_move_prepared({ count: prepared })}
+              </Label>
+              <p className="m-0 text-faint text-xs">{m.repetitions_change_prepared_hint()}</p>
+            </div>
+          </div>
+        )}
         {rows.length === 0 ? (
           <p className="m-0 px-4 py-3 text-muted-foreground text-sm">{m.repetitions_change_none()}</p>
         ) : (
@@ -46,25 +64,6 @@ export function RepetitionChangeList({
           </ul>
         )}
       </Panel>
-      {prepared.count > 0 && (
-        <div className="flex items-start gap-2.5">
-          <Checkbox
-            id="repetition-move-prepared"
-            name="movePrepared"
-            checked={movePrepared}
-            onCheckedChange={checked => onMovePreparedChange(checked === true)}
-            className="mt-0.5"
-          />
-          <div className="flex flex-col gap-0.5">
-            <Label htmlFor="repetition-move-prepared" className="font-normal">
-              {prepared.moves
-                ? m.repetitions_change_move_prepared({ count: prepared.count })
-                : m.repetitions_change_apply_prepared({ count: prepared.count })}
-            </Label>
-            {prepared.moves && <p className="m-0 text-faint text-xs">{m.repetitions_change_prepared_hint()}</p>}
-          </div>
-        </div>
-      )}
       <p className="m-0 text-faint text-xs leading-normal">{m.repetitions_change_footnote()}</p>
     </aside>
   )

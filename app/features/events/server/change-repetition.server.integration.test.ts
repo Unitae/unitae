@@ -458,6 +458,18 @@ describe('changeRepetition, its values', () => {
     expect(o.events.map(event => event.untouched)).toEqual([true, false])
   })
 
+  it('gives a prepared event that does not move the new values without asking, still its repetition’s', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const prepared = await f.event('2026-12-09')
+      await tx.item.update({ where: { id: prepared.item }, data: { name: 'Conducteur et lecteur' } })
+      const result = await change(tx, f, { from: '2026-12-09', name: 'Visio' })
+      return { result, events: await eventsOf(tx, f), rules: await rulesOf(tx, f) }
+    })
+    expect(o.result).toMatchObject({ moved: 0, left: 0 })
+    expect(o.events).toMatchObject([{ name: 'Visio', rule: o.rules[1]?.id, own: false }])
+  })
+
   it('takes an answer or a person away when the repetition no longer has one', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)

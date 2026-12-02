@@ -67,11 +67,11 @@ describe('changeRows', () => {
   it('says it takes the new values when only they change, and lists nothing before the date', () => {
     expect(rows({ from: '2026-12-09' }).slice(0, 2)).toEqual([
       'mer. 9 déc. | prendra les nouvelles valeurs',
-      'mer. 16 déc. | préparé · reste comme il est',
+      'mer. 16 déc. | préparé · prendra les nouvelles valeurs',
     ])
   })
 
-  it('counts the prepared events a change would move or change, and says which', () => {
+  it('counts the prepared events a change would move, none when it moves nothing', () => {
     const asked = (draft: Partial<ChangeDraft>) =>
       changeRows({
         coming: COMING,
@@ -81,10 +81,11 @@ describe('changeRows', () => {
         timeZone: PARIS,
         now: new Date('2026-11-30T09:00:00Z'),
       }).prepared
-    expect(asked({ weekDay: 1 })).toEqual({ count: 1, moves: true })
-    expect(asked({})).toEqual({ count: 1, moves: false })
-    expect(asked({ changes: 0 })).toEqual({ count: 0, moves: false })
-    expect(asked({ from: '2026-12-17' })).toEqual({ count: 0, moves: false })
+    expect(asked({ weekDay: 1 })).toBe(1)
+    expect(asked({ weekDay: 1, movePrepared: true })).toBe(1)
+    expect(asked({})).toBe(0)
+    expect(asked({ changes: 0 })).toBe(0)
+    expect(asked({ weekDay: 1, from: '2026-12-17' })).toBe(0)
   })
 
   // A date or an hour being typed is not one yet: the list says what each event is, never fails.

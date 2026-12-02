@@ -8176,19 +8176,6 @@
             }
         }
     ],
-    "repetitions_change_apply_prepared": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Also change the prepared event",
-                "countPlural=*": "Also change the {count} prepared events"
-            }
-        }
-    ],
     "repetitions_change_prepared_hint": "The people of a published schedule are told.",
     "repetitions_error_from": "Not before today, nor after its last day.",
     "repetitions_flash_moved": [

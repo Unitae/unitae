@@ -46,9 +46,9 @@ const shortWhen = (day: string) => formatDay(day, { weekday: 'short', day: 'nume
 /**
  * The list beside the form (board TourB-Repetition): each coming event from the date on and what the change does to it,
  * by the plan the save follows (planRepetitionChange), and the days deleted on purpose. Until something changes, or while
- * a date or an hour is being typed, only what each event is. And the prepared events the box would take along.
+ * a date or an hour is being typed, only what each event is. And how many prepared events the box would move.
  */
-export function changeRows(input: ChangeInput): { rows: ChangeRow[]; prepared: { count: number; moves: boolean } } {
+export function changeRows(input: ChangeInput): { rows: ChangeRow[]; prepared: number } {
   const { coming, draft, before, kind } = input
   const ready =
     draft.changes > 0 &&
@@ -57,35 +57,33 @@ export function changeRows(input: ChangeInput): { rows: ChangeRow[]; prepared: {
   const from = isCalendarDay(draft.from) ? draft.from : ''
   const listed = coming.events.filter(event => event.occurrenceDay >= from)
   const { from: start, inPlace } = ready ? changeStart(before, draft.from, draft.weekDay) : { from: '', inPlace: false }
-  const planned = ready
-    ? planRepetitionChange({
-        events: listed.filter(event => event.occurrenceDay >= start),
-        taken: coming.taken,
-        inPlace,
-        kind,
-        after: draft,
-        movePrepared: draft.movePrepared,
-        timeZone: input.timeZone,
-        now: input.now,
-      })
-    : []
+  const plan = (movePrepared: boolean) =>
+    ready
+      ? planRepetitionChange({
+          events: listed.filter(event => event.occurrenceDay >= start),
+          taken: coming.taken,
+          inPlace,
+          kind,
+          after: draft,
+          movePrepared,
+          timeZone: input.timeZone,
+          now: input.now,
+        })
+      : []
+  const planned = plan(draft.movePrepared)
   const outcomes = new Map(planned.map(event => [event.id, event]))
   const rows = listed.map(event => {
-    const plan = outcomes.get(event.id)
-    const what = !ready ? isWhat(event) : plan == null ? thatWeek(draft) : doesWhat(event, plan, input)
-    return row(`event-${event.id}`, dayOf(event.startDate, input.timeZone), what, plan?.outcome === 'follows')
+    const does = outcomes.get(event.id)
+    const what = !ready ? isWhat(event) : does == null ? thatWeek(draft) : doesWhat(event, does, input)
+    return row(`event-${event.id}`, dayOf(event.startDate, input.timeZone), what, does?.outcome === 'follows')
   })
   const deleted = coming.deleted
     .filter(day => day >= from)
     .map(day => row(`deleted-${day}`, day, m.repetitions_change_deleted(), false))
-  const rhythmChanges =
-    draft.weekDay !== before.weekDay || draft.startTime !== before.startTime || draft.endTime !== before.endTime
+  const prepared = new Set(listed.filter(event => event.state === 'prepared').map(event => event.id))
   return {
     rows: [...rows, ...deleted].sort((a, b) => a.day.localeCompare(b.day)),
-    prepared: {
-      count: ready ? listed.filter(event => event.state === 'prepared' && event.occurrenceDay >= start).length : 0,
-      moves: ready && rhythmChanges,
-    },
+    prepared: plan(true).filter(event => event.moves && prepared.has(event.id)).length,
   }
 }
 

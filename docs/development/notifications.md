@@ -101,7 +101,7 @@ Failure handling (worker side):
 | File                                                         | Types owned                                         |
 | ------------------------------------------------------------ | --------------------------------------------------- |
 | `app/features/display-board/server/notifications.server.tsx` | `board.document.{created,updated,deleted,expiring}` |
-| `app/features/events/server/notifications.server.tsx`        | `programme.assignment.{assigned,unassigned}`        |
+| `app/features/events/server/notifications.server.tsx`        | `programme.assignment.{assigned,unassigned,moved}`  |
 | `app/features/territories/server/notifications.server.tsx`   | `territory.sync.completed`                          |
 
 Templates live alongside definitions under `app/features/<feature>/emails/`.
@@ -143,6 +143,8 @@ When a schedule is published (`publishSchedule`, or `releaseEvent` for the whole
 The gate is a **whitelist, not a blacklist**: the code checks `status === published`, not `status !== draft`. If we ever introduce a third status (e.g. `archived`), the safe default is "don't notify". Un-release wins over release only by not running — assignments made on a draft are silent by construction, so the release-time re-fire is the single source of "you were assigned" emails.
 
 The debounce window is intentionally short at **30 minutes** (`app/features/events/server/notifications.server.tsx`): it is a safety net for accidental releases, not a batching mechanism. Drafting removed the need for the older 2h window.
+
+A repetition changed from a date sends `programme.assignment.moved` (`repetition-notices.server.ts`): one notice per person, whose payload lists their moved assignments in published schedules, from the old date to the new. Its debounce key is the repetition's, so a change made again within the half hour replaces it, keeping the dates its reader knows; one put back as it was cancels it. People the repetition itself names get `programme.assignment.assigned`, worded for the repetition, instead.
 
 ## Debounce & Flush
 

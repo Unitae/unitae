@@ -8176,19 +8176,6 @@
             }
         }
     ],
-    "repetitions_change_apply_prepared": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Changer aussi l’évènement préparé",
-                "countPlural=*": "Changer aussi les {count} évènements préparés"
-            }
-        }
-    ],
     "repetitions_change_prepared_hint": "Les personnes d’un planning publié sont prévenues.",
     "repetitions_error_from": "Pas avant aujourd’hui, ni après son dernier jour.",
     "repetitions_flash_moved": [
