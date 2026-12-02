@@ -1,0 +1,132 @@
+import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
+import type { EventFieldValue, KindField } from '~/features/events/model/kind-field.type'
+import { type RuleAssignees, readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
+import { kindFieldsOf } from '~/features/events/server/kind-fields.queries'
+import type { TransactionClient } from '~/shared/infra/db.server'
+
+/** A duty its kind fills in the form (D59), named by its template item, under its schedule template's name. */
+export interface RepetitionDuty {
+  id: number
+  name: string
+  scheduleName: string | null
+}
+
+/** What the repetition form shows (spec D55, D56; plan 7d-2d). */
+export interface RepetitionFormData {
+  kind: {
+    id: number
+    name: string
+    wholeDays: boolean
+    durationDays: number
+    startTime: string
+    endTime: string
+    weekDay: number | null
+  }
+  fields: KindField[]
+  duties: RepetitionDuty[]
+  /** Whom a « person » question or a duty may name: the congregation's people still with it. */
+  people: { id: number; firstname: string | null; lastname: string | null }[]
+  rule: {
+    id: number
+    weekDay: number
+    startTime: string
+    endTime: string
+    validFrom: string
+    validUntil: string | null
+    name: string | null
+    answers: EventFieldValue[]
+    assignees: RuleAssignees
+  } | null
+}
+
+/**
+ * The form of a new repetition of `kindId`, or of the repetition `ruleId` (its kind read from it): its kind's questions,
+ * the duties its kind fills in the form, in their schedule template's order then theirs, the people it may name, and
+ * what the repetition holds. Null for a kind or a repetition that is not the congregation's, or a built-in kind.
+ */
+export async function repetitionFormData(
+  db: TransactionClient,
+  target: { kindId: number | null; ruleId: number | null },
+  congregationId: number,
+): Promise<RepetitionFormData | null> {
+  const stored =
+    target.ruleId == null
+      ? null
+      : await db.recurrenceRule.findFirst({
+          where: { id: target.ruleId, congregationId },
+          select: {
+            id: true,
+            eventKindId: true,
+            weekDay: true,
+            startTime: true,
+            endTime: true,
+            validFrom: true,
+            validUntil: true,
+            name: true,
+            fieldValues: true,
+            assignees: true,
+          },
+        })
+  const kindId = stored?.eventKindId ?? target.kindId
+  if (kindId == null || (target.ruleId != null && stored == null)) return null
+  const kind = await db.eventTemplate.findFirst({
+    where: { id: kindId, congregationId, key: { notIn: [...SYSTEM_TEMPLATE_KEYS] } },
+    select: {
+      id: true,
+      name: true,
+      wholeDays: true,
+      durationDays: true,
+      startTime: true,
+      endTime: true,
+      weekDay: true,
+    },
+  })
+  if (kind == null) return null
+  const [fields, links, people] = await Promise.all([
+    kindFieldsOf(db, kind.id, congregationId),
+    db.eventKindScheduleTemplate.findMany({
+      where: { eventKindId: kind.id, congregationId, inForm: true, scheduleTemplate: { kind: ScheduleKind.Duty } },
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
+      select: {
+        scheduleTemplate: {
+          select: {
+            name: true,
+            items: { select: { id: true, name: true }, orderBy: [{ order: 'asc' }, { id: 'asc' }] },
+          },
+        },
+      },
+    }),
+    db.member.findMany({
+      where: { congregationId, leftAt: null },
+      select: { id: true, firstname: true, lastname: true },
+      orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
+    }),
+  ])
+  const duties = links.flatMap(link =>
+    link.scheduleTemplate.items.map(item => ({
+      id: item.id,
+      name: item.name,
+      scheduleName: link.scheduleTemplate.name,
+    })),
+  )
+  const rule =
+    stored == null
+      ? null
+      : {
+          id: stored.id,
+          weekDay: stored.weekDay,
+          startTime: stored.startTime,
+          endTime: stored.endTime,
+          validFrom: stored.validFrom,
+          validUntil: stored.validUntil,
+          name: stored.name,
+          answers: Object.entries(readRuleAnswers(stored.fieldValues)).map(([fieldId, answer]) => ({
+            fieldId: Number(fieldId),
+            value: answer.value,
+            memberId: answer.memberId,
+          })),
+          assignees: readRuleAssignees(stored.assignees),
+        }
+  return { kind, fields, duties, people, rule }
+}
