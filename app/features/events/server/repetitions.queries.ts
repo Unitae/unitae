@@ -20,7 +20,7 @@ interface StoredRule {
  * The « Répétitions » page's list (spec D56, plan 7d-2c): the repetitions of `kinds` (every kind when null), grouped by
  * kind in name order, each kind's from Monday to Sunday then by hour. A repetition taking over from another of its kind
  * the day after it ends (« À partir du », §5.6) shows on that one's row as its change to come, not as a row of its own,
- * while the one it follows is in force. An ended repetition is listed only with `includeEnded`. Each row counts its
+ * while the one it follows is in force (takeOvers says how several on one day pair). An ended repetition is listed only with `includeEnded`. Each row counts its
  * events from `today` on, and those changed on their own (D21). A kind without a repetition is not listed.
  */
 export async function listRepetitions(
@@ -82,26 +82,59 @@ export async function listRepetitions(
 }
 
 /**
- * For each repetition in force today, the one of its kind starting the day after it ends, when there is one: the
- * change to come that a split from a date makes (§5.6). An ended repetition's successor is listed on its own.
+ * For each repetition in force today, the one of its kind starting the day after it ends: the change to come that a
+ * split from a date makes (§5.6). Nothing records which repetition a split came from, so on a day where several of a
+ * kind end and several start, each pairs with the one on its weekday, then a last one left on each side pairs; any
+ * other stays unpaired and is listed on its own rather than guessed. An ended repetition's successor is listed on its
+ * own.
  */
 function takeOvers(rules: StoredRule[], today: string): Map<number, RepetitionChange> {
-  const startingOn = new Map(rules.map(rule => [`${rule.eventKindId}:${rule.validFrom}`, rule]))
-  const changes = new Map<number, RepetitionChange>()
+  const sides = new Map<string, { before: StoredRule[]; after: StoredRule[] }>()
+  const side = (key: string) => {
+    const known = sides.get(key) ?? { before: [], after: [] }
+    sides.set(key, known)
+    return known
+  }
   for (const rule of rules) {
+    side(`${rule.eventKindId}:${rule.validFrom}`).after.push(rule)
     if (rule.validUntil == null || rule.validUntil < today || rule.validFrom > today) continue
-    const next = startingOn.get(`${rule.eventKindId}:${addDays(rule.validUntil, 1)}`)
-    if (next == null) continue
-    changes.set(rule.id, {
-      id: next.id,
-      validFrom: next.validFrom,
-      weekDay: next.weekDay,
-      startTime: next.startTime,
-      endTime: next.endTime,
-      name: next.name,
-    })
+    side(`${rule.eventKindId}:${addDays(rule.validUntil, 1)}`).before.push(rule)
+  }
+  const changes = new Map<number, RepetitionChange>()
+  for (const { before, after } of sides.values()) {
+    for (const [rule, next] of pairAcross(before, after)) {
+      changes.set(rule.id, {
+        id: next.id,
+        validFrom: next.validFrom,
+        weekDay: next.weekDay,
+        startTime: next.startTime,
+        endTime: next.endTime,
+        name: next.name,
+      })
+    }
   }
   return changes
+}
+
+/** The repetitions ending before a day paired with those starting on it: by weekday, then a last one on each side. */
+function pairAcross(before: StoredRule[], after: StoredRule[]): [StoredRule, StoredRule][] {
+  const pairs: [StoredRule, StoredRule][] = []
+  const left = [...before]
+  const right = [...after]
+  const onWeekDay = (list: StoredRule[], weekDay: number) => list.filter(rule => rule.weekDay === weekDay)
+  for (const rule of before) {
+    const [match, ...others] = onWeekDay(right, rule.weekDay)
+    if (match == null || others.length > 0 || onWeekDay(left, rule.weekDay).length !== 1) continue
+    pairs.push([rule, match])
+    left.splice(left.indexOf(rule), 1)
+    right.splice(right.indexOf(match), 1)
+  }
+  const [lastBefore, ...moreBefore] = left
+  const [lastAfter, ...moreAfter] = right
+  if (lastBefore != null && lastAfter != null && moreBefore.length === 0 && moreAfter.length === 0) {
+    pairs.push([lastBefore, lastAfter])
+  }
+  return pairs
 }
 
 /** Each repetition's events from `today` on, by the day they stand for, and those changed on their own. */
@@ -124,4 +157,25 @@ async function eventCounts(db: TransactionClient, congregationId: number, today:
     counts.set(event.recurrenceRuleId, count)
   }
   return counts
+}
+
+/**
+ * Whether some repetition of `kinds` (every kind when null) ended before `today`: the page keeps its « terminées » switch
+ * while none is in force, so the ended ones stay within reach.
+ */
+export async function hasEndedRepetitions(
+  db: TransactionClient,
+  options: { congregationId: number; today: string; kinds: number[] | null },
+): Promise<boolean> {
+  const { congregationId, today, kinds } = options
+  if (kinds != null && kinds.length === 0) return false
+  const ended = await db.recurrenceRule.findFirst({
+    where: {
+      congregationId,
+      validUntil: { lt: today },
+      ...(kinds == null ? {} : { eventKindId: { in: kinds } }),
+    },
+    select: { id: true },
+  })
+  return ended != null
 }

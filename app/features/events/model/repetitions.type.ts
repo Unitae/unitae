@@ -9,20 +9,21 @@ export interface RepetitionChange {
   name: string | null
 }
 
-/** One repetition on the « Répétitions » page (spec D56). */
+/** One repetition on the « Évènements récurrents » page (spec D56's « Répétitions »). */
 export interface RepetitionRow {
   id: number
   /** 0 = Sunday, as on the kinds. */
   weekDay: number
   startTime: string
   endTime: string
-  /** Its events' name, when it names them; the kind's otherwise (D34). */
+  /** Its events' name; null when it names none, the kind's name being shown then (D34). */
   name: string | null
   /** Local days `YYYY-MM-DD`, inclusive; no end while open-ended. */
   validFrom: string
   validUntil: string | null
-  /** No longer in force today. */
+  /** Its last day is before today. */
   ended: boolean
+  /** The repetition taking over from it the day after it ends; only on one in force today. */
   next: RepetitionChange | null
   /** Its events from today on. */
   upcomingEvents: number

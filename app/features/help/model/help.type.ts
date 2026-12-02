@@ -46,8 +46,9 @@ export type HelpModule = (typeof HELP_MODULES)[number]
 export const GROUP_LEADER = 'GroupLeader'
 
 /**
- * Not a permission either: answering for a schedule template, through a role it names. It fills and publishes that
- * template's schedules without any right, so an article about them names it beside the permissions.
+ * Not a permission either: answering for a schedule template or an event kind, through a role it names. It acts on
+ * that template's schedules or that kind's events without any right, so an article about them names it beside the
+ * permissions.
  */
 export const SCHEDULE_RESPONSIBLE = 'ScheduleResponsible'
 

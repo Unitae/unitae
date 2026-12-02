@@ -17,7 +17,7 @@ const testDb = new PrismaClient({ adapter })
 type Tx = Parameters<Parameters<typeof testDb.$transaction>[0]>[0]
 class Rollback extends Error {}
 
-const { listRepetitions } = await import('./repetitions.queries')
+const { hasEndedRepetitions, listRepetitions } = await import('./repetitions.queries')
 
 const PARIS = 'Europe/Paris'
 const TODAY = '2026-12-02'
@@ -190,6 +190,64 @@ describe('listRepetitions', () => {
     })
   })
 
+  // A kind's two repetitions changed from the same day: each change goes to the repetition on its weekday, once.
+  it('pairs two changes starting the same day each with the repetition on its own weekday', async () => {
+    const groups = await inCongregation(async (tx, congregationId) => {
+      const k = await kind(tx, congregationId, 'Réunion pour la prédication')
+      const until = { validFrom: '2026-11-01', validUntil: '2026-12-08' }
+      const from = { validFrom: '2026-12-09' }
+      // Created in an order where the last successor read is the Thursday one.
+      await rule(tx, congregationId, k, { weekDay: 2, startTime: '09:30', endTime: '11:00', ...until })
+      await rule(tx, congregationId, k, { weekDay: 4, startTime: '09:30', endTime: '11:00', ...until })
+      await rule(tx, congregationId, k, { weekDay: 2, startTime: '10:00', endTime: '11:30', ...from })
+      await rule(tx, congregationId, k, { weekDay: 4, startTime: '10:00', endTime: '11:30', ...from })
+      return list(tx, congregationId)
+    })
+
+    expect(groups[0]?.rows.map(row => [row.weekDay, row.next?.weekDay, row.next?.startTime])).toEqual([
+      [2, 2, '10:00'],
+      [4, 4, '10:00'],
+    ])
+  })
+
+  // Which change follows which cannot be told: each shows as a repetition of its own rather than a guess.
+  it('lists changes it cannot tell apart as rows of their own', async () => {
+    const groups = await inCongregation(async (tx, congregationId) => {
+      const k = await kind(tx, congregationId, 'Réunion pour la prédication')
+      const until = { validFrom: '2026-11-01', validUntil: '2026-12-08' }
+      const from = { validFrom: '2026-12-09' }
+      await rule(tx, congregationId, k, { weekDay: 2, startTime: '09:30', endTime: '11:00', ...until })
+      await rule(tx, congregationId, k, { weekDay: 4, startTime: '09:30', endTime: '11:00', ...until })
+      await rule(tx, congregationId, k, { weekDay: 3, startTime: '10:00', endTime: '11:30', ...from })
+      await rule(tx, congregationId, k, { weekDay: 5, startTime: '10:00', endTime: '11:30', ...from })
+      return list(tx, congregationId)
+    })
+
+    expect(groups[0]?.rows.map(row => [row.weekDay, row.validFrom, row.next])).toEqual([
+      [2, '2026-11-01', null],
+      [3, '2026-12-09', null],
+      [4, '2026-11-01', null],
+      [5, '2026-12-09', null],
+    ])
+  })
+
+  it('pairs a repetition ending today with the one starting tomorrow, but not across a gap', async () => {
+    const groups = await inCongregation(async (tx, congregationId) => {
+      const k = await kind(tx, congregationId, 'Réunion de semaine')
+      await rule(tx, congregationId, k, { weekDay: 2, startTime: '19:00', endTime: '20:45', validUntil: TODAY })
+      await rule(tx, congregationId, k, { weekDay: 2, startTime: '19:30', endTime: '21:15', validFrom: '2026-12-03' })
+      await rule(tx, congregationId, k, { weekDay: 4, startTime: '19:00', endTime: '20:45', validUntil: '2026-12-10' })
+      await rule(tx, congregationId, k, { weekDay: 4, startTime: '19:30', endTime: '21:15', validFrom: '2026-12-12' })
+      return list(tx, congregationId)
+    })
+
+    expect(groups[0]?.rows.map(row => [row.weekDay, row.validFrom, row.next?.validFrom ?? null])).toEqual([
+      [2, '2026-11-01', '2026-12-03'],
+      [4, '2026-11-01', null],
+      [4, '2026-12-12', null],
+    ])
+  })
+
   it('lists a repetition starting later with no repetition before it as a row of its own', async () => {
     const groups = await inCongregation(async (tx, congregationId) => {
       const k = await kind(tx, congregationId, 'Réunion pour la prédication')
@@ -219,5 +277,25 @@ describe('listRepetitions', () => {
       [3, 3, 1],
       [4, 1, 0],
     ])
+  })
+})
+
+describe('hasEndedRepetitions', () => {
+  it('tells whether any repetition of the kinds asked for has ended, so the page can still offer them', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const stopped = await kind(tx, congregationId, 'Nettoyage')
+      const current = await kind(tx, congregationId, 'Réunion de semaine')
+      await rule(tx, congregationId, stopped, {
+        weekDay: 1,
+        startTime: '18:00',
+        endTime: '19:00',
+        validUntil: '2026-11-30',
+      })
+      await rule(tx, congregationId, current, { weekDay: 4, startTime: '19:00', endTime: '20:45', validUntil: TODAY })
+      const ask = (kinds: number[] | null) => hasEndedRepetitions(tx, { congregationId, today: TODAY, kinds })
+      return { all: await ask(null), stopped: await ask([stopped]), current: await ask([current]), none: await ask([]) }
+    })
+
+    expect(outcome).toEqual({ all: true, stopped: true, current: false, none: false })
   })
 })

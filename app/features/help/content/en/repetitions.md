@@ -16,12 +16,12 @@ The **Meetings › Recurring events** page lists them, grouped by event type. Th
 
 ## Reading the list
 
-Each row gives the day and times of the recurring event, its name (the type’s when it has none) and how many of its events are upcoming. When a recurring event changes on a date, its row says so: “10:00 – 11:30 from Dec 9”.
+Each row gives the day and times of the recurring event, its name (the type’s when it has none) and, on a wide enough screen, how many of its events are upcoming; the recurring event’s panel always says so. When a recurring event changes on a date, its row says so: “10:00 – 11:30 from Dec 9”.
 
 **Search** finds a recurring event by its name, or all those of a type by the type’s name. **Filters** keeps the types you choose. **Show ended recurring events** adds those no longer in force.
 
 ## Opening a recurring event
 
-Click a row: the recurring event opens beside the list, or over it on a phone. It shows since when it has been in force, until when, its name and its upcoming events, including those with values of their own, changed for themselves only. The panel’s arrows go to the previous or next recurring event.
+Click a row: the recurring event opens beside the list on a large screen, over it on a smaller one. It shows since when it has been in force, until when, its name and its upcoming events, including those with values of their own, changed for themselves only. The panel’s arrows go to the previous or next recurring event.
 
-For now, a recurring event’s day and times are set on its type, in **Settings › Event types**: **Open the type** takes you there, for those who may change that type.
+For now, a recurring event’s day and times are set on its type, in **Settings › Event types**: **Open the type** takes you there, for those who may change that type, except on an ended recurring event.

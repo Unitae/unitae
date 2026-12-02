@@ -16,12 +16,12 @@ A página **Reuniões › Eventos recorrentes** lista-as, agrupadas por tipo de 
 
 ## Ler a lista
 
-Cada linha indica o dia e o horário da recorrência, o seu nome (o do tipo, quando não tem) e quantos dos seus eventos estão por vir. Quando uma recorrência muda numa data, a linha indica-o: «10:00 – 11:30 a partir de 9/dez».
+Cada linha indica o dia e o horário da recorrência, o seu nome (o do tipo, quando não tem) e, num ecrã suficientemente largo, quantos dos seus eventos estão por vir; o painel da recorrência indica-o sempre. Quando uma recorrência muda numa data, a linha indica-o: «10:00 – 11:30 a partir de 9/dez».
 
 **Pesquisar** encontra uma recorrência pelo nome, ou todas as de um tipo pelo nome do tipo. **Filtros** mantém os tipos escolhidos. **Mostrar as recorrências terminadas** acrescenta as que já não estão em vigor.
 
 ## Abrir uma recorrência
 
-Clique numa linha: a recorrência abre-se ao lado da lista, ou por cima num telemóvel. Mostra desde quando está em vigor, até quando, o nome e os eventos por vir, incluindo os que têm valores próprios, alterados só para eles. As setas do painel passam à recorrência anterior ou seguinte.
+Clique numa linha: a recorrência abre-se ao lado da lista num ecrã grande, por cima num ecrã mais pequeno. Mostra desde quando está em vigor, até quando, o nome e os eventos por vir, incluindo os que têm valores próprios, alterados só para eles. As setas do painel passam à recorrência anterior ou seguinte.
 
-Por agora, o dia e o horário de uma recorrência definem-se no seu tipo, em **Definições › Tipos de evento**: **Abrir o tipo** leva até lá, para quem pode alterar esse tipo.
+Por agora, o dia e o horário de uma recorrência definem-se no seu tipo, em **Definições › Tipos de evento**: **Abrir o tipo** leva até lá, para quem pode alterar esse tipo, exceto numa recorrência terminada.

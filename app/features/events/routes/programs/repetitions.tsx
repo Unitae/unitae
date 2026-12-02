@@ -1,6 +1,6 @@
 import { redirect } from 'react-router'
 import { canManageAnyProgram } from '~/features/events/server/events-auth.server'
-import { listRepetitions } from '~/features/events/server/repetitions.queries'
+import { hasEndedRepetitions, listRepetitions } from '~/features/events/server/repetitions.queries'
 import { responsibleKindIds } from '~/features/events/server/schedule-rights.server'
 import { RepetitionsScreen } from '~/features/events/ui/RepetitionsScreen'
 import { HelpEntryButton } from '~/features/help'
@@ -32,16 +32,14 @@ export function loader({ request, context }: Route.LoaderArgs) {
     if (!(await canManageAnyProgram(db, can, userId, congregationId))) throw redirect('/')
     const own = await responsibleKindIds(db, userId, congregationId)
     const today = dayOf(new Date(), timezone)
-    const groups = await listRepetitions(db, {
-      congregationId,
-      today,
-      kinds: can(Permission.CanManagePrograms) ? null : own,
-      includeEnded: showsEnded,
-    })
+    const kinds = can(Permission.CanManagePrograms) ? null : own
+    const groups = await listRepetitions(db, { congregationId, today, kinds, includeEnded: showsEnded })
     return {
       groups,
       today,
       showsEnded,
+      // With none in force, the « terminées » switch stays while some have ended.
+      hasEnded: showsEnded || (await hasEndedRepetitions(db, { congregationId, today, kinds })),
       // Réglages › Types d’évènement opens to its managers for every kind, to a kind's responsible for theirs (D70).
       settingsKinds: can(Permission.CanManageProgramTemplates) ? ('all' as const) : own,
     }

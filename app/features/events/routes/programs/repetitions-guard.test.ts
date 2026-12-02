@@ -30,6 +30,7 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
 vi.mock('~/features/events/server/repetitions.queries', () => ({
   listRepetitions: (_db: unknown, options: { kinds: number[] | null; includeEnded: boolean }) =>
     Promise.resolve([{ asked: options.kinds ?? 'every kind', ended: options.includeEnded }]),
+  hasEndedRepetitions: () => Promise.resolve(false),
 }))
 
 function contextWith(permissions: Permission[]) {

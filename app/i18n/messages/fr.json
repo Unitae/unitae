@@ -8099,6 +8099,7 @@
     "repetitions_empty_title": "Aucune récurrence",
     "repetitions_empty_description": "Un type d’évènement devient récurrent quand il a un jour et des horaires dans Réglages › Types d’évènement.",
     "repetitions_no_match": "Aucune récurrence ne correspond.",
+    "repetitions_none_current": "Aucune récurrence en cours. « Afficher les récurrences terminées » montre les autres.",
     "repetitions_footnote": "Le responsable d’un type voit les récurrences de ses types ; ceux qui gèrent les programmes, toutes. Le responsable d’un planning n’y a pas accès : il remplit son planning sur chaque évènement. « Autre évènement » n’est pas récurrent : il n’apparaît pas ici.",
     "repetitions_panel_title": "Chaque {day}, {start} – {end}",
     "repetitions_panel_title_days": "Chaque {day} · {days}",

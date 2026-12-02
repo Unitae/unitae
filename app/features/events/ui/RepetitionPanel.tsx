@@ -11,7 +11,7 @@ interface RepetitionPanelProps {
   row: RepetitionRow
   kind: RepetitionGroup['kind']
   today: string
-  /** The reader may open the kind in Réglages, where its day and hours are set until 7d-3a. */
+  /** The reader may open the kind in Réglages, where its day and hours are set until the repetition form (7d-2d). */
   canOpenKind: boolean
   docked: boolean
   walk?: SidePanelWalk

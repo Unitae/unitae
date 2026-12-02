@@ -9,7 +9,7 @@ import * as m from '~/i18n/paraglide/messages'
 import { EmptyState } from '~/shared/ui/EmptyState'
 import { FilterChipBar } from '~/shared/ui/filters/FilterChipBar'
 import { FiltersPopover } from '~/shared/ui/filters/FiltersPopover'
-import { activeFilterChips, type FilterField } from '~/shared/ui/filters/filter-fields'
+import { activeFilterChips, chosenOptions, type FilterField } from '~/shared/ui/filters/filter-fields'
 import { listWalk } from '~/shared/ui/hooks/side-editor-walk'
 import { useMediaQuery } from '~/shared/ui/hooks/use-media-query'
 import { ListWithPanel, sidePanelWalk } from '~/shared/ui/ListWithPanel'
@@ -22,6 +22,8 @@ export interface RepetitionsPage {
   today: string
   /** Ended repetitions are listed (`?ended=1`). */
   showsEnded: boolean
+  /** Some repetition of the reader's kinds has ended: the « terminées » switch stays while none is in force. */
+  hasEnded: boolean
   /** The kinds the reader may open in Réglages: every one, or theirs. */
   settingsKinds: 'all' | number[]
 }
@@ -29,8 +31,8 @@ export interface RepetitionsPage {
 const DOCKED = '(min-width: 1280px)'
 
 /**
- * « Évènements récurrents » under Réunions (board TourB-Repetitions, spec D56's « Répétitions »): every repetition by kind, searched by name,
- * filtered by kind, ended ones on request. A row opens the repetition beside the list from 1280 px, in a sheet below;
+ * « Évènements récurrents » under Réunions (board TourB-Repetitions, spec D56's « Répétitions »): every repetition by
+ * kind, searched by its name or its kind's, filtered by kind, ended ones on request. A row opens the repetition beside the list from 1280 px, in a sheet below;
  * what is open lives in the address (`?repetition=`), so a reload or a shared link comes back to it.
  */
 export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help: ReactNode }) {
@@ -47,7 +49,8 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
   const chips = activeFilterChips(fields, params)
   const groups = filterRepetitionGroups(page.groups, {
     query: params.get('q') ?? '',
-    kinds: params.getAll('kind').map(Number),
+    // Only the kinds the filter knows, as its chips show them: a kind no longer listed filters nothing.
+    kinds: chosenOptions(kindField, params).map(option => Number(option.value)),
   })
 
   const ids = groups.flatMap(group => group.rows.map(row => row.id))
@@ -81,7 +84,7 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
       />
     )
 
-  const nothingAtAll = page.groups.length === 0 && !page.showsEnded
+  const nothingAtAll = page.groups.length === 0 && !page.hasEnded
   return (
     // The marker lets the app shell stop clipping as a scroll container, so the docked panel can stick.
     <div data-sticky-content="" className="flex flex-col gap-5">
@@ -127,7 +130,7 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
           {chips.length > 0 && <FilterChipBar chips={chips} clearParams={fields.map(field => field.param)} />}
           {groups.length === 0 ? (
             <p className="border-border text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
-              {m.repetitions_no_match()}
+              {page.groups.length === 0 ? m.repetitions_none_current() : m.repetitions_no_match()}
             </p>
           ) : (
             <RepetitionList
