@@ -24,6 +24,8 @@ export interface EventOrigin {
   startTime: string
   endTime: string
   name: string
+  /** It changed from a date, and this event stayed as it was (§5.6). */
+  leftBehind: boolean
   startDate: Date | string
   endDate: Date | string
   answers: EventFieldValue[]
@@ -218,7 +220,10 @@ function answerMark(origin: EventOrigin, form: EventFieldFormData) {
   }
 }
 
-/** « Fait partie de « Chaque mercredi, 9:30 – 11:00 » », what a change here does, and the way to the repetition. */
+/**
+ * « Fait partie de « Chaque mercredi, 9:30 – 11:00 » », what a change here does, and the way to the repetition; « Faisait
+ * partie de … », and no way, once the repetition changed without it.
+ */
 function RepetitionBanner({ origin }: { origin: EventOrigin }) {
   const title = repetitionTitle(
     {
@@ -236,12 +241,20 @@ function RepetitionBanner({ origin }: { origin: EventOrigin }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-border bg-subtle px-3.5 py-3 text-sm">
       <span className="flex min-w-60 flex-1 flex-col gap-0.5">
-        <b className="font-medium">{m.repetitions_own_banner({ repetition: title })}</b>
-        <span className="text-faint text-xs">{m.repetitions_own_banner_body()}</span>
+        <b className="font-medium">
+          {origin.leftBehind
+            ? m.repetitions_own_banner_left({ repetition: title })
+            : m.repetitions_own_banner({ repetition: title })}
+        </b>
+        <span className="text-faint text-xs">
+          {origin.leftBehind ? m.repetitions_own_banner_left_body() : m.repetitions_own_banner_body()}
+        </span>
       </span>
-      <Button asChild size="sm" variant="outline">
-        <Link to={`/programs/repetitions/${origin.ruleId}/edit`}>{m.repetitions_own_edit()}</Link>
-      </Button>
+      {!origin.leftBehind && (
+        <Button asChild size="sm" variant="outline">
+          <Link to={`/programs/repetitions/${origin.ruleId}/edit`}>{m.repetitions_own_edit()}</Link>
+        </Button>
+      )}
     </div>
   )
 }

@@ -1,4 +1,10 @@
-import { readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
+import {
+  type RuleAnswer,
+  type RuleAnswers,
+  type RuleAssignees,
+  readRuleAnswers,
+  readRuleAssignees,
+} from '~/features/events/model/rule-values'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
 import { SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import { refreshConflictFlags } from '~/features/events/server/refresh-conflict-flags.server'
@@ -135,4 +141,134 @@ async function publishFilledSchedules(
     }),
   )
   await settleEventStatus(db, [eventId], congregationId)
+}
+
+/** An event following its repetition's change, at its new dates. */
+interface FollowingEvent {
+  id: number
+  startDate: Date
+  endDate: Date
+  /** Its day or hours changed. */
+  moves: boolean
+  /** As the job made it: a duties schedule the repetition now fills starts published, as the job's do (D68). */
+  untouched: boolean
+}
+
+/**
+ * Gives the events following a repetition's change its new answers and people (spec D55, §5.6), as the system, so the
+ * untouched stay so. A value an event holds of its own stays: only one still the repetition's old one is replaced, or
+ * taken away when the repetition no longer has any. The conflict marks of everyone on an event that moved, or given a
+ * duty, are read again on its day.
+ */
+export async function giveChangedValues(
+  db: TransactionClient,
+  events: FollowingEvent[],
+  change: {
+    answers: { before: RuleAnswers; after: RuleAnswers }
+    assignees: { before: RuleAssignees; after: RuleAssignees }
+  },
+  congregationId: number,
+): Promise<void> {
+  if (events.length === 0) return
+  await asSystemContent(db, async () => {
+    await changeAnswers(db, events, change.answers, congregationId)
+    const given = await changeAssignees(db, events, change.assignees, congregationId)
+    for (const event of events) {
+      if (!event.moves && !given.has(event.id)) continue
+      for (const memberId of await peopleOf(db, event.id, congregationId)) {
+        await refreshConflictFlags(db, memberId, event.startDate, event.endDate, congregationId)
+      }
+    }
+  })
+  if (Object.keys(change.assignees.after).length === 0) return
+  for (const event of events) {
+    if (event.untouched) await publishFilledSchedules(db, event.id, change.assignees.after, congregationId)
+  }
+}
+
+const sameAnswer = (a: RuleAnswer | undefined, b: RuleAnswer | undefined) =>
+  a?.value === b?.value && a?.memberId === b?.memberId
+
+const keysOf = (...records: object[]) => [...new Set(records.flatMap(record => Object.keys(record).map(Number)))]
+
+async function changeAnswers(
+  db: TransactionClient,
+  events: FollowingEvent[],
+  { before, after }: { before: RuleAnswers; after: RuleAnswers },
+  congregationId: number,
+) {
+  const asked = keysOf(before, after).filter(fieldId => !sameAnswer(before[fieldId], after[fieldId]))
+  if (asked.length === 0) return
+  const held = new Map(
+    (
+      await db.eventFieldValue.findMany({
+        where: { eventId: { in: events.map(event => event.id) }, fieldId: { in: asked }, congregationId },
+        select: { id: true, eventId: true, fieldId: true, value: true, memberId: true },
+      })
+    ).map(value => [`${value.eventId}:${value.fieldId}`, value]),
+  )
+  const replaced = events.flatMap(event =>
+    asked.flatMap(fieldId => {
+      const own = held.get(`${event.id}:${fieldId}`)
+      return sameAnswer(own, before[fieldId]) ? [{ eventId: event.id, fieldId, id: own?.id }] : []
+    }),
+  )
+  const old = replaced.flatMap(each => (each.id == null ? [] : [each.id]))
+  if (old.length > 0) await db.eventFieldValue.deleteMany({ where: { id: { in: old }, congregationId } })
+  const data = replaced.flatMap(({ eventId, fieldId }) => {
+    const answer = after[fieldId]
+    return answer == null ? [] : [{ eventId, fieldId, value: answer.value, memberId: answer.memberId, congregationId }]
+  })
+  if (data.length > 0) await db.eventFieldValue.createMany({ data })
+}
+
+/** The events a duty of which changed hands. */
+async function changeAssignees(
+  db: TransactionClient,
+  events: FollowingEvent[],
+  { before, after }: { before: RuleAssignees; after: RuleAssignees },
+  congregationId: number,
+): Promise<Set<number>> {
+  const named = keysOf(before, after).filter(dutyId => before[dutyId] !== after[dutyId])
+  if (named.length === 0) return new Set()
+  const [slots, members] = await Promise.all([
+    db.item.findMany({
+      where: {
+        eventId: { in: events.map(event => event.id) },
+        congregationId,
+        templateItemId: { in: named },
+        // A group or a text someone gave it is the event's own.
+        assigneeGroupId: null,
+        assigneeText: null,
+        ...SERVICE_ITEMS,
+      },
+      select: { id: true, eventId: true, templateItemId: true, assigneeId: true },
+    }),
+    db.member.findMany({
+      where: { congregationId, leftAt: null, id: { in: Object.values(after) } },
+      select: { id: true },
+    }),
+  ])
+  const known = new Set(members.map(member => member.id))
+  const given = new Set<number>()
+  for (const slot of slots) {
+    if (slot.templateItemId == null || slot.assigneeId !== (before[slot.templateItemId] ?? null)) continue
+    const person = after[slot.templateItemId]
+    await db.item.update({
+      where: { id_congregationId: { id: slot.id, congregationId } },
+      data: { assigneeId: person != null && known.has(person) ? person : null, hasConflict: false },
+    })
+    given.add(slot.eventId)
+  }
+  return given
+}
+
+/** Everyone with a part or a duty of the event. */
+async function peopleOf(db: TransactionClient, eventId: number, congregationId: number): Promise<number[]> {
+  const items = await db.item.findMany({
+    where: { eventId, congregationId },
+    select: { assigneeId: true, assistantId: true, rooms: { select: { assigneeId: true, assistantId: true } } },
+  })
+  const people = items.flatMap(item => [item, ...item.rooms]).flatMap(held => [held.assigneeId, held.assistantId])
+  return [...new Set(people.filter(id => id != null))]
 }

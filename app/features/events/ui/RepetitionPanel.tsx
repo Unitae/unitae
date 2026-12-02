@@ -58,6 +58,14 @@ export function RepetitionPanel({ row, kind, today, canEdit, docked, walk, onClo
         <p className="bg-brand-soft m-0 rounded-md px-3 py-2.5">
           <b className="font-medium">{m.repetitions_panel_change({ day: shortDay(row.next.validFrom, today) })}</b>{' '}
           {changeWhat(row)}
+          {canEdit && (
+            <Link
+              to={`/programs/repetitions/${row.next.id}/edit`}
+              className="mt-1 block text-brand-text underline-offset-4 hover:underline"
+            >
+              {m.repetitions_panel_change_edit()}
+            </Link>
+          )}
         </p>
       )}
       {canEdit && !row.ended && (

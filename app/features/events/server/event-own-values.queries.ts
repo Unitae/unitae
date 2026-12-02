@@ -13,6 +13,8 @@ export interface RepetitionOrigin {
   startTime: string
   endTime: string
   name: string
+  /** The repetition ended before the day the event stands for: it changed from a date, and the event stayed (§5.6). */
+  leftBehind: boolean
   /** The repetition's dates on the day the event stands for. */
   startDate: Date
   endDate: Date
@@ -38,6 +40,7 @@ export async function repetitionOriginOf(
           startTime: true,
           endTime: true,
           name: true,
+          validUntil: true,
           fieldValues: true,
           assignees: true,
           eventKind: { select: { name: true, wholeDays: true, durationDays: true } },
@@ -58,6 +61,7 @@ export async function repetitionOriginOf(
     startTime: rule.startTime,
     endTime: rule.endTime,
     name: rule.name ?? rule.eventKind.name,
+    leftBehind: rule.validUntil != null && rule.validUntil < event.occurrenceDay,
     startDate: dates.startDate,
     endDate: dates.endDate,
     answers: Object.entries(readRuleAnswers(rule.fieldValues)).map(([fieldId, answer]) => ({

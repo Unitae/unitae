@@ -1,0 +1,136 @@
+import { dayNameInSentence } from '~/features/events/model/day-label'
+import { dayInSameWeek } from '~/features/events/model/empty-meetings'
+import {
+  type ComingEvent,
+  changeStart,
+  type PlannedEvent,
+  planRepetitionChange,
+  type RepetitionTerms,
+} from '~/features/events/model/repetition-change'
+import type { RepetitionComing } from '~/features/events/server/repetition-events.queries'
+import * as m from '~/i18n/paraglide/messages'
+import { dayOf, isCalendarDay } from '~/shared/utils/calendar-day'
+import { formatDay, shortDay } from '~/shared/utils/format-day'
+
+/** The change as the form stands: the rhythm, the date, the box, and how many changes the person made. */
+export interface ChangeDraft extends RepetitionTerms {
+  from: string
+  movePrepared: boolean
+  changes: number
+}
+
+interface ChangeInput {
+  coming: RepetitionComing
+  kind: { wholeDays: boolean; durationDays: number }
+  before: RepetitionTerms & { validFrom: string }
+  draft: ChangeDraft
+  timeZone: string
+  now: Date
+}
+
+export interface ChangeRow {
+  key: string
+  day: string
+  /** « mer. 9 déc. » */
+  when: string
+  /** What the change does to it; what it is, while nothing changes. */
+  what: string
+  /** It goes or takes the new values: said in a stronger voice than what stays. */
+  follows: boolean
+}
+
+const HOURS = /^([01]\d|2[0-3]):[0-5]\d$/
+
+const shortWhen = (day: string) => formatDay(day, { weekday: 'short', day: 'numeric', month: 'short' })
+
+/**
+ * The list beside the form (board TourB-Repetition): each coming event from the date on and what the change does to it,
+ * by the plan the save follows (planRepetitionChange), and the days deleted on purpose. Until something changes, or while
+ * a date or an hour is being typed, only what each event is. And the prepared events the box would take along.
+ */
+export function changeRows(input: ChangeInput): { rows: ChangeRow[]; prepared: { count: number; moves: boolean } } {
+  const { coming, draft, before, kind } = input
+  const ready =
+    draft.changes > 0 &&
+    isCalendarDay(draft.from) &&
+    (kind.wholeDays || (HOURS.test(draft.startTime) && HOURS.test(draft.endTime)))
+  const from = isCalendarDay(draft.from) ? draft.from : ''
+  const listed = coming.events.filter(event => event.occurrenceDay >= from)
+  const { from: start, inPlace } = ready ? changeStart(before, draft.from, draft.weekDay) : { from: '', inPlace: false }
+  const planned = ready
+    ? planRepetitionChange({
+        events: listed.filter(event => event.occurrenceDay >= start),
+        taken: coming.taken,
+        inPlace,
+        kind,
+        after: draft,
+        movePrepared: draft.movePrepared,
+        timeZone: input.timeZone,
+        now: input.now,
+      })
+    : []
+  const outcomes = new Map(planned.map(event => [event.id, event]))
+  const rows = listed.map(event => {
+    const plan = outcomes.get(event.id)
+    const what = !ready ? isWhat(event) : plan == null ? thatWeek(draft) : doesWhat(event, plan, input)
+    return row(`event-${event.id}`, dayOf(event.startDate, input.timeZone), what, plan?.outcome === 'follows')
+  })
+  const deleted = coming.deleted
+    .filter(day => day >= from)
+    .map(day => row(`deleted-${day}`, day, m.repetitions_change_deleted(), false))
+  const rhythmChanges =
+    draft.weekDay !== before.weekDay || draft.startTime !== before.startTime || draft.endTime !== before.endTime
+  return {
+    rows: [...rows, ...deleted].sort((a, b) => a.day.localeCompare(b.day)),
+    prepared: {
+      count: ready ? listed.filter(event => event.state === 'prepared' && event.occurrenceDay >= start).length : 0,
+      moves: ready && rhythmChanges,
+    },
+  }
+}
+
+const row = (key: string, day: string, what: string, follows: boolean): ChangeRow => ({
+  key,
+  day,
+  when: shortWhen(day),
+  what,
+  follows,
+})
+
+/** What an event is, to its repetition; nothing for one as the job made it. */
+function isWhat(event: ComingEvent): string {
+  if (event.state === 'prepared') return m.repetitions_change_prepared()
+  if (event.state === 'own') return m.repetitions_change_own()
+  return event.state === 'counted' ? m.repetitions_change_counted() : ''
+}
+
+const thatWeek = (draft: ChangeDraft) =>
+  m.repetitions_change_that_week({ day: dayNameInSentence(draft.weekDay), from: shortDay(draft.from, draft.from) })
+
+const joined = (...words: string[]) => words.filter(word => word !== '').join(' · ')
+
+function doesWhat(event: ComingEvent, plan: PlannedEvent, input: ChangeInput): string {
+  switch (plan.outcome) {
+    case 'own':
+      return joined(isWhat(event), m.repetitions_change_keeps())
+    case 'counted':
+      return joined(isWhat(event), m.repetitions_change_fixed())
+    case 'past':
+      return joined(m.repetitions_change_past(), m.repetitions_change_fixed())
+    case 'left':
+      return joined(isWhat(event), m.repetitions_change_left())
+    case 'dropped':
+      return m.repetitions_change_dropped({ day: shortWhen(dayInSameWeek(plan.day, input.draft.weekDay)) })
+    case 'follows':
+      return joined(isWhat(event), plan.moves ? goesTo(event, plan, input) : m.repetitions_change_values())
+  }
+}
+
+/** « → lun. 7 déc. », « → 10:00 – 11:30 », or both. */
+function goesTo(event: ComingEvent, plan: PlannedEvent, { kind, draft, before, timeZone }: ChangeInput): string {
+  const sameDay = plan.day === dayOf(event.startDate, timeZone)
+  const sameHours = kind.wholeDays || (draft.startTime === before.startTime && draft.endTime === before.endTime)
+  const hours = `${draft.startTime} – ${draft.endTime}`
+  const to = sameDay ? hours : sameHours ? shortWhen(plan.day) : `${shortWhen(plan.day)}, ${hours}`
+  return m.repetitions_change_moves({ to })
+}

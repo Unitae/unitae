@@ -9,7 +9,7 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
 }))
 
 // The repetition form's writes (spec D55, D56, plan 7d-2d): a repetition created with its rhythm, name, answers and
-// in-form people; its name, answers and people changed later. Only what its kind asks is kept: a question of another
+// in-form people. Only what its kind asks is kept: a question of another
 // kind, a duty its kind does not fill in the form or a person not of the congregation is left out. A person the
 // repetition names is told once, when it is saved naming them (D72), with the assignment notice worded for it. Under
 // the runtime role, rolled back.
@@ -24,7 +24,7 @@ const testDb = new PrismaClient({
 type Tx = Parameters<Parameters<typeof testDb.$transaction>[0]>[0]
 class Rollback extends Error {}
 
-const { createRepetition, updateRepetitionValues } = await import('./repetition-writes.server')
+const { createRepetition } = await import('./repetition-writes.server')
 
 afterAll(async () => {
   await testDb.$disconnect()
@@ -160,54 +160,5 @@ describe('createRepetition', () => {
       )
     })
     expect(created).toBeNull()
-  })
-})
-
-describe('updateRepetitionValues', () => {
-  it('changes its name, answers and people, telling only a person it newly names, and leaves its rhythm', async () => {
-    const outcome = await inCongregation(async (tx, congregationId) => {
-      const f = await fixture(tx, congregationId)
-      const created = await createRepetition(
-        tx,
-        f.kind,
-        { ...RHYTHM, name: null, fieldValues: {}, assignees: { [f.conductor]: f.alain } },
-        { congregationId, actorId: f.actorId },
-      )
-      const id = created?.id ?? 0
-      await tx.notificationEvent.deleteMany({})
-      const same = await updateRepetitionValues(
-        tx,
-        id,
-        { name: null, fieldValues: {}, assignees: { [f.conductor]: f.alain } },
-        { congregationId, actorId: f.actorId },
-      )
-      const unchanged = await tx.notificationEvent.count()
-      await updateRepetitionValues(
-        tx,
-        id,
-        {
-          name: 'Visio',
-          fieldValues: { [f.place]: { value: 'Zoom', memberId: null } },
-          assignees: { [f.conductor]: f.eric },
-        },
-        { congregationId, actorId: f.actorId },
-      )
-      return {
-        f,
-        same,
-        unchanged,
-        rule: await tx.recurrenceRule.findFirstOrThrow({ where: { id } }),
-        notified: await tx.notificationEvent.count(),
-      }
-    })
-    expect(outcome.same).not.toBeNull()
-    expect(outcome.unchanged).toBe(0)
-    expect(outcome.rule).toMatchObject({
-      ...RHYTHM,
-      name: 'Visio',
-      fieldValues: { [outcome.f.place]: { value: 'Zoom', memberId: null } },
-      assignees: { [outcome.f.conductor]: outcome.f.eric },
-    })
-    expect(outcome.notified).toBe(1)
   })
 })
