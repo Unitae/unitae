@@ -5,8 +5,7 @@ vi.mock('~/shared/domain/audit.server', () => ({
   AuditAction: { RecurringEventsCreated: 'event.recurring_created' },
   auditInTransaction: (_db: unknown, entry: unknown) => audit(entry),
 }))
-const logError = vi.fn()
-vi.mock('~/shared/infra/logger.server', () => ({ createLogger: () => ({ error: logError, info: vi.fn() }) }))
+vi.mock('~/shared/infra/logger.server', () => ({ createLogger: () => ({ error: vi.fn(), info: vi.fn() }) }))
 
 const mockDb = {
   eventTemplate: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },

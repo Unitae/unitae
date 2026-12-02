@@ -26,7 +26,7 @@ export type SyncedRule = RuleTerms & { generatedUntil: string | null; name: stri
 export interface SyncedRules {
   /** In force and readable, in id order: each plans its own days. */
   rules: SyncedRule[]
-  /** How many are in force, unreadable ones included: one means the kind has a single repetition. */
+  /** How many are in force, the skipped ones included: one means a single repetition. 0 when the kind itself is skipped. */
   inForce: number
 }
 
