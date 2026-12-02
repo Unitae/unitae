@@ -12,6 +12,7 @@ import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { formatDateForInput, formatTimeForInput } from '~/shared/utils/event-time'
+import { formatDay } from '~/shared/utils/format-day'
 import { type EventFieldFormData, EventFieldInputs } from './EventFieldInputs'
 import { OwnValueMark } from './OwnValueMark'
 
@@ -137,7 +138,7 @@ function EventInfoForm({
                       own={
                         !sameInstant(event.startDate, origin.startDate) || !sameInstant(event.endDate, origin.endDate)
                       }
-                      back={`${formatTimeForInput(origin.startDate, timezone)} – ${formatTimeForInput(origin.endDate, timezone)}`}
+                      back={backTo(origin, event, timezone)}
                       target="when"
                     />
                   )}
@@ -208,6 +209,14 @@ function answerText(field: KindField, answer: EventFieldValue | undefined, form:
   if (field.type !== 'person') return answer.value
   const person = [...form.people, ...(form.named ?? [])].find(each => each.id === answer.memberId)
   return person == null ? '' : [person.firstname, person.lastname].filter(Boolean).join(' ')
+}
+
+/** Where « revenir à … » leads: « 19:00 – 20:45 », with its day when the event sits on another, « mer. 9 déc., 19:00 – … ». */
+function backTo(origin: EventOrigin, event: { startDate: Date | string }, timezone: string): string {
+  const hours = `${formatTimeForInput(origin.startDate, timezone)} – ${formatTimeForInput(origin.endDate, timezone)}`
+  const day = formatDateForInput(origin.startDate, timezone)
+  if (day === formatDateForInput(event.startDate, timezone)) return hours
+  return `${formatDay(day, { weekday: 'short', day: 'numeric', month: 'short' })}, ${hours}`
 }
 
 /** Each question's mark: its answer the repetition's, or its own with « revenir à » the repetition's (D55). */

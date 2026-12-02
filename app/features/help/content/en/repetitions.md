@@ -32,12 +32,12 @@ Each person chosen is told once, by e-mail, when you save the recurring event.
 
 ## Editing a recurring event
 
-In a recurring event’s panel, **Edit** changes its day, times, name, answers and people. **From**, at the bottom, says from which date: nothing changes before it. If the new day falls before that date in its week, that week’s event stays where it is, and the recurring event changes after it.
+In a recurring event’s panel, **Edit** changes its day, times, name, answers and people. **From**, at the bottom, says from which date: nothing changes before it. A week keeps one event: if the old day or the new one has already passed on that date, that week’s event stays where it is, and the recurring event changes the Monday after.
 
 Beside the form, **Coming events** says what each event will do:
 
 - those no one has touched follow, each in its own week;
-- those you have prepared change day or times only if you tick **Also move the prepared events**; otherwise they stay where they are and no longer follow the recurring event;
+- those you have prepared change day or times only if you tick **Also move the prepared events**; otherwise they stay where they are, as events of their own;
 - an event changed for itself keeps its values, and an event whose attendance is entered never moves;
 - a deleted week does not come back.
 

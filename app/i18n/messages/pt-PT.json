@@ -8119,6 +8119,8 @@
     "repetitions_change_counted": "assistência registada",
     "repetitions_change_fixed": "não muda",
     "repetitions_change_past": "já começou",
+    "repetitions_change_late": "a sua nova hora já passou",
+    "repetitions_change_end": "fica nesse dia: a sua recorrência termina em {day}",
     "repetitions_change_dropped": "eliminado: {day} já tem o seu evento",
     "repetitions_change_that_week": "fica nesse dia: {day} é antes de {from}",
     "repetitions_change_deleted": "eliminado · não volta",

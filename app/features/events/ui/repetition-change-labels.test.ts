@@ -27,7 +27,7 @@ const rows = (draft: Partial<ChangeDraft> = {}) => {
   const all = changeRows({
     coming: COMING,
     kind: TIMED,
-    before: { ...WEDNESDAY, validFrom: '2026-11-04' },
+    before: { ...WEDNESDAY, validFrom: '2026-11-04', validUntil: null },
     draft: { ...WEDNESDAY, from: '2026-12-02', movePrepared: false, changes: 1, ...draft },
     timeZone: PARIS,
     now: new Date('2026-11-30T09:00:00Z'),
@@ -76,7 +76,7 @@ describe('changeRows', () => {
       changeRows({
         coming: COMING,
         kind: TIMED,
-        before: { ...WEDNESDAY, validFrom: '2026-11-04' },
+        before: { ...WEDNESDAY, validFrom: '2026-11-04', validUntil: null },
         draft: { ...WEDNESDAY, from: '2026-12-02', movePrepared: false, changes: 1, ...draft },
         timeZone: PARIS,
         now: new Date('2026-11-30T09:00:00Z'),

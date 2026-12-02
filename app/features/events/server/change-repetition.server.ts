@@ -1,4 +1,5 @@
 import {
+  type ChangeOutcome,
   changeStart,
   type PlannedEvent,
   planRepetitionChange,
@@ -62,9 +63,9 @@ const RULE_SELECT = {
 /**
  * Changes a repetition from a date on (« À partir du », spec D20, D57, §5.6): it ends the day before and another, with
  * the new rhythm and values, takes over until its end; from its first day or before, it is changed in place. Each coming
- * event does what the form listed (planRepetitionChange): one that follows is the new repetition's, moved and given its
- * values but for what it holds of its own (D55), as the system, so it stays untouched; a prepared one left behind is
- * changed on its own from then on; one its new day already has is dropped.
+ * event does what the form listed (planRepetitionChange): one that follows is moved and given the new values but for what
+ * it holds of its own (D55), as the system, so it stays untouched; one that stays is an exception of the repetition that
+ * takes over, changed on its own from then on when it was not; one its new day already has is dropped.
  *
  * Its kind's row is locked first, then its events, like the recurring-events job and creation. The people of published
  * schedules it moves are told (D67), and those it names when they are new to it or its rhythm changes (D72). A save that
@@ -93,7 +94,7 @@ export async function changeRepetition(
   if (rule.validUntil != null && rule.validUntil < today) return { refused: 'ended' }
   if (input.from < today) return { refused: 'from' }
 
-  const values = await keptValues(db, rule.eventKindId, input, congregationId)
+  const values = await keptValues(db, rule.eventKindId, input, congregationId, rule)
   // A kind of whole days has no hours: its repetition keeps its own, unread.
   const after = rule.eventKind.wholeDays
     ? { weekDay: input.weekDay, startTime: rule.startTime, endTime: rule.endTime }
@@ -111,9 +112,9 @@ export async function changeRepetition(
   const planned = planRepetitionChange({
     events,
     taken,
-    inPlace,
     kind: rule.eventKind,
     after,
+    end: rule.validUntil,
     movePrepared: input.movePrepared,
     timeZone,
     now,
@@ -121,14 +122,7 @@ export async function changeRepetition(
 
   const targetId = await writeRule(db, rule, { ...after, ...values }, { from, inPlace, congregationId })
   const follows = planned.filter(event => event.outcome === 'follows')
-  const left = planned.filter(event => event.outcome === 'left').map(event => event.id)
-  const dropped = planned.filter(event => event.outcome === 'dropped').map(event => event.id)
-  // Dropped first: the day one leaves may be the one another takes.
-  if (dropped.length > 0) await db.event.deleteMany({ where: { id: { in: dropped }, congregationId } })
-  if (left.length > 0) {
-    await db.event.updateMany({ where: { id: { in: left }, congregationId }, data: { changedOnce: true } })
-  }
-  await moveEvents(db, follows, {
+  await writeEvents(db, planned, {
     ruleId: targetId,
     // A name of its own stays.
     renamed: new Set(events.filter(event => event.name === (rule.name ?? rule.eventKind.name)).map(event => event.id)),
@@ -153,7 +147,9 @@ export async function changeRepetition(
   )
 
   const moved = follows.filter(event => event.moves)
-  const result = { id: targetId, from, moved: moved.length, left: left.length, dropped: dropped.length }
+  const left = planned.filter(event => STAYS_OWN.has(event.outcome)).length
+  const dropped = planned.filter(event => event.outcome === 'dropped').length
+  const result = { id: targetId, from, moved: moved.length, left, dropped }
   audit({
     action: AuditAction.RecurrenceRuleUpdated,
     congregationId,
@@ -180,7 +176,8 @@ export async function changeRepetition(
         db,
         targetId,
         moved.flatMap(event => places.get(event.id) ?? []),
-        { ...ctx, timeZone },
+        // Told about the repetition when its rhythm changes, and then only.
+        { ...ctx, timeZone, namedTold: rhythmChanges },
       ),
     ),
   )
@@ -195,22 +192,41 @@ async function tell(ctx: ChangeContext, notice: 'named' | 'moved', send: () => P
   })
 }
 
-/** Gives each event that follows to the repetition in force, on its new day, under its name. */
-async function moveEvents(
+/** Why an event that stays is changed on its own from then on: nothing of it follows its repetition any more. */
+const STAYS_OWN: ReadonlySet<ChangeOutcome> = new Set<ChangeOutcome>(['left', 'late', 'end'])
+
+/** Writes what each event does: what it stands for, and for those that follow their day, hours and name. */
+async function writeEvents(
   db: TransactionClient,
-  follows: PlannedEvent[],
+  planned: PlannedEvent[],
   to: { ruleId: number; renamed: Set<number>; name: string; congregationId: number },
 ) {
-  for (const event of follows) {
+  const { congregationId } = to
+  const idsOf = (is: (event: PlannedEvent) => boolean) => planned.filter(is).map(event => event.id)
+  const dropped = idsOf(event => event.outcome === 'dropped')
+  if (dropped.length > 0) await db.event.deleteMany({ where: { id: { in: dropped }, congregationId } })
+  // Let go of first, all at once: the day one leaves may be the one another takes (the unique index).
+  const loosed = idsOf(event => event.outcome !== 'dropped' && event.link !== 'same')
+  await db.event.updateMany({
+    where: { id: { in: loosed }, congregationId },
+    data: { recurrenceRuleId: null, occurrenceDay: null },
+  })
+  const own = idsOf(event => STAYS_OWN.has(event.outcome) && event.link !== 'none')
+  await db.event.updateMany({ where: { id: { in: own }, congregationId }, data: { changedOnce: true } })
+  for (const event of planned) {
+    if (event.link !== 'next') continue
+    const { startDate, endDate, allDay } = event
     await db.event.update({
-      where: { id_congregationId: { id: event.id, congregationId: to.congregationId } },
+      where: { id_congregationId: { id: event.id, congregationId } },
       data: {
         recurrenceRuleId: to.ruleId,
         occurrenceDay: event.day,
-        startDate: event.startDate,
-        endDate: event.endDate,
-        allDay: event.allDay,
-        ...(to.renamed.has(event.id) ? { name: to.name } : {}),
+        ...(event.outcome === 'follows' && {
+          startDate,
+          endDate,
+          allDay,
+          ...(to.renamed.has(event.id) ? { name: to.name } : {}),
+        }),
       },
     })
   }

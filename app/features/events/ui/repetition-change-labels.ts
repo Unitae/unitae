@@ -22,7 +22,7 @@ export interface ChangeDraft extends RepetitionTerms {
 interface ChangeInput {
   coming: RepetitionComing
   kind: { wholeDays: boolean; durationDays: number }
-  before: RepetitionTerms & { validFrom: string }
+  before: RepetitionTerms & { validFrom: string; validUntil: string | null }
   draft: ChangeDraft
   timeZone: string
   now: Date
@@ -56,15 +56,15 @@ export function changeRows(input: ChangeInput): { rows: ChangeRow[]; prepared: n
     (kind.wholeDays || (HOURS.test(draft.startTime) && HOURS.test(draft.endTime)))
   const from = isCalendarDay(draft.from) ? draft.from : ''
   const listed = coming.events.filter(event => event.occurrenceDay >= from)
-  const { from: start, inPlace } = ready ? changeStart(before, draft.from, draft.weekDay) : { from: '', inPlace: false }
+  const start = ready ? changeStart(before, draft.from, draft.weekDay).from : ''
   const plan = (movePrepared: boolean) =>
     ready
       ? planRepetitionChange({
           events: listed.filter(event => event.occurrenceDay >= start),
           taken: coming.taken,
-          inPlace,
           kind,
           after: draft,
+          end: before.validUntil,
           movePrepared,
           timeZone: input.timeZone,
           now: input.now,
@@ -115,6 +115,13 @@ function doesWhat(event: ComingEvent, plan: PlannedEvent, input: ChangeInput): s
       return joined(isWhat(event), m.repetitions_change_fixed())
     case 'past':
       return joined(m.repetitions_change_past(), m.repetitions_change_fixed())
+    case 'late':
+      return joined(isWhat(event), m.repetitions_change_late(), m.repetitions_change_left())
+    case 'end':
+      return joined(
+        isWhat(event),
+        m.repetitions_change_end({ day: shortDay(input.before.validUntil ?? '', input.before.validUntil ?? '') }),
+      )
     case 'left':
       return joined(isWhat(event), m.repetitions_change_left())
     case 'dropped':

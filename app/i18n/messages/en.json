@@ -8119,6 +8119,8 @@
     "repetitions_change_counted": "attendance entered",
     "repetitions_change_fixed": "does not move",
     "repetitions_change_past": "already begun",
+    "repetitions_change_late": "its new time is already past",
+    "repetitions_change_end": "stays that day: its recurring event ends on {day}",
     "repetitions_change_dropped": "deleted: {day} already has its event",
     "repetitions_change_that_week": "stays that day: {day} is before {from}",
     "repetitions_change_deleted": "deleted · does not come back",

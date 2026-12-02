@@ -8119,6 +8119,8 @@
     "repetitions_change_counted": "assistance saisie",
     "repetitions_change_fixed": "ne bouge pas",
     "repetitions_change_past": "déjà commencé",
+    "repetitions_change_late": "sa nouvelle heure est déjà passée",
+    "repetitions_change_end": "reste ce jour-là : sa récurrence s’arrête le {day}",
     "repetitions_change_dropped": "supprimé : le {day} a déjà son évènement",
     "repetitions_change_that_week": "reste ce jour-là : le {day} est avant le {from}",
     "repetitions_change_deleted": "supprimé · ne revient pas",

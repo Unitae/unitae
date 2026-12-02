@@ -1,6 +1,6 @@
 import { dayInSameWeek } from '~/features/events/model/empty-meetings'
 import { eventDatesOf } from '~/features/events/model/event-days'
-import { addDays } from '~/shared/utils/calendar-day'
+import { addDays, dayOf } from '~/shared/utils/calendar-day'
 
 // Changing a repetition from a date (« À partir du », spec D57, §5.6): what each of its coming events does. One plan for
 // the list beside the form and for the save, so the list says what the save will do.
@@ -33,40 +33,41 @@ export interface ComingEvent extends EventDates {
 
 /**
  * What an event does: it follows the change, or stays — prepared and not asked to move (or with no room on its new day),
- * changed on its own, counted, or already past — or is dropped, its new day already having its event. A prepared event
- * that does not move follows without asking: what it holds of its own it keeps.
+ * changed on its own, counted, already begun, its new time already past or its new day after its repetition's end — or
+ * is dropped, its new day already having its event. A prepared event that does not move follows without asking: what it
+ * holds of its own it keeps.
  */
-export type ChangeOutcome = 'follows' | 'left' | 'own' | 'counted' | 'past' | 'dropped'
+export type ChangeOutcome = 'follows' | 'left' | 'own' | 'counted' | 'past' | 'late' | 'end' | 'dropped'
 
 export interface PlannedEvent extends EventDates {
   id: number
   outcome: ChangeOutcome
-  /** The day it stands for afterwards. */
-  day: string
   /** Its day or hours change. */
   moves: boolean
-}
-
-/**
- * The first day of a change asked for from `from`. In a week where the new weekday falls before the date and the old one
- * has not passed, that week keeps its event and the change starts the day after it (user, 2026-12-02): no week is
- * skipped, and nothing moves before the date.
- */
-export function startOfChange(from: string, weekDay: number, newWeekDay: number): string {
-  const old = dayInSameWeek(from, weekDay)
-  return old >= from && dayInSameWeek(from, newWeekDay) < from ? addDays(old, 1) : from
+  /**
+   * What it stands for afterwards: `day` of the repetition in force after the change (`next`), so the job makes no other
+   * event that week; what it stood for (`same`); or nothing, an event of its own (`none`).
+   */
+  link: 'next' | 'same' | 'none'
+  day: string
 }
 
 /**
  * Where a change asked for from `from` starts, and whether the repetition itself changes: it does from its first day or
- * before, and otherwise ends the day before while another takes over.
+ * before, and otherwise ends the day before while another takes over. One event a week: in a week where only one of the
+ * old and the new weekday is still to come on that date, the old one keeps its event and the change starts the Monday
+ * after (user, 2026-12-02), so no week is skipped, none has two, and nothing moves before the date.
  */
 export function changeStart(
   rule: { weekDay: number; validFrom: string },
   from: string,
   newWeekDay: number,
 ): { from: string; inPlace: boolean } {
-  const start = startOfChange(from < rule.validFrom ? rule.validFrom : from, rule.weekDay, newWeekDay)
+  const asked = from < rule.validFrom ? rule.validFrom : from
+  const old = dayInSameWeek(asked, rule.weekDay)
+  const toCome = dayInSameWeek(asked, newWeekDay) >= asked
+  const keepsItsEvent = old >= asked ? !toCome : toCome && old >= rule.validFrom
+  const start = keepsItsEvent ? addDays(dayInSameWeek(asked, 0), 1) : asked
   return { from: start, inPlace: start <= rule.validFrom }
 }
 
@@ -82,48 +83,86 @@ export function weeksDone(mark: string | null, weekDay: number): string | null {
   return dayInSameWeek(last, 0)
 }
 
-/** What each of a repetition's events from the change on does, in the order given. */
+/**
+ * What each of a repetition's events from the change on does, in the order given. One that stays stands for its week's
+ * day of the repetition in force after the change, like any event changed on its own (D21): the job makes no second one
+ * there, and « revenir à … » leads to it.
+ */
 export function planRepetitionChange(input: {
   /** Its events standing for a day from the change on. */
   events: ComingEvent[]
   /** The kind's events no repetition holds: one at the new exact hours is the repetition's (D75). */
   taken: EventDates[]
-  /** The repetition itself changes (changeStart): its events that stay keep the days they stand for. */
-  inPlace: boolean
   kind: { wholeDays: boolean; durationDays: number }
   after: RepetitionTerms
+  /** The last day of the repetition in force after the change; null when open-ended. */
+  end: string | null
   /** « Déplacer aussi les N évènements préparés ». */
   movePrepared: boolean
   timeZone: string
   now: Date
 }): PlannedEvent[] {
-  const { kind, after, now } = input
-  const stays = (event: ComingEvent, outcome: ChangeOutcome): PlannedEvent => {
-    const { id, startDate, endDate, allDay } = event
-    return { id, outcome, day: event.occurrenceDay, moves: false, startDate, endDate, allDay }
-  }
-  // Where each would go, and those that stay whatever the days.
-  const asked = input.events.map(event => {
-    const day = dayInSameWeek(event.occurrenceDay, after.weekDay)
-    const dates = eventDatesOf({ ...kind, ...after }, day, input.timeZone)
-    const moves = !sameDates(event, dates)
-    const stay = (): ChangeOutcome | null => {
-      if (event.state === 'counted' || event.state === 'own') return event.state
-      if (event.startDate < now || dates.startDate < now) return 'past'
-      return event.state === 'prepared' && moves && !input.movePrepared ? 'left' : null
+  const { timeZone } = input
+  const asked = input.events.map(event => askedOf(event, input))
+  const { held, standing } = daysTaken(asked, timeZone)
+  return asked.map(({ event, day, dates, moves, keepsLink, stays }) => {
+    const still = (outcome: ChangeOutcome, link: PlannedEvent['link']): PlannedEvent => {
+      const { id, startDate, endDate, allDay } = event
+      const stands = link === 'next' ? day : event.occurrenceDay
+      return { id, outcome, link, day: stands, moves: false, startDate, endDate, allDay }
     }
-    return { event, day, dates, moves, stays: stay() }
-  })
-  const held = new Set(
-    input.inPlace ? asked.filter(each => each.stays != null).map(each => each.event.occurrenceDay) : [],
-  )
-  return asked.map(({ event, day, dates, moves, stays: outcome }) => {
-    if (outcome != null) return stays(event, outcome)
-    const doubled = held.has(day) || input.taken.some(other => sameDates(other, dates))
-    if (doubled) return stays(event, event.state === 'prepared' ? 'left' : 'dropped')
+    if (stays != null) return still(stays, keepsLink ? 'same' : standing.has(event.id) ? 'next' : 'none')
+    const doubled = moves
+      ? held.has(day) || input.taken.some(other => sameDates(other, dates))
+      : !standing.has(event.id)
+    if (doubled) return still(event.state === 'prepared' ? 'left' : 'dropped', 'none')
     held.add(day)
-    return { id: event.id, outcome: 'follows', day, moves, ...dates }
+    return { id: event.id, outcome: 'follows', link: 'next', day, moves, ...dates }
   })
+}
+
+interface AskedEvent {
+  event: ComingEvent
+  /** Its week's day of the repetition after the change, and its dates there. */
+  day: string
+  dates: EventDates
+  moves: boolean
+  /** Begun, or with no day there before its end: it stands for what it stood for. */
+  keepsLink: boolean
+  /** Why it stays, whatever the days; null when it follows if there is room. */
+  stays: ChangeOutcome | null
+}
+
+function askedOf(event: ComingEvent, input: Parameters<typeof planRepetitionChange>[0]): AskedEvent {
+  const { now, end } = input
+  const day = dayInSameWeek(event.occurrenceDay, input.after.weekDay)
+  const dates = eventDatesOf({ ...input.kind, ...input.after }, day, input.timeZone)
+  const moves = !sameDates(event, dates)
+  const begun = event.startDate < now
+  const ends = end != null && day > end
+  let stays: ChangeOutcome | null = null
+  if (event.state === 'counted' || event.state === 'own') stays = event.state
+  else if (begun) stays = 'past'
+  else if (ends) stays = 'end'
+  else if (dates.startDate < now) stays = 'late'
+  else if (event.state === 'prepared' && moves && !input.movePrepared) stays = 'left'
+  return { event, day, dates, moves, keepsLink: begun || ends, stays }
+}
+
+/** The days taken by the events that stay or don't move: those they stand for, and those they sit on, as the job counts. */
+function daysTaken(asked: AskedEvent[], timeZone: string): { held: Set<string>; standing: Set<number> } {
+  const held = new Set<string>()
+  const stood = new Set<string>()
+  const standing = new Set<number>()
+  for (const { event, day, moves, keepsLink, stays } of asked) {
+    if (stays == null && moves) continue
+    held.add(dayOf(event.startDate, timeZone))
+    const stands = keepsLink ? event.occurrenceDay : day
+    if (!keepsLink && !stood.has(stands)) standing.add(event.id)
+    stood.add(stands)
+    held.add(stands)
+  }
+  return { held, standing }
 }
 
 function sameDates(a: EventDates, b: EventDates): boolean {
