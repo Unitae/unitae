@@ -1,4 +1,6 @@
 import type JsZip from 'jszip'
+import type { Prisma } from '~/database/generated/client'
+import { type RuleAnswers, type RuleAssignees, readRuleAnswers, readRuleAssignees } from '~/features/events'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { isCalendarDay } from '~/shared/utils/calendar-day'
@@ -42,6 +44,13 @@ interface RuleData {
   validUntil: string | null
 }
 
+/** A repetition's answers and assignees re-pointed through what came back, and whether any was left out. */
+interface RestoredValues {
+  fieldValues: RuleAnswers
+  assignees: RuleAssignees
+  dropped: boolean
+}
+
 /**
  * A restore's repetitions (archive 2.34; spec D55): each comes back under its restored kind as the archive has it, ended
  * ones included, then each restored event keeps its occurrence, whether it was changed on its own (D21), and when it got
@@ -55,8 +64,9 @@ interface RuleData {
  * A row the database would refuse would undo the whole restore, so it is checked first and left out, named in one log
  * line: a repetition whose kind did not come back, with a weekday other than 0 to 6, hours that are not text, or days
  * that are not real days in order; an event link whose repetition did not come back, whose day is not a real day, or
- * that names an occurrence another event already holds. Values and assignees, whose shape the « Répétitions » form sets
- * (7d-2), come back empty, those dropped named. No mark comes back, as for the kinds: the job starts again from the
+ * that names an occurrence another event already holds. Values and assignees come back re-pointed (2.35): an answer
+ * through its restored question and person, an assignee through its restored duty (the archive names a template duty by
+ * its template service) and person; one whose question, duty or person did not come back is left out, named. No mark comes back, as for the kinds: the job starts again from the
  * restored events. An older archive carries none of it, and importMeetings' last step gives each recurring kind its
  * repetition from its first restored event.
  */
@@ -71,14 +81,23 @@ export async function importRecurrenceRules(
 
   const faults: Record<RuleFault, number[]> = { kind: [], weekday: [], hours: [], validity: [] }
   const withoutValues: number[] = []
+  const duties = await restoredDuties(db, rules, idMap, congregationId)
   for (const rule of rules) {
     const data = readRule(rule, idMap.getOptional('programme-templates', rule.eventKindId))
     if (typeof data === 'string') {
       faults[data].push(rule.id)
       continue
     }
-    if (carriesSome(rule.fieldValues) || carriesSome(rule.assignees)) withoutValues.push(rule.id)
-    const created = await db.recurrenceRule.create({ data: { ...data, congregationId } })
+    const values = restoreValues(rule, idMap, duties)
+    if (values.dropped) withoutValues.push(rule.id)
+    const created = await db.recurrenceRule.create({
+      data: {
+        ...data,
+        fieldValues: values.fieldValues as unknown as Prisma.InputJsonObject,
+        assignees: values.assignees as unknown as Prisma.InputJsonObject,
+        congregationId,
+      },
+    })
     idMap.set('recurrence-rules', rule.id, created.id)
   }
   const leftOut = Object.values(faults).flat().length
@@ -87,7 +106,7 @@ export async function importRecurrenceRules(
   }
   if (withoutValues.length > 0) {
     logger.warn(
-      `Restored ${withoutValues.length} repetition(s) without their values and assignees, which this version cannot read yet`,
+      `Restored ${withoutValues.length} repetition(s) without some of their values or assignees, whose question, duty or person did not come back`,
       { congregationId, ruleIds: withoutValues },
     )
   }
@@ -163,8 +182,51 @@ function instantOf(value: unknown): Date | null {
   return Number.isNaN(instant.getTime()) ? null : instant
 }
 
-/** Whether an archived value holds anything: a non-empty object, or any other value than none. */
-function carriesSome(value: unknown): boolean {
-  if (value == null) return false
-  return typeof value !== 'object' || Object.keys(value).length > 0
+/** Each restored template duty by its restored template service: what an archived assignee's key comes back as. */
+async function restoredDuties(
+  db: TransactionClient,
+  rules: ArchivedRule[],
+  idMap: EntityIdMap,
+  congregationId: number,
+): Promise<Map<number, number>> {
+  const services = rules.flatMap(rule =>
+    Object.keys(readRuleAssignees(rule.assignees)).flatMap(key => {
+      const id = idMap.getOptional('programme-template-service-roles', Number(key))
+      return id == null ? [] : [id]
+    }),
+  )
+  if (services.length === 0) return new Map()
+  const items = await db.templateItem.findMany({
+    where: { congregationId, legacyServiceId: { in: services } },
+    select: { id: true, legacyServiceId: true },
+  })
+  return new Map(items.flatMap(item => (item.legacyServiceId == null ? [] : [[item.legacyServiceId, item.id]])))
+}
+
+/** A repetition's answers and assignees re-pointed through the restored questions, duties and people. */
+function restoreValues(rule: ArchivedRule, idMap: EntityIdMap, duties: Map<number, number>): RestoredValues {
+  const member = (id: number | null) => (id == null ? null : idMap.getOptional('members', id))
+  const fieldValues: RuleAnswers = {}
+  const assignees: RuleAssignees = {}
+  let dropped = false
+  for (const [key, answer] of Object.entries(readRuleAnswers(rule.fieldValues))) {
+    const fieldId = idMap.getOptional('event-kind-fields', Number(key))
+    const memberId = member(answer.memberId)
+    if (fieldId == null || (answer.memberId != null && memberId == null)) {
+      dropped = true
+      continue
+    }
+    fieldValues[fieldId] = { value: answer.value, memberId }
+  }
+  for (const [key, archivedMember] of Object.entries(readRuleAssignees(rule.assignees))) {
+    const service = idMap.getOptional('programme-template-service-roles', Number(key))
+    const duty = service == null ? undefined : duties.get(service)
+    const memberId = member(archivedMember)
+    if (duty == null || memberId == null) {
+      dropped = true
+      continue
+    }
+    assignees[duty] = memberId
+  }
+  return { fieldValues, assignees, dropped }
 }

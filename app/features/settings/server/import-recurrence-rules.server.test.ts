@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // A restore's repetitions (archive 2.34; spec D55, plan 7d-1b): each comes back under its restored kind as the archive
 // has it, and each restored event keeps its occurrence, whether it was changed on its own, and when it got its kind's
 // schedules. The seeded repetitions go first. A row the database would refuse, which would undo the whole restore, is
-// left out and named in one log line; so is a link that cannot hold. Values and assignees, whose shape the
-// « Répétitions » form sets (7d-2), come back empty. An older archive carries none: nothing is written for it, and the
+// left out and named in one log line; so is a link that cannot hold. Values and assignees come back re-pointed through
+// the restored questions, duties and people (2.35). An older archive carries none: nothing is written for it, and the
 // restore's last step gives each recurring kind its repetition (importMeetings).
 
 const files = vi.hoisted(() => ({ content: {} as Record<string, unknown[]> }))
@@ -29,6 +29,12 @@ const db = {
       created.push(data)
       return Promise.resolve({ id: 700 + created.length })
     }),
+  },
+  // The template duty restored as each legacy service: 200 → 2000, 210 → 2100.
+  templateItem: {
+    findMany: vi.fn(({ where }: { where: { legacyServiceId: { in: number[] } } }) =>
+      Promise.resolve(where.legacyServiceId.in.map(id => ({ id: id * 10, legacyServiceId: id }))),
+    ),
   },
   event: {
     update: vi.fn((args: { where: unknown; data: Record<string, unknown> }) => {
@@ -115,6 +121,8 @@ describe('importRecurrenceRules', () => {
         name: null,
         validFrom: '2026-09-01',
         validUntil: '2026-10-31',
+        fieldValues: {},
+        assignees: {},
         congregationId: 7,
       },
       {
@@ -125,6 +133,8 @@ describe('importRecurrenceRules', () => {
         name: 'Réunion du mercredi',
         validFrom: '2026-11-01',
         validUntil: null,
+        fieldValues: {},
+        assignees: {},
         congregationId: 7,
       },
     ])
@@ -167,15 +177,37 @@ describe('importRecurrenceRules', () => {
     ])
   })
 
-  it('brings values and assignees back empty until the repetition form sets their shape, naming those it drops', async () => {
-    files.content['recurrence-rules'] = [rule({ id: 1, fieldValues: { 4: 'Salle B' } }), rule({ id: 2, assignees: {} })]
+  // A repetition's answers name its kind's questions and people, its assignees its in-form duties (by their template
+  // service, as the archive names template duties) and people: each re-pointed through what came back (2.35).
+  it('brings values and assignees back re-pointed, leaving out and naming those whose question, duty or person did not', async () => {
+    files.content['recurrence-rules'] = [
+      rule({
+        id: 1,
+        fieldValues: {
+          4: { value: 'Salle B', memberId: null },
+          5: { value: '', memberId: 50 },
+          6: { value: 'question gone', memberId: null },
+        },
+        assignees: { 20: 50, 21: 51, 22: 50 },
+      }),
+    ]
+    const map = idMap()
+    map.set('event-kind-fields', 4, 40)
+    map.set('event-kind-fields', 5, 41)
+    map.set('members', 50, 500)
+    map.set('programme-template-service-roles', 20, 200)
+    map.set('programme-template-service-roles', 21, 210)
 
-    await importRecurrenceRules({} as never, db as never, idMap(), 7)
+    await importRecurrenceRules({} as never, db as never, map, 7)
 
-    expect(created.every(data => !('fieldValues' in data) && !('assignees' in data))).toBe(true)
+    expect(created[0]).toMatchObject({
+      fieldValues: { 40: { value: 'Salle B', memberId: null }, 41: { value: '', memberId: 500 } },
+      assignees: { 2000: 500 },
+    })
     expect(logged).toEqual([
       {
-        message: 'Restored 1 repetition(s) without their values and assignees, which this version cannot read yet',
+        message:
+          'Restored 1 repetition(s) without some of their values or assignees, whose question, duty or person did not come back',
         meta: { congregationId: 7, ruleIds: [1] },
       },
     ])

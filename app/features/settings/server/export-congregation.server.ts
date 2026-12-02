@@ -1,6 +1,6 @@
 import type { Job } from 'bullmq'
 import JsZip from 'jszip'
-import { asItsMainRoom, roomLabel } from '~/features/events'
+import { asItsMainRoom, readRuleAssignees, roomLabel } from '~/features/events'
 import { kindOfSlot, PART_ITEMS, SERVICE_ITEMS } from '~/features/events/index.server'
 import { EXPORT_PROGRESS_CAP } from '~/shared/constants/limits'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
@@ -712,10 +712,11 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
     },
     {
       // Each kind's repetitions, ended ones included (2.34, D55). Not their mark: a kind's is not carried either, and a
-      // restore starts the job again from the restored events.
+      // restore starts the job again from the restored events. Their assignees name each duty by its template service,
+      // as the archive names template duties (2.35); their answers name questions and members, as events' answers do.
       name: 'recurrence-rules',
-      export: () =>
-        db.recurrenceRule.findMany({
+      export: async () => {
+        const rules = await db.recurrenceRule.findMany({
           select: {
             id: true,
             eventKindId: true,
@@ -729,7 +730,26 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             validUntil: true,
           },
           orderBy: { id: 'asc' },
-        }),
+        })
+        const named = rules.flatMap(rule => Object.keys(readRuleAssignees(rule.assignees)).map(Number))
+        const duties = new Map(
+          (
+            await db.templateItem.findMany({
+              where: { id: { in: named } },
+              select: { id: true, legacyServiceId: true },
+            })
+          ).map(item => [item.id, item.legacyServiceId]),
+        )
+        return rules.map(rule => ({
+          ...rule,
+          assignees: Object.fromEntries(
+            Object.entries(readRuleAssignees(rule.assignees)).flatMap(([itemId, memberId]) => {
+              const service = duties.get(Number(itemId))
+              return service == null ? [] : [[String(service), memberId]]
+            }),
+          ),
+        }))
+      },
     },
     {
       name: 'events',
