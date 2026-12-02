@@ -144,6 +144,8 @@ export const AUDIT_ACTIONS: readonly { action: string; group: AuditGroup; label:
   { action: 'event.deleted', group: 'programmes', label: m.audit_log_action_event_deleted },
   { action: 'event.recurring_created', group: 'programmes', label: m.audit_log_action_event_recurring_created },
   { action: 'event.recurring_moved', group: 'programmes', label: m.audit_log_action_event_recurring_moved },
+  { action: 'recurrence_rule.created', group: 'programmes', label: m.audit_log_action_recurrence_rule_created },
+  { action: 'recurrence_rule.updated', group: 'programmes', label: m.audit_log_action_recurrence_rule_updated },
   {
     action: 'event.programme_removed',
     group: 'programmes',

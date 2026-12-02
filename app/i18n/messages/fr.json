@@ -8114,5 +8114,9 @@
     "repetitions_panel_settings": "Son jour et ses horaires se règlent pour l’instant sur le type, dans Réglages.",
     "repetitions_panel_open_settings": "Ouvrir le type",
     "repetitions_walk_previous": "Récurrence précédente",
-    "repetitions_walk_next": "Récurrence suivante"
+    "repetitions_walk_next": "Récurrence suivante",
+    "audit_log_action_recurrence_rule_created": "Récurrence créée",
+    "audit_log_action_recurrence_rule_updated": "Récurrence modifiée",
+    "repetitions_notice_when": "chaque {day} à {start}, à partir du {from}",
+    "repetitions_notice_when_days": "chaque {day}, à partir du {from}"
 }

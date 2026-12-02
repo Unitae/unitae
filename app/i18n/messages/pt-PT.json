@@ -8114,5 +8114,9 @@
     "repetitions_panel_settings": "Por agora, o dia e o horário definem-se no tipo, nas Definições.",
     "repetitions_panel_open_settings": "Abrir o tipo",
     "repetitions_walk_previous": "Recorrência anterior",
-    "repetitions_walk_next": "Recorrência seguinte"
+    "repetitions_walk_next": "Recorrência seguinte",
+    "audit_log_action_recurrence_rule_created": "Recorrência criada",
+    "audit_log_action_recurrence_rule_updated": "Recorrência alterada",
+    "repetitions_notice_when": "cada {day} às {start}, a partir de {from}",
+    "repetitions_notice_when_days": "cada {day}, a partir de {from}"
 }

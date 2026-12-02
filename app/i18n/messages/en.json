@@ -8114,5 +8114,9 @@
     "repetitions_panel_settings": "For now its day and times are set on the type, in Settings.",
     "repetitions_panel_open_settings": "Open the type",
     "repetitions_walk_previous": "Previous recurring event",
-    "repetitions_walk_next": "Next recurring event"
+    "repetitions_walk_next": "Next recurring event",
+    "audit_log_action_recurrence_rule_created": "Recurring event created",
+    "audit_log_action_recurrence_rule_updated": "Recurring event changed",
+    "repetitions_notice_when": "every {day} at {start}, from {from}",
+    "repetitions_notice_when_days": "every {day}, from {from}"
 }
