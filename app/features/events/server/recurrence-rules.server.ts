@@ -6,6 +6,7 @@ import {
   planOccurrenceLinks,
   type RuleTerms,
   unreadableKind,
+  unreadableRule,
 } from '~/features/events/model/recurrence-rule'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -20,6 +21,14 @@ export interface SyncedKind extends KindRecurrence, EventKindDays {
 
 /** A repetition in force after syncKindRule, with its mark and its events' name (the kind's when unset). */
 export type SyncedRule = RuleTerms & { generatedUntil: string | null; name: string | null }
+
+/** What a kind's repetitions are after syncKindRule: the ones the job plans, and how many are in force in all. */
+export interface SyncedRules {
+  /** In force and readable, in id order: each plans its own days. */
+  rules: SyncedRule[]
+  /** How many are in force, unreadable ones included: one means the kind has a single repetition. */
+  inForce: number
+}
 
 interface SyncContext {
   congregationId: number
@@ -53,9 +62,15 @@ const RULE_SELECT = {
  * changes are audited where a person makes them. Returns the repetitions in force, in id order: none when the kind
  * cannot be read.
  */
-export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx: SyncContext): Promise<SyncedRule[]> {
+export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx: SyncContext): Promise<SyncedRules> {
   const { congregationId } = ctx
-  const unreadable = unreadableKind(kind)
+  const rules = await db.recurrenceRule.findMany({
+    where: { eventKindId: kind.id, congregationId },
+    select: RULE_SELECT,
+    orderBy: { id: 'asc' },
+  })
+  // With several in force, the kind's weekday and hours are not copied onto any (planKindRule): what they say is moot.
+  const unreadable = rules.filter(rule => inForce(rule, ctx.today)).length > 1 ? null : unreadableKind(kind)
   if (unreadable != null) {
     logger.error('Recurring kind skipped: its weekday or hours cannot be read', {
       congregationId,
@@ -65,13 +80,8 @@ export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx:
       startTime: kind.startTime,
       endTime: kind.endTime,
     })
-    return []
+    return { rules: [], inForce: 0 }
   }
-  const rules = await db.recurrenceRule.findMany({
-    where: { eventKindId: kind.id, congregationId },
-    select: RULE_SELECT,
-    orderBy: { id: 'asc' },
-  })
   const first =
     rules.length === 0
       ? await db.event.findFirst({
@@ -118,12 +128,26 @@ export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx:
       orderBy: { id: 'asc' },
     })
   ).filter(rule => inForce(rule, ctx.today))
+  const readable: SyncedRule[] = []
   for (const rule of current) {
+    // One repetition whose hours cannot be read is skipped and named: the kind's others still go, and so does every
+    // other kind of the congregation.
+    if (unreadableRule(rule, kind)) {
+      logger.error('Repetition skipped: its hours are not HH:MM', {
+        congregationId,
+        kindId: kind.id,
+        ruleId: rule.id,
+        startTime: rule.startTime,
+        endTime: rule.endTime,
+      })
+      continue
+    }
+    readable.push(rule)
     // Another repetition on the same weekday: only an event at this one's exact hours is this one's occurrence.
     const shared = current.some(other => other.id !== rule.id && other.weekDay === rule.weekDay)
     await linkOccurrences(db, kind, rule, ctx, { exactHoursOnly: shared })
   }
-  return current
+  return { rules: readable, inForce: current.length }
 }
 
 /**

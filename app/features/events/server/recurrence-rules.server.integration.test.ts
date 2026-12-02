@@ -240,8 +240,8 @@ describe('syncKindRule', () => {
       await event('2026-12-10T18:00:00Z', '2026-12-10T19:45:00Z')
       const sync = async (weekDay: number | null) => {
         const loaded = await tx.eventTemplate.update({ where: { id: kind.id }, data: { weekDay } })
-        const [rule] = await syncKindRule(tx, loaded, ctx)
-        return rule
+        const { rules } = await syncKindRule(tx, loaded, ctx)
+        return rules[0]
       }
       const first = await sync(4)
       await sync(null)
@@ -340,7 +340,7 @@ describe('syncKindRule', () => {
         orderBy: { startDate: 'asc' },
         select: { occurrenceDay: true, recurrenceRule: { select: { weekDay: true } } },
       })
-      return { rules: rules.map(rule => rule.weekDay), links }
+      return { rules: rules.rules.map(rule => rule.weekDay), links }
     })
     expect(result.rules).toEqual([4, 6])
     expect(result.links).toEqual([
@@ -368,7 +368,7 @@ describe('syncKindRule', () => {
             congregationId,
           },
         })
-        expect(await syncKindRule(tx, kind, ctx)).toEqual([])
+        expect(await syncKindRule(tx, kind, ctx)).toEqual({ rules: [], inForce: 0 })
       }
       return tx.recurrenceRule.count()
     })
