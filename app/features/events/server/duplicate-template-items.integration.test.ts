@@ -81,7 +81,7 @@ describe('duplicateTemplate', () => {
             afterCopy,
             copy: await tx.eventTemplate.findFirstOrThrow({
               where: { id: copyId },
-              select: { weekDay: true, startTime: true, endTime: true },
+              select: { weekDay: true, isRecurring: true },
             }),
             links: (
               await tx.eventKindScheduleTemplate.findMany({
@@ -107,7 +107,7 @@ describe('duplicateTemplate', () => {
       counts: read?.before,
       copied: ['Du type', 'Du modèle', 'Porte'],
     })
-    expect(read?.copy).toEqual({ weekDay: 2, startTime: '19:00', endTime: '20:45' })
+    expect(read?.copy).toEqual({ weekDay: null, isRecurring: false })
     expect(read?.links).toEqual(read?.expected)
     expect(read?.later).toEqual([
       ['Du type', 'Du modèle', 'Ajoutée', 'Porte'],

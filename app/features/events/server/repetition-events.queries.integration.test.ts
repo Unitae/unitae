@@ -132,6 +132,50 @@ describe('repetitionComing', () => {
     expect(await read({})).toEqual([])
   })
 
+  // One that stayed when its repetition changed stands for that week's new day, wherever it sits: the week is not deleted.
+  it('names no day deleted whose event stayed on another', async () => {
+    const deleted = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { rule: '2026-12-17' })
+      await f.event('2026-12-02', { startDate: combineLocalDateTime('2026-12-03', '19:00', PARIS), changedOnce: true })
+      await f.event('2026-12-09')
+      return (await f.coming()).deleted
+    })
+    expect(deleted).toEqual(['2026-12-16'])
+  })
+
+  // One with counts, or begun, keeps standing for its own day: the repetition it took over's, or its own former weekday's.
+  it('names no day deleted whose week’s event kept its own day', async () => {
+    const deleted = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validUntil: '2026-12-01' })
+      const next = await tx.recurrenceRule.create({
+        data: {
+          eventKindId: f.kind,
+          weekDay: 5,
+          startTime: '09:30',
+          endTime: '11:00',
+          validFrom: '2026-12-02',
+          generatedUntil: '2026-12-25',
+          congregationId,
+        },
+      })
+      await f.event('2026-12-02')
+      await f.event('2026-12-09')
+      await f.event('2026-12-15', { recurrenceRuleId: next.id })
+      return (await f.coming(next.id)).deleted
+    })
+    expect(deleted).toEqual(['2026-12-25'])
+  })
+
+  it('reads the whole week of the date it lists from', async () => {
+    const deleted = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { rule: '2026-12-09' })
+      // Held on the Monday, before the Tuesday the form lists from.
+      await f.event('2026-11-30')
+      return (await f.coming()).deleted
+    })
+    expect(deleted).toEqual(['2026-12-09'])
+  })
+
   it('gives the kind’s events no repetition holds, and nothing of another congregation’s repetition', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)

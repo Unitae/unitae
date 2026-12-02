@@ -2,42 +2,26 @@ import { z } from 'zod'
 import { ATTENDANCE_KINDS, type AttendanceKind, MANAGED_ROLE_SLOTS_FIELD, MAX_KIND_DAYS } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 
-const TIME_REGEX = /^\d{2}:\d{2}$/
-
-/** The new-template dialog: the name, the day (or none, for a one-off) and the times; the key is made from the name. */
+/** The new-template dialog: the name; the key is made from it. Its day and hours are its repetitions' (D77). */
 export const createTemplateSchema = z.object({
   name: z
     .string({ error: () => m.settings_templates_name_required() })
     .trim()
     .min(1, { error: () => m.settings_templates_name_required() }),
-  weekDay: z
-    .string()
-    .optional()
-    .transform(v => (v != null && v !== '' && v !== 'none' ? Number(v) : null))
-    .pipe(z.number().nullable()),
-  startTime: z.string().regex(TIME_REGEX).default('19:00'),
-  endTime: z.string().regex(TIME_REGEX).default('21:00'),
 })
 
 // System templates (freeform) render a read-only info card whose
 // only editable field is the colour swatch; the form only submits intent +
-// color. Requiring name / start / end here would 400 that submission and
+// color. Requiring the name here would 400 that submission and
 // silently drop the colour save. The service layer treats undefined as
 // "no change" and enforces the system-template stripping.
 export const updateTemplateSchema = z.object({
   intent: z.literal('update-template'),
   name: z.string().min(1).optional(),
-  weekDay: z
-    .string()
-    .optional()
-    .transform(v => (v == null || v === '' ? undefined : v === 'none' ? null : Number(v)))
-    .pipe(z.number().nullable().optional()),
   color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
     .optional(),
-  startTime: z.string().regex(TIME_REGEX).optional(),
-  endTime: z.string().regex(TIME_REGEX).optional(),
   /** How its meetings count in attendance: sent by the managers' form only. */
   attendanceKind: z.enum(ATTENDANCE_KINDS as [AttendanceKind, ...AttendanceKind[]]).optional(),
   /** Its length (D14, D59): « true » for whole days, then how many by default. Left out: unchanged. */

@@ -26,7 +26,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const submission = parseWithZod(await request.formData(), { schema: createTemplateSchema })
   if (submission.status !== 'success') return data(submission.reply(), { status: 400 })
 
-  const { name, weekDay, startTime, endTime } = submission.value
+  const { name } = submission.value
   const template = await withScopeFromContext(context, async (db, congregationId) => {
     const taken = await db.eventTemplate.findMany({ where: { congregationId }, select: { key: true } })
     return createEventTemplate(db, {
@@ -35,9 +35,6 @@ export async function action({ request, context }: Route.ActionArgs) {
         name,
         taken.map(row => row.key),
       ),
-      weekDay,
-      startTime,
-      endTime,
       congregationId,
       actorId: currentUser.id,
     })

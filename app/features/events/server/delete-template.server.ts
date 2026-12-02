@@ -1,7 +1,7 @@
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
-import { UNTOUCHED_EVENT } from '~/features/events/server/empty-meetings.queries'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { deleteTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
+import { UNTOUCHED_EVENT } from '~/features/events/server/untouched-event-filter'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 

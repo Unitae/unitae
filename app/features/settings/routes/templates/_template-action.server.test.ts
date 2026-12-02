@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { writes, state } = vi.hoisted(() => ({
   writes: [] as string[],
-  state: { ownParts: new Set<number>() },
+  state: { ownParts: new Set<number>(), comesBack: false },
 }))
 
 vi.mock('~/features/events/index.server', () => {
@@ -29,10 +29,8 @@ vi.mock('~/features/events/index.server', () => {
       writes.push(`duplicate ${id}`)
       return { id: 99, name: 'Copie' }
     }),
-    moveEmptyMeetings: vi.fn(async (_db: unknown, id: number, ctx: { timeZone: string; actorId: number }) => {
-      writes.push(`move-meetings ${id} ${ctx.timeZone} ${ctx.actorId}`)
-      return { moved: 2, removed: 0 }
-    }),
+    // The kinds with a repetition in force or to come.
+    kindComesBack: vi.fn(async () => state.comesBack),
     addKindScheduleTemplate: vi.fn((_db: unknown, id: number, scheduleTemplateId: number) => {
       writes.push(`use ${id} ${scheduleTemplateId}`)
       // 66 would be a second programme, 67 a second unnamed duties template, 68 a template gone meanwhile.
@@ -113,6 +111,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   writes.length = 0
   state.ownParts = new Set([11])
+  state.comesBack = false
 })
 
 describe('handleTemplateAction', () => {
@@ -237,16 +236,9 @@ describe('handleTemplateAction', () => {
     },
   )
 
-  // Whoever may change the template's day — its responsible too — brings its untouched events along.
-  it('moves the untouched events ahead for a responsible, in the congregation’s zone', async () => {
-    const result = await handleTemplateAction(dbWith('study'), 4, form({ intent: 'move-meetings' }), RESPONSIBLE)
-
-    expect(writes).toEqual(['move-meetings 4 Europe/Paris 8'])
-    expect(result).toEqual({ kind: 'saved', message: '2 évènements déplacés.' })
-  })
-
-  it('never moves the meetings of a built-in template', async () => {
-    await handleTemplateAction(dbWith('freeform'), 4, form({ intent: 'move-meetings' }), MANAGER)
+  // « Déplacer les N évènements à venir » went with the type's day (D77): an older page's post does nothing.
+  it('does nothing of the move an older page still offers', async () => {
+    expect(await handleTemplateAction(dbWith('study'), 4, form({ intent: 'move-meetings' }), MANAGER)).toBeNull()
     expect(writes).toEqual([])
   })
 
@@ -473,7 +465,6 @@ describe('handleTemplateAction', () => {
         eventTemplate: {
           findFirst: vi.fn(async () => ({
             key: 'cleaning',
-            weekDay: 1,
             wholeDays: true,
             durationDays: 7,
             attendanceKind: 'none',
@@ -482,6 +473,7 @@ describe('handleTemplateAction', () => {
         $executeRawUnsafe: vi.fn(async () => undefined),
       } as never
       writes.length = 0
+      state.comesBack = true
       const result = await handleTemplateAction(
         weekly,
         4,
@@ -564,26 +556,6 @@ describe('handleTemplateAction', () => {
         MANAGER,
       )
       expect(statements).toEqual(['SAVEPOINT after 0', 'RELEASE SAVEPOINT after 2'])
-    })
-
-    // A type made to come back every week, keeping more than 7 days: refused as saved, whichever changed.
-    it('refuses a weekday to a type of more than 7 days, writing nothing', async () => {
-      const oneOff = {
-        eventTemplate: {
-          findFirst: vi.fn(async () => ({
-            key: 'convention',
-            weekDay: null,
-            wholeDays: true,
-            durationDays: 10,
-            attendanceKind: 'none',
-          })),
-        },
-        $executeRawUnsafe: vi.fn(async () => undefined),
-      } as never
-      writes.length = 0
-      const result = await handleTemplateAction(oneOff, 4, form({ intent: 'update-template', weekDay: '1' }), MANAGER)
-      expect(result?.kind).toBe('refused')
-      expect(writes).toEqual([])
     })
   })
 })

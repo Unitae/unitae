@@ -120,7 +120,9 @@ describe('createRepetition', () => {
         },
         { congregationId, actorId: f.actorId },
       )
-      const rule = await tx.recurrenceRule.findFirstOrThrow({ where: { id: created?.id } })
+      const rule = await tx.recurrenceRule.findFirstOrThrow({
+        where: { id: created != null && 'id' in created ? created.id : 0 },
+      })
       const notices = (
         await tx.notificationEvent.findMany({ select: { type: true, entityType: true, payload: true } })
       ).map(notice => ({ ...notice, payload: JSON.parse(String(notice.payload)) as unknown }))
@@ -160,5 +162,21 @@ describe('createRepetition', () => {
       )
     })
     expect(created).toBeNull()
+  })
+
+  // A type lasting more than a week can't come back every week (user, 2026-11-30).
+  it('is refused to a kind lasting more than a week, creating nothing', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      await tx.eventTemplate.update({ where: { id: f.kind }, data: { wholeDays: true, durationDays: 8 } })
+      const refused = await createRepetition(
+        tx,
+        f.kind,
+        { ...RHYTHM, name: null, fieldValues: {}, assignees: {} },
+        { congregationId, actorId: f.actorId },
+      )
+      return { refused, rules: await tx.recurrenceRule.count({ where: { eventKindId: f.kind } }) }
+    })
+    expect(outcome).toEqual({ refused: { refused: 'week' }, rules: 0 })
   })
 })

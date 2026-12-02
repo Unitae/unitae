@@ -87,61 +87,21 @@ describe('updateTemplateSchema', () => {
     if (parsed.success) {
       expect(parsed.data.color).toBe('#abcdef')
       expect(parsed.data.name).toBeUndefined()
-      expect(parsed.data.startTime).toBeUndefined()
-      expect(parsed.data.endTime).toBeUndefined()
     }
   })
 
-  it('still accepts the full editable-template payload', () => {
-    const parsed = updateTemplateSchema.safeParse({
+  // A page opened before the day and hours left it (D77) still posts them: read, and dropped.
+  it('reads the name and drops the day and hours an older page still posts', () => {
+    const parsed = updateTemplateSchema.parse({
       intent: 'update-template',
       name: 'Réunion',
       weekDay: '3',
       color: '#123456',
-      startTime: '19:00',
+      startTime: '7pm',
       endTime: '21:00',
     })
 
-    expect(parsed.success).toBe(true)
-    if (parsed.success) {
-      expect(parsed.data.name).toBe('Réunion')
-      expect(parsed.data.weekDay).toBe(3)
-      expect(parsed.data.startTime).toBe('19:00')
-      expect(parsed.data.endTime).toBe('21:00')
-    }
-  })
-
-  // The "none" sentinel is the UI's way to clear the day-of-week binding —
-  // the transform must map it to explicit null so Prisma writes NULL rather
-  // than skipping the field.
-  it("maps weekDay='none' to null", () => {
-    const parsed = updateTemplateSchema.safeParse({
-      intent: 'update-template',
-      name: 'Réunion',
-      weekDay: 'none',
-      color: '#123456',
-      startTime: '19:00',
-      endTime: '21:00',
-    })
-
-    expect(parsed.success).toBe(true)
-    if (parsed.success) {
-      expect(parsed.data.weekDay).toBeNull()
-    }
-  })
-
-  // An omitted weekDay must yield undefined (not null) so the service treats
-  // it as "no change" rather than clearing an existing binding.
-  it('omits weekDay when the field is missing or empty', () => {
-    const parsed = updateTemplateSchema.safeParse({
-      intent: 'update-template',
-      color: '#abcdef',
-    })
-
-    expect(parsed.success).toBe(true)
-    if (parsed.success) {
-      expect(parsed.data.weekDay).toBeUndefined()
-    }
+    expect(parsed).toEqual({ intent: 'update-template', name: 'Réunion', color: '#123456' })
   })
 
   it('rejects an empty name when one is provided', () => {
@@ -149,20 +109,6 @@ describe('updateTemplateSchema', () => {
       intent: 'update-template',
       name: '',
       color: '#123456',
-      startTime: '19:00',
-      endTime: '21:00',
-    })
-
-    expect(parsed.success).toBe(false)
-  })
-
-  it('rejects a malformed time', () => {
-    const parsed = updateTemplateSchema.safeParse({
-      intent: 'update-template',
-      name: 'Réunion',
-      color: '#123456',
-      startTime: 'nope',
-      endTime: '21:00',
     })
 
     expect(parsed.success).toBe(false)

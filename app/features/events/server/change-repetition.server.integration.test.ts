@@ -261,13 +261,14 @@ describe('changeRepetition, from a date', () => {
       validUntil: null,
     })
     expect(o.result).toMatchObject({ id: next?.id, moved: 0, left: 1, dropped: 0 })
-    // Those that stay are exceptions of the one that takes over: each stands for its week's Monday there.
+    // Those that stay are exceptions of the one that takes over, standing for their week's Monday there; the counted one
+    // stays its own day's, so nothing offers to move it.
     expect(o.events.map(event => [event.at, event.rule, event.stands, event.own])).toEqual([
       ['2026-12-02 09:30', old?.id, '2026-12-02', false],
       ['2026-12-09 09:30', old?.id, '2026-12-09', false],
       ['2026-12-16 09:30', next?.id, '2026-12-14', true],
       ['2026-12-23 14:00', next?.id, '2026-12-21', true],
-      ['2026-12-30 09:30', next?.id, '2026-12-28', false],
+      ['2026-12-30 09:30', old?.id, '2026-12-30', false],
     ])
   })
 

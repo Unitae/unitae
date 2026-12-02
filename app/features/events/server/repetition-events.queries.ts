@@ -1,3 +1,4 @@
+import { dayInSameWeek } from '~/features/events/model/empty-meetings'
 import { daysOnWeekday } from '~/features/events/model/programme-dates'
 import type { ComingEvent } from '~/features/events/model/repetition-change'
 import { isUntouched } from '~/features/events/model/untouched-event'
@@ -67,8 +68,8 @@ export interface RepetitionComing {
 }
 
 /**
- * A repetition's coming events from `from` on, as its form lists them. A day of its weekday up to its mark without its
- * event was deleted on purpose, and never comes back (§5.6). Nothing for a repetition of another congregation.
+ * A repetition's coming events from `from` on, as its form lists them. A day of its weekday up to its mark in a week
+ * without its event was deleted on purpose, and never comes back (§5.6). Nothing for a repetition of another congregation.
  */
 export async function repetitionComing(
   db: TransactionClient,
@@ -96,7 +97,35 @@ export async function repetitionComing(
   const made = marks.at(-1)
   const first = from < rule.validFrom ? rule.validFrom : from
   const last = made == null ? null : rule.validUntil != null && rule.validUntil < made ? rule.validUntil : made
-  const stood = new Set(events.map(event => event.occurrenceDay))
-  const deleted = last == null ? [] : daysOnWeekday(rule.weekDay, first, last).filter(day => !stood.has(day))
+  const weeks = await weeksStood(db, { id: ruleId, ...rule }, first, ctx.congregationId)
+  const deleted =
+    last == null ? [] : daysOnWeekday(rule.weekDay, first, last).filter(day => !weeks.has(dayInSameWeek(day, 0)))
   return { events: events.map(({ name: _name, ...event }) => event), taken, deleted }
+}
+
+/**
+ * The weeks, by their Sunday, that have the repetition's event from that of `first` on: its own, whatever its day, and one
+ * the repetition it took over left standing for a day past its end (with counts, or begun: planRepetitionChange).
+ */
+async function weeksStood(
+  db: TransactionClient,
+  rule: { id: number; eventKindId: number; validFrom: string },
+  first: string,
+  congregationId: number,
+): Promise<Set<string>> {
+  const rows = await db.event.findMany({
+    where: {
+      congregationId,
+      occurrenceDay: { gte: dayInSameWeek(first, 1) },
+      OR: [
+        { recurrenceRuleId: rule.id },
+        {
+          recurrenceRule: { eventKindId: rule.eventKindId, validUntil: addDays(rule.validFrom, -1) },
+          occurrenceDay: { gte: rule.validFrom },
+        },
+      ],
+    },
+    select: { occurrenceDay: true },
+  })
+  return new Set(rows.flatMap(row => (row.occurrenceDay == null ? [] : [dayInSameWeek(row.occurrenceDay, 0)])))
 }

@@ -1,6 +1,7 @@
 import { Panel, Tag } from '@unitae/ui'
 import { Link } from 'react-router'
-import { dayLabel } from '~/features/events'
+import type { KindHabit } from '~/features/events'
+import { kindWhen } from '~/features/settings/ui/kind-when'
 import * as m from '~/i18n/paraglide/messages'
 import { getRoleDisplayName } from '~/shared/types/role'
 import { openRowOnClick } from '~/shared/ui/row-click'
@@ -11,9 +12,8 @@ export interface TemplateRow {
   key: string
   name: string
   color: string
-  weekDay: number | null
-  startTime: string
-  endTime: string
+  /** When it takes place, as its repetitions say (D77). */
+  habit: KindHabit
   /** A type made of whole days, and how many (D14): no hours. */
   wholeDays: boolean
   durationDays: number
@@ -26,12 +26,6 @@ export interface TemplateRow {
 const headClass = 'h-10 whitespace-nowrap border-border border-b px-3.5 text-left font-medium text-faint text-sm'
 const cellClass = 'h-11 border-border border-b px-3.5 group-last:border-b-0'
 const wideOnly = 'max-md:hidden'
-
-function when(row: TemplateRow): string {
-  if (row.weekDay == null) return m.settings_templates_one_time()
-  if (row.wholeDays) return `${dayLabel(row.weekDay)} · ${m.events_kind_days({ count: row.durationDays })}`
-  return m.settings_templates_when({ day: dayLabel(row.weekDay), start: row.startTime, end: row.endTime })
-}
 
 function content(row: TemplateRow): string {
   const parts = m.settings_templates_parts({ count: row.parts })
@@ -119,8 +113,10 @@ export function TemplateTable({
         <tbody>
           {rows.map(row => (
             <tr key={row.id} onClick={openRowOnClick} className={cn(rowClass, row.id === selectedId && 'bg-selected')}>
-              <TemplateName row={row} when={when(row)} selected={row.id === selectedId} />
-              <td className={`${cellClass} ${wideOnly} truncate text-muted-foreground tabular-nums`}>{when(row)}</td>
+              <TemplateName row={row} when={kindWhen(row.habit, row)} selected={row.id === selectedId} />
+              <td className={`${cellClass} ${wideOnly} truncate text-muted-foreground tabular-nums`}>
+                {kindWhen(row.habit, row)}
+              </td>
               <td className={`${cellClass} ${hide} truncate text-muted-foreground`}>{content(row)}</td>
               <td className={`${cellClass} ${hide}`}>
                 {row.responsible ? (

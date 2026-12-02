@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import { type HabitRule, kindHabit } from './kind-habit'
+
+const TODAY = '2026-12-02'
+let id = 0
+const rule = (of: Partial<HabitRule> = {}): HabitRule => ({
+  id: ++id,
+  weekDay: 4,
+  startTime: '19:00',
+  endTime: '20:45',
+  validFrom: '2026-09-01',
+  validUntil: null,
+  ...of,
+})
+
+describe('kindHabit', () => {
+  it('is its one repetition’s day and hours', () => {
+    expect(kindHabit([rule()], TODAY)).toEqual({
+      count: 1,
+      usualDay: 4,
+      latestDay: 4,
+      startTime: '19:00',
+      endTime: '20:45',
+    })
+  })
+
+  // D77: a type keeps no hours of its own.
+  it('is 19:00 to 21:00 and no day for a kind that never came back', () => {
+    expect(kindHabit([], TODAY)).toEqual({
+      count: 0,
+      usualDay: null,
+      latestDay: null,
+      startTime: '19:00',
+      endTime: '21:00',
+    })
+  })
+
+  it('takes the hours of the latest one in force, whatever their order', () => {
+    const rules = [
+      rule({ startTime: '17:45', endTime: '18:45', validFrom: '2026-10-01' }),
+      rule({ startTime: '09:30', endTime: '11:00', validFrom: '2026-11-01', weekDay: 3 }),
+      rule({ startTime: '10:00', endTime: '11:30', validFrom: '2026-09-01' }),
+    ]
+    for (const order of [rules, [...rules].reverse()]) {
+      expect(kindHabit(order, TODAY)).toMatchObject({ startTime: '09:30', endTime: '11:00', latestDay: 3, count: 3 })
+    }
+    // Two started the same day: the one made last.
+    const same = [rule({ startTime: '08:00' }), rule({ startTime: '08:30' })]
+    expect(kindHabit(same, TODAY).startTime).toBe('08:30')
+  })
+
+  it('has a usual day only when all those in force share it', () => {
+    expect(kindHabit([rule({ weekDay: 0 }), rule({ weekDay: 0 })], TODAY).usualDay).toBe(0)
+    expect(kindHabit([rule({ weekDay: 0 }), rule({ weekDay: 3 })], TODAY).usualDay).toBeNull()
+  })
+
+  it('reads the one in force before one to come or one that has ended', () => {
+    const ended = rule({ startTime: '08:00', validUntil: '2026-11-30' })
+    const toCome = rule({ startTime: '10:00', validFrom: '2026-12-09', weekDay: 1 })
+    const now = rule({ startTime: '09:00', validUntil: '2026-12-08' })
+    expect(kindHabit([ended, toCome, now], TODAY)).toMatchObject({ startTime: '09:00', usualDay: 4, count: 1 })
+    expect(kindHabit([ended, toCome], TODAY)).toMatchObject({ startTime: '10:00', usualDay: 1, count: 1 })
+    // Stopped: its hours still fit a new one; it has no usual day any more.
+    expect(kindHabit([ended], TODAY)).toMatchObject({ startTime: '08:00', usualDay: null, latestDay: 4, count: 0 })
+  })
+})

@@ -1,28 +1,19 @@
 import { isSystemTemplate, ScheduleKind } from '~/features/events'
-import { countMeetingsToMove, kindFieldsOf } from '~/features/events/index.server'
+import { kindFieldsOf } from '~/features/events/index.server'
 import { kindTag, scheduleTemplateView } from '~/features/settings/model/schedule-template-view'
 import { getTemplatePage } from '~/features/settings/server/template-page.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { getRoleDisplayName } from '~/shared/types/role'
 
 /**
- * What a meeting type's side panel shows on « Types d’évènement » (6b-2b): its own fields, how many programmes use it,
- * its untouched events ahead off its day or hours, the schedule templates it uses and those it may come to use (one
+ * What a meeting type's side panel shows on « Types d’évènement » (6b-2b): its own fields, how many programmes use it, the
+ * schedule templates it uses and those it may come to use (one
  * programme, any duties templates). Null for a type of another congregation.
  */
-export async function getTypePanel(
-  db: TransactionClient,
-  templateId: number,
-  context: { congregationId: number; timeZone: string },
-) {
-  const { congregationId, timeZone } = context
+export async function getTypePanel(db: TransactionClient, templateId: number, congregationId: number) {
   const page = await getTemplatePage(db, templateId, congregationId)
   if (!page) return null
   const builtIn = isSystemTemplate(page.template.key)
-  // Untouched events ahead still on the type's old day or hours, which a manager may bring along.
-  const meetingsToMove = builtIn
-    ? 0
-    : await countMeetingsToMove(db, templateId, { congregationId, timeZone, now: new Date() })
   // By name and sort alone (user, 2026-11-30): its responsible, parts and rooms are « Modèles de planning »'s to say.
   const row = (each: (typeof page.allScheduleTemplates)[number]) => {
     const { id, title, suggestedBy } = scheduleTemplateView(each, page.roles, new Map())
@@ -46,7 +37,7 @@ export async function getTypePanel(
     .filter(each => !used.has(each.id) && (each.kind === ScheduleKind.Duty || !usesProgramme))
     .map(each => ({ ...row(each), ...(usesUnnamed && unnamedDuty(each) ? { unavailable: 'unnamed' as const } : {}) }))
   // What the panel reads of the type, and no more: its parts and services are « Modèles de planning »'s.
-  const { name, key, color, weekDay, startTime, endTime, attendanceKind, responsibleRoleId } = page.template
+  const { name, key, color, attendanceKind, responsibleRoleId } = page.template
   const { wholeDays, durationDays } = page.template
   // A stored responsible the list no longer offers (not delegatable, or an archive's) shows as it is, kept on save.
   const offered = responsibleRoleId == null || page.roles.some(role => role.id === responsibleRoleId)
@@ -62,9 +53,6 @@ export async function getTypePanel(
       name,
       key,
       color,
-      weekDay,
-      startTime,
-      endTime,
       attendanceKind,
       responsibleRoleId,
       wholeDays,
@@ -75,7 +63,6 @@ export async function getTypePanel(
     storedRole: stored == null ? null : { id: stored.id, label: getRoleDisplayName(stored) },
     eventCount: page.eventCount,
     builtIn,
-    meetingsToMove,
     schedules,
     candidates,
     // Its questions (D15, D59, D60); a built-in type takes none.

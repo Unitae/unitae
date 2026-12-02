@@ -1,7 +1,9 @@
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import type { KindFieldType } from '~/features/events/model/kind-field.type'
+import { kindHabit } from '~/features/events/model/kind-habit'
 import type { CreationTemplate } from '~/features/events/model/programme-creation'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
+import { kindHabits } from '~/features/events/server/kind-habit.queries'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -17,7 +19,7 @@ export interface ProgrammeCreationData {
  */
 export async function getProgrammeCreationData(
   db: TransactionClient,
-  input: { congregationId: number; templateIds: number[] | null },
+  input: { congregationId: number; templateIds: number[] | null; today: string },
 ): Promise<ProgrammeCreationData> {
   const { congregationId } = input
   const rows = await db.eventTemplate.findMany({
@@ -30,11 +32,8 @@ export async function getProgrammeCreationData(
       id: true,
       name: true,
       color: true,
-      weekDay: true,
-      startTime: true,
       wholeDays: true,
       durationDays: true,
-      endTime: true,
       // Its rows not placed in a schedule template yet: a new meeting copies them too (kindTemplate).
       // biome-ignore lint/style/useNamingConvention: Prisma's relation count key
       _count: {
@@ -60,17 +59,21 @@ export async function getProgrammeCreationData(
     },
   })
   if (rows.length === 0) return { templates: [], people: [] }
+  const habits = await kindHabits(
+    db,
+    rows.map(row => row.id),
+    input,
+  )
 
   const templates = rows
     .map(row => ({
       id: row.id,
       name: row.name,
       color: row.color,
-      weekDay: row.weekDay,
-      startTime: row.startTime,
+      // Its repetitions', a kind having no day or hours of its own (D77).
+      habit: habits.get(row.id) ?? kindHabit([], input.today),
       wholeDays: row.wholeDays,
       durationDays: row.durationDays,
-      endTime: row.endTime,
       // What a new meeting copies (kindTemplate): its first programme template, every duties template (one schedule
       // each), and the kind's rows not placed.
       ...copiedBy(row),
@@ -94,7 +97,7 @@ function weekPosition(weekDay: number | null): number {
 }
 
 function byWeekThenName(a: CreationTemplate, b: CreationTemplate): number {
-  return weekPosition(a.weekDay) - weekPosition(b.weekDay) || a.name.localeCompare(b.name, getLocale())
+  return weekPosition(a.habit.usualDay) - weekPosition(b.habit.usualDay) || a.name.localeCompare(b.name, getLocale())
 }
 
 /**

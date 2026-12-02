@@ -88,6 +88,34 @@ describe('changeRows', () => {
     expect(asked({ weekDay: 1, from: '2026-12-17' })).toBe(0)
   })
 
+  it('says why one stays when its new time is past or its new day after the end', () => {
+    const { rows } = changeRows({
+      coming: {
+        events: [event(1, '2026-12-01', 'untouched', { ...WEDNESDAY, weekDay: 2 }), event(2, '2026-12-29')],
+        taken: [],
+        deleted: [],
+      },
+      kind: TIMED,
+      before: { ...WEDNESDAY, weekDay: 2, validFrom: '2026-11-03', validUntil: '2026-12-30' },
+      draft: { weekDay: 1, startTime: '09:30', endTime: '11:00', from: '2026-11-30', movePrepared: false, changes: 1 },
+      timeZone: PARIS,
+      now: new Date('2026-11-30T09:00:00Z'),
+    })
+    expect(rows.map(row => row.what)).toEqual([
+      'sa nouvelle heure est déjà passée · reste comme il est',
+      '→ lun. 28 déc.',
+    ])
+    const late = changeRows({
+      coming: { events: [event(2, '2026-12-28', 'untouched', { ...WEDNESDAY, weekDay: 1 })], taken: [], deleted: [] },
+      kind: TIMED,
+      before: { ...WEDNESDAY, weekDay: 1, validFrom: '2026-11-02', validUntil: '2026-12-30' },
+      draft: { weekDay: 5, startTime: '09:30', endTime: '11:00', from: '2026-12-21', movePrepared: false, changes: 1 },
+      timeZone: PARIS,
+      now: new Date('2026-11-30T09:00:00Z'),
+    })
+    expect(late.rows.map(row => row.what)).toEqual(['reste ce jour-là : sa récurrence s’arrête le 30 déc.'])
+  })
+
   // A date or an hour being typed is not one yet: the list says what each event is, never fails.
   it.each([{ from: '' }, { startTime: '' }, { endTime: '1' }])('waits for a whole date and hours (%o)', draft => {
     expect(rows({ weekDay: 1, ...draft })[2]).toBe('mer. 16 déc. | préparé')

@@ -39,6 +39,7 @@ export {
   type KindFieldType,
   normalisedLine,
 } from './model/kind-field.type'
+export { type KindHabit, kindHabit } from './model/kind-habit'
 export type { MemberAbsence, MemberAssignment } from './model/member-engagement.type'
 export { resolvePartCapability } from './model/part-capability'
 export { type PartPlaces, type PartRoom, roomLabel } from './model/part-places'

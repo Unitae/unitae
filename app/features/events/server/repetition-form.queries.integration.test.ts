@@ -80,14 +80,20 @@ describe('repetitionFormData', () => {
       })
       return {
         ids: { kind: kind.id, place: place.id, conductor: conductor.id, alain: alain.id, rule: rule.id },
-        fresh: await repetitionFormData(tx, { kindId: kind.id, ruleId: null }, congregationId),
-        held: await repetitionFormData(tx, { kindId: null, ruleId: rule.id }, congregationId),
-        none: await repetitionFormData(tx, { kindId: kind.id + 1_000_000, ruleId: null }, congregationId),
+        fresh: await repetitionFormData(tx, { kindId: kind.id, ruleId: null }, congregationId, '2026-12-02'),
+        held: await repetitionFormData(tx, { kindId: null, ruleId: rule.id }, congregationId, '2026-12-02'),
+        none: await repetitionFormData(tx, { kindId: kind.id + 1_000_000, ruleId: null }, congregationId, '2026-12-02'),
       }
     })
     const { ids, fresh, held, none } = outcome
     expect(fresh).toMatchObject({
-      kind: { id: ids.kind, name: 'Prédication', startTime: '09:30', endTime: '11:00', wholeDays: false },
+      kind: {
+        id: ids.kind,
+        name: 'Prédication',
+        wholeDays: false,
+        // Its repetition to come, not hours of its own (D77).
+        habit: { count: 1, usualDay: 3, latestDay: 3, startTime: '10:00', endTime: '11:30' },
+      },
       fields: [{ id: ids.place, name: 'Lieu', type: 'text' }],
       duties: [{ id: ids.conductor, name: 'Conducteur', scheduleName: 'Conducteurs' }],
       people: [{ id: ids.alain, firstname: 'Alain', lastname: 'DUBOIS' }],

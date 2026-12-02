@@ -23,7 +23,11 @@ vi.mock('~/features/events/index.server', () => ({
     calls.push('getTemplates')
     return []
   }),
-  countMeetingsToMove: vi.fn(async () => 0),
+  kindHabits: vi.fn(async () => new Map()),
+  canChangeEventsOfKind: vi.fn(
+    async (_db: unknown, can: (p: string) => boolean, _user: number, kindId: number) =>
+      can('can-manage-programs') || own.kinds.includes(kindId),
+  ),
   // The kinds whose own responsible the caller is (D70): none unless a case says so.
   responsibleKindIds: vi.fn(async () => own.kinds),
   canEditKindSettings: vi.fn(
@@ -42,9 +46,6 @@ vi.mock('~/features/settings/server/template-page.queries', () => ({
         key: 'midweek-meeting',
         name: 'Réunion de semaine',
         color: '#0b6e75',
-        weekDay: 4,
-        startTime: '19:00',
-        endTime: '20:45',
         attendanceKind: 'midweek',
         responsibleRoleId: 99,
         parts: [{ id: 1, name: 'Joyaux' }],
@@ -184,10 +185,10 @@ describe('the meeting types list, for a kind’s own responsible (D70)', () => {
     expect(calls).toContain('getTemplatePage')
   })
 
-  it('tells them in the panel when they move the meetings of another kind', async () => {
+  it('tells them in the panel when they change another kind', async () => {
     own.kinds = [4]
     const refused = (await list.action({
-      request: formRequest(URL, { intent: 'move-meetings', typeId: '5' }),
+      request: formRequest(URL, { intent: 'update-template', name: 'Autre', typeId: '5' }),
       params: {},
       context: routeContext([]),
     } as never)) as { data: { error: Record<string, string[]> }; init: { status: number } }
@@ -275,18 +276,7 @@ describe('a meeting type’s side panel', () => {
       context: routeContext([Permission.CanManageProgramTemplates]),
     } as never)) as { type: { template: Record<string, unknown>; eventCount: number; roles: unknown } }
     expect(Object.keys(result.type.template).sort()).toEqual(
-      [
-        'attendanceKind',
-        'color',
-        'durationDays',
-        'endTime',
-        'key',
-        'name',
-        'responsibleRoleId',
-        'startTime',
-        'weekDay',
-        'wholeDays',
-      ].sort(),
+      ['attendanceKind', 'color', 'durationDays', 'key', 'name', 'responsibleRoleId', 'wholeDays'].sort(),
     )
     expect(result.type.eventCount).toBe(3)
     // Who answers for it is the managers' to set: the roles to pick from, and the stored one the list no longer offers.

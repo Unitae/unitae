@@ -1,8 +1,10 @@
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import type { EventFieldValue, KindField } from '~/features/events/model/kind-field.type'
+import { type KindHabit, kindHabit } from '~/features/events/model/kind-habit'
 import { type RuleAssignees, readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { kindFieldsOf } from '~/features/events/server/kind-fields.queries'
+import { kindHabits } from '~/features/events/server/kind-habit.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /** A duty its kind fills in the form (D59), named by its template item, under its schedule template's name. */
@@ -19,9 +21,8 @@ export interface RepetitionFormData {
     name: string
     wholeDays: boolean
     durationDays: number
-    startTime: string
-    endTime: string
-    weekDay: number | null
+    /** What its other repetitions say: a new one starts from their latest (D77). */
+    habit: KindHabit
   }
   fields: KindField[]
   duties: RepetitionDuty[]
@@ -49,6 +50,7 @@ export async function repetitionFormData(
   db: TransactionClient,
   target: { kindId: number | null; ruleId: number | null },
   congregationId: number,
+  today: string,
 ): Promise<RepetitionFormData | null> {
   const stored =
     target.ruleId == null
@@ -77,13 +79,11 @@ export async function repetitionFormData(
       name: true,
       wholeDays: true,
       durationDays: true,
-      startTime: true,
-      endTime: true,
-      weekDay: true,
     },
   })
   if (kind == null) return null
-  const [fields, links, people] = await Promise.all([
+  const [habits, fields, links, people] = await Promise.all([
+    kindHabits(db, [kind.id], { congregationId, today }),
     kindFieldsOf(db, kind.id, congregationId),
     db.eventKindScheduleTemplate.findMany({
       where: { eventKindId: kind.id, congregationId, inForm: true, scheduleTemplate: { kind: ScheduleKind.Duty } },
@@ -128,5 +128,5 @@ export async function repetitionFormData(
           })),
           assignees: readRuleAssignees(stored.assignees),
         }
-  return { kind, fields, duties, people, rule }
+  return { kind: { ...kind, habit: habits.get(kind.id) ?? kindHabit([], today) }, fields, duties, people, rule }
 }

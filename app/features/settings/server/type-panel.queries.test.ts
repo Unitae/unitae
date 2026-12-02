@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// What a meeting type's side panel reads (6b-2b): its own fields, its empty meetings to move, the templates it uses and
-// those it may come to use (one programme, any duties templates).
+// What a meeting type's side panel reads (6b-2b): its own fields, the templates it uses and those it may
+// come to use (one programme, any duties templates).
 
-vi.mock('~/features/events/index.server', () => ({ countMeetingsToMove: vi.fn(), kindFieldsOf: vi.fn(async () => []) }))
+vi.mock('~/features/events/index.server', () => ({ kindFieldsOf: vi.fn(async () => []) }))
 vi.mock('~/features/settings/server/template-page.queries', () => ({ getTemplatePage: vi.fn() }))
 
-const { countMeetingsToMove, kindFieldsOf } = await import('~/features/events/index.server')
+const { kindFieldsOf } = await import('~/features/events/index.server')
 const { getTemplatePage } = await import('~/features/settings/server/template-page.queries')
 const { getTypePanel } = await import('./type-panel.queries')
 
@@ -28,9 +28,6 @@ const page = (key: string, used: ReturnType<typeof listed>[], all: ReturnType<ty
     key,
     name: 'Réunion de semaine',
     color: '#0b6e75',
-    weekDay: 4,
-    startTime: '19:00',
-    endTime: '20:45',
     attendanceKind: 'midweek',
     parts: [{ id: 1 }],
   },
@@ -40,11 +37,8 @@ const page = (key: string, used: ReturnType<typeof listed>[], all: ReturnType<ty
   roles: [],
 })
 
-const context = { congregationId: 1, timeZone: 'Europe/Paris' }
-
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(countMeetingsToMove).mockResolvedValue(2)
 })
 
 const DIGIT = /\d/
@@ -57,23 +51,12 @@ describe('getTypePanel', () => {
       page('midweek-meeting', [programme], [programme, duty, listed(8, 'programme')]) as never,
     )
 
-    const panel = await getTypePanel({} as never, 4, context)
+    const panel = await getTypePanel({} as never, 4, 1)
 
     expect(Object.keys(panel?.template ?? {}).sort()).toEqual(
-      [
-        'attendanceKind',
-        'color',
-        'durationDays',
-        'endTime',
-        'key',
-        'name',
-        'responsibleRoleId',
-        'startTime',
-        'weekDay',
-        'wholeDays',
-      ].sort(),
+      ['attendanceKind', 'color', 'durationDays', 'key', 'name', 'responsibleRoleId', 'wholeDays'].sort(),
     )
-    expect(panel).toMatchObject({ id: 4, eventCount: 3, builtIn: false, meetingsToMove: 2 })
+    expect(panel).toMatchObject({ id: 4, eventCount: 3, builtIn: false })
     expect(panel?.schedules.map(each => each.id)).toEqual([9])
     expect(panel?.candidates?.map(each => [each.id, each.suggestedBy])).toEqual([[7, 'Mémorial']])
   })
@@ -84,7 +67,7 @@ describe('getTypePanel', () => {
     const all = [...used, { ...listed(6, 'duty'), name: null, key: 'services' }, listed(5, 'duty')]
     // Unnamed: no name, a key (as the per-type templates the seed made).
     vi.mocked(getTemplatePage).mockResolvedValue(page('midweek-meeting', used as never, all as never) as never)
-    const candidates = (await getTypePanel({} as never, 4, context))?.candidates ?? []
+    const candidates = (await getTypePanel({} as never, 4, 1))?.candidates ?? []
     expect(candidates.map(each => [each.id, 'unavailable' in each ? each.unavailable : null])).toEqual([
       [6, 'unnamed'],
       [5, null],
@@ -96,16 +79,15 @@ describe('getTypePanel', () => {
     const used = [listed(9, 'programme'), listed(7, 'duty')]
     const all = [...used, listed(8, 'programme'), listed(6, 'duty')]
     vi.mocked(getTemplatePage).mockResolvedValue(page('midweek-meeting', used, all) as never)
-    expect((await getTypePanel({} as never, 4, context))?.candidates?.map(each => each.id)).toEqual([6])
+    expect((await getTypePanel({} as never, 4, 1))?.candidates?.map(each => each.id)).toEqual([6])
   })
 
-  it('counts no meetings to move for a built-in type, and answers null for a type it cannot read', async () => {
+  it('says a built-in type is one, and answers null for a type it cannot read', async () => {
     vi.mocked(getTemplatePage).mockResolvedValueOnce(page('freeform', [], []) as never)
-    // The count answers 2 when asked: 0 says it was not.
-    expect(await getTypePanel({} as never, 4, context)).toMatchObject({ builtIn: true, meetingsToMove: 0 })
+    expect(await getTypePanel({} as never, 4, 1)).toMatchObject({ builtIn: true })
 
     vi.mocked(getTemplatePage).mockResolvedValueOnce(null)
-    expect(await getTypePanel({} as never, 5, context)).toBeNull()
+    expect(await getTypePanel({} as never, 5, 1)).toBeNull()
   })
 
   // Its questions (D15, D59, D60), none for a built-in type.
@@ -113,9 +95,9 @@ describe('getTypePanel', () => {
     const lieu = { id: 1, name: 'Lieu', type: 'text' as const, options: [], showOnDocuments: true }
     vi.mocked(kindFieldsOf).mockResolvedValueOnce([lieu])
     vi.mocked(getTemplatePage).mockResolvedValueOnce(page('midweek-meeting', [], []) as never)
-    expect((await getTypePanel({} as never, 4, context))?.fields).toEqual([lieu])
+    expect((await getTypePanel({} as never, 4, 1))?.fields).toEqual([lieu])
     vi.mocked(getTemplatePage).mockResolvedValueOnce(page('freeform', [], []) as never)
-    expect((await getTypePanel({} as never, 4, context))?.fields).toEqual([])
+    expect((await getTypePanel({} as never, 4, 1))?.fields).toEqual([])
   })
 
   // The type's panel lists its schedules by name and sort alone: their responsible and contents are « Modèles de
@@ -126,7 +108,7 @@ describe('getTypePanel', () => {
     vi.mocked(getTemplatePage).mockResolvedValueOnce(
       page('midweek-meeting', [programme], [programme, duty, listed(8, 'programme')]) as never,
     )
-    const panel = await getTypePanel({} as never, 4, context)
+    const panel = await getTypePanel({} as never, 4, 1)
     for (const row of [...(panel?.schedules ?? []), ...(panel?.candidates ?? [])]) {
       expect(row).not.toHaveProperty('responsible')
       expect(row.detail).not.toMatch(DIGIT)
@@ -142,12 +124,12 @@ describe('getTypePanel', () => {
       ...stored,
       template: { ...stored.template, responsibleRoleId: 9 },
     } as never)
-    expect((await getTypePanel(db, 4, context))?.storedRole).toMatchObject({ id: 9 })
+    expect((await getTypePanel(db, 4, 1))?.storedRole).toMatchObject({ id: 9 })
     vi.mocked(getTemplatePage).mockResolvedValueOnce({
       ...stored,
       template: { ...stored.template, responsibleRoleId: 6 },
     } as never)
-    expect((await getTypePanel(db, 4, context))?.storedRole).toBeNull()
+    expect((await getTypePanel(db, 4, 1))?.storedRole).toBeNull()
     expect(findFirst).toHaveBeenCalledTimes(1)
   })
 
@@ -158,7 +140,7 @@ describe('getTypePanel', () => {
       { ...listed(7, 'duty'), inForm: true },
     ]
     vi.mocked(getTemplatePage).mockResolvedValueOnce(page('midweek-meeting', used as never, used as never) as never)
-    const panel = await getTypePanel({} as never, 4, context)
+    const panel = await getTypePanel({} as never, 4, 1)
     expect(panel?.schedules.map(row => [row.id, 'inForm' in row ? row.inForm : 'none'])).toEqual([
       [9, 'none'],
       [7, true],

@@ -1045,13 +1045,10 @@
     "settings_general_password_security_scope_everyone": "Tout le monde",
     "settings_general_password_security_scope_everyone_hint": "Tous les comptes de l’assemblée.",
     "settings_templates_meta_title": "Types d’évènement - Réglages - Unitae",
-    "settings_templates_subtitle": "Ce qui se répète d’un évènement à l’autre : jour, heures, assistance et plannings utilisés.",
-    "settings_templates_subtitle_responsible": "Ce qui se répète d’un évènement à l’autre : jour, heures et plannings utilisés.",
+    "settings_templates_subtitle": "Ce qui se répète d’un évènement à l’autre : durée, assistance et plannings utilisés.",
+    "settings_templates_subtitle_responsible": "Ce qui se répète d’un évènement à l’autre : durée et plannings utilisés.",
     "settings_templates_new_button": "Nouveau type",
     "settings_templates_one_time": "Ponctuel",
-    "settings_template_edit_weekday_label": "Jour de la semaine",
-    "settings_template_edit_start_time_label": "Heure de début",
-    "settings_template_edit_end_time_label": "Heure de fin",
     "settings_template_edit_color_label": "Couleur",
     "settings_template_system_body_freeform": "Réservé par l’application pour les évènements ponctuels qui n’entrent dans aucun type récurrent.",
     "settings_template_schedules_in_form": "Dans le formulaire",
@@ -2539,11 +2536,11 @@
         }
     ],
     "programs_new_template_title": "Type",
-    "programs_new_template_description": "Le type donne ses horaires et ses plannings.",
+    "programs_new_template_description": "Le type donne ses plannings.",
     "programs_new_freeform_name": "Autre évènement",
     "programs_new_freeform_description": "Un nom et des horaires ; les parties s’ajoutent ensuite",
     "programs_new_date_title": "Date",
-    "programs_new_date_description_template": "Les horaires viennent du type ; vous pouvez les changer.",
+    "programs_new_date_description_template": "Les horaires sont ceux de sa dernière récurrence ; vous pouvez les changer.",
     "programs_new_date_description_freeform": "Son nom dans la liste et au tableau d’affichage, son jour et ses horaires.",
     "programs_new_date_description_template_days": "Son premier et son dernier jour ; le type donne sa durée, que vous pouvez changer.",
     "programs_new_date_description_freeform_days": "Son nom dans la liste et sur le tableau, son premier et son dernier jour.",
@@ -2678,7 +2675,7 @@
     "programs_edit_section_name_title": "La réunion",
     "programs_edit_section_name_body": "Son nom, tel qu’il paraît sur le tableau et dans les e-mails.",
     "programs_edit_section_when_title": "Date et horaires",
-    "programs_edit_section_when_body": "Ils ne valent que pour cette réunion ; son type garde les siens.",
+    "programs_edit_section_when_body": "Ils ne valent que pour cette réunion.",
     "programs_edit_first_day_label": "Premier jour",
     "programs_edit_last_day_label": "Dernier jour",
     "programs_edit_section_days_title": "Dates",
@@ -6304,60 +6301,6 @@
     "settings_templates_new_submit": "Créer le type",
     "settings_templates_name_required": "Saisissez le nom du type.",
     "settings_template_page_subtitle": "Type d’évènement",
-    "settings_template_move_meetings_title": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} évènement à venir n’est pas au jour, à l’heure ou sur la durée du type.",
-                "countPlural=*": "{count} évènements à venir ne sont pas au jour, à l’heure ou sur la durée du type."
-            }
-        }
-    ],
-    "settings_template_move_meetings_body": "Chaque évènement sans programme va au jour du type dans sa propre semaine. Une semaine qui a déjà son évènement ce jour-là garde le sien, et les semaines supprimées le restent.",
-    "settings_template_move_meetings_button": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Déplacer l’évènement à venir",
-                "countPlural=*": "Déplacer les {count} évènements à venir"
-            }
-        }
-    ],
-    "settings_template_move_meetings_moved": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} évènement déplacé.",
-                "countPlural=*": "{count} évènements déplacés."
-            }
-        }
-    ],
-    "settings_template_move_meetings_removed": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} évènement supprimé : sa semaine avait déjà le sien.",
-                "countPlural=*": "{count} évènements supprimés : leur semaine avait déjà le sien."
-            }
-        }
-    ],
-    "settings_template_move_meetings_none": "Les évènements à venir sont déjà au jour et à l’heure du type.",
     "settings_template_page_used": [
         {
             "declarations": [
@@ -8147,6 +8090,22 @@
     "repetitions_form_submit": "Enregistrer",
     "repetitions_flash_created": "Récurrence créée. Ses évènements se créent dans la nuit.",
     "repetitions_flash_saved": "Récurrence enregistrée.",
+    "repetitions_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} récurrence",
+                "countPlural=*": "{count} récurrences"
+            }
+        }
+    ],
+    "settings_template_repetitions": "Récurrences",
+    "settings_template_repetitions_none": "Aucune : ses évènements se créent un par un.",
+    "settings_template_repetitions_see": "Voir",
     "repetitions_change_from": "À partir du",
     "repetitions_change_list": "Prochains évènements",
     "repetitions_change_none": "Aucun évènement créé à partir de cette date. Les suivants prendront les nouvelles valeurs.",
@@ -8201,8 +8160,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} évènement préparé est resté comme il était.",
-                "countPlural=*": "{count} évènements préparés sont restés comme ils étaient."
+                "countPlural=one": "{count} évènement est resté comme il était.",
+                "countPlural=*": "{count} évènements sont restés comme ils étaient."
             }
         }
     ],

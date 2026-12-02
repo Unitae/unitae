@@ -7,9 +7,9 @@ import {
   deleteTemplate,
   duplicateTemplate,
   type KindDurationRefusal,
+  kindComesBack,
   MAX_KIND_DAYS,
   MAX_WEEKLY_KIND_DAYS,
-  moveEmptyMeetings,
   orderKindScheduleTemplates,
   removeKindScheduleTemplate,
   setEventKindResponsible,
@@ -22,6 +22,7 @@ import type { TemplateActionResult } from '~/features/settings/server/template-i
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { inSavepoint } from '~/shared/infra/savepoint.server'
+import { dayOf } from '~/shared/utils/calendar-day'
 import { handleKindFieldIntent } from './_kind-field-action.server'
 
 export interface TemplateActor {
@@ -33,7 +34,7 @@ export interface TemplateActor {
    * start with.
    */
   isManager: boolean
-  /** The congregation's zone, where its meetings' days and hours are read. */
+  /** The congregation's zone, where today is read. */
   timeZone: string
 }
 
@@ -56,7 +57,7 @@ export async function handleTemplateAction(
   const { congregationId, id: actorId } = actor
   const template = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
-    select: { key: true, weekDay: true, wholeDays: true, durationDays: true, attendanceKind: true },
+    select: { key: true, wholeDays: true, durationDays: true, attendanceKind: true },
   })
   if (!template) return null
   if (isSystemTemplate(template.key) && intent !== 'update-template') {
@@ -71,7 +72,7 @@ export async function handleTemplateAction(
       const reasons = Object.values(reply.error ?? {}).flatMap(each => each ?? [])
       return refused({ ...reply, error: { ...reply.error, '': reasons } })
     }
-    const { name, weekDay, color, startTime, endTime, attendanceKind, wholeDays, durationDays } = submission.value
+    const { name, color, attendanceKind, wholeDays, durationDays } = submission.value
     // How a template counts in attendance is the managers' call, like who runs it.
     const counting = actor.isManager ? { attendanceKind } : {}
     // Its length (D14, D59), the kind's responsible's call too (D70). A kind counted in attendance never lasts several
@@ -81,9 +82,9 @@ export async function handleTemplateAction(
         ? undefined
         : { wholeDays: wholeDays === 'true', durationDays: wholeDays === 'true' ? (durationDays ?? 1) : 1 }
     const days = duration?.durationDays ?? template.durationDays
-    // A type coming back every week fits in its week (user, 2026-11-30), as it will be once saved.
-    const comesBack = (weekDay === undefined ? template.weekDay : weekDay) != null
-    if (comesBack && days > MAX_WEEKLY_KIND_DAYS) {
+    // A type coming back every week fits in its week (user, 2026-11-30).
+    const today = dayOf(new Date(), actor.timeZone)
+    if (days > MAX_WEEKLY_KIND_DAYS && (await kindComesBack(db, templateId, { congregationId, today }))) {
       return refused({ status: 'error', error: { '': [DURATION_REFUSALS.week()] } })
     }
     if (days > 1 && (counting.attendanceKind ?? template.attendanceKind) !== 'none') {
@@ -100,7 +101,7 @@ export async function handleTemplateAction(
       await inSavepoint(db, async () => {
         const setDuration = async () => {
           if (duration === undefined) return
-          const set = await setKindDuration(db, templateId, duration, congregationId, actorId)
+          const set = await setKindDuration(db, templateId, duration, { congregationId, actorId, today })
           if (set?.ok === false) throw new KindSaveRefused(DURATION_REFUSALS[set.reason]())
         }
         // Down to one day first, before attendance may count; several days only once it no longer does.
@@ -110,13 +111,7 @@ export async function handleTemplateAction(
           const named = await setEventKindResponsible(db, templateId, responsible, congregationId, actorId)
           if (named?.ok === false) throw new KindSaveRefused(m.settings_template_responsible_refused())
         }
-        await updateTemplate(
-          db,
-          templateId,
-          { name, weekDay, color, startTime, endTime, ...counting },
-          congregationId,
-          actorId,
-        )
+        await updateTemplate(db, templateId, { name, color, ...counting }, congregationId, actorId)
         if (!shortens) await setDuration()
       })
     } catch (error) {
@@ -124,23 +119,6 @@ export async function handleTemplateAction(
       throw error
     }
     return { kind: 'saved', message: m.settings_template_saved() }
-  }
-
-  // « Déplacer les N évènements à venir »: whoever may change the template's day may bring its meetings along.
-  if (intent === 'move-meetings') {
-    const { moved, removed } = await moveEmptyMeetings(db, templateId, {
-      congregationId,
-      timeZone: actor.timeZone,
-      now: new Date(),
-      actorId,
-    })
-    const message = [
-      moved > 0 && m.settings_template_move_meetings_moved({ count: moved }),
-      removed > 0 && m.settings_template_move_meetings_removed({ count: removed }),
-    ]
-      .filter(Boolean)
-      .join(' ')
-    return { kind: 'saved', message: message || m.settings_template_move_meetings_none() }
   }
 
   // Which schedules its events start with: the managers', and the kind's own responsible's (D54, D70).

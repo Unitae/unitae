@@ -4,6 +4,7 @@ vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
     eventTemplate: { findMany: vi.fn() },
     event: { findMany: vi.fn(), groupBy: vi.fn() },
+    recurrenceRule: { findMany: vi.fn() },
   },
 }))
 
@@ -12,14 +13,26 @@ const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 const MARTINIQUE = 'America/Martinique'
 
-function template(id: number, name: string, weekDay: number | null) {
+const TODAY = '2026-12-02'
+
+/** A repetition of a kind, in force. */
+const rule = (eventKindId: number, weekDay: number) => ({
+  id: eventKindId,
+  eventKindId,
+  weekDay,
+  startTime: '19:00',
+  endTime: '20:45',
+  validFrom: '2026-09-01',
+  validUntil: null,
+})
+
+function template(id: number, name: string) {
   return {
     id,
     name,
     color: '#3b82f6',
-    weekDay,
-    startTime: '19:00',
-    endTime: '20:45',
+    wholeDays: false,
+    durationDays: 1,
     // None of its rows left outside a schedule template.
     _count: { parts: 0, serviceParts: 0 },
     fields: [],
@@ -32,20 +45,23 @@ function template(id: number, name: string, weekDay: number | null) {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([])
 })
 
 describe('getProgrammeCreationData', () => {
   it('lists regular meetings Monday first, then the templates without a day, by name', async () => {
     vi.mocked(db.eventTemplate.findMany).mockResolvedValue([
-      template(271, 'Réunion du week-end', 0),
-      template(272, 'Mémorial', null),
-      template(270, 'Réunion de semaine', 4),
-      template(274, 'Assemblée', null),
+      template(271, 'Réunion du week-end'),
+      template(272, 'Mémorial'),
+      template(270, 'Réunion de semaine'),
+      template(274, 'Assemblée'),
     ] as never)
+    vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([rule(271, 0), rule(270, 4)] as never)
 
     const { templates } = await getProgrammeCreationData(db, {
       congregationId: 7,
       templateIds: null,
+      today: TODAY,
     })
 
     expect(templates.map(row => row.name)).toEqual([
@@ -58,9 +74,9 @@ describe('getProgrammeCreationData', () => {
       id: 270,
       name: 'Réunion de semaine',
       color: '#3b82f6',
-      weekDay: 4,
-      startTime: '19:00',
-      endTime: '20:45',
+      habit: { count: 1, usualDay: 4, latestDay: 4, startTime: '19:00', endTime: '20:45' },
+      wholeDays: false,
+      durationDays: 1,
       schedules: [
         { name: null, kind: 'programme', items: 15 },
         { name: 'Services', kind: 'duty', items: 4 },
@@ -71,7 +87,7 @@ describe('getProgrammeCreationData', () => {
   })
 
   it('gives each template the schedules its meetings arrive with, in its order, none that brings nothing', async () => {
-    const midweek = template(270, 'Réunion de semaine', 4)
+    const midweek = template(270, 'Réunion de semaine')
     vi.mocked(db.eventTemplate.findMany).mockResolvedValue([
       {
         ...midweek,
@@ -87,6 +103,7 @@ describe('getProgrammeCreationData', () => {
     const { templates } = await getProgrammeCreationData(db, {
       congregationId: 7,
       templateIds: null,
+      today: TODAY,
     })
 
     expect(templates[0]?.schedules).toEqual([
@@ -101,6 +118,7 @@ describe('getProgrammeCreationData', () => {
     const result = await getProgrammeCreationData(db, {
       congregationId: 7,
       templateIds: [],
+      today: TODAY,
     })
 
     expect(result).toEqual({ templates: [], people: [] })

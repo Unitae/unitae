@@ -26,7 +26,8 @@ interface RepetitionFormProps {
  */
 export function RepetitionForm({ form, today, errors = {} }: RepetitionFormProps) {
   const { kind } = form
-  const [terms, setTerms] = useState({ weekDay: kind.weekDay ?? 1, startTime: kind.startTime, endTime: kind.endTime })
+  const { latestDay, startTime, endTime } = kind.habit
+  const [terms, setTerms] = useState({ weekDay: latestDay ?? 1, startTime, endTime })
   const [validFrom, setValidFrom] = useState(today)
   const [validUntil, setValidUntil] = useState('')
   return (

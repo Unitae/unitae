@@ -1,4 +1,5 @@
 import type { KindField } from '~/features/events/model/kind-field.type'
+import type { KindHabit } from '~/features/events/model/kind-habit'
 
 /** A schedule a meeting of the template arrives with: its name (null reads as its kind), its kind, its items. */
 export interface CreationSchedule {
@@ -12,10 +13,8 @@ export interface CreationTemplate {
   id: number
   name: string
   color: string
-  /** 0 = Sunday; null for a template without a day of its own, such as the Memorial. */
-  weekDay: number | null
-  startTime: string
-  endTime: string
+  /** When it usually takes place, as its repetitions say (D77). */
+  habit: KindHabit
   /** A type made of whole days, and how many (D14): no hours. */
   wholeDays: boolean
   durationDays: number

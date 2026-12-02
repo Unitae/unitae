@@ -35,7 +35,7 @@ async function formOf(context: Route.LoaderArgs['context'], ruleId: number, toda
   const userId = context.get(currentAccountContext).id
   const timeZone = context.get(congregationContext).timezone
   return withScopeFromContext(context, async (db, congregationId) => {
-    const form = await repetitionFormData(db, { kindId: null, ruleId }, congregationId)
+    const form = await repetitionFormData(db, { kindId: null, ruleId }, congregationId, today)
     if (form?.rule == null || !(await canChangeEventsOfKind(db, can, userId, form.kind.id, congregationId))) {
       throw redirect(BACK)
     }

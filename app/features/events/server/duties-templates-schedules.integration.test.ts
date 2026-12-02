@@ -84,6 +84,7 @@ describe('a type using several duties templates', () => {
           const form = await getProgrammeCreationData(db, {
             congregationId,
             templateIds: [kind.id],
+            today: '2026-12-02',
           })
           const offered = form.templates
             .find(each => each.id === kind.id)

@@ -2,11 +2,13 @@ import { Callout, SidePanel } from '@unitae/ui'
 import { Copy, MoreHorizontal, Trash2 } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
+import type { KindHabit } from '~/features/events'
 import type { TypePanelData } from '~/features/settings/server/type-panel.queries'
 import { ConfirmDialog } from '~/features/settings/ui/ConfirmDialog'
 import { KindFields } from '~/features/settings/ui/KindFields'
 import { TemplateInfoFields } from '~/features/settings/ui/TemplateInfoFields'
 import { TemplateSchedules } from '~/features/settings/ui/TemplateSchedules'
+import { TypeRepetitions } from '~/features/settings/ui/TypeRepetitions'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '~/shared/ui/dropdown-menu'
@@ -24,6 +26,9 @@ interface TypePanelProps {
   /** A templates' manager: how it counts, who answers for it, duplicating and deleting it. A kind's own responsible
    * (D70) edits the rest of their kind. */
   manager: boolean
+  /** When it takes place, as its repetitions say (D77), and whether the reader may see them (D56). */
+  habit: KindHabit
+  seesRepetitions: boolean
   docked: boolean
   onClose: () => void
   /** The type's fields hold changes not saved yet. */
@@ -32,8 +37,8 @@ interface TypePanelProps {
 
 /**
  * One meeting type in the side panel of « Types d’évènement » (board TourA-Reglages-Types, 6b-2b): docked beside the
- * list from 1280 px, a sheet below. Its name, day, hours, colour and attendance, saved from the footer once changed;
- * the schedule templates it uses; « Dupliquer » in its menu and « Supprimer le type » in its footer. A built-in type
+ * list from 1280 px, a sheet below. Its name, length, colour and attendance, saved from the footer once changed; its
+ * repetitions, which hold its day and hours (D77); the schedule templates it uses; « Dupliquer » in its menu and « Supprimer le type » in its footer. A built-in type
  * takes its colour only.
  */
 export function TypePanel(props: TypePanelProps) {
@@ -46,6 +51,8 @@ export function TypePanel(props: TypePanelProps) {
 function TypePanelContent({
   type,
   manager,
+  habit,
+  seesRepetitions,
   docked,
   onClose,
   onDirtyChange,
@@ -53,16 +60,15 @@ function TypePanelContent({
 }: TypePanelProps & { onCancel: () => void }) {
   const infoFetcher = useFetcher<Answer>()
   const menuFetcher = useFetcher<Answer>()
-  const moveFetcher = useFetcher<Answer>()
   const { ref, changes } = useFormChanges()
   const [deleting, setDeleting] = useState(false)
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
 
-  const { template, builtIn, eventCount, meetingsToMove } = type
-  // Why the save, the move or the menu's action was refused (a responsible no longer allowed, the kind no longer
+  const { template, builtIn, eventCount } = type
+  // Why the save or the menu's action was refused (a responsible no longer allowed, the kind no longer
   // theirs): said, the fields kept as typed.
-  const refusal = [infoFetcher, moveFetcher, menuFetcher]
+  const refusal = [infoFetcher, menuFetcher]
     .map(fetcher => (fetcher.state === 'idle' ? fetcher.data?.error?.['']?.join(' ') : undefined))
     .find(Boolean)
   const description = builtIn
@@ -118,25 +124,6 @@ function TypePanelContent({
   const hasFooter = changes > 0 || (manager && !builtIn && eventCount === 0)
   const body: ReactNode = (
     <div className="flex flex-col gap-6">
-      {/* Hidden while the day or hours are being edited: the count is for what is saved. */}
-      {meetingsToMove > 0 && changes === 0 && (
-        <Callout
-          tone="info"
-          title={m.settings_template_move_meetings_title({ count: meetingsToMove })}
-          action={
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={moveFetcher.state !== 'idle'}
-              onClick={() => moveFetcher.submit(intent('move-meetings'), { method: 'post' })}
-            >
-              {m.settings_template_move_meetings_button({ count: meetingsToMove })}
-            </Button>
-          }
-        >
-          {m.settings_template_move_meetings_body()}
-        </Callout>
-      )}
       {refusal && <Callout tone="danger" role="alert" title={refusal} />}
       <TemplateInfoFields
         formId={FORM_ID}
@@ -144,11 +131,15 @@ function TypePanelContent({
         typeId={type.id}
         template={template}
         builtIn={builtIn}
+        comesBack={habit.count > 0}
         manager={manager}
         editable
         fetcher={infoFetcher}
         roles={type.roles}
         storedRole={type.storedRole}
+        afterLength={
+          !builtIn && <TypeRepetitions typeId={type.id} habit={habit} kind={template} seesThem={seesRepetitions} />
+        }
       />
       {builtIn ? (
         <p className="text-muted-foreground text-sm">{m.settings_template_system_body_freeform()}</p>

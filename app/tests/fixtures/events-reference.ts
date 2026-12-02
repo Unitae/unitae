@@ -221,18 +221,22 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
 
   const ctx = { congregationId, timezone: REFERENCE_TIMEZONE, actorId: adminId }
   await withScope(congregationId, async db => {
+    // A kind has no hours of its own (D77) and none has a repetition yet: the ones seeded, given as a person would.
+    const hoursOf = (id: number) =>
+      db.eventTemplate.findFirstOrThrow({
+        where: { id, congregationId },
+        select: { weekDay: true, startTime: true, endTime: true },
+      })
     // Three weeks of programmes, from Monday 8 March, made one at a time: each regular meeting on its weekday.
     for (const name of ['midweek', 'weekend'] as const) {
-      const { weekDay } = await db.eventTemplate.findFirstOrThrow({
-        where: { id: templates(name), congregationId },
-        select: { weekDay: true },
-      })
+      const { weekDay, ...hours } = await hoursOf(templates(name))
       if (weekDay == null) throw new Error(`the fixture expected ${name} to have a weekday`)
       for (const day of daysOnWeekday(weekDay, '2027-03-08', '2027-03-28')) {
-        await createProgrammeOnDay(db, { templateId: templates(name), day }, ctx)
+        await createProgrammeOnDay(db, { templateId: templates(name), day, ...hours }, ctx)
       }
     }
-    await createProgrammeOnDay(db, { templateId: templates('memorial'), day: '2027-03-22' }, ctx)
+    const { weekDay: _none, ...memorial } = await hoursOf(templates('memorial'))
+    await createProgrammeOnDay(db, { templateId: templates('memorial'), day: '2027-03-22', ...memorial }, ctx)
     // The meetings created ahead by the daily job, two months past today, each given its kind's schedules.
     const created = await extendRecurringEvents(db, {
       congregationId,

@@ -127,29 +127,6 @@ describe('updateTemplate', () => {
     expect((call[0] as { data: Record<string, unknown> }).data).toEqual({ attendanceKind: 'midweek' })
   })
 
-  // Recurrence has always meant « has a weekday »; the column used to keep its create-time value forever.
-  it('keeps isRecurring in step with the weekday', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
-      key: 'study',
-      weekDay: null,
-      isRecurring: false,
-    } as never)
-    vi.mocked(db.eventTemplate.update).mockResolvedValue({ id: 1 } as never)
-    await updateTemplate(db, 1, { weekDay: 3 }, 1, 9)
-    expect((vi.mocked(db.eventTemplate.update).mock.calls[0][0] as { data: Record<string, unknown> }).data).toEqual({
-      weekDay: 3,
-      isRecurring: true,
-    })
-
-    vi.mocked(db.eventTemplate.update).mockClear()
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ key: 'study', weekDay: 3, isRecurring: true } as never)
-    await updateTemplate(db, 1, { weekDay: null }, 1, 9)
-    expect((vi.mocked(db.eventTemplate.update).mock.calls[0][0] as { data: Record<string, unknown> }).data).toEqual({
-      weekDay: null,
-      isRecurring: false,
-    })
-  })
-
   it('never lets a system template count attendance', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ key: 'freeform', attendanceKind: 'none' } as never)
 
@@ -167,13 +144,7 @@ describe('updateTemplate', () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ key: 'freeform' } as never)
     vi.mocked(db.eventTemplate.update).mockResolvedValue({ id: 1 } as never)
 
-    await updateTemplate(
-      db,
-      1,
-      { name: 'Nope', color: '#abcdef', weekDay: 3, startTime: '20:00', endTime: '22:00' },
-      1,
-      9,
-    )
+    await updateTemplate(db, 1, { name: 'Nope', color: '#abcdef', attendanceKind: 'weekend' }, 1, 9)
 
     const call = vi.mocked(db.eventTemplate.update).mock.calls[0]
     const written = (call[0] as { data: Record<string, unknown> }).data
@@ -183,7 +154,7 @@ describe('updateTemplate', () => {
   it('skips the update entirely on system templates when nothing but ignored fields is passed', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ key: 'freeform' } as never)
 
-    await updateTemplate(db, 1, { name: 'Nope', weekDay: 3, startTime: '20:00', endTime: '22:00' }, 1, 9)
+    await updateTemplate(db, 1, { name: 'Nope', attendanceKind: 'weekend' }, 1, 9)
 
     expect(db.eventTemplate.update).not.toHaveBeenCalled()
     expect(auditModule.audit).not.toHaveBeenCalled()
@@ -208,13 +179,16 @@ describe('updateTemplate', () => {
       key: 'midweek',
       name: 'Réunion de semaine',
       color: '#ff00aa',
-      startTime: '19:00',
+      attendanceKind: 'none',
     } as never)
     vi.mocked(db.eventTemplate.update).mockResolvedValue({ id: 1 } as never)
 
-    await updateTemplate(db, 1, { name: 'Réunion', color: '#ff00aa', startTime: '19:30' }, 1, 9)
+    await updateTemplate(db, 1, { name: 'Réunion', color: '#ff00aa', attendanceKind: 'midweek' }, 1, 9)
 
-    expect(vi.mocked(db.eventTemplate.update).mock.calls[0][0].data).toEqual({ name: 'Réunion', startTime: '19:30' })
+    expect(vi.mocked(db.eventTemplate.update).mock.calls[0][0].data).toEqual({
+      name: 'Réunion',
+      attendanceKind: 'midweek',
+    })
 
     expect(auditModule.audit).toHaveBeenCalledWith({
       action: 'event_template.updated',
@@ -222,7 +196,7 @@ describe('updateTemplate', () => {
       actorId: 9,
       entityType: 'EventTemplate',
       entityId: 1,
-      metadata: { fields: ['name', 'startTime'] },
+      metadata: { fields: ['name', 'attendanceKind'] },
     })
   })
 })
