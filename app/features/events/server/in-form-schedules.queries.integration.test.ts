@@ -154,7 +154,7 @@ describe('inFormSchedules', () => {
     })
   })
 
-  // « Une seule date » lands on « Modifier la réunion » when its kind fills a schedule there (D59).
+  // « Créer un nouvel évènement » lands on « Modifier la réunion » when its kind fills a schedule there (D59).
   it('says whether a kind fills some schedule in the event form', async () => {
     await inCongregation(async ({ db, congregationId, event, otherKind }) => {
       // A kind using a duties template out of the form, and a programme one, fills nothing there.

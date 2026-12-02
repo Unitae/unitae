@@ -102,7 +102,7 @@ const submit = (fields: Record<string, string>, permissions = [Permission.CanMan
   } as never)
 
 describe('creating a single meeting with its answers', () => {
-  it('creates it and goes to its page, leaving the answers already given when a question is left blank', async () => {
+  it('creates it and goes to its page, a question left blank left out', async () => {
     const response = await respond(post)
     expect(response.headers.get('Location')).toBe('/programs/events/50')
     expect(state.outcome).toBe('committed')

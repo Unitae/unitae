@@ -9,8 +9,8 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: vi.fn(),
 }))
 
-// Nothing keys an event on (template, day): only the template's row lock keeps the recurring-events job and a series
-// from both creating a day. This runs the two at the same moment, in two real transactions, under the runtime role.
+// Nothing keys an event on (template, day): only the template's row lock keeps the recurring-events job and an event created
+// by hand from both taking a day. This runs the two at the same moment, in two real transactions, under the runtime role.
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -425,7 +425,7 @@ async function untilWaiting({ blockedBy, count = 1 }: { blockedBy?: number; coun
   throw new Error(`fewer than ${count} transactions ever waited on a lock${blockedBy ? ` held by ${blockedBy}` : ''}`)
 }
 
-// A kind change locks its two kinds in id order (event-kind-change); so does series creation. The job takes every kind
+// A kind change locks its two kinds in id order (event-kind-change). The job takes every kind
 // it writes events of in that order too, the kinds whose meetings wait for their schedules with those it extends: a
 // stopped kind of a lower id is never taken after a recurring one, which would wait on each other in a cycle.
 describe('the job and a kind change, at the same moment', () => {

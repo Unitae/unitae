@@ -65,7 +65,7 @@ export function CreationSingleSections(props: SectionsProps) {
               />
               {lone.name}
             </span>
-            <span className="text-muted-foreground text-sm tabular-nums">{templateLine(lone, true)}</span>
+            <span className="text-muted-foreground text-sm tabular-nums">{templateLine(lone)}</span>
           </p>
         ) : (
           <RadioGroup
@@ -81,7 +81,7 @@ export function CreationSingleSections(props: SectionsProps) {
                 picked={state.choice === option.id}
                 color={option.color}
                 label={option.name}
-                description={templateLine(option, true)}
+                description={templateLine(option)}
               />
             ))}
             {canFreeform && (

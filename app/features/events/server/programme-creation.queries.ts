@@ -130,8 +130,6 @@ function copiedBy(row: {
     })),
   ]
   return {
-    parts: schedules[0]?.items ?? 0,
-    services: schedules.slice(1).reduce((sum, schedule) => sum + schedule.items, 0),
     schedules: schedules
       .filter(schedule => schedule.items > 0)
       .sort((a, b) => a.at - b.at)

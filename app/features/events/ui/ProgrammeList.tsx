@@ -130,7 +130,7 @@ function CreateButton() {
     <Button asChild size="sm">
       <Link to="/programs/new">
         <Plus aria-hidden="true" />
-        {m.programs_create_button()}
+        {m.programs_new_page_title()}
       </Link>
     </Button>
   )

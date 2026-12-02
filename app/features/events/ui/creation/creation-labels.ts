@@ -23,12 +23,11 @@ export function hoursLabel(template: {
   return `${template.startTime} – ${template.endTime}`
 }
 
-/** « Chaque jeudi · 19:00 – 20:45 », or « Habituellement le jeudi · … » where it can move; the hours alone otherwise. */
-export function templateLine(template: CreationTemplate, usually = false): string {
+/** « Habituellement le jeudi · 19:00 – 20:45 »; the hours alone for a kind without a day of its own. */
+export function templateLine(template: CreationTemplate): string {
   const hours = hoursLabel(template)
   if (template.weekDay == null) return hours
-  const weekday = weekdayName(template.weekDay)
-  return usually ? m.programs_new_usually({ weekday, hours }) : m.programs_new_every({ weekday, hours })
+  return m.programs_new_usually({ weekday: weekdayName(template.weekDay), hours })
 }
 
 /** What a schedule holds: « 15 parties », « 4 services ». */
@@ -43,19 +42,10 @@ export function shortDate(day: string): string {
   return formatDay(day, { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
-export function monthName(day: string): string {
-  return formatDay(day, { month: 'long' })
-}
-
 export function chipMonth(day: string): string {
   return formatDay(day, { month: 'short' })
 }
 
 export function chipDay(day: string): string {
   return formatDay(day, { day: 'numeric' })
-}
-
-export function programmesCount(count: number): string {
-  if (count === 0) return m.programs_new_count_none()
-  return m.programs_new_count({ count: count })
 }

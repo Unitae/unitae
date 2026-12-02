@@ -8,7 +8,7 @@ import {
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// « Modifier la réunion » and « Une seule date » answer the kind's questions (spec D15, D60): one form field per
+// « Modifier la réunion » and « Créer un nouvel évènement » answer the kind's questions (spec D15, D60): one form field per
 // question, `field-<id>`, a person by their member id (empty for no one). A question the form did not send is left as
 // it is, so an older tab never clears an answer it did not show.
 
@@ -47,7 +47,7 @@ const isBlank = (answer: FieldAnswer) =>
 
 /**
  * Saves the event's answers, all or none: the question an answer is refused for and why, or null once saved.
- * `keepGiven`: a blank answer leaves the one already given (« Une seule date » on a meeting that exists).
+ * `keepGiven`: a blank answer is left out rather than clearing one (« Créer un nouvel évènement », which has none to clear).
  */
 export async function saveEventFieldAnswers(
   db: TransactionClient,

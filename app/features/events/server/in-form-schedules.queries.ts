@@ -36,7 +36,8 @@ export async function inFormSchedules(
     .map(schedule => ({ id: schedule.id, name: schedule.name ?? schedule.scheduleTemplate?.name ?? null }))
 }
 
-/** Whether a kind fills some duties schedule in the event form (D59): « Une seule date » then opens that form. */
+/** Whether a kind fills some duties schedule in the event form (D59): « Créer un nouvel évènement » then opens
+ * that form. */
 export async function kindFillsInForm(db: TransactionClient, kindId: number, congregationId: number): Promise<boolean> {
   const link = await db.eventKindScheduleTemplate.findFirst({
     where: { eventKindId: kindId, congregationId, inForm: true, scheduleTemplate: { kind: ScheduleKind.Duty } },

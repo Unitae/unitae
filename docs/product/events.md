@@ -26,9 +26,9 @@ Templates are managed in **Settings > Programme templates**. Admins can create n
 
 Events are concrete occurrences on the congregation calendar. They can be created in three ways:
 
-1. **From a recurring template** — Generates a series of events on the template's weekday. You choose the number of occurrences (quick-pick presets: 1, 2, 3, 6 months, or 1 year) and an optional start date. Events inherit the template's kind automatically.
-2. **From a non-recurring template** — Creates a single event on a chosen date, inheriting the template's parts and service roles.
-3. **Freeform** — Creates a standalone event with a custom name, date, start/end time, and optional event kind (no template structure).
+1. **On their own** — The events of a recurring kind are created two months ahead by the daily job, with the kind's schedules.
+2. **« Créer un nouvel évènement »** — Creates one event of any kind on a chosen day, with the kind's schedules. Its hours (or its last day, for a kind made of whole days) are the kind's, and can be changed.
+3. **« Autre évènement »** — Creates a standalone event on the same page, with its own name, over a few hours or whole days, and no schedule.
 
 Each event has:
 

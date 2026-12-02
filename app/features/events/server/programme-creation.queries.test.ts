@@ -61,8 +61,6 @@ describe('getProgrammeCreationData', () => {
       weekDay: 4,
       startTime: '19:00',
       endTime: '20:45',
-      parts: 15,
-      services: 4,
       schedules: [
         { name: null, kind: 'programme', items: 15 },
         { name: 'Services', kind: 'duty', items: 4 },

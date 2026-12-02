@@ -1930,7 +1930,6 @@
             }
         }
     ],
-    "programs_create_button": "Criar programas",
     "programs_none_in_period_title": "Não há programas de {from} a {to}",
     "programs_none_in_period_description": "Os próximos programas ainda não foram criados.",
     "programs_no_drafts_title": "Não há rascunhos",
@@ -2486,12 +2485,11 @@
     ],
     "programs_bulk_invalid_payload": "A seleção é inválida. Atualize a página e tente novamente.",
     "programs_empty_title": "Ainda não há programas",
-    "programs_empty_description": "As reuniões são criadas a partir dos tipos de evento da congregação, com várias semanas de antecedência.",
+    "programs_empty_description": "As reuniões são criadas a partir dos tipos de evento da congregação.",
     "programs_new_meta_title": "Criar um novo evento - Unitae",
     "programs_new_page_title": "Criar um novo evento",
     "programs_new_span_hours": "Horas",
     "programs_new_span_days": "Dias inteiros",
-    "programs_new_every": "Todas as {weekday} · {hours}",
     "programs_new_usually": "Habitualmente às {weekday} · {hours}",
     "events_kind_days": [
         {
@@ -2545,7 +2543,7 @@
     "programs_new_day_label": "Data",
     "programs_new_start_label": "Início",
     "programs_new_end_label": "Fim",
-    "programs_new_moved_hint": "Este tipo realiza-se habitualmente à {usual}: este evento é acrescentado, nada muda de dia.",
+    "programs_new_moved_hint": "O dia habitual deste tipo é {usual}: este evento é acrescentado, nada muda de dia.",
     "programs_new_preview_title": "O que será criado",
     "programs_new_count": [
         {
@@ -2575,7 +2573,6 @@
     ],
     "programs_new_schedules_title": "Planeamentos",
     "programs_new_no_schedule": "Este tipo não utiliza nenhum planeamento: o evento cria-se sem nenhum; «Adicionar um planeamento» fica depois na sua página.",
-    "programs_new_count_none": "Nada a criar",
     "programs_new_pick_template": "Escolha um tipo.",
     "programs_new_from_template": "Os seus planeamentos vêm do seu tipo.",
     "programs_new_freeform_empty": "Ainda não há partes nem serviços.",

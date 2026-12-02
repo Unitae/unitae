@@ -29,7 +29,7 @@ import { compareText } from '~/tests/fixtures/reference-normalise'
 // ahead, attendance counts and the board's programme documents. Built through the app's service functions wherever
 // one exists; the congregation, its accounts and its board rows are written directly.
 //
-// It must be built with `Date` faked to REFERENCE_NOW: series creation reads the clock to fill the days before it.
+// It must be built with `Date` faked to REFERENCE_NOW: creating a programme and assigning read the clock.
 // Nothing here is random — names, days and the order of every write are fixed — and the tests compare what the readers
 // return, with ids turned into these labels, to committed reference files.
 

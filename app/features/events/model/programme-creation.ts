@@ -19,8 +19,6 @@ export interface CreationTemplate {
   /** A type made of whole days, and how many (D14): no hours. */
   wholeDays: boolean
   durationDays: number
-  parts: number
-  services: number
   /**
    * The schedules every new meeting of it arrives with: the ones its kind suggests that bring items (none is created
    * empty), in its order. No checkbox: creating a meeting creates them all (the user's choice).

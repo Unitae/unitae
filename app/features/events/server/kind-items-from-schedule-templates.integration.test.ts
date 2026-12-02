@@ -171,7 +171,6 @@ describe('a meeting type’s items, from the schedule templates it uses', () => 
           const offered = (id: number) => {
             const row = form.templates.find(each => each.id === id)
             return {
-              parts: row?.parts,
               schedules: row?.schedules.map(each => `${each.kind}:${each.name ?? '-'}:${each.items}`),
             }
           }
@@ -190,8 +189,8 @@ describe('a meeting type’s items, from the schedule templates it uses', () => 
     }
     expect(read).toEqual({
       offers: {
-        two: { parts: 1, schedules: ['programme:Premier:1'] },
-        loose: { parts: 2, schedules: ['programme:-:2'] },
+        two: { schedules: ['programme:Premier:1'] },
+        loose: { schedules: ['programme:-:2'] },
       },
       two: { counted: 1, copied: ['A'] },
       loose: { counted: 2, copied: ['D', 'E'] },

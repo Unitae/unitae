@@ -16,8 +16,6 @@ export interface TemplateWithRelations {
   id: number
   name: string
   weekDay: number | null
-  /** How far the template's events exist or were left out on purpose (see recurring-events). */
-  generatedUntil?: string | null
   startTime: string
   endTime: string
   /** Its events last whole days, this many by default (D14). */

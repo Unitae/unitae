@@ -1935,7 +1935,6 @@
             }
         }
     ],
-    "programs_create_button": "Créer les programmes",
     "programs_none_in_period_title": "Aucun programme du {from} au {to}",
     "programs_none_in_period_description": "Les prochains n’ont pas encore été créés.",
     "programs_no_drafts_title": "Aucun brouillon",
@@ -2491,12 +2490,11 @@
     ],
     "programs_bulk_invalid_payload": "La sélection est invalide. Actualisez la page et réessayez.",
     "programs_empty_title": "Aucun programme pour l’instant",
-    "programs_empty_description": "Les réunions se créent à partir des types d’évènement de l’assemblée, plusieurs semaines d’un coup.",
+    "programs_empty_description": "Les réunions se créent à partir des types d’évènement de l’assemblée.",
     "programs_new_meta_title": "Créer un nouvel évènement - Unitae",
     "programs_new_page_title": "Créer un nouvel évènement",
     "programs_new_span_hours": "Heures",
     "programs_new_span_days": "Jours entiers",
-    "programs_new_every": "Chaque {weekday} · {hours}",
     "programs_new_usually": "Habituellement le {weekday} · {hours}",
     "events_kind_days": [
         {
@@ -2580,7 +2578,6 @@
     ],
     "programs_new_schedules_title": "Plannings",
     "programs_new_no_schedule": "Ce type n’utilise aucun planning : l’évènement se crée sans ; « Ajouter un planning » est ensuite sur sa page.",
-    "programs_new_count_none": "Rien à créer",
     "programs_new_pick_template": "Choisissez un type.",
     "programs_new_from_template": "Ses plannings viennent de son type.",
     "programs_new_freeform_empty": "Sans partie ni service pour l’instant.",

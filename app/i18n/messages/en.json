@@ -1930,7 +1930,6 @@
             }
         }
     ],
-    "programs_create_button": "Create programs",
     "programs_none_in_period_title": "No programs from {from} to {to}",
     "programs_none_in_period_description": "The next ones have not been created yet.",
     "programs_no_drafts_title": "No drafts",
@@ -2486,12 +2485,11 @@
     ],
     "programs_bulk_invalid_payload": "The selection is invalid. Refresh the page and try again.",
     "programs_empty_title": "No programs yet",
-    "programs_empty_description": "Meetings are created from the congregation’s event types, several weeks at a time.",
+    "programs_empty_description": "Meetings are created from the congregation’s event types.",
     "programs_new_meta_title": "Create a new event - Unitae",
     "programs_new_page_title": "Create a new event",
     "programs_new_span_hours": "Hours",
     "programs_new_span_days": "Whole days",
-    "programs_new_every": "Every {weekday} · {hours}",
     "programs_new_usually": "Usually on {weekday} · {hours}",
     "events_kind_days": [
         {
@@ -2575,7 +2573,6 @@
     ],
     "programs_new_schedules_title": "Schedules",
     "programs_new_no_schedule": "This kind uses no schedule: the event is created without one; “Add a schedule” is then on its page.",
-    "programs_new_count_none": "Nothing to create",
     "programs_new_pick_template": "Pick a kind.",
     "programs_new_from_template": "Its schedules come from its kind.",
     "programs_new_freeform_empty": "No part or service for now.",

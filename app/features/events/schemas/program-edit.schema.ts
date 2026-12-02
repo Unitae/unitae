@@ -61,8 +61,8 @@ export const updateEventSchema = z.object({
 })
 
 /**
- * The last day of whole days, as the edit form and « Une seule date » both refuse it: named, never missing, never before
- * the first day, and one day only for a kind counted in attendance (D23, user 2026-11-30). Null when it is right.
+ * The last day of whole days, as the edit form and « Créer un nouvel évènement » both refuse it: named, never missing,
+ * never before the first day, and one day only for a kind counted in attendance (D23, user 2026-11-30). Null when it is right.
  */
 export function lastDayRefusal(date: string, lastDay: string | undefined, counted: boolean): string | null {
   if (lastDay == null) return m.programs_edit_last_day_required()

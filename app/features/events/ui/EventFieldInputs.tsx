@@ -29,7 +29,7 @@ export function peopleFor(form: Pick<EventFieldFormData, 'people' | 'named'>, an
 const NO_CHOICE = '__none__'
 
 /**
- * « Informations » on « Modifier la réunion » and « Une seule date » (board « TourB-Type »): one input per question of
+ * « Informations » on « Modifier la réunion » and « Créer un nouvel évènement » (board « TourB-Type »): one input per question of
  * the event's kind, by its sort, named `field-<id>`. A « person » answer only names someone: no assignment, no notice
  * (D60). Nothing when the kind asks nothing.
  */

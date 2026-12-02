@@ -3,7 +3,7 @@ import { DateChip, Panel } from '@unitae/ui'
 import * as m from '~/i18n/paraglide/messages'
 import { isCalendarDay } from '~/shared/utils/calendar-day'
 
-import { chipDay, chipMonth, programmesCount, shortDate } from './creation-labels'
+import { chipDay, chipMonth, shortDate } from './creation-labels'
 import type { ProgrammeCreationState } from './use-programme-creation'
 
 /** The last day whole days run to, when it comes after the first: « Autre évènement »'s, or the kind's; null otherwise. */
@@ -30,8 +30,8 @@ export function SinglePreview({ state }: { state: ProgrammeCreationState }) {
         <>
           <p className="border-border border-b px-4 py-3 font-semibold text-base">
             {template != null && template.schedules.length > 0
-              ? `${programmesCount(1)} · ${m.programs_new_schedules({ count: template.schedules.length })}`
-              : programmesCount(1)}
+              ? `${m.programs_new_count({ count: 1 })} · ${m.programs_new_schedules({ count: template.schedules.length })}`
+              : m.programs_new_count({ count: 1 })}
           </p>
           <div className="flex min-h-12 items-center gap-2.5 border-border border-b px-4 py-1.5">
             {day != null && <DateChip month={chipMonth(day)} day={chipDay(day)} />}
