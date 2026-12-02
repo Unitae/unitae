@@ -14,7 +14,8 @@ vi.mock('~/shared/infra/logger.server', () => ({
 
 // A recurring kind gets its repetition and its events their occurrences from the job (plan 7d-1, spec §7), under the
 // runtime role: a kind's first events on its weekday linked, those at other hours changed on their own, the other days
-// left, and a second run changing nothing. Each case in a congregation of its own, rolled back.
+// left, a kind with several repetitions linked to each, and a second run changing nothing. Each case in a congregation
+// of its own, rolled back.
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,

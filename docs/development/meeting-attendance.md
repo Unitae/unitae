@@ -103,13 +103,18 @@ their first run when they are created.
   `giveKindSchedules`) as the system, so it stays untouched. A kind with nothing to give leaves its
   meetings bare, given its schedules once it has some; one whose schedules someone removed is never
   refilled by the job (`schedulesGivenAt`).
-- **High-water mark.** `EventTemplate.generatedUntil` (a local day `YYYY-MM-DD`) means « this
-  template's events exist, or were left out on purpose, up to here ». The job only ever creates after
-  it, so a deleted week never comes back. The job raises it; creating one event by hand (D74) leaves it:
-  one day far ahead says nothing about the weeks before it.
-- **Locks.** Nothing keys an event on (template, day). The job, creating an event by hand and moving
-  untouched events lock the template row first (`lockTemplates`, in id order), so two of them never
-  create the same day. `recurring-events-race.integration.test.ts` runs the job and a creation together.
+- **High-water mark.** `RecurrenceRule.generatedUntil` (a local day `YYYY-MM-DD`) means « this
+  repetition's events exist, or were left out on purpose, up to here ». The job only ever creates after
+  it, so a deleted or passed week never comes back. With one repetition, `EventTemplate.generatedUntil`
+  goes with it: the later of the two is read and both are raised. With several, each has its own, and the
+  kind's is the latest, except in a run that skipped one whose hours cannot be read: that one's days are
+  not marked as made. Creating one event by hand (D74) raises no mark; before any mark, the first run
+  starts after the last event there is.
+- **Locks.** An occurrence is keyed (`@@unique` on the repetition and its day), but nothing keys an
+  event on (template, day): an event of no repetition has no key. The job, creating an event by hand and
+  moving untouched events lock the template row first (`lockTemplates`, in id order), so two of them
+  never create the same day. `recurring-events-race.integration.test.ts` runs the job and a creation
+  together.
 
 ### Untouched events
 
