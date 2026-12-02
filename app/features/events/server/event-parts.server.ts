@@ -70,7 +70,22 @@ export async function updateEvent(
       data: { origin: EventOrigin.Manual, createdById: actorId },
     })
   }
-  const event = await db.event.update({ where: { id_congregationId: { id, congregationId } }, data })
+  // One a repetition holds that is renamed or moved is changed on its own (D21): a later change to the repetition
+  // leaves it alone. Writing what it already holds changes nothing.
+  const before = await db.event.findFirst({
+    where: { id, congregationId },
+    select: { name: true, startDate: true, endDate: true, recurrenceRuleId: true },
+  })
+  const changes =
+    before != null &&
+    ((data.name !== undefined && data.name !== before.name) ||
+      (data.startDate !== undefined && data.startDate.getTime() !== before.startDate.getTime()) ||
+      (data.endDate !== undefined && data.endDate.getTime() !== before.endDate.getTime()))
+  const ownChange = changes && before?.recurrenceRuleId != null ? { changedOnce: true } : {}
+  const event = await db.event.update({
+    where: { id_congregationId: { id, congregationId } },
+    data: { ...data, ...ownChange },
+  })
   audit({
     action: AuditAction.EventUpdated,
     congregationId,

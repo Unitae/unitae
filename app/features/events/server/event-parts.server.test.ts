@@ -50,6 +50,8 @@ const { setPartAssignmentAllowedRoles } = await import('~/features/events/server
 const mockDb = {
   event: {
     create: vi.fn(),
+    // What the event held before a change: whether it was changed on its own is its integration test's.
+    findFirst: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
     update: vi.fn(),
