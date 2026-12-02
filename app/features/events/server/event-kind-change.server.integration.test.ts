@@ -280,6 +280,42 @@ describe('changeEventKind', () => {
     })
   })
 
+  // An event of another kind is no longer an occurrence of the kind it left: it would keep its day taken there, and the
+  // new kind's job would make a second event beside it.
+  it('leaves the old kind’s repetition: the event is no longer its occurrence', async () => {
+    await withMeeting(async ({ db, congregationId, actorId, meetingId, weekendId, programme, duties }) => {
+      const { templateId } = await db.event.findFirstOrThrow({ where: { id: meetingId }, select: { templateId: true } })
+      if (templateId == null) throw new Error('a kind')
+      const rule = await db.recurrenceRule.create({
+        data: {
+          eventKindId: templateId,
+          weekDay: 4,
+          startTime: '19:00',
+          endTime: '20:45',
+          validFrom: '2026-01-01',
+          congregationId,
+        },
+      })
+      await db.event.update({
+        where: { id: meetingId },
+        data: { recurrenceRuleId: rule.id, occurrenceDay: '2027-07-22', changedOnce: true },
+      })
+      await changeEventKind(
+        db,
+        manages,
+        actorId,
+        meetingId,
+        { kindId: weekendId, keep: [programme.id, duties.id], remove: [], add: [] },
+        congregationId,
+      )
+      const event = await db.event.findFirstOrThrow({
+        where: { id: meetingId },
+        select: { recurrenceRuleId: true, occurrenceDay: true, changedOnce: true },
+      })
+      expect(event).toEqual({ recurrenceRuleId: null, occurrenceDay: null, changedOnce: false })
+    })
+  })
+
   it('finds nothing for an event or a kind of another congregation', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, weekendId }) => {
       const change = { kindId: weekendId, keep: [], remove: [], add: [] }

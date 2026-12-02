@@ -100,6 +100,14 @@ function weekdayOf(day: string): number {
   return new Date(`${day}T12:00:00Z`).getUTCDay()
 }
 
+/**
+ * Whether a repetition's hours cannot be read, so it plans nothing and links nothing: not HH:MM, on a kind of hours (a
+ * whole-days one has none to read). A restored archive can carry any text.
+ */
+export function unreadableRule(rule: Pick<RuleTerms, 'startTime' | 'endTime'>, kind: { wholeDays: boolean }): boolean {
+  return !kind.wholeDays && !(HOURS.test(rule.startTime) && HOURS.test(rule.endTime))
+}
+
 export interface EventToLink {
   id: number
   startDate: Date
@@ -110,7 +118,9 @@ export interface EventToLink {
 /**
  * Which of a kind's unlinked events stand for an occurrence of its repetition: those on its weekday within its validity,
  * one per day (the lowest id, an occurrence already `held` keeping its own), each with its local day. One that does not
- * sit at the repetition's hours, or over its kind's days, was changed on its own (D21) and is marked so.
+ * sit at the repetition's hours, or over its kind's days, was changed on its own (D21) and is marked so — unless
+ * `exactHoursOnly`: another repetition of the kind shares the weekday, so which one such an event stands for cannot be
+ * told, and it stays unlinked.
  */
 export function planOccurrenceLinks(input: {
   events: EventToLink[]
@@ -118,6 +128,7 @@ export function planOccurrenceLinks(input: {
   kind: EventKindDays
   timeZone: string
   held: ReadonlySet<string>
+  exactHoursOnly?: boolean
 }): { id: number; occurrenceDay: string; changedOnce: boolean }[] {
   const { rule, timeZone } = input
   const terms = { ...input.kind, startTime: rule.startTime, endTime: rule.endTime }
@@ -127,12 +138,13 @@ export function planOccurrenceLinks(input: {
     const day = dayOf(event.startDate, timeZone)
     if (weekdayOf(day) !== rule.weekDay || !withinValidity(rule, day)) continue
     if (taken.has(day)) continue
-    taken.add(day)
     const expected = eventDatesOf(terms, day, timeZone)
     const changedOnce =
       expected.startDate.getTime() !== event.startDate.getTime() ||
       expected.endDate.getTime() !== event.endDate.getTime() ||
       expected.allDay !== (event.allDay ?? false)
+    if (changedOnce && input.exactHoursOnly) continue
+    taken.add(day)
     links.push({ id: event.id, occurrenceDay: day, changedOnce })
   }
   return links.sort((a, b) => a.occurrenceDay.localeCompare(b.occurrenceDay))

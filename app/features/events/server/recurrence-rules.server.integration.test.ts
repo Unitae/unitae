@@ -14,7 +14,8 @@ vi.mock('~/shared/infra/logger.server', () => ({
 
 // A recurring kind gets its repetition and its events their occurrences from the job (plan 7d-1, spec §7), under the
 // runtime role: a kind's first events on its weekday linked, those at other hours changed on their own, the other days
-// left, and a second run changing nothing. Each case in a congregation of its own, rolled back.
+// left, a kind with several repetitions linked to each, and a second run changing nothing. Each case in a congregation
+// of its own, rolled back.
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -240,7 +241,8 @@ describe('syncKindRule', () => {
       await event('2026-12-10T18:00:00Z', '2026-12-10T19:45:00Z')
       const sync = async (weekDay: number | null) => {
         const loaded = await tx.eventTemplate.update({ where: { id: kind.id }, data: { weekDay } })
-        return syncKindRule(tx, loaded, ctx)
+        const { rules } = await syncKindRule(tx, loaded, ctx)
+        return rules[0]
       }
       const first = await sync(4)
       await sync(null)
@@ -304,7 +306,8 @@ describe('syncKindRule', () => {
     ])
   })
 
-  it('names and skips a kind holding several repetitions in force, linking nothing', async () => {
+  // Several repetitions of a kind in force (spec D16, D56): each links its own; none is copied from the kind.
+  it('links each repetition its own events, and keeps a kind holding several out of step with none', async () => {
     logged.length = 0
     const result = await inCongregation(PARIS, async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
@@ -322,25 +325,30 @@ describe('syncKindRule', () => {
           },
         })
       }
-      await tx.event.create({
-        data: {
-          name: 'S',
-          startDate: at('2026-12-03T18:00:00Z'),
-          endDate: at('2026-12-03T19:45:00Z'),
-          templateId: kind.id,
-          congregationId,
-        },
+      // Thursday 3 December at 19:00 and Saturday 5 December at 19:00 Paris: one for each repetition.
+      for (const [start, end] of [
+        ['2026-12-03T18:00:00Z', '2026-12-03T19:45:00Z'],
+        ['2026-12-05T18:00:00Z', '2026-12-05T19:45:00Z'],
+      ] as const) {
+        await tx.event.create({
+          data: { name: 'S', startDate: at(start), endDate: at(end), templateId: kind.id, congregationId },
+        })
+      }
+      // Réglages would set Friday on the kind: with two repetitions, neither follows it.
+      const loaded = await tx.eventTemplate.update({ where: { id: kind.id }, data: { weekDay: 5 } })
+      const rules = await syncKindRule(tx, loaded, { congregationId, timeZone: PARIS, today: TODAY })
+      const links = await tx.event.findMany({
+        orderBy: { startDate: 'asc' },
+        select: { occurrenceDay: true, recurrenceRule: { select: { weekDay: true } } },
       })
-      const loaded = await tx.eventTemplate.findFirstOrThrow({ where: { id: kind.id } })
-      const rule = await syncKindRule(tx, loaded, { congregationId, timeZone: PARIS, today: TODAY })
-      return { rule, linked: await tx.event.count({ where: { recurrenceRuleId: { not: null } } }), kindId: kind.id }
+      return { rules: rules.rules.map(rule => rule.weekDay), links }
     })
-    expect(result).toMatchObject({ rule: null, linked: 0 })
-    expect(logged).toEqual([
-      expect.objectContaining({
-        context: expect.objectContaining({ kindId: result.kindId, ruleIds: expect.any(Array) }),
-      }),
+    expect(result.rules).toEqual([4, 6])
+    expect(result.links).toEqual([
+      { occurrenceDay: '2026-12-03', recurrenceRule: { weekDay: 4 } },
+      { occurrenceDay: '2026-12-05', recurrenceRule: { weekDay: 6 } },
     ])
+    expect(logged).toEqual([])
   })
 
   it('names and skips a kind whose weekday or hours cannot be read, creating no repetition', async () => {
@@ -361,7 +369,7 @@ describe('syncKindRule', () => {
             congregationId,
           },
         })
-        expect(await syncKindRule(tx, kind, ctx)).toBeNull()
+        expect(await syncKindRule(tx, kind, ctx)).toEqual({ rules: [], inForce: 0 })
       }
       return tx.recurrenceRule.count()
     })

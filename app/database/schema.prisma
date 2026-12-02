@@ -1150,9 +1150,9 @@ model EventTemplate {
   scheduleTemplates EventKindScheduleTemplate[]
   // The questions each of its events answers (spec D15, D59, D60), in order.
   fields            EventKindField[]
-  // Its repetitions (spec D16, D55): the recurring-events job reads them. While the kind carries its own weekday and
-  // hours, a recurring kind has one in force, brought in step with them on each run of the job and after a restore
-  // (syncKindRule); ended ones stay with their past events.
+  // Its repetitions (spec D16, D55): the recurring-events job plans every one in force, each from its own terms. While
+  // the kind carries its own weekday and hours, a kind holding one is kept in step with them on each run of the job and
+  // after a restore (syncKindRule); one holding several is not. Ended ones stay with their past events.
   rules             RecurrenceRule[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id])
@@ -2219,7 +2219,7 @@ model RecurrenceRule {
   weekDay        Int
   startTime      String
   endTime        String
-  // Its events' name when set, else the kind's (D34). Not read yet: the job names its events after the kind.
+  // Its events' name when set, else the kind's (D34): the job names the events it creates so.
   name           String?
   // To be copied onto each event it creates: its answers to the kind's questions (D55) and the in-form schedules'
   // assignees (D59). Empty, and not read yet.
