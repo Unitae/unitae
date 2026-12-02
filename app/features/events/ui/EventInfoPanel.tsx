@@ -1,6 +1,8 @@
 import { FormSection } from '@unitae/ui'
 import { useEffect, useState } from 'react'
-import type { useFetcher } from 'react-router'
+import { Link, type useFetcher } from 'react-router'
+import type { EventFieldValue, KindField } from '~/features/events/model/kind-field.type'
+import { repetitionTitle } from '~/features/events/ui/repetition-labels'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { DateInput } from '~/shared/ui/DateInput'
@@ -11,8 +13,21 @@ import { Label } from '~/shared/ui/label'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { formatDateForInput, formatTimeForInput } from '~/shared/utils/event-time'
 import { type EventFieldFormData, EventFieldInputs } from './EventFieldInputs'
+import { OwnValueMark } from './OwnValueMark'
 
 type FormReply = { error?: Record<string, string[]> }
+
+/** What an event's repetition says of it (D55, §5.6), as its loader sends it. */
+export interface EventOrigin {
+  ruleId: number
+  weekDay: number
+  startTime: string
+  endTime: string
+  name: string
+  startDate: Date | string
+  endDate: Date | string
+  answers: EventFieldValue[]
+}
 
 const FORM_ID = 'event-info-form'
 
@@ -25,6 +40,8 @@ interface EventInfoPanelProps {
   onDirtyChange: (dirty: boolean) => void
   /** Its kind's questions and its answers (D15, D60). */
   fieldForm?: EventFieldFormData
+  /** What its repetition says of it: each value marked as the repetition's or its own (D55, §5.6). */
+  origin?: EventOrigin
 }
 
 /**
@@ -47,6 +64,7 @@ function EventInfoForm({
   onDirtyChange,
   onCancel,
   fieldForm,
+  origin,
 }: EventInfoPanelProps & { onCancel: () => void }) {
   const { ref, changes } = useFormChanges()
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
@@ -64,11 +82,15 @@ function EventInfoForm({
 
   return (
     <>
+      {origin != null && <RepetitionBanner origin={origin} />}
       <fetcher.Form id={FORM_ID} ref={ref} method="post" className="flex flex-col">
         <input type="hidden" name="intent" value="update-event" />
         <FormSection title={m.programs_edit_section_name_title()} description={m.programs_edit_section_name_body()}>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="name">{m.common_name()}</Label>
+            <span className="flex items-center justify-between gap-2">
+              <Label htmlFor="name">{m.common_name()}</Label>
+              {origin != null && <OwnValueMark own={event.name !== origin.name} back={origin.name} target="name" />}
+            </span>
             <Input id="name" name="name" defaultValue={event.name} required />
           </div>
         </FormSection>
@@ -106,7 +128,18 @@ function EventInfoForm({
             {/* The date on its own row, the two times beside each other: the section's field column is narrow. */}
             <div className="grid grid-cols-2 items-start gap-3">
               <div className="col-span-2 flex min-w-0 flex-col gap-1.5">
-                <Label htmlFor="date">{m.programs_edit_date_label()}</Label>
+                <span className="flex items-center justify-between gap-2">
+                  <Label htmlFor="date">{m.programs_edit_date_label()}</Label>
+                  {origin != null && (
+                    <OwnValueMark
+                      own={
+                        !sameInstant(event.startDate, origin.startDate) || !sameInstant(event.endDate, origin.endDate)
+                      }
+                      back={`${formatTimeForInput(origin.startDate, timezone)} – ${formatTimeForInput(origin.endDate, timezone)}`}
+                      target="when"
+                    />
+                  )}
+                </span>
                 <DateInput
                   id="date"
                   name="date"
@@ -143,7 +176,13 @@ function EventInfoForm({
             </div>
           </FormSection>
         )}
-        {fieldForm != null && <EventFieldInputs form={fieldForm} errors={errors} />}
+        {fieldForm != null && (
+          <EventFieldInputs
+            form={fieldForm}
+            errors={errors}
+            markOf={origin == null ? undefined : answerMark(origin, fieldForm)}
+          />
+        )}
       </fetcher.Form>
       {changes > 0 && (
         <FormSaveBar changes={changes}>
@@ -156,5 +195,53 @@ function EventInfoForm({
         </FormSaveBar>
       )}
     </>
+  )
+}
+
+const sameInstant = (a: Date | string, b: Date | string) => new Date(a).getTime() === new Date(b).getTime()
+
+/** How an answer reads beside its question: a text as it is, a person by name, none as blank. */
+function answerText(field: KindField, answer: EventFieldValue | undefined, form: EventFieldFormData): string {
+  if (answer == null) return ''
+  if (field.type !== 'person') return answer.value
+  const person = [...form.people, ...(form.named ?? [])].find(each => each.id === answer.memberId)
+  return person == null ? '' : [person.firstname, person.lastname].filter(Boolean).join(' ')
+}
+
+/** Each question's mark: its answer the repetition's, or its own with « revenir à » the repetition's (D55). */
+function answerMark(origin: EventOrigin, form: EventFieldFormData) {
+  return (field: KindField, answer: EventFieldValue | undefined) => {
+    const inherited = origin.answers.find(each => each.fieldId === field.id)
+    const own =
+      (answer?.value ?? '') !== (inherited?.value ?? '') || (answer?.memberId ?? null) !== (inherited?.memberId ?? null)
+    return <OwnValueMark own={own} back={answerText(field, inherited, form)} target={`field-${field.id}`} />
+  }
+}
+
+/** « Fait partie de « Chaque mercredi, 9:30 – 11:00 » », what a change here does, and the way to the repetition. */
+function RepetitionBanner({ origin }: { origin: EventOrigin }) {
+  const title = repetitionTitle(
+    {
+      ...origin,
+      id: origin.ruleId,
+      validFrom: '',
+      validUntil: null,
+      ended: false,
+      next: null,
+      upcomingEvents: 0,
+      ownEvents: 0,
+    },
+    { wholeDays: false, durationDays: 1 },
+  )
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-border bg-subtle px-3.5 py-3 text-sm">
+      <span className="flex min-w-60 flex-1 flex-col gap-0.5">
+        <b className="font-medium">{m.repetitions_own_banner({ repetition: title })}</b>
+        <span className="text-faint text-xs">{m.repetitions_own_banner_body()}</span>
+      </span>
+      <Button asChild size="sm" variant="outline">
+        <Link to={`/programs/repetitions/${origin.ruleId}/edit`}>{m.repetitions_own_edit()}</Link>
+      </Button>
+    </div>
   )
 }

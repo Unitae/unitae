@@ -20,12 +20,14 @@ import type { ItemKind } from '~/features/events/server/item-projection.server'
 import { type FreedPart, setMeetingPartRooms } from '~/features/events/server/meeting-part-rooms.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { handleRevertOwn } from './_revert-own-intent.server'
 import { handleUpdateEvent } from './_update-event-intent.server'
 
 export type IntentResult = { message: string | null; freed?: FreedPart } | { reply: () => unknown }
 
 type EditIntent =
   | 'update-event'
+  | 'revert-own'
   | 'add-part'
   | 'update-part'
   | 'delete-part'
@@ -41,6 +43,7 @@ type EditIntent =
  */
 const FILL_INTENT_KINDS: Readonly<Record<EditIntent, readonly ItemKind[]>> = {
   'update-event': [],
+  'revert-own': [],
   'add-part': ['part'],
   'update-part': ['part'],
   'delete-part': ['part'],
@@ -89,6 +92,7 @@ export function handleEditIntent(
 ): Promise<IntentResult | null> {
   const handlers: Record<EditIntent, () => Promise<IntentResult | null>> = {
     'update-event': () => handleUpdateEvent(formData, db, eventId, congregationId, userId, timezone, stored),
+    'revert-own': () => handleRevertOwn(formData, db, eventId, { congregationId, actorId: userId, timeZone: timezone }),
     'add-part': () => handleAddPart(formData, db, eventId, congregationId, userId),
     'update-part': () => handleUpdatePart(formData, db, congregationId, userId, checks),
     'delete-part': () => handleDeletePart(formData, db, congregationId, checks),

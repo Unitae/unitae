@@ -1,4 +1,5 @@
 import { FormSection } from '@unitae/ui'
+import type { ReactNode } from 'react'
 import { type EventFieldValue, FIELD_VALUE_MAX, type KindField } from '~/features/events/model/kind-field.type'
 import * as m from '~/i18n/paraglide/messages'
 import { DateInput } from '~/shared/ui/DateInput'
@@ -33,7 +34,16 @@ const NO_CHOICE = '__none__'
  * the event's kind, by its sort, named `field-<id>`. A « person » answer only names someone: no assignment, no notice
  * (D60). Nothing when the kind asks nothing.
  */
-export function EventFieldInputs({ form, errors }: { form: EventFieldFormData; errors?: Record<string, string[]> }) {
+export function EventFieldInputs({
+  form,
+  errors,
+  markOf,
+}: {
+  form: EventFieldFormData
+  errors?: Record<string, string[]>
+  /** Beside each question: on an event a repetition holds, whether its answer is the repetition's or its own (D55). */
+  markOf?: (field: KindField, answer: EventFieldValue | undefined) => ReactNode
+}) {
   if (form.fields.length === 0) return null
   const answerOf = (fieldId: number) => form.answers.find(answer => answer.fieldId === fieldId)
   return (
@@ -46,6 +56,7 @@ export function EventFieldInputs({ form, errors }: { form: EventFieldFormData; e
             answer={answerOf(field.id)}
             people={peopleFor(form, answerOf(field.id))}
             error={errors?.[`field-${field.id}`]?.[0]}
+            mark={markOf?.(field, answerOf(field.id))}
           />
         ))}
       </div>
@@ -59,11 +70,13 @@ function FieldInput({
   answer,
   people,
   error,
+  mark,
 }: {
   field: KindField
   answer: EventFieldValue | undefined
   people: PersonOption[]
   error: string | undefined
+  mark?: ReactNode
 }) {
   const id = `field-${field.id}`
   const describedBy = error == null ? undefined : `${id}-error`
@@ -71,7 +84,10 @@ function FieldInput({
   const value = answer?.value ?? ''
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={id}>{field.name}</Label>
+      <span className="flex items-center justify-between gap-2">
+        <Label htmlFor={id}>{field.name}</Label>
+        {mark}
+      </span>
       {field.type === 'longText' && (
         <Textarea id={id} name={id} rows={3} maxLength={FIELD_VALUE_MAX.longText} defaultValue={value} {...invalid} />
       )}

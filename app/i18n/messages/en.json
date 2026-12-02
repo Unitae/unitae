@@ -8141,5 +8141,13 @@
     "repetitions_form_submit": "Save",
     "repetitions_flash_created": "Recurring event created. Its events are created overnight.",
     "repetitions_flash_saved": "Recurring event saved.",
-    "repetitions_panel_edit": "Edit"
+    "repetitions_panel_edit": "Edit",
+    "repetitions_own_banner": "Part of “{repetition}”",
+    "repetitions_own_banner_body": "What you change here applies to this event only. For the next ones, edit the recurring event.",
+    "repetitions_own_edit": "Edit the recurring event",
+    "repetitions_own_inherited": "from the recurring event",
+    "repetitions_own_value": "Own to this event",
+    "repetitions_own_back": "back to {value}",
+    "repetitions_own_back_none": "back to no answer",
+    "repetitions_own_reverted": "The recurring event’s value is back."
 }

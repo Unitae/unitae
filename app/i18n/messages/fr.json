@@ -8141,5 +8141,13 @@
     "repetitions_form_submit": "Enregistrer",
     "repetitions_flash_created": "Récurrence créée. Ses évènements se créent dans la nuit.",
     "repetitions_flash_saved": "Récurrence enregistrée.",
-    "repetitions_panel_edit": "Modifier"
+    "repetitions_panel_edit": "Modifier",
+    "repetitions_own_banner": "Fait partie de « {repetition} »",
+    "repetitions_own_banner_body": "Ce que vous changez ici ne vaut que pour cet évènement. Pour les suivants, modifiez la récurrence.",
+    "repetitions_own_edit": "Modifier la récurrence",
+    "repetitions_own_inherited": "de la récurrence",
+    "repetitions_own_value": "Propre à cet évènement",
+    "repetitions_own_back": "revenir à {value}",
+    "repetitions_own_back_none": "revenir à aucune réponse",
+    "repetitions_own_reverted": "Valeur de la récurrence remise."
 }

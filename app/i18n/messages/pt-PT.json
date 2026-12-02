@@ -8141,5 +8141,13 @@
     "repetitions_form_submit": "Gravar",
     "repetitions_flash_created": "Recorrência criada. Os seus eventos são criados durante a noite.",
     "repetitions_flash_saved": "Recorrência gravada.",
-    "repetitions_panel_edit": "Alterar"
+    "repetitions_panel_edit": "Alterar",
+    "repetitions_own_banner": "Faz parte de «{repetition}»",
+    "repetitions_own_banner_body": "O que alterar aqui vale apenas para este evento. Para os seguintes, altere a recorrência.",
+    "repetitions_own_edit": "Alterar a recorrência",
+    "repetitions_own_inherited": "da recorrência",
+    "repetitions_own_value": "Próprio deste evento",
+    "repetitions_own_back": "voltar a {value}",
+    "repetitions_own_back_none": "voltar a nenhuma resposta",
+    "repetitions_own_reverted": "Valor da recorrência reposto."
 }
