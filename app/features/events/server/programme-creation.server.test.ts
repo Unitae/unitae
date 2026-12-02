@@ -331,11 +331,20 @@ describe('createProgrammeOnDay', () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
     const events = recordEvents()
     await createProgrammeOnDay(db, { templateId: 270, day: '2027-01-21', lastDay: '2027-01-25' }, CTX)
-    expect(hour(events[0]?.startDate)).toBe('19:00')
+    // 19:00 – 20:45 in Martinique (UTC−4), that evening.
+    expect(events[0]).toMatchObject({
+      startDate: new Date('2027-01-21T23:00:00Z'),
+      endDate: new Date('2027-01-22T00:45:00Z'),
+      allDay: false,
+    })
 
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, wholeDays: true, durationDays: 3 } as never)
     await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01', startTime: '18:00', endTime: '19:00' }, CTX)
-    expect(dayOf(events[1]?.endDate ?? new Date(0), MARTINIQUE)).toBe('2027-03-03')
+    expect(events[1]).toMatchObject({
+      startDate: new Date('2027-03-01T04:00:00Z'),
+      endDate: new Date('2027-03-04T03:59:00Z'),
+      allDay: true,
+    })
   })
 
   it('refuses a day the template already has a programme on, naming it', async () => {

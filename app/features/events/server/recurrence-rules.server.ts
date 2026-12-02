@@ -54,8 +54,8 @@ const RULE_SELECT = {
  * only an event at a repetition's exact hours; one at other hours is an event of its own). Its first run for a kind is
  * the backfill of spec §7: the repetition starts on the kind's earliest past event and carries its mark, and its past
  * and coming events at its hours are linked. Later runs link any unlinked event of the kind at a repetition's exact
- * hours: an older worker's, or one made by hand there. A repetition that ends lets go of its events after its last day, and one that goes lets go
- * of all of them, so a later repetition can take them.
+ * hours: an older worker's, or one made by hand there. A repetition that ends lets go of its events after its last day,
+ * and one that goes lets go of all of them, so a later repetition can take them.
  *
  * Run by the recurring-events job and after a restore, with the kind's row locked. A kind it cannot read (unreadableKind,
  * asked while it holds one at most) is skipped and named, and so is a repetition whose hours cannot be read

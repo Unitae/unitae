@@ -16,13 +16,13 @@ export interface StandingRefusal {
 
 /**
  * The refusal as it still stands: another kind's says nothing of the one picked since, nor does a day's of another day.
- * An error of the whole form stays until the form is sent again.
+ * An error of the whole form, or a kind asked for, stays until the form is sent again.
  */
 export function standingRefusal(
   answer: CreationActionData | undefined,
   picked: { choice: SingleChoice; day: string },
 ): StandingRefusal {
-  const { '': ofForm, day: ofDay, ...others } = answer?.result.error ?? {}
+  const { '': ofForm, templateId: ofKind, day: ofDay, ...others } = answer?.result.error ?? {}
   const sent = answer?.result.initialValue
   const sentChoice = sent?.mode === 'freeform' ? 'freeform' : Number(sent?.templateId)
   const sameChoice = sentChoice === picked.choice
@@ -31,6 +31,8 @@ export function standingRefusal(
     errors: {
       ...(sameChoice ? others : {}),
       ...(sameDay && ofDay != null ? { day: ofDay } : {}),
+      // Asked for when no kind was sent, so it is never about the one picked.
+      ...(ofKind != null ? { templateId: ofKind } : {}),
       ...(ofForm != null ? { '': ofForm } : {}),
     },
     existingId: sameDay ? answer?.existingId : undefined,

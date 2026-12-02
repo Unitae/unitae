@@ -94,13 +94,13 @@ calls `extendRecurringEvents` for every active, non-suspended congregation. New 
 their first run when they are created.
 
 - A template is **recurring** when it has a `weekDay` and is not a system template (`isRecurring` is
-  kept equal to `weekDay != null`).
+  kept equal to `weekDay != null`). One with no weekday that still holds repetitions in force is read
+  too: a single one ends, several are planned.
 - Its events are kept created `RECURRING_HORIZON_MONTHS` (2) calendar months ahead, by each of its
   repetitions in force (`RecurrenceRule`, several per kind, plan 7d-2a): the repetition's weekday, hours
   and name (the kind's when it has none), `status: draft`, `createdById: null`, each linked to its
-  occurrence (on a weekday two repetitions share, an existing event only at one's exact hours), each
-  then given its kind's schedules (spec D65,
-  `giveKindSchedules`) as the system, so it stays untouched. A kind with nothing to give leaves its
+  occurrence (an existing event only at the repetition's exact hours, D75), each then given its kind's
+  schedules (spec D65, `giveKindSchedules`) as the system, so it stays untouched. A kind with nothing to give leaves its
   meetings bare, given its schedules once it has some; one whose schedules someone removed is never
   refilled by the job (`schedulesGivenAt`).
 - **High-water mark.** `RecurrenceRule.generatedUntil` (a local day `YYYY-MM-DD`) means « this
@@ -112,9 +112,10 @@ their first run when they are created.
   starts after the last event there is.
 - **Locks.** An occurrence is keyed (`@@unique` on the repetition and its day), but nothing keys an
   event on (template, day): an event of no repetition has no key. The job, creating an event by hand and
-  moving untouched events lock the template row first (`lockTemplates`, in id order), so two of them
-  never create the same day. `recurring-events-race.integration.test.ts` runs the job and a creation
-  together.
+  moving untouched events lock the template row first (`lockTemplates`, in id order), so each sees what
+  the other made: an event by hand is refused on a day the kind already has one, and the job makes no
+  second one beside an event at a repetition's exact hours (at others it is an event of its own, D75).
+  `recurring-events-race.integration.test.ts` runs the job and a creation together.
 
 ### Untouched events
 

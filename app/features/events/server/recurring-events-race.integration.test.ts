@@ -9,8 +9,9 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: vi.fn(),
 }))
 
-// Nothing keys an event on (template, day): only the template's row lock keeps the recurring-events job and an event created
-// by hand from both taking a day. This runs the two at the same moment, in two real transactions, under the runtime role.
+// Nothing keys an event on (template, day): only the template's row lock keeps the recurring-events job and an event
+// created by hand at its kind's hours from both taking a day. This runs the two at the same moment, in two real
+// transactions, under the runtime role.
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
