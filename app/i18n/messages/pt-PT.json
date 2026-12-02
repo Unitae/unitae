@@ -8062,6 +8062,7 @@
     "repetitions_title": "Repetições",
     "repetitions_subtitle": "O que se repete todas as semanas. Cada repetição cria os seus eventos com dois meses de antecedência.",
     "repetitions_search_placeholder": "Pesquisar uma repetição",
+    "repetitions_search_short": "Pesquisar",
     "repetitions_show_ended": "Mostrar as repetições terminadas",
     "repetitions_filter_kind": "Tipo",
     "repetitions_filter_kind_all": "Todos os tipos",

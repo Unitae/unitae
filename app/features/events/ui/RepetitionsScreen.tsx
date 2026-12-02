@@ -105,10 +105,7 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
         <ListWithPanel panel={docked ? panel : null} onPanelKeyDown={walk?.onKeyDown}>
           <div className="flex flex-wrap items-center gap-2">
             <div className="min-w-56 flex-1 sm:max-w-60">
-              <SearchInput
-                placeholder={m.repetitions_search_placeholder()}
-                label={m.repetitions_search_placeholder()}
-              />
+              <SearchInput placeholder={m.repetitions_search_short()} label={m.repetitions_search_placeholder()} />
             </div>
             <FiltersPopover fields={fields} />
             <span className="flex-1" />

@@ -8062,6 +8062,7 @@
     "repetitions_title": "Recurring events",
     "repetitions_subtitle": "What comes back every week. Each recurring event creates its events two months ahead.",
     "repetitions_search_placeholder": "Search recurring events",
+    "repetitions_search_short": "Search",
     "repetitions_show_ended": "Show ended recurring events",
     "repetitions_filter_kind": "Type",
     "repetitions_filter_kind_all": "All types",

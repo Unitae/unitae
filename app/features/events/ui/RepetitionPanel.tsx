@@ -55,7 +55,7 @@ export function RepetitionPanel({ row, kind, today, canOpenKind, docked, walk, o
         </dd>
       </dl>
       {row.next != null && (
-        <p className="m-0 rounded-md bg-accent-soft px-3 py-2.5">
+        <p className="m-0 rounded-md bg-brand-soft px-3 py-2.5">
           <b className="font-medium">{m.repetitions_panel_change({ day: shortDay(row.next.validFrom, today) })}</b>{' '}
           {changeWhat(row)}
         </p>

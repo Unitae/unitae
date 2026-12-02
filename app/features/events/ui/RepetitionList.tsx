@@ -57,8 +57,10 @@ export function RepetitionList({ groups, today, selectedId, hrefOf, compact }: R
                     row.ended && 'text-muted-foreground',
                   )}
                 >
-                  <span className="w-36 shrink-0 tabular-nums">{repetitionWhen(row, group.kind)}</span>
+                  <span className="hidden w-36 shrink-0 tabular-nums sm:block">{repetitionWhen(row, group.kind)}</span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    {/* On a phone, when it takes place leads, the name under it. */}
+                    <span className="tabular-nums sm:hidden">{repetitionWhen(row, group.kind)}</span>
                     <Link
                       to={hrefOf(row.id)}
                       aria-current={selected ? 'true' : undefined}
@@ -71,7 +73,7 @@ export function RepetitionList({ groups, today, selectedId, hrefOf, compact }: R
                       <span className="flex flex-wrap items-center gap-1.5 text-faint text-xs">
                         {note}
                         {chip != null && (
-                          <span className="inline-flex h-5 items-center rounded-sm bg-accent-soft px-1.5 font-medium text-accent-text">
+                          <span className="inline-flex h-5 items-center rounded-sm bg-brand-soft px-1.5 font-medium text-brand-text">
                             {chip}
                           </span>
                         )}
