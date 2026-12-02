@@ -314,6 +314,7 @@
     "notification_territory_sync_failed": "Synchronisation des adresses échouée",
     "notification_programme_assignment_assigned": "Une partie ou un service vous est attribué",
     "notification_programme_assignment_unassigned": "Une partie ou un service vous est retiré",
+    "notification_programme_assignment_moved": "Vos attributions changent de date",
     "board_sections_new_success": "Section \"{name}\" créée avec succès.",
     "board_sections_edit_success": "Section \"{name}\" modifiée avec succès.",
     "board_sections_visibility_self_lockout_warning": "Vous ne ferez pas partie des destinataires de cette rubrique.",
@@ -886,6 +887,7 @@
     "email_territory_sync_subject": "Mise à jour des données du territoire",
     "email_territory_sync_failed_subject": "La synchronisation avec la BANO a échoué",
     "email_programme_assigned_subject": "Vous avez une attribution au programme",
+    "email_programme_moved_subject": "Vos attributions changent de date",
     "email_programme_unassigned_subject": "Votre attribution au programme a été annulée",
     "verify_email_title": "Vérifiez votre adresse e-mail",
     "verify_email_message": "Pour terminer, ouvrez le lien envoyé à {email}. Il est valable 24 heures.",
@@ -3970,6 +3972,10 @@
     "email_board_updated_document_body": "Le document « {filename} » vient d’être mis à jour. Veuillez vérifier les changements.",
     "email_programme_assigned_preview": "Vous avez reçu une nouvelle attribution au programme…",
     "email_programme_assigned_heading": "Nouvelle attribution au programme.",
+    "email_programme_moved_preview": "Une récurrence change de jour ou d’horaires…",
+    "email_programme_moved_heading": "Vos attributions changent de date.",
+    "email_programme_moved_body": "{eventName} a lieu {eventDate}. Voici vos attributions, avec leur ancienne et leur nouvelle date.",
+    "email_programme_moved_line": "{before} → {after}",
     "email_programme_assigned_greeting": "Bonjour {name},",
     "email_programme_assigned_body_1": "Vous avez été désigné(e) comme {role} pour « {assignmentName} » lors de {eventName} ({eventDate}).",
     "email_programme_assigned_body_2": "Consultez la page du programme pour le sujet, les détails et les ressources associées.",
@@ -5928,6 +5934,7 @@
     "notification_category_territory_hint": "pour les synchronisations que vous lancez",
     "notification_programme_assignment_assigned_description": "Une demi-heure après, au cas où l’attribution serait annulée entre-temps.",
     "notification_programme_assignment_unassigned_description": "Seulement si l’attribution vous avait déjà été annoncée.",
+    "notification_programme_assignment_moved_description": "Une demi-heure après, quand une récurrence change de jour ou d’horaires.",
     "account_privacy_subtitle": "Vos données personnelles et vos droits.",
     "account_consent_title": "Consentement",
     "account_consent_given": "Donné le {date} · version {version}",
@@ -8127,7 +8134,6 @@
     "repetitions_form_kind_none": "Aucun type à répéter : créez d’abord un type dans Réglages › Types d’évènement.",
     "repetitions_form_rhythm": "Rythme",
     "repetitions_form_rhythm_body": "Quand ses évènements ont lieu. Ils se créent deux mois à l’avance, avec les plannings de leur type.",
-    "repetitions_form_rhythm_fixed": "Son jour et ses horaires se changent à partir d’une date.",
     "repetitions_form_weekday": "Chaque semaine, le",
     "repetitions_form_start": "Début",
     "repetitions_form_end": "Fin",
@@ -8141,6 +8147,81 @@
     "repetitions_form_submit": "Enregistrer",
     "repetitions_flash_created": "Récurrence créée. Ses évènements se créent dans la nuit.",
     "repetitions_flash_saved": "Récurrence enregistrée.",
+    "repetitions_change_from": "À partir du",
+    "repetitions_change_list": "Prochains évènements",
+    "repetitions_change_none": "Aucun évènement créé à partir de cette date. Les suivants prendront les nouvelles valeurs.",
+    "repetitions_change_footnote": "Ce qu’un évènement a changé pour lui seul, il le garde ; le reste suit la récurrence. Un évènement dont l’assistance est saisie ne bouge jamais.",
+    "repetitions_change_values": "prendra les nouvelles valeurs",
+    "repetitions_change_moves": "→ {to}",
+    "repetitions_change_prepared": "préparé",
+    "repetitions_change_left": "reste comme il est",
+    "repetitions_change_own": "a ses propres valeurs",
+    "repetitions_change_keeps": "les garde",
+    "repetitions_change_counted": "assistance saisie",
+    "repetitions_change_fixed": "ne bouge pas",
+    "repetitions_change_past": "déjà commencé",
+    "repetitions_change_late": "sa nouvelle heure est déjà passée",
+    "repetitions_change_end": "reste ce jour-là : sa récurrence s’arrête le {day}",
+    "repetitions_change_dropped": "supprimé : le {day} a déjà son évènement",
+    "repetitions_change_that_week": "reste ce jour-là : le {day} est avant le {from}",
+    "repetitions_change_deleted": "supprimé · ne revient pas",
+    "repetitions_change_move_prepared": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Déplacer aussi l’évènement préparé",
+                "countPlural=*": "Déplacer aussi les {count} évènements préparés"
+            }
+        }
+    ],
+    "repetitions_change_prepared_hint": "Les personnes d’un planning publié sont prévenues.",
+    "repetitions_error_from": "Pas avant aujourd’hui, ni après son dernier jour.",
+    "repetitions_flash_moved": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement déplacé.",
+                "countPlural=*": "{count} évènements déplacés."
+            }
+        }
+    ],
+    "repetitions_flash_left": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement préparé est resté comme il était.",
+                "countPlural=*": "{count} évènements préparés sont restés comme ils étaient."
+            }
+        }
+    ],
+    "repetitions_flash_dropped": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement en double supprimé.",
+                "countPlural=*": "{count} évènements en double supprimés."
+            }
+        }
+    ],
+    "repetitions_panel_change_edit": "Modifier ce changement",
+    "repetitions_own_banner_left": "Faisait partie de « {repetition} »",
+    "repetitions_own_banner_left_body": "La récurrence a changé ; cet évènement est resté comme il était.",
     "repetitions_panel_edit": "Modifier",
     "repetitions_own_banner": "Fait partie de « {repetition} »",
     "repetitions_own_banner_body": "Ce que vous changez ici ne vaut que pour cet évènement. Pour les suivants, modifiez la récurrence.",

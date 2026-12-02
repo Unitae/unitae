@@ -12,6 +12,7 @@ import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { formatDateForInput, formatTimeForInput } from '~/shared/utils/event-time'
+import { formatDay } from '~/shared/utils/format-day'
 import { type EventFieldFormData, EventFieldInputs } from './EventFieldInputs'
 import { OwnValueMark } from './OwnValueMark'
 
@@ -24,6 +25,8 @@ export interface EventOrigin {
   startTime: string
   endTime: string
   name: string
+  /** It changed from a date, and this event stayed as it was (§5.6). */
+  leftBehind: boolean
   startDate: Date | string
   endDate: Date | string
   answers: EventFieldValue[]
@@ -135,7 +138,7 @@ function EventInfoForm({
                       own={
                         !sameInstant(event.startDate, origin.startDate) || !sameInstant(event.endDate, origin.endDate)
                       }
-                      back={`${formatTimeForInput(origin.startDate, timezone)} – ${formatTimeForInput(origin.endDate, timezone)}`}
+                      back={backTo(origin, event, timezone)}
                       target="when"
                     />
                   )}
@@ -208,6 +211,14 @@ function answerText(field: KindField, answer: EventFieldValue | undefined, form:
   return person == null ? '' : [person.firstname, person.lastname].filter(Boolean).join(' ')
 }
 
+/** Where « revenir à … » leads: « 19:00 – 20:45 », with its day when the event sits on another, « mer. 9 déc., 19:00 – … ». */
+function backTo(origin: EventOrigin, event: { startDate: Date | string }, timezone: string): string {
+  const hours = `${formatTimeForInput(origin.startDate, timezone)} – ${formatTimeForInput(origin.endDate, timezone)}`
+  const day = formatDateForInput(origin.startDate, timezone)
+  if (day === formatDateForInput(event.startDate, timezone)) return hours
+  return `${formatDay(day, { weekday: 'short', day: 'numeric', month: 'short' })}, ${hours}`
+}
+
 /** Each question's mark: its answer the repetition's, or its own with « revenir à » the repetition's (D55). */
 function answerMark(origin: EventOrigin, form: EventFieldFormData) {
   return (field: KindField, answer: EventFieldValue | undefined) => {
@@ -218,7 +229,10 @@ function answerMark(origin: EventOrigin, form: EventFieldFormData) {
   }
 }
 
-/** « Fait partie de « Chaque mercredi, 9:30 – 11:00 » », what a change here does, and the way to the repetition. */
+/**
+ * « Fait partie de « Chaque mercredi, 9:30 – 11:00 » », what a change here does, and the way to the repetition; « Faisait
+ * partie de … », and no way, once the repetition changed without it.
+ */
 function RepetitionBanner({ origin }: { origin: EventOrigin }) {
   const title = repetitionTitle(
     {
@@ -236,12 +250,20 @@ function RepetitionBanner({ origin }: { origin: EventOrigin }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-border bg-subtle px-3.5 py-3 text-sm">
       <span className="flex min-w-60 flex-1 flex-col gap-0.5">
-        <b className="font-medium">{m.repetitions_own_banner({ repetition: title })}</b>
-        <span className="text-faint text-xs">{m.repetitions_own_banner_body()}</span>
+        <b className="font-medium">
+          {origin.leftBehind
+            ? m.repetitions_own_banner_left({ repetition: title })
+            : m.repetitions_own_banner({ repetition: title })}
+        </b>
+        <span className="text-faint text-xs">
+          {origin.leftBehind ? m.repetitions_own_banner_left_body() : m.repetitions_own_banner_body()}
+        </span>
       </span>
-      <Button asChild size="sm" variant="outline">
-        <Link to={`/programs/repetitions/${origin.ruleId}/edit`}>{m.repetitions_own_edit()}</Link>
-      </Button>
+      {!origin.leftBehind && (
+        <Button asChild size="sm" variant="outline">
+          <Link to={`/programs/repetitions/${origin.ruleId}/edit`}>{m.repetitions_own_edit()}</Link>
+        </Button>
+      )}
     </div>
   )
 }

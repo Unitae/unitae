@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, login } from './helpers/auth'
 
 // « Évènements récurrents » under Réunions (spec D56, plan 7d-2c): reached from the sidebar, a row opens its repetition
-// beside the list, and ended ones show on request. Read only: nothing is saved.
+// beside the list, and ended ones show on request. Nothing is saved.
 
 const REPETITIONS_URL_RE = /\/programs\/repetitions/
 const OPEN_URL_RE = /[?&]repetition=\d+/
@@ -63,5 +63,25 @@ test.describe('Repetitions page', () => {
     await expect(page).toHaveURL(KIND_URL_RE)
     await expect(page.getByLabel('Chaque semaine, le')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Créer la récurrence' })).toBeVisible()
+  })
+
+  // Nothing is saved: the form is checked up to what it says the change would do.
+  test('says what a change from a date would do, once something changes', async ({ page }) => {
+    await page.goto('/programs/repetitions')
+    const rows = page.locator('[data-row-primary]')
+    if ((await rows.count()) === 0) test.skip()
+    await rows.first().click()
+    await page.getByRole('link', { name: 'Modifier', exact: true }).click()
+
+    const save = page.getByRole('button', { name: 'Enregistrer' })
+    await expect(page.getByRole('heading', { name: 'Prochains évènements' })).toBeVisible()
+    await expect(page.locator('input[type="hidden"][name="from"]')).not.toHaveValue('')
+    await expect(save).toBeDisabled()
+
+    await page.locator('#repetition-name').fill('Essai')
+    await expect(save).toBeEnabled()
+    await expect(page.getByText('1 modification non enregistrée')).toBeVisible()
+    await page.getByRole('link', { name: 'Annuler' }).click()
+    await expect(page).toHaveURL(OPEN_URL_RE)
   })
 })

@@ -1,5 +1,4 @@
 import type { Prisma } from '~/database/generated/client'
-import { dayNameInSentence } from '~/features/events/model/day-label'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import {
   type RuleAnswers,
@@ -9,16 +8,9 @@ import {
 } from '~/features/events/model/rule-values'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
-import { PROGRAMME_ASSIGNMENT_TYPE } from '~/features/events/server/notifications.server'
-import { notify } from '~/features/notifications/index.server'
-import * as m from '~/i18n/paraglide/messages'
-import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
+import { tellNamed } from '~/features/events/server/repetition-notices.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { createLogger } from '~/shared/infra/logger.server'
-import { shortDay } from '~/shared/utils/format-day'
-
-const logger = createLogger('repetition-writes')
 
 /** What the repetition form saves besides its rhythm (spec D55): its events' name, its answers and in-form people. */
 export interface RepetitionValues {
@@ -36,7 +28,7 @@ export interface RepetitionDraft extends RepetitionValues {
   validUntil: string | null
 }
 
-interface WriteContext {
+export interface RepetitionWriteContext {
   congregationId: number
   actorId: number
 }
@@ -50,7 +42,7 @@ export async function createRepetition(
   db: TransactionClient,
   kindId: number,
   draft: RepetitionDraft,
-  ctx: WriteContext,
+  ctx: RepetitionWriteContext,
 ): Promise<{ id: number } | null> {
   const kind = await lockedKind(db, kindId, ctx.congregationId)
   if (kind == null) return null
@@ -79,45 +71,6 @@ export async function createRepetition(
   return { id: rule.id }
 }
 
-/**
- * Changes a repetition's name, answers and in-form people (spec D55), for the events it creates from then on; its
- * rhythm changes from a date (« À partir du », plan 7d-3a). Only what its kind asks is kept, and only a person it newly
- * names is told (D72). Null for a repetition that is not the congregation's.
- */
-export async function updateRepetitionValues(
-  db: TransactionClient,
-  ruleId: number,
-  input: RepetitionValues,
-  ctx: WriteContext,
-): Promise<{ id: number } | null> {
-  const found = await db.recurrenceRule.findFirst({
-    where: { id: ruleId, congregationId: ctx.congregationId },
-    select: { eventKindId: true },
-  })
-  if (found == null) return null
-  await lockTemplates(db, [found.eventKindId], ctx.congregationId)
-  const before = await db.recurrenceRule.findFirst({
-    where: { id: ruleId, congregationId: ctx.congregationId },
-    select: { assignees: true, name: true, fieldValues: true },
-  })
-  if (before == null) return null
-  const values = await keptValues(db, found.eventKindId, input, ctx.congregationId)
-  await db.recurrenceRule.update({
-    where: { id_congregationId: { id: ruleId, congregationId: ctx.congregationId } },
-    data: values,
-  })
-  audit({
-    action: AuditAction.RecurrenceRuleUpdated,
-    congregationId: ctx.congregationId,
-    actorId: ctx.actorId,
-    entityType: 'RecurrenceRule',
-    entityId: ruleId,
-    metadata: { fields: changedFields(before, values) },
-  })
-  await tellNamed(db, ruleId, readRuleAssignees(before.assignees), ctx)
-  return { id: ruleId }
-}
-
 /** The kind's row locked, when it is the congregation's and not built in; null otherwise. */
 async function lockedKind(db: TransactionClient, kindId: number, congregationId: number) {
   const kind = await db.eventTemplate.findFirst({
@@ -131,13 +84,15 @@ async function lockedKind(db: TransactionClient, kindId: number, congregationId:
 
 /**
  * The values as the repetition keeps them: its name trimmed (none when blank), the answers to its kind's own questions,
- * and the people of the duties its kind fills in the form (D59), each a member of the congregation.
+ * and the people of the duties its kind fills in the form (D59), each a member of the congregation. What the repetition
+ * `stored` of a duty the form does not show stays as it is.
  */
-async function keptValues(
+export async function keptValues(
   db: TransactionClient,
   kindId: number,
   input: RepetitionValues,
   congregationId: number,
+  stored: { assignees: unknown } | null = null,
 ): Promise<{ name: string | null; fieldValues: Prisma.InputJsonObject; assignees: Prisma.InputJsonObject }> {
   const answers = readRuleAnswers(input.fieldValues)
   const assignees = readRuleAssignees(input.assignees)
@@ -153,7 +108,6 @@ async function keptValues(
     db.templateItem.findMany({
       where: {
         congregationId,
-        id: { in: Object.keys(assignees).map(Number) },
         scheduleTemplate: {
           kind: ScheduleKind.Duty,
           eventKinds: { some: { eventKindId: kindId, inForm: true } },
@@ -171,7 +125,11 @@ async function keptValues(
     if (answer.memberId == null && answer.value.trim() === '') continue
     keptAnswers[field.id] = answer
   }
-  const keptAssignees: RuleAssignees = {}
+  // A duty its form does not show (taken out of it since) was not cleared there: its person stays.
+  const shown = new Set(duties.map(duty => duty.id))
+  const keptAssignees: RuleAssignees = Object.fromEntries(
+    Object.entries(readRuleAssignees(stored?.assignees)).filter(([dutyId]) => !shown.has(Number(dutyId))),
+  )
   for (const duty of duties) {
     const memberId = assignees[duty.id]
     if (memberId != null && known.has(memberId)) keptAssignees[duty.id] = memberId
@@ -185,74 +143,10 @@ async function keptValues(
 }
 
 /** Which of its values a change touched, for the journal: names only, never what they hold. */
-function changedFields(
+export function changedFields(
   before: { name: string | null; fieldValues: unknown; assignees: unknown },
   after: { name: string | null; fieldValues: unknown; assignees: unknown },
 ): string[] {
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   return (['name', 'fieldValues', 'assignees'] as const).filter(key => !same(before[key], after[key]))
-}
-
-/**
- * Tells each person the repetition now names in a duty and did not name before (D72): the assignment notice, worded for
- * a repetition (« chaque mercredi à 9:30, à partir du 9 déc. »), once per person and duty. Its events created later tell
- * nobody. A person with no active account is skipped, as every assignment notice does.
- */
-async function tellNamed(db: TransactionClient, ruleId: number, before: RuleAssignees, ctx: WriteContext) {
-  const rule = await db.recurrenceRule.findFirst({
-    where: { id: ruleId, congregationId: ctx.congregationId },
-    select: {
-      weekDay: true,
-      startTime: true,
-      validFrom: true,
-      name: true,
-      assignees: true,
-      eventKind: { select: { name: true, wholeDays: true } },
-    },
-  })
-  if (rule == null) return
-  const named = Object.entries(readRuleAssignees(rule.assignees)).filter(
-    ([dutyId, memberId]) => before[Number(dutyId)] !== memberId,
-  )
-  if (named.length === 0) return
-  const duties = new Map(
-    (
-      await db.templateItem.findMany({
-        where: { congregationId: ctx.congregationId, id: { in: named.map(([dutyId]) => Number(dutyId)) } },
-        select: { id: true, name: true },
-      })
-    ).map(duty => [duty.id, duty.name]),
-  )
-  const day = dayNameInSentence(rule.weekDay)
-  const from = shortDay(rule.validFrom, rule.validFrom)
-  const eventDate = rule.eventKind.wholeDays
-    ? m.repetitions_notice_when_days({ day, from })
-    : m.repetitions_notice_when({ day, start: rule.startTime, from })
-  for (const [dutyId, memberId] of named) {
-    const account = await db.userAccount.findFirst({
-      where: { memberId, congregationId: ctx.congregationId, ...notificationRecipientFilter },
-      select: { id: true },
-    })
-    if (account == null) {
-      logger.debug('repetition notice skipped: no active linked account', { memberId, ruleId })
-      continue
-    }
-    await notify(db, {
-      type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
-      entityType: 'RecurrenceRule',
-      entityId: ruleId,
-      congregationId: ctx.congregationId,
-      recipientId: account.id,
-      actorId: ctx.actorId,
-      payload: {
-        // No event yet: the repetition's own id, which the notice reads nowhere but its shape.
-        eventId: ruleId,
-        eventName: rule.name ?? rule.eventKind.name,
-        eventDate,
-        assignmentName: duties.get(Number(dutyId)) ?? '',
-        role: 'servant',
-        link: '/board',
-      },
-    })
-  }
 }

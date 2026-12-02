@@ -14,8 +14,28 @@ const name = z.preprocess(
   z.string().trim().max(REPETITION_NAME_MAX).optional(),
 )
 
-/** A repetition's name alone: what its form changes on a repetition that exists, beside its answers and people. */
-export const repetitionValuesSchema = z.object({ name })
+const weekDay = z.coerce
+  .number({ error: () => m.repetitions_error_weekday() })
+  .int()
+  .min(0, { error: () => m.repetitions_error_weekday() })
+  .max(6, { error: () => m.repetitions_error_weekday() })
+
+const time = z.preprocess(blankToUndefined, z.string().optional())
+
+const day = z.string({ error: () => m.programs_new_error_day() }).refine(isCalendarDay, {
+  error: () => m.programs_new_error_day(),
+})
+
+/** Its hours, on a kind of hours: two times, the end after the start. */
+function refuseHours(value: { startTime?: string; endTime?: string }, ctx: z.RefinementCtx) {
+  const start = value.startTime ?? ''
+  const end = value.endTime ?? ''
+  if (!TIME.test(start)) ctx.addIssue({ code: 'custom', path: ['startTime'], message: m.programs_new_error_time() })
+  if (!TIME.test(end)) ctx.addIssue({ code: 'custom', path: ['endTime'], message: m.programs_new_error_time() })
+  else if (TIME.test(start) && end <= start) {
+    ctx.addIssue({ code: 'custom', path: ['endTime'], message: m.programs_new_error_end_before_start() })
+  }
+}
 
 /**
  * A new repetition's rhythm and name (spec D20, D55; plan 7d-2d): its weekday, its hours on a kind of hours (a kind of
@@ -25,35 +45,38 @@ export function repetitionCreationSchema({ wholeDays }: { wholeDays: boolean }) 
   return z
     .object({
       name,
-      weekDay: z.coerce
-        .number({ error: () => m.repetitions_error_weekday() })
-        .int()
-        .min(0, { error: () => m.repetitions_error_weekday() })
-        .max(6, { error: () => m.repetitions_error_weekday() }),
-      startTime: z.preprocess(blankToUndefined, z.string().optional()),
-      endTime: z.preprocess(blankToUndefined, z.string().optional()),
-      validFrom: z.string({ error: () => m.programs_new_error_day() }).refine(isCalendarDay, {
-        error: () => m.programs_new_error_day(),
-      }),
-      validUntil: z.preprocess(
-        blankToUndefined,
-        z
-          .string()
-          .refine(isCalendarDay, { error: () => m.programs_new_error_day() })
-          .optional(),
-      ),
+      weekDay,
+      startTime: time,
+      endTime: time,
+      validFrom: day,
+      validUntil: z.preprocess(blankToUndefined, day.optional()),
     })
     .superRefine((value, ctx) => {
       if (value.validUntil != null && value.validUntil < value.validFrom) {
         ctx.addIssue({ code: 'custom', path: ['validUntil'], message: m.repetitions_error_until() })
       }
-      if (wholeDays) return
-      const start = value.startTime ?? ''
-      const end = value.endTime ?? ''
-      if (!TIME.test(start)) ctx.addIssue({ code: 'custom', path: ['startTime'], message: m.programs_new_error_time() })
-      if (!TIME.test(end)) ctx.addIssue({ code: 'custom', path: ['endTime'], message: m.programs_new_error_time() })
-      else if (TIME.test(start) && end <= start) {
-        ctx.addIssue({ code: 'custom', path: ['endTime'], message: m.programs_new_error_end_before_start() })
-      }
+      if (!wholeDays) refuseHours(value, ctx)
+    })
+}
+
+/**
+ * A repetition's change (spec D57; plan 7d-3a): its weekday, hours and name as they become from `from` on, and whether
+ * the prepared events follow. Its answers and people are read beside it.
+ */
+export function repetitionChangeSchema({ wholeDays }: { wholeDays: boolean }) {
+  return z
+    .object({
+      name,
+      weekDay,
+      startTime: time,
+      endTime: time,
+      from: day,
+      movePrepared: z
+        .string()
+        .optional()
+        .transform(value => value === 'on'),
+    })
+    .superRefine((value, ctx) => {
+      if (!wholeDays) refuseHours(value, ctx)
     })
 }

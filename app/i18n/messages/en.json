@@ -312,6 +312,7 @@
     "notification_territory_sync_failed": "Address sync failed",
     "notification_programme_assignment_assigned": "You are given a part or a service",
     "notification_programme_assignment_unassigned": "A part or a service is taken from you",
+    "notification_programme_assignment_moved": "Your assignments move to another date",
     "board_sections_new_success": "Section “{name}” created successfully.",
     "board_sections_edit_success": "Section “{name}” updated successfully.",
     "board_sections_visibility_self_lockout_warning": "You will not be among the recipients of this section.",
@@ -884,6 +885,7 @@
     "email_territory_sync_subject": "Territory data update",
     "email_territory_sync_failed_subject": "The BANO sync failed",
     "email_programme_assigned_subject": "You have been assigned to the program",
+    "email_programme_moved_subject": "Your assignments move to another date",
     "email_programme_unassigned_subject": "Your program assignment was cancelled",
     "verify_email_title": "Verify your email address",
     "verify_email_message": "To finish, open the link sent to {email}. It is valid for 24 hours.",
@@ -3962,6 +3964,10 @@
     "email_board_updated_document_body": "The document “{filename}” was just updated. Please review the changes.",
     "email_programme_assigned_preview": "You have a new program assignment…",
     "email_programme_assigned_heading": "New program assignment.",
+    "email_programme_moved_preview": "A recurring event changes day or times…",
+    "email_programme_moved_heading": "Your assignments move to another date.",
+    "email_programme_moved_body": "{eventName} takes place {eventDate}. Here are your assignments, with their old and new dates.",
+    "email_programme_moved_line": "{before} → {after}",
     "email_programme_assigned_greeting": "Hello {name},",
     "email_programme_assigned_body_1": "You have been assigned as {role} for “{assignmentName}” on {eventName} ({eventDate}).",
     "email_programme_assigned_body_2": "Have a look at the program page for the topic, the details, and any linked resources.",
@@ -5928,6 +5934,7 @@
     "notification_category_territory_hint": "for the syncs you start",
     "notification_programme_assignment_assigned_description": "Half an hour later, in case the assignment is undone in the meantime.",
     "notification_programme_assignment_unassigned_description": "Only if the assignment had already been announced to you.",
+    "notification_programme_assignment_moved_description": "Half an hour later, when a recurring event changes day or times.",
     "account_privacy_subtitle": "Your personal data and your rights.",
     "account_consent_title": "Consent",
     "account_consent_given": "Given on {date} · version {version}",
@@ -8127,7 +8134,6 @@
     "repetitions_form_kind_none": "No type to repeat: first create a type in Settings › Event types.",
     "repetitions_form_rhythm": "Rhythm",
     "repetitions_form_rhythm_body": "When its events take place. They are created two months ahead, with their type’s schedules.",
-    "repetitions_form_rhythm_fixed": "Its day and times change from a date.",
     "repetitions_form_weekday": "Every week, on",
     "repetitions_form_start": "Start",
     "repetitions_form_end": "End",
@@ -8141,6 +8147,81 @@
     "repetitions_form_submit": "Save",
     "repetitions_flash_created": "Recurring event created. Its events are created overnight.",
     "repetitions_flash_saved": "Recurring event saved.",
+    "repetitions_change_from": "From",
+    "repetitions_change_list": "Coming events",
+    "repetitions_change_none": "No event created from that date on. The next ones will take the new values.",
+    "repetitions_change_footnote": "What an event changed for itself, it keeps; the rest follows the recurring event. An event whose attendance is entered never moves.",
+    "repetitions_change_values": "will take the new values",
+    "repetitions_change_moves": "→ {to}",
+    "repetitions_change_prepared": "prepared",
+    "repetitions_change_left": "stays as it is",
+    "repetitions_change_own": "has its own values",
+    "repetitions_change_keeps": "keeps them",
+    "repetitions_change_counted": "attendance entered",
+    "repetitions_change_fixed": "does not move",
+    "repetitions_change_past": "already begun",
+    "repetitions_change_late": "its new time is already past",
+    "repetitions_change_end": "stays that day: its recurring event ends on {day}",
+    "repetitions_change_dropped": "deleted: {day} already has its event",
+    "repetitions_change_that_week": "stays that day: {day} is before {from}",
+    "repetitions_change_deleted": "deleted · does not come back",
+    "repetitions_change_move_prepared": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Also move the prepared event",
+                "countPlural=*": "Also move the {count} prepared events"
+            }
+        }
+    ],
+    "repetitions_change_prepared_hint": "The people of a published schedule are told.",
+    "repetitions_error_from": "Not before today, nor after its last day.",
+    "repetitions_flash_moved": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event moved.",
+                "countPlural=*": "{count} events moved."
+            }
+        }
+    ],
+    "repetitions_flash_left": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} prepared event stayed as it was.",
+                "countPlural=*": "{count} prepared events stayed as they were."
+            }
+        }
+    ],
+    "repetitions_flash_dropped": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} duplicate event deleted.",
+                "countPlural=*": "{count} duplicate events deleted."
+            }
+        }
+    ],
+    "repetitions_panel_change_edit": "Edit this change",
+    "repetitions_own_banner_left": "Was part of “{repetition}”",
+    "repetitions_own_banner_left_body": "The recurring event has changed; this event stayed as it was.",
     "repetitions_panel_edit": "Edit",
     "repetitions_own_banner": "Part of “{repetition}”",
     "repetitions_own_banner_body": "What you change here applies to this event only. For the next ones, edit the recurring event.",

@@ -1,0 +1,107 @@
+import { useState } from 'react'
+import { Form, Link } from 'react-router'
+import type { RepetitionComing } from '~/features/events/server/repetition-events.queries'
+import type { RepetitionFormData } from '~/features/events/server/repetition-form.queries'
+import { FieldError } from '~/features/events/ui/creation/creation-fields'
+import { RepetitionChangeList } from '~/features/events/ui/RepetitionChangeList'
+import { RepetitionValueFields } from '~/features/events/ui/RepetitionForm'
+import { RepetitionRhythm } from '~/features/events/ui/RepetitionRhythm'
+import { changeRows } from '~/features/events/ui/repetition-change-labels'
+import * as m from '~/i18n/paraglide/messages'
+import { Button } from '~/shared/ui/button'
+import { DateInput } from '~/shared/ui/DateInput'
+import { FormSaveBar } from '~/shared/ui/FormSaveBar'
+import { useFormChanges } from '~/shared/ui/hooks/use-form-changes'
+import { Label } from '~/shared/ui/label'
+import { SubmitButton } from '~/shared/ui/SubmitButton'
+import { countChangedFields } from '~/shared/utils/form-changes'
+
+interface RepetitionChangeFormProps {
+  form: RepetitionFormData
+  rule: NonNullable<RepetitionFormData['rule']>
+  coming: RepetitionComing
+  today: string
+  /** When the page was read: what has begun by then stays. */
+  now: Date
+  timeZone: string
+  errors?: Record<string, string[]>
+}
+
+/** The changes made to the repetition: the date they take effect on, and who follows, say how, not what. */
+function countChanges(before: FormData, after: FormData): number {
+  const of = (data: FormData) => {
+    const copy = new FormData()
+    for (const [name, value] of data) if (name !== 'from' && name !== 'movePrepared') copy.append(name, value)
+    return copy
+  }
+  return countChangedFields(of(before), of(after))
+}
+
+/**
+ * « Modifier la récurrence » (board TourB-Repetition, spec D57; plan 7d-3a): its rhythm and values, « À partir du » in the
+ * save bar, and beside them what each coming event will do. Field names match `repetitionChangeSchema`, `field-<id>` and
+ * `duty-<id>`.
+ */
+export function RepetitionChangeForm({
+  form,
+  rule,
+  coming,
+  today,
+  now,
+  timeZone,
+  errors = {},
+}: RepetitionChangeFormProps) {
+  const { kind } = form
+  const [terms, setTerms] = useState({ weekDay: rule.weekDay, startTime: rule.startTime, endTime: rule.endTime })
+  const earliest = rule.validFrom > today ? rule.validFrom : today
+  const [from, setFrom] = useState(
+    coming.events.find(event => event.occurrenceDay >= earliest)?.occurrenceDay ?? earliest,
+  )
+  const [movePrepared, setMovePrepared] = useState(false)
+  const { ref, changes } = useFormChanges(countChanges)
+  const { rows, prepared } = changeRows({
+    coming,
+    kind,
+    before: rule,
+    draft: { ...terms, from, movePrepared, changes },
+    timeZone,
+    now,
+  })
+  return (
+    <Form ref={ref} method="post" className="flex flex-col gap-6 pb-28 xl:flex-row xl:items-start xl:gap-8">
+      <div className="flex max-w-3xl min-w-0 flex-1 flex-col gap-6">
+        <RepetitionRhythm terms={terms} onChange={setTerms} wholeDays={kind.wholeDays} errors={errors} />
+        <RepetitionValueFields form={form} errors={errors} />
+      </div>
+      <RepetitionChangeList
+        rows={rows}
+        prepared={prepared}
+        movePrepared={movePrepared}
+        onMovePreparedChange={setMovePrepared}
+      />
+      <FormSaveBar changes={changes}>
+        <div className="flex items-center gap-2 max-md:w-full">
+          <Label htmlFor="repetition-change-from" className="whitespace-nowrap font-normal">
+            {m.repetitions_change_from()}
+          </Label>
+          <div className="flex min-w-0 flex-col md:w-56 max-md:flex-1">
+            <DateInput
+              id="repetition-change-from"
+              name="from"
+              value={from || null}
+              min={earliest}
+              max={rule.validUntil ?? undefined}
+              onChange={next => setFrom(next ?? '')}
+              aria-invalid={errors.from != null}
+            />
+            <FieldError messages={errors.from} />
+          </div>
+        </div>
+        <Button asChild variant="ghost">
+          <Link to={`/programs/repetitions?repetition=${rule.id}`}>{m.common_cancel()}</Link>
+        </Button>
+        <SubmitButton disabled={changes === 0}>{m.repetitions_form_submit()}</SubmitButton>
+      </FormSaveBar>
+    </Form>
+  )
+}

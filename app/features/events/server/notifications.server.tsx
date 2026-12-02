@@ -3,6 +3,7 @@ import { noticePartName } from '~/features/events/model/part-rooms'
 import { defineNotificationType, manifest } from '~/features/notifications'
 import * as m from '~/i18n/paraglide/messages'
 import ProgrammeAssignmentAssigned from '../emails/event-part-assigned'
+import ProgrammeAssignmentMoved from '../emails/event-part-moved'
 import ProgrammeAssignmentUnassigned from '../emails/event-part-unassigned'
 import { PROGRAMME_ROLES } from '../model/template-role'
 
@@ -15,9 +16,14 @@ const PROGRAMME_CATEGORY = { key: 'programme', label: () => m.notification_categ
 export const PROGRAMME_ASSIGNMENT_TYPE = {
   assigned: 'programme.assignment.assigned',
   unassigned: 'programme.assignment.unassigned',
+  moved: 'programme.assignment.moved',
 } as const
 
-export type AssignmentChangeType = (typeof PROGRAMME_ASSIGNMENT_TYPE)[keyof typeof PROGRAMME_ASSIGNMENT_TYPE]
+/** A change to one assignment; the third type is a list of moved ones, told on its own (tellMoved). */
+export type AssignmentChangeType = Exclude<
+  (typeof PROGRAMME_ASSIGNMENT_TYPE)[keyof typeof PROGRAMME_ASSIGNMENT_TYPE],
+  typeof PROGRAMME_ASSIGNMENT_TYPE.moved
+>
 
 const ASSIGNMENT_PAYLOAD = z.object({
   eventId: z.number().int().positive(),
@@ -108,6 +114,86 @@ const programmeAssignmentUnassigned = defineNotificationType({
   },
 })
 
+const MOVED_ASSIGNMENT = z.object({
+  itemId: z.number().int().positive(),
+  assignmentName: z.string(),
+  room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).nullish(),
+  role: z.enum(PROGRAMME_ROLES),
+  // Already written out in its sender's language, like the dates of the other notices.
+  before: z.string(),
+  after: z.string(),
+})
+
+/** One assignment a repetition's change moved, from the date it had to the one it has. */
+export type MovedAssignment = z.infer<typeof MOVED_ASSIGNMENT>
+
+const MOVED_PAYLOAD = z.object({
+  eventName: z.string(),
+  /** When the repetition's events now take place: « chaque mercredi à 19:30, à partir du 9 déc. ». */
+  eventDate: z.string(),
+  moves: z.array(MOVED_ASSIGNMENT).min(1),
+  link: z.string(),
+})
+
+/** The moves a waiting notice holds; none when it can't be read, or there is none. */
+export function readMovedPayload(stored: unknown): MovedAssignment[] {
+  if (stored == null) return []
+  try {
+    const parsed = MOVED_PAYLOAD.safeParse(typeof stored === 'string' ? JSON.parse(stored) : stored)
+    return parsed.success ? parsed.data.moves : []
+  } catch {
+    return []
+  }
+}
+
+// A repetition's change of day or hours moved events whose schedule is published (D67): one e-mail per person, listing
+// their moved assignments. Debounced like an assignment, so a change put right within the half hour is told once.
+const programmeAssignmentMoved = defineNotificationType({
+  type: PROGRAMME_ASSIGNMENT_TYPE.moved,
+  category: PROGRAMME_CATEGORY,
+  label: () => m.notification_programme_assignment_moved(),
+  description: () => m.notification_programme_assignment_moved_description(),
+  audience: { member: true },
+  routing: { debounceMinutes: 30, recipientStrategy: 'entity-user' },
+  payload: MOVED_PAYLOAD,
+  subject: () => m.email_programme_moved_subject(),
+  renderEmail: ({ payload, recipient, congregation }) => (
+    <ProgrammeAssignmentMoved
+      email={recipient.email}
+      firstname={recipient.firstname ?? undefined}
+      eventName={payload.eventName}
+      eventDate={payload.eventDate}
+      moves={payload.moves.map(move => ({
+        id: `${move.itemId}-${move.role}-${move.room?.name ?? ''}`,
+        assignment: noticePartName(move.assignmentName, move.room),
+        before: move.before,
+        after: move.after,
+      }))}
+      link={payload.link}
+      baseUrl={congregation.baseUrl}
+      platformName={congregation.displayName}
+    />
+  ),
+  example: {
+    eventName: 'Sample meeting',
+    eventDate: 'every Wednesday at 19:30, from 9 Dec',
+    moves: [
+      {
+        itemId: 1,
+        assignmentName: 'Sample part',
+        role: 'speaker' as const,
+        before: 'Thu 10 Dec 19:00',
+        after: 'Wed 9 Dec 19:30',
+      },
+    ],
+    link: '/board',
+  },
+})
+
 // `manifest()` erases the payload generic so the central registry can iterate
 // definitions without narrowing to a union. See defineNotificationType docs.
-export const eventsNotifications = manifest(programmeAssignmentAssigned, programmeAssignmentUnassigned)
+export const eventsNotifications = manifest(
+  programmeAssignmentAssigned,
+  programmeAssignmentUnassigned,
+  programmeAssignmentMoved,
+)

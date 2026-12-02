@@ -23,7 +23,7 @@ afterAll(async () => {
 
 describe('repetitionOriginOf', () => {
   it('reads the repetition’s name, its hours on the day the event stands for, its answers and people', async () => {
-    let outcome: { origin: unknown; none: unknown; ids: { rule: number; place: number } } | undefined
+    let outcome: { origin: unknown; left: unknown; none: unknown; ids: { rule: number; place: number } } | undefined
     try {
       await testDb.$transaction(async (tx: Tx) => {
         const stamp = `origin-${process.pid}-${Date.now()}`
@@ -60,9 +60,13 @@ describe('repetitionOriginOf', () => {
         const loose = await tx.event.create({
           data: { name: 'Seul', startDate: new Date(), endDate: new Date(), congregationId },
         })
+        const origin = await repetitionOriginOf(tx, event.id, congregationId, 'Europe/Paris')
+        // The repetition changed from the 9th, and the event stayed as it was.
+        await tx.recurrenceRule.update({ where: { id: rule.id }, data: { validUntil: '2026-12-08' } })
         outcome = {
           ids: { rule: rule.id, place: place.id },
-          origin: await repetitionOriginOf(tx, event.id, congregationId, 'Europe/Paris'),
+          origin,
+          left: (await repetitionOriginOf(tx, event.id, congregationId, 'Europe/Paris'))?.leftBehind,
           none: await repetitionOriginOf(tx, loose.id, congregationId, 'Europe/Paris'),
         }
         throw new Rollback()
@@ -76,11 +80,13 @@ describe('repetitionOriginOf', () => {
       startTime: '09:30',
       endTime: '11:00',
       name: 'Prédication',
+      leftBehind: false,
       startDate: new Date('2026-12-09T08:30:00Z'),
       endDate: new Date('2026-12-09T10:00:00Z'),
       answers: [{ fieldId: outcome?.ids.place, value: 'Salle du Royaume', memberId: null }],
       assignees: { 7: 40 },
     })
+    expect(outcome?.left).toBe(true)
     expect(outcome?.none).toBeNull()
   })
 })

@@ -312,6 +312,7 @@
     "notification_territory_sync_failed": "A sincronização de endereços falhou",
     "notification_programme_assignment_assigned": "Foi-lhe atribuída uma designação ou tarefa",
     "notification_programme_assignment_unassigned": "Foi-lhe retirada uma designação ou tarefa",
+    "notification_programme_assignment_moved": "As suas designações mudam de data",
     "board_sections_new_success": "A secção “{name}” foi criada com êxito.",
     "board_sections_edit_success": "A secção “{name}” foi atualizada com êxito.",
     "board_sections_visibility_self_lockout_warning": "Não vai receber as notificações desta secção.",
@@ -884,6 +885,7 @@
     "email_territory_sync_subject": "Atualização dos dados dos territórios",
     "email_territory_sync_failed_subject": "A sincronização BANO falhou",
     "email_programme_assigned_subject": "Foi-lhe atribuída uma designação no programa",
+    "email_programme_moved_subject": "As suas designações mudam de data",
     "email_programme_unassigned_subject": "A sua designação no programa foi cancelada",
     "verify_email_title": "Confirmar o seu endereço de e-mail",
     "verify_email_message": "Para terminar, abra a ligação enviada para {email}. É válida durante 24 horas.",
@@ -3962,6 +3964,10 @@
     "email_board_updated_document_body": "O documento “{filename}” acabou de ser atualizado. Consulte as alterações.",
     "email_programme_assigned_preview": "Tem uma nova designação no programa…",
     "email_programme_assigned_heading": "Nova designação no programa.",
+    "email_programme_moved_preview": "Uma recorrência muda de dia ou de horário…",
+    "email_programme_moved_heading": "As suas designações mudam de data.",
+    "email_programme_moved_body": "{eventName} realiza-se {eventDate}. Eis as suas designações, com a data anterior e a nova.",
+    "email_programme_moved_line": "{before} → {after}",
     "email_programme_assigned_greeting": "Olá, {name}!",
     "email_programme_assigned_body_1": "Foi-lhe atribuída a função de {role} em “{assignmentName}”, na reunião {eventName} ({eventDate}).",
     "email_programme_assigned_body_2": "Consulte a página do programa para ver o tema, os detalhes e quaisquer recursos associados.",
@@ -5928,6 +5934,7 @@
     "notification_category_territory_hint": "para sincronizações que inicia",
     "notification_programme_assignment_assigned_description": "Meia hora depois, caso a designação seja entretanto cancelada.",
     "notification_programme_assignment_unassigned_description": "Só se a designação já lhe tiver sido comunicada.",
+    "notification_programme_assignment_moved_description": "Meia hora depois, quando uma recorrência muda de dia ou de horário.",
     "account_privacy_subtitle": "Os seus dados pessoais e os seus direitos.",
     "account_consent_title": "Consentimento",
     "account_consent_given": "Dado em {date} · versão {version}",
@@ -8127,7 +8134,6 @@
     "repetitions_form_kind_none": "Nenhum tipo para repetir: crie primeiro um tipo em Definições › Tipos de evento.",
     "repetitions_form_rhythm": "Ritmo",
     "repetitions_form_rhythm_body": "Quando os seus eventos acontecem. São criados com dois meses de antecedência, com os planeamentos do seu tipo.",
-    "repetitions_form_rhythm_fixed": "O dia e o horário mudam a partir de uma data.",
     "repetitions_form_weekday": "Todas as semanas, à",
     "repetitions_form_start": "Início",
     "repetitions_form_end": "Fim",
@@ -8141,6 +8147,81 @@
     "repetitions_form_submit": "Gravar",
     "repetitions_flash_created": "Recorrência criada. Os seus eventos são criados durante a noite.",
     "repetitions_flash_saved": "Recorrência gravada.",
+    "repetitions_change_from": "A partir de",
+    "repetitions_change_list": "Próximos eventos",
+    "repetitions_change_none": "Nenhum evento criado a partir dessa data. Os seguintes terão os novos valores.",
+    "repetitions_change_footnote": "O que um evento alterou só para si, mantém-no; o resto segue a recorrência. Um evento com a assistência registada nunca muda de dia.",
+    "repetitions_change_values": "terá os novos valores",
+    "repetitions_change_moves": "→ {to}",
+    "repetitions_change_prepared": "preparado",
+    "repetitions_change_left": "fica como está",
+    "repetitions_change_own": "tem valores próprios",
+    "repetitions_change_keeps": "mantém-nos",
+    "repetitions_change_counted": "assistência registada",
+    "repetitions_change_fixed": "não muda",
+    "repetitions_change_past": "já começou",
+    "repetitions_change_late": "a sua nova hora já passou",
+    "repetitions_change_end": "fica nesse dia: a sua recorrência termina em {day}",
+    "repetitions_change_dropped": "eliminado: {day} já tem o seu evento",
+    "repetitions_change_that_week": "fica nesse dia: {day} é antes de {from}",
+    "repetitions_change_deleted": "eliminado · não volta",
+    "repetitions_change_move_prepared": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Transferir também o evento preparado",
+                "countPlural=*": "Transferir também os {count} eventos preparados"
+            }
+        }
+    ],
+    "repetitions_change_prepared_hint": "As pessoas de um planeamento publicado são avisadas.",
+    "repetitions_error_from": "Nem antes de hoje, nem depois do seu último dia.",
+    "repetitions_flash_moved": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento transferido.",
+                "countPlural=*": "{count} eventos transferidos."
+            }
+        }
+    ],
+    "repetitions_flash_left": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento preparado ficou como estava.",
+                "countPlural=*": "{count} eventos preparados ficaram como estavam."
+            }
+        }
+    ],
+    "repetitions_flash_dropped": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento duplicado eliminado.",
+                "countPlural=*": "{count} eventos duplicados eliminados."
+            }
+        }
+    ],
+    "repetitions_panel_change_edit": "Alterar esta mudança",
+    "repetitions_own_banner_left": "Fazia parte de «{repetition}»",
+    "repetitions_own_banner_left_body": "A recorrência mudou; este evento ficou como estava.",
     "repetitions_panel_edit": "Alterar",
     "repetitions_own_banner": "Faz parte de «{repetition}»",
     "repetitions_own_banner_body": "O que alterar aqui vale apenas para este evento. Para os seguintes, altere a recorrência.",

@@ -29,7 +29,31 @@ export async function refreshConflictFlags(
 
   if (overlappingEvents.length === 0) return
 
+  await reflag(db, overlappingEvents, memberId, congregationId)
+}
+
+/**
+ * Recomputes the `hasConflict` flag of everyone on the events given, in a few queries whatever their number: for events
+ * that moved, whose people are all to read again on their new day.
+ */
+export async function refreshEventsConflicts(db: TransactionClient, eventIds: number[], congregationId: number) {
+  if (eventIds.length === 0) return
+  const events = await db.event.findMany({
+    where: { id: { in: eventIds }, congregationId },
+    select: { id: true, startDate: true, endDate: true },
+  })
+  if (events.length > 0) await reflag(db, events, null, congregationId)
+}
+
+/** The rows `memberId` is on (everyone's when null), flagged by whether anyone on them is away at their event. */
+async function reflag(
+  db: TransactionClient,
+  overlappingEvents: { id: number; startDate: Date; endDate: Date }[],
+  memberId: number | null,
+  congregationId: number,
+) {
   const eventIds = overlappingEvents.map(event => event.id)
+  const held = memberId == null ? { not: null } : memberId
 
   // Fetch every affected row up front rather than per event. The previous shape issued
   // one parts query, one services query and two absence lookups PER EVENT PER ROW, so a
@@ -38,7 +62,7 @@ export async function refreshConflictFlags(
   const rooms = await db.itemRoom.findMany({
     where: {
       congregationId,
-      OR: [{ assigneeId: memberId }, { assistantId: memberId }],
+      OR: [{ assigneeId: held }, { assistantId: held }],
       item: { ...PART_ITEMS, eventId: { in: eventIds }, congregationId },
     },
     select: { id: true, itemId: true, assigneeId: true, assistantId: true, item: { select: { eventId: true } } },
@@ -47,7 +71,7 @@ export async function refreshConflictFlags(
 
   // Service-role rows have a single assignee, so no co-participant to consider.
   const services = await db.item.findMany({
-    where: { ...SERVICE_ITEMS, eventId: { in: eventIds }, assigneeId: memberId, congregationId },
+    where: { ...SERVICE_ITEMS, eventId: { in: eventIds }, assigneeId: held, congregationId },
     select: { id: true, eventId: true, assigneeId: true },
   })
 
@@ -70,8 +94,10 @@ export async function refreshConflictFlags(
   // One absence query covering the widest span of the matched events. It is a superset of
   // what any single event needs; `overlaps` below still applies the exact per-event range,
   // so the result is identical to the old per-(participant, event) query.
-  const windowStart = overlappingEvents.reduce((min, e) => (e.startDate < min ? e.startDate : min), startDate)
-  const windowEnd = overlappingEvents.reduce((max, e) => (e.endDate > max ? e.endDate : max), endDate)
+  const [first] = overlappingEvents
+  if (first == null) return
+  const windowStart = overlappingEvents.reduce((min, e) => (e.startDate < min ? e.startDate : min), first.startDate)
+  const windowEnd = overlappingEvents.reduce((max, e) => (e.endDate > max ? e.endDate : max), first.endDate)
 
   const absences =
     participantIds.size === 0

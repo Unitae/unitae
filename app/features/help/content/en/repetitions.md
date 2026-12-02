@@ -24,10 +24,25 @@ Each row gives the day and times of the recurring event, its name (the type’s 
 
 Click a row: the recurring event opens beside the list on a large screen, over it on a smaller one. It shows since when it has been in force, until when, its name and its upcoming events, including those with values of their own, changed for themselves only. The panel’s arrows go to the previous or next recurring event.
 
-## Creating and editing a recurring event
+## Creating a recurring event
 
 **New recurring event**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions and choose the people of its services filled in the form, such as the conductors. Its events are created overnight, two months ahead, each with those answers and people; a schedule they fill entirely is published at once, telling no one else.
 
 Each person chosen is told once, by e-mail, when you save the recurring event.
 
-In a recurring event’s panel, **Edit** changes its name, answers and people, for the events it creates afterwards. Its day and times change from a date. An event that is renamed or moved becomes its own: the recurring event no longer changes it.
+## Editing a recurring event
+
+In a recurring event’s panel, **Edit** changes its day, times, name, answers and people. **From**, at the bottom, says from which date: nothing changes before it. A week keeps one event: if the old day or the new one has already passed on that date, that week’s event stays where it is, and the recurring event changes the Monday after.
+
+Beside the form, **Coming events** says what each event will do:
+
+- those no one has touched follow, each in its own week;
+- those you have prepared change day or times only if you tick **Also move the prepared events**; otherwise they stay where they are, as events of their own;
+- an event changed for itself keeps its values, and an event whose attendance is entered never moves;
+- a deleted week does not come back.
+
+What an event holds of its own, such as an answer or a person, it keeps; the rest follows the recurring event.
+
+The people of a published schedule that changes date get a single e-mail, with all their assignments, their old date and the new one. A person the recurring event names is told once, about the recurring event. A change to come shows on the recurring event’s row; **Edit this change**, in its panel, takes it up again.
+
+An event renamed or moved on its own page becomes its own: the recurring event no longer changes it.

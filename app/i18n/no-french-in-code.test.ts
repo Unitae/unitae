@@ -24,6 +24,15 @@ const ALLOWED: Record<string, { strings: string[]; why: string }> = {
     strings: ['Réunion de milieu de semaine'],
     why: 'sample data for the email preview server, never sent',
   },
+  'features/events/emails/event-part-moved.tsx': {
+    strings: [
+      'Réunion de semaine',
+      'chaque mercredi à 19:30, à partir du 9 déc.',
+      'jeu. 10 déc. 19:00',
+      'mer. 9 déc. 19:30',
+    ],
+    why: 'sample data for the email preview server, never sent',
+  },
   'features/events/emails/event-part-unassigned.tsx': {
     strings: ['Réunion de milieu de semaine'],
     why: 'sample data for the email preview server, never sent',

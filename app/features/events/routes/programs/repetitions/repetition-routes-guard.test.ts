@@ -25,7 +25,12 @@ vi.mock('~/features/authentication/index.server', () => ({
 
 // The kinds the caller answers for.
 const own = vi.hoisted(() => ({ ids: [] as number[] }))
-const written = vi.hoisted(() => ({ created: 0, updated: 0 }))
+const written = vi.hoisted(() => ({
+  created: 0,
+  changes: [] as { ruleId: number; input: unknown }[],
+  result: null as unknown,
+}))
+const stored = vi.hoisted(() => ({ validUntil: null as string | null }))
 vi.mock('~/features/events/server/schedule-rights.server', () => ({
   responsibleKindIds: () => Promise.resolve(own.ids),
   canChangeEventsOfKind: (_db: unknown, can: (p: string) => boolean, _user: number, kindId: number) =>
@@ -60,7 +65,7 @@ vi.mock('~/features/events/server/repetition-form.queries', () => ({
               startTime: '09:30',
               endTime: '11:00',
               validFrom: '2026-12-09',
-              validUntil: null,
+              validUntil: stored.validUntil,
               name: null,
               answers: [],
               assignees: {},
@@ -72,10 +77,15 @@ vi.mock('~/features/events/server/repetition-writes.server', () => ({
     written.created += 1
     return Promise.resolve({ id: 1 })
   },
-  updateRepetitionValues: () => {
-    written.updated += 1
-    return Promise.resolve({ id: 1 })
+}))
+vi.mock('~/features/events/server/change-repetition.server', () => ({
+  changeRepetition: (_db: unknown, ruleId: number, input: unknown) => {
+    written.changes.push({ ruleId, input })
+    return Promise.resolve(written.result)
   },
+}))
+vi.mock('~/features/events/server/repetition-events.queries', () => ({
+  repetitionComing: () => Promise.resolve({ events: [], taken: [], deleted: [] }),
 }))
 
 function contextWith(permissions: string[]) {
@@ -102,7 +112,9 @@ const location = (thrown: unknown) => (thrown instanceof Response ? thrown.heade
 beforeEach(() => {
   own.ids = []
   written.created = 0
-  written.updated = 0
+  written.changes = []
+  written.result = { id: 4, from: '2099-03-04', moved: 0, left: 0, dropped: 0 }
+  stored.validUntil = null
 })
 
 describe('« Nouvelle récurrence »', () => {
@@ -134,17 +146,57 @@ describe('« Nouvelle récurrence »', () => {
 })
 
 describe('« Modifier » a repetition', () => {
-  it('changes a repetition of a kind « Gérer » or its responsible changes, and sends anyone else back', async () => {
-    const asManager = await editing.action({
-      request: post({ name: 'Visio' }),
+  const change = { ...rhythm, weekDay: '1', from: '2099-03-04', name: 'Visio', movePrepared: 'on' }
+  const edit = (entries: Record<string, string>, permissions: string[] = [Permission.CanManagePrograms]) =>
+    editing.action({ request: post(entries), context: contextWith(permissions), params: { ruleId: '4' } } as never)
+
+  it('changes it from the date for « Gérer » or its kind’s responsible, and sends anyone else back', async () => {
+    expect(location(await edit(change))).toBe('/programs/repetitions?repetition=4')
+    expect(written.changes).toEqual([
+      {
+        ruleId: 4,
+        input: {
+          name: 'Visio',
+          weekDay: 1,
+          startTime: '09:30',
+          endTime: '11:00',
+          from: '2099-03-04',
+          movePrepared: true,
+          fieldValues: {},
+          assignees: {},
+        },
+      },
+    ])
+    expect(location(await edit(change, []).catch(error => error))).toBe('/programs/repetitions')
+    expect(written.changes).toHaveLength(1)
+  })
+
+  // A change to come shows on the row of the repetition in force; one in force at once is a row of its own.
+  it('opens the repetition in force afterwards', async () => {
+    written.result = { id: 12, from: '2099-03-04', moved: 2, left: 0, dropped: 0 }
+    expect(location(await edit(change))).toBe('/programs/repetitions?repetition=4')
+    written.result = { id: 12, from: '2000-01-01', moved: 2, left: 0, dropped: 0 }
+    expect(location(await edit(change))).toBe('/programs/repetitions?repetition=12')
+  })
+
+  it('answers 400 under the date the change refuses, and under a rhythm that is wrong', async () => {
+    written.result = { refused: 'from' }
+    const late = (await edit(change)) as unknown as { data: { errors: object }; init: { status: number } }
+    expect([late.init.status, Object.keys(late.data.errors)]).toEqual([400, ['from']])
+    const wrong = (await edit({ ...change, endTime: '09:00' })) as unknown as { data: { errors: object } }
+    expect(Object.keys(wrong.data.errors)).toEqual(['endTime'])
+    expect(written.changes).toHaveLength(1)
+  })
+
+  it('sends back from one that has ended, which no longer changes', async () => {
+    stored.validUntil = '2000-01-01'
+    const load = editing.loader({
+      request: new Request('http://localhost/programs/repetitions/4/edit'),
       context: contextWith([Permission.CanManagePrograms]),
       params: { ruleId: '4' },
     } as never)
-    expect(location(asManager)).toBe('/programs/repetitions?repetition=4')
-    const refused = await editing
-      .action({ request: post({ name: 'Visio' }), context: contextWith([]), params: { ruleId: '4' } } as never)
-      .catch(error => error)
-    expect(location(refused)).toBe('/programs/repetitions')
-    expect(written.updated).toBe(1)
+    expect(location(await load.catch(error => error))).toBe('/programs/repetitions')
+    expect(location(await edit(change).catch(error => error))).toBe('/programs/repetitions')
+    expect(written.changes).toEqual([])
   })
 })
