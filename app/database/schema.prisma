@@ -1089,9 +1089,10 @@ model Event {
   recurrenceRule   RecurrenceRule? @relation(fields: [recurrenceRuleId], references: [id], onDelete: SetNull)
   recurrenceRuleId Int?
   occurrenceDay    String?
-  // Changed on its own (D21): set where an event is linked at other hours or days than its repetition's, and by a
-  // restore. While set, the event is not untouched: it does not move or go with its kind (spec §5.1a). A repetition
-  // letting go of its events clears it.
+  // Changed on its own (D21): set by a restore of one that was, and from 7d-2d by a person changing one. Linking never
+  // sets it: an event at other hours than its repetition's stays an event of its own (user, 2026-12-02). While set, the
+  // event is not untouched: it does not move or go with its kind (spec §5.1a). A repetition letting go of its events
+  // clears it.
   changedOnce      Boolean         @default(false)
   // When it received its kind's schedules (D65, D71): set by whatever gives them, so the job never refills an event
   // whose schedules were removed on purpose: a person giving a programme, and the job giving its meetings theirs.
