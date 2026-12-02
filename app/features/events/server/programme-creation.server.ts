@@ -53,11 +53,12 @@ const HOURS = /^([01]\d|2[0-3]):[0-5]\d$/
 /**
  * « Créer un nouvel évènement » (D74): one event of any kind the congregation plans programmes with, on that day, at the
  * hours given or its kind's, or from that day to the last day given or its kind's own length (D14, D59), with its
- * kind's schedules. Hours that are wrong or cleared are refused under their field as « Autre évènement »'s are, and a last
- * day as « Modifier la réunion »'s is (lastDayRefusal, and 31 days at most): never replaced by the kind's. A day the kind already has an event on is refused, naming that event for the
- * page to point to (« Voir cet évènement »): never a second one, and never one filled here — a meeting created ahead
- * without its programme offers « Créer le programme » on its own page. The event belongs to no repetition: when the job
- * reaches that day, it counts as a repetition's occurrence only at that repetition's exact hours.
+ * kind's schedules. Hours that are wrong or cleared are refused under their field as « Autre évènement »'s are, and a
+ * last day as « Modifier la réunion »'s is (lastDayRefusal, and 31 days at most): never replaced by the kind's. A day the
+ * kind already has an event on is refused, naming that event for the page to point to (« Voir cet évènement »): never a
+ * second one, and never one filled here — a meeting created ahead without its programme offers « Créer le programme » on
+ * its own page. The event belongs to no repetition: when the job reaches that day, it counts as a repetition's occurrence
+ * only at that repetition's exact hours.
  */
 export async function createProgrammeOnDay(
   db: TransactionClient,
