@@ -189,6 +189,10 @@ export async function changeEventKind(
     data: {
       templateId: kind.id,
       name: kind.name,
+      // Another kind's event is no longer an occurrence of the repetition it was made by.
+      recurrenceRuleId: null,
+      occurrenceDay: null,
+      changedOnce: false,
       // A meeting created ahead that someone changes is theirs from then on, as editing it does.
       ...(event.origin === EventOrigin.Job && { origin: EventOrigin.Manual, createdById: userId }),
     },

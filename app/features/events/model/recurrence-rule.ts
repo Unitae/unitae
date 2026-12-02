@@ -100,6 +100,14 @@ function weekdayOf(day: string): number {
   return new Date(`${day}T12:00:00Z`).getUTCDay()
 }
 
+/**
+ * Whether a repetition's hours cannot be read, so it plans nothing and links nothing: not HH:MM, on a kind of hours (a
+ * whole-days one has none to read). A restored archive can carry any text.
+ */
+export function unreadableRule(rule: Pick<RuleTerms, 'startTime' | 'endTime'>, kind: { wholeDays: boolean }): boolean {
+  return !kind.wholeDays && !(HOURS.test(rule.startTime) && HOURS.test(rule.endTime))
+}
+
 export interface EventToLink {
   id: number
   startDate: Date

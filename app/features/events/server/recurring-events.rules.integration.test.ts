@@ -22,7 +22,7 @@ const testDb = new PrismaClient({ adapter })
 type Tx = Parameters<Parameters<typeof testDb.$transaction>[0]>[0]
 class Rollback extends Error {}
 
-const { extendRecurringEvents } = await import('./recurring-events.server')
+const { extendRecurringEvents, syncRecurringKinds } = await import('./recurring-events.server')
 
 const PARIS = 'Europe/Paris'
 // Monday 16 November 2026, 02:00 in Paris: the job plans up to Saturday 16 January 2027.
@@ -34,6 +34,7 @@ afterAll(async () => {
 })
 
 let seq = 0
+let kindSeq = 0
 /** Runs `fn` in a fresh congregation in Paris, rolled back; returns what it returns. */
 async function inCongregation<T>(fn: (tx: Tx, congregationId: number) => Promise<T>): Promise<T> {
   let result: T | undefined
@@ -69,7 +70,7 @@ async function kindWithRules(tx: Tx, congregationId: number, kind: { weekDay: nu
   const created = await tx.eventTemplate.create({
     data: {
       name: 'Réunion pour la prédication',
-      key: `preaching-${seq}`,
+      key: `preaching-${kindSeq++}`,
       weekDay: kind.weekDay,
       startTime: rules[0]?.startTime ?? '09:30',
       endTime: rules[0]?.endTime ?? '11:00',
@@ -232,16 +233,104 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
     expect(outcome.events.filter(event => event.rule === outcome.ruleIds[1]).length).toBeGreaterThan(0)
   })
 
-  it('skips a repetition whose hours cannot be read and plans the kind’s others', async () => {
+  it('skips a repetition whose hours cannot be read, plans the kind’s others, and leaves every other kind its meetings', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
       const { kindId, ruleIds } = await kindWithRules(tx, congregationId, { weekDay: 3 }, [
         { weekDay: 3, startTime: '09:30', endTime: '11:00' },
         { weekDay: 1, startTime: '7h45', endTime: '18:45' },
       ])
+      // An unlinked event of the kind on the unreadable repetition's weekday: its hours are looked at to link it.
+      await tx.event.create({
+        data: {
+          name: 'Ancienne',
+          templateId: kindId,
+          origin: 'manual',
+          startDate: combineLocalDateTime('2026-11-23', '12:00', PARIS),
+          endDate: combineLocalDateTime('2026-11-23', '13:00', PARIS),
+          congregationId,
+        },
+      })
+      const other = await kindWithRules(tx, congregationId, { weekDay: 5 }, [
+        { weekDay: 5, startTime: '18:00', endTime: '19:00' },
+      ])
       await run(tx, congregationId)
-      return { ruleIds, events: await eventsOf(tx, kindId) }
+      const kind = await tx.eventTemplate.findFirstOrThrow({ where: { id: kindId }, select: { generatedUntil: true } })
+      return {
+        ruleIds,
+        kindId,
+        otherId: other.kindId,
+        events: await eventsOf(tx, kindId),
+        others: await eventsOf(tx, other.kindId),
+        kind,
+      }
     })
     expect(outcome.events.filter(event => event.rule === outcome.ruleIds[0])).toHaveLength(9)
     expect(outcome.events.filter(event => event.rule === outcome.ruleIds[1])).toEqual([])
+    expect(outcome.others).toHaveLength(9)
+    // The kind's mark speaks for every repetition: it is not raised past one that was skipped.
+    expect(outcome.kind.generatedUntil).toBeNull()
+  })
+
+  // A restore links the events of every recurring kind, unreadable repetitions included: it must not fail on one.
+  it('links what it can when a restore meets an unreadable repetition', async () => {
+    const linked = await inCongregation(async (tx, congregationId) => {
+      const { kindId, ruleIds } = await kindWithRules(tx, congregationId, { weekDay: 3 }, [
+        { weekDay: 3, startTime: '09:30', endTime: '11:00' },
+        { weekDay: 1, startTime: '7h45', endTime: '18:45' },
+      ])
+      for (const [day, start, end] of [
+        ['2026-11-23', '12:00', '13:00'],
+        ['2026-11-25', '09:30', '11:00'],
+      ] as const) {
+        await tx.event.create({
+          data: {
+            name: 'Restaurée',
+            templateId: kindId,
+            origin: 'manual',
+            startDate: combineLocalDateTime(day, start, PARIS),
+            endDate: combineLocalDateTime(day, end, PARIS),
+            congregationId,
+          },
+        })
+      }
+      await syncRecurringKinds(tx, { congregationId, timeZone: PARIS, now: NOW })
+      const rows = await eventsOf(tx, kindId)
+      return { ruleIds, rows }
+    })
+    expect(linked.rows.map(row => [row.day, row.rule])).toEqual([
+      ['2026-11-23', null],
+      ['2026-11-25', linked.ruleIds[0]],
+    ])
+  })
+
+  it('plans every repetition of a kind with no weekday of its own', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const { kindId, ruleIds } = await kindWithRules(tx, congregationId, { weekDay: null }, [
+        { weekDay: 1, startTime: '17:45', endTime: '18:45' },
+        { weekDay: 3, startTime: '09:30', endTime: '11:00' },
+      ])
+      await run(tx, congregationId)
+      const rules = await tx.recurrenceRule.findMany({ orderBy: { id: 'asc' }, select: { validUntil: true } })
+      return { ruleIds, events: await eventsOf(tx, kindId), rules }
+    })
+    expect(outcome.events.filter(event => event.rule === outcome.ruleIds[0])).toHaveLength(9)
+    expect(outcome.events.filter(event => event.rule === outcome.ruleIds[1])).toHaveLength(9)
+    expect(outcome.rules).toEqual([{ validUntil: null }, { validUntil: null }])
+  })
+
+  it('plans each repetition from its own mark, and leaves the days another one already made', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const { kindId, ruleIds } = await kindWithRules(tx, congregationId, { weekDay: 1 }, [
+        { weekDay: 1, startTime: '17:45', endTime: '18:45', generatedUntil: HORIZON },
+        { weekDay: 3, startTime: '09:30', endTime: '11:00', generatedUntil: '2026-11-30' },
+      ])
+      await tx.eventTemplate.update({ where: { id: kindId }, data: { generatedUntil: HORIZON } })
+      await run(tx, congregationId)
+      return { ruleIds, events: await eventsOf(tx, kindId) }
+    })
+    expect(outcome.events.filter(event => event.rule === outcome.ruleIds[0])).toEqual([])
+    const wednesdays = outcome.events.filter(event => event.rule === outcome.ruleIds[1])
+    expect(wednesdays[0]?.day).toBe('2026-12-02')
+    expect(wednesdays.at(-1)?.day).toBe('2027-01-13')
   })
 })
