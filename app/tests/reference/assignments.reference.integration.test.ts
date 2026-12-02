@@ -387,7 +387,7 @@ describe('assignments, publishing and their notices', () => {
     await step('bulk publish', async () => {
       // A meeting created ahead holding its schedules is published with the others; one whose programme was removed
       // waits.
-      const names = ['weekend-1', 'midweek-3', 'weekend-3', 'memorial-1', 'midweek-ahead-1', 'weekend-ahead-2']
+      const names = ['weekend-1', 'midweek-3', 'weekend-3', 'memorial-1', 'midweek-ahead-1', 'weekend-ahead-1']
       // The administrator holds every right, « Publier » included.
       const result = await bulkReleaseEvents(
         names.map(name => event(name)),

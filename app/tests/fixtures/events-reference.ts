@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '~/database/generated/client'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
+import { daysOnWeekday } from '~/features/events/model/programme-dates'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 import {
   setTemplatePartAllowedRoles,
@@ -12,7 +13,7 @@ import { assignPart, assignServicePart } from '~/features/events/server/event-pa
 import { releaseEvent } from '~/features/events/server/event-status.server'
 import { setTemplateResponsible } from '~/features/events/server/event-templates.server'
 import { createExternalSpeaker } from '~/features/events/server/external-speakers.server'
-import { createProgrammeOnDay, createProgrammeSeries } from '~/features/events/server/programme-creation.server'
+import { createProgrammeOnDay } from '~/features/events/server/programme-creation.server'
 import { extendRecurringEvents } from '~/features/events/server/recurring-events.server'
 import { deleteSchedule } from '~/features/events/server/schedule-changes.server'
 import { seedDefaultTemplates } from '~/features/events/server/seed-templates.server'
@@ -220,18 +221,19 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
 
   const ctx = { congregationId, timezone: REFERENCE_TIMEZONE, actorId: adminId }
   await withScope(congregationId, async db => {
-    // Three weeks of programmes, from Monday 8 March.
-    const series = await createProgrammeSeries(
-      db,
-      { templateIds: [templates('midweek'), templates('weekend')], from: '2027-03-08', to: '2027-03-28' },
-      ctx,
-    )
-    if (series.created.length !== 6 || series.existing !== 0) {
-      throw new Error(`the fixture expected 6 new programmes, the series made ${series.created.length}`)
+    // Three weeks of programmes, from Monday 8 March, made one at a time: each regular meeting on its weekday.
+    for (const name of ['midweek', 'weekend'] as const) {
+      const { weekDay } = await db.eventTemplate.findFirstOrThrow({
+        where: { id: templates(name), congregationId },
+        select: { weekDay: true },
+      })
+      if (weekDay == null) throw new Error(`the fixture expected ${name} to have a weekday`)
+      for (const day of daysOnWeekday(weekDay, '2027-03-08', '2027-03-28')) {
+        await createProgrammeOnDay(db, { templateId: templates(name), day }, ctx)
+      }
     }
     await createProgrammeOnDay(db, { templateId: templates('memorial'), day: '2027-03-22' }, ctx)
-    // The meetings created ahead: the one the series makes before its first day, then the daily job's, two months past
-    // today, each given its kind's schedules by the job.
+    // The meetings created ahead by the daily job, two months past today, each given its kind's schedules.
     const created = await extendRecurringEvents(db, {
       congregationId,
       timeZone: REFERENCE_TIMEZONE,
@@ -264,14 +266,14 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
   // (« Pas encore de programme »), and the job, which gave it, never refills it.
   await withScope(congregationId, async db => {
     const schedules = await db.schedule.findMany({
-      where: { eventId: event('weekend-ahead-2'), congregationId },
+      where: { eventId: event('weekend-ahead-1'), congregationId },
       select: { id: true },
       orderBy: { id: 'asc' },
     })
-    if (schedules.length === 0) throw new Error('the fixture expected weekend-ahead-2 to hold its schedules')
+    if (schedules.length === 0) throw new Error('the fixture expected weekend-ahead-1 to hold its schedules')
     for (const schedule of schedules) {
       if ((await deleteSchedule(db, schedule.id, congregationId, adminId)) == null) {
-        throw new Error('the fixture could not remove a schedule of weekend-ahead-2')
+        throw new Error('the fixture could not remove a schedule of weekend-ahead-1')
       }
     }
   })

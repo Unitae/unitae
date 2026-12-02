@@ -1,13 +1,6 @@
 {
   "all": [
     {
-      "eventId": "<event:weekend-ahead-1>",
-      "name": "Réunion du week-end",
-      "startDate": "2027-03-06T09:00:00.000Z",
-      "isDraft": true,
-      "count": 5
-    },
-    {
       "eventId": "<event:memorial-1>",
       "name": "Mémorial",
       "startDate": "2027-03-22T18:00:00.000Z",
@@ -43,7 +36,7 @@
       "count": 12
     },
     {
-      "eventId": "<event:weekend-ahead-3>",
+      "eventId": "<event:weekend-ahead-2>",
       "name": "Réunion du week-end",
       "startDate": "2027-04-10T08:00:00.000Z",
       "isDraft": true,
@@ -57,7 +50,7 @@
       "count": 12
     },
     {
-      "eventId": "<event:weekend-ahead-4>",
+      "eventId": "<event:weekend-ahead-3>",
       "name": "Réunion du week-end",
       "startDate": "2027-04-17T08:00:00.000Z",
       "isDraft": true,
@@ -71,7 +64,7 @@
       "count": 12
     },
     {
-      "eventId": "<event:weekend-ahead-5>",
+      "eventId": "<event:weekend-ahead-4>",
       "name": "Réunion du week-end",
       "startDate": "2027-04-24T08:00:00.000Z",
       "isDraft": true,
@@ -85,7 +78,7 @@
       "count": 12
     },
     {
-      "eventId": "<event:weekend-ahead-6>",
+      "eventId": "<event:weekend-ahead-5>",
       "name": "Réunion du week-end",
       "startDate": "2027-05-01T08:00:00.000Z",
       "isDraft": true,

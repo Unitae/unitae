@@ -2,7 +2,7 @@
   "countsAnyMeeting": true,
   "serviceYear": [
     {
-      "eventId": "<event:weekend-ahead-6>",
+      "eventId": "<event:weekend-ahead-5>",
       "name": "Réunion du week-end",
       "startDate": "2027-05-01T08:00:00.000Z",
       "day": "2027-05-01",
@@ -34,7 +34,7 @@
       "onlineById": null
     },
     {
-      "eventId": "<event:weekend-ahead-5>",
+      "eventId": "<event:weekend-ahead-4>",
       "name": "Réunion du week-end",
       "startDate": "2027-04-24T08:00:00.000Z",
       "day": "2027-04-24",
@@ -66,7 +66,7 @@
       "onlineById": null
     },
     {
-      "eventId": "<event:weekend-ahead-4>",
+      "eventId": "<event:weekend-ahead-3>",
       "name": "Réunion du week-end",
       "startDate": "2027-04-17T08:00:00.000Z",
       "day": "2027-04-17",
@@ -98,7 +98,7 @@
       "onlineById": null
     },
     {
-      "eventId": "<event:weekend-ahead-3>",
+      "eventId": "<event:weekend-ahead-2>",
       "name": "Réunion du week-end",
       "startDate": "2027-04-10T08:00:00.000Z",
       "day": "2027-04-10",
@@ -130,7 +130,7 @@
       "onlineById": null
     },
     {
-      "eventId": "<event:weekend-ahead-2>",
+      "eventId": "<event:weekend-ahead-1>",
       "name": "Réunion du week-end",
       "startDate": "2027-04-03T08:00:00.000Z",
       "day": "2027-04-03",
@@ -272,22 +272,6 @@
       "onlineAt": "2027-03-03T09:00:00.000Z",
       "onlineBy": null,
       "onlineById": "<account:admin>"
-    },
-    {
-      "eventId": "<event:weekend-ahead-1>",
-      "name": "Réunion du week-end",
-      "startDate": "2027-03-06T09:00:00.000Z",
-      "day": "2027-03-06",
-      "kind": "weekend",
-      "templateId": "<template:weekend>",
-      "inPerson": null,
-      "inPersonAt": null,
-      "inPersonBy": null,
-      "inPersonById": null,
-      "online": null,
-      "onlineAt": null,
-      "onlineBy": null,
-      "onlineById": null
     }
   ],
   "lastWeek": [
