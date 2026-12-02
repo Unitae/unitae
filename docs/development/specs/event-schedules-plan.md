@@ -2,7 +2,7 @@
 
 **Status:** In progress (2026-12-01) — implementation plan for [event schedules](./event-schedules.md)
 and [event documents](./event-documents.md). PRs 0 to 6, PR 7's steps 7-0, 7a-1, 7b-1, 7b-2, 7c, 7d-1a, 7d-1b, 7d-1c-1 and 7d-1c-2,
-and the first event document (Doc 1) have shipped; §3 says what is under way. Decisions D1–D74 are in the
+and the first event document (Doc 1) have shipped; §3 says what is under way. Decisions D1–D75 are in the
 spec; the plan adds no product decision of its own, only the technical choices listed in §1.
 **Author:** Nathanaël Cherrier
 **Related:** [Meeting Attendance](../meeting-attendance.md), [Data Transfer](../data-transfer.md),
@@ -159,8 +159,8 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7d-1b | Repetitions: the archive carries rules and the events' links to their occurrence and `schedulesGivenAt` (archive 2.34) — shipped (#741) | bump | none |
 | 7d-1c-1 | Repetitions: the untouched-event test replacing `EMPTY_MEETING` (spec §5.1a, T13): the mark, its trigger and backfill, every mover and deleter reading it — shipped (#742) | — | none |
 | 7d-1c-2 | Repetitions: the job gives events their kind's schedules (D65, D71), `schedulesGivenAt` set by every giver — shipped (#745) | — | yes (job meetings show their schedules) |
-| 7d-2a | The job plans every repetition in force, several per kind, each from its own weekday, hours, name and mark; one « N réunions créées » entry per kind; a kind with one repetition behaves exactly as today | — | none |
-| 7d-2b | « Créer un nouvel évènement » (D74): one event of any kind at a time, no series; on a day its repetition already made, « Voir cet évènement » | — | yes |
+| 7d-2a | The job plans every repetition in force, several per kind, each from its own weekday, hours, name and mark; one « N réunions créées » entry per kind; a kind with one repetition behaves exactly as today — in review (#748) | — | none |
+| 7d-2b | « Créer un nouvel évènement » (D74, D75): one event of any kind at a time, its own hours or last day, no series; on a day the kind already has an event on, « Voir cet évènement »; the job links an event only at a repetition's exact hours — in review (#749) | — | yes |
 | 7d-2c | « Répétitions » page under Réunions (D56): every repetition by kind, side panel, rights, help | — | yes |
 | 7d-2d | The repetition form: create and edit (rhythm, name, answers, in-form assignees), copied onto its events as the system; the job stops copying the kind's Réglages day and hours onto its repetition; a schedule filled entirely from it starts published, without notice (D68, D72); a rename sets `changedOnce` (D21) and `letGo` keeps a person's | bump | yes |
 | 7d-3a | Changing a repetition from a date (« À partir du »): its coming events listed with what each will do, untouched ones follow, « Déplacer aussi les N préparés », counted ones never move (D57, D67); day and hours leave Réglages (D58) | — | yes |
