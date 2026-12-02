@@ -17,7 +17,7 @@ export {
   isAttendanceKind,
   parseAttendanceKind,
 } from './model/attendance-kind.type'
-export { dayLabel, dayLabelShort } from './model/day-label'
+export { dayLabel, dayLabelShort, dayNameInSentence } from './model/day-label'
 export { type ProgrammeTemplateCounts, programmeTemplate } from './model/empty-meetings'
 export { formatEventWhen, MAX_KIND_DAYS, MAX_WEEKLY_KIND_DAYS } from './model/event-days'
 export { EVENT_ORIGINS, EventOrigin, isEventOrigin } from './model/event-origin.type'

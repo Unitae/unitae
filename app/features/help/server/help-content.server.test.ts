@@ -45,6 +45,7 @@ const SHIPPED_SLUGS = [
   'pioneers',
   'prospection',
   'publisher-arrivals-departures',
+  'repetitions',
   'reset-two-step',
   'schedule-templates',
   'schedules',

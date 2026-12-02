@@ -105,6 +105,7 @@
     "sidebar_publisher_groups": "Groupes de prédication",
     "sidebar_my_group": "Mon groupe",
     "sidebar_programs": "Programmes",
+    "sidebar_repetitions": "Répétitions",
     "sidebar_external_speakers": "Orateurs extérieurs",
     "sidebar_absences": "Absences",
     "sidebar_territories": "Territoires",
@@ -8056,5 +8057,60 @@
     "programs_rooms_removed": "Salle retirée de cette réunion.",
     "settings_schedule_templates_room_moved": "Salle déplacée.",
     "settings_schedule_templates_room_up": "Monter",
-    "settings_schedule_templates_room_down": "Descendre"
+    "settings_schedule_templates_room_down": "Descendre",
+    "repetitions_meta_title": "Répétitions",
+    "repetitions_title": "Répétitions",
+    "repetitions_subtitle": "Ce qui revient chaque semaine. Chaque répétition crée ses évènements deux mois à l’avance.",
+    "repetitions_search_placeholder": "Rechercher une répétition",
+    "repetitions_show_ended": "Afficher les répétitions terminées",
+    "repetitions_filter_kind": "Type",
+    "repetitions_filter_kind_all": "Tous les types",
+    "repetitions_when": "{day} {start} – {end}",
+    "repetitions_change": "{what} à partir du {day}",
+    "repetitions_starts": "à partir du {day}",
+    "repetitions_ended": "terminée le {day}",
+    "repetitions_upcoming": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} à venir",
+                "countPlural=*": "{count} à venir"
+            }
+        }
+    ],
+    "repetitions_upcoming_own": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "dont {count} avec des valeurs propres",
+                "countPlural=*": "dont {count} avec des valeurs propres"
+            }
+        }
+    ],
+    "repetitions_empty_title": "Aucune répétition",
+    "repetitions_empty_description": "Un type d’évènement se répète quand il a un jour et des horaires dans Réglages › Types d’évènement.",
+    "repetitions_no_match": "Aucune répétition ne correspond.",
+    "repetitions_footnote": "Le responsable d’un type voit les répétitions de ses types ; ceux qui gèrent les programmes, toutes. Le responsable d’un planning n’y a pas accès : il remplit son planning sur chaque évènement. « Autre évènement » ne se répète pas : il n’apparaît pas ici.",
+    "repetitions_panel_title": "Chaque {day}, {start} – {end}",
+    "repetitions_panel_title_days": "Chaque {day} · {days}",
+    "repetitions_panel_since": "Depuis",
+    "repetitions_panel_starts": "À partir du",
+    "repetitions_panel_until": "Jusqu’au",
+    "repetitions_panel_name": "Nom",
+    "repetitions_panel_name_kind": "celui du type",
+    "repetitions_panel_events": "Évènements",
+    "repetitions_panel_no_events": "aucun à venir",
+    "repetitions_panel_change": "À partir du {day} :",
+    "repetitions_panel_settings": "Son jour et ses horaires se règlent pour l’instant sur le type, dans Réglages.",
+    "repetitions_panel_open_settings": "Ouvrir le type",
+    "repetitions_walk_previous": "Répétition précédente",
+    "repetitions_walk_next": "Répétition suivante"
 }

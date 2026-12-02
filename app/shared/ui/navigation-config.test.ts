@@ -27,6 +27,7 @@ function permissions(overrides: Partial<NavigationPermissions> = {}): Navigation
     canViewProspection: false,
     canManageTerritories: false,
     canViewPrograms: false,
+    canViewRepetitions: false,
     canViewAbsences: false,
     canViewActivity: false,
     canViewExternalSpeakers: false,
@@ -135,6 +136,27 @@ describe('buildManagementSections', () => {
     // Viewing programmes does not grant seeing other people's absences: the page would turn them away.
     expect(programsOf({ canViewPrograms: true })).toEqual(['programs'])
     expect(programsOf({})).toBeUndefined()
+  })
+
+  // « Répétitions » sits under the programmes (D56), for « Gérer » or a kind's own responsible, who may hold no other right.
+  it('adds the repetitions page after the programmes, behind its own right', () => {
+    const programsOf = (granted: Partial<NavigationPermissions>) =>
+      buildManagementSections(permissions(granted))
+        .find(section => section.id === 'programs')
+        ?.items.map(item => item.id)
+
+    expect(programsOf({ canViewPrograms: true, canViewRepetitions: true, canViewAbsences: true })).toEqual([
+      'programs',
+      'repetitions',
+      'absences',
+    ])
+    expect(programsOf({ canViewRepetitions: true })).toEqual(['repetitions'])
+    // Its own entry lights up there, not « Programmes », whose prefix it shares.
+    const items = buildManagementSections(permissions({ canViewPrograms: true, canViewRepetitions: true })).flatMap(
+      section => section.items,
+    )
+    const current = items.filter(item => isNavItemCurrent(item, '/programs/repetitions')).map(item => item.id)
+    expect(current).toEqual(['repetitions'])
   })
 
   // The section reads « Réunions » and takes the attendance page, for whoever may enter the counts.

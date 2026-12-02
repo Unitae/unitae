@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { commitSession, getSession } from '~/features/authentication/server/session.server'
 import { DemoBanner } from '~/features/demo'
 import { demoRoleOf, isDemoCongregation, refusedInDemoCopy, touchDemoCopy } from '~/features/demo/index.server'
-import { answersForProgrammesOf } from '~/features/events/index.server'
+import { answersForProgrammesOf, responsibilitiesOf } from '~/features/events/index.server'
 import { HelpAccessProvider, HelpPanel } from '~/features/help'
 import { helpReaderFor, visibleHelpSlugsFor } from '~/features/help/index.server'
 import { helpLocaleFor } from '~/features/help/model/help-links'
@@ -147,6 +147,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         canViewProspection: can(Permission.CanViewProspection),
         canManageTerritories: can(Permission.CanManageTerritories),
         canViewPrograms: can(Permission.CanViewPrograms),
+        // « Répétitions » (D56): « Gérer », or a kind's own responsible; read once per request, never for a manager.
+        canViewRepetitions: can(Permission.CanManagePrograms) || (await responsibilitiesOf(context)).kinds,
         canViewAbsences: can(Permission.CanViewAbsences),
         canViewActivity: can(Permission.CanViewActivity),
         canViewExternalSpeakers: can(Permission.CanViewExternalSpeakers) || can(Permission.CanManageExternalSpeakers),
