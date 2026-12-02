@@ -717,8 +717,8 @@ touches (D63) and re-reads the help articles of its screens.
     (`planKindRule`, and `single` in `extendTemplate`): when one of two rules ends, the copying rewrites the one left to
     the kind's day and hours; and a rule that takes over from another on a date reads the kind's mark, so its first two
     months are taken for left out on purpose. A kind just made recurring, with one event made by hand ahead and no mark,
-    still starts after that event, as a restore expects. And once the copying goes, the backfill (a kind with a weekday and no rule) must not bring back a stopped
-    repetition whose rule was deleted before it began. **7d-2b**
+    still starts after that event, as a restore expects. And once the copying goes, the backfill (a kind with a weekday
+    and no rule) must not bring back a stopped repetition whose rule was deleted before it began. **7d-2b**
     replaces series creation with « Créer un nouvel évènement » (D74). **7d-2c** is the page, **7d-2d** the form and
     D68/D72 (archive bump: the rules' answers and assignees name fields and people, which a restore remaps), **7d-3a**
     the change from a date, **7d-3b** « Arrêter » and deleting a kind. Built from the round B boards (`TourB-Repetitions`,
