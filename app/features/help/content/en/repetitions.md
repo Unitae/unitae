@@ -4,7 +4,7 @@ slug: repetitions
 title: Where can I see the meetings that come back every week?
 summary: The Recurring events page lists what comes back every week, type by type, with the upcoming events of each one.
 module: programs
-permission: CanManagePrograms, ScheduleResponsible
+permission: CanManagePrograms, KindResponsible
 keywords: recurring, recurring events, every week, repeat, regular, regular meeting, day, times, from, ended
 related: schedules
 order: 3

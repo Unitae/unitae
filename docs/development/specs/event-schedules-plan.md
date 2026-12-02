@@ -1,9 +1,9 @@
 # Implementation plan: event schedules and event documents
 
 **Status:** In progress (2026-12-02) — implementation plan for [event schedules](./event-schedules.md)
-and [event documents](./event-documents.md). PRs 0 to 6, PR 7's steps 7-0, 7a-1, 7b-1, 7b-2, 7c, 7d-1a, 7d-1b, 7d-1c-1, 7d-1c-2, 7d-2a and 7d-2b,
-and the first event document (Doc 1) have shipped; §3 says what is under way. Decisions D1–D75 are in the
-spec; the plan adds no product decision of its own, only the technical choices listed in §1.
+and [event documents](./event-documents.md). PRs 0 to 6, PR 7's steps 7-0, 7a-1, 7b-1, 7b-2, 7c, 7d-1a, 7d-1b,
+7d-1c-1, 7d-1c-2, 7d-2a and 7d-2b, and the first event document (Doc 1) have shipped; §3 says what is under way.
+Decisions D1–D75 are in the spec; the plan adds no product decision of its own, only the technical choices listed in §1.
 **Author:** Nathanaël Cherrier
 **Related:** [Meeting Attendance](../meeting-attendance.md), [Data Transfer](../data-transfer.md),
 [Architecture Conventions](../architecture-conventions.md), [Permissions & Roles](../permissions-and-roles.md)

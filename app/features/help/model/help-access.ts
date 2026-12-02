@@ -1,4 +1,10 @@
-import { GROUP_LEADER, type HelpArticle, type HelpLocale, SCHEDULE_RESPONSIBLE } from '~/features/help/model/help.type'
+import {
+  GROUP_LEADER,
+  type HelpArticle,
+  type HelpLocale,
+  KIND_RESPONSIBLE,
+  SCHEDULE_RESPONSIBLE,
+} from '~/features/help/model/help.type'
 import { helpArticlesIn } from '~/features/help/model/help-links'
 import { Permission } from '~/shared/types/permission'
 
@@ -9,6 +15,8 @@ export interface HelpReader {
   leadsGroup: boolean
   /** Holds a role a schedule template names: they fill and publish its schedules without holding a right. */
   answersForSchedule: boolean
+  /** Holds a role an event kind names: they see its repetitions without holding a right. Absent: they hold none. */
+  answersForKind?: boolean
 }
 
 /**
@@ -21,6 +29,7 @@ export function canReadHelpArticle(article: HelpArticle, reader: HelpReader): bo
   return article.permission.some(name => {
     if (name === GROUP_LEADER) return reader.leadsGroup
     if (name === SCHEDULE_RESPONSIBLE) return reader.answersForSchedule
+    if (name === KIND_RESPONSIBLE) return reader.answersForKind === true
     return reader.permissions.has(Permission[name])
   })
 }

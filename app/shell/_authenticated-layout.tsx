@@ -181,6 +181,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
             !can(Permission.CanPublishPrograms) &&
             !can(Permission.CanAssignProgramParts) &&
             (await answersForProgrammesOf(context)),
+          // The repetitions' article follows their page (D56): « Gérer » reads it through its right.
+          !can(Permission.CanManagePrograms) && (await responsibilitiesOf(context)).kinds,
         ),
         helpLocaleFor(getLocale()),
       ),

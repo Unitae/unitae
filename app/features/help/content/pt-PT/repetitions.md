@@ -4,7 +4,7 @@ slug: repetitions
 title: Onde ver as reuniões que se repetem todas as semanas?
 summary: A página Repetições lista o que se repete todas as semanas, tipo a tipo, com os eventos por vir de cada repetição.
 module: programs
-permission: CanManagePrograms, ScheduleResponsible
+permission: CanManagePrograms, KindResponsible
 keywords: repetição, repetições, todas as semanas, recorrente, regular, reunião regular, dia, horário, a partir de, terminada
 related: schedules
 order: 3

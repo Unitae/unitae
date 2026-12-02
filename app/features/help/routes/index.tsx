@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { answersForProgrammesOf } from '~/features/events/index.server'
+import { answersForProgrammesOf, responsibilitiesOf } from '~/features/events/index.server'
 import type { HelpArticle } from '~/features/help/model/help.type'
 import { visibleHelpArticles } from '~/features/help/model/help-access'
 import { helpArticlesIn, helpLocaleFor, helpPagePath } from '~/features/help/model/help-links'
@@ -36,7 +36,9 @@ export const meta: Route.MetaFunction = () => [{ title: m.help_meta_title() }]
 export async function loader({ request, context }: Route.LoaderArgs) {
   const account = context.get(currentAccountContext)
   const answers = await answersForProgrammesOf(context)
-  const reader = helpReaderFor(context.get(permissionsContext), account, answers)
+  // Read once per request with `answers`: a kind's own responsible sees its repetitions (D56).
+  const { kinds } = await responsibilitiesOf(context)
+  const reader = helpReaderFor(context.get(permissionsContext), account, answers, kinds)
   const locale = helpLocaleFor(getLocale())
   const query = new URL(request.url).searchParams.get('q') ?? ''
   const visible = visibleHelpArticles(helpArticlesIn(loadHelpArticles(), locale), reader)

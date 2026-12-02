@@ -55,14 +55,14 @@ export function RepetitionPanel({ row, kind, today, canOpenKind, docked, walk, o
         </dd>
       </dl>
       {row.next != null && (
-        <p className="m-0 rounded-md bg-brand-soft px-3 py-2.5">
+        <p className="bg-brand-soft m-0 rounded-md px-3 py-2.5">
           <b className="font-medium">{m.repetitions_panel_change({ day: shortDay(row.next.validFrom, today) })}</b>{' '}
           {changeWhat(row)}
         </p>
       )}
       {canOpenKind && !row.ended && (
         <div className="flex flex-col items-start gap-2">
-          <p className="m-0 text-muted-foreground">{m.repetitions_panel_settings()}</p>
+          <p className="text-muted-foreground m-0">{m.repetitions_panel_settings()}</p>
           <Button asChild size="sm" variant="outline">
             <Link to={`/settings/templates?type=${kind.id}`}>{m.repetitions_panel_open_settings()}</Link>
           </Button>

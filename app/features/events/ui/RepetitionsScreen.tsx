@@ -93,7 +93,7 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
             <h1 className="text-h1">{m.repetitions_title()}</h1>
-            <p className="m-0 text-muted-foreground">{m.repetitions_subtitle()}</p>
+            <p className="text-muted-foreground m-0">{m.repetitions_subtitle()}</p>
           </div>
           <div className="-mr-2 shrink-0 empty:hidden md:hidden">{help}</div>
         </div>
@@ -109,7 +109,7 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
             </div>
             <FiltersPopover fields={fields} />
             <span className="flex-1" />
-            <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <div className="text-muted-foreground flex items-center gap-2 text-sm">
               <Switch
                 id="repetitions-ended"
                 checked={page.showsEnded}
@@ -126,7 +126,7 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
           </div>
           {chips.length > 0 && <FilterChipBar chips={chips} clearParams={fields.map(field => field.param)} />}
           {groups.length === 0 ? (
-            <p className="rounded-lg border border-border border-dashed px-4 py-8 text-center text-muted-foreground text-sm">
+            <p className="border-border text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
               {m.repetitions_no_match()}
             </p>
           ) : (
@@ -138,7 +138,7 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
               compact={docked && open != null}
             />
           )}
-          <p className="m-0 max-w-3xl text-faint text-sm">{m.repetitions_footnote()}</p>
+          <p className="text-faint m-0 max-w-3xl text-sm">{m.repetitions_footnote()}</p>
         </ListWithPanel>
       )}
       {!docked && panel}

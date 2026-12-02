@@ -136,3 +136,18 @@ describe('an article opened to schedule responsibles', () => {
     expect(canReadHelpArticle(article, reader(false))).toBe(false)
   })
 })
+
+describe('an article opened to kind responsibles', () => {
+  it('opens to whoever answers for an event kind, without any right; answering for a schedule template is not enough', () => {
+    const article = { permission: ['CanManagePrograms', 'KindResponsible'] } as never
+    const reader = (answers: { schedule: boolean; kind?: boolean }) => ({
+      permissions: new Set<never>(),
+      leadsGroup: false,
+      answersForSchedule: answers.schedule,
+      answersForKind: answers.kind,
+    })
+    expect(canReadHelpArticle(article, reader({ schedule: false, kind: true }))).toBe(true)
+    expect(canReadHelpArticle(article, reader({ schedule: true, kind: false }))).toBe(false)
+    expect(canReadHelpArticle(article, reader({ schedule: true }))).toBe(false)
+  })
+})

@@ -51,8 +51,18 @@ export const GROUP_LEADER = 'GroupLeader'
  */
 export const SCHEDULE_RESPONSIBLE = 'ScheduleResponsible'
 
-/** What an article may be opened by: a permission, leading a group, or answering for a schedule template. */
-export type HelpAccess = keyof typeof Permission | typeof GROUP_LEADER | typeof SCHEDULE_RESPONSIBLE
+/**
+ * Nor this: answering for an event kind, through the role it names (D54). It opens that kind's repetitions without any
+ * right, so an article about them names it beside the permissions. Answering for a schedule template does not.
+ */
+export const KIND_RESPONSIBLE = 'KindResponsible'
+
+/** What an article may be opened by: a permission, leading a group, or answering for a schedule template or a kind. */
+export type HelpAccess =
+  | keyof typeof Permission
+  | typeof GROUP_LEADER
+  | typeof SCHEDULE_RESPONSIBLE
+  | typeof KIND_RESPONSIBLE
 
 export interface HelpArticle {
   slug: string

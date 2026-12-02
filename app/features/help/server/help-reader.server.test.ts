@@ -32,5 +32,7 @@ describe('helpReaderFor', () => {
   it('answers for a schedule as the events feature says', () => {
     expect(helpReaderFor(new Set(), account(null), false).answersForSchedule).toBe(false)
     expect(helpReaderFor(new Set(), account(null), true).answersForSchedule).toBe(true)
+    expect(helpReaderFor(new Set(), account(null), true).answersForKind).toBe(false)
+    expect(helpReaderFor(new Set(), account(null), false, true).answersForKind).toBe(true)
   })
 })

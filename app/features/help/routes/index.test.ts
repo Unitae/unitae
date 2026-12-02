@@ -15,10 +15,13 @@ const answers = vi.hoisted(() => ({ schedules: false, kinds: false }))
 vi.mock('~/features/events/server/programme-responsibilities.server', () => ({
   programmeResponsibilities: () => Promise.resolve({ ...answers }),
 }))
-vi.mock('~/features/events/index.server', async () => ({
-  answersForProgrammesOf: (await import('~/features/events/server/programme-responsibilities-of.server'))
-    .answersForProgrammesOf,
-}))
+vi.mock('~/features/events/index.server', async () => {
+  const responsibilities = await import('~/features/events/server/programme-responsibilities-of.server')
+  return {
+    answersForProgrammesOf: responsibilities.answersForProgrammesOf,
+    responsibilitiesOf: responsibilities.responsibilitiesOf,
+  }
+})
 
 // An account whose record leads no group.
 const ACCOUNT = { member: null }

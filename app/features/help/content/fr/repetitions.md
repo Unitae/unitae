@@ -4,7 +4,7 @@ slug: repetitions
 title: Où voir les réunions qui reviennent chaque semaine ?
 summary: La page Répétitions liste ce qui revient chaque semaine, type par type, avec les évènements à venir de chaque répétition.
 module: programs
-permission: CanManagePrograms, ScheduleResponsible
+permission: CanManagePrograms, KindResponsible
 keywords: répétition, répétitions, chaque semaine, récurrent, régulier, réunion régulière, jour, horaires, à partir du, terminée
 related: schedules
 order: 3

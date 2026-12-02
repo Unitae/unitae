@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { demoHelpLimit } from '~/features/demo'
-import { answersForProgrammesOf } from '~/features/events/index.server'
+import { answersForProgrammesOf, responsibilitiesOf } from '~/features/events/index.server'
 import type { HelpArticleView } from '~/features/help/model/help.type'
 import { helpLocaleFor, helpPagePath } from '~/features/help/model/help-links'
 import { helpArticleView } from '~/features/help/server/help-article-view.server'
@@ -31,7 +31,9 @@ export async function loader({ params, context }: Route.LoaderArgs): Promise<Hel
   try {
     const account = context.get(currentAccountContext)
     const answers = await answersForProgrammesOf(context)
-    const reader = helpReaderFor(context.get(permissionsContext), account, answers)
+    // Read once per request with `answers`: a kind's own responsible sees its repetitions (D56).
+    const { kinds } = await responsibilitiesOf(context)
+    const reader = helpReaderFor(context.get(permissionsContext), account, answers, kinds)
     const view = helpArticleView(loadHelpArticles(), params.slug, helpLocaleFor(getLocale()), reader)
     if (view.kind !== 'found' || !isDemoCongregation(context.get(congregationContext))) return view
     return { ...view, demoLimit: demoHelpLimit(view.slug) }

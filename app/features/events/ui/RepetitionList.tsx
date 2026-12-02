@@ -25,12 +25,12 @@ const rowClass = 'group relative cursor-pointer transition-colors duration-(--u-
  */
 export function RepetitionList({ groups, today, selectedId, hrefOf, compact }: RepetitionListProps) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card text-sm">
+    <div className="border-border bg-card overflow-hidden rounded-lg border text-sm">
       {groups.map(group => (
         <section key={group.kind.id} aria-labelledby={`repetitions-kind-${group.kind.id}`}>
           <h2
             id={`repetitions-kind-${group.kind.id}`}
-            className="flex items-center gap-2 border-border border-b bg-subtle px-3.5 py-2.5 font-medium"
+            className="border-border bg-subtle flex items-center gap-2 border-b px-3.5 py-2.5 font-medium"
           >
             <span
               aria-hidden="true"
@@ -38,7 +38,7 @@ export function RepetitionList({ groups, today, selectedId, hrefOf, compact }: R
               style={{ backgroundColor: group.kind.color }}
             />
             {group.kind.name}
-            <span className="font-normal text-faint">· {group.rows.length}</span>
+            <span className="text-faint font-normal">· {group.rows.length}</span>
           </h2>
           <ul>
             {group.rows.map(row => {
@@ -52,7 +52,7 @@ export function RepetitionList({ groups, today, selectedId, hrefOf, compact }: R
                   onClick={openRowOnClick}
                   className={cn(
                     rowClass,
-                    'flex min-h-11 items-center gap-3.5 border-border border-b px-3.5 py-1 last:border-b-0',
+                    'border-border flex min-h-11 items-center gap-3.5 border-b px-3.5 py-1 last:border-b-0',
                     selected && 'bg-selected',
                     row.ended && 'text-muted-foreground',
                   )}
@@ -65,15 +65,15 @@ export function RepetitionList({ groups, today, selectedId, hrefOf, compact }: R
                       to={hrefOf(row.id)}
                       aria-current={selected ? 'true' : undefined}
                       data-row-primary
-                      className="truncate rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="focus-visible:ring-ring truncate rounded-sm outline-none focus-visible:ring-2"
                     >
                       {row.name ?? group.kind.name}
                     </Link>
                     {(chip != null || note != null) && (
-                      <span className="flex flex-wrap items-center gap-1.5 text-faint text-xs">
+                      <span className="text-faint flex flex-wrap items-center gap-1.5 text-xs">
                         {note}
                         {chip != null && (
-                          <span className="inline-flex h-5 items-center rounded-sm bg-brand-soft px-1.5 font-medium text-brand-text">
+                          <span className="bg-brand-soft text-brand-text inline-flex h-5 items-center rounded-sm px-1.5 font-medium">
                             {chip}
                           </span>
                         )}
@@ -81,7 +81,7 @@ export function RepetitionList({ groups, today, selectedId, hrefOf, compact }: R
                     )}
                   </span>
                   {!compact && (
-                    <span className="hidden w-28 shrink-0 text-right text-faint text-xs tabular-nums sm:block">
+                    <span className="text-faint hidden w-28 shrink-0 text-right text-xs tabular-nums sm:block">
                       {m.repetitions_upcoming({ count: row.upcomingEvents })}
                     </span>
                   )}
