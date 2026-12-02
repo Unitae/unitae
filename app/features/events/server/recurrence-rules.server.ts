@@ -57,10 +57,10 @@ const RULE_SELECT = {
  * series', one made by hand. A repetition that ends lets go of its events after its last day, and one that goes lets go
  * of all of them, so a later repetition can take them.
  *
- * Run by the recurring-events job and after a restore, with the kind's row locked. A kind it cannot read (unreadableKind)
- * is skipped and named, never failing the congregation's other kinds. Writes no audit entry: it only mirrors a kind whose
- * changes are audited where a person makes them. Returns the repetitions in force, in id order: none when the kind
- * cannot be read.
+ * Run by the recurring-events job and after a restore, with the kind's row locked. A kind it cannot read (unreadableKind,
+ * asked while it holds one at most) is skipped and named, and so is a repetition whose hours cannot be read
+ * (unreadableRule), before anything is linked: neither fails the congregation's other kinds. Writes no audit entry: it
+ * only mirrors a kind whose changes are audited where a person makes them.
  */
 export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx: SyncContext): Promise<SyncedRules> {
   const { congregationId } = ctx

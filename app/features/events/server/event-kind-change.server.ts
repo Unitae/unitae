@@ -189,7 +189,7 @@ export async function changeEventKind(
     data: {
       templateId: kind.id,
       name: kind.name,
-      // Another kind's event is no longer an occurrence of the repetition it was made by.
+      // No longer an occurrence: the repetition that made it belongs to the kind it left.
       recurrenceRuleId: null,
       occurrenceDay: null,
       changedOnce: false,

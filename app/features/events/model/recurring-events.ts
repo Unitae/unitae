@@ -14,15 +14,15 @@ export function addMonths(day: string, months: number): string {
 }
 
 export interface RecurringInput {
-  /** 0 = Sunday, as on the templates. */
+  /** The repetition's, 0 = Sunday. */
   weekDay: number
-  /** How far the template's events already exist or were deliberately left out; null before the first run. */
+  /** How far its events already exist or were deliberately left out; null before its first run. */
   generatedUntil: string | null
-  /** The local day of the template's last event, used on the first run only. */
+  /** The local day of the last event made, used on the first run only: the kind's, or the repetition's own among several. */
   lastEventDay: string | null
   /** Today in the congregation's time zone. */
   today: string
-  /** Days that already have an event of the template. */
+  /** Days already taken by an event of the repetition: its occurrences, and the days its events sit on. */
   existingDays: ReadonlySet<string>
 }
 
@@ -36,9 +36,9 @@ export interface RecurringPlan {
 const later = (a: string, b: string) => (a > b ? a : b)
 
 /**
- * The days a recurring template's events must be created on to stay {@link RECURRING_HORIZON_MONTHS} ahead.
+ * The days a repetition's events must be created on to stay {@link RECURRING_HORIZON_MONTHS} ahead.
  *
- * Only ever goes forward from the high-water mark (or, on the first run, from the template's last event), never into
+ * Only ever goes forward from the high-water mark (or, on the first run, from the last event), never into
  * the past: a day at or before it that has no event was left out on purpose — an assembly week, a deleted meeting —
  * and is never filled again.
  */

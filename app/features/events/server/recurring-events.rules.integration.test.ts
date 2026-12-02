@@ -318,6 +318,33 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
     expect(outcome.rules).toEqual([{ validUntil: null }, { validUntil: null }])
   })
 
+  it('ends the one repetition of a kind that lost its weekday, creating nothing', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const { kindId } = await kindWithRules(tx, congregationId, { weekDay: null }, [
+        { weekDay: 1, startTime: '17:45', endTime: '18:45' },
+      ])
+      await run(tx, congregationId)
+      const rules = await tx.recurrenceRule.findMany({ where: { eventKindId: kindId }, select: { validUntil: true } })
+      return { events: await eventsOf(tx, kindId), rules }
+    })
+    expect(outcome.events).toEqual([])
+    expect(outcome.rules).not.toEqual([{ validUntil: null }])
+  })
+
+  // With several, the kind's own weekday and hours are copied onto none: what they say stops nothing.
+  it('plans several readable repetitions of a kind whose own hours cannot be read', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const { kindId, ruleIds } = await kindWithRules(tx, congregationId, { weekDay: 1 }, [
+        { weekDay: 1, startTime: '17:45', endTime: '18:45' },
+        { weekDay: 3, startTime: '09:30', endTime: '11:00' },
+      ])
+      await tx.eventTemplate.update({ where: { id: kindId }, data: { startTime: '7h45' } })
+      await run(tx, congregationId)
+      return { ruleIds, events: await eventsOf(tx, kindId) }
+    })
+    for (const id of outcome.ruleIds) expect(outcome.events.filter(event => event.rule === id)).toHaveLength(9)
+  })
+
   it('plans each repetition from its own mark, and leaves the days another one already made', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
       const { kindId, ruleIds } = await kindWithRules(tx, congregationId, { weekDay: 1 }, [

@@ -103,13 +103,16 @@ their first run when they are created.
   `giveKindSchedules`) as the system, so it stays untouched. A kind with nothing to give leaves its
   meetings bare, given its schedules once it has some; one whose schedules someone removed is never
   refilled by the job (`schedulesGivenAt`).
-- **High-water mark.** `EventTemplate.generatedUntil` (a local day `YYYY-MM-DD`) means « this
-  template's events exist, or were left out on purpose, up to here ». The job only ever creates after
-  it, so a deleted or passed week never comes back. Every path that creates a template's events
-  raises it: the job, and series creation up to the end of the series.
-- **Locks.** Nothing keys an event on (template, day). The job, series creation and moving untouched
-  events lock the template row first (`lockTemplates`, in id order), so two of them never create
-  the same day. `recurring-events-race.integration.test.ts` runs the job and a series together.
+- **High-water mark.** `RecurrenceRule.generatedUntil` (a local day `YYYY-MM-DD`) means « this
+  repetition's events exist, or were left out on purpose, up to here ». The job only ever creates after
+  it, so a deleted or passed week never comes back. With one repetition, `EventTemplate.generatedUntil`
+  goes with it: the later of the two is read and both are raised, as series creation raises the kind's
+  up to the end of the series. With several, each has its own, and the kind's is the latest, except in
+  a run that skipped one whose hours cannot be read: that one's days are not marked as made.
+- **Locks.** An occurrence is keyed (`@@unique` on the repetition and its day), but nothing keys an
+  event on (template, day): an event of no repetition has no key. The job, series creation and moving
+  untouched events lock the template row first (`lockTemplates`, in id order), so two of them never
+  create the same day. `recurring-events-race.integration.test.ts` runs the job and a series together.
 
 ### Untouched events
 
