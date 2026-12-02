@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, login } from './helpers/auth'
 
-// « Répétitions » under Réunions (spec D56, plan 7d-2c): reached from the sidebar, a row opens its repetition beside the
-// list, and ended ones show on request. Read only: nothing is saved.
+// « Évènements récurrents » under Réunions (spec D56, plan 7d-2c): reached from the sidebar, a row opens its repetition
+// beside the list, and ended ones show on request. Read only: nothing is saved.
 
 const REPETITIONS_URL_RE = /\/programs\/repetitions/
 const OPEN_URL_RE = /[?&]repetition=\d+/
 const ENDED_URL_RE = /[?&]ended=1/
 const PANEL_TITLE_RE = /^Chaque /
-const NO_MATCH = 'Aucune répétition ne correspond.'
+const NO_MATCH = 'Aucune récurrence ne correspond.'
 
 test.describe('Repetitions page', () => {
   test.beforeEach(async ({ page }) => {
@@ -18,10 +18,10 @@ test.describe('Repetitions page', () => {
 
   test('opens from the sidebar, under Réunions', async ({ page }) => {
     await page.goto('/programs')
-    await page.getByRole('navigation').getByRole('link', { name: 'Répétitions' }).first().click()
+    await page.getByRole('navigation').getByRole('link', { name: 'Évènements récurrents' }).first().click()
 
     await expect(page).toHaveURL(REPETITIONS_URL_RE)
-    await expect(page.getByRole('heading', { level: 1, name: 'Répétitions' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Évènements récurrents' })).toBeVisible()
   })
 
   test('opens a repetition beside the list, and closes it', async ({ page }) => {
@@ -42,10 +42,10 @@ test.describe('Repetitions page', () => {
     await page.goto('/programs/repetitions')
     if ((await page.locator('[data-row-primary]').count()) === 0) test.skip()
 
-    await page.getByRole('searchbox', { name: 'Rechercher une répétition' }).fill('zzz-aucune-répétition')
+    await page.getByRole('searchbox', { name: 'Rechercher une récurrence' }).fill('zzz-aucune-récurrence')
     await expect(page.getByText(NO_MATCH)).toBeVisible()
 
-    await page.getByLabel('Afficher les répétitions terminées').click()
+    await page.getByLabel('Afficher les récurrences terminées').click()
     await expect(page).toHaveURL(ENDED_URL_RE)
   })
 })

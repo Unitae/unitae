@@ -29,7 +29,7 @@ export interface RepetitionsPage {
 const DOCKED = '(min-width: 1280px)'
 
 /**
- * « Répétitions » under Réunions (board TourB-Repetitions, spec D56): every repetition by kind, searched by name,
+ * « Évènements récurrents » under Réunions (board TourB-Repetitions, spec D56's « Répétitions »): every repetition by kind, searched by name,
  * filtered by kind, ended ones on request. A row opens the repetition beside the list from 1280 px, in a sheet below;
  * what is open lives in the address (`?repetition=`), so a reload or a shared link comes back to it.
  */
