@@ -8,7 +8,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
  * (UNTOUCHED_EVENT) goes to the new day of its own week at the new hours, or over its whole days (D14), so a deleted week
  * stays deleted; one whose week already has its meeting there is deleted. Events someone prepared or changed on their
  * own, and events with counts, never move.
- * The template is locked first, like the recurring-events job and series creation, so none of them creates a day this
+ * The template is locked first, like the recurring-events job and event creation, so none of them creates a day this
  * is emptying.
  */
 export async function moveEmptyMeetings(

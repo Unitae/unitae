@@ -1,5 +1,4 @@
 import { FormSection, SegmentedControl } from '@unitae/ui'
-import { Clock } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { CreationTemplate } from '~/features/events/model/programme-creation'
@@ -12,8 +11,8 @@ import { isCalendarDay } from '~/shared/utils/calendar-day'
 import { cn } from '~/shared/utils/utils'
 import { EventFieldInputs } from '../EventFieldInputs'
 import { CreationScheduleList } from './CreationScheduleList'
-import { DayField, FieldError } from './CreationSeriesSections'
-import { hoursLabel, templateLine, weekdayName } from './creation-labels'
+import { DayField, FieldError } from './creation-fields'
+import { templateLine, weekdayName } from './creation-labels'
 import type { FreeformSpan, ProgrammeCreationState } from './use-programme-creation'
 
 const FREEFORM = 'freeform'
@@ -36,6 +35,7 @@ export function CreationSingleSections(props: SectionsProps) {
   const { template } = state
   const freeform = state.choice === FREEFORM
   const weekDay = isCalendarDay(state.day) ? new Date(`${state.day}T12:00:00Z`).getUTCDay() : null
+  const wholeDays = freeform ? state.span === 'days' : template?.wholeDays === true
   const moved = template?.weekDay != null && weekDay != null && weekDay !== template.weekDay
   const dateField = (
     <DayField
@@ -111,7 +111,9 @@ export function CreationSingleSections(props: SectionsProps) {
               ? state.span === 'days'
                 ? m.programs_new_date_description_freeform_days()
                 : m.programs_new_date_description_freeform()
-              : m.programs_new_date_description_template()
+              : wholeDays
+                ? m.programs_new_date_description_template_days()
+                : m.programs_new_date_description_template()
           }
         >
           {freeform && (
@@ -142,16 +144,16 @@ export function CreationSingleSections(props: SectionsProps) {
               <input type="hidden" name="span" value={state.span} />
             </div>
           )}
-          {freeform && state.span === 'days' ? (
-            // Whole days: the first and the last day side by side, no hours.
+          {wholeDays ? (
+            // Whole days: the first and the last day side by side, no hours. A kind's own length prefills its last day.
             <div className="col-span-full grid grid-cols-2 items-start gap-3">
               {dateField}
               <DayField
                 id="creation-last-day"
                 name="lastDay"
                 label={m.programs_edit_last_day_label()}
-                value={state.lastDay}
-                onChange={state.setLastDay}
+                value={freeform ? state.lastDay : state.kindLastDay}
+                onChange={freeform ? state.setLastDay : state.setKindLastDay}
                 min={isCalendarDay(state.day) ? state.day : today}
                 errors={errors.lastDay}
               />
@@ -167,17 +169,19 @@ export function CreationSingleSections(props: SectionsProps) {
               {m.programs_new_see_existing()}
             </Link>
           )}
-          {freeform
-            ? state.span === 'hours' && <FreeformHours errors={errors} />
-            : template != null && (
-                <p className="col-span-full flex items-center gap-2 justify-self-start rounded-md bg-sidebar px-2.5 py-2 text-muted-foreground text-sm tabular-nums">
-                  <Clock aria-hidden="true" className="size-4 text-faint" />
-                  {m.programs_new_template_hours({ hours: hoursLabel(template) })}
-                </p>
-              )}
+          {!wholeDays && (freeform || template != null) && (
+            <HoursFields
+              key={template?.id ?? FREEFORM}
+              errors={errors}
+              start={freeform ? undefined : state.startTime}
+              end={freeform ? undefined : state.endTime}
+              onStart={freeform ? undefined : state.setStartTime}
+              onEnd={freeform ? undefined : state.setEndTime}
+            />
+          )}
           {moved && template?.weekDay != null && weekDay != null && (
             <p className="col-span-full text-faint text-sm">
-              {m.programs_new_moved_hint({ weekday: weekdayName(weekDay), usual: weekdayName(template.weekDay) })}
+              {m.programs_new_moved_hint({ usual: weekdayName(template.weekDay) })}
             </p>
           )}
         </FormSection>
@@ -193,17 +197,47 @@ export function CreationSingleSections(props: SectionsProps) {
   )
 }
 
-function FreeformHours({ errors }: { errors: Record<string, string[] | null | undefined> }) {
+/** The start and the end: « Autre évènement »'s own, or a kind's prefilled with its usual hours and editable. */
+function HoursFields({
+  errors,
+  start,
+  end,
+  onStart,
+  onEnd,
+}: {
+  errors: Record<string, string[] | null | undefined>
+  start?: string
+  end?: string
+  onStart?: (value: string) => void
+  onEnd?: (value: string) => void
+}) {
+  const controlled = onStart != null && onEnd != null
+  const value = (text: string | undefined, change?: (next: string) => void) =>
+    controlled
+      ? { value: text ?? '', onChange: (event: { target: { value: string } }) => change?.(event.target.value) }
+      : {}
   return (
     <>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="creation-start">{m.programs_new_start_label()}</Label>
-        <Input id="creation-start" name="startTime" type="time" aria-invalid={errors.startTime != null} />
+        <Input
+          id="creation-start"
+          name="startTime"
+          type="time"
+          aria-invalid={errors.startTime != null}
+          {...value(start, onStart)}
+        />
         <FieldError messages={errors.startTime} />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="creation-end">{m.programs_new_end_label()}</Label>
-        <Input id="creation-end" name="endTime" type="time" aria-invalid={errors.endTime != null} />
+        <Input
+          id="creation-end"
+          name="endTime"
+          type="time"
+          aria-invalid={errors.endTime != null}
+          {...value(end, onEnd)}
+        />
         <FieldError messages={errors.endTime} />
       </div>
     </>

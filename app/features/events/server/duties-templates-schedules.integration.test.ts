@@ -83,8 +83,6 @@ describe('a type using several duties templates', () => {
           )
           const form = await getProgrammeCreationData(db, {
             congregationId,
-            timezone: 'Europe/Paris',
-            today: '2099-03-01',
             templateIds: [kind.id],
           })
           const offered = form.templates

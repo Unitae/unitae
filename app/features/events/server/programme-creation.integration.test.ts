@@ -4,7 +4,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { createProgrammeOnDay, createProgrammeSeries } from '~/features/events/server/programme-creation.server'
+import { createProgrammeOnDay } from '~/features/events/server/programme-creation.server'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 
 const adapter = new PrismaPg({
@@ -93,32 +93,22 @@ afterAll(async () => {
 })
 
 describe('programme creation west of UTC (integration)', () => {
-  it('creates the missing Thursdays and recognises the one that exists, on Martinique days', async () => {
-    const result = await withScope(congId, tx =>
-      createProgrammeSeries(tx, { templateIds: [midweekId], from: '2026-11-12', to: '2026-11-26' }, ctx()),
+  it('creates the event on its Martinique day, at its kind’s hours there', async () => {
+    const created = await withScope(congId, tx =>
+      createProgrammeOnDay(tx, { templateId: midweekId, day: '2026-11-12' }, ctx()),
     )
 
-    expect(result.created.map(programme => programme.day)).toEqual(['2026-11-12', '2026-11-26'])
-    expect(result.existing).toBe(1)
-
-    const created = await testDb.event.findMany({
-      where: { id: { in: result.created.map(programme => programme.id) } },
-      orderBy: { startDate: 'asc' },
+    const event = await testDb.event.findFirstOrThrow({
+      where: { id: created.id },
       select: { startDate: true, _count: { select: { items: true } } },
     })
-    expect(created.map(event => event.startDate.toISOString())).toEqual([
-      '2026-11-12T23:00:00.000Z',
-      '2026-11-26T23:00:00.000Z',
-    ])
-    expect(created.map(event => event._count.items)).toEqual([1, 1])
-
+    expect(event.startDate.toISOString()).toBe('2026-11-12T23:00:00.000Z')
+    expect(event._count.items).toBe(1)
     const audit = await testDb.auditLog.findMany({
-      where: { congregationId: congId, action: 'event.created' },
-      select: { entityId: true, actorId: true },
+      where: { congregationId: congId, action: 'event.created', entityId: created.id },
+      select: { actorId: true },
     })
-    expect(audit).toEqual(
-      expect.arrayContaining(result.created.map(programme => ({ entityId: programme.id, actorId: accountId }))),
-    )
+    expect(audit).toEqual([{ actorId: accountId }])
   })
 
   it('refuses a second programme of the template on a Martinique day, naming the first', async () => {
@@ -180,8 +170,9 @@ describe('programme creation west of UTC (integration)', () => {
 
 // A type made of whole days keeps its own length: a last day sent for it (never sent by the form) is ignored, since
 // only « Autre évènement » takes one (the server decides, not the client).
-describe('a whole-days type ignores a last day sent for it (integration)', () => {
-  it('creates over the kind’s own days', async () => {
+// The form offers any whole-days kind a last day, prefilled with its own length: a single event may run longer (D59).
+describe('a whole-days type, with a last day (integration)', () => {
+  it('runs to the last day given, in the congregation’s zone', async () => {
     const week = await withScope(congId, tx =>
       tx.eventTemplate.create({
         data: {
@@ -193,67 +184,17 @@ describe('a whole-days type ignores a last day sent for it (integration)', () =>
         },
       }),
     )
-    const sent = { templateId: week.id, day: '2027-10-04', lastDay: '2027-10-20' } as {
-      templateId: number
-      day: string
-    }
-    const created = await withScope(congId, tx => createProgrammeOnDay(tx, sent, ctx()))
-    const event = await testDb.event.findUniqueOrThrow({ where: { id: created.id }, select: { endDate: true } })
-    expect(event.endDate).toEqual(combineLocalDateTime('2027-10-06', '23:59', MARTINIQUE))
-  })
-})
-
-// An unticked date creates nothing that day and removes nothing already there, whoever made it (user, 2026-12-01): the
-// meeting the job created ahead stays, untouched or answered. Under RLS.
-describe('a series with unticked dates (integration)', () => {
-  it('leaves the meetings created ahead on its unticked dates, the untouched one and the answered one', async () => {
-    const [untouched, answered] = await withScope(congId, async tx => {
-      const meeting = (day: string) =>
-        tx.event.create({
-          data: {
-            name: 'Réunion de semaine',
-            templateId: midweekId,
-            origin: 'job',
-            startDate: combineLocalDateTime(day, '19:00', MARTINIQUE),
-            endDate: combineLocalDateTime(day, '20:45', MARTINIQUE),
-            congregationId: congId,
-          },
-        })
-      const ahead = await meeting('2027-01-07')
-      const kept = await meeting('2027-01-14')
-      const field = await tx.eventKindField.create({
-        data: { eventKindId: midweekId, name: 'Lieu', type: 'text', congregationId: congId },
-      })
-      await tx.eventFieldValue.create({
-        data: { eventId: kept.id, fieldId: field.id, value: 'Salle B', congregationId: congId },
-      })
-      return [ahead.id, kept.id]
+    const created = await withScope(congId, tx =>
+      createProgrammeOnDay(tx, { templateId: week.id, day: '2027-10-04', lastDay: '2027-10-20' }, ctx()),
+    )
+    const event = await testDb.event.findUniqueOrThrow({
+      where: { id: created.id },
+      select: { startDate: true, endDate: true, allDay: true },
     })
-
-    const result = await withScope(congId, tx =>
-      createProgrammeSeries(
-        tx,
-        {
-          templateIds: [midweekId],
-          from: '2027-01-04',
-          to: '2027-01-17',
-          skip: [`${midweekId}:2027-01-07`, `${midweekId}:2027-01-14`],
-        },
-        ctx(),
-      ),
-    )
-
-    expect(result).toMatchObject({ created: [], skipped: 2 })
-    const left = await withScope(congId, tx =>
-      tx.event.findMany({
-        where: { id: { in: [untouched, answered] } },
-        select: { id: true, fieldValues: { select: { value: true } } },
-        orderBy: { id: 'asc' },
-      }),
-    )
-    expect(left).toEqual([
-      { id: untouched, fieldValues: [] },
-      { id: answered, fieldValues: [{ value: 'Salle B' }] },
-    ])
+    expect(event).toEqual({
+      startDate: combineLocalDateTime('2027-10-04', '00:00', MARTINIQUE),
+      endDate: combineLocalDateTime('2027-10-20', '23:59', MARTINIQUE),
+      allDay: true,
+    })
   })
 })

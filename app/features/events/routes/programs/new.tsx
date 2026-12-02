@@ -9,7 +9,6 @@ import { getProgrammeCreationData } from '~/features/events/server/programme-cre
 import {
   type CreationContext,
   createProgrammeOnDay,
-  createProgrammeSeries,
   ProgrammeExistsError,
 } from '~/features/events/server/programme-creation.server'
 import { responsibleKindIds } from '~/features/events/server/schedule-rights.server'
@@ -25,11 +24,14 @@ import { NotFoundError, ValidationError } from '~/shared/errors/app-error.server
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 import { PageHeader } from '~/shared/ui/PageHeader'
-import { dayOf, isCalendarDay, mondayOf } from '~/shared/utils/calendar-day'
+import { dayOf, isCalendarDay } from '~/shared/utils/calendar-day'
 import type { Route } from './+types/new'
 import { fieldRefusalErrors, saveEventFieldAnswers } from './events/_event-field-answers.server'
 
 type Session = Awaited<ReturnType<typeof getSession>>
+
+/** The fields the server may refuse in an event's timing, named for the form. */
+const TIMING_FIELDS = new Set(['startTime', 'endTime', 'lastDay'])
 
 export const meta: Route.MetaFunction = () => [{ title: m.programs_new_meta_title() }]
 
@@ -39,32 +41,23 @@ export const meta: Route.MetaFunction = () => [{ title: m.programs_new_meta_titl
  */
 export function loader({ context, request }: Route.LoaderArgs) {
   const canManage = context.get(permissionsContext).has(Permission.CanManagePrograms)
-  // The way to the templates when there is no regular meeting: their page is the templates' managers'.
-  const mayEditTemplates = context.get(permissionsContext).has(Permission.CanManageProgramTemplates)
   const { id: accountId } = context.get(currentAccountContext)
   const { timezone } = context.get(congregationContext)
   const today = dayOf(new Date(), timezone)
-  const week = new URL(request.url).searchParams.get('week')
+  // A week of the programmes list: its Monday, prefilled.
+  const day = new URL(request.url).searchParams.get('day')
 
   return withScopeFromContext(context, async (db, congregationId) => {
     // The kinds whose own responsible the caller is (D54).
     const templateIds = canManage ? null : await responsibleKindIds(db, accountId, congregationId)
     if (templateIds?.length === 0) throw redirect('/programs')
-    const { templates, existing, ahead, people } = await getProgrammeCreationData(db, {
-      congregationId,
-      timezone,
-      today,
-      templateIds,
-    })
+    const { templates, people } = await getProgrammeCreationData(db, { congregationId, templateIds })
     return {
       templates,
-      existing,
-      ahead,
       people,
       today,
       canManage,
-      mayEditTemplates,
-      week: isCalendarDay(week) ? mondayOf(week) : null,
+      day: isCalendarDay(day) && day >= today ? day : null,
     }
   })
 }
@@ -107,9 +100,9 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (error instanceof FieldAnswerRefused) {
       return data({ result: submission.reply({ fieldErrors: fieldRefusalErrors(error.refusal) }) }, { status: 400 })
     }
-    // The last day of « Autre évènement » over whole days refused: under its field, the creation undone.
-    if (error instanceof ValidationError && error.field === 'lastDay') {
-      return data({ result: submission.reply({ fieldErrors: { lastDay: [error.message] } }) }, { status: 400 })
+    // Hours or a last day refused: under its field, the creation undone.
+    if (error instanceof ValidationError && TIMING_FIELDS.has(error.field)) {
+      return data({ result: submission.reply({ fieldErrors: { [error.field]: [error.message] } }) }, { status: 400 })
     }
     if (error instanceof ProgrammeExistsError) {
       const result = submission.reply({ fieldErrors: { day: [m.programs_new_error_exists()] } })
@@ -133,11 +126,10 @@ function freeformTiming(input: Extract<ProgrammeCreationInput, { mode: 'freeform
 function mayCreate(input: ProgrammeCreationInput, allowed: number[] | null): boolean {
   if (allowed == null) return true
   if (input.mode === 'freeform') return false
-  if (input.mode === 'series') return input.templateIds.every(id => allowed.includes(id))
   return allowed.includes(input.templateId)
 }
 
-/** Creates what the form asks for, and answers where to go next: the list on those weeks, or the new programme. */
+/** Creates the event the form asks for, and answers where to go next: its page, or its form when it fills duties there. */
 async function create(
   db: TransactionClient,
   input: ProgrammeCreationInput,
@@ -145,18 +137,21 @@ async function create(
   session: Session,
   formData: FormData,
 ): Promise<string> {
-  if (input.mode === 'series') {
-    const { created } = await createProgrammeSeries(db, input, ctx)
-    const count = created.length
-    session.flash('success', count === 0 ? m.programs_new_flash_none() : m.programs_new_flash({ count: count }))
-    const period = new URLSearchParams({ from: input.from, to: input.to })
-    if (count > 0) period.set('view', 'drafts')
-    return `/programs?${period.toString()}`
-  }
-
   const id =
     input.mode === 'single'
-      ? (await createProgrammeOnDay(db, { templateId: input.templateId, day: input.day }, ctx)).id
+      ? (
+          await createProgrammeOnDay(
+            db,
+            {
+              templateId: input.templateId,
+              day: input.day,
+              startTime: input.startTime,
+              endTime: input.endTime,
+              lastDay: input.lastDay,
+            },
+            ctx,
+          )
+        ).id
       : (
           await createFreeformProgramme(
             db,

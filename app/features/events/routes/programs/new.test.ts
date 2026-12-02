@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   saved: [] as { keepGiven?: boolean }[],
   fillsInForm: false,
   asked: [] as unknown[][],
+  created: [] as unknown[],
+  failsOn: null as Error | null,
 }))
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
@@ -39,7 +41,10 @@ vi.mock('~/features/events/server/in-form-schedules.queries', () => ({
 }))
 vi.mock('~/features/events/server/programme-creation.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/features/events/server/programme-creation.server')>()),
-  createProgrammeOnDay: () => Promise.resolve({ id: 50 }),
+  createProgrammeOnDay: (_db: unknown, input: unknown) => {
+    state.created.push(input)
+    return state.failsOn == null ? Promise.resolve({ id: 50 }) : Promise.reject(state.failsOn)
+  },
 }))
 vi.mock('./events/_event-field-answers.server', async importOriginal => ({
   ...(await importOriginal<typeof import('./events/_event-field-answers.server')>()),
@@ -51,6 +56,7 @@ vi.mock('./events/_event-field-answers.server', async importOriginal => ({
 
 const { formRequest, respond, routeContext } = await import('~/tests/helpers/route-action')
 const { action } = await import('./new')
+const { ValidationError } = await import('~/shared/errors/app-error.server')
 
 const post = () =>
   action({
@@ -70,6 +76,8 @@ beforeEach(() => {
   state.saved = []
   state.fillsInForm = false
   state.asked = []
+  state.created = []
+  state.failsOn = null
 })
 
 describe('creating a single meeting with its answers', () => {
@@ -86,6 +94,35 @@ describe('creating a single meeting with its answers', () => {
     expect(reply.init.status).toBe(400)
     expect(Object.keys(reply.data.result.error)).toEqual(['field-12'])
     expect(reply.data.result.error['field-12'][0]).toContain('https://')
+    expect(state.outcome).toBe('rolled back')
+  })
+
+  // Any kind's event takes the hours or last day the form gives it (D74, user 2026-12-02).
+  it('hands the hours and the last day to the creation, unset ones aside', async () => {
+    await respond(() =>
+      action({
+        request: formRequest('http://localhost/programs/new', {
+          mode: 'single',
+          templateId: '3',
+          day: '2099-03-04',
+          startTime: '18:00',
+          endTime: '19:30',
+          lastDay: '',
+        }),
+        context: routeContext([Permission.CanManagePrograms]),
+        params: {},
+      } as never),
+    )
+    expect(state.created).toEqual([
+      { templateId: 3, day: '2099-03-04', startTime: '18:00', endTime: '19:30', lastDay: undefined },
+    ])
+  })
+
+  it.each(['startTime', 'endTime', 'lastDay'])('answers 400 under %s when the creation refuses it', async field => {
+    state.failsOn = new ValidationError(field, 'refusé')
+    const reply = (await post()) as { data: { result: { error: Record<string, string[]> } }; init: { status: number } }
+    expect(reply.init.status).toBe(400)
+    expect(reply.data.result.error[field]).toEqual(['refusé'])
     expect(state.outcome).toBe('rolled back')
   })
 

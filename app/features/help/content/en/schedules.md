@@ -20,11 +20,11 @@ A type can also ask questions of each of its events. Those who manage event type
 
 A services schedule can also be filled in the event form, like the conductors of a meeting for field service. Under **Schedules used**, turn on **In the form** for that template. **Edit the meeting** then shows its services, each with the person who does it: click a service to choose them, as on the event’s page. Each assignment is saved at once, with the same notices and the same check for absences. Only someone who may fill that schedule sees it in the form. **A single date** opens that form right after creating the event. A program is still prepared on its own page.
 
-## Create meetings
+## Create an event
 
-In **Meetings › Programs**, **New** opens **Create meetings**. Each meeting created comes with the schedules its kind uses: the page shows them under each kind, with what they hold. Meetings created ahead already come with their kind’s schedules, and a date that already has one is not created again: one holding its schedules does not change, one left without a program receives them.
+In **Meetings › Programs**, **New** opens **Create a new event**: pick a type and a day. The event comes with the schedules its type uses, shown on the page before you create it, and then opens so you can complete it. Regular meetings create themselves, two months ahead. If the type already has an event that day, the page offers **See this event** instead of creating a second one.
 
-An unticked date is skipped: nothing is created that day, and a meeting already there stays. A schedule a meeting does not need can be deleted afterwards from that meeting. A meeting has one spiritual schedule, and as many services schedules as needed: another services template (a videoconference, a cleaning…) is added with **Add a schedule**.
+A schedule a meeting does not need can be deleted afterwards from that meeting. A meeting has one spiritual schedule, and as many services schedules as needed: another services template (a videoconference, a cleaning…) is added with **Add a schedule**.
 
 ## Events lasting several days
 

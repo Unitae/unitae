@@ -32,8 +32,6 @@ function template(id: number, name: string, weekDay: number | null) {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(db.event.groupBy).mockResolvedValue([] as never)
-  vi.mocked(db.event.findMany).mockResolvedValue([] as never)
 })
 
 describe('getProgrammeCreationData', () => {
@@ -47,8 +45,6 @@ describe('getProgrammeCreationData', () => {
 
     const { templates } = await getProgrammeCreationData(db, {
       congregationId: 7,
-      timezone: MARTINIQUE,
-      today: '2026-11-10',
       templateIds: null,
     })
 
@@ -71,60 +67,9 @@ describe('getProgrammeCreationData', () => {
         { name: null, kind: 'programme', items: 15 },
         { name: 'Services', kind: 'duty', items: 4 },
       ],
-      lastDay: null,
       // Its questions (D15), asked of a meeting created on its own.
       fields: [],
     })
-  })
-
-  it('gives each template the day of its latest programme, in the congregation zone', async () => {
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([template(270, 'Réunion de semaine', 4)] as never)
-    // 19:00 on Thursday 31 December in Martinique is already 1 January in UTC.
-    vi.mocked(db.event.groupBy).mockResolvedValue([
-      { templateId: 270, _max: { startDate: new Date('2026-12-31T23:00:00Z') } },
-    ] as never)
-
-    const { templates } = await getProgrammeCreationData(db, {
-      congregationId: 7,
-      timezone: MARTINIQUE,
-      today: '2026-11-10',
-      templateIds: null,
-    })
-
-    expect(templates[0]?.lastDay).toBe('2026-12-31')
-  })
-
-  it('lists the programmes to come of those templates, on congregation days', async () => {
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([template(270, 'Réunion de semaine', 4)] as never)
-    vi.mocked(db.event.findMany).mockResolvedValue([
-      { id: 4016, templateId: 270, startDate: new Date('2026-11-12T23:00:00Z') },
-    ] as never)
-
-    const { existing } = await getProgrammeCreationData(db, {
-      congregationId: 7,
-      timezone: MARTINIQUE,
-      today: '2026-11-10',
-      templateIds: [270],
-    })
-
-    expect(existing).toEqual([{ templateId: 270, day: '2026-11-12', eventId: 4016 }])
-  })
-
-  // A meeting created ahead with no programme is a day still to prepare: neither the latest programme nor « already
-  // there », or the series form would start after it and skip it.
-  it('ignores the meetings created ahead with no programme yet', async () => {
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([template(270, 'Réunion de semaine', 4)] as never)
-
-    await getProgrammeCreationData(db, {
-      congregationId: 7,
-      timezone: MARTINIQUE,
-      today: '2026-11-16',
-      templateIds: null,
-    })
-
-    const hasProgramme = { items: { some: {} } }
-    expect(vi.mocked(db.event.groupBy).mock.calls[0]?.[0]).toMatchObject({ where: hasProgramme })
-    expect(vi.mocked(db.event.findMany).mock.calls[0]?.[0]).toMatchObject({ where: hasProgramme })
   })
 
   it('gives each template the schedules its meetings arrive with, in its order, none that brings nothing', async () => {
@@ -143,8 +88,6 @@ describe('getProgrammeCreationData', () => {
 
     const { templates } = await getProgrammeCreationData(db, {
       congregationId: 7,
-      timezone: MARTINIQUE,
-      today: '2026-11-16',
       templateIds: null,
     })
 
@@ -154,90 +97,15 @@ describe('getProgrammeCreationData', () => {
     ])
   })
 
-  it('lists the meetings created ahead, still empty, apart: the series fills them', async () => {
-    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([template(270, 'Réunion de semaine', 4)] as never)
-    vi.mocked(db.event.findMany).mockImplementation(((args: { where: { items?: unknown } }) =>
-      Promise.resolve(
-        'none' in ((args.where.items ?? {}) as object)
-          ? [
-              {
-                id: 4017,
-                templateId: 270,
-                startDate: new Date('2026-11-19T23:00:00Z'),
-                origin: 'job',
-                attendance: null,
-                changedOnce: false,
-                contentChangedAt: null,
-              },
-              {
-                id: 4018,
-                templateId: 270,
-                startDate: new Date('2026-11-26T23:00:00Z'),
-                origin: 'manual',
-                attendance: null,
-                changedOnce: false,
-                contentChangedAt: null,
-              },
-              {
-                id: 4019,
-                templateId: 270,
-                startDate: new Date('2026-12-03T23:00:00Z'),
-                origin: 'job',
-                attendance: null,
-                changedOnce: true,
-                contentChangedAt: null,
-              },
-              {
-                id: 4020,
-                templateId: 270,
-                startDate: new Date('2026-12-10T23:00:00Z'),
-                origin: 'job',
-                attendance: null,
-                changedOnce: false,
-                contentChangedAt: new Date('2026-11-10T09:00:00Z'),
-              },
-            ]
-          : [],
-      )) as never)
-
-    const result = await getProgrammeCreationData(db, {
-      congregationId: 7,
-      timezone: MARTINIQUE,
-      today: '2026-11-16',
-      templateIds: null,
-    })
-
-    expect(result.existing).toEqual([])
-    expect(result.ahead).toEqual([
-      { templateId: 270, day: '2026-11-19', eventId: 4017 },
-      { templateId: 270, day: '2026-11-26', eventId: 4018 },
-      { templateId: 270, day: '2026-12-03', eventId: 4019 },
-      { templateId: 270, day: '2026-12-10', eventId: 4020 },
-    ])
-    // Meetings to come of those templates with no item at all.
-    const aheadCall = vi
-      .mocked(db.event.findMany)
-      .mock.calls.map(call => call[0] as { where: Record<string, unknown> })
-      .find(args => 'none' in ((args.where.items ?? {}) as object))
-    expect(aheadCall?.where).toMatchObject({
-      congregationId: 7,
-      templateId: { in: [270] },
-      startDate: { gte: expect.any(Date) },
-      items: { none: {} },
-    })
-  })
-
   it('asks nothing more when there is no template', async () => {
     vi.mocked(db.eventTemplate.findMany).mockResolvedValue([] as never)
 
     const result = await getProgrammeCreationData(db, {
       congregationId: 7,
-      timezone: MARTINIQUE,
-      today: '2026-11-10',
       templateIds: [],
     })
 
-    expect(result).toEqual({ templates: [], existing: [], ahead: [], people: [] })
+    expect(result).toEqual({ templates: [], people: [] })
     expect(db.event.findMany).not.toHaveBeenCalled()
   })
 })

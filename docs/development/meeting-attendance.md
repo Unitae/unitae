@@ -105,11 +105,11 @@ their first run when they are created.
   refilled by the job (`schedulesGivenAt`).
 - **High-water mark.** `EventTemplate.generatedUntil` (a local day `YYYY-MM-DD`) means « this
   template's events exist, or were left out on purpose, up to here ». The job only ever creates after
-  it, so a deleted or passed week never comes back. Every path that creates a template's events
-  raises it: the job, and series creation up to the end of the series.
-- **Locks.** Nothing keys an event on (template, day). The job, series creation and moving untouched
-  events lock the template row first (`lockTemplates`, in id order), so two of them never create
-  the same day. `recurring-events-race.integration.test.ts` runs the job and a series together.
+  it, so a deleted week never comes back. The job raises it; creating one event by hand (D74) leaves it:
+  one day far ahead says nothing about the weeks before it.
+- **Locks.** Nothing keys an event on (template, day). The job, creating an event by hand and moving
+  untouched events lock the template row first (`lockTemplates`, in id order), so two of them never
+  create the same day. `recurring-events-race.integration.test.ts` runs the job and a creation together.
 
 ### Untouched events
 
@@ -126,18 +126,15 @@ T13. Only untouched events are touched automatically:
   prepared or changed on their own, and meetings with counts, never move.
 - **Re-anchored** when the congregation's time zone changes (`reanchorEmptyMeetings`): same local day,
   template hours in the new zone.
-- **Deleted** with their template (they do not count as « in use »). An unticked date in a series deletes
-  nothing (spec D73).
+- **Deleted** with their template (they do not count as « in use »).
 
 Every write asks again that the event be untouched, so one a person changes meanwhile stays where it
 is.
 
-Separately, a meeting still without a programme while its kind has one (its programme removed, made
-before its kind had one, or a series' gap meeting before the job's next run) is **filled**, not
-duplicated, when someone creates a programme on its
-day: series creation and single-day creation give it the template's parts and services
-(`fillMeeting`). One the job created takes the template's current name and hours and the person as
-author; one someone made keeps its own.
+Separately, a meeting still without a programme while its kind has one (its programme removed, or
+made before its kind had one) is given its programme from its own page with « Créer le programme »
+(`createMeetingProgramme`). « Créer un nouvel évènement » never fills one: a day the kind already has
+an event on is refused, naming it (« Voir cet évènement », D74).
 
 The programme list shows meetings without a programme as « <template name> · Pas encore de
 programme ».

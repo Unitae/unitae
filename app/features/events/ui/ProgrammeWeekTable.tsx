@@ -186,7 +186,7 @@ function EmptyWeek({
           <span className="flex-1" />
           {canCreate && (
             <Link
-              to={`/programs/new?week=${monday}`}
+              to={`/programs/new?day=${monday}`}
               aria-label={m.programs_week_create_aria({ date })}
               className="font-medium text-brand-text underline-offset-4 hover:underline"
             >

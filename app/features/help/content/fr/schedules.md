@@ -20,11 +20,11 @@ Un type peut aussi poser des questions à chacun de ses évènements. Ceux qui g
 
 Un planning de services peut aussi se remplir dans le formulaire de l’évènement, comme les conducteurs d’une réunion pour la prédication. Sous **Plannings utilisés**, activez **Dans le formulaire** sur ce modèle. **Modifier la réunion** montre alors ses services, chacun avec la personne qui le fait : cliquez sur un service pour la choisir, comme sur la page de l’évènement. Chaque attribution s’enregistre aussitôt, avec les mêmes avertissements et la même vérification des absences. Seul celui qui peut remplir ce planning le voit dans le formulaire. **Une seule date** ouvre ce formulaire juste après la création. Un programme se prépare toujours sur sa propre page.
 
-## Créer des réunions
+## Créer un évènement
 
-Dans **Réunions › Programmes**, **Nouveau** ouvre **Créer des réunions**. Chaque réunion créée arrive avec les plannings qu’utilise son type : la page les montre sous chaque type, avec ce qu’ils contiennent. Les réunions créées d’avance arrivent déjà avec les plannings de leur type, et une date qui en a déjà une n’est pas créée une seconde fois : celle qui a ses plannings ne change pas, celle restée sans programme les reçoit.
+Dans **Réunions › Programmes**, **Nouveau** ouvre **Créer un nouvel évènement** : choisissez un type et un jour. L’évènement arrive avec les plannings qu’utilise son type, que la page montre avant la création, et s’ouvre ensuite pour le compléter. Les réunions régulières, elles, se créent d’elles-mêmes, deux mois à l’avance. Si le type a déjà un évènement ce jour-là, la page propose **Voir cet évènement** au lieu d’en créer un second.
 
-Une date décochée est passée : rien n’est créé ce jour-là, et une réunion qui y existe déjà reste. Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services (une visioconférence, un nettoyage…) s’ajoute avec **Ajouter un planning**.
+Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services (une visioconférence, un nettoyage…) s’ajoute avec **Ajouter un planning**.
 
 ## Les évènements de plusieurs jours
 

@@ -34,7 +34,7 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
 
 const { createEmptyMeetings, extendRecurringEvents } = await import('./recurring-events.server')
 const { giveKindSchedules } = await import('./give-kind-schedules.server')
-const { createProgrammeSeries } = await import('./programme-creation.server')
+const { createProgrammeOnDay, ProgrammeExistsError } = await import('./programme-creation.server')
 
 const PARIS = 'Europe/Paris'
 const ts = Date.now()
@@ -66,18 +66,19 @@ afterAll(async () => {
   await testDb.$disconnect()
 })
 
-describe('the recurring-events job and a series, at the same moment', () => {
+describe('the recurring-events job and a person creating an event, at the same moment', () => {
   it('never creates a day twice', async () => {
     const today = dayOf(new Date(), PARIS)
     for (let round = 0; round < 3; round++) {
       // A new template each round, with no events and no mark, as on the day a congregation begins; the job finds the
       // earlier rounds' templates already extended.
+      const weekDay = round + 1
       const templateId = await withScope(congregationId, async tx => {
         const template = await tx.eventTemplate.create({
           data: {
             name: 'Réunion de semaine',
             key: `midweek-${ts}-${round}`,
-            weekDay: round + 1,
+            weekDay,
             startTime: '19:00',
             endTime: '20:45',
             congregationId,
@@ -85,23 +86,27 @@ describe('the recurring-events job and a series, at the same moment', () => {
         })
         return template.id
       })
+      // Its next day, which the job is creating too.
+      const day = [1, 2, 3, 4, 5, 6, 7]
+        .map(offset => addDays(today, offset))
+        .find(each => new Date(`${each}T12:00:00Z`).getUTCDay() === weekDay) as string
       await Promise.all([
         withScope(congregationId, tx =>
           extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now: new Date() }),
         ),
+        // Created, or refused because the job made it first: either way, one event that day.
         withScope(congregationId, tx =>
-          createProgrammeSeries(
-            tx,
-            { templateIds: [templateId], from: addDays(today, 1), to: addDays(today, 28) },
-            { congregationId, timezone: PARIS, actorId },
-          ),
-        ),
+          createProgrammeOnDay(tx, { templateId, day }, { congregationId, timezone: PARIS, actorId }),
+        ).catch(error => {
+          if (!(error instanceof ProgrammeExistsError)) throw error
+        }),
       ])
 
       const events = await withScope(congregationId, tx =>
         tx.event.findMany({ where: { templateId }, select: { startDate: true } }),
       )
       const days = events.map(event => dayOf(event.startDate, PARIS))
+      expect(days).toContain(day)
       expect(days.length).toBeGreaterThan(4)
       expect(new Set(days).size).toBe(days.length)
     }

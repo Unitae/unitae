@@ -20,11 +20,11 @@ Um tipo também pode fazer perguntas a cada um dos seus eventos. Quem gere os ti
 
 Um planeamento de serviços também pode ser preenchido no formulário do evento, como os dirigentes de uma reunião para o serviço de campo. Em **Planeamentos utilizados**, ative **No formulário** nesse modelo. **Editar a reunião** mostra então os seus serviços, cada um com a pessoa que o faz: clique num serviço para a escolher, como na página do evento. Cada designação é guardada de imediato, com os mesmos avisos e a mesma verificação das ausências. Só quem pode preencher esse planeamento o vê no formulário. **Uma data específica** abre esse formulário logo após a criação. Um programa continua a preparar-se na sua própria página.
 
-## Criar reuniões
+## Criar um evento
 
-Em **Reuniões › Programas**, **Novo** abre **Criar reuniões**. Cada reunião criada vem com os planeamentos que o seu tipo utiliza: a página mostra-os sob cada tipo, com o que contêm. As reuniões criadas antecipadamente já vêm com os planeamentos do seu tipo, e uma data que já tenha uma não é criada outra vez: a que tem os seus planeamentos não muda, a que ficou sem programa recebe-os.
+Em **Reuniões › Programas**, **Novo** abre **Criar um novo evento**: escolha um tipo e um dia. O evento vem com os planeamentos que o seu tipo utiliza, que a página mostra antes da criação, e depois abre-se para o completar. As reuniões regulares criam-se sozinhas, dois meses antes. Se o tipo já tiver um evento nesse dia, a página propõe **Ver este evento** em vez de criar um segundo.
 
-Uma data desmarcada é ignorada: nada é criado nesse dia, e uma reunião que já lá exista mantém-se. Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa reunião. Uma reunião tem um planeamento espiritual e tantos planeamentos de serviços quantos precisar: outro modelo de serviços (uma videoconferência, uma limpeza…) adiciona-se com **Adicionar um planeamento**.
+Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa reunião. Uma reunião tem um planeamento espiritual e tantos planeamentos de serviços quantos precisar: outro modelo de serviços (uma videoconferência, uma limpeza…) adiciona-se com **Adicionar um planeamento**.
 
 ## Eventos de vários dias
 

@@ -1,8 +1,7 @@
-import type { Prisma } from '~/database/generated/client'
-import { eventDatesOf } from '~/features/events/model/event-days'
-import { EventOrigin } from '~/features/events/model/event-origin.type'
+import { AttendanceKind, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
+import { eventDatesOf, MAX_KIND_DAYS } from '~/features/events/model/event-days'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
-import { daysOnWeekday, programmeKey } from '~/features/events/model/programme-dates'
+import { lastDayRefusal } from '~/features/events/schemas/program-edit.schema'
 import {
   giveProgramme,
   kindTemplate,
@@ -10,10 +9,10 @@ import {
   TEMPLATE_INCLUDE,
   type TemplateWithRelations,
 } from '~/features/events/server/give-programme.server'
-import { createEmptyMeetings } from '~/features/events/server/recurring-events.server'
-import { ConflictError, NotFoundError } from '~/shared/errors/app-error.server'
+import * as m from '~/i18n/paraglide/messages'
+import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { addDays, dayOf, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
+import { daysBetween, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
 
 /** Who creates, for which congregation, and the zone its days are counted in. */
 export interface CreationContext {
@@ -28,15 +27,7 @@ export interface CreatedProgramme {
   day: string
 }
 
-export interface SeriesResult {
-  created: CreatedProgramme[]
-  /** Days of the period that already had the template's programme: left as they are. */
-  existing: number
-  /** Days the person chose to pass, such as a circuit assembly week. */
-  skipped: number
-}
-
-/** The template already has a programme that day; `eventId` is that programme. */
+/** The kind already has an event that day; `eventId` is that event, which the page points to. */
 export class ProgrammeExistsError extends ConflictError {
   constructor(readonly eventId: number) {
     super('programme_exists')
@@ -47,142 +38,27 @@ export class ProgrammeExistsError extends ConflictError {
 // created from a system template.
 const NOT_A_SYSTEM_TEMPLATE = { notIn: [...SYSTEM_TEMPLATE_KEYS] }
 
-/**
- * Creates the programmes of regular meetings over a period: each template on its weekday, every week from `from` to
- * `to` (calendar days in the congregation's zone, both included). A day that already has the template's programme is
- * left alone, and so is a day listed in `skip` (keys from `programmeKey`). Refuses, creating nothing, when one of the
- * templates is not a regular meeting of the congregation.
- */
-export async function createProgrammeSeries(
-  db: TransactionClient,
-  input: { templateIds: number[]; from: string; to: string; skip?: string[] },
-  ctx: CreationContext,
-): Promise<SeriesResult> {
-  const ids = [...new Set(input.templateIds)]
-  const templates: TemplateWithRelations[] = (
-    await db.eventTemplate.findMany({
-      where: { id: { in: ids }, congregationId: ctx.congregationId, key: NOT_A_SYSTEM_TEMPLATE },
-      include: TEMPLATE_INCLUDE,
-    })
-  ).map(kindTemplate)
-  const recurring = templates.filter(template => template.weekDay != null)
-  if (recurring.length !== ids.length) throw new NotFoundError('EventTemplate')
-
-  await lockTemplates(db, ids, ctx.congregationId)
-  const taken = await existingProgrammes(db, ids, input.from, input.to, ctx)
-  const skip = new Set(input.skip ?? [])
-  const planned = recurring
-    .flatMap(template => daysOnWeekday(template.weekDay ?? 0, input.from, input.to).map(day => ({ template, day })))
-    .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))
-
-  const result: SeriesResult = { created: [], existing: 0, skipped: 0 }
-  for (const { template, day } of planned) {
-    const key = programmeKey(template.id, day)
-    const event = taken.get(key)
-    if (skip.has(key) && (event == null || !event.programme)) {
-      // An unticked date creates nothing that day, and removes nothing already there, whoever made it (user, 2026-12-01).
-      result.skipped++
-    } else if (event && !event.programme && hasProgramme(template)) {
-      result.created.push(await fillMeeting(db, template, event, day, ctx))
-    } else if (event) result.existing++
-    else result.created.push(await createProgramme(db, template, day, ctx))
-  }
-  for (const template of recurring) await coverUpTo(db, template, input, ctx)
-  return result
+/** When the event takes place, beyond its day: hours of a timed kind, or the last day of a whole-days one. */
+export interface CreationTiming {
+  startTime?: string
+  endTime?: string
+  lastDay?: string
 }
 
-/**
- * After a series, a recurring template's events exist up to its end: its high-water mark moves there, so a day passed in
- * it is never filled later by the recurring-events job. When the series starts beyond the mark, the weeks in between
- * get their meetings first, bare until the job's next run gives them their kind's schedules — otherwise moving the mark
- * would leave them never created.
- */
-async function coverUpTo(
-  db: TransactionClient,
-  template: TemplateWithRelations,
-  input: { from: string; to: string },
-  ctx: CreationContext,
-) {
-  if (template.weekDay == null || (template.generatedUntil != null && template.generatedUntil >= input.to)) return
-  const today = dayOf(new Date(), ctx.timezone)
-  const afterMark = template.generatedUntil == null ? today : addDays(template.generatedUntil, 1)
-  const gapFrom = afterMark > today ? afterMark : today
-  const gapTo = addDays(input.from, -1)
-  if (gapFrom <= gapTo) {
-    const taken = await existingProgrammes(db, [template.id], gapFrom, gapTo, ctx)
-    const days = daysOnWeekday(template.weekDay, gapFrom, gapTo).filter(
-      day => !taken.has(programmeKey(template.id, day)),
-    )
-    await createEmptyMeetings(db, template, days, { congregationId: ctx.congregationId, timeZone: ctx.timezone })
-  }
-  await raiseMark(db, template, input.to, ctx.congregationId)
-}
+const HOURS = /^([01]\d|2[0-3]):[0-5]\d$/
 
 /**
- * Locks the templates' rows for the rest of the transaction, so a series and the recurring-events job cannot both
- * create the same day: there is no unique key on (template, day).
- */
-/**
- * Moves a recurring template's high-water mark up to `day` when it lies beyond it, never back: a day passed in a series
- * that runs past the recurring horizon must never be filled later by the recurring-events job.
- */
-async function raiseMark(db: TransactionClient, template: TemplateWithRelations, day: string, congregationId: number) {
-  if (template.weekDay == null || (template.generatedUntil != null && template.generatedUntil >= day)) return
-  // GREATEST, not the value read before the lock: the job may have raised the mark meanwhile.
-  await db.$executeRaw`UPDATE "EventTemplate" SET "generatedUntil" = GREATEST(COALESCE("generatedUntil", ${day}), ${day}) WHERE "id" = ${template.id} AND "congregationId" = ${congregationId}`
-}
-
-/** The template gives an event something: parts or services. One with neither cannot fill a meeting. */
-function hasProgramme(template: TemplateWithRelations): boolean {
-  return template.parts.length > 0 || template.serviceParts.length > 0
-}
-
-/**
- * Gives a meeting without a programme its template's programme. One the recurring-events job created ahead gets its
- * hours and name from the template and the congregation's zone first — they may have changed since — and the person as
- * its author. One made by hand, or prepared before and then emptied, keeps its name and hours, and its author unless
- * it has none.
- */
-async function fillMeeting(
-  db: TransactionClient,
-  template: TemplateWithRelations,
-  event: { id: number; createdById?: number | null; origin?: string },
-  day: string,
-  ctx: CreationContext,
-): Promise<CreatedProgramme> {
-  const eventId = event.id
-  if (event.origin !== EventOrigin.Job) {
-    // Not the job's (made by hand or restored): its name and hours stay. Whoever fills it prepares it when nobody is
-    // named — its author's account may have gone — as « Créer le programme » does.
-    if (event.createdById == null) {
-      await db.event.update({
-        where: { id_congregationId: { id: eventId, congregationId: ctx.congregationId } },
-        data: { createdById: ctx.actorId },
-      })
-    }
-    return giveProgramme(db, template, eventId, day, ctx, { reused: true })
-  }
-  await db.event.update({
-    where: { id_congregationId: { id: eventId, congregationId: ctx.congregationId } },
-    data: {
-      name: template.name,
-      // At the hours of its kind, or over its days (D14).
-      ...eventDatesOf(template, day, ctx.timezone),
-      // Whoever gives it its programme prepares it: the meeting is no longer the job’s.
-      createdById: ctx.actorId,
-      origin: EventOrigin.Manual,
-    },
-  })
-  return giveProgramme(db, template, eventId, day, ctx, { reused: true })
-}
-
-/**
- * Creates one programme from any template the congregation plans programmes with, on that day: the Memorial, or a
- * regular meeting moved to another day for a week. Refuses a day the template already has a programme on.
+ * « Créer un nouvel évènement » (D74): one event of any kind the congregation plans programmes with, on that day, at the
+ * hours given or its kind's, or from that day to the last day given or its kind's own length (D14, D59), with its
+ * kind's schedules. The hours and last day are refused like « Modifier la réunion »'s: named, never guessed. A day the kind already has an event on is
+ * refused, naming that event for the page to point to (« Voir cet évènement »): never a second one, and never one
+ * filled here — a meeting created ahead without its programme offers « Créer le programme » on its own page. The event
+ * belongs to no repetition: when the job reaches that day, it counts as a repetition's occurrence only at that
+ * repetition's exact hours.
  */
 export async function createProgrammeOnDay(
   db: TransactionClient,
-  input: { templateId: number; day: string },
+  input: { templateId: number; day: string } & CreationTiming,
   ctx: CreationContext,
 ): Promise<CreatedProgramme> {
   const loaded = await db.eventTemplate.findFirst({
@@ -190,7 +66,8 @@ export async function createProgrammeOnDay(
     include: TEMPLATE_INCLUDE,
   })
   const template: TemplateWithRelations | null = loaded && kindTemplate(loaded)
-  if (!template) throw new NotFoundError('EventTemplate', input.templateId)
+  if (!template || !loaded) throw new NotFoundError('EventTemplate', input.templateId)
+  const dates = datesOf(template, loaded.attendanceKind, input, ctx.timezone)
 
   await lockTemplates(db, [template.id], ctx.congregationId)
   const sameDay = await db.event.findMany({
@@ -199,92 +76,53 @@ export async function createProgrammeOnDay(
       templateId: template.id,
       startDate: { gte: startOfDay(input.day, ctx.timezone), lte: endOfDay(input.day, ctx.timezone) },
     },
-    select: EVENT_STATE,
+    select: { id: true, _count: { select: { items: true } } },
     orderBy: { id: 'asc' },
   })
-  // Any event of the template that day with parts or services is a programme already; so is a meeting without one when
-  // the template has nothing to give.
-  const prepared = sameDay.find(hasParts) ?? (hasProgramme(template) ? undefined : sameDay[0])
-  if (prepared) throw new ProgrammeExistsError(prepared.id)
-
-  const unprepared = sameDay[0]
-  // The mark stays: one day far ahead says nothing about the weeks before it.
-  return unprepared
-    ? await fillMeeting(db, template, unprepared, input.day, ctx)
-    : await createProgramme(db, template, input.day, ctx)
+  // The one holding a programme first, else the first: that is where the person is sent.
+  const existing = sameDay.find(event => (event._count?.items ?? 0) > 0) ?? sameDay[0]
+  if (existing) throw new ProgrammeExistsError(existing.id)
+  return createProgramme(db, template, input.day, dates, ctx)
 }
 
-const EVENT_STATE = {
-  id: true,
-  createdById: true,
-  origin: true,
-  _count: { select: { items: true } },
-} as const satisfies Prisma.EventSelect
-
-/** An event as EVENT_STATE reads it: a field dropped from the select fails typecheck wherever it is read. */
-type EventState = Prisma.EventGetPayload<{ select: typeof EVENT_STATE }>
-
-/** The event has a programme: parts or services. One without is filled when someone asks for its programme. */
-function hasParts(event: EventState): boolean {
-  return event._count == null || event._count.items > 0
-}
-
-/** The events the templates already have between two days, by `programmeKey`: whether each has a programme. */
-interface ExistingEvent {
-  id: number
-  createdById: number | null
-  origin: string
-  /** It has parts or services. */
-  programme: boolean
-}
-
-async function existingProgrammes(
-  db: TransactionClient,
-  templateIds: number[],
-  from: string,
-  to: string,
-  ctx: CreationContext,
-): Promise<Map<string, ExistingEvent>> {
-  const events = await db.event.findMany({
-    where: {
-      congregationId: ctx.congregationId,
-      templateId: { in: templateIds },
-      startDate: { gte: startOfDay(from, ctx.timezone), lte: endOfDay(to, ctx.timezone) },
-    },
-    select: { ...EVENT_STATE, templateId: true, startDate: true },
-    orderBy: { id: 'asc' },
-  })
-  const byDay = new Map<string, ExistingEvent>()
-  for (const event of events) {
-    if (event.templateId == null) continue
-    const key = programmeKey(event.templateId, dayOf(event.startDate, ctx.timezone))
-    // Two events of the template on a day: the one with a programme decides, never the one without.
-    if (byDay.get(key)?.programme) continue
-    byDay.set(key, {
-      id: event.id,
-      createdById: event.createdById,
-      origin: event.origin,
-      programme: hasParts(event),
-    })
+/** The event's dates from its kind and what the form gives beyond it; refused with the field named. */
+function datesOf(
+  template: TemplateWithRelations,
+  attendanceKind: string | null | undefined,
+  input: { day: string } & CreationTiming,
+  timeZone: string,
+): { startDate: Date; endDate: Date; allDay: boolean } {
+  const { day } = input
+  if (template.wholeDays) {
+    const { lastDay } = input
+    if (lastDay == null) return eventDatesOf(template, day, timeZone)
+    const counted = parseAttendanceKind(attendanceKind ?? '') !== AttendanceKind.None
+    const refused =
+      lastDayRefusal(day, lastDay, counted) ??
+      (daysBetween(day, lastDay) + 1 > MAX_KIND_DAYS ? m.programs_new_last_day_too_long({ max: MAX_KIND_DAYS }) : null)
+    if (refused != null) throw new ValidationError('lastDay', refused)
+    return eventDatesOf(template, day, timeZone, lastDay)
   }
-  return byDay
+  const startTime = input.startTime ?? template.startTime
+  const endTime = input.endTime ?? template.endTime
+  if (!HOURS.test(startTime)) throw new ValidationError('startTime', m.programs_new_error_time())
+  if (!HOURS.test(endTime)) throw new ValidationError('endTime', m.programs_new_error_time())
+  if (endTime <= startTime) throw new ValidationError('endTime', m.programs_new_error_end_before_start())
+  return eventDatesOf({ ...template, startTime, endTime }, day, timeZone)
 }
 
-/**
- * One programme from its template: the event at the template's hours that day, or over its whole days (D14), with its
- * parts and services.
- */
+/** One programme from its template: the event at its dates, with its parts and services. */
 async function createProgramme(
   db: TransactionClient,
   template: TemplateWithRelations,
   day: string,
+  dates: { startDate: Date; endDate: Date; allDay: boolean },
   ctx: CreationContext,
 ): Promise<CreatedProgramme> {
   const event = await db.event.create({
     data: {
       name: template.name,
-      // At the hours of its kind, or over its days (D14).
-      ...eventDatesOf(template, day, ctx.timezone),
+      ...dates,
       templateId: template.id,
       createdById: ctx.actorId,
       congregationId: ctx.congregationId,

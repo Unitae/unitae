@@ -1,31 +1,25 @@
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import type { KindFieldType } from '~/features/events/model/kind-field.type'
-import type { CreationTemplate, ExistingProgramme } from '~/features/events/model/programme-creation'
+import type { CreationTemplate } from '~/features/events/model/programme-creation'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { dayOf, startOfDay } from '~/shared/utils/calendar-day'
 
 export interface ProgrammeCreationData {
   templates: CreationTemplate[]
-  existing: ExistingProgramme[]
-  /** Meetings to come still without a programme (created ahead while their kind had none to give, or theirs removed):
-   * a series fills them rather than creating others. */
-  ahead: ExistingProgramme[]
   /** Whom a « person » question may name (D60): the congregation's people, when a kind asks for one. */
   people: { id: number; firstname: string | null; lastname: string | null }[]
 }
 
 /**
- * What the creation page needs: the templates programmes can be created from (all of them, or `templateIds` for
- * someone responsible for a few), each with the day of its latest programme, and the programmes to come of those
- * templates, so that the page can say which days already have theirs. Never the freeform template.
+ * What « Créer un nouvel évènement » needs: the templates events can be created from (all of them, or `templateIds` for
+ * someone responsible for a few), and the people a « person » question may name. Never the freeform template.
  */
 export async function getProgrammeCreationData(
   db: TransactionClient,
-  input: { congregationId: number; timezone: string; today: string; templateIds: number[] | null },
+  input: { congregationId: number; templateIds: number[] | null },
 ): Promise<ProgrammeCreationData> {
-  const { congregationId, timezone } = input
+  const { congregationId } = input
   const rows = await db.eventTemplate.findMany({
     where: {
       congregationId,
@@ -65,37 +59,7 @@ export async function getProgrammeCreationData(
       },
     },
   })
-  if (rows.length === 0) return { templates: [], existing: [], ahead: [], people: [] }
-
-  const ids = rows.map(row => row.id)
-  // Only events holding their schedules: the job's meetings do (D65), so a kind's last day is as far as its meetings
-  // exist (« Créées jusqu'au », user 2026-12-01). One still without them, its kind having had nothing to give or its
-  // programme removed, is a day the series fills rather than starting after it.
-  const hasProgramme = { items: { some: {} } }
-  const toCome = { congregationId, templateId: { in: ids }, startDate: { gte: startOfDay(input.today, timezone) } }
-  const [latest, upcoming, waiting] = await Promise.all([
-    db.event.groupBy({
-      by: ['templateId'],
-      where: { congregationId, templateId: { in: ids }, ...hasProgramme },
-      // biome-ignore lint/style/useNamingConvention: Prisma's aggregate key
-      _max: { startDate: true },
-    }),
-    db.event.findMany({
-      where: { ...toCome, ...hasProgramme },
-      select: { id: true, templateId: true, startDate: true },
-    }),
-    db.event.findMany({
-      where: { ...toCome, items: { none: {} } },
-      select: { id: true, templateId: true, startDate: true },
-    }),
-  ])
-  const lastDays = new Map(
-    latest.flatMap(row =>
-      row.templateId == null || row._max.startDate == null
-        ? []
-        : [[row.templateId, dayOf(row._max.startDate, timezone)]],
-    ),
-  )
+  if (rows.length === 0) return { templates: [], people: [] }
 
   const templates = rows
     .map(row => ({
@@ -110,17 +74,9 @@ export async function getProgrammeCreationData(
       // What a new meeting copies (kindTemplate): its first programme template, every duties template (one schedule
       // each), and the kind's rows not placed.
       ...copiedBy(row),
-      lastDay: lastDays.get(row.id) ?? null,
       fields: row.fields.map(field => ({ ...field, type: field.type as KindFieldType })),
     }))
     .sort(byWeekThenName)
-  const onDays = (events: { id: number; templateId: number | null; startDate: Date }[]) =>
-    events.flatMap(event =>
-      event.templateId == null
-        ? []
-        : [{ templateId: event.templateId, day: dayOf(event.startDate, timezone), eventId: event.id }],
-    )
-  const ahead = onDays(waiting)
   const asksPerson = templates.some(template => template.fields.some(field => field.type === 'person'))
   const people = asksPerson
     ? await db.member.findMany({
@@ -129,7 +85,7 @@ export async function getProgrammeCreationData(
         orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
       })
     : []
-  return { templates, existing: onDays(upcoming), ahead, people }
+  return { templates, people }
 }
 
 /** Monday first, as the weeks of the programmes list; templates without a day of their own last. */

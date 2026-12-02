@@ -8,8 +8,7 @@ import { E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, login } from './helpers/auth'
 const TIME_ZONE = 'Europe/Paris'
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const SATURDAY = 6
-const SINGLE_RE = /^Une seule date$/
-const SUBMIT_SINGLE_RE = /^Créer la réunion$/
+const SUBMIT_SINGLE_RE = /^Créer l’évènement$/
 const EDIT_URL_RE = /\/programs\/events\/\d+\/edit/
 // Created, a programme opens on the meeting's page.
 const EVENT_URL_RE = /\/programs\/events\/\d+(?:[?#]|$)/
@@ -61,12 +60,11 @@ async function retype(field: Locator, value: string) {
 /** Opens the page of a template's programme on a day: created now, or the one the day already has. */
 async function openMeeting(page: Page, template: RegExp, day: Day) {
   await page.goto('/programs/new')
-  await page.getByRole('button', { name: SINGLE_RE }).click()
   await page.getByText(template).first().click()
   await retype(page.locator('#creation-day'), day.typed)
   await page.getByRole('button', { name: SUBMIT_SINGLE_RE }).click()
   // Created, the meeting's page opens; already there, the page offers it. Its details are on « Modifier la réunion ».
-  const existing = page.getByRole('link', { name: 'Voir cette réunion' })
+  const existing = page.getByRole('link', { name: 'Voir cet évènement' })
   await Promise.race([page.waitForURL(EVENT_URL_RE), existing.waitFor()])
   const meeting = EVENT_URL_RE.test(page.url()) ? new URL(page.url()).pathname : await existing.getAttribute('href')
   await page.goto(`${meeting}/edit`)

@@ -1,16 +1,10 @@
 import { z } from 'zod'
 import * as m from '~/i18n/paraglide/messages'
-import { daysBetween, isCalendarDay } from '~/shared/utils/calendar-day'
+import { isCalendarDay } from '~/shared/utils/calendar-day'
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
-/** A series reaches a year at most: the page lists every week of it. */
-const LONGEST_SERIES_DAYS = 365
-
-/** One form value or several, as a list: a lone ticked box arrives as a string. */
-const list = (value: unknown) => (value == null ? [] : Array.isArray(value) ? value : [value])
-
 /**
- * The creation form, in its three modes. `today` is the congregation's calendar day: nothing is created before it.
+ * « Créer un nouvel évènement », in its two modes. `today` is the congregation's calendar day: nothing is created before it.
  */
 export function programmeCreationSchema(today: string) {
   const day = z
@@ -18,23 +12,9 @@ export function programmeCreationSchema(today: string) {
     .refine(value => isCalendarDay(value), { error: () => m.programs_new_error_day(), abort: true })
     .refine(value => value >= today, { error: () => m.programs_new_error_past() })
 
-  const series = z
-    .object({
-      mode: z.literal('series'),
-      templateIds: z.preprocess(
-        list,
-        z.array(z.coerce.number().int().positive()).min(1, { error: () => m.programs_new_error_no_meeting() }),
-      ),
-      from: day,
-      to: day,
-      skip: z.preprocess(list, z.array(z.string())),
-    })
-    .refine(value => value.to >= value.from, { path: ['to'], error: () => m.programs_new_error_to_before_from() })
-    .refine(value => daysBetween(value.from, value.to) < LONGEST_SERIES_DAYS, {
-      path: ['to'],
-      error: () => m.programs_new_error_too_long(),
-    })
-
+  // Its hours, or its last day over whole days, as the form sends them for the kind: the server reads what its kind
+  // needs and refuses the rest (createProgrammeOnDay).
+  const optional = (schema: z.ZodString) => z.preprocess(value => (value === '' ? undefined : value), schema.optional())
   const single = z.object({
     mode: z.literal('single'),
     templateId: z.coerce
@@ -42,6 +22,9 @@ export function programmeCreationSchema(today: string) {
       .int()
       .positive(),
     day,
+    startTime: optional(z.string()),
+    endTime: optional(z.string()),
+    lastDay: optional(z.string().refine(value => isCalendarDay(value), { error: () => m.programs_new_error_day() })),
   })
 
   // « Autre évènement »: a few hours on its day (`span` « hours »), or whole days (« days ») from its first day to its
@@ -77,7 +60,7 @@ export function programmeCreationSchema(today: string) {
       }
     })
 
-  return z.discriminatedUnion('mode', [series, single, freeform])
+  return z.discriminatedUnion('mode', [single, freeform])
 }
 
 export type ProgrammeCreationInput = z.infer<ReturnType<typeof programmeCreationSchema>>

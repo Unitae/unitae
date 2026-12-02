@@ -166,8 +166,6 @@ describe('a meeting type’s items, from the schedule templates it uses', () => 
           // The creation form says what « Créer » gives, before anything is created.
           const form = await getProgrammeCreationData(db, {
             congregationId,
-            timezone: 'Europe/Paris',
-            today: '2099-03-01',
             templateIds: [two.id, loose.id],
           })
           const offered = (id: number) => {
