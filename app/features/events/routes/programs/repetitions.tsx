@@ -38,8 +38,8 @@ export function loader({ request, context }: Route.LoaderArgs) {
       groups,
       today,
       showsEnded,
-      // With none in force, the « terminées » switch stays while some have ended.
-      hasEnded: showsEnded || (await hasEndedRepetitions(db, { congregationId, today, kinds })),
+      // With none in force, the « terminées » switch stays while some have ended; with none at all, the empty state.
+      hasEnded: await hasEndedRepetitions(db, { congregationId, today, kinds }),
       // Réglages › Types d’évènement opens to its managers for every kind, to a kind's responsible for theirs (D70).
       settingsKinds: can(Permission.CanManageProgramTemplates) ? ('all' as const) : own,
     }

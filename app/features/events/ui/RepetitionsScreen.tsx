@@ -130,7 +130,7 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
           {chips.length > 0 && <FilterChipBar chips={chips} clearParams={fields.map(field => field.param)} />}
           {groups.length === 0 ? (
             <p className="border-border text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
-              {page.groups.length === 0 ? m.repetitions_none_current() : m.repetitions_no_match()}
+              {page.groups.length === 0 && !page.showsEnded ? m.repetitions_none_current() : m.repetitions_no_match()}
             </p>
           ) : (
             <RepetitionList
