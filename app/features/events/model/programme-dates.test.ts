@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysOnWeekday, programmeKey } from './programme-dates'
+import { daysOnWeekday } from './programme-dates'
 
 describe('daysOnWeekday', () => {
   it('lists every day of the weekday in the period, both ends included', () => {
@@ -24,11 +24,5 @@ describe('daysOnWeekday', () => {
 
   it('is empty when the period ends before it starts', () => {
     expect(daysOnWeekday(4, '2026-11-19', '2026-11-12')).toEqual([])
-  })
-})
-
-describe('programmeKey', () => {
-  it('names a template on a day', () => {
-    expect(programmeKey(270, '2026-11-12')).toBe('270:2026-11-12')
   })
 })

@@ -120,17 +120,18 @@ describe('syncKindRule', () => {
     })
   })
 
-  it('links its events on its weekday to their occurrence, marks other hours, and leaves another day alone', () => {
+  it('links its events at its exact hours on its weekday, leaving other hours and another day alone', () => {
     expect(outcome.events).toEqual([
       { name: 'first', occurrenceDay: '2026-09-03', changedOnce: false, linked: true },
       { name: 'in step', occurrenceDay: '2026-12-03', changedOnce: false, linked: true },
-      { name: 'other hours', occurrenceDay: '2026-12-10', changedOnce: true, linked: true },
+      // Made at 18:30 by hand: an event of its own (user, 2026-12-02).
+      { name: 'other hours', occurrenceDay: null, changedOnce: false, linked: false },
       { name: 'wednesday', occurrenceDay: null, changedOnce: false, linked: false },
     ])
   })
 
   it('changes nothing when run again', () => {
-    expect(outcome.again).toEqual({ rules: 1, linked: 3 })
+    expect(outcome.again).toEqual({ rules: 1, linked: 2 })
   })
 
   it('reads the local day in the congregation’s own zone', async () => {
@@ -192,7 +193,7 @@ describe('syncKindRule', () => {
           congregationId,
         },
       })
-      // Monday 7 December 00:00 to Sunday 13 December 23:59, Paris (winter time); then one run a day longer.
+      // Monday 7 December 00:00 to Sunday 13 December 23:59, Paris (winter time); then one run a day longer by hand.
       for (const [startDate, endDate] of [
         ['2026-12-06T23:00:00Z', '2026-12-13T22:59:00Z'],
         ['2026-12-13T23:00:00Z', '2026-12-21T22:59:00Z'],
@@ -215,7 +216,7 @@ describe('syncKindRule', () => {
     })
     expect(rows).toEqual([
       { occurrenceDay: '2026-12-07', changedOnce: false },
-      { occurrenceDay: '2026-12-14', changedOnce: true },
+      { occurrenceDay: null, changedOnce: false },
     ])
   })
 
@@ -277,12 +278,13 @@ describe('syncKindRule', () => {
         data: { name: 'Semaine', key: 'held', weekDay: 4, startTime: '19:00', endTime: '20:45', congregationId },
       })
       const ctx = { congregationId, timeZone: PARIS, today: TODAY }
+      // At the kind's hours, 19:00 to 20:45 Paris.
       const event = (name: string, startDate: string) =>
         tx.event.create({
           data: {
             name,
             startDate: at(startDate),
-            endDate: at(startDate),
+            endDate: new Date(at(startDate).getTime() + 105 * 60_000),
             templateId: kind.id,
             origin: 'manual',
             congregationId,
@@ -291,10 +293,10 @@ describe('syncKindRule', () => {
       await event('linked', '2026-12-03T18:00:00Z')
       const loaded = await tx.eventTemplate.findFirstOrThrow({ where: { id: kind.id } })
       await syncKindRule(tx, loaded, ctx)
-      // A second event the same Thursday, then two on the next one.
-      await event('same day', '2026-12-03T17:00:00Z')
+      // A second event at the same hours on a Thursday already held, then two on the next one.
+      await event('same day', '2026-12-03T18:00:00Z')
       await event('first of two', '2026-12-10T18:00:00Z')
-      await event('second of two', '2026-12-10T17:00:00Z')
+      await event('second of two', '2026-12-10T18:00:00Z')
       await syncKindRule(tx, loaded, ctx)
       return tx.event.findMany({ orderBy: { id: 'asc' }, select: { name: true, occurrenceDay: true } })
     })

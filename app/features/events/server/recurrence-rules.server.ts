@@ -50,12 +50,12 @@ const RULE_SELECT = {
 
 /**
  * Keeps a kind's repetition in step with the weekday and hours Réglages still sets on the kind while it holds one at most
- * (planKindRule), then links its unlinked events to their occurrence of each repetition in force (planOccurrenceLinks;
- * on a weekday two repetitions share, only an event at one's exact hours). Its first run for a kind is
+ * (planKindRule), then links its unlinked events to their occurrence of each repetition in force (planOccurrenceLinks:
+ * only an event at a repetition's exact hours; one at other hours is an event of its own). Its first run for a kind is
  * the backfill of spec §7: the repetition starts on the kind's earliest past event and carries its mark, and its past
- * and coming events are linked. Later runs link any unlinked event of the kind on its weekday: an older worker's, a
- * series', one made by hand. A repetition that ends lets go of its events after its last day, and one that goes lets go
- * of all of them, so a later repetition can take them.
+ * and coming events at its hours are linked. Later runs link any unlinked event of the kind at a repetition's exact
+ * hours: an older worker's, or one made by hand there. A repetition that ends lets go of its events after its last day,
+ * and one that goes lets go of all of them, so a later repetition can take them.
  *
  * Run by the recurring-events job and after a restore, with the kind's row locked. A kind it cannot read (unreadableKind,
  * asked while it holds one at most) is skipped and named, and so is a repetition whose hours cannot be read
@@ -143,9 +143,8 @@ export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx:
       continue
     }
     readable.push(rule)
-    // Another repetition on the same weekday: only an event at this one's exact hours is this one's occurrence.
-    const shared = current.some(other => other.id !== rule.id && other.weekDay === rule.weekDay)
-    await linkOccurrences(db, kind, rule, ctx, { exactHoursOnly: shared })
+    // The unlinked events at its exact hours are its occurrences: one at other hours is an event of its own.
+    await linkOccurrences(db, kind, rule, ctx)
   }
   return { rules: readable, inForce: current.length }
 }
@@ -167,13 +166,7 @@ async function letGo(
 }
 
 /** Links the kind's unlinked events within the repetition's validity to their occurrence: one event per occurrence. */
-async function linkOccurrences(
-  db: TransactionClient,
-  kind: SyncedKind,
-  rule: SyncedRule,
-  ctx: SyncContext,
-  { exactHoursOnly }: { exactHoursOnly: boolean },
-) {
+async function linkOccurrences(db: TransactionClient, kind: SyncedKind, rule: SyncedRule, ctx: SyncContext) {
   const { congregationId, timeZone } = ctx
   const [events, held] = await Promise.all([
     db.event.findMany({
@@ -198,14 +191,13 @@ async function linkOccurrences(
     rule,
     kind,
     timeZone,
-    exactHoursOnly,
     held: new Set(held.flatMap(event => (event.occurrenceDay == null ? [] : [event.occurrenceDay]))),
   })
   for (const link of links) {
     // Still unlinked: never takes an event another writer linked meanwhile.
     await db.event.updateMany({
       where: { id: link.id, congregationId, recurrenceRuleId: null },
-      data: { recurrenceRuleId: rule.id, occurrenceDay: link.occurrenceDay, changedOnce: link.changedOnce },
+      data: { recurrenceRuleId: rule.id, occurrenceDay: link.occurrenceDay },
     })
   }
 }

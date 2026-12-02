@@ -130,14 +130,18 @@ describe('planOccurrenceLinks', () => {
       events: [event(1, '2026-12-03'), event(2, '2026-12-02'), event(3, '2026-12-10')],
     })
     expect(links).toEqual([
-      { id: 1, occurrenceDay: '2026-12-03', changedOnce: false },
-      { id: 3, occurrenceDay: '2026-12-10', changedOnce: false },
+      { id: 1, occurrenceDay: '2026-12-03' },
+      { id: 3, occurrenceDay: '2026-12-10' },
     ])
   })
 
-  it('marks an event at other hours as changed on its own', () => {
-    const links = planOccurrenceLinks({ ...input, events: [event(1, '2026-12-03', { startTime: '18:30' })] })
-    expect(links).toEqual([{ id: 1, occurrenceDay: '2026-12-03', changedOnce: true }])
+  // An event made by hand at other hours is an event of its own (user, 2026-12-02): the repetition makes its own.
+  it('leaves an event at other hours unlinked, an event of its own', () => {
+    const links = planOccurrenceLinks({
+      ...input,
+      events: [event(1, '2026-12-03', { startTime: '18:30' }), event(2, '2026-12-10')],
+    })
+    expect(links).toEqual([{ id: 2, occurrenceDay: '2026-12-10' }])
   })
 
   it('links one event per occurrence: an occurrence already held, and a second event the same day, stay unlinked', () => {
@@ -146,17 +150,18 @@ describe('planOccurrenceLinks', () => {
       held: new Set(['2026-12-03']),
       events: [event(1, '2026-12-03'), event(3, '2026-12-10'), event(2, '2026-12-10')],
     })
-    expect(links).toEqual([{ id: 2, occurrenceDay: '2026-12-10', changedOnce: false }])
+    expect(links).toEqual([{ id: 2, occurrenceDay: '2026-12-10' }])
   })
 
-  // Another repetition of the kind on the same weekday: which one an event at other hours stands for cannot be told.
-  it('links only an event at its exact hours when the weekday is shared, leaving one at other hours unlinked', () => {
-    const links = planOccurrenceLinks({
-      ...input,
-      exactHoursOnly: true,
-      events: [event(1, '2026-12-03', { startTime: '18:30' }), event(2, '2026-12-10')],
-    })
-    expect(links).toEqual([{ id: 2, occurrenceDay: '2026-12-10', changedOnce: false }])
+  it('links only an event at its exact hours: its end and its whole-day flag count too', () => {
+    expect(planOccurrenceLinks({ ...input, events: [event(1, '2026-12-03', { endTime: '20:00' })] })).toEqual([])
+    const whole = { wholeDays: true, durationDays: 1, startTime: '', endTime: '' }
+    const days = eventDatesOf(whole, '2026-11-30', ZONE)
+    const monday = { ...rule, weekDay: 1 }
+    const at = (allDay: boolean) =>
+      planOccurrenceLinks({ ...input, rule: monday, kind: whole, events: [{ id: 1, ...days, allDay }] })
+    expect(at(true)).toEqual([{ id: 1, occurrenceDay: '2026-11-30' }])
+    expect(at(false)).toEqual([])
   })
 
   it('links nothing outside the repetition’s validity', () => {
@@ -178,13 +183,10 @@ describe('planOccurrenceLinks', () => {
       kind: week,
       events: [
         { id: 1, ...eventDatesOf(week, '2026-11-30', ZONE) },
-        // Run a day longer on its own (D59).
+        // A day longer, made so by hand (D59): not the repetition's week, an event of its own.
         { id: 2, ...eventDatesOf(week, '2026-12-07', ZONE, '2026-12-14') },
       ],
     })
-    expect(links).toEqual([
-      { id: 1, occurrenceDay: '2026-11-30', changedOnce: false },
-      { id: 2, occurrenceDay: '2026-12-07', changedOnce: true },
-    ])
+    expect(links).toEqual([{ id: 1, occurrenceDay: '2026-11-30' }])
   })
 })

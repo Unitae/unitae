@@ -11,7 +11,6 @@ const VIEWER_PASSWORD = process.env.E2E_PROGRAM_VIEWER_PASSWORD
 const PROGRAMS_URL_RE = /\/programs(\?|$)/
 const PROGRAMS_NEW_URL_RE = /\/programs\/new/
 const NEW_EVENT_BUTTON_RE = /^nouveau$/i
-const SINGLE_DATE_RE = /^Une seule date$/
 const OTHER_EVENT_RE = /^Autre évènement/
 
 test.describe('Program permissions — ProgramManager', () => {
@@ -33,7 +32,6 @@ test.describe('Program permissions — ProgramManager', () => {
   test('creation page offers « Autre évènement »', async ({ page }) => {
     await page.goto('/programs/new')
     await page.waitForLoadState('networkidle')
-    await page.getByRole('button', { name: SINGLE_DATE_RE }).click()
     await expect(page.getByRole('radio', { name: OTHER_EVENT_RE })).toBeVisible()
   })
 })
@@ -60,7 +58,6 @@ test.describe('Program permissions — a kind’s responsible (non-manager)', ()
     await page.goto('/programs/new')
     await page.waitForLoadState('networkidle')
     await expect(page).toHaveURL(PROGRAMS_NEW_URL_RE)
-    await page.getByRole('button', { name: SINGLE_DATE_RE }).click()
     await expect(page.getByRole('radio', { name: OTHER_EVENT_RE })).toHaveCount(0)
   })
 

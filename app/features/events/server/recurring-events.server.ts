@@ -19,11 +19,9 @@ interface MeetingTemplate extends EventKindDays {
 
 /**
  * Creates empty meetings of a template on the given local days: the kind's name, and its hours in the congregation's zone
- * or its whole days (D14), draft, no author, origin « job » — a meeting nobody has prepared yet. Shared by the job, whose
- * `ruleId` links each to its occurrence (the name and hours stay the kind's, which its repetition mirrors), and by a
- * series that starts beyond the horizon, whose meetings the job links on its next run. Bare when made: the job gives
- * them their kind's schedules (giveKindSchedules), its own in the same run, a series' on its next. An occurrence
- * already held is skipped rather than failing the run (plan T11). Returns how many it created.
+ * or its whole days (D14), draft, no author, origin « job » — a meeting nobody has prepared yet. The job's `ruleId` links
+ * each to its occurrence. Bare when made: the job gives them their kind's schedules (giveKindSchedules) in the same run.
+ * An occurrence already held is skipped rather than failing the run (plan T11). Returns how many it created.
  */
 export async function createEmptyMeetings(
   db: TransactionClient,
@@ -176,7 +174,7 @@ async function lockedKind(db: TransactionClient, templateId: number, congregatio
 }
 
 /**
- * The kinds the job reads, in id order like series creation locks them, so the two never wait on each other in a cycle:
+ * The kinds the job reads, in id order like a kind change locks them, so the two never wait on each other in a cycle:
  * every recurring kind (one with a weekday; the system kinds never are), and one that lost its weekday while it still
  * holds a repetition in force on `today`: one it holds alone ends, several are planned.
  */
@@ -234,7 +232,7 @@ export async function extendRecurringEvents(
   const today = dayOf(now, timeZone)
   let created = 0
   const kindIds = await recurringKindIds(db, congregationId, today)
-  // Every kind whose events this run writes, locked at once in id order as series creation and a kind change lock
+  // Every kind whose events this run writes, locked at once in id order as event creation and a kind change lock
   // theirs: those it extends, and those whose meetings wait for their schedules. A stopped kind taken after a recurring
   // one of a higher id could wait on a kind change in a cycle.
   const waiting = await waitingKindIds(db, { congregationId, timeZone, today })

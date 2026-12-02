@@ -16,7 +16,7 @@ import { dayOf } from '~/shared/utils/calendar-day'
 
 /**
  * « Créer le programme » on a meeting waiting for one: its template's parts and services are copied onto it, the same
- * copy as a series filling a meeting created ahead. The meeting keeps its name and hours — someone may have moved that
+ * copy as giving a new event its programme. The meeting keeps its name and hours — someone may have moved that
  * week's — and whoever creates the programme becomes the one who prepared it. Null when there is nothing to fill: no
  * such event, no template, a system one, or a template with neither parts nor services.
  */

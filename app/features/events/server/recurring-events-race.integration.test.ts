@@ -9,8 +9,9 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: vi.fn(),
 }))
 
-// Nothing keys an event on (template, day): only the template's row lock keeps the recurring-events job and a series
-// from both creating a day. This runs the two at the same moment, in two real transactions, under the runtime role.
+// Nothing keys an event on (template, day): only the template's row lock keeps the recurring-events job and an event
+// created by hand at its kind's hours from both taking a day. This runs the two at the same moment, in two real
+// transactions, under the runtime role.
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -34,7 +35,7 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
 
 const { createEmptyMeetings, extendRecurringEvents } = await import('./recurring-events.server')
 const { giveKindSchedules } = await import('./give-kind-schedules.server')
-const { createProgrammeSeries } = await import('./programme-creation.server')
+const { createProgrammeOnDay, ProgrammeExistsError } = await import('./programme-creation.server')
 
 const PARIS = 'Europe/Paris'
 const ts = Date.now()
@@ -66,18 +67,19 @@ afterAll(async () => {
   await testDb.$disconnect()
 })
 
-describe('the recurring-events job and a series, at the same moment', () => {
+describe('the recurring-events job and a person creating an event, at the same moment', () => {
   it('never creates a day twice', async () => {
     const today = dayOf(new Date(), PARIS)
     for (let round = 0; round < 3; round++) {
       // A new template each round, with no events and no mark, as on the day a congregation begins; the job finds the
       // earlier rounds' templates already extended.
+      const weekDay = round + 1
       const templateId = await withScope(congregationId, async tx => {
         const template = await tx.eventTemplate.create({
           data: {
             name: 'Réunion de semaine',
             key: `midweek-${ts}-${round}`,
-            weekDay: round + 1,
+            weekDay,
             startTime: '19:00',
             endTime: '20:45',
             congregationId,
@@ -85,23 +87,27 @@ describe('the recurring-events job and a series, at the same moment', () => {
         })
         return template.id
       })
+      // Its next day, which the job is creating too.
+      const day = [1, 2, 3, 4, 5, 6, 7]
+        .map(offset => addDays(today, offset))
+        .find(each => new Date(`${each}T12:00:00Z`).getUTCDay() === weekDay) as string
       await Promise.all([
         withScope(congregationId, tx =>
           extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now: new Date() }),
         ),
+        // Created, or refused because the job made it first: either way, one event that day.
         withScope(congregationId, tx =>
-          createProgrammeSeries(
-            tx,
-            { templateIds: [templateId], from: addDays(today, 1), to: addDays(today, 28) },
-            { congregationId, timezone: PARIS, actorId },
-          ),
-        ),
+          createProgrammeOnDay(tx, { templateId, day }, { congregationId, timezone: PARIS, actorId }),
+        ).catch(error => {
+          if (!(error instanceof ProgrammeExistsError)) throw error
+        }),
       ])
 
       const events = await withScope(congregationId, tx =>
         tx.event.findMany({ where: { templateId }, select: { startDate: true } }),
       )
       const days = events.map(event => dayOf(event.startDate, PARIS))
+      expect(days).toContain(day)
       expect(days.length).toBeGreaterThan(4)
       expect(new Set(days).size).toBe(days.length)
     }
@@ -420,7 +426,7 @@ async function untilWaiting({ blockedBy, count = 1 }: { blockedBy?: number; coun
   throw new Error(`fewer than ${count} transactions ever waited on a lock${blockedBy ? ` held by ${blockedBy}` : ''}`)
 }
 
-// A kind change locks its two kinds in id order (event-kind-change); so does series creation. The job takes every kind
+// A kind change locks its two kinds in id order (event-kind-change). The job takes every kind
 // it writes events of in that order too, the kinds whose meetings wait for their schedules with those it extends: a
 // stopped kind of a lower id is never taken after a recurring one, which would wait on each other in a cycle.
 describe('the job and a kind change, at the same moment', () => {

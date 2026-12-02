@@ -276,7 +276,7 @@ describe('update-event and its questions', () => {
   it('updates the event once its answers are saved', async () => {
     const result = await post(fields)
     expect(result).toMatchObject({ message: expect.any(String) })
-    // The editor clears a blanked answer: not « Une seule date »'s keepGiven.
+    // The editor clears a blanked answer: not « Créer un nouvel évènement »'s keepGiven.
     expect(answers.options).toEqual([undefined])
     expect(vi.mocked(updateEvent)).toHaveBeenCalledTimes(1)
   })

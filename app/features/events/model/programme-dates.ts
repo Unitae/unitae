@@ -12,8 +12,3 @@ export function daysOnWeekday(weekDay: number, from: string, to: string): string
   }
   return days
 }
-
-/** One programme of a template on a day: how the form names a date to skip and the server spots one that exists. */
-export function programmeKey(templateId: number, day: string): string {
-  return `${templateId}:${day}`
-}

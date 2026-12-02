@@ -124,8 +124,7 @@
       "weekend-ahead-2",
       "weekend-ahead-3",
       "weekend-ahead-4",
-      "weekend-ahead-5",
-      "weekend-ahead-6"
+      "weekend-ahead-5"
     ],
     "assignableEvents": [
       "memorial-1",
@@ -144,8 +143,7 @@
       "weekend-ahead-2",
       "weekend-ahead-3",
       "weekend-ahead-4",
-      "weekend-ahead-5",
-      "weekend-ahead-6"
+      "weekend-ahead-5"
     ],
     "readsFactsOfAMidweekPart": true,
     "readsFactsOfAWeekendService": true

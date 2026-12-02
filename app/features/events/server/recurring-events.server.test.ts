@@ -82,7 +82,7 @@ describe('extendRecurringEvents', () => {
         { rules: { some: { OR: [{ validUntil: null }, { validUntil: { gte: '2026-11-16' } }] } } },
       ],
     })
-    // In id order, like series creation, so the two never wait on each other in a cycle.
+    // In id order, like a kind change, so the two never wait on each other in a cycle.
     expect(orderBy).toEqual({ id: 'asc' })
   })
 
@@ -121,7 +121,7 @@ describe('extendRecurringEvents', () => {
     expect(created).toBe(2)
   })
 
-  it('locks the template before reading its mark, so a series being created at the same moment cannot double a day', async () => {
+  it('locks the template before reading its mark, so an event created by hand at the same moment cannot double a day', async () => {
     const order: string[] = []
     mockDb.$queryRaw.mockImplementation(() => {
       order.push('lock')
@@ -228,7 +228,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
   })
 
   it('never takes a mark back', async () => {
-    // A series ran the kind past the horizon: the repetition catches up, the kind keeps its own.
+    // A series of an earlier version ran the kind past the horizon: the repetition catches up, the kind keeps its own.
     mark = '2027-03-04'
     await run()
     expect(mockDb.event.createMany).not.toHaveBeenCalled()

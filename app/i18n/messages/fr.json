@@ -1895,7 +1895,7 @@
     "programs_this_week": "cette semaine",
     "programs_week_empty": "aucun programme",
     "programs_week_create": "Créer",
-    "programs_week_create_aria": "Créer les programmes de la semaine du {date}",
+    "programs_week_create_aria": "Créer un évènement la semaine du {date}",
     "programs_absent": [
         {
             "declarations": [
@@ -1935,7 +1935,6 @@
             }
         }
     ],
-    "programs_create_button": "Créer les programmes",
     "programs_none_in_period_title": "Aucun programme du {from} au {to}",
     "programs_none_in_period_description": "Les prochains n’ont pas encore été créés.",
     "programs_no_drafts_title": "Aucun brouillon",
@@ -2491,18 +2490,11 @@
     ],
     "programs_bulk_invalid_payload": "La sélection est invalide. Actualisez la page et réessayez.",
     "programs_empty_title": "Aucun programme pour l’instant",
-    "programs_empty_description": "Les réunions se créent à partir des types d’évènement de l’assemblée, plusieurs semaines d’un coup.",
-    "programs_new_meta_title": "Créer des réunions - Unitae",
-    "programs_new_page_title": "Créer des réunions",
-    "programs_new_mode_title": "Ce que vous créez",
-    "programs_new_mode_description": "Les réunions régulières, plusieurs semaines d’un coup. Une seule date pour le Mémorial, une réunion déplacée ou un autre évènement.",
-    "programs_new_mode_series": "Plusieurs semaines",
-    "programs_new_mode_single": "Une seule date",
+    "programs_empty_description": "Les réunions se créent à partir des types d’évènement de l’assemblée.",
+    "programs_new_meta_title": "Créer un nouvel évènement - Unitae",
+    "programs_new_page_title": "Créer un nouvel évènement",
     "programs_new_span_hours": "Heures",
     "programs_new_span_days": "Jours entiers",
-    "programs_new_meetings_title": "Réunions et plannings",
-    "programs_new_meetings_description": "Cochez les réunions à créer. Chacune arrive avec les plannings qu’utilise son type ; un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci.",
-    "programs_new_every": "Chaque {weekday} · {hours}",
     "programs_new_usually": "Habituellement le {weekday} · {hours}",
     "events_kind_days": [
         {
@@ -2543,45 +2535,20 @@
             }
         }
     ],
-    "programs_new_created_until": "Créées jusqu’au {date}",
-    "programs_new_none_to_come": "Aucune réunion créée à venir",
-    "programs_new_no_meetings_title": "Aucune réunion régulière pour l’instant",
-    "programs_new_no_meetings_body": "Les réunions se créent à partir des types d’évènement de l’assemblée : leur jour, leurs horaires et les plannings qu’ils utilisent.",
-    "programs_new_no_meetings_link": "Créer un type dans les réglages",
-    "programs_new_period_title": "Période",
-    "programs_new_period_description": "Elle part du lendemain de la dernière réunion créée : rien en double, rien d’oublié entre deux.",
-    "programs_new_from_label": "Du",
-    "programs_new_to_label": "Jusqu’au",
-    "programs_new_until_label": "Jusqu’à",
-    "programs_new_until_month": "Fin {month}",
-    "programs_new_weeks": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} semaine",
-                "countPlural=*": "{count} semaines"
-            }
-        }
-    ],
-    "programs_new_follows_last": "À la suite de la dernière réunion créée, le {date}.",
     "programs_new_template_title": "Type",
-    "programs_new_template_description": "Une réunion régulière peut aussi se créer seule, un autre jour que le sien.",
+    "programs_new_template_description": "Le type donne ses horaires et ses plannings.",
     "programs_new_freeform_name": "Autre évènement",
     "programs_new_freeform_description": "Un nom et des horaires ; les parties s’ajoutent ensuite",
     "programs_new_date_title": "Date",
-    "programs_new_date_description_template": "Les horaires viennent du type ; ils se changent ensuite sur la réunion.",
+    "programs_new_date_description_template": "Les horaires viennent du type ; vous pouvez les changer.",
     "programs_new_date_description_freeform": "Son nom dans la liste et au tableau d’affichage, son jour et ses horaires.",
+    "programs_new_date_description_template_days": "Son premier et son dernier jour ; le type donne sa durée, que vous pouvez changer.",
     "programs_new_date_description_freeform_days": "Son nom dans la liste et sur le tableau, son premier et son dernier jour.",
     "programs_new_name_label": "Nom",
     "programs_new_day_label": "Date",
     "programs_new_start_label": "Début",
     "programs_new_end_label": "Fin",
-    "programs_new_template_hours": "{hours}, comme le type",
-    "programs_new_moved_hint": "Un {weekday} au lieu du {usual} : la réunion de cette semaine est déplacée.",
+    "programs_new_moved_hint": "Ce type a lieu habituellement le {usual} : cet évènement s’ajoute, rien n’est déplacé.",
     "programs_new_preview_title": "Ce qui sera créé",
     "programs_new_count": [
         {
@@ -2591,8 +2558,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} réunion",
-                "countPlural=*": "{count} réunions"
+                "countPlural=one": "{count} évènement",
+                "countPlural=*": "{count} évènements"
             }
         }
     ],
@@ -2609,133 +2576,26 @@
             }
         }
     ],
-    "programs_new_new": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} nouvelle",
-                "countPlural=*": "{count} nouvelles"
-            }
-        }
-    ],
-    "programs_new_fill": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} déjà créée d’avance, qui reçoit ses plannings",
-                "countPlural=*": "{count} déjà créées d’avance, qui reçoivent les leurs"
-            }
-        }
-    ],
-    "programs_new_row_ahead": "déjà créée",
     "programs_new_schedules_title": "Plannings",
-    "programs_new_no_schedule": "Ce type n’utilise aucun planning : la réunion se crée sans ; « Ajouter un planning » est ensuite sur sa page.",
-    "programs_new_count_none": "Rien à créer",
-    "programs_new_existing": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} existe déjà",
-                "countPlural=*": "{count} existent déjà"
-            }
-        }
-    ],
-    "programs_new_skipped": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} date passée",
-                "countPlural=*": "{count} dates passées"
-            }
-        }
-    ],
-    "programs_new_all_new": "Toutes nouvelles",
-    "programs_new_skip_hint": "Décochez une date pour la passer : semaine d’assemblée de circonscription, congrès…",
-    "programs_new_row_create": "Créer {name} du {date}",
-    "programs_new_row_fill": "Compléter {name} du {date}",
-    "programs_new_row_exists": "Existe déjà",
-    "programs_new_row_skipped": "Passée",
-    "programs_new_nothing_left": "Ces semaines ont déjà leurs réunions.",
-    "programs_new_go_further": "Aller jusqu’à fin {month}",
-    "programs_new_tick_meeting": "Cochez une réunion pour voir ses dates.",
+    "programs_new_no_schedule": "Ce type n’utilise aucun planning : l’évènement se crée sans ; « Ajouter un planning » est ensuite sur sa page.",
     "programs_new_pick_template": "Choisissez un type.",
     "programs_new_from_template": "Ses plannings viennent de son type.",
     "programs_new_freeform_empty": "Sans partie ni service pour l’instant.",
-    "programs_new_then_edit": "Ensuite, la réunion s’ouvre pour la compléter.",
-    "programs_new_draft_note": "Créées en brouillon : seuls ceux qui préparent les programmes les voient, jusqu’à la publication. Chaque planning se publie ensuite seul.",
+    "programs_new_then_edit": "Ensuite, l’évènement s’ouvre pour le compléter.",
+    "programs_new_draft_note": "Créé en brouillon : seuls ceux qui préparent les programmes le voient, jusqu’à la publication. Chaque planning se publie ensuite seul.",
     "programs_new_draft_note_short": "En brouillon",
-    "programs_new_submit": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Créer {count} réunion",
-                "countPlural=*": "Créer {count} réunions"
-            }
-        }
-    ],
-    "programs_new_submit_fill": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Compléter {count} réunion",
-                "countPlural=*": "Compléter {count} réunions"
-            }
-        }
-    ],
-    "programs_new_submit_both": "Créer {create}, compléter {fill}",
-    "programs_new_submit_single": "Créer la réunion",
+    "programs_new_submit_single": "Créer l’évènement",
     "programs_new_error_day": "Choisissez une date.",
     "programs_new_error_past": "Pas avant aujourd’hui.",
-    "programs_new_error_to_before_from": "Après le premier jour.",
-    "programs_new_error_too_long": "Une année au plus.",
     "programs_new_last_day_too_long": "Un évènement dure {max} jours au plus.",
-    "programs_new_error_no_meeting": "Cochez au moins une réunion.",
     "programs_new_error_template": "Choisissez un type.",
     "programs_new_error_name": "Donnez-lui un nom.",
     "programs_new_error_time": "Une heure, comme 19:00.",
     "programs_new_error_end_before_start": "Après le début.",
-    "programs_new_error_exists": "Ce type a déjà une réunion ce jour-là.",
-    "programs_new_see_existing": "Voir cette réunion",
+    "programs_new_error_exists": "Ce type a déjà un évènement ce jour-là.",
+    "programs_new_see_existing": "Voir cet évènement",
     "programs_new_error_unavailable": "Ce type ne peut plus servir ici : rechargez la page.",
-    "programs_new_flash": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} réunion préparée, en brouillon.",
-                "countPlural=*": "{count} réunions préparées, en brouillon."
-            }
-        }
-    ],
-    "programs_new_flash_none": "Rien à créer : ces dates ont déjà leurs réunions.",
-    "programs_new_flash_single": "Réunion créée, en brouillon.",
+    "programs_new_flash_single": "Évènement créé, en brouillon.",
     "programs_view_meta_title": "Programme - Unitae",
     "programs_view_spiritual_program": "Programme spirituel",
     "programs_view_services": "Services",
@@ -4769,7 +4629,7 @@
     "nav_tab_board": "Tableau",
     "dashboard_new_menu": "Nouveau",
     "dashboard_quick_action_new_publisher": "Nouveau proclamateur",
-    "dashboard_quick_action_new_program": "Nouveau programme",
+    "dashboard_quick_action_new_program": "Nouvel évènement",
     "dashboard_urgent_empty": "Rien à traiter pour le moment",
     "dashboard_meeting_minutes": "{count} min",
     "dashboard_meeting_part_open": "À pourvoir",

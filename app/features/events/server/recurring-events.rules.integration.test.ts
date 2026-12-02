@@ -22,6 +22,7 @@ const testDb = new PrismaClient({ adapter })
 type Tx = Parameters<Parameters<typeof testDb.$transaction>[0]>[0]
 class Rollback extends Error {}
 
+const { createProgrammeOnDay } = await import('./programme-creation.server')
 const { extendRecurringEvents, syncRecurringKinds } = await import('./recurring-events.server')
 
 const PARIS = 'Europe/Paris'
@@ -107,6 +108,46 @@ async function eventsOf(tx: Tx, kindId: number) {
     occurrenceDay: row.occurrenceDay,
   }))
 }
+
+// « Créer un nouvel évènement » ties its event to no repetition (D75): the job tells, when it reaches the day.
+describe('an event created by hand, then the job', () => {
+  it('is the repetition’s occurrence at its exact hours, and an event of its own at others', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const { kindId, ruleIds } = await kindWithRules(tx, congregationId, { weekDay: 4 }, [
+        { weekDay: 4, startTime: '19:00', endTime: '20:45', generatedUntil: '2026-11-15' },
+      ])
+      await tx.eventTemplate.update({ where: { id: kindId }, data: { generatedUntil: '2026-11-15' } })
+      const account = await tx.userAccount.create({
+        data: { email: `creator-${congregationId}@test.com`, password: 'x', congregationId },
+      })
+      const ctx = { congregationId, timezone: PARIS, actorId: account.id }
+      await createProgrammeOnDay(tx, { templateId: kindId, day: '2026-11-26' }, ctx)
+      await createProgrammeOnDay(
+        tx,
+        { templateId: kindId, day: '2026-12-03', startTime: '14:00', endTime: '15:00' },
+        ctx,
+      )
+      const marks = async () => ({
+        kind: (await tx.eventTemplate.findFirstOrThrow({ where: { id: kindId } })).generatedUntil,
+        rule: (await tx.recurrenceRule.findFirstOrThrow({ where: { id: ruleIds[0] } })).generatedUntil,
+      })
+      const before = await marks()
+      const created = await run(tx, congregationId)
+      return { before, after: await marks(), created, events: await eventsOf(tx, kindId), ruleId: ruleIds[0] }
+    })
+    // Creating by hand says nothing of the weeks before it.
+    expect(outcome.before).toEqual({ kind: '2026-11-15', rule: '2026-11-15' })
+    expect(outcome.after).toEqual({ kind: HORIZON, rule: HORIZON })
+    const on = (day: string) => outcome.events.filter(event => event.day === day).map(event => [event.time, event.rule])
+    expect(on('2026-11-26')).toEqual([['19:00', outcome.ruleId]])
+    expect(on('2026-12-03')).toEqual([
+      ['14:00', null],
+      ['19:00', outcome.ruleId],
+    ])
+    // Every Thursday from 19 November to 14 January but the one already made.
+    expect(outcome.created).toBe(8)
+  })
+})
 
 describe('the recurring-events job, for a kind holding several repetitions', () => {
   it('plans each on its own weekday, at its own hours, under its own name, with its own mark', async () => {

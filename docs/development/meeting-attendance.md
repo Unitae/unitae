@@ -94,25 +94,28 @@ calls `extendRecurringEvents` for every active, non-suspended congregation. New 
 their first run when they are created.
 
 - A template is **recurring** when it has a `weekDay` and is not a system template (`isRecurring` is
-  kept equal to `weekDay != null`).
+  kept equal to `weekDay != null`). One with no weekday that still holds repetitions in force is read
+  too: a single one ends, several are planned.
 - Its events are kept created `RECURRING_HORIZON_MONTHS` (2) calendar months ahead, by each of its
   repetitions in force (`RecurrenceRule`, several per kind, plan 7d-2a): the repetition's weekday, hours
   and name (the kind's when it has none), `status: draft`, `createdById: null`, each linked to its
-  occurrence (on a weekday two repetitions share, an existing event only at one's exact hours), each
-  then given its kind's schedules (spec D65,
-  `giveKindSchedules`) as the system, so it stays untouched. A kind with nothing to give leaves its
+  occurrence (an existing event only at the repetition's exact hours, D75), each then given its kind's
+  schedules (spec D65, `giveKindSchedules`) as the system, so it stays untouched. A kind with nothing to give leaves its
   meetings bare, given its schedules once it has some; one whose schedules someone removed is never
   refilled by the job (`schedulesGivenAt`).
 - **High-water mark.** `RecurrenceRule.generatedUntil` (a local day `YYYY-MM-DD`) means « this
   repetition's events exist, or were left out on purpose, up to here ». The job only ever creates after
   it, so a deleted or passed week never comes back. With one repetition, `EventTemplate.generatedUntil`
-  goes with it: the later of the two is read and both are raised, as series creation raises the kind's
-  up to the end of the series. With several, each has its own, and the kind's is the latest, except in
-  a run that skipped one whose hours cannot be read: that one's days are not marked as made.
+  goes with it: the later of the two is read and both are raised. With several, each has its own, and the
+  kind's is the latest, except in a run that skipped one whose hours cannot be read: that one's days are
+  not marked as made. Creating one event by hand (D74) raises no mark; before any mark, the first run
+  starts after the last event there is.
 - **Locks.** An occurrence is keyed (`@@unique` on the repetition and its day), but nothing keys an
-  event on (template, day): an event of no repetition has no key. The job, series creation and moving
-  untouched events lock the template row first (`lockTemplates`, in id order), so two of them never
-  create the same day. `recurring-events-race.integration.test.ts` runs the job and a series together.
+  event on (template, day): an event of no repetition has no key. The job, creating an event by hand and
+  moving untouched events lock the template row first (`lockTemplates`, in id order), so each sees what
+  the other made: an event by hand is refused on a day the kind already has one, and the job makes no
+  second one beside an event at a repetition's exact hours (at others it is an event of its own, D75).
+  `recurring-events-race.integration.test.ts` runs the job and a creation together.
 
 ### Untouched events
 
@@ -129,18 +132,15 @@ T13. Only untouched events are touched automatically:
   prepared or changed on their own, and meetings with counts, never move.
 - **Re-anchored** when the congregation's time zone changes (`reanchorEmptyMeetings`): same local day,
   template hours in the new zone.
-- **Deleted** with their template (they do not count as « in use »). An unticked date in a series deletes
-  nothing (spec D73).
+- **Deleted** with their template (they do not count as « in use »).
 
 Every write asks again that the event be untouched, so one a person changes meanwhile stays where it
 is.
 
-Separately, a meeting still without a programme while its kind has one (its programme removed, made
-before its kind had one, or a series' gap meeting before the job's next run) is **filled**, not
-duplicated, when someone creates a programme on its
-day: series creation and single-day creation give it the template's parts and services
-(`fillMeeting`). One the job created takes the template's current name and hours and the person as
-author; one someone made keeps its own.
+Separately, a meeting still without a programme while its kind has one (its programme removed, or
+made before its kind had one) is given its programme from its own page with « Créer le programme »
+(`createMeetingProgramme`). « Créer un nouvel évènement » never fills one: a day the kind already has
+an event on is refused, naming it (« Voir cet évènement », D74).
 
 The programme list shows meetings without a programme as « <template name> · Pas encore de
 programme ».

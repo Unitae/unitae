@@ -116,11 +116,10 @@ export interface EventToLink {
 }
 
 /**
- * Which of a kind's unlinked events stand for an occurrence of its repetition: those on its weekday within its validity,
- * one per day (the lowest id, an occurrence already `held` keeping its own), each with its local day. One that does not
- * sit at the repetition's hours, or over its kind's days, was changed on its own (D21) and is marked so — unless
- * `exactHoursOnly`: another repetition of the kind shares the weekday, so which one such an event stands for cannot be
- * told, and it stays unlinked.
+ * Which of a kind's unlinked events stand for an occurrence of its repetition: those on its weekday within its validity
+ * at its exact hours, or over its kind's exact days, one per day (the lowest id, an occurrence already `held` keeping
+ * its own), each with its local day. One at other hours or over other days is an event of its own (user, 2026-12-02):
+ * made by hand, or another repetition's, and the repetition makes its own that day.
  */
 export function planOccurrenceLinks(input: {
   events: EventToLink[]
@@ -128,24 +127,23 @@ export function planOccurrenceLinks(input: {
   kind: EventKindDays
   timeZone: string
   held: ReadonlySet<string>
-  exactHoursOnly?: boolean
-}): { id: number; occurrenceDay: string; changedOnce: boolean }[] {
+}): { id: number; occurrenceDay: string }[] {
   const { rule, timeZone } = input
   const terms = { ...input.kind, startTime: rule.startTime, endTime: rule.endTime }
   const taken = new Set(input.held)
-  const links: { id: number; occurrenceDay: string; changedOnce: boolean }[] = []
+  const links: { id: number; occurrenceDay: string }[] = []
   for (const event of [...input.events].sort((a, b) => a.id - b.id)) {
     const day = dayOf(event.startDate, timeZone)
     if (weekdayOf(day) !== rule.weekDay || !withinValidity(rule, day)) continue
     if (taken.has(day)) continue
     const expected = eventDatesOf(terms, day, timeZone)
-    const changedOnce =
-      expected.startDate.getTime() !== event.startDate.getTime() ||
-      expected.endDate.getTime() !== event.endDate.getTime() ||
-      expected.allDay !== (event.allDay ?? false)
-    if (changedOnce && input.exactHoursOnly) continue
+    const exact =
+      expected.startDate.getTime() === event.startDate.getTime() &&
+      expected.endDate.getTime() === event.endDate.getTime() &&
+      expected.allDay === (event.allDay ?? false)
+    if (!exact) continue
     taken.add(day)
-    links.push({ id: event.id, occurrenceDay: day, changedOnce })
+    links.push({ id: event.id, occurrenceDay: day })
   }
   return links.sort((a, b) => a.occurrenceDay.localeCompare(b.occurrenceDay))
 }

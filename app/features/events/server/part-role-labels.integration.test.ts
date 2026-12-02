@@ -8,7 +8,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { createProgrammeSeries } from '~/features/events/server/programme-creation.server'
+import { createProgrammeOnDay } from '~/features/events/server/programme-creation.server'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { fillFromKind } from '~/tests/helpers/fill-from-kind'
 
@@ -150,21 +150,19 @@ describe('per-part role labels — end-to-end', () => {
     ])
   })
 
-  it('createProgrammeSeries copies speakerLabel/readerLabel onto every created assignment', async () => {
-    // weekDay=2 (Tuesday) is required — a series places each template on its weekday.
+  it('createProgrammeOnDay copies speakerLabel/readerLabel onto every created assignment', async () => {
     const { templateId } = await seedTemplate(`generate-${ts}`, 2)
 
-    const { created } = await withScope(congId, tx =>
-      createProgrammeSeries(
+    const created = await withScope(congId, tx =>
+      createProgrammeOnDay(
         tx,
-        { templateIds: [templateId], from: '2029-01-01', to: '2029-01-07' },
+        { templateId, day: '2029-01-02' },
         { congregationId: congId, timezone: 'UTC', actorId: managerAccountId },
       ),
     )
-    expect(created.length).toBeGreaterThan(0)
 
     const assignments = await testDb.item.findMany({
-      where: { eventId: created[0].id, congregationId: congId },
+      where: { eventId: created.id, congregationId: congId },
       orderBy: { order: 'asc' },
       select: { name: true, speakerLabel: true, readerLabel: true },
     })
