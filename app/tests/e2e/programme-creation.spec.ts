@@ -7,6 +7,7 @@ const OTHER_EVENT_RE = /^Autre évènement/
 const SUBMIT_SINGLE_RE = /^Créer l’évènement$/
 const END_ERROR_RE = /Après le début/
 const NEW_URL_RE = /\/programs\/new/
+const TIME_ERROR_RE = /Une heure, comme/
 
 test.describe('Programme creation', () => {
   test.beforeEach(async ({ page }) => {
@@ -35,5 +36,25 @@ test.describe('Programme creation', () => {
     await expect(page.getByText(END_ERROR_RE)).toBeVisible()
     await expect(page).toHaveURL(NEW_URL_RE)
     await expect(page.locator('#creation-name')).toHaveValue('Nettoyage de la salle')
+  })
+
+  // Emptied, the hours are never taken from the kind behind the person's back; picking another kind drops the refusal.
+  test('refuses a cleared time of a kind, until another kind is picked', async ({ page }) => {
+    await page.goto('/programs/new?day=2030-01-07')
+    // « Autre évènement » shows its name once the page is interactive: a field emptied before that is filled back.
+    await page.getByText(OTHER_EVENT_RE).click()
+    await expect(page.locator('#creation-name')).toBeVisible()
+    await page.getByRole('radio').first().click()
+    const end = page.locator('#creation-end')
+    await expect(end).not.toHaveValue('')
+    await end.fill('')
+    await page.getByRole('button', { name: SUBMIT_SINGLE_RE }).click()
+
+    await expect(page.getByText(TIME_ERROR_RE)).toBeVisible()
+    await expect(page).toHaveURL(NEW_URL_RE)
+    await expect(end).toHaveValue('')
+
+    await page.getByText(OTHER_EVENT_RE).click()
+    await expect(page.getByText(TIME_ERROR_RE)).toBeHidden()
   })
 })
