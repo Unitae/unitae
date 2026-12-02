@@ -84,7 +84,7 @@ function FieldInput({
   const value = answer?.value ?? ''
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="flex items-center justify-between gap-2">
+      <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
         <Label htmlFor={id}>{field.name}</Label>
         {mark}
       </span>

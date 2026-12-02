@@ -9,6 +9,8 @@ const OPEN_URL_RE = /[?&]repetition=\d+/
 const ENDED_URL_RE = /[?&]ended=1/
 const PANEL_TITLE_RE = /^Chaque /
 const NO_MATCH = 'Aucune récurrence ne correspond.'
+const NEW_URL_RE = /\/programs\/repetitions\/new/
+const KIND_URL_RE = /[?&]kind=\d+/
 
 test.describe('Repetitions page', () => {
   test.beforeEach(async ({ page }) => {
@@ -47,5 +49,19 @@ test.describe('Repetitions page', () => {
 
     await page.getByLabel('Afficher les récurrences terminées').click()
     await expect(page).toHaveURL(ENDED_URL_RE)
+  })
+
+  // Nothing is saved: the form is checked up to what it would create.
+  test('opens « Nouvelle récurrence », a kind’s form with its rhythm prefilled', async ({ page }) => {
+    await page.goto('/programs/repetitions')
+    await page.getByRole('link', { name: 'Nouvelle récurrence' }).first().click()
+    await expect(page).toHaveURL(NEW_URL_RE)
+    const kinds = page.getByRole('region', { name: 'Type' }).getByRole('link')
+    if ((await kinds.count()) === 0) test.skip()
+
+    await kinds.first().click()
+    await expect(page).toHaveURL(KIND_URL_RE)
+    await expect(page.getByLabel('Chaque semaine, le')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Créer la récurrence' })).toBeVisible()
   })
 })

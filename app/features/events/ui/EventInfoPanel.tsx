@@ -87,7 +87,7 @@ function EventInfoForm({
         <input type="hidden" name="intent" value="update-event" />
         <FormSection title={m.programs_edit_section_name_title()} description={m.programs_edit_section_name_body()}>
           <div className="flex flex-col gap-1.5">
-            <span className="flex items-center justify-between gap-2">
+            <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
               <Label htmlFor="name">{m.common_name()}</Label>
               {origin != null && <OwnValueMark own={event.name !== origin.name} back={origin.name} target="name" />}
             </span>
@@ -128,7 +128,7 @@ function EventInfoForm({
             {/* The date on its own row, the two times beside each other: the section's field column is narrow. */}
             <div className="grid grid-cols-2 items-start gap-3">
               <div className="col-span-2 flex min-w-0 flex-col gap-1.5">
-                <span className="flex items-center justify-between gap-2">
+                <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                   <Label htmlFor="date">{m.programs_edit_date_label()}</Label>
                   {origin != null && (
                     <OwnValueMark
