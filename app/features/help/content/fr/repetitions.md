@@ -32,12 +32,12 @@ Chaque personne choisie est prévenue une fois, par e-mail, quand vous enregistr
 
 ## Modifier une récurrence
 
-Dans le panneau d’une récurrence, **Modifier** change son jour, ses horaires, son nom, ses réponses et ses personnes. **À partir du**, en bas, dit depuis quelle date : avant elle, rien ne change. Si le nouveau jour tombe avant cette date dans sa semaine, l’évènement de cette semaine-là reste où il est, et la récurrence change après lui.
+Dans le panneau d’une récurrence, **Modifier** change son jour, ses horaires, son nom, ses réponses et ses personnes. **À partir du**, en bas, dit depuis quelle date : avant elle, rien ne change. Une semaine garde un seul évènement : si l’ancien jour ou le nouveau est déjà passé à cette date, celui de cette semaine-là reste où il est, et la récurrence change le lundi suivant.
 
 À côté, **Prochains évènements** dit ce que chaque évènement fera :
 
 - ceux que personne n’a touchés suivent, chacun dans sa semaine ;
-- ceux que vous avez préparés ne changent de jour ou d’horaires que si vous cochez **Déplacer aussi les évènements préparés** ; sans quoi ils restent où ils sont et ne suivent plus la récurrence ;
+- ceux que vous avez préparés ne changent de jour ou d’horaires que si vous cochez **Déplacer aussi les évènements préparés** ; sans quoi ils restent où ils sont, propres à eux-mêmes ;
 - un évènement changé pour lui seul garde ses valeurs, et un évènement dont l’assistance est saisie ne bouge jamais ;
 - une semaine supprimée ne revient pas.
 

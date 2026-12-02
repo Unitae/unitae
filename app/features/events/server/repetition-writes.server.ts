@@ -84,13 +84,15 @@ async function lockedKind(db: TransactionClient, kindId: number, congregationId:
 
 /**
  * The values as the repetition keeps them: its name trimmed (none when blank), the answers to its kind's own questions,
- * and the people of the duties its kind fills in the form (D59), each a member of the congregation.
+ * and the people of the duties its kind fills in the form (D59), each a member of the congregation. What the repetition
+ * `stored` of a duty the form does not show stays as it is.
  */
 export async function keptValues(
   db: TransactionClient,
   kindId: number,
   input: RepetitionValues,
   congregationId: number,
+  stored: { assignees: unknown } | null = null,
 ): Promise<{ name: string | null; fieldValues: Prisma.InputJsonObject; assignees: Prisma.InputJsonObject }> {
   const answers = readRuleAnswers(input.fieldValues)
   const assignees = readRuleAssignees(input.assignees)
@@ -106,7 +108,6 @@ export async function keptValues(
     db.templateItem.findMany({
       where: {
         congregationId,
-        id: { in: Object.keys(assignees).map(Number) },
         scheduleTemplate: {
           kind: ScheduleKind.Duty,
           eventKinds: { some: { eventKindId: kindId, inForm: true } },
@@ -124,7 +125,11 @@ export async function keptValues(
     if (answer.memberId == null && answer.value.trim() === '') continue
     keptAnswers[field.id] = answer
   }
-  const keptAssignees: RuleAssignees = {}
+  // A duty its form does not show (taken out of it since) was not cleared there: its person stays.
+  const shown = new Set(duties.map(duty => duty.id))
+  const keptAssignees: RuleAssignees = Object.fromEntries(
+    Object.entries(readRuleAssignees(stored?.assignees)).filter(([dutyId]) => !shown.has(Number(dutyId))),
+  )
   for (const duty of duties) {
     const memberId = assignees[duty.id]
     if (memberId != null && known.has(memberId)) keptAssignees[duty.id] = memberId

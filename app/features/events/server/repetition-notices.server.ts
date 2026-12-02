@@ -29,10 +29,17 @@ interface NoticeContext {
 
 /**
  * Tells each person the repetition now names in a duty and did not name before (D72): the assignment notice, worded for
- * a repetition (« chaque mercredi à 9:30, à partir du 9 déc. »), once per person and duty. Its events created later tell
- * nobody. A person with no active account is skipped, as every assignment notice does.
+ * a repetition (« chaque mercredi à 9:30, à partir du 9 déc. »), once per person with all their duties in it: a later
+ * notice replaces one still waiting, so it says everything. Someone it no longer names is not told (D76), and no longer
+ * will be if they were about to. Its events created later tell nobody. A person with no active account is skipped, as
+ * every assignment notice does.
  */
-export async function tellNamed(db: TransactionClient, ruleId: number, before: RuleAssignees, ctx: NoticeContext) {
+export async function tellNamed(
+  db: TransactionClient,
+  ruleId: number,
+  before: RuleAssignees,
+  ctx: NoticeContext,
+): Promise<void> {
   const rule = await db.recurrenceRule.findFirst({
     where: { id: ruleId, congregationId: ctx.congregationId },
     select: {
@@ -45,20 +52,18 @@ export async function tellNamed(db: TransactionClient, ruleId: number, before: R
     },
   })
   if (rule == null) return
-  const named = Object.entries(readRuleAssignees(rule.assignees)).filter(
-    ([dutyId, memberId]) => before[Number(dutyId)] !== memberId,
+  const assignees = readRuleAssignees(rule.assignees)
+  await forgetNamed(db, ruleId, new Set(Object.values(assignees)), ctx)
+  const told = new Set(
+    Object.entries(assignees).flatMap(([dutyId, memberId]) => (before[Number(dutyId)] === memberId ? [] : [memberId])),
   )
-  if (named.length === 0) return
-  const duties = new Map(
-    (
-      await db.templateItem.findMany({
-        where: { congregationId: ctx.congregationId, id: { in: named.map(([dutyId]) => Number(dutyId)) } },
-        select: { id: true, name: true },
-      })
-    ).map(duty => [duty.id, duty.name]),
-  )
-  const eventDate = whenOf(rule)
-  for (const [dutyId, memberId] of named) {
+  if (told.size === 0) return
+  const duties = await db.templateItem.findMany({
+    where: { congregationId: ctx.congregationId, id: { in: Object.keys(assignees).map(Number) } },
+    orderBy: [{ order: 'asc' }, { id: 'asc' }],
+    select: { id: true, name: true },
+  })
+  for (const memberId of told) {
     const account = await db.userAccount.findFirst({
       where: { memberId, congregationId: ctx.congregationId, ...notificationRecipientFilter },
       select: { id: true },
@@ -78,13 +83,43 @@ export async function tellNamed(db: TransactionClient, ruleId: number, before: R
         // No event yet: the repetition's own id, which the notice reads nowhere but its shape.
         eventId: ruleId,
         eventName: rule.name ?? rule.eventKind.name,
-        eventDate,
-        assignmentName: duties.get(Number(dutyId)) ?? '',
+        eventDate: whenOf(rule),
+        assignmentName: duties
+          .filter(duty => assignees[duty.id] === memberId)
+          .map(duty => duty.name)
+          .join(', '),
         role: 'servant',
         link: '/board',
       },
     })
   }
+}
+
+/** Cancels the notices still waiting for people the repetition no longer names. */
+async function forgetNamed(db: TransactionClient, ruleId: number, named: Set<number>, ctx: NoticeContext) {
+  const waiting = await db.notificationEvent.findMany({
+    where: {
+      type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
+      entityType: 'RecurrenceRule',
+      entityId: ruleId,
+      congregationId: ctx.congregationId,
+      status: 'pending',
+      recipientId: { not: null },
+    },
+    select: { id: true, recipientId: true },
+  })
+  if (waiting.length === 0) return
+  const accounts = await db.userAccount.findMany({
+    where: { congregationId: ctx.congregationId, id: { in: waiting.flatMap(notice => notice.recipientId ?? []) } },
+    select: { id: true, memberId: true },
+  })
+  const kept = new Set(accounts.filter(each => each.memberId != null && named.has(each.memberId)).map(each => each.id))
+  const gone = waiting.filter(notice => notice.recipientId != null && !kept.has(notice.recipientId))
+  if (gone.length === 0) return
+  await db.notificationEvent.updateMany({
+    where: { id: { in: gone.map(notice => notice.id) }, congregationId: ctx.congregationId, status: 'pending' },
+    data: { status: 'cancelled', processedAt: new Date() },
+  })
 }
 
 /** « chaque mercredi à 9:30, à partir du 9 déc. » */
@@ -106,15 +141,15 @@ export interface MovedEvent {
 
 /**
  * Tells each person whose published assignments a change of the repetition moved (D67), in one notice listing them all,
- * from the date each had to the one it has. A draft schedule's people are not told, nor is a duty's person the repetition
- * itself names: they are told about the repetition (tellNamed). A change made again before the notice leaves adds to it,
+ * from the date each had to the one it has. A draft schedule's people are not told, nor, when they are told about the
+ * repetition (`namedTold`, tellNamed), a duty's person the repetition itself names. A change made again before the notice leaves adds to it,
  * from the date its reader knows; one put back as it was is no longer in it.
  */
 export async function tellMoved(
   db: TransactionClient,
   ruleId: number,
   moved: MovedEvent[],
-  ctx: NoticeContext & { timeZone: string },
+  ctx: NoticeContext & { timeZone: string; namedTold: boolean },
 ): Promise<void> {
   if (moved.length === 0) return
   const rule = await db.recurrenceRule.findFirst({
@@ -129,7 +164,7 @@ export async function tellMoved(
     },
   })
   if (rule == null) return
-  const byPerson = await movedAssignments(db, moved, readRuleAssignees(rule.assignees), ctx)
+  const byPerson = await movedAssignments(db, moved, ctx.namedTold ? readRuleAssignees(rule.assignees) : {}, ctx)
   for (const [memberId, moves] of byPerson) {
     const account = await db.userAccount.findFirst({
       where: { memberId, congregationId: ctx.congregationId, ...notificationRecipientFilter },

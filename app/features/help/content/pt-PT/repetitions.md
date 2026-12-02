@@ -32,12 +32,12 @@ Cada pessoa escolhida é avisada uma vez, por e-mail, quando grava a recorrênci
 
 ## Alterar uma recorrência
 
-No painel de uma recorrência, **Alterar** muda o dia, o horário, o nome, as respostas e as pessoas. **A partir de**, em baixo, diz desde que data: antes dela, nada muda. Se o novo dia ficar antes dessa data na sua semana, o evento dessa semana fica onde está, e a recorrência muda depois dele.
+No painel de uma recorrência, **Alterar** muda o dia, o horário, o nome, as respostas e as pessoas. **A partir de**, em baixo, diz desde que data: antes dela, nada muda. Uma semana mantém um só evento: se o dia antigo ou o novo já tiver passado nessa data, o dessa semana fica onde está, e a recorrência muda na segunda-feira seguinte.
 
 Ao lado, **Próximos eventos** diz o que cada evento fará:
 
 - aqueles em que ninguém mexeu seguem, cada um na sua semana;
-- os que preparou só mudam de dia ou de horário se assinalar **Transferir também os eventos preparados**; caso contrário, ficam onde estão e deixam de seguir a recorrência;
+- os que preparou só mudam de dia ou de horário se assinalar **Transferir também os eventos preparados**; caso contrário, ficam onde estão, como eventos próprios;
 - um evento alterado só para si mantém os seus valores, e um evento com a assistência registada nunca muda de dia;
 - uma semana eliminada não volta.
 

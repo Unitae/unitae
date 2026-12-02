@@ -251,22 +251,23 @@ describe('changeRepetition, from a date', () => {
       }
     })
     const [old, next] = o.rules
-    expect(old).toMatchObject({ id: o.f.rule, weekDay: 3, validFrom: '2026-11-04', validUntil: '2026-12-09' })
+    expect(old).toMatchObject({ id: o.f.rule, weekDay: 3, validFrom: '2026-11-04', validUntil: '2026-12-13' })
     // Monday 7 is before the 9th: that week keeps its Wednesday, and Mondays start on the 14th.
     expect(next).toMatchObject({
       weekDay: 1,
       startTime: '10:00',
       endTime: '11:30',
-      validFrom: '2026-12-10',
+      validFrom: '2026-12-14',
       validUntil: null,
     })
     expect(o.result).toMatchObject({ id: next?.id, moved: 0, left: 1, dropped: 0 })
-    expect(o.events.map(event => [event.at, event.rule, event.own])).toEqual([
-      ['2026-12-02 09:30', old?.id, false],
-      ['2026-12-09 09:30', old?.id, false],
-      ['2026-12-16 09:30', old?.id, true],
-      ['2026-12-23 14:00', old?.id, true],
-      ['2026-12-30 09:30', old?.id, false],
+    // Those that stay are exceptions of the one that takes over: each stands for its week's Monday there.
+    expect(o.events.map(event => [event.at, event.rule, event.stands, event.own])).toEqual([
+      ['2026-12-02 09:30', old?.id, '2026-12-02', false],
+      ['2026-12-09 09:30', old?.id, '2026-12-09', false],
+      ['2026-12-16 09:30', next?.id, '2026-12-14', true],
+      ['2026-12-23 14:00', next?.id, '2026-12-21', true],
+      ['2026-12-30 09:30', next?.id, '2026-12-28', false],
     ])
   })
 
@@ -424,6 +425,25 @@ describe('changeRepetition, then the job', () => {
     expect(days.slice(0, 2)).toEqual(['2026-12-03', '2026-12-07'])
   })
 
+  // A meeting prepared further ahead than the job has made (D74), linked at its exact hours: it stays, and its week is its.
+  it.each([
+    ['another day', { weekDay: 1 }],
+    ['other hours', { startTime: '10:00', endTime: '11:30' }],
+  ])('makes no second event in a week whose event stayed, beyond its mark, on %s', async (_label, to) => {
+    const days = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { generatedUntil: '2026-12-31' })
+      for (const day of ['2026-12-02', '2026-12-09', '2026-12-16', '2026-12-23', '2026-12-30']) await f.event(day)
+      const far = await f.event('2027-01-20')
+      await tx.item.update({ where: { id: far.item }, data: { name: 'Conducteur et lecteur' } })
+      await change(tx, f, { from: '2026-12-14', ...to })
+      await run(tx, f)
+      return (await eventsOf(tx, f)).map(event => event.at.slice(0, 10))
+    })
+    const week = days.filter(day => day >= '2027-01-18' && day <= '2027-01-24')
+    expect(week).toEqual(['2027-01-20'])
+    expect(days.at(-1)! > '2027-01-24').toBe(true)
+  })
+
   it('makes nothing twice', async () => {
     const days = await weeks({ weekDay: 3, generatedUntil: '2027-01-30' }, [], 5)
     expect(days).toHaveLength(new Set(days).size)
@@ -481,6 +501,75 @@ describe('changeRepetition, its values', () => {
       }
     })
     expect(o).toEqual({ answers: 0, conductor: null })
+  })
+
+  // The job leaves a slot it has nobody for; that is nobody's choice, on an event no one touched.
+  it('gives the new person the events made after the one replaced left', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const open = await f.event('2026-12-09', { status: 'draft' })
+      await tx.item.update({ where: { id: open.item }, data: { assigneeId: null } })
+      await tx.eventFieldValue.deleteMany({ where: { eventId: open.id } })
+      await tx.event.update({ where: { id: open.id }, data: { contentChangedAt: null } })
+      await change(tx, f, {
+        from: '2026-12-09',
+        fieldValues: { [f.place]: { value: 'Zoom', memberId: null } },
+        assignees: { [f.conductor]: f.julien.member },
+      })
+      return {
+        f,
+        conductor: (await tx.item.findFirstOrThrow({ where: { id: open.item } })).assigneeId,
+        place: (await tx.eventFieldValue.findFirst({ where: { eventId: open.id } }))?.value,
+        status: (await tx.schedule.findFirstOrThrow({ where: { id: open.schedule } })).status,
+      }
+    })
+    expect(o).toMatchObject({ conductor: o.f.julien.member, place: 'Zoom', status: 'published' })
+  })
+
+  // A duty Réglages took out of the form is not shown, so not cleared either: its people stay.
+  it('keeps the people of a duty its form no longer shows', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const event = await f.event('2026-12-09')
+      await tx.eventKindScheduleTemplate.updateMany({ where: { eventKindId: f.kind }, data: { inForm: false } })
+      await change(tx, f, { from: '2026-12-09', startTime: '10:00', endTime: '11:30', assignees: {} })
+      const rules = await tx.recurrenceRule.findMany({ where: { eventKindId: f.kind }, orderBy: { id: 'asc' } })
+      return {
+        f,
+        conductor: (await tx.item.findFirstOrThrow({ where: { id: event.item } })).assigneeId,
+        kept: rules.at(-1)?.assignees,
+      }
+    })
+    expect(o.conductor).toBe(o.f.alain.member)
+    expect(o.kept).toEqual({ [o.f.conductor]: o.f.alain.member })
+  })
+
+  // D72: a schedule with a slot the repetition leaves open is a draft, as the job would have made it.
+  it('makes a draft again of a schedule the job published and the repetition no longer fills, not of a prepared one', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const untouched = await f.event('2026-12-09')
+      const prepared = await f.event('2026-12-16')
+      await tx.item.update({ where: { id: prepared.item }, data: { name: 'Conducteur et lecteur' } })
+      await change(tx, f, { from: '2026-12-09', assignees: {} })
+      const status = async (id: number) => (await tx.schedule.findFirstOrThrow({ where: { id } })).status
+      return { untouched: await status(untouched.schedule), prepared: await status(prepared.schedule) }
+    })
+    expect(o).toEqual({ untouched: 'draft', prepared: 'published' })
+  })
+
+  it('never moves an event past its end', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validUntil: '2026-12-30' })
+      await f.event('2026-12-23')
+      await f.event('2026-12-30')
+      await change(tx, f, { from: '2026-12-21', weekDay: 5 })
+      return (await eventsOf(tx, f)).map(event => [event.at.slice(0, 10), event.own])
+    })
+    expect(o).toEqual([
+      ['2026-12-25', false],
+      ['2026-12-30', true],
+    ])
   })
 
   it('reads the absences of the new day', async () => {
@@ -596,6 +685,40 @@ describe('changeRepetition, who is told', () => {
     expect(o.afterName).toEqual([])
     expect(o.notices.map(notice => [notice.type, notice.recipientId])).toEqual([
       ['programme.assignment.assigned', o.f.julien.account],
+    ])
+  })
+
+  it('cancels what it was about to tell someone named by mistake, and tells one person once for all their duties', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validFrom: '2026-12-09' })
+      const second = await tx.templateItem.create({
+        data: { name: 'Second conducteur', scheduleTemplateId: f.template, congregationId },
+      })
+      await change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: f.julien.member } })
+      const named = (await notices(tx)).map(notice => notice.recipientId)
+      await change(tx, f, {
+        from: '2026-12-09',
+        assignees: { [f.conductor]: f.alain.member, [second.id]: f.alain.member },
+      })
+      return { f, named, notices: await notices(tx) }
+    })
+    expect(o.named).toEqual([o.f.julien.account])
+    expect(o.notices.map(notice => [notice.recipientId, notice.payload.assignmentName])).toEqual([
+      [o.f.alain.account, 'Conducteur, Second conducteur'],
+    ])
+  })
+
+  // Prepared at other hours than its repetition's: putting it back moves it, though the rhythm does not change.
+  it('tells the repetition’s own person of an event it moves when its rhythm does not change', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const prepared = await f.event('2026-12-09', { terms: { startTime: '14:00', endTime: '15:00' } })
+      await tx.item.update({ where: { id: prepared.item }, data: { name: 'Conducteur et lecteur' } })
+      await change(tx, f, { from: '2026-12-09', name: 'Visio', movePrepared: true })
+      return { f, notices: await notices(tx) }
+    })
+    expect(o.notices.map(notice => [notice.type, notice.recipientId])).toEqual([
+      ['programme.assignment.moved', o.f.alain.account],
     ])
   })
 

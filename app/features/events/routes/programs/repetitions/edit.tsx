@@ -66,21 +66,20 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const parsed = repetitionValuesFrom(formData, form)
   if ('errors' in parsed) return data({ errors: parsed.errors }, { status: 400 })
   const { name, weekDay, startTime, endTime, from, movePrepared } = submission.value
-  const result = await withScopeFromContext(context, (db, congregationId) =>
-    changeRepetition(
-      db,
-      ruleId,
-      {
-        name: name ?? null,
-        weekDay,
-        startTime: startTime ?? '',
-        endTime: endTime ?? '',
-        from,
-        movePrepared,
-        ...parsed.values,
-      },
-      { congregationId, actorId: userId, timeZone, now },
-    ),
+  const change = {
+    name: name ?? null,
+    weekDay,
+    startTime: startTime ?? '',
+    endTime: endTime ?? '',
+    from,
+    movePrepared,
+    ...parsed.values,
+  }
+  const result = await withScopeFromContext(
+    context,
+    (db, congregationId) => changeRepetition(db, ruleId, change, { congregationId, actorId: userId, timeZone, now }),
+    // Two months of meetings and their people in one go: more than a transaction's usual five seconds may hold.
+    { timeout: 30_000 },
   )
   if (result == null) throw redirect(BACK)
   if ('refused' in result) {
