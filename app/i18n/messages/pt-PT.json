@@ -105,6 +105,7 @@
     "sidebar_publisher_groups": "Grupos de serviço de campo",
     "sidebar_my_group": "O meu grupo",
     "sidebar_programs": "Programas",
+    "sidebar_repetitions": "Eventos recorrentes",
     "sidebar_absences": "Ausências",
     "sidebar_territories": "Territórios",
     "sidebar_attributions": "Designações de território",
@@ -8056,5 +8057,62 @@
     "programs_rooms_removed": "Sala retirada desta reunião.",
     "settings_schedule_templates_room_moved": "Sala movida.",
     "settings_schedule_templates_room_up": "Subir",
-    "settings_schedule_templates_room_down": "Descer"
+    "settings_schedule_templates_room_down": "Descer",
+    "repetitions_meta_title": "Eventos recorrentes",
+    "repetitions_title": "Eventos recorrentes",
+    "repetitions_subtitle": "O que se repete todas as semanas. Cada recorrência cria os seus eventos com dois meses de antecedência.",
+    "repetitions_search_placeholder": "Pesquisar uma recorrência",
+    "repetitions_search_short": "Pesquisar",
+    "repetitions_show_ended": "Mostrar as recorrências terminadas",
+    "repetitions_filter_kind": "Tipo",
+    "repetitions_filter_kind_all": "Todos os tipos",
+    "repetitions_when": "{day} {start} – {end}",
+    "repetitions_change": "{what} a partir de {day}",
+    "repetitions_starts": "a partir de {day}",
+    "repetitions_ended": "terminada a {day}",
+    "repetitions_upcoming": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} por vir",
+                "countPlural=*": "{count} por vir"
+            }
+        }
+    ],
+    "repetitions_upcoming_own": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} com valores próprios",
+                "countPlural=*": "{count} com valores próprios"
+            }
+        }
+    ],
+    "repetitions_empty_title": "Nenhuma recorrência",
+    "repetitions_empty_description": "Um tipo de evento torna-se recorrente quando tem um dia e um horário em Definições › Tipos de evento.",
+    "repetitions_no_match": "Nenhuma recorrência corresponde.",
+    "repetitions_none_current": "Nenhuma recorrência em vigor. «Mostrar as recorrências terminadas» mostra as outras.",
+    "repetitions_footnote": "O responsável de um tipo vê as recorrências dos seus tipos; quem gere os programas vê todas. O responsável de um planeamento não tem acesso: preenche o seu planeamento em cada evento. «Outro evento» não é recorrente: não aparece aqui.",
+    "repetitions_panel_title": "Cada {day}, {start} – {end}",
+    "repetitions_panel_title_days": "Cada {day} · {days}",
+    "repetitions_panel_since": "Desde",
+    "repetitions_panel_starts": "A partir de",
+    "repetitions_panel_until": "Até",
+    "repetitions_panel_name": "Nome",
+    "repetitions_panel_name_kind": "o do tipo",
+    "repetitions_panel_events": "Eventos",
+    "repetitions_panel_no_events": "nenhum por vir",
+    "repetitions_panel_change": "A partir de {day}:",
+    "repetitions_panel_settings": "Por agora, o dia e o horário definem-se no tipo, nas Definições.",
+    "repetitions_panel_open_settings": "Abrir o tipo",
+    "repetitions_walk_previous": "Recorrência anterior",
+    "repetitions_walk_next": "Recorrência seguinte"
 }

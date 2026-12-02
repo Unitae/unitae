@@ -21,3 +21,11 @@ export function dayLabel(weekDay: number): string {
 export function dayLabelShort(weekDay: number): string {
   return weekdayName(weekDay, 'short')
 }
+
+/** The weekday as the language writes it inside a sentence: « Chaque mercredi », “Every Wednesday”. */
+export function dayNameInSentence(weekDay: number): string {
+  if (!Number.isInteger(weekDay) || weekDay < 0 || weekDay > 6) return ''
+  return new Intl.DateTimeFormat(getLocale(), { weekday: 'long', timeZone: 'UTC' }).format(
+    SUNDAY + weekDay * 86_400_000,
+  )
+}

@@ -14,6 +14,7 @@ import {
   MapPin,
   Network,
   PieChart,
+  Repeat,
   Settings,
   User,
   UserCog,
@@ -40,6 +41,8 @@ export interface NavigationPermissions {
   canViewProspection: boolean
   canManageTerritories: boolean
   canViewPrograms: boolean
+  /** « Gérer », or a kind's own responsible: the repetitions page opens to them (D56). */
+  canViewRepetitions: boolean
   canViewAbsences: boolean
   canViewActivity: boolean
   canViewExternalSpeakers: boolean
@@ -205,8 +208,14 @@ export function buildManagementSections(permissions: NavigationPermissions): Nav
       icon: CalendarDays,
       to: '/programs',
       end: true,
-      match: { prefix: '/programs', exclude: ['/programs/days-off', '/programs/external-speakers'] },
+      match: {
+        prefix: '/programs',
+        exclude: ['/programs/days-off', '/programs/external-speakers', '/programs/repetitions'],
+      },
     })
+  }
+  if (permissions.canViewRepetitions) {
+    programItems.push({ id: 'repetitions', label: m.sidebar_repetitions, icon: Repeat, to: '/programs/repetitions' })
   }
   if (permissions.canViewAbsences) {
     programItems.push({ id: 'absences', label: m.sidebar_absences, icon: CalendarOff, to: '/programs/days-off' })
@@ -318,6 +327,7 @@ const EVERY_PERMISSION: NavigationPermissions = {
   canViewProspection: true,
   canManageTerritories: true,
   canViewPrograms: true,
+  canViewRepetitions: true,
   canViewAbsences: true,
   canViewActivity: true,
   canViewExternalSpeakers: true,

@@ -105,6 +105,7 @@
     "sidebar_publisher_groups": "Field service groups",
     "sidebar_my_group": "My group",
     "sidebar_programs": "Programs",
+    "sidebar_repetitions": "Recurring events",
     "sidebar_absences": "Absences",
     "sidebar_territories": "Territories",
     "sidebar_attributions": "Territory assignments",
@@ -8056,5 +8057,62 @@
     "programs_rooms_removed": "Room removed from this meeting.",
     "settings_schedule_templates_room_moved": "Room moved.",
     "settings_schedule_templates_room_up": "Move up",
-    "settings_schedule_templates_room_down": "Move down"
+    "settings_schedule_templates_room_down": "Move down",
+    "repetitions_meta_title": "Recurring events",
+    "repetitions_title": "Recurring events",
+    "repetitions_subtitle": "What comes back every week. Each recurring event creates its events two months ahead.",
+    "repetitions_search_placeholder": "Search recurring events",
+    "repetitions_search_short": "Search",
+    "repetitions_show_ended": "Show ended recurring events",
+    "repetitions_filter_kind": "Type",
+    "repetitions_filter_kind_all": "All types",
+    "repetitions_when": "{day} {start} – {end}",
+    "repetitions_change": "{what} from {day}",
+    "repetitions_starts": "from {day}",
+    "repetitions_ended": "ended {day}",
+    "repetitions_upcoming": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} upcoming",
+                "countPlural=*": "{count} upcoming"
+            }
+        }
+    ],
+    "repetitions_upcoming_own": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} with values of its own",
+                "countPlural=*": "{count} with values of their own"
+            }
+        }
+    ],
+    "repetitions_empty_title": "No recurring events",
+    "repetitions_empty_description": "An event type recurs once it has a day and times in Settings › Event types.",
+    "repetitions_no_match": "No recurring event matches.",
+    "repetitions_none_current": "No recurring event in force. “Show ended recurring events” lists the others.",
+    "repetitions_footnote": "A type’s responsible sees the recurring events of their types; those who manage programs see them all. A schedule’s responsible has no access: they fill their schedule on each event. “Other event” does not recur, so it is not listed here.",
+    "repetitions_panel_title": "Every {day}, {start} – {end}",
+    "repetitions_panel_title_days": "Every {day} · {days}",
+    "repetitions_panel_since": "Since",
+    "repetitions_panel_starts": "Starts",
+    "repetitions_panel_until": "Until",
+    "repetitions_panel_name": "Name",
+    "repetitions_panel_name_kind": "the type’s",
+    "repetitions_panel_events": "Events",
+    "repetitions_panel_no_events": "none upcoming",
+    "repetitions_panel_change": "From {day}:",
+    "repetitions_panel_settings": "For now its day and times are set on the type, in Settings.",
+    "repetitions_panel_open_settings": "Open the type",
+    "repetitions_walk_previous": "Previous recurring event",
+    "repetitions_walk_next": "Next recurring event"
 }

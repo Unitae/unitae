@@ -120,6 +120,14 @@ Kinds can be assigned to events in two ways:
 
 Event kinds are managed by admins at **Settings > Congregation settings > Event types**.
 
+## Repetitions
+
+What comes back every week is a **repetition** of its event kind: its weekday, its hours, the days it is in force and, optionally, a name for its events. Each repetition creates its events two months ahead (a background job), each with its kind's schedules.
+
+The **Réunions → Évènements récurrents** page (« récurrences » in the French UI, D56's repetitions) lists them grouped by kind, each kind's from Monday to Sunday: when each one takes place, its name (the kind's when it names none), how many of its events are upcoming (on a wide enough screen, and always in the panel), and its change to come when another repetition takes over from it on a date (« 19:30 – 21:15 à partir du 8 déc. »). A search finds a repetition by its name, or every repetition of a kind by the kind's name, a filter keeps chosen kinds, and ended repetitions show on request, the switch staying when none is in force. A row opens the repetition in a side panel (from 1280 px; a sheet on a smaller screen): since and until when it is in force, its name, its upcoming events and those changed on their own.
+
+Programme managers see every kind's repetitions, an event kind's responsible those of their kinds; a schedule's responsible has no access. The page is read only for now: a repetition's weekday and hours are still set on its kind in **Réglages → Types d’évènement** (the panel links there, except on an ended repetition), until the repetition form.
+
 ## Assignments
 
 Programme managers assign publishers to parts and service roles for each event.
@@ -208,7 +216,7 @@ A schedule template with no responsible is left to those with the Program Manage
 | External Speaker Viewer  | Open the external speaker registry and pick from it                                                              |
 | External Speaker Manager | Add and edit external speakers and their congregations, update a list, retire and delete, edit and send our list |
 | Schedule responsible     | Fill, publish and change the schedules of their schedule template                                                |
-| Event type responsible   | Create, change, change the type of, and delete the meetings of their event type                                  |
+| Event type responsible   | Create, change, change the type of, and delete the meetings of their event type; see their kinds' repetitions    |
 | Admin                    | Everything, including creating new templates                                                                     |
 
 See [Roles and Permissions](roles-and-permissions.md) for the full list of permissions across all features.

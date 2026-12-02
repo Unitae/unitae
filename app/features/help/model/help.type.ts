@@ -46,13 +46,24 @@ export type HelpModule = (typeof HELP_MODULES)[number]
 export const GROUP_LEADER = 'GroupLeader'
 
 /**
- * Not a permission either: answering for a schedule template, through a role it names. It fills and publishes that
- * template's schedules without any right, so an article about them names it beside the permissions.
+ * Not a permission either: answering for a schedule template or an event kind, through a role it names. It acts on
+ * that template's schedules or that kind's events without any right, so an article about them names it beside the
+ * permissions.
  */
 export const SCHEDULE_RESPONSIBLE = 'ScheduleResponsible'
 
-/** What an article may be opened by: a permission, leading a group, or answering for a schedule template. */
-export type HelpAccess = keyof typeof Permission | typeof GROUP_LEADER | typeof SCHEDULE_RESPONSIBLE
+/**
+ * Nor this: answering for an event kind, through the role it names (D54). It opens that kind's repetitions without any
+ * right, so an article about them names it beside the permissions. Answering for a schedule template does not.
+ */
+export const KIND_RESPONSIBLE = 'KindResponsible'
+
+/** What an article may be opened by: a permission, leading a group, or answering for a schedule template or a kind. */
+export type HelpAccess =
+  | keyof typeof Permission
+  | typeof GROUP_LEADER
+  | typeof SCHEDULE_RESPONSIBLE
+  | typeof KIND_RESPONSIBLE
 
 export interface HelpArticle {
   slug: string

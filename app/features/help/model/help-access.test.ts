@@ -10,7 +10,7 @@ import { Permission } from '~/shared/types/permission'
 
 /** A reader holding these permissions and leading no group. */
 function readerWith(...permissions: Permission[]): HelpReader {
-  return { permissions: new Set(permissions), leadsGroup: false, answersForSchedule: false }
+  return { permissions: new Set(permissions), leadsGroup: false, answersForSchedule: false, answersForKind: false }
 }
 
 function article(slug: string, permission: HelpArticle['permission']): HelpArticle {
@@ -59,9 +59,14 @@ describe('canReadHelpArticle for a feature that leading a group opens', () => {
   const reports = article('group-reports', ['CanRecordActivity', 'GroupLeader'])
 
   it('lets a group overseer or assistant read it without any permission', () => {
-    expect(canReadHelpArticle(reports, { permissions: new Set(), leadsGroup: true, answersForSchedule: false })).toBe(
-      true,
-    )
+    expect(
+      canReadHelpArticle(reports, {
+        permissions: new Set(),
+        leadsGroup: true,
+        answersForSchedule: false,
+        answersForKind: false,
+      }),
+    ).toBe(true)
   })
 
   it('lets a reader who holds one of its permissions read it without leading a group', () => {
@@ -78,6 +83,7 @@ describe('canReadHelpArticle for a feature that leading a group opens', () => {
         permissions: new Set(),
         leadsGroup: true,
         answersForSchedule: false,
+        answersForKind: false,
       }),
     ).toBe(false)
   })
@@ -131,8 +137,23 @@ describe('an article opened to schedule responsibles', () => {
       permissions: new Set<never>(),
       leadsGroup: false,
       answersForSchedule,
+      answersForKind: false,
     })
     expect(canReadHelpArticle(article, reader(true))).toBe(true)
     expect(canReadHelpArticle(article, reader(false))).toBe(false)
+  })
+})
+
+describe('an article opened to kind responsibles', () => {
+  it('opens to whoever answers for an event kind, without any right; answering for a schedule template is not enough', () => {
+    const article = { permission: ['CanManagePrograms', 'KindResponsible'] } as never
+    const reader = (answers: { schedule: boolean; kind: boolean }) => ({
+      permissions: new Set<never>(),
+      leadsGroup: false,
+      answersForSchedule: answers.schedule,
+      answersForKind: answers.kind,
+    })
+    expect(canReadHelpArticle(article, reader({ schedule: false, kind: true }))).toBe(true)
+    expect(canReadHelpArticle(article, reader({ schedule: true, kind: false }))).toBe(false)
   })
 })

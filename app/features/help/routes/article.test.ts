@@ -17,10 +17,13 @@ const answers = vi.hoisted(() => ({ schedules: false, kinds: false }))
 vi.mock('~/features/events/server/programme-responsibilities.server', () => ({
   programmeResponsibilities: () => Promise.resolve({ ...answers }),
 }))
-vi.mock('~/features/events/index.server', async () => ({
-  answersForProgrammesOf: (await import('~/features/events/server/programme-responsibilities-of.server'))
-    .answersForProgrammesOf,
-}))
+vi.mock('~/features/events/index.server', async () => {
+  const responsibilities = await import('~/features/events/server/programme-responsibilities-of.server')
+  return {
+    answersForProgrammesOf: responsibilities.answersForProgrammesOf,
+    responsibilitiesOf: responsibilities.responsibilitiesOf,
+  }
+})
 
 // An account whose record leads no group.
 const ACCOUNT = { member: null }
@@ -82,6 +85,19 @@ describe('the article loader', () => {
     Object.assign(answers, read)
     try {
       expect(await run('schedules', new Set())).toMatchObject({ kind, slug: 'schedules' })
+    } finally {
+      Object.assign(answers, { schedules: false, kinds: false })
+    }
+  })
+
+  // The repetitions' help follows their page (D56): a kind's own responsible, never a schedule template's alone.
+  it.each([
+    { schedules: false, kinds: true, kind: 'found' },
+    { schedules: true, kinds: false, kind: 'forbidden' },
+  ])('answers $kind for the repetitions’ help to schedules $schedules, kinds $kinds', async ({ kind, ...read }) => {
+    Object.assign(answers, read)
+    try {
+      expect(await run('repetitions', new Set())).toMatchObject({ kind, slug: 'repetitions' })
     } finally {
       Object.assign(answers, { schedules: false, kinds: false })
     }
