@@ -8015,7 +8015,7 @@
     "settings_schedule_templates_room_down": "Move down",
     "repetitions_meta_title": "Recurring events",
     "repetitions_title": "Recurring events",
-    "repetitions_subtitle": "What comes back every week. Each recurring event creates its events two months ahead.",
+    "repetitions_subtitle": "This page lists the recurrence rules. Events are created automatically two months ahead from these rules.",
     "repetitions_search_placeholder": "Search recurring events",
     "repetitions_search_short": "Search",
     "repetitions_show_ended": "Show ended recurring events",

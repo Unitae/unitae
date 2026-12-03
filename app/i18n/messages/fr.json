@@ -8015,7 +8015,7 @@
     "settings_schedule_templates_room_down": "Descendre",
     "repetitions_meta_title": "Évènements récurrents",
     "repetitions_title": "Évènements récurrents",
-    "repetitions_subtitle": "Ce qui revient chaque semaine. Chaque récurrence crée ses évènements deux mois à l’avance.",
+    "repetitions_subtitle": "Cette page liste les règles de récurrence. Les évènements sont créés automatiquement deux mois à l’avance à partir de ces règles.",
     "repetitions_search_placeholder": "Rechercher une récurrence",
     "repetitions_search_short": "Rechercher",
     "repetitions_show_ended": "Afficher les récurrences terminées",
