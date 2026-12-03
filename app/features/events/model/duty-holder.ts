@@ -25,6 +25,14 @@ export function isHeldOnPage(duty: { assigneeId: number | null; holder?: DutyHol
 /** The duties nobody holds, as a query. */
 export const OPEN_DUTY = { assigneeId: null, assigneeGroupId: null, assigneeText: null } as const
 
+/**
+ * The duties a person has, as a query: their own, and those of their group as it is now (D24): moving to another moves
+ * what they see.
+ */
+export const DUTY_HELD_FOR = (memberId: number) => ({
+  OR: [{ assigneeId: memberId }, { assigneeGroup: { members: { some: { id: memberId } } } }],
+})
+
 /** What a reader selects to show a duty's group or text (dutyHolder). */
 export const DUTY_HOLDER_SELECT = {
   assigneeGroup: { select: { id: true, name: true } },

@@ -134,3 +134,56 @@ describe('the « Attributions annulées » e-mail', () => {
     )
   })
 })
+
+// A duty a group holds is told to its overseer and its assistant, the group named (D24).
+describe('an e-mail about a group’s duty', () => {
+  async function read(type: string, payload: object) {
+    const def = eventsNotifications.find(each => each.type === type)
+    if (def == null) throw new Error(`${type} missing`)
+    return runWithLocale('fr', async () => {
+      const parsed = def.payload.parse({ ...(def.example as object), ...payload })
+      const html = await render(
+        def.renderEmail({ payload: parsed, recipient: RECIPIENT, congregation: CONGREGATION }),
+        {
+          plainText: true,
+        },
+      )
+      return { subject: def.subject(parsed), text: html.replace(/\s+/g, ' ') }
+    })
+  }
+  const duty = { group: 'Groupe Nord', role: 'servant', assignmentName: 'Confluence', eventName: 'Témoignage public' }
+
+  it('says the group has it', async () => {
+    const { subject, text } = await read('programme.assignment.assigned', { ...duty, eventDate: 'samedi 6 mars' })
+    expect(subject).toBe('Votre groupe a une attribution')
+    expect(text).toContain(
+      'Votre groupe (GROUPE NORD) a été désigné pour « Confluence » lors de Témoignage public (samedi 6 mars).',
+    )
+    expect(text).not.toContain('Vous avez été désigné')
+  })
+
+  it('says the group has it no more', async () => {
+    const { subject, text } = await read('programme.assignment.unassigned', { ...duty, eventDate: 'samedi 6 mars' })
+    expect(subject).toBe('L’attribution de votre groupe a été annulée')
+    expect(text).toContain(
+      'L’attribution de votre groupe (GROUPE NORD) pour « Confluence » lors de Témoignage public (samedi 6 mars) a été annulée.',
+    )
+  })
+
+  it('names the group in a list of dates', async () => {
+    const line = { itemId: 1, assignmentName: 'Confluence', role: 'servant', group: 'Groupe Nord' }
+    const moved = await read('programme.assignment.moved', {
+      moves: [{ ...line, before: 'sam. 6 mars 09:30', after: 'dim. 7 mars 09:30' }],
+    })
+    expect(moved.text).toContain('Confluence (GROUPE NORD) sam. 6 mars 09:30 → dim. 7 mars 09:30')
+    const cancelled = await read('programme.assignment.cancelled', {
+      assignments: [{ ...line, date: 'sam. 6 mars 09:30' }],
+    })
+    expect(cancelled.text).toContain('Confluence (GROUPE NORD) sam. 6 mars 09:30')
+  })
+
+  it('reads a notice queued before groups as a person’s', async () => {
+    const { subject } = await read('programme.assignment.assigned', { role: 'servant' })
+    expect(subject).toBe('Vous avez une attribution au programme')
+  })
+})

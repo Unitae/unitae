@@ -253,8 +253,9 @@ export function EventView({
   const bySchedule = event.schedules.length > 0
   const assignedParts = event.eventParts.filter(item => item.assigneeId ?? item.externalSpeakerId).length
   const filledOf = (scheduleId: number) => servicesOf(scheduleId).filter(isHeldOnPage).length
-  // Those a deleted schedule or a changed kind tells: a text tells nobody (D61).
-  const toldOf = (scheduleId: number) => servicesOf(scheduleId).filter(item => item.assigneeId != null).length
+  // Those a deleted schedule or a changed kind tells, a group's through its leaders: a text tells nobody (D61).
+  const toldOf = (scheduleId: number) =>
+    servicesOf(scheduleId).filter(item => item.assigneeId != null || item.holder?.kind === 'group').length
   const itemsOf = (schedule: EventScheduleView) =>
     schedule.kind === ScheduleKind.Programme ? event.eventParts : servicesOf(schedule.id)
   // Slots nobody holds, per schedule: publishing a schedule that has some asks first (the user's rule).

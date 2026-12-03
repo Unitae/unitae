@@ -200,7 +200,7 @@ async function fireAssignmentNotices(
             assignmentName: target.assignmentName,
             ...(target.room != null && { room: target.room }),
           },
-          { type, memberId: target.memberId, role: target.role },
+          { type, memberId: target.memberId, role: target.role, group: target.group },
         ),
       )
     } catch (err) {

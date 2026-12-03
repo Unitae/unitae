@@ -148,6 +148,8 @@ A repetition changed from a date sends `programme.assignment.moved` (`repetition
 
 A repetition stopped, or an event type deleted, sends `programme.assignment.cancelled` (`cancelled-notices.server.ts`): one notice per person, with the dates of their assignments in published schedules that go. Another stop within the half hour adds to it. A `moved` notice still waiting for an assignment that goes no longer says it, and the cancellation names the date its reader knows. Nobody is told of an assignment they had not been told of yet; a repetition that never takes place is announced no more. Nothing is sent when an end is moved or removed.
 
+A duty held by a publisher group (D24) sends the same notices to the group's overseer and its assistant, with the group's name in the payload (`group`), which each e-mail says. `computeNotifyTargets` resolves them when a schedule is published, deleted, moved or cancelled, `dutyHolderDiffs` when a published duty changes hands. A duty held by free text tells nobody, and a group's members are not written to: they see it on their home page and in their calendar feed (`DUTY_HELD_FOR`). An overseer who changes afterwards is not told of what the group already had.
+
 ## Debounce & Flush
 
 When `debounceMinutes > 0`, `notify()` creates a `NotificationEvent` row in PostgreSQL with `status: 'pending'` and `debounceUntil` set to `now + debounceMinutes`.

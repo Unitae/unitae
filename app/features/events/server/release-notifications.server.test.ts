@@ -8,7 +8,7 @@ describe('computeNotifyTargets', () => {
         { id: 1, name: 'Discours', hasConflict: false, assigneeId: 10, assistantId: null },
         { id: 2, name: 'Lecture', hasConflict: false, assigneeId: 11, assistantId: 12 },
       ],
-      [{ id: 7, name: 'Sono', hasConflict: false, assigneeId: 13 }],
+      [{ id: 7, name: 'Sono', hasConflict: false, assigneeId: 13, assigneeGroup: null }],
     )
 
     expect(targets).toEqual([
@@ -23,9 +23,27 @@ describe('computeNotifyTargets', () => {
     expect(
       computeNotifyTargets(
         [{ id: 1, name: 'Cantique', hasConflict: false, assigneeId: null, assistantId: null }],
-        [{ id: 7, name: 'Accueil', hasConflict: false, assigneeId: null }],
+        [{ id: 7, name: 'Accueil', hasConflict: false, assigneeId: null, assigneeGroup: null }],
       ),
     ).toEqual([])
+  })
+})
+
+// A duty a group holds is told to its overseer and its assistant (D24).
+describe('computeNotifyTargets — groups', () => {
+  const duty = { id: 7, name: 'Nettoyage', hasConflict: false, assigneeId: null }
+
+  it('names the group’s overseer, then its assistant, with the group', () => {
+    const assigneeGroup = { name: 'Nord', responsibleId: 20, deputyId: 21 }
+    expect(computeNotifyTargets([], [{ ...duty, assigneeGroup }])).toEqual([
+      { entityType: 'Item', entityId: 7, assignmentName: 'Nettoyage', memberId: 20, role: 'servant', group: 'Nord' },
+      { entityType: 'Item', entityId: 7, assignmentName: 'Nettoyage', memberId: 21, role: 'servant', group: 'Nord' },
+    ])
+  })
+
+  it('names the overseer alone in a group without an assistant', () => {
+    const assigneeGroup = { name: 'Nord', responsibleId: 20, deputyId: null }
+    expect(computeNotifyTargets([], [{ ...duty, assigneeGroup }]).map(target => target.memberId)).toEqual([20])
   })
 })
 

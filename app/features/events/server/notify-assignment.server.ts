@@ -133,6 +133,7 @@ export async function dispatchAssignmentDiffs(
         type: PROGRAMME_ASSIGNMENT_TYPE.unassigned,
         memberId: diff.previousMemberId,
         role: diff.role,
+        group: diff.group,
       })
     }
     if (diff.newMemberId != null && diff.newMemberId !== diff.previousMemberId) {
@@ -140,6 +141,7 @@ export async function dispatchAssignmentDiffs(
         type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
         memberId: diff.newMemberId,
         role: diff.role,
+        group: diff.group,
       })
     }
   }
@@ -153,7 +155,7 @@ export async function dispatchAssignmentDiffs(
 async function tell(
   db: TransactionClient,
   ctx: AssignmentNotificationContext,
-  change: { type: AssignmentChangeType; memberId: number; role: ProgrammeRole },
+  change: { type: AssignmentChangeType; memberId: number; role: ProgrammeRole; group?: string },
 ): Promise<void> {
   await inSavepoint(db, () => notifyAssignment(db, ctx, change)).catch(err => {
     if (err instanceof SavepointLostError) throw err
@@ -174,7 +176,7 @@ async function tell(
 export async function notifyAssignment(
   db: TransactionClient,
   ctx: AssignmentNotificationContext,
-  change: { type: AssignmentChangeType; memberId: number; role: ProgrammeRole },
+  change: { type: AssignmentChangeType; memberId: number; role: ProgrammeRole; group?: string },
 ): Promise<void> {
   // notificationRecipientFilter gates out deactivated accounts and left /
   // anonymized members. UserAccount.active and Member.leftAt are independent
@@ -233,6 +235,7 @@ export async function notifyAssignment(
       assignmentName: ctx.assignmentName,
       ...(ctx.room != null && { room: ctx.room }),
       role: change.role,
+      ...(change.group != null && { group: change.group }),
       link,
     },
   })

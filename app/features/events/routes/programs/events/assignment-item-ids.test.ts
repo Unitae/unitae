@@ -93,7 +93,13 @@ vi.mock('~/features/events/server/notify-assignment.server', async importOrigina
 vi.mock('~/features/events/server/event-part-assignments.server', () => {
   const write = (writer: string) => (_db: unknown, id: number) => {
     state.written.push({ writer, id })
-    return Promise.resolve({ assignment: { id }, previousAssigneeId: null, previousAssistantId: null })
+    return Promise.resolve({
+      assignment: { id },
+      previousAssigneeId: null,
+      previousAssistantId: null,
+      // A duty’s writers say who held it.
+      previous: { assigneeId: null, assigneeGroupId: null, assigneeText: null },
+    })
   }
   return {
     assignPart: write('assignPart'),

@@ -1,4 +1,5 @@
 import type { Absence, Event, EventPart, EventServicePart } from '~/database/generated/client'
+import { DUTY_HELD_FOR, DUTY_HOLDER_SELECT } from '~/features/events/model/duty-holder'
 import { heldBy } from '~/features/events/model/part-rooms'
 import { VISIBLE_ITEM } from '~/features/events/model/visibility'
 import { absencesOf } from '~/features/events/server/absences.queries'
@@ -14,6 +15,7 @@ import { ITEM_ROOMS, PART_HELD_BY } from '~/features/events/server/item-rooms.qu
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatDateForInput } from '~/shared/utils/event-time'
+import { formatGroupName } from '~/shared/utils/format-group-name'
 
 export type PersonalCalendarItem = {
   uid: string
@@ -27,7 +29,8 @@ export type PersonalCalendarItem = {
 }
 
 type PartWithEvent = EventPart & { event: Event }
-type ServicePartWithEvent = EventServicePart & { event: Event }
+/** `group`: the reader's, when the duty is the group's. */
+type ServicePartWithEvent = EventServicePart & { event: Event; group: string | null }
 
 /**
  * `userId` is a UserAccount id. Event parts and service roles are member-bound (assigneeId/assistantId), and so are
@@ -70,10 +73,11 @@ export async function getPersonalAssignments(
           where: {
             ...SERVICE_ITEMS,
             ...VISIBLE_ITEM,
-            assigneeId: memberId,
+            // Theirs, or their group's (D24).
+            ...DUTY_HELD_FOR(memberId),
             event: { startDate: { gte: since } },
           },
-          include: { ...ITEM_ORIGIN_INCLUDE, event: true },
+          include: { ...ITEM_ORIGIN_INCLUDE, event: true, assigneeGroup: DUTY_HOLDER_SELECT.assigneeGroup },
         })
       : Promise.resolve([]),
     db.absence.findMany({
@@ -84,7 +88,9 @@ export async function getPersonalAssignments(
 
   return [
     ...parts.map(p => partAssignmentToItem(asEventPart(heldBy(p, memberId ?? userId)), memberId ?? userId, when)),
-    ...serviceParts.map(s => servicePartAssignmentToItem(asEventServicePart(s), when)),
+    ...serviceParts.map(s =>
+      servicePartAssignmentToItem({ ...asEventServicePart(s), group: s.assigneeGroup?.name ?? null }, when),
+    ),
     ...daysOff.map(dayOffToItem),
   ]
 }
@@ -113,6 +119,8 @@ function servicePartAssignmentToItem(assignment: ServicePartWithEvent, when: Eve
   const summaryParts = [assignment.event.name, assignment.name].filter(Boolean)
 
   const descriptionLines = [m.calendar_feed_part_description({ role, section: assignment.name || '—' })]
+  if (assignment.group != null)
+    descriptionLines.push(m.assignment_your_group({ group: formatGroupName(assignment.group) }))
   if (assignment.note) descriptionLines.push(m.calendar_feed_part_note({ note: assignment.note }))
 
   return {

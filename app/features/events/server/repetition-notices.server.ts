@@ -250,6 +250,7 @@ async function movedAssignments(
             assignmentName: target.assignmentName,
             ...(target.room != null && { room: target.room }),
             role: target.role,
+            ...(target.group != null && { group: target.group }),
             before: momentOf(was, ctx.timeZone),
             after: momentOf(event, ctx.timeZone),
           },

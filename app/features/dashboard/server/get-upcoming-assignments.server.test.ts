@@ -76,7 +76,8 @@ describe('getUpcomingAssignments', () => {
     await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
 
     const where = vi.mocked(db.eventServicePart.findMany).mock.calls[0][0]?.where as Record<string, unknown>
-    expect(where.assigneeId).toBe(100)
+    // Mine, or my group's (D24).
+    expect(where.OR).toEqual([{ assigneeId: 100 }, { assigneeGroup: { members: { some: { id: 100 } } } }])
     expect(where.schedule).toEqual({ status: 'published' })
     expect(where.event).toEqual(WINDOW)
   })
