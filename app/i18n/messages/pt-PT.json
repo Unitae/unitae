@@ -2532,7 +2532,7 @@
         }
     ],
     "programs_new_template_title": "Tipo",
-    "programs_new_template_description": "O tipo dá os seus planeamentos.",
+    "programs_new_template_description": "O tipo do evento.",
     "programs_new_freeform_name": "Outro evento",
     "programs_new_freeform_description": "Um nome e um horário; as partes podem ser adicionadas depois",
     "programs_new_date_title": "Data",

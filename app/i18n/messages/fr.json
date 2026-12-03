@@ -2537,7 +2537,7 @@
         }
     ],
     "programs_new_template_title": "Type",
-    "programs_new_template_description": "Le type donne ses plannings.",
+    "programs_new_template_description": "Le type de l’évènement.",
     "programs_new_freeform_name": "Autre évènement",
     "programs_new_freeform_description": "Un nom et des horaires ; les parties s’ajoutent ensuite",
     "programs_new_date_title": "Date",

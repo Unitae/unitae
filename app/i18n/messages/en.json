@@ -2532,7 +2532,7 @@
         }
     ],
     "programs_new_template_title": "Kind",
-    "programs_new_template_description": "The kind gives its schedules.",
+    "programs_new_template_description": "The event’s type.",
     "programs_new_freeform_name": "Other event",
     "programs_new_freeform_description": "A name and hours; parts are added afterwards",
     "programs_new_date_title": "Date",
