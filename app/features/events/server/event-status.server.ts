@@ -11,8 +11,9 @@ import { withScope } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { assertCanRelease, EVENT_STATUS_ERRORS } from './event-status.policy'
 import { type AssignmentChangeType, PROGRAMME_ASSIGNMENT_TYPE } from './notifications.server'
-import { buildAssignmentContext, cancelPendingAssignmentNotices, notifyAssignment } from './notify-assignment.server'
-import { computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
+import { buildAssignmentContext, notifyAssignment } from './notify-assignment.server'
+import { cancelPendingAssignmentNotices } from './pending-notices.server'
+import { ASSIGNMENT_SELECT, computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
 
 const logger = createLogger('event-status')
 
@@ -38,18 +39,6 @@ export type ReleaseResult =
 // the bulk caller). Keep this shape narrow; widen it the day an unrelease
 // invariant is introduced.
 export type UnreleaseResult = { event: EventWithStatus }
-
-export const ASSIGNMENT_SELECT = {
-  id: true,
-  name: true,
-  hasConflict: true,
-  assigneeId: true,
-  assistantId: true,
-  // Each room's people and conflict (parallel rooms): read as a line per room by assignmentLines.
-  rooms: {
-    select: { assigneeId: true, assistantId: true, hasConflict: true, room: { select: { name: true, key: true } } },
-  },
-} as const
 
 /** An event with its parts and services, read from items (plan T12), in the shape the release checks take. */
 async function eventWithAssignments(db: TransactionClient, eventId: number, congregationId: number) {

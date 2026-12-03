@@ -2,6 +2,18 @@ import type { NoticeRoom } from '~/features/events/model/part-rooms'
 
 // Who is told when a schedule is published, or a published one deleted.
 
+export const ASSIGNMENT_SELECT = {
+  id: true,
+  name: true,
+  hasConflict: true,
+  assigneeId: true,
+  assistantId: true,
+  // Each room's people and conflict (parallel rooms): read as a line per room by assignmentLines.
+  rooms: {
+    select: { assigneeId: true, assistantId: true, hasConflict: true, room: { select: { name: true, key: true } } },
+  },
+} as const
+
 // Descriptor for a single publisher who needs an assignment notice: "you are
 // assigned" when a schedule is published, "assignment cancelled" when a
 // published one is deleted. Computed under the writing tx and fired OUTSIDE it

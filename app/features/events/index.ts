@@ -24,6 +24,7 @@ export { EVENT_ORIGINS, EventOrigin, isEventOrigin } from './model/event-origin.
 export { EventStatus } from './model/event-status.type'
 export { EventTemplateKey, isSystemTemplate } from './model/event-template.type'
 export { groupPartsBySlot } from './model/group-parts-by-slot'
+export type { KindDeletion } from './model/kind-deletion.type'
 export {
   type AnswerRefusal,
   checkTextAnswer,

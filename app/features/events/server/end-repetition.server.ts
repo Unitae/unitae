@@ -2,7 +2,7 @@ import { planChainEnd, planEndedEvents } from '~/features/events/model/repetitio
 import { cancelledAssignments } from '~/features/events/server/cancelled-assignments.queries'
 import { forgetAnnounced, tellCancelled } from '~/features/events/server/cancelled-notices.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
-import { cancelPendingAssignmentNotices } from '~/features/events/server/notify-assignment.server'
+import { cancelPendingAssignmentNotices } from '~/features/events/server/pending-notices.server'
 import { chainEvents, chainRules } from '~/features/events/server/repetition-end.queries'
 import { AuditAction, audit, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'

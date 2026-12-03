@@ -331,7 +331,9 @@ describe('old item tables mirrored into the new ones', () => {
 
       await bulkDeleteEvents(db, [first, second], congregationId, actorId)
       // The seeded templates cannot be deleted; the copy can.
-      expect(await deleteTemplate(db, copy.id, congregationId, actorId)).toMatchObject({ ok: true })
+      expect(
+        await deleteTemplate(db, copy.id, { congregationId, actorId, timeZone: 'Europe/Paris', now: new Date() }),
+      ).toMatchObject({ ok: true })
       await inStep()
       expect(await db.item.count({ where: { eventId: { in: [first, second] } } })).toBe(0)
       expect(await db.templateItem.count({ where: { templateId: copy.id } })).toBe(0)

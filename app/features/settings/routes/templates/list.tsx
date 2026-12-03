@@ -131,16 +131,21 @@ async function typeAction(
   const { id } = context.get(currentAccountContext)
   const { timezone: timeZone } = context.get(congregationContext)
   const can = (permission: Permission) => context.get(permissionsContext).has(permission)
-  const result = await withScopeFromContext(context, async (db, congregationId) => {
-    if (!(await canEditKindSettings(db, can, id, typeId, congregationId))) {
-      // Someone who edits kinds here (another, or one taken from them meanwhile) is told in the open panel.
-      if ((await responsibleKindIds(db, id, congregationId)).length === 0) throw redirect('/settings')
-      return { kind: 'refused', response: data(refusal(m.settings_template_not_yours()), { status: 403 }) } as const
-    }
-    // A kind's own responsible (canEditKindSettings above) acts as a non-manager: never its attendance, its own
-    // responsible, duplicating or deleting it.
-    return handleTemplateAction(db, typeId, formData, { id, congregationId, isManager, timeZone })
-  })
+  const result = await withScopeFromContext(
+    context,
+    async (db, congregationId) => {
+      if (!(await canEditKindSettings(db, can, id, typeId, congregationId))) {
+        // Someone who edits kinds here (another, or one taken from them meanwhile) is told in the open panel.
+        if ((await responsibleKindIds(db, id, congregationId)).length === 0) throw redirect('/settings')
+        return { kind: 'refused', response: data(refusal(m.settings_template_not_yours()), { status: 403 }) } as const
+      }
+      // A kind's own responsible (canEditKindSettings above) acts as a non-manager: never its attendance, its own
+      // responsible, duplicating or deleting it.
+      return handleTemplateAction(db, typeId, formData, { id, congregationId, isManager, timeZone })
+      // Deleting a type takes every event of it: more than a transaction's usual five seconds may hold.
+    },
+    { timeout: 30_000 },
+  )
   if (result == null) throw redirect('/settings/templates')
   if (result.kind === 'refused') return result.response
   if (result.kind === 'moved') return redirectWithToast(request, result.to, result.message)

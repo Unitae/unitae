@@ -1,13 +1,13 @@
 import { Callout, SidePanel } from '@unitae/ui'
 import { Copy, MoreHorizontal, Trash2 } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useFetcher } from 'react-router'
 import type { KindHabit } from '~/features/events'
 import type { TypePanelData } from '~/features/settings/server/type-panel.queries'
-import { ConfirmDialog } from '~/features/settings/ui/ConfirmDialog'
 import { KindFields } from '~/features/settings/ui/KindFields'
 import { TemplateInfoFields } from '~/features/settings/ui/TemplateInfoFields'
 import { TemplateSchedules } from '~/features/settings/ui/TemplateSchedules'
+import { TypeDeleteDialog } from '~/features/settings/ui/TypeDeleteDialog'
 import { TypeRepetitions } from '~/features/settings/ui/TypeRepetitions'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -62,6 +62,7 @@ function TypePanelContent({
   const menuFetcher = useFetcher<Answer>()
   const { ref, changes } = useFormChanges()
   const [deleting, setDeleting] = useState(false)
+  const deleteTrigger = useRef<HTMLButtonElement>(null)
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
 
@@ -100,9 +101,15 @@ function TypePanelContent({
 
   const footer = (
     <>
-      {/* Only while nothing is being edited, and for a type no programme uses: the panel says why otherwise. */}
-      {manager && !builtIn && eventCount === 0 && changes === 0 && (
-        <Button variant="ghost" size="sm" className="mr-auto text-danger-text" onClick={() => setDeleting(true)}>
+      {/* Only while nothing is being edited; the dialog says what goes, or why it cannot. */}
+      {manager && !builtIn && changes === 0 && (
+        <Button
+          ref={deleteTrigger}
+          variant="ghost"
+          size="sm"
+          className="mr-auto text-danger-text"
+          onClick={() => setDeleting(true)}
+        >
           <Trash2 />
           {m.settings_template_delete()}
         </Button>
@@ -121,7 +128,7 @@ function TypePanelContent({
   )
 
   // A built-in type with nothing to save has no footer: an empty bar says nothing.
-  const hasFooter = changes > 0 || (manager && !builtIn && eventCount === 0)
+  const hasFooter = changes > 0 || (manager && !builtIn)
   const body: ReactNode = (
     <div className="flex flex-col gap-6">
       {refusal && <Callout tone="danger" role="alert" title={refusal} />}
@@ -155,13 +162,12 @@ function TypePanelContent({
           />
         </>
       )}
-      <ConfirmDialog
+      <TypeDeleteDialog
+        typeId={type.id}
+        name={template.name}
         open={deleting}
         onOpenChange={setDeleting}
-        title={m.settings_template_delete_title()}
-        description={m.settings_template_delete_description({ name: template.name })}
-        confirmLabel={m.common_delete()}
-        destructive
+        trigger={deleteTrigger}
         onConfirm={() => menuFetcher.submit(intent('delete'), { method: 'post' })}
       />
     </div>

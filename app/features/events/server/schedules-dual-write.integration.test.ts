@@ -320,7 +320,7 @@ describe('templates written with their schedule templates', () => {
       )
       expect(await db.scheduleTemplate.count()).toBe(2)
 
-      await deleteTemplate(db, special, congregationId, actorId)
+      await deleteTemplate(db, special, { congregationId, actorId, timeZone: 'Europe/Paris', now: new Date() })
 
       expect(await db.scheduleTemplate.count()).toBe(0)
     })

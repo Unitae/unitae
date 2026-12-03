@@ -200,7 +200,7 @@ When assigning a programme part — typically the public talk — managers pick 
 
 Each schedule template can name a **responsible role** (Settings › Schedule templates). Whoever holds it, its leader and deputies, fills and publishes the schedules made from that template, and changes their parts or duties (adding, editing, deleting and reordering them), on every meeting, without the full Program Manager permission. The meeting itself is its event type's.
 
-Each event type can also name a **responsible role** (Settings › Event types). Whoever holds it creates the type's meetings, changes their date, hours and type, and deletes them, without any right over their schedules.
+Each event type can also name a **responsible role** (Settings › Event types). Whoever holds it creates the type's meetings, changes their date, hours and type, and deletes them, without any right over their schedules. Deleting the type itself is the types' managers': it takes its events, past ones included, with their schedules and its repetitions, after a dialog saying how many and who is told; an event with attendance recorded keeps it (D79).
 
 This is useful for delegating: "this elder runs the midweek programme, that brother the services."
 

@@ -105,32 +105,27 @@ export function CreationSingleSections(props: SectionsProps) {
         <FieldError messages={errors.templateId} />
       </FormSection>
 
+      {freeform && (
+        <FormSection title={m.programs_new_name_label()} description={m.programs_new_name_description()}>
+          <div className="col-span-full flex flex-col gap-1.5">
+            <Label htmlFor="creation-name">{m.programs_new_name_label()}</Label>
+            <Input
+              id="creation-name"
+              name="name"
+              value={state.name}
+              onChange={event => state.setName(event.target.value)}
+              aria-invalid={errors.name != null}
+            />
+            <FieldError messages={errors.name} />
+          </div>
+        </FormSection>
+      )}
+
       {(template != null || freeform) && (
         <FormSection
           title={m.programs_new_date_title()}
-          description={
-            freeform
-              ? state.span === 'days'
-                ? m.programs_new_date_description_freeform_days()
-                : m.programs_new_date_description_freeform()
-              : wholeDays
-                ? m.programs_new_date_description_template_days()
-                : m.programs_new_date_description_template()
-          }
+          description={wholeDays ? m.programs_new_date_description_days() : m.programs_new_date_description()}
         >
-          {freeform && (
-            <div className="col-span-full flex flex-col gap-1.5">
-              <Label htmlFor="creation-name">{m.programs_new_name_label()}</Label>
-              <Input
-                id="creation-name"
-                name="name"
-                value={state.name}
-                onChange={event => state.setName(event.target.value)}
-                aria-invalid={errors.name != null}
-              />
-              <FieldError messages={errors.name} />
-            </div>
-          )}
           {freeform && (
             <div className="col-span-full flex flex-col gap-2">
               <SegmentedControl<FreeformSpan>

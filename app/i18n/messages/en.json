@@ -1096,8 +1096,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "This type is still used by {count} event and cannot be deleted.",
-                "countPlural=*": "This type is still used by {count} events and cannot be deleted."
+                "countPlural=one": "This type can’t be deleted: one of its events has attendance recorded.",
+                "countPlural=*": "This type can’t be deleted: {count} of its events have attendance recorded."
             }
         }
     ],
@@ -2536,11 +2536,10 @@
     "programs_new_freeform_name": "Other event",
     "programs_new_freeform_description": "A name and hours; parts are added afterwards",
     "programs_new_date_title": "Date",
-    "programs_new_date_description_template": "The event’s date and times.",
-    "programs_new_date_description_freeform": "Its name in the list and on the board, its day and its hours.",
-    "programs_new_date_description_template_days": "The event’s first and last day.",
-    "programs_new_date_description_freeform_days": "Its name in the list and on the board, its first and last day.",
+    "programs_new_date_description": "The event’s date and times.",
+    "programs_new_date_description_days": "The event’s first and last day.",
     "programs_new_name_label": "Name",
+    "programs_new_name_description": "The event’s name in the list and on the board.",
     "programs_new_day_label": "Date",
     "programs_new_start_label": "Start",
     "programs_new_end_label": "End",
@@ -6342,8 +6341,6 @@
     "settings_template_parts_empty": "No part yet. Add the first one.",
     "settings_template_duplicate": "Duplicate",
     "settings_template_delete": "Delete…",
-    "settings_template_delete_title": "Delete this type?",
-    "settings_template_delete_description": "“{name}” is removed, with the schedule templates only it uses. Those another type uses stay. No program created so far used it.",
     "settings_template_saved": "Type saved.",
     "settings_template_fields_title": "Information",
     "settings_template_fields_hint": "Information entries are custom fields that exist only on this event type. They can store any kind of data, to be used later in the programs.",
@@ -8328,5 +8325,63 @@
                 "countPlural=*": "{count} events deleted."
             }
         }
-    ]
+    ],
+    "settings_kind_delete_title": "Delete “{name}”?",
+    "settings_kind_delete_final": "This can’t be undone.",
+    "settings_kind_delete_no_event": "No event is of this type.",
+    "settings_kind_delete_coming": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} upcoming event, with its schedules.",
+                "countPlural=*": "{count} upcoming events, with their schedules."
+            }
+        }
+    ],
+    "settings_kind_delete_coming_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} upcoming event",
+                "countPlural=*": "{count} upcoming events"
+            }
+        }
+    ],
+    "settings_kind_delete_coming_prepared": "{events}, including {prepared}, with their schedules.",
+    "settings_kind_delete_coming_one_prepared": "1 prepared upcoming event, with its schedules.",
+    "settings_kind_delete_past": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} past event, with its schedules: who did what that day is lost.",
+                "countPlural=*": "{count} past events, with their schedules: who did what those days is lost."
+            }
+        }
+    ],
+    "settings_kind_delete_repetitions": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} recurring event stops.",
+                "countPlural=*": "{count} recurring events stop."
+            }
+        }
+    ],
+    "settings_kind_delete_templates": "The schedule templates only it uses go. Those another type uses stay."
 }

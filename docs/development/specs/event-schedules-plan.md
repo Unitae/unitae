@@ -166,7 +166,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7d-3a-1 | Changing a repetition from a date (« À partir du »): its coming events listed with what each will do (one plan for the list and the save), untouched ones follow, « Déplacer aussi les N préparés », counted ones never move, one e-mail per person moved (D57, D67, D76) — shipped (#752, two fixes in #753) | — | yes |
 | 7d-3a-2 | Day and hours leave Réglages (D58, D77), « Déplacer les évènements à venir » with them: a new event or repetition of a kind starts from its latest repetition's hours. The kind's columns stay, read by the backfill, older archives and an image still running — shipped (#753) | — | yes |
 | 7d-3b-1 | « Arrêter… » and « Changer la fin… »: a repetition's last day, after a dialog saying what goes and who is told (D32, D67, D78) — in review | — | yes |
-| 7d-3b-2 | Deleting a kind with its events, past ones included, after a warning; counts still block it (D67) | — | yes |
+| 7d-3b-2 | Deleting a kind with its events, past ones included, after a warning; counts still block it (D67, D79) — in review | — | yes |
 | 7d-3b-3 | Defaults reviewed (2026-12-03): a copied kind takes the repetitions, a kind of more than 7 days may have one, « Créer » on a past week opens on its day | — | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
 | 7f | Demo seed with the new kinds | — | none |
