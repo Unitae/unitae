@@ -8084,7 +8084,7 @@
     "repetitions_form_kind_body": "The type of its events: their questions and schedules.",
     "repetitions_form_kind_none": "No type to repeat: first create a type in Settings › Event types.",
     "repetitions_form_rhythm": "Rhythm",
-    "repetitions_form_rhythm_body": "When its events take place. They are created two months ahead, with their type’s schedules.",
+    "repetitions_form_rhythm_body": "When its events take place. The recurrence rule creates the events two months ahead, following the rhythm given.",
     "repetitions_form_weekday": "Every week, on",
     "repetitions_form_start": "Start",
     "repetitions_form_end": "End",
