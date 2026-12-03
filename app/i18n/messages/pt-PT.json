@@ -6345,7 +6345,7 @@
     "settings_template_delete_description": "“{name}” será removido, com os modelos de planeamento que só ele utiliza. Os que outro tipo utiliza ficam. Ainda não foi criado nenhum programa com este tipo.",
     "settings_template_saved": "Tipo guardado.",
     "settings_template_fields_title": "Informações",
-    "settings_template_fields_hint": "As perguntas feitas a cada evento deste tipo. O olho: mostrada nos documentos do quadro, no ecrã e em papel.",
+    "settings_template_fields_hint": "As informações são campos personalizados que só existirão neste tipo de evento. Permitem guardar todo o tipo de dados, que serão depois utilizados nos programas.",
     "settings_template_fields_empty": "Nenhuma: o formulário de um evento deste tipo não tem secção « Informações ».",
     "settings_template_fields_add": "Adicionar uma informação",
     "settings_template_fields_edit": "Alterar {name}",

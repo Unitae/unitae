@@ -6345,7 +6345,7 @@
     "settings_template_delete_description": "« {name} » disparaît, avec les modèles de planning qu’il est seul à utiliser. Ceux qu’un autre type utilise restent. Aucun programme créé ne l’utilisait.",
     "settings_template_saved": "Type enregistré.",
     "settings_template_fields_title": "Informations",
-    "settings_template_fields_hint": "Les questions posées sur chaque évènement de ce type. L’œil : affichée sur les documents du tableau, à l’écran et sur papier.",
+    "settings_template_fields_hint": "Les informations sont des champs personnalisés qui n’existeront que sur ce type d’évènement. Ils permettent de stocker tout type de données, qui seront utilisées dans les programmes par la suite.",
     "settings_template_fields_empty": "Aucune : le formulaire d’un évènement de ce type n’a pas de section « Informations ».",
     "settings_template_fields_add": "Ajouter une information",
     "settings_template_fields_edit": "Modifier {name}",

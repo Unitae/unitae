@@ -6345,7 +6345,7 @@
     "settings_template_delete_description": "“{name}” is removed, with the schedule templates only it uses. Those another type uses stay. No program created so far used it.",
     "settings_template_saved": "Type saved.",
     "settings_template_fields_title": "Information",
-    "settings_template_fields_hint": "The questions asked of each event of this type. The eye: shown on board documents, on screen and on paper.",
+    "settings_template_fields_hint": "Information entries are custom fields that exist only on this event type. They can store any kind of data, to be used later in the programs.",
     "settings_template_fields_empty": "None: the form of an event of this type has no “Information” section.",
     "settings_template_fields_add": "Add a question",
     "settings_template_fields_edit": "Edit {name}",
