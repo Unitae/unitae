@@ -101,7 +101,8 @@ async function copyRepetitions(
   const { congregationId, today } = copy
   const rules = await db.recurrenceRule.findMany({
     where: { eventKindId: copy.from, congregationId, OR: [{ validUntil: null }, { validUntil: { gte: today } }] },
-    orderBy: { id: 'asc' },
+    // All copied from today: in the order they started, which the copies' ids keep.
+    orderBy: [{ validFrom: 'asc' }, { id: 'asc' }],
     select: {
       weekDay: true,
       startTime: true,

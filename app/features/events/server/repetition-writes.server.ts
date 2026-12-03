@@ -79,11 +79,8 @@ async function lockedKind(db: TransactionClient, kindId: number, congregationId:
   })
   if (kind == null) return null
   await lockTemplates(db, [kind.id], congregationId)
-  // Read again once locked: its length may have changed meanwhile.
-  return db.eventTemplate.findFirst({
-    where: { id: kindId, congregationId },
-    select: { id: true, durationDays: true },
-  })
+  // Read again once locked: it may have gone meanwhile.
+  return db.eventTemplate.findFirst({ where: { id: kindId, congregationId }, select: { id: true } })
 }
 
 /**

@@ -125,4 +125,30 @@ describe('duplicateTemplate, on a type that comes back', () => {
     expect(o.repetitions).toBe(2)
     expect(audited).toMatchObject([{ metadata: { repetitions: 2 } }])
   })
+
+  // All from today: a new event starts from the hours of the one that started last, then of the last made (D77).
+  it('keeps which one started last', async () => {
+    const days = await inCongregation(async (tx, congregationId) => {
+      const actorId = (
+        await tx.userAccount.create({ data: { email: `actor-${seq++}@test.invalid`, password: 'x', congregationId } })
+      ).id
+      const kind = await tx.eventTemplate.create({ data: { name: 'Prédication', key: `p-${seq++}`, congregationId } })
+      for (const [weekDay, validFrom] of [
+        [5, '2026-11-20'],
+        [2, '2026-11-04'],
+      ] as const) {
+        await tx.recurrenceRule.create({
+          data: { eventKindId: kind.id, weekDay, startTime: '09:30', endTime: '11:00', validFrom, congregationId },
+        })
+      }
+      const copy = await duplicateTemplate(tx, kind.id, congregationId, actorId, TODAY)
+      const rules = await tx.recurrenceRule.findMany({
+        where: { eventKindId: copy?.id },
+        orderBy: { id: 'asc' },
+        select: { weekDay: true },
+      })
+      return rules.map(rule => rule.weekDay)
+    })
+    expect(days).toEqual([2, 5])
+  })
 })
