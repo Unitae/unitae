@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { writes, state } = vi.hoisted(() => ({
   writes: [] as string[],
-  state: { ownParts: new Set<number>(), comesBack: false },
+  state: { ownParts: new Set<number>() },
 }))
 
 vi.mock('~/features/events/index.server', () => {
@@ -25,12 +25,12 @@ vi.mock('~/features/events/index.server', () => {
     }),
     upsertTemplateServicePart: vi.fn(),
     deleteTemplateServicePart: vi.fn(),
-    duplicateTemplate: vi.fn(async (_db: unknown, id: number) => {
-      writes.push(`duplicate ${id}`)
-      return { id: 99, name: 'Copie' }
-    }),
-    // The kinds with a repetition in force or to come.
-    kindComesBack: vi.fn(async () => state.comesBack),
+    duplicateTemplate: vi.fn(
+      async (_db: unknown, id: number, _cong: number, _actor: number, copy: { withRepetitions: boolean }) => {
+        writes.push(`duplicate ${id}${copy.withRepetitions ? ' with its repetitions' : ''}`)
+        return { id: 99, name: 'Copie', repetitions: copy.withRepetitions ? 2 : 0 }
+      },
+    ),
     addKindScheduleTemplate: vi.fn((_db: unknown, id: number, scheduleTemplateId: number) => {
       writes.push(`use ${id} ${scheduleTemplateId}`)
       // 66 would be a second programme, 67 a second unnamed duties template, 68 a template gone meanwhile.
@@ -48,7 +48,6 @@ vi.mock('~/features/events/index.server', () => {
       return Promise.resolve(ids.includes(68) ? null : { ok: true })
     }),
     MAX_KIND_DAYS: 31,
-    MAX_WEEKLY_KIND_DAYS: 7,
     setKindDuration: vi.fn(async (_db: unknown, id: number, duration: { wholeDays: boolean; durationDays: number }) => {
       writes.push(`duration ${id} ${duration.wholeDays} ${duration.durationDays}`)
       // 13 days: the type changed meanwhile, refused after the other fields are written.
@@ -76,8 +75,8 @@ const SAVEPOINT_NAME = / best_effort_\d+$/
 const { handleTemplateAction } = await import('./_template-action.server')
 const m = await import('~/i18n/paraglide/messages')
 
-const MANAGER = { id: 7, congregationId: 1, isManager: true, timeZone: 'Europe/Paris' }
-const RESPONSIBLE = { id: 8, congregationId: 1, isManager: false, timeZone: 'Europe/Paris' }
+const MANAGER = { id: 7, congregationId: 1, isManager: true, managesPrograms: false, timeZone: 'Europe/Paris' }
+const RESPONSIBLE = { ...MANAGER, id: 8, isManager: false }
 
 /** A kind as saved: its length and how it counts in attendance. */
 function kindWith(saved: { durationDays: number; attendanceKind: string }) {
@@ -111,7 +110,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   writes.length = 0
   state.ownParts = new Set([11])
-  state.comesBack = false
 })
 
 describe('handleTemplateAction', () => {
@@ -252,6 +250,16 @@ describe('handleTemplateAction', () => {
     const result = await handleTemplateAction(dbWith('midweek'), 4, form({ intent: 'duplicate' }), MANAGER)
     expect(result).toMatchObject({ kind: 'moved', to: '/settings/templates?type=99' })
     expect(writes).toEqual(['duplicate 4'])
+  })
+
+  // The copy has no responsible: whoever does not manage programmes could neither see its repetitions nor stop them.
+  it('copies its repetitions for whoever manages programmes too, and says so', async () => {
+    const result = await handleTemplateAction(dbWith('midweek'), 4, form({ intent: 'duplicate' }), {
+      ...MANAGER,
+      managesPrograms: true,
+    })
+    expect(writes).toEqual(['duplicate 4 with its repetitions'])
+    expect(result).toMatchObject({ message: expect.stringContaining('2 récurrences copiées') })
   })
 
   // The schedule templates it uses (6b-2): the managers', like its other fields since 6a-1c.
@@ -457,34 +465,6 @@ describe('handleTemplateAction', () => {
         )
         expect(writes).toEqual([])
       }
-    })
-
-    // A type coming back every week fits in its week (user, 2026-11-30): more than 7 days is refused, as saved.
-    it('refuses more than 7 days to a type coming back every week, writing nothing', async () => {
-      const weekly = {
-        eventTemplate: {
-          findFirst: vi.fn(async () => ({
-            key: 'cleaning',
-            wholeDays: true,
-            durationDays: 7,
-            attendanceKind: 'none',
-          })),
-        },
-        $executeRawUnsafe: vi.fn(async () => undefined),
-      } as never
-      writes.length = 0
-      state.comesBack = true
-      const result = await handleTemplateAction(
-        weekly,
-        4,
-        form({ intent: 'update-template', wholeDays: 'true', durationDays: '8' }),
-        MANAGER,
-      )
-      expect(result?.kind).toBe('refused')
-      expect(JSON.stringify(result)).toContain(
-        JSON.stringify(m.settings_template_duration_week({ max: 7 })).slice(1, -1),
-      )
-      expect(writes).toEqual([])
     })
 
     // The kind's responsible doesn't decide how it counts: posting « Non comptée » doesn't get round D23.

@@ -141,7 +141,13 @@ async function typeAction(
       }
       // A kind's own responsible (canEditKindSettings above) acts as a non-manager: never its attendance, its own
       // responsible, duplicating or deleting it.
-      return handleTemplateAction(db, typeId, formData, { id, congregationId, isManager, timeZone })
+      return handleTemplateAction(db, typeId, formData, {
+        id,
+        congregationId,
+        isManager,
+        managesPrograms: can(Permission.CanManagePrograms),
+        timeZone,
+      })
       // Deleting a type takes every event of it: more than a transaction's usual five seconds may hold.
     },
     { timeout: 30_000 },

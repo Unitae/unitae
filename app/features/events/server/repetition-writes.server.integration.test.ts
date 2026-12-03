@@ -164,19 +164,19 @@ describe('createRepetition', () => {
     expect(created).toBeNull()
   })
 
-  // A type lasting more than a week can't come back every week (user, 2026-11-30).
-  it('is refused to a kind lasting more than a week, creating nothing', async () => {
+  // A type lasting more than a week may come back every week (user, 2026-12-03).
+  it('is given to a kind lasting more than a week', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)
       await tx.eventTemplate.update({ where: { id: f.kind }, data: { wholeDays: true, durationDays: 8 } })
-      const refused = await createRepetition(
+      await createRepetition(
         tx,
         f.kind,
         { ...RHYTHM, name: null, fieldValues: {}, assignees: {} },
         { congregationId, actorId: f.actorId },
       )
-      return { refused, rules: await tx.recurrenceRule.count({ where: { eventKindId: f.kind } }) }
+      return tx.recurrenceRule.count({ where: { eventKindId: f.kind } })
     })
-    expect(outcome).toEqual({ refused: { refused: 'week' }, rules: 0 })
+    expect(outcome).toBe(1)
   })
 })

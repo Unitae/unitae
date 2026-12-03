@@ -214,6 +214,8 @@ describe('the day the page opens on', () => {
   it.each([
     ['a coming Monday', '?day=2026-12-07', '2026-12-07'],
     ['the Monday of the week under way, already past: today', '?day=2026-11-30', '2026-12-02'],
+    // Only its save refuses it (user, 2026-12-03).
+    ['the Monday of a week gone by', '?day=2026-11-23', '2026-11-23'],
     ['no real day', '?day=2026-02-30', null],
     ['no day', '', null],
     ['the older page’s week', '?week=2026-12-07', null],

@@ -1,6 +1,7 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
+import { dayInSameWeek } from '~/features/events/model/empty-meetings'
 import { type ProgrammeCreationInput, programmeCreationSchema } from '~/features/events/schemas/program-new.schema'
 import { canManageAnyProgram } from '~/features/events/server/events-auth.server'
 import { createFreeformProgramme } from '~/features/events/server/freeform-programme.server'
@@ -45,7 +46,8 @@ export function loader({ context, request }: Route.LoaderArgs) {
   const { id: accountId } = context.get(currentAccountContext)
   const { timezone } = context.get(congregationContext)
   const today = dayOf(new Date(), timezone)
-  // A week of the programmes list: its Monday, or today in the week under way.
+  // A week of the programmes list: its Monday, or today in the week under way. One gone by opens on its own day: only
+  // the save refuses it (user, 2026-12-03).
   const day = new URL(request.url).searchParams.get('day')
 
   return withScopeFromContext(context, async (db, congregationId) => {
@@ -58,10 +60,12 @@ export function loader({ context, request }: Route.LoaderArgs) {
       people,
       today,
       canManage,
-      day: isCalendarDay(day) ? (day < today ? today : day) : null,
+      day: isCalendarDay(day) ? openingDay(day, today) : null,
     }
   })
 }
+
+const openingDay = (day: string, today: string) => (day < today && dayInSameWeek(day, 0) >= today ? today : day)
 
 export default function NewProgrammesPage({ loaderData, actionData }: Route.ComponentProps) {
   return (

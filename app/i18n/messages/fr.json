@@ -6327,7 +6327,6 @@
     "settings_template_duration_whole_hint": "Un premier et un dernier jour, sans horaires : une semaine de nettoyage, une assemblée de circonscription.",
     "settings_template_duration_count": "Nombre de jours",
     "settings_template_duration_count_hint": "Par défaut ; un évènement peut durer plus longtemps.",
-    "settings_template_duration_week": "Un type qui revient chaque semaine dure au plus {max} jours.",
     "settings_template_duration_counted": "Un type compté dans l’assistance ne dure qu’un jour : choisissez d’abord « Non comptée ».",
     "settings_template_duration_counted_responsible": "Un type compté dans l’assistance ne dure qu’un jour : demandez à ceux qui gèrent les types d’évènement de le passer d’abord en « Non comptée ».",
     "settings_template_duration_days": "Entre 1 et {max} jours.",
@@ -8383,5 +8382,18 @@
             }
         }
     ],
-    "settings_kind_delete_templates": "Les modèles de planning qu’il est seul à utiliser disparaissent. Ceux qu’un autre type utilise restent."
+    "settings_kind_delete_templates": "Les modèles de planning qu’il est seul à utiliser disparaissent. Ceux qu’un autre type utilise restent.",
+    "settings_template_duplicate_repetitions": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} récurrence copiée, sans ses personnes.",
+                "countPlural=*": "{count} récurrences copiées, sans leurs personnes."
+            }
+        }
+    ]
 }

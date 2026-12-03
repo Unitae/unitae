@@ -53,25 +53,12 @@ describe('restoredLength', () => {
     expect(warn).toHaveBeenCalledTimes(3)
   })
 
-  // An older archive says nothing of the length, but gives the type a weekday: it then fits in its week.
-  it('brings an existing type of more than 7 days to 7 when an older archive gives it a weekday, and logs it', () => {
+  // A type coming back every week may last more than a week (user, 2026-12-03).
+  it('keeps the length of a type coming back every week', () => {
     const long = { wholeDays: true, durationDays: 10 }
-    expect(restoredLength(kind({ weekDay: 2 }), 'none', long)).toEqual({ durationDays: 7 })
-    expect(restoredLength(kind({ weekDay: null }), 'none', long)).toEqual({})
-    expect(restoredLength(kind({ weekDay: 2 }), 'none', { wholeDays: true, durationDays: 7 })).toEqual({})
-    expect(warn).toHaveBeenCalledTimes(1)
-  })
-
-  it('brings a weekly type back to 7 days at most, and logs it', () => {
-    expect(restoredLength(kind({ weekDay: 1, wholeDays: true, durationDays: 10 }), 'none')).toEqual({
-      wholeDays: true,
-      durationDays: 7,
-    })
-    expect(restoredLength(kind({ weekDay: null, wholeDays: true, durationDays: 10 }), 'none')).toEqual({
-      wholeDays: true,
-      durationDays: 10,
-    })
-    expect(warn).toHaveBeenCalledTimes(1)
+    expect(restoredLength(kind({ weekDay: 2 }), 'none', long)).toEqual({})
+    expect(restoredLength(kind({ weekDay: 1, ...long }), 'none')).toEqual(long)
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('brings a counted type back as one day (D23), and logs it', () => {

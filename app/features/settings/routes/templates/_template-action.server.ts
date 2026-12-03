@@ -7,9 +7,7 @@ import {
   deleteTemplate,
   duplicateTemplate,
   type KindDurationRefusal,
-  kindComesBack,
   MAX_KIND_DAYS,
-  MAX_WEEKLY_KIND_DAYS,
   orderKindScheduleTemplates,
   removeKindScheduleTemplate,
   setEventKindResponsible,
@@ -34,6 +32,8 @@ export interface TemplateActor {
    * start with.
    */
   isManager: boolean
+  /** Manages programmes: every kind's repetitions, a copy's among them, which has no responsible. */
+  managesPrograms: boolean
   /** The congregation's zone, where today is read. */
   timeZone: string
 }
@@ -82,11 +82,6 @@ export async function handleTemplateAction(
         ? undefined
         : { wholeDays: wholeDays === 'true', durationDays: wholeDays === 'true' ? (durationDays ?? 1) : 1 }
     const days = duration?.durationDays ?? template.durationDays
-    // A type coming back every week fits in its week (user, 2026-11-30).
-    const today = dayOf(new Date(), actor.timeZone)
-    if (days > MAX_WEEKLY_KIND_DAYS && (await kindComesBack(db, templateId, { congregationId, today }))) {
-      return refused({ status: 'error', error: { '': [DURATION_REFUSALS.week()] } })
-    }
     if (days > 1 && (counting.attendanceKind ?? template.attendanceKind) !== 'none') {
       // The kind's responsible doesn't set how it counts, and can't see « Assistance »: they're told who can.
       const counted = actor.isManager
@@ -101,7 +96,7 @@ export async function handleTemplateAction(
       await inSavepoint(db, async () => {
         const setDuration = async () => {
           if (duration === undefined) return
-          const set = await setKindDuration(db, templateId, duration, { congregationId, actorId, today })
+          const set = await setKindDuration(db, templateId, duration, { congregationId, actorId })
           if (set?.ok === false) throw new KindSaveRefused(DURATION_REFUSALS[set.reason]())
         }
         // Down to one day first, before attendance may count; several days only once it no longer does.
@@ -131,12 +126,23 @@ export async function handleTemplateAction(
   if (!actor.isManager) return null
 
   if (intent === 'duplicate') {
-    const copy = await duplicateTemplate(db, templateId, congregationId, actorId)
+    const today = dayOf(new Date(), actor.timeZone)
+    const copy = await duplicateTemplate(db, templateId, congregationId, actorId, {
+      today,
+      // Not for someone who could neither see nor stop them (user, 2026-12-03).
+      withRepetitions: actor.managesPrograms,
+    })
     if (!copy) return null
     return {
       kind: 'moved',
       to: `/settings/templates?type=${copy.id}`,
-      message: m.settings_template_view_duplicate_success({ name: copy.name }),
+      // Said: its repetitions make events of their own from tonight.
+      message: [
+        m.settings_template_view_duplicate_success({ name: copy.name }),
+        copy.repetitions > 0 && m.settings_template_duplicate_repetitions({ count: copy.repetitions }),
+      ]
+        .filter(Boolean)
+        .join(' '),
     }
   }
 
@@ -165,12 +171,11 @@ const ID = /^[1-9][0-9]*$/
 /** A type's save refused half way: its savepoint rolls back what came before, and the panel says why. */
 class KindSaveRefused extends Error {}
 
-// Why setKindDuration refused a length. The result is checked whole above (« counted », « week ») and by the schema
+// Why setKindDuration refused a length. The result is checked whole above (« counted ») and by the schema
 // (« days »), so those only come from a type changed meanwhile; « system » is a built-in type's.
 const DURATION_REFUSALS: Record<KindDurationRefusal, () => string> = {
   counted: () => m.settings_template_duration_counted(),
   days: () => m.settings_template_duration_days({ max: MAX_KIND_DAYS }),
-  week: () => m.settings_template_duration_week({ max: MAX_WEEKLY_KIND_DAYS }),
   system: () => m.settings_template_system_locked_intent(),
 }
 

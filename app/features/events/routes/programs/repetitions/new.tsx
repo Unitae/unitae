@@ -1,7 +1,6 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { data, Link, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
-import { MAX_WEEKLY_KIND_DAYS } from '~/features/events/model/event-days'
 import { repetitionCreationSchema } from '~/features/events/schemas/repetition.schema'
 import { canManageAnyProgram, listApplicableTemplates } from '~/features/events/server/events-auth.server'
 import { repetitionFormData } from '~/features/events/server/repetition-form.queries'
@@ -83,9 +82,6 @@ export async function action({ request, context }: Route.ActionArgs) {
       { congregationId, actorId: userId },
     )
     if (created == null) throw redirect(BACK)
-    if ('refused' in created) {
-      return { errors: { '': [m.settings_template_duration_week({ max: MAX_WEEKLY_KIND_DAYS })] } }
-    }
     return { created: created.id }
   })
   if ('errors' in outcome) return data({ errors: outcome.errors as Record<string, string[]> }, { status: 400 })

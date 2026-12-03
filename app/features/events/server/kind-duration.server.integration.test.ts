@@ -54,21 +54,11 @@ describe('setKindDuration', () => {
       const memorial = await kindOf(db, 'memorial')
       await db.eventTemplate.update({ where: { id: memorial.id }, data: { attendanceKind: 'none' } })
       expect(
-        await setKindDuration(
-          db,
-          memorial.id,
-          { wholeDays: true, durationDays: 3 },
-          { congregationId, actorId, today: TODAY },
-        ),
+        await setKindDuration(db, memorial.id, { wholeDays: true, durationDays: 3 }, { congregationId, actorId }),
       ).toEqual({ ok: true })
       expect(await kindOf(db, 'memorial')).toMatchObject({ wholeDays: true, durationDays: 3 })
       expect(
-        await setKindDuration(
-          db,
-          memorial.id,
-          { wholeDays: false, durationDays: 3 },
-          { congregationId, actorId, today: TODAY },
-        ),
+        await setKindDuration(db, memorial.id, { wholeDays: false, durationDays: 3 }, { congregationId, actorId }),
       ).toEqual({ ok: true })
       // A moment in the day is one day.
       expect(await kindOf(db, 'memorial')).toMatchObject({ wholeDays: false, durationDays: 1 })
@@ -88,21 +78,11 @@ describe('setKindDuration', () => {
     await inCongregation(async ({ db, congregationId, actorId }) => {
       const midweek = await kindOf(db, 'midweek-meeting')
       expect(
-        await setKindDuration(
-          db,
-          midweek.id,
-          { wholeDays: true, durationDays: 2 },
-          { congregationId, actorId, today: TODAY },
-        ),
+        await setKindDuration(db, midweek.id, { wholeDays: true, durationDays: 2 }, { congregationId, actorId }),
       ).toEqual({ ok: false, reason: 'counted' })
       // One whole day stays allowed: it is not several days.
       expect(
-        await setKindDuration(
-          db,
-          midweek.id,
-          { wholeDays: true, durationDays: 1 },
-          { congregationId, actorId, today: TODAY },
-        ),
+        await setKindDuration(db, midweek.id, { wholeDays: true, durationDays: 1 }, { congregationId, actorId }),
       ).toEqual({ ok: true })
       expect(await kindOf(db, 'midweek-meeting')).toMatchObject({ wholeDays: true, durationDays: 1 })
     })
@@ -114,22 +94,12 @@ describe('setKindDuration', () => {
       await db.eventTemplate.update({ where: { id: memorial.id }, data: { attendanceKind: 'none' } })
       for (const durationDays of [0, 32]) {
         expect(
-          await setKindDuration(
-            db,
-            memorial.id,
-            { wholeDays: true, durationDays },
-            { congregationId, actorId, today: TODAY },
-          ),
+          await setKindDuration(db, memorial.id, { wholeDays: true, durationDays }, { congregationId, actorId }),
         ).toEqual({ ok: false, reason: 'days' })
       }
       const freeform = await kindOf(db, 'freeform')
       expect(
-        await setKindDuration(
-          db,
-          freeform.id,
-          { wholeDays: true, durationDays: 2 },
-          { congregationId, actorId, today: TODAY },
-        ),
+        await setKindDuration(db, freeform.id, { wholeDays: true, durationDays: 2 }, { congregationId, actorId }),
       ).toEqual({ ok: false, reason: 'system' })
     })
   })
@@ -138,12 +108,7 @@ describe('setKindDuration', () => {
     await inCongregation(async ({ db, congregationId, actorId }) => {
       const midweek = await kindOf(db, 'midweek-meeting')
       expect(
-        await setKindDuration(
-          db,
-          midweek.id,
-          { wholeDays: false, durationDays: 1 },
-          { congregationId, actorId, today: TODAY },
-        ),
+        await setKindDuration(db, midweek.id, { wholeDays: false, durationDays: 1 }, { congregationId, actorId }),
       ).toEqual({ ok: true })
       expect(await db.auditLog.count({ where: { congregationId, entityType: 'EventTemplate' } })).toBe(0)
       // A real kind of another congregation, made under its own scope, then asked for under this one.
@@ -158,55 +123,29 @@ describe('setKindDuration', () => {
       })
       await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
       expect(
-        await setKindDuration(
-          db,
-          foreign.id,
-          { wholeDays: true, durationDays: 3 },
-          { congregationId, actorId, today: TODAY },
-        ),
+        await setKindDuration(db, foreign.id, { wholeDays: true, durationDays: 3 }, { congregationId, actorId }),
       ).toBeNull()
     })
   })
 
-  // A type that comes back every week fits in its week (user, 2026-11-30): at most 7 days.
-  it('refuses more than 7 days to a type with a repetition in force or to come, never to another', async () => {
+  // A type that comes back every week may last more than one (user, 2026-12-03): its events overlap.
+  it('takes more than 7 days on a type with a repetition in force or to come', async () => {
     await inCongregation(async ({ db, congregationId, actorId }) => {
       const weekly = await db.eventTemplate.create({
         data: { name: 'Nettoyage', key: `cleaning-${congregationId}`, congregationId },
       })
-      const repeat = (eventKindId: number, validFrom: string, validUntil: string | null) =>
-        db.recurrenceRule.create({
-          data: { eventKindId, weekDay: 1, startTime: '', endTime: '', validFrom, validUntil, congregationId },
-        })
-      await repeat(weekly.id, '2027-01-04', null)
-      expect(
-        await setKindDuration(
-          db,
-          weekly.id,
-          { wholeDays: true, durationDays: 8 },
-          { congregationId, actorId, today: TODAY },
-        ),
-      ).toEqual({ ok: false, reason: 'week' })
-      expect(
-        await setKindDuration(
-          db,
-          weekly.id,
-          { wholeDays: true, durationDays: 7 },
-          { congregationId, actorId, today: TODAY },
-        ),
-      ).toEqual({ ok: true })
-      const oneOff = await db.eventTemplate.create({
-        data: { name: 'Congrès', key: `convention-${congregationId}`, congregationId },
+      await db.recurrenceRule.create({
+        data: {
+          eventKindId: weekly.id,
+          weekDay: 1,
+          startTime: '',
+          endTime: '',
+          validFrom: '2027-01-04',
+          congregationId,
+        },
       })
-      // It came back once; no more.
-      await repeat(oneOff.id, '2026-01-05', '2026-06-29')
       expect(
-        await setKindDuration(
-          db,
-          oneOff.id,
-          { wholeDays: true, durationDays: 10 },
-          { congregationId, actorId, today: TODAY },
-        ),
+        await setKindDuration(db, weekly.id, { wholeDays: true, durationDays: 10 }, { congregationId, actorId }),
       ).toEqual({ ok: true })
     })
   })

@@ -7,7 +7,9 @@ vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
     eventTemplate: { findFirst: vi.fn(), create: vi.fn() },
     eventKindScheduleTemplate: { createMany: vi.fn() },
-    eventKindField: { createMany: vi.fn() },
+    eventKindField: { create: vi.fn() },
+    // Its repetitions: the integration test reads what the copy gets.
+    recurrenceRule: { findMany: vi.fn() },
   },
 }))
 
@@ -43,21 +45,22 @@ const source = (overrides: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(db.eventTemplate.create).mockResolvedValue({ id: 40, name: 'Réunion de semaine (copie)' } as never)
+  vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([])
 })
 
 describe('duplicateTemplate', () => {
   it('answers null for a type it cannot read, and for a built-in one, writing nothing', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValueOnce(null as never)
-    expect(await duplicateTemplate(db, 99, 1, 9)).toBeNull()
+    expect(await duplicateTemplate(db, 99, 1, 9, { today: '2026-12-03', withRepetitions: false })).toBeNull()
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValueOnce(source({ key: 'freeform' }) as never)
-    expect(await duplicateTemplate(db, 4, 1, 9)).toBeNull()
+    expect(await duplicateTemplate(db, 4, 1, 9, { today: '2026-12-03', withRepetitions: false })).toBeNull()
     expect(vi.mocked(db.eventTemplate.create).mock.calls).toEqual([])
   })
 
   it('copies the type’s own fields and links its schedule templates, in their order', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(source() as never)
 
-    const copy = await duplicateTemplate(db, 4, 1, 9)
+    const copy = await duplicateTemplate(db, 4, 1, 9, { today: '2026-12-03', withRepetitions: false })
 
     expect(copy?.id).toBe(40)
     expect(vi.mocked(db.eventTemplate.create).mock.calls[0][0].data).toMatchObject({
@@ -82,19 +85,19 @@ describe('duplicateTemplate', () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
       source({ attendanceKind: 'none', wholeDays: true, durationDays: 7 }) as never,
     )
-    await duplicateTemplate(db, 4, 1, 9)
+    await duplicateTemplate(db, 4, 1, 9, { today: '2026-12-03', withRepetitions: false })
     expect(vi.mocked(db.eventTemplate.create).mock.calls[0][0].data).toMatchObject({ wholeDays: true, durationDays: 7 })
   })
 
   it('links nothing for a type using no template', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(source({ scheduleTemplates: [] }) as never)
-    await duplicateTemplate(db, 4, 1, 9)
+    await duplicateTemplate(db, 4, 1, 9, { today: '2026-12-03', withRepetitions: false })
     expect(vi.mocked(db.eventKindScheduleTemplate.createMany).mock.calls).toEqual([])
   })
 
   it('says in the audit log which type the copy comes from', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(source() as never)
-    await duplicateTemplate(db, 4, 1, 9)
+    await duplicateTemplate(db, 4, 1, 9, { today: '2026-12-03', withRepetitions: false })
     expect(vi.mocked(audit).mock.calls[0][0]).toMatchObject({
       action: 'event_template.duplicated',
       entityId: 40,

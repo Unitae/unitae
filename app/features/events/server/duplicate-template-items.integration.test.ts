@@ -66,7 +66,10 @@ describe('duplicateTemplate', () => {
           })
           const before = await counts()
 
-          const copy = await duplicateTemplate(db, kind.id, congregationId, actorId)
+          const copy = await duplicateTemplate(db, kind.id, congregationId, actorId, {
+            today: '2026-12-03',
+            withRepetitions: false,
+          })
           const copyId = copy?.id ?? -1
           const items = async (id: number) => {
             const loaded = kindTemplate(

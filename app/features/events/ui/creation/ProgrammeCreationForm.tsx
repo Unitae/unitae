@@ -41,7 +41,8 @@ export function ProgrammeCreationForm({
   const { errors, existingId } = standingRefusal(result, state)
 
   return (
-    <Form method="post" className="flex flex-col gap-4 pb-24">
+    // Refused by the server, under its field: the date field holds a hidden native one, whose own refusal says nothing.
+    <Form method="post" noValidate className="flex flex-col gap-4 pb-24">
       <input type="hidden" name="mode" value={state.choice === 'freeform' ? 'freeform' : 'single'} />
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[3_1_36rem] flex-col gap-6">

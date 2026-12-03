@@ -8,7 +8,7 @@ const { calls, own, actors } = vi.hoisted(() => ({
   calls: [] as string[],
   own: { kinds: [] as number[] },
   /** Who each type action was run as: a kind's responsible never as a manager. */
-  actors: [] as { isManager: boolean }[],
+  actors: [] as { isManager: boolean; managesPrograms: boolean }[],
 }))
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
@@ -60,11 +60,13 @@ vi.mock('~/features/settings/server/template-page.queries', () => ({
   }),
 }))
 vi.mock('./_template-action.server', () => ({
-  handleTemplateAction: vi.fn(async (_db: unknown, _id: number, _form: unknown, actor: { isManager: boolean }) => {
-    calls.push('handleTemplateAction')
-    actors.push(actor)
-    return { kind: 'saved', message: 'ok' }
-  }),
+  handleTemplateAction: vi.fn(
+    async (_db: unknown, _id: number, _form: unknown, actor: { isManager: boolean; managesPrograms: boolean }) => {
+      calls.push('handleTemplateAction')
+      actors.push(actor)
+      return { kind: 'saved', message: 'ok' }
+    },
+  ),
 }))
 
 const { Permission } = await import('~/shared/types/permission')
@@ -90,7 +92,16 @@ describe('the meeting types list', () => {
       params: {},
       context: routeContext([Permission.CanManageProgramTemplates]),
     } as never)
-    expect(actors).toMatchObject([{ isManager: true }])
+    expect(actors).toMatchObject([{ isManager: true, managesPrograms: false }])
+  })
+
+  it('says whether the manager manages programmes too', async () => {
+    await list.action({
+      request: formRequest(URL, { intent: 'duplicate', typeId: '5' }),
+      params: {},
+      context: routeContext([Permission.CanManageProgramTemplates, Permission.CanManagePrograms]),
+    } as never)
+    expect(actors).toMatchObject([{ isManager: true, managesPrograms: true }])
   })
 
   it('shows the types to a template manager', async () => {

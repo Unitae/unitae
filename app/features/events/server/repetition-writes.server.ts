@@ -1,5 +1,4 @@
 import type { Prisma } from '~/database/generated/client'
-import { MAX_WEEKLY_KIND_DAYS } from '~/features/events/model/event-days'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import {
   type RuleAnswers,
@@ -37,18 +36,16 @@ export interface RepetitionWriteContext {
 /**
  * Creates a repetition of a kind (spec D55, D56) with its rhythm and values, its kind's row locked as every writer of
  * its events does (lockTemplates). Only what its kind asks is kept (keptValues). The people it names are told (D72).
- * Refused for a kind lasting more than a week, which can't come back every week. Null for a kind that is not the
- * congregation's, or a built-in one, which never recurs.
+ * Null for a kind that is not the congregation's, or a built-in one, which never recurs.
  */
 export async function createRepetition(
   db: TransactionClient,
   kindId: number,
   draft: RepetitionDraft,
   ctx: RepetitionWriteContext,
-): Promise<{ id: number } | { refused: 'week' } | null> {
+): Promise<{ id: number } | null> {
   const kind = await lockedKind(db, kindId, ctx.congregationId)
   if (kind == null) return null
-  if (kind.durationDays > MAX_WEEKLY_KIND_DAYS) return { refused: 'week' }
   const values = await keptValues(db, kind.id, draft, ctx.congregationId)
   const rule = await db.recurrenceRule.create({
     data: {
@@ -82,11 +79,8 @@ async function lockedKind(db: TransactionClient, kindId: number, congregationId:
   })
   if (kind == null) return null
   await lockTemplates(db, [kind.id], congregationId)
-  // Read again once locked: its length may have changed meanwhile.
-  return db.eventTemplate.findFirst({
-    where: { id: kindId, congregationId },
-    select: { id: true, durationDays: true },
-  })
+  // Read again once locked: it may have gone meanwhile.
+  return db.eventTemplate.findFirst({ where: { id: kindId, congregationId }, select: { id: true } })
 }
 
 /**
