@@ -8110,7 +8110,7 @@
         }
     ],
     "settings_template_repetitions": "Récurrences",
-    "settings_template_repetitions_none": "Aucune : ses évènements se créent un par un.",
+    "settings_template_repetitions_none": "Aucune règle définie",
     "settings_template_repetitions_see": "Voir",
     "repetitions_change_from": "À partir du",
     "repetitions_change_list": "Prochains évènements",

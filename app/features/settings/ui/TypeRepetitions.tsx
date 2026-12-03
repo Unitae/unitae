@@ -20,22 +20,26 @@ export function TypeRepetitions({ typeId, habit, kind, seesThem }: TypeRepetitio
       <h3 id="type-repetitions" className="font-medium text-sm">
         {m.settings_template_repetitions()}
       </h3>
-      <div className="flex min-h-9 items-center gap-3 text-sm">
-        <span className="min-w-0 flex-1 tabular-nums">
-          {none ? (
-            <span className="text-muted-foreground">{m.settings_template_repetitions_none()}</span>
-          ) : (
-            kindWhen(habit, kind)
+      {none ? (
+        // Above its button: « Nouvelle règle de récurrence » takes most of the panel's width.
+        <div className="flex flex-col items-start gap-2 text-sm">
+          <p className="m-0 text-muted-foreground">{m.settings_template_repetitions_none()}</p>
+          {seesThem && (
+            <Button asChild size="sm" variant="outline">
+              <Link to={`/programs/repetitions/new?kind=${typeId}`}>{m.repetitions_new()}</Link>
+            </Button>
           )}
-        </span>
-        {seesThem && (
-          <Button asChild size="sm" variant="outline">
-            <Link to={`/programs/repetitions${none ? '/new' : ''}?kind=${typeId}`}>
-              {none ? m.repetitions_new() : m.settings_template_repetitions_see()}
-            </Link>
-          </Button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="flex min-h-9 items-center gap-3 text-sm">
+          <span className="min-w-0 flex-1 tabular-nums">{kindWhen(habit, kind)}</span>
+          {seesThem && (
+            <Button asChild size="sm" variant="outline">
+              <Link to={`/programs/repetitions?kind=${typeId}`}>{m.settings_template_repetitions_see()}</Link>
+            </Button>
+          )}
+        </div>
+      )}
     </section>
   )
 }

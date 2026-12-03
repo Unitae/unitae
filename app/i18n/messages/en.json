@@ -8110,7 +8110,7 @@
         }
     ],
     "settings_template_repetitions": "Recurring events",
-    "settings_template_repetitions_none": "None: its events are created one by one.",
+    "settings_template_repetitions_none": "No rule defined",
     "settings_template_repetitions_see": "View",
     "repetitions_change_from": "From",
     "repetitions_change_list": "Coming events",
