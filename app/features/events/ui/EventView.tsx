@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
+import { isHeldOnPage } from '~/features/events/model/duty-holder'
 import { formatEventWhen } from '~/features/events/model/event-days'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
 import type { EventPartRooms } from '~/features/events/model/part-room-view'
@@ -251,14 +252,16 @@ export function EventView({
     }
   const bySchedule = event.schedules.length > 0
   const assignedParts = event.eventParts.filter(item => item.assigneeId ?? item.externalSpeakerId).length
-  const filledOf = (scheduleId: number) => servicesOf(scheduleId).filter(item => item.assigneeId).length
+  const filledOf = (scheduleId: number) => servicesOf(scheduleId).filter(isHeldOnPage).length
+  // Those a deleted schedule or a changed kind tells: a text tells nobody (D61).
+  const toldOf = (scheduleId: number) => servicesOf(scheduleId).filter(item => item.assigneeId != null).length
   const itemsOf = (schedule: EventScheduleView) =>
     schedule.kind === ScheduleKind.Programme ? event.eventParts : servicesOf(schedule.id)
   // Slots nobody holds, per schedule: publishing a schedule that has some asks first (the user's rule).
   const unfilledOf = (schedule: EventScheduleView) =>
     schedule.kind === ScheduleKind.Programme
       ? unfilledSlots({ parts: event.eventParts, services: [] }).programme
-      : unfilledSlots({ parts: [], services: servicesOf(schedule.id) }).duty
+      : unfilledSlots({ parts: [], services: servicesOf(schedule.id).map(item => ({ held: isHeldOnPage(item) })) }).duty
   const draftsUnfilled = unfilledToPublish(event.schedules, unfilledOf)
   // Each speaker and each reader: what a schedule deleted takes with it.
   const programmeAssignments =
@@ -301,7 +304,7 @@ export function EventView({
           kind: schedule.kind,
           templateId: schedule.templateId ?? null,
           status: schedule.status,
-          assignments: schedule.kind === ScheduleKind.Programme ? programmeAssignments : filledOf(schedule.id),
+          assignments: schedule.kind === ScheduleKind.Programme ? programmeAssignments : toldOf(schedule.id),
           removable: schedule.mayChange,
         }))}
         hasAttendance={hasAttendance}
@@ -348,7 +351,7 @@ export function EventView({
                 heading={headingOf(
                   schedule,
                   m.programs_view_services_filled({ count: filled, total: services.length }),
-                  filled,
+                  toldOf(schedule.id),
                 )}
               />
             )

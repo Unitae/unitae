@@ -5,17 +5,16 @@ import {
   assigneeRuns,
   durationText,
   formatMeetingDate,
-  memberRuns,
   PROGRAMME_LINE_HEIGHT,
   PROGRAMME_SIZE,
   type ProgrammeUnit,
   programmeUnits,
   sectionSheetColor,
+  serviceRuns,
   TRACK_INDENT,
   topicRuns,
   topicText,
   trackLabel,
-  UNASSIGNED,
 } from '~/features/display-board/model/programme-sheet'
 import type {
   ProgrammeSheetEvent,
@@ -165,10 +164,7 @@ function Meeting({ unit, first, fit }: { unit: ProgrammeUnit; first: boolean; fi
           {group.services.map((service, index) => (
             <View key={index} style={styles.gridService}>
               <SheetText style={styles.gridServiceName}>{sanitizeText(service.name)}</SheetText>
-              <Who
-                runs={service.assignee ? memberRuns(service.assignee) : [{ text: UNASSIGNED, weight: 'regular' }]}
-                style={styles.gridServiceWho}
-              />
+              <Who runs={serviceRuns(service)} style={styles.gridServiceWho} />
             </View>
           ))}
         </View>

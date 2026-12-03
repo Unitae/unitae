@@ -8,10 +8,10 @@ interface PartSlots {
 
 /**
  * The slots nobody holds yet, by kind of schedule: a part without its speaker (a brother or an external speaker), a
- * reader its preset asks for, a service without its person. Publishing with some is allowed after a warning: a preset
- * asks only for the people a part needs, so an empty slot is not normal (the user's rule).
+ * reader its preset asks for, a service nobody holds (a person, a group or a text). Publishing with some is allowed
+ * after a warning: a preset asks only for the people a part needs, so an empty slot is not normal (the user's rule).
  */
-export function unfilledSlots({ parts, services }: { parts: PartSlots[]; services: { assigneeId: number | null }[] }): {
+export function unfilledSlots({ parts, services }: { parts: PartSlots[]; services: { held: boolean }[] }): {
   programme: number
   duty: number
 } {
@@ -22,7 +22,7 @@ export function unfilledSlots({ parts, services }: { parts: PartSlots[]; service
       (part.preset?.hasReaderSlot === true && part.assistantId == null ? 1 : 0),
     0,
   )
-  return { programme, duty: services.filter(service => service.assigneeId == null).length }
+  return { programme, duty: services.filter(service => !service.held).length }
 }
 
 /**

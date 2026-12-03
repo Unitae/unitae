@@ -1,5 +1,6 @@
-import { speakerName, textMatches } from '~/features/display-board/model/board-reader'
+import { isReaderGroup, speakerName, textMatches } from '~/features/display-board/model/board-reader'
 import { type BoardPerson, formatBoardPersonName } from '~/features/display-board/model/board-roster'
+import { type DutyHolder, dutyHolderLabel } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 import { type ExternalSpeakerLabelSource, externalSpeakerLabel } from '~/shared/utils/external-speaker-label'
 import { cn } from '~/shared/utils/utils'
@@ -58,4 +59,27 @@ export function BoardSpeakerName({ speaker }: { speaker: ExternalSpeakerLabelSou
   const name = speakerName(speaker)
   const hit = name != null && textMatches(name, query)
   return <span className={cn(hit && HIT, query != null && !hit && DIMMED)}>{externalSpeakerLabel(speaker)}</span>
+}
+
+/**
+ * A service's group or text: the reader's own group marked as their name is, either lit or passed over by the search
+ * like a member. A text reads as written (D61).
+ */
+export function BoardHolderName({ holder }: { holder: DutyHolder }) {
+  const { reader, query } = useBoardReading()
+  const label = dutyHolderLabel(holder)
+  const mine = reader != null && isReaderGroup(holder, reader)
+  const hit = textMatches(label, query)
+  return (
+    <span className={cn(holder.kind === 'group' && 'font-bold', hit && HIT, query != null && !hit && DIMMED)}>
+      {mine && (
+        <span
+          aria-hidden="true"
+          className="mr-1.5 inline-block size-1.5 rounded-full bg-primary align-[2px] print:hidden"
+        />
+      )}
+      {label}
+      {mine && <span className="sr-only"> ({m.board_viewer_your_group()})</span>}
+    </span>
+  )
 }

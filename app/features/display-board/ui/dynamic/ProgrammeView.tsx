@@ -14,6 +14,7 @@ import {
 } from '~/features/display-board/model/programme-sheet'
 import type { ServiceSchedule } from '~/features/display-board/model/programme-sheet.type'
 import { programmeWeeks } from '~/features/display-board/model/programme-weeks'
+import type { DutyHolder } from '~/features/events'
 import { groupPartsBySlot, sectionColor } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -23,7 +24,7 @@ import { usePersistedState } from '~/shared/ui/hooks/use-persisted-state'
 import { dayOf } from '~/shared/utils/calendar-day'
 import type { ExternalSpeakerLabelSource } from '~/shared/utils/external-speaker-label'
 import { cn } from '~/shared/utils/utils'
-import { BoardPersonName, BoardSpeakerName } from './BoardPersonName'
+import { BoardHolderName, BoardPersonName, BoardSpeakerName } from './BoardPersonName'
 import { DocLink, useBoardReading } from './board-reading'
 
 // The board's programme on screen, composed as its printed sheet: each meeting under a rule, its
@@ -59,7 +60,7 @@ interface ProgrammeEvent {
   templateId: number | null
   template?: { name: string } | null
   eventParts: PartAssignment[]
-  eventServiceParts?: { id: number; name: string; assignee?: Person | null }[]
+  eventServiceParts?: { id: number; name: string; assignee?: Person | null; holder?: DutyHolder }[]
 }
 
 export interface ProgrammeViewData {
@@ -197,10 +198,13 @@ function Services({
         {services.map(service => (
           <div
             key={service.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 border-border border-b py-1 text-sm"
+            // A long text wraps beside its service's name, as on paper, rather than cover it.
+            className="grid grid-cols-[minmax(0,1fr)_fit-content(60%)] items-baseline gap-x-3 border-border border-b py-1 text-sm"
           >
             <span className="text-muted-foreground">{service.name}</span>
-            {service.assignee ? (
+            {service.holder ? (
+              <BoardHolderName holder={service.holder} />
+            ) : service.assignee ? (
               <BoardPersonName person={service.assignee} />
             ) : (
               <span className="text-muted-foreground">—</span>

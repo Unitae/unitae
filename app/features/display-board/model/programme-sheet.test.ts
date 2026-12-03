@@ -5,10 +5,13 @@ import {
   formatMeetingDate,
   frenchSpacing,
   leaderLayout,
+  memberRuns,
   programmeUnits,
   serviceGroups,
+  serviceRuns,
   topicRuns,
   trackLabel,
+  UNASSIGNED,
 } from './programme-sheet'
 import type { ProgrammeSheetEvent, ProgrammeSheetPart } from './programme-sheet.type'
 import type { TextMeasurer } from './sheet-text'
@@ -228,5 +231,23 @@ describe('serviceGroups', () => {
       { title: null, services: [service('Sono', 4)] },
       { title: 'Nettoyage', services: [service('Salle', 9)] },
     ])
+  })
+})
+
+describe('serviceRuns', () => {
+  const paul = { firstname: 'Paul', lastname: 'Martin', anonymizedAt: null }
+
+  it('prints a group in capitals and in weight, a text as written', () => {
+    expect(serviceRuns({ holder: { kind: 'group', id: 3, name: 'Groupe Nord' } })).toEqual([
+      { text: 'GROUPE NORD', weight: 'bold' },
+    ])
+    expect(serviceRuns({ assignee: null, holder: { kind: 'text', text: 'Assemblée de Vénissieux' } })).toEqual([
+      { text: 'Assemblée de Vénissieux', weight: 'regular' },
+    ])
+  })
+
+  it('prints a person as before, and a dash when nobody holds it', () => {
+    expect(serviceRuns({ assignee: paul })).toEqual(memberRuns(paul))
+    expect(serviceRuns({ assignee: null })).toEqual([{ text: UNASSIGNED, weight: 'regular' }])
   })
 })

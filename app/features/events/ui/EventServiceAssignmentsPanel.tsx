@@ -1,6 +1,7 @@
 import { Panel } from '@unitae/ui'
 import { UserPlus, X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { dutyHolderLabel } from '~/features/events/model/duty-holder'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { cn } from '~/shared/utils/utils'
@@ -15,6 +16,12 @@ export interface AssignedService extends AssignableService {
   hasConflict: boolean
   /** The duties schedule it is in: a meeting may hold several (one per template its kind uses). */
   scheduleId?: number | null
+}
+
+/** Who holds it, as its row and its removal name them: a person, a group or a text. */
+function heldBy(service: AssignedService): string | null {
+  if (service.assignee) return personName(service.assignee)
+  return service.holder ? dutyHolderLabel(service.holder) : null
 }
 
 interface EventServiceAssignmentsPanelProps {
@@ -76,7 +83,7 @@ export function EventServiceAssignmentsPanel({
           <tbody className="max-md:block">
             {services.map(service => {
               const selected = service.id === selectedId
-              const assigned = service.assignee ? personName(service.assignee) : null
+              const assigned = heldBy(service)
               return (
                 <tr
                   key={service.id}
@@ -94,6 +101,7 @@ export function EventServiceAssignmentsPanel({
                     <PersonCell
                       person={service.assignee}
                       personId={service.assigneeId}
+                      holder={service.holder}
                       conflict={service.hasConflict}
                       linkToPublisher={canViewPublishers}
                       onAssign={canAssign ? trigger => onAssign(service, trigger) : undefined}

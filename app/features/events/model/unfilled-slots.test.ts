@@ -17,7 +17,7 @@ describe('unfilledSlots', () => {
   })
 
   it('counts a service nobody holds', () => {
-    expect(unfilledSlots({ parts: [], services: [{ assigneeId: null }, { assigneeId: 4 }] })).toEqual({
+    expect(unfilledSlots({ parts: [], services: [{ held: false }, { held: true }] })).toEqual({
       programme: 0,
       duty: 1,
     })

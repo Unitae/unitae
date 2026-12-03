@@ -65,7 +65,7 @@ vi.mock('~/features/events/server/event-part-assignments.server', () => ({
       // A service of no schedule (written before schedules) is the first duties schedule's.
       eventServiceParts: [
         { id: 21, name: 'Sono', scheduleId: 2 },
-        { id: 22, name: 'Estrade', scheduleId: null },
+        { id: 22, name: 'Estrade', scheduleId: null, holder: { kind: 'group', id: 5, name: 'Nord' } },
         {
           id: 31,
           name: 'Hôte',
@@ -200,10 +200,17 @@ describe('the event editor', () => {
       expect(items(data)).toEqual({ parts: [], services: [] })
       // A duty of no schedule is the first duties schedule's, and is sent as that schedule's.
       state.inForm = [{ id: 2, name: 'Services' }]
-      const first = (await load(null)) as { inForm?: { services: { id: number; scheduleId: number }[] } }
+      const first = (await load(null)) as {
+        inForm?: { services: { id: number; scheduleId: number; holder?: unknown }[] }
+      }
       expect(first.inForm?.services.map(each => [each.id, each.scheduleId])).toEqual([
         [21, 2],
         [22, 2],
+      ])
+      // A duty a group or a text holds says so (D13), an open one nothing more.
+      expect(first.inForm?.services.map(each => each.holder)).toEqual([
+        undefined,
+        { kind: 'group', id: 5, name: 'Nord' },
       ])
     } finally {
       state.inForm = []

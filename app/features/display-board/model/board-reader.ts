@@ -1,3 +1,4 @@
+import { type DutyHolder, dutyHolderLabel } from '~/features/events'
 import type { OrganigramNode } from '~/shared/domain/organigram.queries'
 import { bandEntries, groupLayout, serviceParts, toLayout } from '~/shared/domain/organigram-layout'
 import type { ExternalSpeakerLabelSource } from '~/shared/utils/external-speaker-label'
@@ -13,6 +14,8 @@ import type { EventsListPlan } from './events-list-sheet'
 export interface BoardReader {
   /** Null for an account with no member record: nothing on the board is theirs. */
   memberId: number | null
+  /** Their publisher group; null without one. */
+  groupId: number | null
   canViewPublishers: boolean
   canViewRoles: boolean
   canViewPrograms: boolean
@@ -79,10 +82,15 @@ export function isReader(memberId: number | null | undefined, reader: BoardReade
   return reader.memberId != null && memberId === reader.memberId
 }
 
+/** Whether a service's holder is the publisher group of the person reading the document. */
+export function isReaderGroup(holder: DutyHolder, reader: BoardReader): boolean {
+  return holder.kind === 'group' && reader.groupId != null && holder.id === reader.groupId
+}
+
 interface SearchableEvent {
   templateId?: number | null
   eventParts: SearchablePart[]
-  eventServiceParts?: { name: string; assignee?: Person | null }[]
+  eventServiceParts?: { name: string; assignee?: Person | null; holder?: DutyHolder }[]
 }
 
 export type SearchableDocument =
@@ -124,7 +132,7 @@ function programmeNames(document: Extract<SearchableDocument, { type: typeof Dyn
     const parts = (shown?.parts ?? true) ? event.eventParts.flatMap(partNames) : []
     const services =
       (shown?.services ?? document.showServices)
-        ? (event.eventServiceParts ?? []).map(s => searchableName(s.assignee))
+        ? (event.eventServiceParts ?? []).map(s => (s.holder ? dutyHolderLabel(s.holder) : searchableName(s.assignee)))
         : []
     return [...parts, ...services].filter(name => name != null)
   })

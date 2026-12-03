@@ -1,6 +1,7 @@
 import { FormSection } from '@unitae/ui'
 import { useState } from 'react'
 import { useFetcher } from 'react-router'
+import { dutyHolderLabel } from '~/features/events/model/duty-holder'
 import * as m from '~/i18n/paraglide/messages'
 import type { PersonOption } from './AssignPartEditor'
 import { AssignServiceSheet } from './AssignServiceSheet'
@@ -74,6 +75,8 @@ export function InFormSchedules({
                       <span className="text-muted-foreground min-w-0 flex-1">{duty.name}</span>
                       {duty.assignee ? (
                         <span>{personName(duty.assignee)}</span>
+                      ) : duty.holder ? (
+                        <span>{dutyHolderLabel(duty.holder)}</span>
                       ) : (
                         <span className="text-warning-text">{m.programs_view_open()}</span>
                       )}

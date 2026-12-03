@@ -1,4 +1,5 @@
 import { previousHolder } from '~/features/events/model/assignee-text'
+import { DUTY_HOLDER_SELECT, withHolder } from '~/features/events/model/duty-holder'
 import { type ProgrammeTemplateCounts, programmeTemplate } from '~/features/events/model/empty-meetings'
 import { asItsMainRoom, roomBeingAssigned } from '~/features/events/model/part-rooms'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
@@ -90,7 +91,7 @@ export async function getEventProgramme(db: TransactionClient, eventId: number, 
     }),
     db.item.findMany({
       where: { eventId, congregationId, ...SERVICE_ITEMS },
-      include: { ...ITEM_ORIGIN_INCLUDE, assignee: true },
+      include: { ...ITEM_ORIGIN_INCLUDE, assignee: true, assigneeGroup: DUTY_HOLDER_SELECT.assigneeGroup },
       orderBy: SERVICE_ITEM_ORDER,
     }),
   ])
@@ -99,7 +100,7 @@ export async function getEventProgramme(db: TransactionClient, eventId: number, 
     ...event,
     template: event.template && withTotals(event.template),
     eventParts: parts.map(part => asEventPart(asItsMainRoom(part))),
-    eventServiceParts: services.map(asEventServicePart),
+    eventServiceParts: services.map(service => ({ ...asEventServicePart(service), ...withHolder(service) })),
   }
 }
 
