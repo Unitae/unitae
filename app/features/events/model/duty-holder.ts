@@ -5,6 +5,68 @@ import { formatGroupName } from '~/shared/utils/format-group-name'
 /** Its holder when it is not a person, as its readers show it. */
 export type DutyHolder = { kind: 'group'; id: number; name: string } | { kind: 'text'; text: string }
 
+/** Who a duty is given to, as its form posts it. */
+export type GivenHolder =
+  | { kind: 'none' }
+  | { kind: 'person'; id: number }
+  | { kind: 'group'; id: number }
+  | { kind: 'text'; text: string }
+
+/** Who is told of a duty given: its person, or its group's leaders; a text says nothing about itself. */
+export const holderColumns = (holder: GivenHolder): HolderColumns => ({
+  assigneeId: holder.kind === 'person' ? holder.id : null,
+  assigneeGroupId: holder.kind === 'group' ? holder.id : null,
+  assigneeText: holder.kind === 'text' ? holder.text : null,
+})
+
+const ID = /^[1-9]\d*$/
+
+/** The one value of a duty's picker: a person's id, « group:3 », « text:… », nothing. */
+export function dutyHolderValue(holder: GivenHolder): string {
+  switch (holder.kind) {
+    case 'none':
+      return ''
+    case 'person':
+      return String(holder.id)
+    case 'group':
+      return `group:${holder.id}`
+    case 'text':
+      return `text:${holder.text}`
+  }
+}
+
+/** The holder a picker's value names; null for one it cannot have written. */
+export function readDutyHolderValue(value: string | undefined): GivenHolder | null {
+  if (value == null || value === '' || value === 'none') return { kind: 'none' }
+  if (value.startsWith('text:')) return { kind: 'text', text: value.slice('text:'.length) }
+  if (value.startsWith('group:')) {
+    const id = value.slice('group:'.length)
+    return ID.test(id) ? { kind: 'group', id: Number(id) } : null
+  }
+  return ID.test(value) ? { kind: 'person', id: Number(value) } : null
+}
+
+/** Whether a duty may go to a publisher group, or to a text, beside a person (D61). */
+export interface DutyHolderKinds {
+  allowsGroup: boolean
+  allowsText: boolean
+}
+
+/** A group a duty may go to, as the picker offers it. */
+export interface DutyGroup {
+  id: number
+  name: string
+  responsible: { firstname: string | null; lastname: string | null }
+  members: number
+}
+
+/** What a duty's page adds to it: its group or text, and what it allows beside a person, each only when there is one. */
+export interface DutyOnPage {
+  holder?: DutyHolder
+  allowsGroup?: true
+  allowsText?: true
+}
+
 /** A duty as the database has it: a reader that forgets one of the three would take a group's duty for an open one. */
 export interface HolderColumns {
   assigneeId: number | null
@@ -47,10 +109,19 @@ export function dutyHolder(duty: {
   return duty.assigneeText == null ? null : { kind: 'text', text: duty.assigneeText }
 }
 
-/** `{ holder }` to spread on a duty a page reads, nothing when a person or nobody holds it. */
+/** `{ holder }` to spread on a duty a document reads, nothing when a person or nobody holds it. */
 export function withHolder(duty: Parameters<typeof dutyHolder>[0]): { holder?: DutyHolder } {
   const holder = dutyHolder(duty)
   return holder == null ? {} : { holder }
+}
+
+/** The same for an event's page, with what the duty allows. */
+export function withDuty(duty: Parameters<typeof dutyHolder>[0] & DutyHolderKinds): DutyOnPage {
+  return {
+    ...withHolder(duty),
+    ...(duty.allowsGroup && { allowsGroup: true }),
+    ...(duty.allowsText && { allowsText: true }),
+  }
 }
 
 /** As it reads everywhere, on screen and on paper: a group in capitals, a text as written (D61: unmarked). */

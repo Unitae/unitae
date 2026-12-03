@@ -4,6 +4,7 @@ import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo
 
 import * as m from '~/i18n/paraglide/messages'
 import { Input } from '~/shared/ui/input'
+import { type DropdownExtra, type DropdownExtras, findNextEnabled, normalize } from '~/shared/ui/person-dropdown-items'
 import { Popover, PopoverContent, PopoverTrigger } from '~/shared/ui/popover'
 import { comparePersonName, formatPersonName } from '~/shared/utils/format-person-name'
 import { cn } from '~/shared/utils/utils'
@@ -55,17 +56,11 @@ type PersonDropdownProps = {
    */
   describePerson?: (id: number) => PersonDescription | undefined
   emptyState?: ReactNode
+  /** Options beside the people, by their own value. */
+  extras?: DropdownExtras
   id?: string
   'aria-invalid'?: boolean
   'aria-describedby'?: string
-}
-
-function normalize(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim()
 }
 
 export function PersonDropdown({
@@ -82,6 +77,7 @@ export function PersonDropdown({
   disabledReason,
   describePerson,
   emptyState,
+  extras,
   id,
   'aria-invalid': ariaInvalid,
   'aria-describedby': ariaDescribedBy,
@@ -122,14 +118,33 @@ export function PersonDropdown({
   }, [sortedPeople, query])
 
   const items = useMemo(() => {
-    const list = filteredPeople.map(person => ({
+    const q = normalize(query)
+    const extra = (option: DropdownExtra, section: string | undefined) => ({
+      kind: 'extra' as const,
+      id: option.value,
+      label: option.label,
+      disabled: false,
+      reason: undefined,
+      description: { facts: option.facts } as PersonDescription,
+      icon: option.icon,
+      section,
+    })
+    const people = filteredPeople.map(person => ({
       kind: 'person' as const,
       id: person.id,
+      icon: undefined,
+      section: extras?.before.length ? extras.peopleLabel : undefined,
       label: labelOf(person),
       disabled: disabledSet.has(person.id),
       reason: disabledSet.has(person.id) ? disabledReason?.(person.id) : undefined,
       description: describePerson?.(person.id),
     }))
+    const before = (extras?.before ?? []).filter(option => !q || normalize(option.label).includes(q))
+    const list = [
+      ...before.map(option => extra(option, extras?.beforeLabel)),
+      ...people,
+      ...(extras?.after ?? []).map(option => extra(option, undefined)),
+    ]
     if (allowNone && !query) {
       return [
         {
@@ -139,26 +154,30 @@ export function PersonDropdown({
           disabled: false,
           reason: undefined,
           description: undefined,
+          icon: undefined,
+          section: undefined,
         },
         ...list,
       ]
     }
     return list
-  }, [filteredPeople, allowNone, query, noneLabel, disabledSet, disabledReason, describePerson])
+  }, [filteredPeople, allowNone, query, noneLabel, disabledSet, disabledReason, describePerson, extras])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset highlight when query changes or popover opens
   useEffect(() => {
     setActiveIndex(0)
   }, [query, open])
 
+  const chosenExtra = [...(extras?.before ?? []), ...(extras?.after ?? [])].find(each => each.value === currentValue)
   const triggerLabel = useMemo(() => {
     if (currentValue === NONE_VALUE) return placeholder ?? m.person_dropdown_placeholder()
     const selected = people.find(p => p.id.toString() === currentValue)
-    if (!selected) return placeholder ?? m.person_dropdown_placeholder()
-    return labelOf(selected)
-  }, [currentValue, people, placeholder])
+    if (selected) return labelOf(selected)
+    return chosenExtra?.label ?? placeholder ?? m.person_dropdown_placeholder()
+  }, [currentValue, people, placeholder, chosenExtra])
 
-  const isPlaceholder = currentValue === NONE_VALUE || !people.find(p => p.id.toString() === currentValue)
+  const isPlaceholder =
+    currentValue === NONE_VALUE || (chosenExtra == null && !people.find(p => p.id.toString() === currentValue))
 
   function commitValue(next: string) {
     if (!isControlled) setInternalValue(next)
@@ -223,7 +242,8 @@ export function PersonDropdown({
           )}
         >
           <span className="flex min-w-0 items-center gap-2">
-            {describePerson && !isPlaceholder && <Avatar name={triggerLabel} size="sm" />}
+            {chosenExtra?.icon}
+            {describePerson && !isPlaceholder && chosenExtra == null && <Avatar name={triggerLabel} size="sm" />}
             <span className="line-clamp-1 text-left">{triggerLabel}</span>
           </span>
           <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground opacity-50" />
@@ -244,7 +264,7 @@ export function PersonDropdown({
               value={query}
               onChange={event => setQuery(event.target.value)}
               onKeyDown={handleInputKeyDown}
-              placeholder={m.person_dropdown_search_placeholder()}
+              placeholder={extras?.searchPlaceholder ?? m.person_dropdown_search_placeholder()}
               className="h-10 border-0 px-0 shadow-none focus-visible:ring-0"
               role="combobox"
               aria-controls={listboxId}
@@ -264,7 +284,9 @@ export function PersonDropdown({
           <div ref={listRef} id={listboxId} role="listbox" className="max-h-72 overflow-y-auto p-1">
             {items.length === 0 ? (
               <div className="px-2 py-6 text-center text-muted-foreground text-sm">
-                {people.length === 0 ? (emptyState ?? m.person_dropdown_empty()) : m.person_dropdown_no_results()}
+                {people.length === 0 && extras == null
+                  ? (emptyState ?? m.person_dropdown_empty())
+                  : m.person_dropdown_no_results()}
               </div>
             ) : (
               items.map((item, index) => {
@@ -275,8 +297,20 @@ export function PersonDropdown({
                 // A label between options, outside the items the keyboard walks: each set-aside person says why
                 // in their own facts line, so the label is only for the eye.
                 const opensGroup = aside != null && items[index - 1]?.description?.setAside !== aside
+                // The groups, then the people, under their names; a line before what comes after them.
+                const opensSection = item.section != null && items[index - 1]?.section !== item.section
+                const opensAfter = item.kind === 'extra' && item.section == null && items[index - 1]?.section != null
                 return (
                   <Fragment key={`${item.kind}-${item.id}`}>
+                    {opensSection && (
+                      <div
+                        aria-hidden="true"
+                        className={cn('px-2 pt-2 pb-1 text-faint text-xs', index > 1 && 'mt-1 border-border border-t')}
+                      >
+                        {item.section}
+                      </div>
+                    )}
+                    {opensAfter && <div aria-hidden="true" className="my-1 border-border border-t" />}
                     {opensGroup && (
                       <div aria-hidden="true" className="mt-1 border-border border-t px-2 pt-2 pb-1 text-faint text-xs">
                         {aside}
@@ -305,9 +339,9 @@ export function PersonDropdown({
                         aside != null && 'opacity-70',
                       )}
                     >
-                      {describePerson && item.kind === 'person' ? (
+                      {item.kind === 'extra' || (describePerson && item.kind === 'person') ? (
                         <span className="flex min-w-0 flex-1 items-center gap-2.5">
-                          <Avatar name={item.label} size="sm" />
+                          {item.kind === 'extra' ? item.icon : <Avatar name={item.label} size="sm" />}
                           <span className="flex min-w-0 flex-col">
                             <span className="line-clamp-1">{item.label}</span>
                             {item.description?.facts && (
@@ -336,18 +370,4 @@ export function PersonDropdown({
       </Popover>
     </>
   )
-}
-
-type ItemLike = { disabled: boolean }
-
-function findNextEnabled<T extends ItemLike>(items: T[], from: number, direction: 1 | -1): number {
-  if (items.length === 0) return 0
-  let index = from
-  let remaining = items.length
-  while (remaining > 0) {
-    index = (index + direction + items.length) % items.length
-    if (!items[index]?.disabled) return index
-    remaining -= 1
-  }
-  return Math.max(0, from)
 }

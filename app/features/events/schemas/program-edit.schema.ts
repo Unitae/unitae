@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { MANAGED_ROLE_SLOTS_FIELD } from '~/features/events/model/allowed-roles-write'
 import * as m from '~/i18n/paraglide/messages'
 import { isCalendarDay } from '~/shared/utils/calendar-day'
+import { dutyHoldersFields, readDutyHolders } from './duty-holders.schema'
 
 const roleIdsField = z.preprocess(
   v => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]),
@@ -134,13 +135,16 @@ export const deletePartSchema = z.object({
   partAssignmentId: z.string().optional(),
 })
 
-export const addServiceSchema = z.object({
-  intent: z.literal('add-service'),
-  serviceName: z.string().min(1),
-  allowedRoleIds: roleIdsField.default([]),
-  // The duties schedule the service goes into, for a meeting holding several; the first one without it.
-  scheduleId: z.coerce.number().int().positive().optional(),
-})
+export const addServiceSchema = z
+  .object({
+    intent: z.literal('add-service'),
+    serviceName: z.string().min(1),
+    allowedRoleIds: roleIdsField.default([]),
+    // The duties schedule the service goes into, for a meeting holding several; the first one without it.
+    scheduleId: z.coerce.number().int().positive().optional(),
+    ...dutyHoldersFields,
+  })
+  .transform(readDutyHolders)
 
 export const deleteServiceSchema = z.object({
   intent: z.literal('delete-service'),
@@ -173,11 +177,14 @@ export const updatePartSchema = z.object({
   ...meetingRoomsFields,
 })
 
-export const updateServiceSchema = z.object({
-  intent: z.literal('update-service'),
-  // The item's id (plan T12); `serviceAssignmentId` is the old row's, from a form the previous image rendered.
-  serviceItemId: z.string().optional(),
-  serviceAssignmentId: z.string().optional(),
-  serviceName: z.string().min(1),
-  allowedRoleIds: roleIdsField.default([]),
-})
+export const updateServiceSchema = z
+  .object({
+    intent: z.literal('update-service'),
+    // The item's id (plan T12); `serviceAssignmentId` is the old row's, from a form the previous image rendered.
+    serviceItemId: z.string().optional(),
+    serviceAssignmentId: z.string().optional(),
+    serviceName: z.string().min(1),
+    allowedRoleIds: roleIdsField.default([]),
+    ...dutyHoldersFields,
+  })
+  .transform(readDutyHolders)

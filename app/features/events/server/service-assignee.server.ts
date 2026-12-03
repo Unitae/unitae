@@ -4,8 +4,9 @@ import {
   type PreviousHolder,
   previousHolder,
 } from '~/features/events/model/assignee-text'
+import type { GivenHolder } from '~/features/events/model/duty-holder'
 import { PROGRAMME_ASSIGNMENT_ERRORS } from '~/features/events/server/event-part.policy'
-import { lockItemRow } from '~/features/events/server/event-part-assignments.server'
+import { assignServicePart, lockItemRow } from '~/features/events/server/event-part-assignments.server'
 import { SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -16,6 +17,26 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 type Outcome =
   | { error: string }
   | { assignment: { id: number }; previousAssigneeId: number | null; previous: PreviousHolder }
+
+/** Gives a duty to who its form names: a person, a group, a text, or nobody. */
+export function giveDuty(
+  db: TransactionClient,
+  itemId: number,
+  holder: GivenHolder,
+  congregationId: number,
+  actorId: number,
+): Promise<Outcome> {
+  switch (holder.kind) {
+    case 'group':
+      return assignServiceGroup(db, itemId, holder.id, congregationId, actorId)
+    case 'text':
+      return assignServiceText(db, itemId, holder.text, congregationId, actorId)
+    case 'person':
+      return assignServicePart(db, itemId, holder.id, congregationId)
+    case 'none':
+      return assignServicePart(db, itemId, null, congregationId)
+  }
+}
 
 async function dutyOf(db: TransactionClient, itemId: number, congregationId: number) {
   await lockItemRow(db, itemId, congregationId)
@@ -38,7 +59,9 @@ export async function assignServiceGroup(
 ): Promise<Outcome> {
   const duty = await dutyOf(db, itemId, congregationId)
   if (duty == null) return { error: PROGRAMME_ASSIGNMENT_ERRORS.assignmentNotFound }
-  if (!duty.allowsGroup) return { error: PROGRAMME_ASSIGNMENT_ERRORS.groupNotAllowed }
+  // One it already has stays, whatever it allows now (D61).
+  if (!duty.allowsGroup && duty.assigneeGroupId !== groupId)
+    return { error: PROGRAMME_ASSIGNMENT_ERRORS.groupNotAllowed }
   const group = await db.publisherGroup.findFirst({ where: { id: groupId, congregationId }, select: { id: true } })
   if (group == null) return { error: PROGRAMME_ASSIGNMENT_ERRORS.groupNotFound }
   const assignment = await db.item.update({
@@ -62,8 +85,9 @@ export async function assignServiceText(
 ): Promise<Outcome> {
   const duty = await dutyOf(db, itemId, congregationId)
   if (duty == null) return { error: PROGRAMME_ASSIGNMENT_ERRORS.assignmentNotFound }
-  if (!duty.allowsText) return { error: PROGRAMME_ASSIGNMENT_ERRORS.textNotAllowed }
   const written = cleanAssigneeText(text)
+  if (!duty.allowsText && (written == null || duty.assigneeText !== written))
+    return { error: PROGRAMME_ASSIGNMENT_ERRORS.textNotAllowed }
   if (written == null) return { error: PROGRAMME_ASSIGNMENT_ERRORS.textRequired }
   if (written.length > ASSIGNEE_TEXT_MAX) return { error: PROGRAMME_ASSIGNMENT_ERRORS.textTooLong }
   const assignment = await db.item.update({

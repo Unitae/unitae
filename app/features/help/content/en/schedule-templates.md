@@ -43,7 +43,7 @@ In a part, **Where** says where it takes place:
 
 ## Its services
 
-**Add a service** adds a service, with the roles that may take it. Drag a service to change the order; on a phone, tap **Reorder the services**.
+**Add a service** adds a service, with the roles that may take it. Under **May also be given to**, tick **A field service group** or **Free text** for it to be given to them too. Drag a service to change the order; on a phone, tap **Reorder the services**.
 
 ## The person in charge
 
@@ -51,7 +51,7 @@ The holder and the assistants of the chosen role can fill in, publish and change
 
 ## Duplicate a template
 
-In the template's panel, open the **…** menu and choose **Duplicate**. The copy opens, named “… (copy)”: the same parts, sections, rooms, services and roles that may take them, the same person in charge. No event type uses it yet, and the original template does not change.
+In the template's panel, open the **…** menu and choose **Duplicate**. The copy opens, named “… (copy)”: the same parts, sections, rooms, services and who may take them, the same person in charge. No event type uses it yet, and the original template does not change.
 
 ## Delete a template
 

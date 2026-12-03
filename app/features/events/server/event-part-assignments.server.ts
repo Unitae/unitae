@@ -1,5 +1,5 @@
 import { previousHolder } from '~/features/events/model/assignee-text'
-import { DUTY_HOLDER_SELECT, withHolder } from '~/features/events/model/duty-holder'
+import { DUTY_HOLDER_SELECT, withDuty } from '~/features/events/model/duty-holder'
 import { type ProgrammeTemplateCounts, programmeTemplate } from '~/features/events/model/empty-meetings'
 import { asItsMainRoom, roomBeingAssigned } from '~/features/events/model/part-rooms'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
@@ -100,7 +100,7 @@ export async function getEventProgramme(db: TransactionClient, eventId: number, 
     ...event,
     template: event.template && withTotals(event.template),
     eventParts: parts.map(part => asEventPart(asItsMainRoom(part))),
-    eventServiceParts: services.map(service => ({ ...asEventServicePart(service), ...withHolder(service) })),
+    eventServiceParts: services.map(service => ({ ...asEventServicePart(service), ...withDuty(service) })),
   }
 }
 

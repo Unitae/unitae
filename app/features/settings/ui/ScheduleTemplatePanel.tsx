@@ -41,7 +41,14 @@ export interface PanelItems {
     allowedReaderRoleIds: number[]
     roomIds: number[]
   })[]
-  services: { id: number; name: string; key: string; allowedRoleIds: number[] }[]
+  services: {
+    id: number
+    name: string
+    key: string
+    allowedRoleIds: number[]
+    allowsGroup: boolean
+    allowsText: boolean
+  }[]
   roles: RoleOption[]
   presets: React.ComponentProps<typeof PartEditor>['presets']
   sectionSuggestions: string[]

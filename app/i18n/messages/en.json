@@ -2659,6 +2659,38 @@
     "programs_assign_service_select_publisher": "Select a publisher",
     "programs_assign_service_none": "None",
     "programs_assign_service_success": "Service assignment saved.",
+    "programs_assign_service_unreadable": "Choose who this service is given to.",
+    "programs_assign_service_holder_label": "Given to",
+    "programs_assign_service_search": "Search for a person or a group",
+    "programs_assign_service_groups": "Groups",
+    "programs_assign_service_people": "People",
+    "programs_assign_service_write": "Write a text…",
+    "programs_assign_service_write_hint": "Another congregation, an organization",
+    "programs_assign_service_text_label": "Text",
+    "programs_assign_service_text_hint": "Written as it is on the schedule and the board. Nobody is told.",
+    "programs_assign_service_choose": "Choose from the list",
+    "programs_assign_service_group_hint": "Its overseer and assistant are told when it is published; each member sees it on their home page and in their calendar.",
+    "programs_edit_service_holders_label": "May also be given to",
+    "programs_edit_service_allows_group": "A field service group",
+    "programs_edit_service_allows_group_hint": "Its overseer and assistant are told; each member sees it.",
+    "programs_edit_service_allows_text": "Free text",
+    "programs_edit_service_allows_text_hint": "Another congregation, an organization: written as it is, nobody is told.",
+    "programs_service_groups_tag": "Groups",
+    "programs_service_text_tag": "Free text",
+    "programs_assign_service_group_facts": [
+        {
+            "declarations": [
+                "input name",
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Overseer: {name} · {count} member",
+                "countPlural=*": "Overseer: {name} · {count} members"
+            }
+        }
+    ],
     "programs_remove_assignment_success": "Assignment removed.",
     "programs_view_unassign_confirm_title": "Remove assignment?",
     "programs_view_unassign_confirm_description": "Remove {name} from {part}?",

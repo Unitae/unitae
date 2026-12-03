@@ -152,7 +152,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 6c | Board configuration per kind — shipped (#715–#717, archive 2.25) | bump | yes |
 | — | Design round B (rules, fields, audiences, list, calendar) | — | canvas |
 | 7-0 | The event kind's responsible: field, rights replacing D28/D50, Réglages for one's own kind (D54, D69, D70) — shipped (#722, #723, archive 2.26) | bump | yes |
-| 7a | Group and text assignees allowed part by part (D61) — 7a-1 (schema, server, archive 2.33) shipped (#729); 7a-2 in three, so `main` stays deployable: 7a-2a every reader takes a group or a text for a holder (in review), 7a-2b the notices and the group's members (in review), 7a-2c the picker and Réglages, which make it reachable | bump | yes |
+| 7a | Group and text assignees allowed part by part (D61) — 7a-1 (schema, server, archive 2.33) shipped (#729); 7a-2 in three, so `main` stays deployable: 7a-2a every reader takes a group or a text for a holder (in review), 7a-2b the notices and the group's members (in review), 7a-2c the picker and Réglages, which make it reachable (in review) | bump | yes |
 | 7b | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) — 7b-1 (questions and answers) shipped (#727, archive 2.27); 7b-2 (in-form schedules, archive 2.30) shipped (#730; follow-ups #732, #733) | bump | yes |
 | 7c | Multi-day kinds; a single event may run longer — shipped (#728, archive 2.32; follow-ups #731, #737) | bump | yes |
 | 7d-1a | Repetitions, expand: rule records, events linked to their occurrence, the job creating events within a rule (T11); no schedules given yet; the backfill is the job's first run, not the migration — shipped (#738) | — | none |
@@ -651,7 +651,10 @@ touches (D63) and re-reads the help articles of its screens.
   feed for members. Archive (bump). **7a-1** (schema, server, archive 2.33) shipped in #729; **7a-2**
   in three: **7a-2a** the readers (in review), **7a-2b** the notices to the overseer and the assistant, the members'
   home page and feed, **7a-2c** the picker, the part types' and templates' switches, the help. A repetition's people
-  stay persons.
+  stay persons. **As built:** duties have no type in the app, so the template's duty and the event's carry the two
+  boxes and no part type gives a default yet (D61's preset columns stay, off); the picker shows a group's overseer and
+  its number of members, not when it last had the duty (D24: no cadence); « À traiter » and a publisher's record list a
+  person's own duties only; a holder a duty no longer allows stays until it is given to another.
 - **7b — Fields and the shaped form** (D59, D60). Split in two: **7b-1** (#727) the questions and their
   answers on « Modifier la réunion », « Une seule date » and the event page, the archive, « Dupliquer »
   copying them; **7b-2** the « Dans le formulaire » switch and the in-form duties, shipped in #730

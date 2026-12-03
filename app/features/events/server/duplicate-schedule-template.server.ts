@@ -1,5 +1,6 @@
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { scheduleTemplateNameTaken } from '~/features/events/server/create-schedule-template.server'
+import { setTemplateDutyHolderKinds, templateDutyHolderKinds } from '~/features/events/server/duty-holder-kinds.server'
 import { setTemplatePartRooms } from '~/features/events/server/template-rooms.server'
 import * as m from '~/i18n/paraglide/messages'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
@@ -8,7 +9,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 /**
  * « Dupliquer » on a schedule template (user, 2026-11-27): another template of its sort and responsible, used by no type
  * yet, with copies of its parts — section, labels, kind, who may take each, the rooms each is held in — or of its
- * services and who may take each. Every copy is the new template's own (template-owner.ts); the source is left as it
+ * services and who may take each, a group or a text included. Every copy is the new template's own (template-owner.ts); the source is left as it
  * was. Named « … (copie) », or « … (copie 2) » and on when that name is taken. Null for a template it cannot read.
  */
 export async function duplicateScheduleTemplate(
@@ -69,6 +70,11 @@ export async function duplicateScheduleTemplate(
     const held = part.rooms.flatMap(row => roomIds.get(row.roomId) ?? [])
     if (held.length > 0) await setTemplatePartRooms(db, id, copy.id, held, congregationId)
   }
+  const holders = await templateDutyHolderKinds(
+    db,
+    source.serviceParts.map(service => service.id),
+    congregationId,
+  )
   for (const service of source.serviceParts) {
     const copy = await db.templateServicePart.create({
       data: {
@@ -80,6 +86,8 @@ export async function duplicateScheduleTemplate(
         congregationId,
       },
     })
+    const kinds = holders.get(service.id)
+    if (kinds != null) await setTemplateDutyHolderKinds(db, copy.id, kinds, congregationId)
     if (service.allowedRoles.length > 0) {
       await db.templateServicePartAllowedRole.createMany({
         data: service.allowedRoles.map(role => ({ servicePartId: copy.id, roleId: role.roleId, congregationId })),

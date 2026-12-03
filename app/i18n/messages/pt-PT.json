@@ -2659,6 +2659,38 @@
     "programs_assign_service_select_publisher": "Selecionar um publicador",
     "programs_assign_service_none": "Nenhum",
     "programs_assign_service_success": "Designação de serviço guardada.",
+    "programs_assign_service_unreadable": "Escolha a quem este serviço é confiado.",
+    "programs_assign_service_holder_label": "Confiado a",
+    "programs_assign_service_search": "Procurar uma pessoa, um grupo",
+    "programs_assign_service_groups": "Grupos",
+    "programs_assign_service_people": "Pessoas",
+    "programs_assign_service_write": "Escrever um texto…",
+    "programs_assign_service_write_hint": "Outra congregação, um organismo",
+    "programs_assign_service_text_label": "Texto",
+    "programs_assign_service_text_hint": "Escrito tal como está no planeamento e no quadro. Ninguém é avisado.",
+    "programs_assign_service_choose": "Escolher na lista",
+    "programs_assign_service_group_hint": "O superintendente e o ajudante são avisados na publicação; cada membro vê-o na página inicial e no calendário.",
+    "programs_edit_service_holders_label": "Também pode ser confiado a",
+    "programs_edit_service_allows_group": "Um grupo de serviço de campo",
+    "programs_edit_service_allows_group_hint": "O superintendente e o ajudante são avisados; cada membro vê-o.",
+    "programs_edit_service_allows_text": "Um texto livre",
+    "programs_edit_service_allows_text_hint": "Outra congregação, um organismo: escrito tal como está, ninguém é avisado.",
+    "programs_service_groups_tag": "Grupos",
+    "programs_service_text_tag": "Texto livre",
+    "programs_assign_service_group_facts": [
+        {
+            "declarations": [
+                "input name",
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Superintendente: {name} · {count} membro",
+                "countPlural=*": "Superintendente: {name} · {count} membros"
+            }
+        }
+    ],
     "programs_remove_assignment_success": "Designação removida.",
     "programs_view_unassign_confirm_title": "Retirar a designação?",
     "programs_view_unassign_confirm_description": "Retirar {name} de {part}?",

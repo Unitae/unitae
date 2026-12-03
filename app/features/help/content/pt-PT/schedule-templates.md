@@ -43,7 +43,7 @@ Numa parte, **Onde** indica onde decorre:
 
 ## Os serviços
 
-**Adicionar um serviço** adiciona um serviço, com as funções que o podem assumir. Arraste um serviço para mudar a ordem; num telemóvel, toque em **Reorganizar os serviços**.
+**Adicionar um serviço** adiciona um serviço, com as funções que o podem assumir. Em **Também pode ser confiado a**, marque **Um grupo de serviço de campo** ou **Um texto livre** para também lho poder confiar. Arraste um serviço para mudar a ordem; num telemóvel, toque em **Reorganizar os serviços**.
 
 ## O responsável
 
@@ -51,7 +51,7 @@ O titular e os ajudantes da função escolhida podem preencher, publicar e alter
 
 ## Duplicar um modelo
 
-No painel do modelo, abra o menu **…** e escolha **Duplicar**. A cópia abre-se com o nome “… (cópia)”: as mesmas partes, secções, salas, serviços e funções que os podem assumir, o mesmo responsável. Ainda nenhum tipo de evento a utiliza, e o modelo original não muda.
+No painel do modelo, abra o menu **…** e escolha **Duplicar**. A cópia abre-se com o nome “… (cópia)”: as mesmas partes, secções, salas, serviços e quem os pode assumir, o mesmo responsável. Ainda nenhum tipo de evento a utiliza, e o modelo original não muda.
 
 ## Eliminar um modelo
 

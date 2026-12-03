@@ -5,7 +5,7 @@ title: Où voir mes attributions aux réunions ?
 summary: Sur l’accueil, par e-mail et dans votre agenda, dès qu’elles sont publiées.
 module: programs
 permission: none
-keywords: parties, partie, programme, réunion, affectation, attribution, service, discours, lecture, deuxième orateur, assistant, e-mail, rappel, accueil
+keywords: parties, partie, programme, réunion, affectation, attribution, service, discours, lecture, deuxième orateur, assistant, e-mail, rappel, accueil, groupe
 related: calendar-feed, notifications, absences
 order: 1
 ---
@@ -25,6 +25,10 @@ Quand vous avez une partie ou un service dans les trois jours à venir, quel que
 Quand **Accueil** montre la prochaine réunion, c’est toujours une réunion comptée dans l’assistance : réunion de semaine, de week-end ou comptée à part. Un évènement non compté, comme la prédication ou une semaine de nettoyage, ne s’y affiche pas comme prochaine réunion : ses attributions restent dans **Mes prochaines attributions**, et **À traiter** vous les rappelle aussi.
 
 **Mes prochaines attributions** n’apparaît pas ? Votre compte n’est relié à aucune fiche de l’assemblée : demandez à un administrateur de le relier.
+
+## Un service de votre groupe
+
+Un service peut être confié à votre groupe de prédication. Il paraît alors dans **Mes prochaines attributions** de chacun de ses membres, avec **Votre groupe**, et dans leur agenda. Seuls le responsable et l’adjoint du groupe reçoivent un e-mail, et **À traiter** ne le rappelle pas.
 
 ## Par e-mail
 

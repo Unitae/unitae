@@ -17,6 +17,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Panel } from '@unitae/ui'
 import { GripVertical, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useId } from 'react'
+import { dutyHolderTags } from '~/features/events/ui/duty-holder-tags'
 import * as m from '~/i18n/paraglide/messages'
 import { getRoleDisplayName, type RoleOption } from '~/shared/types/role'
 import { Button } from '~/shared/ui/button'
@@ -27,6 +28,9 @@ export type ServicePartAssignment = {
   id: number
   name: string
   allowedRoleIds: number[]
+  /** Whether it may go to a group or a text too (D61). */
+  allowsGroup?: boolean
+  allowsText?: boolean
   /** The duties schedule it is in: a meeting may hold several. */
   scheduleId?: number | null
 }
@@ -144,9 +148,12 @@ function ServiceRow({ service, allowed, selected, readOnly, onEdit, onDelete }: 
       )}
       <span className="min-w-0 flex-1 text-sm">{service.name}</span>
       <span className="min-w-0 truncate text-faint text-sm">
-        {allowed.length === 0
-          ? m.programs_edit_publisher_default_chip()
-          : allowed.map(role => getRoleDisplayName(role)).join(', ')}
+        {[
+          ...(allowed.length === 0
+            ? [m.programs_edit_publisher_default_chip()]
+            : allowed.map(role => getRoleDisplayName(role))),
+          ...dutyHolderTags(service),
+        ].join(', ')}
       </span>
       <span
         className={cn(

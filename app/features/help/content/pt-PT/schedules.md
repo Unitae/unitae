@@ -5,7 +5,7 @@ title: Como preparar e publicar os planeamentos de uma reunião?
 summary: Publicar cada planeamento ao seu ritmo, adicionar um, renomeá-lo, eliminá-lo, alterar o tipo da reunião.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: planeamento, planeamentos, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável, duração, vários dias, dias inteiros
+keywords: planeamento, planeamentos, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável, duração, vários dias, dias inteiros, grupo, texto livre
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -30,7 +30,18 @@ Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa 
 
 Em **Definições › Tipos de evento**, a **Duração** de um tipo diz se os seus eventos ocupam um momento do dia, com hora de início e de fim, ou um ou vários dias inteiros, sem horários: uma semana de limpeza, uma assembleia de circuito. O **número de dias** é o de cada novo evento; **Criar um novo evento** propõe o último dia correspondente, e pode escolher-se outro. **Outro evento** também pode durar dias inteiros: escolha **Dias inteiros**, depois o seu primeiro e último dia, no máximo 31 dias; com **Horas** mantém um momento do dia. O último dia pode ser alterado em **Editar a reunião**. Um tipo que se repete todas as semanas pode durar mais de 7 dias: os seus eventos sobrepõem-se então. Um tipo contabilizado na assistência dura um dia, e os seus eventos também: escolha primeiro **Não contabilizada**; o responsável pelo tipo, que não vê essa definição, pede-o a quem gere os tipos de evento.
 
-Na lista de programas, um evento de vários dias lê-se do primeiro ao último dia, no topo de cada semana que abrange.
+Na lista de eventos, um evento de vários dias lê-se do primeiro ao último dia, no topo de cada semana que abrange.
+
+## Confiar um serviço a um grupo, ou a um texto
+
+Um serviço pode ser confiado a uma pessoa e, onde o permitir, a um **grupo de serviço de campo** ou a um **texto livre** (outra congregação, um organismo). Permite-se serviço a serviço, em **Também pode ser confiado a**: em **Definições › Modelos de planeamento** para os próximos eventos, ou num só evento com **Editar o planeamento**.
+
+Na página do evento, clique no serviço. A lista propõe então os grupos, depois as pessoas; **Escrever um texto…**, mesmo no fim, abre um campo.
+
+- **Um grupo**: na publicação, o superintendente e o ajudante recebem um e-mail. Os membros não recebem: veem o serviço na página inicial e no calendário. Quem muda de grupo deixa de o ver.
+- **Um texto** aparece tal como está no planeamento e no quadro; ninguém é avisado.
+
+Nenhum dos dois tem ausências nem rotação. Se o grupo for eliminado, os seus serviços ficam de novo por preencher. Um serviço que já não permite grupos mantém o que tem, até o confiar a outra pessoa. Uma recorrência só nomeia pessoas.
 
 ## Publicar um planeamento
 
@@ -41,7 +52,7 @@ Cada planeamento é publicado ao seu ritmo: os serviços podem sair antes do pla
 
 Se alguns lugares ainda não têm ninguém, a página pergunta primeiro: **Publicar mesmo assim** publica, e esses lugares aparecem «Por preencher» no quadro.
 
-As pessoas desse planeamento são avisadas; as dos outros planeamentos não. No quadro, os membros veem os planeamentos publicados, e nada dos outros.
+As pessoas desse planeamento são avisadas e, num serviço confiado a um grupo, o superintendente e o ajudante; as dos outros planeamentos não. No quadro, os membros veem os planeamentos publicados, e nada dos outros.
 
 No topo da página, **Publicar tudo** publica de uma vez todos os planeamentos em rascunho que pode publicar, e diz o que fica em rascunho, e porquê. Se publica os planeamentos de que é responsável, o botão chama-se **Publicar o seu planeamento** ou **Publicar os seus planeamentos**.
 

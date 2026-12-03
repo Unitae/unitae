@@ -1,7 +1,7 @@
 import { FormSection } from '@unitae/ui'
 import { useState } from 'react'
 import { useFetcher } from 'react-router'
-import { dutyHolderLabel } from '~/features/events/model/duty-holder'
+import { type DutyGroup, dutyHolderLabel } from '~/features/events/model/duty-holder'
 import * as m from '~/i18n/paraglide/messages'
 import type { PersonOption } from './AssignPartEditor'
 import { AssignServiceSheet } from './AssignServiceSheet'
@@ -18,13 +18,13 @@ export interface InFormData {
   services: AssignedService[]
   users: PersonOption[]
   serviceCandidates: Record<number, number[]>
+  dutyGroups: DutyGroup[]
 }
 
 /**
  * The duties of each in-form schedule (D33, D59: « Conducteur(s) »), on « Modifier la réunion »: one section per
  * schedule, each duty a row whose person is picked in the same sheet as on the event's page, saved there and then
- * through its route (assign-service), with its notices, conflicts and history. The group and the free text of a duty
- * come with their own picker later.
+ * through its route (assign-service), with its notices, conflicts and history.
  */
 export function InFormSchedules({
   eventId,
@@ -48,6 +48,7 @@ export function InFormSchedules({
     partCandidates: {},
     serviceCandidates: inForm.serviceCandidates,
     externalSpeakers: [],
+    dutyGroups: inForm.dutyGroups,
     partId: undefined,
     serviceId: open?.id,
     partFetcher: fetcher,

@@ -5,6 +5,7 @@ import {
   getServicePartAssignmentAllowedRoleIdsForParts,
 } from '~/features/events/server/allowed-roles.queries'
 import { buildAssignmentCandidates } from '~/features/events/server/assignment-candidates.server'
+import { dutyGroupsFor } from '~/features/events/server/duty-holder-kinds.server'
 import { repetitionOriginOf } from '~/features/events/server/event-own-values.queries'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { meetingPartPlaces } from '~/features/events/server/event-part-rooms.queries'
@@ -169,6 +170,8 @@ async function inFormOf(db: Parameters<typeof inFormSchedules>[0], can: Can, ask
       hasConflict: service.hasConflict,
       assignee: service.assignee && { firstname: service.assignee.firstname, lastname: service.assignee.lastname },
       ...(service.holder && { holder: service.holder }),
+      ...(service.allowsGroup && { allowsGroup: service.allowsGroup }),
+      ...(service.allowsText && { allowsText: service.allowsText }),
     }))
     .filter(service => service.scheduleId != null && ids.includes(service.scheduleId))
   const users = await db.member.findMany({
@@ -182,7 +185,8 @@ async function inFormOf(db: Parameters<typeof inFormSchedules>[0], can: Can, ask
     users,
     asked.congregationId,
   )
-  return { schedules, services, users, serviceCandidates }
+  const dutyGroups = await dutyGroupsFor(db, services, asked.congregationId)
+  return { schedules, services, users, serviceCandidates, dutyGroups }
 }
 type Can = (permission: Permission) => boolean
 

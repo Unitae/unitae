@@ -2667,6 +2667,38 @@
     "programs_assign_service_select_publisher": "Sélectionner un proclamateur",
     "programs_assign_service_none": "Aucun",
     "programs_assign_service_success": "Attribution de service enregistrée.",
+    "programs_assign_service_unreadable": "Choisissez à qui ce service est confié.",
+    "programs_assign_service_holder_label": "Confié à",
+    "programs_assign_service_search": "Rechercher une personne, un groupe",
+    "programs_assign_service_groups": "Groupes",
+    "programs_assign_service_people": "Personnes",
+    "programs_assign_service_write": "Écrire un texte…",
+    "programs_assign_service_write_hint": "Une autre assemblée, un organisme",
+    "programs_assign_service_text_label": "Texte",
+    "programs_assign_service_text_hint": "Écrit tel quel sur le planning et le tableau. Personne n’est prévenu.",
+    "programs_assign_service_choose": "Choisir dans la liste",
+    "programs_assign_service_group_hint": "Son responsable et son adjoint sont prévenus à la publication ; chaque membre le voit sur son accueil et dans son agenda.",
+    "programs_edit_service_holders_label": "Peut aussi être confié à",
+    "programs_edit_service_allows_group": "Un groupe de prédication",
+    "programs_edit_service_allows_group_hint": "Son responsable et son adjoint sont prévenus ; chaque membre le voit.",
+    "programs_edit_service_allows_text": "Un texte libre",
+    "programs_edit_service_allows_text_hint": "Une autre assemblée, un organisme : écrit tel quel, personne n’est prévenu.",
+    "programs_service_groups_tag": "Groupes",
+    "programs_service_text_tag": "Texte libre",
+    "programs_assign_service_group_facts": [
+        {
+            "declarations": [
+                "input name",
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Responsable : {name} · {count} membre",
+                "countPlural=*": "Responsable : {name} · {count} membres"
+            }
+        }
+    ],
     "programs_remove_assignment_success": "Attribution retirée.",
     "programs_view_unassign_confirm_title": "Retirer l’attribution ?",
     "programs_view_unassign_confirm_description": "Retirer {name} de {part} ?",
