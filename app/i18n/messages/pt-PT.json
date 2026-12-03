@@ -8056,7 +8056,6 @@
     "repetitions_empty_description": "Uma reunião que se repete todas as semanas cria-se com «Nova regra de recorrência».",
     "repetitions_no_match": "Nenhuma recorrência corresponde.",
     "repetitions_none_current": "Nenhuma recorrência em vigor. «Mostrar as recorrências terminadas» mostra as outras.",
-    "repetitions_footnote": "O responsável de um tipo vê as recorrências dos seus tipos; quem gere os programas vê todas. O responsável de um planeamento não tem acesso: preenche o seu planeamento em cada evento. «Outro evento» não é recorrente: não aparece aqui.",
     "repetitions_panel_title": "Cada {day}, {start} – {end}",
     "repetitions_panel_title_days": "Cada {day} · {days}",
     "repetitions_panel_since": "Desde",

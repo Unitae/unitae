@@ -8056,7 +8056,6 @@
     "repetitions_empty_description": "A meeting that comes back every week is created with “New recurrence rule”.",
     "repetitions_no_match": "No recurring event matches.",
     "repetitions_none_current": "No recurring event in force. “Show ended recurring events” lists the others.",
-    "repetitions_footnote": "A type’s responsible sees the recurring events of their types; those who manage programs see them all. A schedule’s responsible has no access: they fill their schedule on each event. “Other event” does not recur, so it is not listed here.",
     "repetitions_panel_title": "Every {day}, {start} – {end}",
     "repetitions_panel_title_days": "Every {day} · {days}",
     "repetitions_panel_since": "Since",
