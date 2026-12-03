@@ -38,7 +38,7 @@ function countChanges(before: FormData, after: FormData): number {
 }
 
 /**
- * « Modifier la récurrence » (board TourB-Repetition, spec D57; plan 7d-3a): its rhythm and values, « À partir du » in the
+ * « Modifier la règle de récurrence » (board TourB-Repetition, spec D57; plan 7d-3a): its rhythm and values, « À partir du » in the
  * save bar, and beside them what each coming event will do. Field names match `repetitionChangeSchema`, `field-<id>` and
  * `duty-<id>`.
  */

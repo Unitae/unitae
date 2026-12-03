@@ -24,7 +24,7 @@ import { addDays, dayOf } from '~/shared/utils/calendar-day'
 
 const logger = createLogger('change-repetition')
 
-/** What « Modifier la récurrence » saves: its rhythm and values from a date on. */
+/** What « Modifier la règle de récurrence » saves: its rhythm and values from a date on. */
 export interface RepetitionChange extends RepetitionValues {
   weekDay: number
   startTime: string
