@@ -8090,7 +8090,7 @@
     "repetitions_form_end": "Fim",
     "repetitions_form_from": "A partir de",
     "repetitions_form_until": "Até",
-    "repetitions_form_until_hint": "Sem fim se vazio.",
+    "repetitions_form_until_hint": "Deixe vazio se não houver fim previsto para esta regra.",
     "repetitions_form_name": "Nome",
     "repetitions_form_name_body": "O nome dado aos eventos criados por esta regra de recorrência. Por omissão, é o nome do tipo de evento.",
     "repetitions_form_duties_body": "Os mesmos todas as semanas, avisados quando grava; um evento pode ter os seus.",
