@@ -41,9 +41,6 @@ const ASSIGNMENT_PAYLOAD = z.object({
   link: z.string(),
 })
 
-/** How long an assignment waits before it is told: undone meanwhile, it never is. */
-export const ASSIGNED_DEBOUNCE_MINUTES = 30
-
 // A publisher (or their linked UserAccount) gets a new part or service-role
 // assignment. Debounced 30 min — a safety net that lets a manager cancel an
 // accidental release before the mail leaves. The long 2h window is no longer
@@ -55,7 +52,7 @@ const programmeAssignmentAssigned = defineNotificationType({
   description: () => m.notification_programme_assignment_assigned_description(),
   // Only an account linked to a publisher record can be given a part or a service.
   audience: { member: true },
-  routing: { debounceMinutes: ASSIGNED_DEBOUNCE_MINUTES, recipientStrategy: 'entity-user' },
+  routing: { debounceMinutes: 30, recipientStrategy: 'entity-user' },
   payload: ASSIGNMENT_PAYLOAD,
   subject: () => m.email_programme_assigned_subject(),
   renderEmail: ({ payload, recipient, congregation }) => (
@@ -197,17 +194,6 @@ const programmeAssignmentMoved = defineNotificationType({
 
 const CANCELLED_PAYLOAD = z.object({
   eventName: z.string(),
-  /** Repetitions its reader is named in that stop, instead of their dates. */
-  stopped: z.array(
-    z.object({
-      ruleId: z.number().int().positive(),
-      /** « chaque mercredi à 9:30 ». */
-      when: z.string(),
-      duties: z.string(),
-      /** Its last day, written out; null when it never takes place. */
-      lastDay: z.string().nullable(),
-    }),
-  ),
   assignments: z.array(
     z.object({
       itemId: z.number().int().positive(),
@@ -220,12 +206,12 @@ const CANCELLED_PAYLOAD = z.object({
   link: z.string(),
 })
 
-/** What one person is told goes: a repetition that stops, assignments cancelled. */
+/** What one person is told goes: their assignments cancelled. */
 export type CancelledNotice = z.infer<typeof CANCELLED_PAYLOAD>
 
 /** What a waiting notice says goes; nothing when it can't be read, or there is none. */
 export function readCancelledPayload(stored: unknown): CancelledNotice {
-  const nothing: CancelledNotice = { eventName: '', stopped: [], assignments: [], link: '/board' }
+  const nothing: CancelledNotice = { eventName: '', assignments: [], link: '/board' }
   if (stored == null) return nothing
   try {
     const parsed = CANCELLED_PAYLOAD.safeParse(typeof stored === 'string' ? JSON.parse(stored) : stored)
@@ -235,18 +221,8 @@ export function readCancelledPayload(stored: unknown): CancelledNotice {
   }
 }
 
-/**
- * The stops its reader is told of: not one that never takes place beside one that stops and reads the same, its change to
- * come of which they know nothing apart. It is kept all the same, for when that one goes on after all.
- */
-export function shownStops(stopped: CancelledNotice['stopped']): CancelledNotice['stopped'] {
-  const keyOf = (line: { when: string; duties: string }) => `${line.when}|${line.duties}`
-  const stops = new Set(stopped.filter(line => line.lastDay != null).map(keyOf))
-  return stopped.filter(line => line.lastDay != null || !stops.has(keyOf(line)))
-}
-
 // A repetition stopped, or an event kind deleted, took events with published schedules (D67, D78): one e-mail per
-// person. Debounced like an assignment, so a repetition stopped by mistake and put back says only what did go.
+// person, with their dates. Debounced like an assignment, so a repetition stopped again says it all at once.
 const programmeAssignmentsCancelled = defineNotificationType({
   type: PROGRAMME_ASSIGNMENT_TYPE.cancelled,
   category: PROGRAMME_CATEGORY,
@@ -261,7 +237,6 @@ const programmeAssignmentsCancelled = defineNotificationType({
       email={recipient.email}
       firstname={recipient.firstname ?? undefined}
       eventName={payload.eventName}
-      stopped={shownStops(payload.stopped)}
       assignments={payload.assignments.map(each => ({
         id: `${each.itemId}-${each.role}-${each.room?.name ?? ''}`,
         assignment: noticePartName(each.assignmentName, each.room),
@@ -274,7 +249,6 @@ const programmeAssignmentsCancelled = defineNotificationType({
   ),
   example: {
     eventName: 'Sample meeting',
-    stopped: [{ ruleId: 1, when: 'every Wednesday at 9:30', duties: 'Sample duty', lastDay: '8 Dec' }],
     assignments: [{ itemId: 1, assignmentName: 'Sample part', role: 'speaker' as const, date: 'Wed 16 Dec 19:30' }],
     link: '/board',
   },

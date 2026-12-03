@@ -146,7 +146,7 @@ The debounce window is intentionally short at **30 minutes** (`app/features/even
 
 A repetition changed from a date sends `programme.assignment.moved` (`repetition-notices.server.ts`): one notice per person, whose payload lists their moved assignments in published schedules, from the old date to the new. Its debounce key is the repetition's, so a change made again within the half hour replaces it, keeping the dates its reader knows; one put back as it was cancels it. People the repetition itself names get `programme.assignment.assigned`, worded for the repetition, instead.
 
-A repetition stopped sends `programme.assignment.cancelled` (`cancelled-notices.server.ts`): one notice per person, listing their assignments in published schedules that go and the repetitions naming them that stop, instead of their dates. Another stop of it within the half hour replaces what it says of its end and adds to the rest. A `moved` notice still waiting for an assignment that goes no longer says it, and the cancellation names the date its reader knows; a repetition that goes on after all takes back what it said of it. Nobody is told of an assignment they had not been told of yet.
+A repetition stopped sends `programme.assignment.cancelled` (`cancelled-notices.server.ts`): one notice per person, with the dates of their assignments in published schedules that go. Another stop within the half hour adds to it. A `moved` notice still waiting for an assignment that goes no longer says it, and the cancellation names the date its reader knows. Nobody is told of an assignment they had not been told of yet; a repetition that never takes place is announced no more. Nothing is sent when an end is moved or removed.
 
 ## Debounce & Flush
 

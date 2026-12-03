@@ -34,14 +34,7 @@ export function endPreview(end: RepetitionEnd, lastDay: string | null, ctx: EndC
   const removed = plan.removed.includes(first.id)
   const planned = planEndedEvents(end.events, lastDay, ctx.now)
   const changes = end.chain.filter(rule => rule.id !== first.id && plan.removed.includes(rule.id))
-  const told = new Set([
-    ...planned.flatMap(({ event, outcome }) => (outcome === 'goes' ? event.told : [])),
-    ...end.chain.flatMap(rule => {
-      if (!plan.removed.includes(rule.id) && rule.id !== plan.stopsAt) return []
-      // Not told of it yet: nothing to say of one none of whose days ever comes.
-      return plan.never.includes(rule.id) ? rule.named.filter(memberId => !rule.unheard.includes(memberId)) : rule.named
-    }),
-  ])
+  const told = new Set(planned.flatMap(({ event, outcome }) => (outcome === 'goes' ? event.told : [])))
   return {
     does: removed ? 'remove' : 'stop',
     lines: [

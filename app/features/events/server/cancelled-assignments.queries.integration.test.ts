@@ -20,12 +20,12 @@ afterAll(async () => {
 })
 
 const inCongregation = <T>(fn: (tx: Tx, congregationId: number) => Promise<T>) => inOwnCongregation(testDb, fn)
-const told = async (tx: Tx, f: Stoppable, events: { id: number }[], own = {}) =>
+const told = async (tx: Tx, f: Stoppable, events: { id: number }[]) =>
   (
     await cancelledAssignments(
       tx,
       events.map(event => event.id),
-      { congregationId: f.congregationId, now: NOW, own: () => own },
+      { congregationId: f.congregationId, now: NOW },
     )
   ).map(each => [each.event.id, each.target.memberId, each.target.assignmentName])
 
@@ -41,7 +41,7 @@ const published = (tx: Tx, f: Stoppable, schedule: number) =>
   })
 
 describe('cancelledAssignments', () => {
-  it('gives the people of published schedules of events to come, but those the repetition names', async () => {
+  it('gives the people of published schedules of events to come', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId)
       const past = await f.event('2026-11-25')
@@ -54,13 +54,11 @@ describe('cancelledAssignments', () => {
         own,
         other,
         all: await told(tx, f, events),
-        named: await told(tx, f, events, { [f.conductor]: f.alain.member }),
         none: await told(tx, f, []),
       }
     })
     const julien = [o.other.id, o.f.julien.member, 'Conducteur']
     expect(o.all).toEqual([[o.own.id, o.f.alain.member, 'Conducteur'], julien])
-    expect(o.named).toEqual([julien])
     expect(o.none).toEqual([])
   })
 

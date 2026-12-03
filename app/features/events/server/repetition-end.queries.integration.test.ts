@@ -23,7 +23,7 @@ const read = (tx: Tx, rule: number, congregationId: number) =>
   repetitionEnd(tx, rule, { congregationId, timeZone: PARIS, now: NOW })
 
 describe('repetitionEnd', () => {
-  it('lists the coming events with the people each would tell, the repetition’s own named once apart', async () => {
+  it('lists the coming events with the people each would tell, the repetition’s own among them', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId)
       await f.event('2026-11-25')
@@ -34,7 +34,7 @@ describe('repetitionEnd', () => {
     })
     expect(o.end?.kindId).toBe(o.f.kind)
     expect(o.end?.events.map(event => [event.occurrenceDay, event.told])).toEqual([
-      ['2026-12-09', []],
+      ['2026-12-09', [o.f.alain.member]],
       ['2026-12-16', [o.f.julien.member]],
       ['2026-12-30', []],
     ])
@@ -44,8 +44,6 @@ describe('repetitionEnd', () => {
         weekDay: 3,
         validFrom: '2026-11-04',
         validUntil: null,
-        named: [o.f.alain.member],
-        unheard: [],
       },
     ])
   })
@@ -61,7 +59,6 @@ describe('repetitionEnd', () => {
           startTime: '10:00',
           endTime: '11:30',
           validFrom: '2027-01-01',
-          assignees: { [f.conductor]: silent.id },
           congregationId,
         },
       })
@@ -69,10 +66,7 @@ describe('repetitionEnd', () => {
       await f.event('2027-01-06', { rule: next.id, assignee: f.julien.member })
       return { f, next: next.id, end: await read(tx, f.rule, congregationId) }
     })
-    expect(o.end?.chain.map(rule => [rule.id, rule.named])).toEqual([
-      [o.f.rule, [o.f.alain.member]],
-      [o.next, []],
-    ])
+    expect(o.end?.chain.map(rule => rule.id)).toEqual([o.f.rule, o.next])
     expect(o.end?.events.map(event => [event.occurrenceDay, event.told])).toEqual([
       ['2026-12-16', []],
       ['2027-01-06', [o.f.julien.member]],

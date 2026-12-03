@@ -53,8 +53,6 @@ describe('planChainEnd', () => {
     expect(planChainEnd(chain, '2026-12-08')).toEqual({
       ended: [{ id: 1, validUntil: '2026-12-08' }],
       removed: [2],
-      never: [2],
-      stopsAt: 1,
       lengthened: null,
     })
   })
@@ -63,35 +61,30 @@ describe('planChainEnd', () => {
     expect(planChainEnd(chain, '2027-01-20')).toEqual({
       ended: [{ id: 2, validUntil: '2027-01-20' }],
       removed: [],
-      never: [],
-      stopsAt: 2,
       lengthened: null,
     })
   })
 
-  // The eve of the change: the first one's own last day, but it is only now that it stops there.
-  it('stops the one before a change that no longer takes place, its last day unchanged', () => {
-    expect(planChainEnd(chain, '2026-12-31')).toEqual({
-      ended: [],
-      removed: [2],
-      never: [2],
-      stopsAt: 1,
-      lengthened: null,
-    })
+  it('takes away a change alone on its eve', () => {
+    expect(planChainEnd(chain, '2026-12-31')).toEqual({ ended: [], removed: [2], lengthened: null })
   })
 
   // Started on a Thursday by mistake and stopped the same day: no Wednesday of it ever came.
-  it('says one whose weekday never came before its last day never takes place', () => {
-    expect(planChainEnd([rule(1, '2026-12-03', null)], '2026-12-08').never).toEqual([1])
-    expect(planChainEnd([rule(1, '2026-12-03', null)], '2026-12-09').never).toEqual([])
+  it('takes a repetition away whole when none of its days came', () => {
+    expect(planChainEnd([rule(1, '2026-12-03', null)], '2026-12-08').removed).toEqual([1])
+    expect(planChainEnd([rule(1, '2026-12-03', null)], '2026-12-09')).toMatchObject({
+      ended: [{ id: 1, validUntil: '2026-12-09' }],
+      removed: [],
+    })
+    // Replaced before any of its days came, it is not what stops.
+    const replaced = [rule(1, '2026-12-03', '2026-12-07'), rule(2, '2026-12-08', null)]
+    expect(planChainEnd(replaced, '2026-12-08').removed).toEqual([2])
   })
 
   it('takes a repetition away whole when it ends before it starts', () => {
     expect(planChainEnd([rule(1, '2027-01-06', null)], '2027-01-05')).toEqual({
       ended: [],
       removed: [1],
-      never: [1],
-      stopsAt: null,
       lengthened: null,
     })
   })
@@ -101,15 +94,13 @@ describe('planChainEnd', () => {
     expect(planChainEnd(ending, '2027-03-31')).toEqual({
       ended: [],
       removed: [],
-      never: [],
-      stopsAt: null,
       lengthened: { id: 2, from: '2027-01-31', validUntil: '2027-03-31' },
     })
     expect(planChainEnd(ending, null)).toMatchObject({ lengthened: { id: 2, from: '2027-01-31', validUntil: null } })
   })
 
   it('changes nothing for the end it has', () => {
-    const nothing = { ended: [], removed: [], never: [], stopsAt: null, lengthened: null }
+    const nothing = { ended: [], removed: [], lengthened: null }
     expect(planChainEnd([rule(1, '2026-11-04', '2026-12-31')], '2026-12-31')).toEqual(nothing)
     expect(planChainEnd([rule(1, '2026-11-04', null)], null)).toEqual(nothing)
   })

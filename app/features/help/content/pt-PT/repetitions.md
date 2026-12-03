@@ -53,8 +53,8 @@ Um evento que se renomeia ou desloca na sua própria página passa a ser própri
 
 - os seus eventos são eliminados com os seus planeamentos, mesmo os que preparou;
 - um evento com valores próprios, com assistência registada ou já começado fica;
-- a mudança prevista que mostra também desaparece, e uma recorrência que ainda não começou é eliminada.
+- a mudança prevista que mostra também desaparece, e uma recorrência da qual nenhum dia chegou é eliminada.
 
-A janela diz quantos eventos desaparecem, quais ficam e quantas pessoas são avisadas, antes de confirmar. Uma pessoa designada num planeamento publicado recebe um só e-mail, com todas as suas designações canceladas; uma pessoa que a recorrência nomeia é avisada de que deixa de se repetir.
+A janela diz quantos eventos desaparecem, quais ficam e quantas pessoas são avisadas, antes de confirmar. Uma pessoa designada num planeamento publicado recebe um só e-mail, com as datas de todas as suas designações canceladas.
 
-Uma recorrência que tem fim mostra **Mudar o fim…** em vez disso: um dia mais cedo termina-a da mesma forma, um dia mais tarde ou **Sem fim** faz voltar os seus eventos, criados durante a noite. Uma semana que tinha eliminado antes também volta.
+Uma recorrência que tem fim mostra **Mudar o fim…** em vez disso: um dia mais cedo termina-a da mesma forma, um dia mais tarde ou **Sem fim** faz voltar os seus eventos, criados durante a noite. Ninguém é avisado de um fim alterado. Uma semana que tinha eliminado antes também volta.

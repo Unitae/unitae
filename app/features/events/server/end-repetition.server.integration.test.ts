@@ -206,6 +206,14 @@ describe('endRepetition, on a last day', () => {
     expect(o.days).toEqual([])
   })
 
+  it('deletes one none of whose days came', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validFrom: '2026-11-30', generatedUntil: null })
+      return { result: await end(tx, f, '2026-12-01'), rules: await rulesOf(tx, f), later: await job(tx, f, LATER) }
+    })
+    expect(o).toEqual({ result: { id: null, done: 'removed', deleted: 0 }, rules: [], later: 0 })
+  })
+
   // The kind's mark says what was made for the one that is gone: the one left, or the next, would take those weeks for
   // left out on purpose.
   it('leaves no mark behind for the next repetition of its kind, nor for the one left', async () => {

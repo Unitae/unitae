@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import * as m from '~/i18n/paraglide/messages'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
 import { runWithLocale } from '~/shared/utils/locale-scope.server'
-import { eventsNotifications, shownStops } from './notifications.server'
+import { eventsNotifications } from './notifications.server'
 
 const CONGREGATION: CongregationInfo = {
   id: 1,
@@ -104,19 +104,14 @@ describe('an assignment e-mail names the room', () => {
   )
 })
 
-// Read as its reader does, in French: what stops, what never takes place, then each assignment with its room and date.
+// Read as its reader does, in French: each assignment with its room and date.
 describe('the « Attributions annulées » e-mail', () => {
-  it('says what stops and the assignments that go', async () => {
+  it('says the assignments that go', async () => {
     const def = eventsNotifications.find(each => each.type === 'programme.assignment.cancelled')
     if (def == null) throw new Error('cancelled missing')
     const text = await runWithLocale('fr', async () => {
       const payload = def.payload.parse({
         eventName: 'Prédication',
-        stopped: [
-          { ruleId: 1, when: 'chaque mercredi à 09:30', duties: 'Conducteur', lastDay: '8 déc.' },
-          { ruleId: 2, when: 'chaque samedi à 10:00', duties: 'Micros', lastDay: null },
-          { ruleId: 3, when: 'chaque mercredi à 09:30', duties: 'Conducteur', lastDay: null },
-        ],
         assignments: [
           {
             itemId: 1,
@@ -125,6 +120,7 @@ describe('the « Attributions annulées » e-mail', () => {
             role: 'speaker',
             date: 'mer. 16 déc. 09:30',
           },
+          { itemId: 2, assignmentName: 'Conducteur', role: 'servant', date: 'mer. 23 déc. 09:30' },
         ],
         link: '/board',
       })
@@ -133,33 +129,8 @@ describe('the « Attributions annulées » e-mail', () => {
       })
       return html.replace(/\s+/g, ' ')
     })
-    expect(text).toContain('« Prédication », chaque mercredi à 09:30, ne se répète plus après le 8 déc.')
-    expect(text).toContain('Attribution annulée : Conducteur')
-    expect(text).toContain('« Prédication », chaque samedi à 10:00, n’aura finalement pas lieu.')
-    expect(text.match(/chaque mercredi/g)).toHaveLength(1)
-    expect(text).toContain('Ces attributions de « Prédication » n’ont plus lieu : Lecture — Salle B mer. 16 déc. 09:30')
-  })
-})
-
-// Named by a repetition and by its change to come, a person is told that the first stops. That the second never takes
-// place goes without saying when nothing they read would tell the two apart; on another day or hour, they were told of it.
-describe('shownStops', () => {
-  const line = (ruleId: number, lastDay: string | null, when = 'chaque mercredi à 09:30', duties = 'Conducteur') => ({
-    ruleId,
-    when,
-    duties,
-    lastDay,
-  })
-
-  it('leaves out what never takes place when the same, stopping, is said', () => {
-    expect(shownStops([line(1, '8 déc.'), line(2, null)])).toEqual([line(1, '8 déc.')])
-    expect(shownStops([line(2, null)])).toEqual([line(2, null)])
-    expect(shownStops([])).toEqual([])
-  })
-
-  it('says it of another day, hour or duty', () => {
-    for (const other of [line(2, null, 'chaque jeudi à 10:00'), line(2, null, 'chaque mercredi à 09:30', 'Micros')]) {
-      expect(shownStops([line(1, '8 déc.'), other])).toEqual([line(1, '8 déc.'), other])
-    }
+    expect(text).toContain(
+      'Ces attributions de « Prédication » n’ont plus lieu : Lecture — Salle B mer. 16 déc. 09:30 Conducteur mer. 23 déc. 09:30',
+    )
   })
 })

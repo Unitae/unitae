@@ -1,11 +1,9 @@
-import { daysOnWeekday } from '~/features/events/model/programme-dates'
 import { planChainEnd, planEndedEvents } from '~/features/events/model/repetition-end'
 import { cancelledAssignments } from '~/features/events/server/cancelled-assignments.queries'
-import { forgetStopped, type StoppedRule, tellCancelled } from '~/features/events/server/cancelled-notices.server'
+import { forgetAnnounced, tellCancelled } from '~/features/events/server/cancelled-notices.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { cancelPendingAssignmentNotices } from '~/features/events/server/notify-assignment.server'
-import { chainEvents, chainRules, namedBy } from '~/features/events/server/repetition-end.queries'
-import { tellNamed } from '~/features/events/server/repetition-notices.server'
+import { chainEvents, chainRules } from '~/features/events/server/repetition-end.queries'
 import { AuditAction, audit, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -32,12 +30,12 @@ type Chain = Awaited<ReturnType<typeof chainRules>>['chain']
 /**
  * « Arrêter… » and « Changer la fin… » (spec D32, D67, D78): gives a repetition and its changes to come their last day,
  * or none. Earlier than it was, the events standing for a day after it go with their schedules, prepared ones too, but
- * those changed on their own, counted or begun (planEndedEvents); a change starting after it never takes place, and a
- * repetition that has not started goes whole. Later, or with no end, the weeks after its former end come back: the job,
+ * those changed on their own, counted or begun (planEndedEvents); a repetition or change none of whose days comes by then
+ * never takes place, and goes whole. Later, or with no end, the weeks after its former end come back: the job,
  * whose mark had gone past it, makes them again.
  *
  * Its kind's row is locked first, then its events, like the recurring-events job and a change. The people of published
- * assignments that go are told, and those it names that it stops (tellCancelled). Null for a repetition that is not the
+ * assignments that go are told of their dates (tellCancelled), and nobody of a last day moved or removed. Null for a repetition that is not the
  * congregation's.
  */
 export async function endRepetition(
@@ -78,8 +76,6 @@ async function stop(
     lastDay: string
     ended: { id: number; validUntil: string }[]
     removed: number[]
-    never: number[]
-    stopsAt: number | null
   },
   ctx: EndContext,
 ): Promise<EndRepetitionResult> {
@@ -90,7 +86,7 @@ async function stop(
   await db.$queryRaw`SELECT "id" FROM "Event" WHERE "recurrenceRuleId" = ANY(${ids}) AND "congregationId" = ${congregationId} AND "occurrenceDay" > ${lastDay} ORDER BY "id" FOR UPDATE`
   const planned = planEndedEvents(await chainEvents(db, chain, addDays(lastDay, 1), ctx), lastDay, now)
   const gone = planned.filter(each => each.outcome === 'goes').map(each => each.event.id)
-  const assignments = await cancelledAssignments(db, gone, { congregationId, now, own: namedBy(chain) })
+  const assignments = await cancelledAssignments(db, gone, { congregationId, now })
   const itemIds = await deleteEvents(db, gone, ctx)
   // Before their repetitions: what stays is an event of its own from then on, whatever it stood for.
   const stays = planned.filter(each => each.outcome !== 'goes' && plan.removed.includes(each.event.ruleId))
@@ -101,6 +97,7 @@ async function stop(
   for (const { id, validUntil } of plan.ended) {
     await db.recurrenceRule.update({ where: { id_congregationId: { id, congregationId } }, data: { validUntil } })
   }
+  await forgetAnnounced(db, plan.removed, congregationId)
   await removeRules(db, chain, plan.removed, { congregationId, yesterday: addDays(dayOf(now, timeZone), -1) })
 
   const [rule] = chain
@@ -120,16 +117,8 @@ async function stop(
   })
   const kind = await db.eventTemplate.findFirst({
     where: { id: rule.eventKindId, congregationId },
-    select: { name: true, wholeDays: true },
+    select: { name: true },
   })
-  const stopped: StoppedRule[] = chain
-    .filter(each => plan.removed.includes(each.id) || each.id === plan.stopsAt)
-    .map(each => ({
-      ...each,
-      wholeDays: kind?.wholeDays ?? false,
-      lastDay: each.id === plan.stopsAt ? lastDay : null,
-      over: plan.never.includes(each.id),
-    }))
   await inSavepoint(db, () =>
     tellCancelled(
       db,
@@ -139,8 +128,8 @@ async function stop(
         eventName: rule.name ?? kind?.name ?? '',
         rules: chain.map(each => each.id),
       },
-      { assignments, stopped, itemIds },
-      { congregationId, actorId, timeZone, now },
+      { assignments, itemIds },
+      { congregationId, actorId, timeZone },
     ),
   ).catch(err => {
     // What fails before anyone's own notice is logged, and undoes the notices, never the stop they follow.
@@ -229,14 +218,6 @@ async function lengthen(
     entityType: 'RecurrenceRule',
     entityId: rule.id,
     metadata: { fields: ['validUntil'], lastDay: to.validUntil },
-  })
-  const ids = chain.map(each => each.id)
-  await forgetStopped(db, ids, to.validUntil, { congregationId, today: dayOf(ctx.now, ctx.timeZone) })
-  // Stopped before any of its days came, it was announced no more (tellCancelled): its people are told of it after all.
-  if (daysOnWeekday(rule.weekDay, rule.validFrom, to.from).length > 0) return
-  await inSavepoint(db, () => tellNamed(db, rule.id, {}, ctx)).catch(err => {
-    if (err instanceof SavepointLostError) throw err
-    logger.error('repetition notice failed', { err, congregationId, ruleId: rule.id })
   })
 }
 

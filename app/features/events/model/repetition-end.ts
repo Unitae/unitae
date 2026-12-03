@@ -18,36 +18,28 @@ export const endOf = (chain: readonly ChainRule[]): string | null => chain.at(-1
 export interface ChainEnd {
   /** Ending earlier than they did, on the new last day. */
   ended: { id: number; validUntil: string }[]
-  /** Starting after the new last day: they never take place. */
+  /** None of whose days comes before it ends: they never take place. */
   removed: number[]
-  /** Those none of whose days ever comes: starting after the new last day, or ending before their first. */
-  never: number[]
-  /** The one the last day falls in: its people are told that it stops, even when its own last day does not change. */
-  stopsAt: number | null
   /** The last one, ending later than it did, `from` its former last day on; null when nothing is lengthened. */
   lengthened: { id: number; from: string; validUntil: string | null } | null
 }
 
 /** What a new last day does to a chain: null leaves it open-ended. The end it has changes nothing. */
 export function planChainEnd(chain: readonly ChainRule[], lastDay: string | null): ChainEnd {
-  const none: ChainEnd = { ended: [], removed: [], never: [], stopsAt: null, lengthened: null }
+  const none: ChainEnd = { ended: [], removed: [], lengthened: null }
   const last = chain.at(-1)
   if (last == null) return none
   const end = last.validUntil
   if (lastDay == null || (end != null && lastDay > end)) {
     return end == null ? none : { ...none, lengthened: { id: last.id, from: end, validUntil: lastDay } }
   }
-  const removed = chain.filter(rule => rule.validFrom > lastDay).map(rule => rule.id)
   if (end === lastDay) return none
+  const stops = (rule: ChainRule) => rule.validUntil == null || rule.validUntil > lastDay
+  const never = (rule: ChainRule) =>
+    rule.validFrom > lastDay || daysOnWeekday(rule.weekDay, rule.validFrom, lastDay).length === 0
   return {
-    ended: chain
-      .filter(rule => rule.validFrom <= lastDay && (rule.validUntil == null || rule.validUntil > lastDay))
-      .map(rule => ({ id: rule.id, validUntil: lastDay })),
-    removed,
-    never: chain
-      .filter(rule => rule.validFrom > lastDay || daysOnWeekday(rule.weekDay, rule.validFrom, lastDay).length === 0)
-      .map(rule => rule.id),
-    stopsAt: chain.filter(rule => rule.validFrom <= lastDay).at(-1)?.id ?? null,
+    ended: chain.filter(rule => stops(rule) && !never(rule)).map(rule => ({ id: rule.id, validUntil: lastDay })),
+    removed: chain.filter(rule => stops(rule) && never(rule)).map(rule => rule.id),
     lengthened: null,
   }
 }

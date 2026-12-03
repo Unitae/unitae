@@ -53,8 +53,8 @@ An event renamed or moved on its own page becomes its own: the recurring event n
 
 - its events are deleted with their schedules, even those you prepared;
 - an event changed on its own, with attendance recorded, or already started stays;
-- the change to come it shows goes too, and a recurring event that has not started is deleted.
+- the change to come it shows goes too, and a recurring event none of whose days has come is deleted.
 
-The window says how many events go, which stay and how many people are told, before you confirm. A person assigned in a published schedule gets a single e-mail with all their cancelled assignments; a person the recurring event names is told that it no longer takes place.
+The window says how many events go, which stay and how many people are told, before you confirm. A person assigned in a published schedule gets a single e-mail with the dates of all their cancelled assignments.
 
-A recurring event that has an end shows **Change the end…** instead: an earlier day stops it the same way, a later day or **No end** brings its events back, created overnight. A week you had deleted before it stopped then comes back too.
+A recurring event that has an end shows **Change the end…** instead: an earlier day stops it the same way, a later day or **No end** brings its events back, created overnight. Nobody is told of a changed end. A week you had deleted before it stopped then comes back too.

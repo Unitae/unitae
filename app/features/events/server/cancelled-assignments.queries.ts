@@ -1,8 +1,6 @@
 import { assignmentLines } from '~/features/events/model/part-rooms'
-import { type RuleAssignees, readRuleAssignees } from '~/features/events/model/rule-values'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { ASSIGNMENT_SELECT } from '~/features/events/server/event-status.server'
-import { ASSIGNED_DEBOUNCE_MINUTES, PROGRAMME_ASSIGNMENT_TYPE } from '~/features/events/server/notifications.server'
 import { awaitingAssignedNotice } from '~/features/events/server/notify-assignment.server'
 import { computeNotifyTargets, type NotifyTarget } from '~/features/events/server/release-notifications.server'
 import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
@@ -17,13 +15,13 @@ export interface CancelledAssignment {
 
 /**
  * The assignments of the coming events given that their people were told of, in the events' order (D67): those of a
- * published schedule, but the duties of `own` — told with their repetition — and any whose first notice still waits. A
- * draft's people never heard of theirs, and an event gone by is nobody's news. Before the events are deleted.
+ * published schedule, but any whose first notice still waits. A draft's people never heard of theirs, and an event gone by
+ * is nobody's news. Before the events are deleted.
  */
 export async function cancelledAssignments(
   db: TransactionClient,
   eventIds: number[],
-  ctx: { congregationId: number; now: Date; own: (event: { recurrenceRuleId: number | null }) => RuleAssignees },
+  ctx: { congregationId: number; now: Date },
 ): Promise<CancelledAssignment[]> {
   if (eventIds.length === 0) return []
   const { congregationId } = ctx
@@ -34,14 +32,13 @@ export async function cancelledAssignments(
       id: true,
       startDate: true,
       allDay: true,
-      recurrenceRuleId: true,
       schedules: {
         where: { status: ScheduleStatus.Published },
         orderBy: [{ order: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
           kind: true,
-          items: { select: { ...ASSIGNMENT_SELECT, templateItemId: true }, orderBy: [{ order: 'asc' }, { id: 'asc' }] },
+          items: { select: ASSIGNMENT_SELECT, orderBy: [{ order: 'asc' }, { id: 'asc' }] },
         },
       },
     },
@@ -49,11 +46,7 @@ export async function cancelledAssignments(
   const found = events.flatMap(event =>
     event.schedules.flatMap(schedule => {
       const duty = schedule.kind === ScheduleKind.Duty
-      const own = ctx.own(event)
-      const items = schedule.items.filter(
-        item => !duty || item.templateItemId == null || own[item.templateItemId] !== item.assigneeId,
-      )
-      const targets = computeNotifyTargets(duty ? [] : assignmentLines(items), duty ? items : [])
+      const targets = computeNotifyTargets(duty ? [] : assignmentLines(schedule.items), duty ? schedule.items : [])
       return targets.map(target => ({ target, event, scheduleId: schedule.id }))
     }),
   )
@@ -119,59 +112,4 @@ export async function accountsOf(
     select: { id: true, memberId: true },
   })
   return new Map(accounts.flatMap(account => (account.memberId == null ? [] : [[account.memberId, account.id]])))
-}
-
-/** Each repetition's people with their duties in it, « Conducteur, Second conducteur »: one whose duty is gone is not named. */
-export async function namedIn(
-  db: TransactionClient,
-  rules: readonly { id: number; assignees: unknown }[],
-  congregationId: number,
-): Promise<Map<number, Map<number, string>>> {
-  const held = rules.map(rule => ({ id: rule.id, assignees: readRuleAssignees(rule.assignees) }))
-  const dutyIds = [...new Set(held.flatMap(rule => Object.keys(rule.assignees).map(Number)))]
-  const duties =
-    dutyIds.length === 0
-      ? []
-      : await db.templateItem.findMany({
-          where: { congregationId, id: { in: dutyIds } },
-          orderBy: [{ order: 'asc' }, { id: 'asc' }],
-          select: { id: true, name: true },
-        })
-  return new Map(
-    held.map(rule => {
-      const people = new Map<number, string>()
-      for (const duty of duties) {
-        const memberId = rule.assignees[duty.id]
-        if (memberId == null) continue
-        const others = people.get(memberId)
-        people.set(memberId, others == null ? duty.name : `${others}, ${duty.name}`)
-      }
-      return [rule.id, people]
-    }),
-  )
-}
-
-/**
- * Whom a repetition's first notice is still to reach, as « rule:account »: one waits, for a repetition too young for any
- * to have left. Not one that takes over from another (`replaces`): what it changed, they know of.
- */
-export async function unheardOf(
-  db: TransactionClient,
-  rules: readonly { id: number; createdAt: Date; replaces: boolean }[],
-  { congregationId, now }: { congregationId: number; now: Date },
-): Promise<Set<string>> {
-  const since = now.getTime() - ASSIGNED_DEBOUNCE_MINUTES * 60_000
-  const ids = rules.filter(rule => !rule.replaces && rule.createdAt.getTime() > since).map(rule => rule.id)
-  if (ids.length === 0) return new Set()
-  const waiting = await db.notificationEvent.findMany({
-    where: {
-      congregationId,
-      type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
-      entityType: 'RecurrenceRule',
-      entityId: { in: ids },
-      status: 'pending',
-    },
-    select: { entityId: true, recipientId: true },
-  })
-  return new Set(waiting.map(notice => `${notice.entityId}:${notice.recipientId}`))
 }

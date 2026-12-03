@@ -19,24 +19,11 @@ const event = (
   state,
   told,
 })
-const rule = (
-  id: number,
-  validFrom: string,
-  validUntil: string | null,
-  named: number[] = [],
-  unheard: number[] = [],
-) => ({
-  id,
-  weekDay: 3,
-  validFrom,
-  validUntil,
-  named,
-  unheard,
-})
+const rule = (id: number, validFrom: string, validUntil: string | null) => ({ id, weekDay: 3, validFrom, validUntil })
 const end = (overrides: Partial<RepetitionEnd> = {}): RepetitionEnd => ({
   kindId: 1,
   follows: null,
-  chain: [rule(1, '2026-11-04', null, [10])],
+  chain: [rule(1, '2026-11-04', null)],
   events: [
     event(1, '2026-12-03', 'prepared', [11]),
     event(2, '2026-12-09', 'untouched', [10]),
@@ -50,7 +37,7 @@ const lines = (lastDay: string | null, of = end()) =>
   endPreview(of, lastDay, { today: TODAY, now: NOW, timeZone: 'Europe/Paris' })
 
 describe('endPreview', () => {
-  it('says what goes, what stays and how many are told, the people it names counted once', () => {
+  it('says what goes, what stays and how many are told, each once', () => {
     expect(lines('2026-12-08')).toEqual({
       does: 'stop',
       lines: [
@@ -68,17 +55,6 @@ describe('endPreview', () => {
         .lines[0]
     expect(one('untouched')).toBe('1 évènement supprimé, avec ses plannings.')
     expect(one('prepared')).toBe('1 évènement préparé supprimé, avec ses plannings.')
-  })
-
-  it('counts nobody about to be told of a repetition that never takes place', () => {
-    const chain = [rule(1, '2027-01-06', null, [10, 11], [11])]
-    expect(lines('2026-12-03', end({ chain, events: [] })).lines.at(-1)).toBe('1 personne est prévenue par e-mail.')
-  })
-
-  it('counts nobody about to be told of one none of whose days came', () => {
-    const chain = [rule(1, '2026-12-03', null, [10], [10])]
-    expect(lines('2026-12-08', end({ chain, events: [] })).lines.at(-1)).toBe('Personne n’est prévenu.')
-    expect(lines('2026-12-31', end({ chain, events: [] })).lines.at(-1)).toBe('1 personne est prévenue par e-mail.')
   })
 
   it('says another takes over on its own row, and stays', () => {
@@ -109,7 +85,7 @@ describe('endPreview', () => {
     expect(lines('2026-12-03', end({ chain, events: [event(1, '2027-01-06')] }))).toEqual({
       does: 'remove',
       lines: [
-        'Elle n’a pas commencé : la récurrence est supprimée.',
+        'Aucun de ses jours n’est venu : la récurrence est supprimée.',
         '1 évènement supprimé, avec ses plannings.',
         'Personne n’est prévenu.',
       ],
