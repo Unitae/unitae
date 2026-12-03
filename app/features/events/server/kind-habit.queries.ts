@@ -33,16 +33,3 @@ export async function kindHabits(
     ]),
   )
 }
-
-/** Whether a kind comes back: some repetition of it is in force on `today`, or to come. */
-export async function kindComesBack(
-  db: TransactionClient,
-  kindId: number,
-  { congregationId, today }: { congregationId: number; today: string },
-): Promise<boolean> {
-  const rule = await db.recurrenceRule.findFirst({
-    where: { eventKindId: kindId, congregationId, OR: [{ validUntil: null }, { validUntil: { gte: today } }] },
-    select: { id: true },
-  })
-  return rule != null
-}

@@ -171,7 +171,7 @@ describe('the order of services', () => {
   it('keeps the order in a duplicated template', async () => {
     const names = await withScope(ids.cong, async tx => {
       await syncTemplateScheduleTemplates(tx, ids.template, ids.cong)
-      const copy = await duplicateTemplate(tx, ids.template, ids.cong, ids.actor)
+      const copy = await duplicateTemplate(tx, ids.template, ids.cong, ids.actor, '2026-12-03')
       if (!copy) return []
       const loaded = await tx.eventTemplate.findFirstOrThrow({ where: { id: copy.id }, include: TEMPLATE_INCLUDE })
       return kindTemplate(loaded).serviceParts.map(row => `${row.order} ${row.name}`)

@@ -45,7 +45,6 @@ export { kindDeletion } from './server/kind-deletion.queries'
 export {
   type KindDurationRefusal,
   MAX_KIND_DAYS,
-  MAX_WEEKLY_KIND_DAYS,
   setKindDuration,
 } from './server/kind-duration.server'
 export {
@@ -62,7 +61,7 @@ export {
   orderKindFields,
   updateKindField,
 } from './server/kind-fields.server'
-export { kindComesBack, kindHabits } from './server/kind-habit.queries'
+export { kindHabits } from './server/kind-habit.queries'
 export { type KindResponsibleRefusal, setEventKindResponsible } from './server/kind-responsible.server'
 export {
   type AddKindScheduleTemplateRefusal,

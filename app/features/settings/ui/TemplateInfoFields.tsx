@@ -1,6 +1,6 @@
 import { type ReactNode, type Ref, useState } from 'react'
 import type { useFetcher } from 'react-router'
-import { MAX_KIND_DAYS, MAX_WEEKLY_KIND_DAYS, parseAttendanceKind } from '~/features/events'
+import { MAX_KIND_DAYS, parseAttendanceKind } from '~/features/events'
 import { AttendanceKindField } from '~/features/settings/ui/AttendanceKindField'
 import * as m from '~/i18n/paraglide/messages'
 import { ColorSwatches } from '~/shared/ui/ColorSwatches'
@@ -27,8 +27,6 @@ interface TemplateInfoFieldsProps {
   template: TemplateInfo
   /** A built-in template: only its colour. */
   builtIn: boolean
-  /** It comes back every week: 7 days at most. */
-  comesBack: boolean
   /** A template manager: how its meetings count in attendance, and where its responsibles are set. */
   manager: boolean
   editable: boolean
@@ -51,7 +49,6 @@ export function TemplateInfoFields({
   typeId,
   template,
   builtIn,
-  comesBack,
   manager,
   editable,
   fetcher,
@@ -82,7 +79,7 @@ export function TemplateInfoFields({
           wholeDays={wholeDays}
           onWholeDaysChange={setWholeDays}
           durationDays={template.durationDays}
-          maxDays={counted ? 1 : comesBack ? MAX_WEEKLY_KIND_DAYS : MAX_KIND_DAYS}
+          maxDays={counted ? 1 : MAX_KIND_DAYS}
           counted={counted}
           disabled={!editable}
         />

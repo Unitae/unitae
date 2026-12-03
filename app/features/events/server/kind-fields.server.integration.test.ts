@@ -127,7 +127,7 @@ describe('a kind’s questions', () => {
       await createKindField(db, kindId, format, congregationId, actorId)
       const [lieu] = await kindFieldsOf(db, kindId, congregationId)
       await setEventFieldValues(db, eventId, [{ fieldId: lieu.id, value: 'Annexe' }], congregationId, actorId)
-      const copy = await duplicateTemplate(db, kindId, congregationId, actorId)
+      const copy = await duplicateTemplate(db, kindId, congregationId, actorId, '2026-12-03')
       const copied = await kindFieldsOf(db, copy?.id ?? -1, congregationId)
       expect(copied.map(f => [f.name, f.type, f.options, f.showOnDocuments])).toEqual([
         ['Lieu', 'text', [], true],

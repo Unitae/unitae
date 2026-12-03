@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { writes, state } = vi.hoisted(() => ({
   writes: [] as string[],
-  state: { ownParts: new Set<number>(), comesBack: false },
+  state: { ownParts: new Set<number>() },
 }))
 
 vi.mock('~/features/events/index.server', () => {
@@ -30,7 +30,6 @@ vi.mock('~/features/events/index.server', () => {
       return { id: 99, name: 'Copie' }
     }),
     // The kinds with a repetition in force or to come.
-    kindComesBack: vi.fn(async () => state.comesBack),
     addKindScheduleTemplate: vi.fn((_db: unknown, id: number, scheduleTemplateId: number) => {
       writes.push(`use ${id} ${scheduleTemplateId}`)
       // 66 would be a second programme, 67 a second unnamed duties template, 68 a template gone meanwhile.
@@ -48,7 +47,6 @@ vi.mock('~/features/events/index.server', () => {
       return Promise.resolve(ids.includes(68) ? null : { ok: true })
     }),
     MAX_KIND_DAYS: 31,
-    MAX_WEEKLY_KIND_DAYS: 7,
     setKindDuration: vi.fn(async (_db: unknown, id: number, duration: { wholeDays: boolean; durationDays: number }) => {
       writes.push(`duration ${id} ${duration.wholeDays} ${duration.durationDays}`)
       // 13 days: the type changed meanwhile, refused after the other fields are written.
@@ -111,7 +109,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   writes.length = 0
   state.ownParts = new Set([11])
-  state.comesBack = false
 })
 
 describe('handleTemplateAction', () => {
@@ -457,34 +454,6 @@ describe('handleTemplateAction', () => {
         )
         expect(writes).toEqual([])
       }
-    })
-
-    // A type coming back every week fits in its week (user, 2026-11-30): more than 7 days is refused, as saved.
-    it('refuses more than 7 days to a type coming back every week, writing nothing', async () => {
-      const weekly = {
-        eventTemplate: {
-          findFirst: vi.fn(async () => ({
-            key: 'cleaning',
-            wholeDays: true,
-            durationDays: 7,
-            attendanceKind: 'none',
-          })),
-        },
-        $executeRawUnsafe: vi.fn(async () => undefined),
-      } as never
-      writes.length = 0
-      state.comesBack = true
-      const result = await handleTemplateAction(
-        weekly,
-        4,
-        form({ intent: 'update-template', wholeDays: 'true', durationDays: '8' }),
-        MANAGER,
-      )
-      expect(result?.kind).toBe('refused')
-      expect(JSON.stringify(result)).toContain(
-        JSON.stringify(m.settings_template_duration_week({ max: 7 })).slice(1, -1),
-      )
-      expect(writes).toEqual([])
     })
 
     // The kind's responsible doesn't decide how it counts: posting « Non comptée » doesn't get round D23.

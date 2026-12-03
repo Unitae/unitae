@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { kindComesBack, kindHabits } from './kind-habit.queries'
+import { kindHabits } from './kind-habit.queries'
 
 // A kind has no day or hours of its own (D58, D77): its repetitions say them. Under the runtime role, rolled back.
 
@@ -74,24 +74,5 @@ describe('kindHabits', () => {
     const unrepeated = { count: 0, usualDay: null, latestDay: null, startTime: '19:00', endTime: '21:00' }
     expect(o.none).toEqual(unrepeated)
     expect(o.foreign).toEqual(unrepeated)
-  })
-})
-
-describe('kindComesBack', () => {
-  it('is so while some repetition is in force or to come, and no longer once all have ended', async () => {
-    const o = await inCongregation(async (tx, congregationId) => {
-      const [open, toCome, ended, none] = [
-        await kind(tx, congregationId),
-        await kind(tx, congregationId),
-        await kind(tx, congregationId),
-        await kind(tx, congregationId),
-      ]
-      await rule(tx, congregationId, open, { validUntil: TODAY })
-      await rule(tx, congregationId, toCome, { validFrom: '2027-01-04' })
-      await rule(tx, congregationId, ended, { validUntil: '2026-12-01' })
-      const comes = (id: number) => kindComesBack(tx, id, { congregationId, today: TODAY })
-      return [await comes(open), await comes(toCome), await comes(ended), await comes(none)]
-    })
-    expect(o).toEqual([true, true, false, false])
   })
 })

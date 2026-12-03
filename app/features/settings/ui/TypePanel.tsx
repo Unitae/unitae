@@ -138,7 +138,6 @@ function TypePanelContent({
         typeId={type.id}
         template={template}
         builtIn={builtIn}
-        comesBack={habit.count > 0}
         manager={manager}
         editable
         fetcher={infoFetcher}

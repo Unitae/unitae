@@ -323,7 +323,7 @@ describe('old item tables mirrored into the new ones', () => {
       )
       expect(moved).toMatchObject({ event: { id: second } })
       // The copy uses the weekend's schedule templates (user, 2026-11-27): it mirrors no item of its own.
-      const copy = await duplicateTemplate(db, weekend, congregationId, actorId)
+      const copy = await duplicateTemplate(db, weekend, congregationId, actorId, '2026-12-03')
       if (!copy) throw new Error('the template was not duplicated')
       expect(await db.templateItem.count({ where: { templateId: copy.id } })).toBe(0)
       const weekendItems = await db.templateItem.count({ where: { templateId: weekend } })

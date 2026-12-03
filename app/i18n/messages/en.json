@@ -6327,7 +6327,6 @@
     "settings_template_duration_whole_hint": "A first and a last day, no times: a cleaning week, a circuit assembly.",
     "settings_template_duration_count": "Number of days",
     "settings_template_duration_count_hint": "By default; an event may last longer.",
-    "settings_template_duration_week": "A type that comes back every week lasts at most {max} days.",
     "settings_template_duration_counted": "A type counted in attendance lasts one day: choose “Not counted” first.",
     "settings_template_duration_counted_responsible": "A type counted in attendance lasts one day: ask those who manage event types to set it to “Not counted” first.",
     "settings_template_duration_days": "Between 1 and {max} days.",
@@ -8383,5 +8382,18 @@
             }
         }
     ],
-    "settings_kind_delete_templates": "The schedule templates only it uses go. Those another type uses stay."
+    "settings_kind_delete_templates": "The schedule templates only it uses go. Those another type uses stay.",
+    "settings_template_duplicate_repetitions": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} recurring event copied, without its people.",
+                "countPlural=*": "{count} recurring events copied, without their people."
+            }
+        }
+    ]
 }

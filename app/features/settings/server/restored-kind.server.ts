@@ -1,4 +1,4 @@
-import { isSystemTemplate, MAX_KIND_DAYS, MAX_WEEKLY_KIND_DAYS } from '~/features/events'
+import { isSystemTemplate, MAX_KIND_DAYS } from '~/features/events'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 
@@ -43,13 +43,13 @@ export async function restoredResponsible(
 
 /**
  * The type's length an archive restores (2.32, D14), by the rules Réglages sets it with (setKindDuration): a moment in
- * the day is one day, whole days 1 to 31 (7 for a type coming back every week), and a type counted in attendance never
+ * the day is one day, whole days 1 to 31, and a type counted in attendance never
  * lasts several days (D23): it comes back as one day. A built-in type keeps its own. An older archive says nothing of
- * the length, but may count the type in attendance or give it a weekday: a type that lasts several days here then comes
- * back as one day, or 7 at most. Every adjustment is logged.
+ * the length, but may count the type in attendance: a type that lasts several days here then comes back as one day.
+ * Every adjustment is logged.
  */
 export function restoredLength(
-  record: { id?: number; key: string; weekDay?: number | null; wholeDays?: boolean; durationDays?: unknown },
+  record: { id?: number; key: string; wholeDays?: boolean; durationDays?: unknown },
   attendanceKind: string,
   existing?: { wholeDays: boolean; durationDays: number } | null,
 ): { wholeDays?: boolean; durationDays?: number } {
@@ -62,13 +62,9 @@ export function restoredLength(
     return record.wholeDays === undefined ? {} : adjusted('built-in type keeps its own', {})
   }
   if (record.wholeDays === undefined) {
-    // An older archive: the length stays, unless it now counts a type that lasts several days, or brings it back every
-    // week past 7 days.
+    // An older archive: the length stays, unless it now counts a type that lasts several days.
     if (existing == null) return {}
     if (counted && existing.durationDays > 1) return adjusted('counted type lasts one day', { durationDays: 1 })
-    if (record.weekDay != null && existing.durationDays > MAX_WEEKLY_KIND_DAYS) {
-      return adjusted('weekly type lasts 7 days at most', { durationDays: MAX_WEEKLY_KIND_DAYS })
-    }
     return {}
   }
   if (record.wholeDays !== true) {
@@ -76,9 +72,7 @@ export function restoredLength(
     return { wholeDays: false, durationDays: 1 }
   }
   const asked = typeof record.durationDays === 'number' ? Math.trunc(record.durationDays) : Number.NaN
-  // A type coming back every week fits in its week (user, 2026-11-30).
-  const most = record.weekDay != null ? MAX_WEEKLY_KIND_DAYS : MAX_KIND_DAYS
-  const days = Number.isFinite(asked) ? Math.min(most, Math.max(1, asked)) : 1
+  const days = Number.isFinite(asked) ? Math.min(MAX_KIND_DAYS, Math.max(1, asked)) : 1
   if (counted && days > 1) return adjusted('counted type lasts one day', { wholeDays: true, durationDays: 1 })
   if (days !== asked) return adjusted('days out of range', { wholeDays: true, durationDays: days })
   return { wholeDays: true, durationDays: days }

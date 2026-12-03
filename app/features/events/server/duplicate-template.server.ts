@@ -1,4 +1,5 @@
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
+import { readRuleAnswers } from '~/features/events/model/rule-values'
 import * as m from '~/i18n/paraglide/messages'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -7,13 +8,15 @@ import type { TransactionClient } from '~/shared/infra/db.server'
  * « Dupliquer » on a meeting type: another type using the same schedule templates, in their order, not copies of them
  * (user, 2026-11-27), each one in the event form or not as there (D59). Its meetings get the same items, and what
  * « Modèles de planning » changes in a template reaches both types. Its own fields and its questions (no answers) are
- * copied; its name says it is a copy.
+ * copied, and so are its repetitions in force or to come (user, 2026-12-03); its name says it is a copy. Answers how many
+ * repetitions it took.
  */
 export async function duplicateTemplate(
   db: TransactionClient,
   templateId: number,
   congregationId: number,
   actorId: number,
+  today: string,
 ) {
   const source = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
@@ -24,7 +27,7 @@ export async function duplicateTemplate(
       },
       fields: {
         orderBy: [{ order: 'asc' }, { id: 'asc' }],
-        select: { name: true, type: true, options: true, order: true, showOnDocuments: true },
+        select: { id: true, name: true, type: true, options: true, order: true, showOnDocuments: true },
       },
     },
   })
@@ -40,7 +43,7 @@ export async function duplicateTemplate(
       name: m.events_template_copy_name({ name: source.name }),
       key: `${source.key}-copy-${Date.now()}`,
       description: source.description,
-      // Its repetitions are not copied, nor the day an older one left on it, which the job would make one of.
+      // Not the day an older one left on it, which the job would make a repetition of: its own are copied below.
       isRecurring: false,
       attendanceKind: source.attendanceKind,
       // Its length (D14): a copy of a cleaning week lasts its week.
@@ -60,18 +63,77 @@ export async function duplicateTemplate(
       })),
     })
   }
-  if (source.fields.length > 0) {
-    await db.eventKindField.createMany({
-      data: source.fields.map(field => ({ ...field, eventKindId: duplicated.id, congregationId })),
+  // One by one: its repetitions' answers name each question by its id.
+  const fieldIds = new Map<number, number>()
+  for (const { id, ...field } of source.fields) {
+    const copied = await db.eventKindField.create({
+      data: { ...field, eventKindId: duplicated.id, congregationId },
+      select: { id: true },
     })
+    fieldIds.set(id, copied.id)
   }
+  const repetitions = await copyRepetitions(db, {
+    from: templateId,
+    to: duplicated.id,
+    fieldIds,
+    today,
+    congregationId,
+  })
   audit({
     action: AuditAction.TemplateDuplicated,
     congregationId,
     actorId,
     entityType: 'EventTemplate',
     entityId: duplicated.id,
-    metadata: { from: templateId },
+    metadata: { from: templateId, ...(repetitions > 0 && { repetitions }) },
   })
-  return duplicated
+  return { ...duplicated, repetitions }
+}
+
+/**
+ * Copies a kind's repetitions in force or to come: their rhythm, name, end and answers, from today on, as ones the job
+ * has made no event of yet. Not their people: naming them would publish their events and tell them at once (D68, D72).
+ */
+async function copyRepetitions(
+  db: TransactionClient,
+  copy: { from: number; to: number; fieldIds: ReadonlyMap<number, number>; today: string; congregationId: number },
+): Promise<number> {
+  const { congregationId, today } = copy
+  const rules = await db.recurrenceRule.findMany({
+    where: { eventKindId: copy.from, congregationId, OR: [{ validUntil: null }, { validUntil: { gte: today } }] },
+    orderBy: { id: 'asc' },
+    select: {
+      weekDay: true,
+      startTime: true,
+      endTime: true,
+      name: true,
+      validFrom: true,
+      validUntil: true,
+      fieldValues: true,
+    },
+  })
+  if (rules.length === 0) return 0
+  await db.recurrenceRule.createMany({
+    data: rules.map(rule => ({
+      ...rule,
+      validFrom: rule.validFrom < today ? today : rule.validFrom,
+      fieldValues: answersOf(rule.fieldValues, copy.fieldIds),
+      eventKindId: copy.to,
+      congregationId,
+    })),
+  })
+  return rules.length
+}
+
+/** A repetition's answers under the copied questions: one to a question that is gone stays behind. */
+function answersOf(
+  stored: unknown,
+  fieldIds: ReadonlyMap<number, number>,
+): Record<string, { value: string; memberId: number | null }> {
+  return Object.fromEntries(
+    Object.entries(readRuleAnswers(stored)).flatMap(([fieldId, answer]) => {
+      const copied = fieldIds.get(Number(fieldId))
+      return copied == null ? [] : [[String(copied), answer]]
+    }),
+  )
 }
