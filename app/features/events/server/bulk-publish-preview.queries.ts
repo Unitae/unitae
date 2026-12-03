@@ -1,5 +1,5 @@
 import type { BulkPublishPreview, PreviewSchedule } from '~/features/events/model/bulk-publish-preview.type'
-import type { HolderColumns } from '~/features/events/model/duty-holder'
+import { type HolderColumns, isDutyHeld } from '~/features/events/model/duty-holder'
 import { isAwaitingProgramme, programmeTemplate } from '~/features/events/model/empty-meetings'
 import { EventStatus } from '~/features/events/model/event-status.type'
 import { itemsPerRoom } from '~/features/events/model/part-rooms'
@@ -161,6 +161,8 @@ type PreviewItem = HolderColumns & {
 
 function unfilledOf(kind: string, items: PreviewItem[]) {
   const counts =
-    kind === 'programme' ? unfilledSlots({ parts: items, services: [] }) : unfilledSlots({ parts: [], services: items })
+    kind === 'programme'
+      ? unfilledSlots({ parts: items, services: [] })
+      : unfilledSlots({ parts: [], services: items.map(item => ({ held: isDutyHeld(item) })) })
   return counts.programme + counts.duty
 }

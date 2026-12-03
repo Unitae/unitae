@@ -50,9 +50,11 @@ async function inCongregation<T>(
   return result as T
 }
 
-/** The event's repetition naming `person` for the slot the group holds. */
+/** The event's repetition naming `person` for the slots the group and the text hold, and for the open one. */
 async function repetitionNaming(tx: Tx, f: Awaited<ReturnType<typeof heldDuties>>, congregationId: number) {
-  const assignees = { [f.slots.group.templateItemId]: f.person.memberId }
+  const assignees = Object.fromEntries(
+    [f.slots.group, f.slots.text, f.slots.open].map(slot => [slot.templateItemId, f.person.memberId]),
+  )
   const rule = await tx.recurrenceRule.create({
     data: {
       ...{ eventKindId: f.kindId, weekDay: 6, startTime: '09:30', endTime: '11:00', validFrom: '2027-01-01' },
@@ -71,6 +73,11 @@ const holders = async (tx: Tx, f: Awaited<ReturnType<typeof heldDuties>>) => ({
     where: { id: f.slots.group.id },
     select: { assigneeId: true, assigneeGroupId: true },
   })),
+  text: await tx.item.findUniqueOrThrow({
+    where: { id: f.slots.text.id },
+    select: { assigneeId: true, assigneeText: true },
+  }),
+  open: (await tx.item.findUnique({ where: { id: f.slots.open.id }, select: { assigneeId: true } }))?.assigneeId,
   status: (await tx.schedule.findUniqueOrThrow({ where: { id: f.scheduleId } })).status,
 })
 
@@ -112,13 +119,18 @@ describe('a duty held by a group or a text', () => {
     ])
   })
 
-  it('is not taken by the person its repetition names', async () => {
+  it('is not taken by the person its repetition names, who takes the open one', async () => {
     const state = await inCongregation(async (db, f, congregationId, tx) => {
       await repetitionNaming(tx, f, congregationId)
       await giveRuleAssignees(db, f.eventId, congregationId)
       return { f, ...(await holders(tx, f)) }
     })
-    expect(state).toMatchObject({ assigneeId: null, assigneeGroupId: state.f.group.id })
+    expect(state).toMatchObject({
+      assigneeId: null,
+      assigneeGroupId: state.f.group.id,
+      text: { assigneeId: null, assigneeText: 'Assemblée de Vénissieux' },
+      open: state.f.person.memberId,
+    })
   })
 
   it('does not withdraw its schedule when its repetition’s people change', async () => {

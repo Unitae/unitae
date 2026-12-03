@@ -22,7 +22,6 @@ export {
   DUTY_HOLDER_SELECT,
   type DutyHolder,
   dutyHolderLabel,
-  isDutyHeld,
   withHolder,
 } from './model/duty-holder'
 export { type ProgrammeTemplateCounts, programmeTemplate } from './model/empty-meetings'

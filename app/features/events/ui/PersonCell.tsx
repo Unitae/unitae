@@ -70,7 +70,9 @@ export function PersonCell({
             <UsersRound className="size-3.5" />
           </span>
         )}
-        <span className="truncate">{dutyHolderLabel(holder)}</span>
+        <span className="truncate" title={dutyHolderLabel(holder)}>
+          {dutyHolderLabel(holder)}
+        </span>
       </span>
     )
   }

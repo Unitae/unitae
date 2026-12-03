@@ -1,5 +1,3 @@
-import { type HeldView, type HolderColumns, isDutyHeld } from '~/features/events/model/duty-holder'
-
 /** What a part needs to say whether its slots are held: its speaker, an external one, and its reader's. */
 interface PartSlots {
   assigneeId: number | null
@@ -10,10 +8,10 @@ interface PartSlots {
 
 /**
  * The slots nobody holds yet, by kind of schedule: a part without its speaker (a brother or an external speaker), a
- * reader its preset asks for, a service nobody holds (a person, a group or a text). Publishing with some is allowed after a warning: a preset
- * asks only for the people a part needs, so an empty slot is not normal (the user's rule).
+ * reader its preset asks for, a service nobody holds (a person, a group or a text). Publishing with some is allowed
+ * after a warning: a preset asks only for the people a part needs, so an empty slot is not normal (the user's rule).
  */
-export function unfilledSlots({ parts, services }: { parts: PartSlots[]; services: (HolderColumns | HeldView)[] }): {
+export function unfilledSlots({ parts, services }: { parts: PartSlots[]; services: { held: boolean }[] }): {
   programme: number
   duty: number
 } {
@@ -24,7 +22,7 @@ export function unfilledSlots({ parts, services }: { parts: PartSlots[]; service
       (part.preset?.hasReaderSlot === true && part.assistantId == null ? 1 : 0),
     0,
   )
-  return { programme, duty: services.filter(service => !isDutyHeld(service)).length }
+  return { programme, duty: services.filter(service => !service.held).length }
 }
 
 /**

@@ -198,7 +198,8 @@ function Services({
         {services.map(service => (
           <div
             key={service.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 border-border border-b py-1 text-sm"
+            // A long text wraps beside its service's name, as on paper, rather than cover it.
+            className="grid grid-cols-[minmax(0,1fr)_fit-content(60%)] items-baseline gap-x-3 border-border border-b py-1 text-sm"
           >
             <span className="text-muted-foreground">{service.name}</span>
             {service.holder ? (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dutyHolder, dutyHolderLabel, isDutyHeld } from './duty-holder'
+import { dutyHolder, dutyHolderLabel, isDutyHeld, isHeldOnPage } from './duty-holder'
 
 const open = { assigneeId: null, assigneeGroupId: null, assigneeText: null }
 
@@ -14,10 +14,19 @@ describe('isDutyHeld', () => {
     expect(isDutyHeld(open)).toBe(false)
   })
 
-  it('reads a page’s holder too, absent when a person or nobody holds it', () => {
-    expect(isDutyHeld({ assigneeId: null, holder: { kind: 'text', text: 'Mairie' } })).toBe(true)
-    expect(isDutyHeld({ assigneeId: 7 })).toBe(true)
+  it('does not read a row without its three columns', () => {
+    // @ts-expect-error a reader that forgets the group and the text would take a held duty for an open one
     expect(isDutyHeld({ assigneeId: null })).toBe(false)
+    // @ts-expect-error the same with the text alone forgotten
+    expect(isDutyHeld({ assigneeId: null, assigneeGroupId: 3 })).toBe(true)
+  })
+})
+
+describe('isHeldOnPage', () => {
+  it('reads a page’s holder, absent when a person or nobody holds it', () => {
+    expect(isHeldOnPage({ assigneeId: null, holder: { kind: 'text', text: 'Mairie' } })).toBe(true)
+    expect(isHeldOnPage({ assigneeId: 7 })).toBe(true)
+    expect(isHeldOnPage({ assigneeId: null })).toBe(false)
   })
 })
 

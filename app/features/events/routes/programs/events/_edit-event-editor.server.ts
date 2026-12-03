@@ -168,6 +168,7 @@ async function inFormOf(db: Parameters<typeof inFormSchedules>[0], can: Can, ask
       assigneeId: service.assigneeId,
       hasConflict: service.hasConflict,
       assignee: service.assignee && { firstname: service.assignee.firstname, lastname: service.assignee.lastname },
+      ...(service.holder && { holder: service.holder }),
     }))
     .filter(service => service.scheduleId != null && ids.includes(service.scheduleId))
   const users = await db.member.findMany({

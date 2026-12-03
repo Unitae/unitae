@@ -17,25 +17,10 @@ describe('unfilledSlots', () => {
   })
 
   it('counts a service nobody holds', () => {
-    expect(unfilledSlots({ parts: [], services: [{ assigneeId: null }, { assigneeId: 4 }] })).toEqual({
+    expect(unfilledSlots({ parts: [], services: [{ held: false }, { held: true }] })).toEqual({
       programme: 0,
       duty: 1,
     })
-  })
-
-  it('counts no service a group or a text holds', () => {
-    const row = { assigneeId: null, assigneeGroupId: null, assigneeText: null }
-    expect(
-      unfilledSlots({
-        parts: [],
-        services: [
-          row,
-          { ...row, assigneeGroupId: 3 },
-          { ...row, assigneeText: 'Mairie' },
-          { assigneeId: null, holder: { kind: 'text', text: 'Mairie' } },
-        ],
-      }).duty,
-    ).toBe(1)
   })
 })
 

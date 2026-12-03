@@ -259,8 +259,9 @@ async function changeAssignees(
     const lacking = slot.assigneeId == null && untouched.has(slot.eventId)
     if (!lacking && slot.assigneeId !== (before[slot.templateItemId] ?? null)) continue
     const person = after[slot.templateItemId]
-    await db.item.update({
-      where: { id_congregationId: { id: slot.id, congregationId } },
+    // Where it stays a person's or nobody's: a group or a text given meanwhile stays.
+    await db.item.updateMany({
+      where: { id: slot.id, congregationId, assigneeGroupId: null, assigneeText: null },
       data: { assigneeId: person != null && known.has(person) ? person : null, hasConflict: false },
     })
     given.add(slot.eventId)

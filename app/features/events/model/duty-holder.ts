@@ -12,16 +12,14 @@ export interface HolderColumns {
   assigneeText: string | null
 }
 
-/** A duty as a page has it: `holder` absent when a person holds it, or nobody. */
-export interface HeldView {
-  assigneeId: number | null
-  holder?: DutyHolder
+/** Whether somebody holds the duty: a person, a group or a text. */
+export function isDutyHeld(duty: HolderColumns): boolean {
+  return duty.assigneeId != null || duty.assigneeGroupId != null || duty.assigneeText != null
 }
 
-/** Whether somebody holds the duty: a person, a group or a text. */
-export function isDutyHeld(duty: HolderColumns | HeldView): boolean {
-  if (duty.assigneeId != null) return true
-  return 'assigneeText' in duty ? duty.assigneeGroupId != null || duty.assigneeText != null : duty.holder != null
+/** The same for a duty a page has been sent: `holder` is absent when a person holds it, or nobody. */
+export function isHeldOnPage(duty: { assigneeId: number | null; holder?: DutyHolder }): boolean {
+  return duty.assigneeId != null || duty.holder != null
 }
 
 /** The duties nobody holds, as a query. */
