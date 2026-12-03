@@ -81,8 +81,13 @@ export async function stoppable(tx: Tx, congregationId: number, of: RuleData = {
   await tx.eventKindScheduleTemplate.create({
     data: { eventKindId: kind.id, scheduleTemplateId: template.id, order: 0, inForm: true, congregationId },
   })
-  const conductor = await tx.templateItem.create({
-    data: { name: 'Conducteur', scheduleTemplateId: template.id, congregationId },
+  // As « Modèles de planning » writes it: the item is the database's mirror of the duty, and goes with it.
+  const duty = await tx.templateServicePart.create({
+    data: { name: 'Conducteur', key: `duty-${seq++}`, scheduleTemplateId: template.id, congregationId },
+  })
+  const conductor = await tx.templateItem.findFirstOrThrow({
+    where: { legacyServiceId: duty.id, congregationId },
+    select: { id: true },
   })
   const alain = await person('DUBOIS')
   const julien = await person('GIRARD')

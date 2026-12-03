@@ -203,6 +203,8 @@ const CANCELLED_PAYLOAD = z.object({
       duties: z.string(),
       /** Its last day, written out; null when it never takes place. */
       lastDay: z.string().nullable(),
+      /** The repetition it was to take over from. */
+      follows: z.number().int().positive().nullish(),
     }),
   ),
   assignments: z.array(
@@ -233,12 +235,12 @@ export function readCancelledPayload(stored: unknown): CancelledNotice {
 }
 
 /**
- * The stops its reader is told of: what stops, or, when nothing does, what never takes place. Named by a repetition and by
- * the change that was to follow it, they are told of the first alone; both are kept, for when the first goes on after all.
+ * The stops its reader is told of: not one that never takes place after a repetition that stops, which goes without
+ * saying. It is kept all the same, for when that one goes on after all.
  */
 export function shownStops(stopped: CancelledNotice['stopped']): CancelledNotice['stopped'] {
-  const stops = stopped.filter(line => line.lastDay != null)
-  return stops.length > 0 ? stops : stopped
+  const stops = new Set(stopped.filter(line => line.lastDay != null).map(line => line.ruleId))
+  return stopped.filter(line => line.lastDay != null || line.follows == null || !stops.has(line.follows))
 }
 
 // A repetition stopped, or an event kind deleted, took events with published schedules (D67, D78): one e-mail per

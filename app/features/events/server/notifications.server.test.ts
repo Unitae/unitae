@@ -104,18 +104,28 @@ describe('an assignment e-mail names the room', () => {
 })
 
 // Named by a repetition and by its change to come, a person is told that the first stops: that the second, which follows
-// it, never takes place goes without saying, until the first goes on after all.
+// it, never takes place goes without saying, until the first goes on after all. One that follows nothing is always said.
 describe('shownStops', () => {
-  const line = (ruleId: number, lastDay: string | null) => ({
+  const line = (ruleId: number, lastDay: string | null, follows: number | null = null) => ({
     ruleId,
     when: 'chaque mercredi',
     duties: 'Conducteur',
     lastDay,
+    follows,
   })
 
-  it('says what stops, or else what never takes place', () => {
-    expect(shownStops([line(1, '8 déc.'), line(2, null)])).toEqual([line(1, '8 déc.')])
-    expect(shownStops([line(2, null)])).toEqual([line(2, null)])
+  it('leaves out what never takes place after a repetition that stops', () => {
+    expect(shownStops([line(1, '8 déc.'), line(2, null, 1)])).toEqual([line(1, '8 déc.')])
+  })
+
+  it('says it once that one goes on, and of one that follows nothing', () => {
+    expect(shownStops([line(2, null, 1)])).toEqual([line(2, null, 1)])
+    expect(shownStops([line(1, '8 déc.'), line(3, null)])).toEqual([line(1, '8 déc.'), line(3, null)])
     expect(shownStops([])).toEqual([])
+  })
+
+  it('reads a line written before it said what it follows', () => {
+    const { follows: _follows, ...older } = line(2, null)
+    expect(shownStops([line(1, '8 déc.'), older])).toEqual([line(1, '8 déc.'), older])
   })
 })

@@ -435,8 +435,8 @@ question on one of its events:
 - **« Arrêter… »** (D32, D67, D78): the rule gets `validUntil` = its last day; after it, the events are deleted with
   their schedules after a dialog saying what goes and who is told; events changed on their own, with counts or begun
   stay, linked to it. A change to come starting after the last day is deleted with its events, those that stay becoming
-  events of their own; a rule that has not started is deleted whole; its kind's mark becomes that of the one left, or goes with its stored
-  weekday when none is, so the backfill gives it none and the next one starts afresh. Lengthened, its mark (and its kind's, when it is the only one) goes back to its
+  events of their own; a rule that has not started is deleted whole; with one left or none, its kind's mark goes back to
+  yesterday, and with none its stored weekday goes, so the backfill gives it none and the next one starts afresh. Lengthened, its mark (and its kind's, when it is the only one) goes back to its
   former end, so the job makes the weeks after it.
 - The job creates events only inside each rule's validity, one per occurrence (the unique index), each
   with the kind's schedules (D65).

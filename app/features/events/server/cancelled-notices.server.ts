@@ -41,6 +41,8 @@ export interface StoppedRule {
   createdAt: Date
   wholeDays: boolean
   lastDay: string | null
+  /** The repetition it was to take over from, when there is one. */
+  follows: number | null
 }
 
 interface NoticeContext {
@@ -165,6 +167,7 @@ async function stoppedLines(
         when: whenOf(rule),
         duties,
         lastDay: rule.lastDay == null ? null : shortDay(rule.lastDay, today),
+        ...(rule.follows != null && { follows: rule.follows }),
       },
     })),
   )

@@ -93,7 +93,7 @@ async function stop(
   for (const { id, validUntil } of plan.ended) {
     await db.recurrenceRule.update({ where: { id_congregationId: { id, congregationId } }, data: { validUntil } })
   }
-  await removeRules(db, chain, plan.removed, congregationId)
+  await removeRules(db, chain, plan.removed, { congregationId, yesterday: addDays(dayOf(now, timeZone), -1) })
 
   const [rule] = chain
   if (rule == null) throw new Error('a repetition to stop')
@@ -115,6 +115,7 @@ async function stop(
     select: { name: true, wholeDays: true },
   })
   const stopped: StoppedRule[] = chain
+    .map((each, index) => ({ ...each, follows: chain[index - 1]?.id ?? null }))
     .filter(each => plan.removed.includes(each.id) || each.id === plan.stopsAt)
     .map(each => ({
       ...each,
@@ -160,23 +161,25 @@ async function deleteEvents(
 }
 
 /**
- * Deletes repetitions that never take place. A kind's mark says what was made for all it ever had: with one left, it is
- * that one's (extendTemplate reads the two as one); with none, nothing was, and the kind loses its weekday, or the job
- * would give it one.
+ * Deletes repetitions that never take place. A kind's mark says what was made for all it ever had, and is read with that
+ * of its only repetition, the later of the two: with one left or none, it goes back to yesterday, or the weeks made for
+ * the one that goes would pass for left out on purpose. Never to no mark at all: a first run would start after the kind's
+ * last event, one that stayed among them. With none left the kind loses its weekday too, or the job would give it one.
  */
-async function removeRules(db: TransactionClient, chain: Chain, ids: number[], congregationId: number) {
+async function removeRules(
+  db: TransactionClient,
+  chain: Chain,
+  ids: number[],
+  { congregationId, yesterday }: { congregationId: number; yesterday: string },
+) {
   const [rule] = chain
   if (rule == null || ids.length === 0) return
   await db.recurrenceRule.deleteMany({ where: { id: { in: ids }, congregationId } })
-  const left = await db.recurrenceRule.findMany({
-    where: { eventKindId: rule.eventKindId, congregationId },
-    select: { generatedUntil: true },
-  })
-  const [only, ...others] = left
-  if (others.length > 0) return
+  const left = await db.recurrenceRule.count({ where: { eventKindId: rule.eventKindId, congregationId } })
+  if (left > 1) return
   await db.eventTemplate.update({
     where: { id_congregationId: { id: rule.eventKindId, congregationId } },
-    data: only == null ? { weekDay: null, generatedUntil: null } : { generatedUntil: only.generatedUntil },
+    data: { generatedUntil: yesterday, ...(left === 0 && { weekDay: null }) },
   })
 }
 

@@ -81,6 +81,7 @@ test.describe('Repetitions page', () => {
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Annuler' }).click()
     await expect(dialog).toBeHidden()
+    await expect(stop).toBeFocused()
   })
 
   // Nothing is saved: the form is checked up to what it says the change would do.

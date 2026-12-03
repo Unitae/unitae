@@ -1,5 +1,5 @@
 import { Callout } from '@unitae/ui'
-import { useEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import { useFetcher } from 'react-router'
 import { endOf } from '~/features/events/model/repetition-end'
 import type { RepetitionEnd } from '~/features/events/server/repetition-end.queries'
@@ -21,6 +21,8 @@ interface RepetitionEndDialogProps {
   ending: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** What opened it, focused again when it closes. */
+  trigger: RefObject<HTMLButtonElement | null>
 }
 
 interface Loaded {
@@ -35,7 +37,15 @@ type Saved = { ok: true } | { ok: false; error: string }
  * « Arrêter… », or « Changer la fin… » once it has an end (spec D32, D67, D78): its last day, and what that day takes
  * away, keeps and tells, as it stands when the dialog opens.
  */
-export function RepetitionEndDialog({ ruleId, title, today, ending, open, onOpenChange }: RepetitionEndDialogProps) {
+export function RepetitionEndDialog({
+  ruleId,
+  title,
+  today,
+  ending,
+  open,
+  onOpenChange,
+  trigger,
+}: RepetitionEndDialogProps) {
   const reader = useFetcher<Loaded>({ key: `repetition-end-${ruleId}` })
   const address = `/programs/repetitions/${ruleId}/end`
   // Held here, not by the form: the save reads the repetition again, and the form goes while it does.
@@ -56,7 +66,17 @@ export function RepetitionEndDialog({ ruleId, title, today, ending, open, onOpen
   }, [open, saved])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent
+        onCloseAutoFocus={event => {
+          // Back to the button that opened it, or, the repetition gone with its panel, to the list.
+          const target = trigger.current?.isConnected
+            ? trigger.current
+            : document.querySelector<HTMLElement>('[data-row-primary]')
+          if (target == null) return
+          event.preventDefault()
+          target.focus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>
             {ending ? m.repetitions_end_title_change({ title }) : m.repetitions_end_title({ title })}

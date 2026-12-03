@@ -238,6 +238,29 @@ describe('endRepetition, on a last day', () => {
     ])
   })
 
+  // It stays as an event of its own kind, unlinked: with no mark, the next repetition would start after it.
+  it('starts the next repetition of its kind today, whatever event of it stayed ahead', async () => {
+    const days = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validFrom: '2027-01-06', generatedUntil: null })
+      const own = await f.event('2027-01-13')
+      await tx.event.update({ where: { id: own.id }, data: { changedOnce: true } })
+      await end(tx, f, '2026-11-30')
+      await tx.recurrenceRule.create({
+        data: {
+          eventKindId: f.kind,
+          weekDay: 2,
+          startTime: '18:00',
+          endTime: '19:00',
+          validFrom: '2026-12-08',
+          congregationId,
+        },
+      })
+      await job(tx, f, NOW)
+      return (await daysOf(tx, f)).slice(0, 3)
+    })
+    expect(days).toEqual(['2026-12-08', '2026-12-15', '2026-12-22'])
+  })
+
   it('brings the weeks of a lengthened one back though another of its kind goes the same day', async () => {
     const days = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId, { validUntil: '2026-12-08' })

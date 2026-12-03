@@ -1,5 +1,5 @@
 import { SidePanel, type SidePanelWalk } from '@unitae/ui'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { RepetitionGroup, RepetitionRow } from '~/features/events/model/repetitions.type'
 import { RepetitionEndDialog } from '~/features/events/ui/RepetitionEndDialog'
@@ -104,6 +104,7 @@ export function RepetitionPanel({ row, kind, today, canEdit, docked, walk, onClo
 /** « Modifier », and « Arrêter… » or « Changer la fin… » once it has one (D78). */
 function RepetitionActions({ row, title, today }: { row: RepetitionRow; title: string; today: string }) {
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
   const ending = row.chainEnd != null
   return (
     <div className="flex flex-wrap gap-2">
@@ -111,6 +112,7 @@ function RepetitionActions({ row, title, today }: { row: RepetitionRow; title: s
         <Link to={`/programs/repetitions/${row.id}/edit`}>{m.repetitions_panel_edit()}</Link>
       </Button>
       <Button
+        ref={trigger}
         type="button"
         size="sm"
         variant="ghost"
@@ -129,6 +131,7 @@ function RepetitionActions({ row, title, today }: { row: RepetitionRow; title: s
           ending={ending}
           open={open}
           onOpenChange={setOpen}
+          trigger={trigger}
         />
       </div>
     </div>

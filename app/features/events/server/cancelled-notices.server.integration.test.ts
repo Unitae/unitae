@@ -210,7 +210,15 @@ describe('tellCancelled, when a repetition stops', () => {
       [
         'programme.assignment.cancelled',
         o.f.alain.account,
-        [{ ruleId: o.next, when: 'chaque mercredi à 10:00', duties: 'Conducteur', lastDay: null }],
+        [
+          {
+            ruleId: o.next,
+            when: 'chaque mercredi à 10:00',
+            duties: 'Conducteur',
+            lastDay: null,
+            follows: o.f.rule,
+          },
+        ],
       ],
     ])
   })
