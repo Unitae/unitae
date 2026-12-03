@@ -12,6 +12,7 @@ const row = (overrides: Partial<RepetitionRow> = {}): RepetitionRow => ({
   validUntil: null,
   ended: false,
   next: null,
+  chainEnd: null,
   upcomingEvents: 0,
   ownEvents: 0,
   ...overrides,

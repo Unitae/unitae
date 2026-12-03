@@ -313,6 +313,7 @@
     "notification_programme_assignment_assigned": "Foi-lhe atribuída uma designação ou tarefa",
     "notification_programme_assignment_unassigned": "Foi-lhe retirada uma designação ou tarefa",
     "notification_programme_assignment_moved": "As suas designações mudam de data",
+    "notification_programme_assignment_cancelled": "As suas designações são canceladas",
     "board_sections_new_success": "A secção “{name}” foi criada com êxito.",
     "board_sections_edit_success": "A secção “{name}” foi atualizada com êxito.",
     "board_sections_visibility_self_lockout_warning": "Não vai receber as notificações desta secção.",
@@ -886,6 +887,7 @@
     "email_territory_sync_failed_subject": "A sincronização BANO falhou",
     "email_programme_assigned_subject": "Foi-lhe atribuída uma designação no programa",
     "email_programme_moved_subject": "As suas designações mudam de data",
+    "email_programme_cancelled_subject": "Designações canceladas",
     "email_programme_unassigned_subject": "A sua designação no programa foi cancelada",
     "verify_email_title": "Confirmar o seu endereço de e-mail",
     "verify_email_message": "Para terminar, abra a ligação enviada para {email}. É válida durante 24 horas.",
@@ -3965,6 +3967,12 @@
     "email_programme_moved_heading": "As suas designações mudam de data.",
     "email_programme_moved_body": "{eventName} realiza-se {eventDate}. Eis as suas designações, com a data anterior e a nova.",
     "email_programme_moved_line": "{before} → {after}",
+    "email_programme_cancelled_preview": "Há designações que já não se realizam…",
+    "email_programme_cancelled_heading": "Designações canceladas.",
+    "email_programme_cancelled_stopped": "“{eventName}”, {when}, deixa de se repetir depois de {lastDay}.",
+    "email_programme_cancelled_never": "“{eventName}”, {when}, afinal não se realiza.",
+    "email_programme_cancelled_duties": "Designação cancelada: {duties}",
+    "email_programme_cancelled_body": "Estas designações de “{eventName}” já não se realizam:",
     "email_programme_assigned_greeting": "Olá, {name}!",
     "email_programme_assigned_body_1": "Foi-lhe atribuída a função de {role} em “{assignmentName}”, na reunião {eventName} ({eventDate}).",
     "email_programme_assigned_body_2": "Consulte a página do programa para ver o tema, os detalhes e quaisquer recursos associados.",
@@ -5932,6 +5940,7 @@
     "notification_programme_assignment_assigned_description": "Meia hora depois, caso a designação seja entretanto cancelada.",
     "notification_programme_assignment_unassigned_description": "Só se a designação já lhe tiver sido comunicada.",
     "notification_programme_assignment_moved_description": "Meia hora depois, quando uma recorrência muda de dia ou de horário.",
+    "notification_programme_assignment_cancelled_description": "Meia hora depois, quando uma recorrência termina ou um tipo de evento é eliminado.",
     "account_privacy_subtitle": "Os seus dados pessoais e os seus direitos.",
     "account_consent_title": "Consentimento",
     "account_consent_given": "Dado em {date} · versão {version}",
@@ -8065,8 +8074,12 @@
     "repetitions_walk_next": "Recorrência seguinte",
     "audit_log_action_recurrence_rule_created": "Recorrência criada",
     "audit_log_action_recurrence_rule_updated": "Recorrência alterada",
+    "audit_log_action_recurrence_rule_ended": "Recorrência terminada",
+    "audit_log_action_recurrence_rule_deleted": "Recorrência eliminada",
     "repetitions_notice_when": "cada {day} às {start}, a partir de {from}",
     "repetitions_notice_when_days": "cada {day}, a partir de {from}",
+    "repetitions_notice_each": "cada {day} às {start}",
+    "repetitions_notice_each_days": "cada {day}",
     "repetitions_error_weekday": "Escolha um dia da semana.",
     "repetitions_error_until": "Não antes do primeiro dia.",
     "repetitions_new": "Nova recorrência",
@@ -8180,7 +8193,7 @@
     ],
     "repetitions_panel_change_edit": "Alterar esta mudança",
     "repetitions_own_banner_left": "Fazia parte de «{repetition}»",
-    "repetitions_own_banner_left_body": "A recorrência mudou; este evento ficou como estava.",
+    "repetitions_own_banner_left_body": "A recorrência mudou ou terminou; este evento ficou como estava.",
     "repetitions_panel_edit": "Alterar",
     "repetitions_own_banner": "Faz parte de «{repetition}»",
     "repetitions_own_banner_body": "O que alterar aqui vale apenas para este evento. Para os seguintes, altere a recorrência.",
@@ -8189,5 +8202,134 @@
     "repetitions_own_value": "Próprio deste evento",
     "repetitions_own_back": "voltar a {value}",
     "repetitions_own_back_none": "voltar a nenhuma resposta",
-    "repetitions_own_reverted": "Valor da recorrência reposto."
+    "repetitions_own_reverted": "Valor da recorrência reposto.",
+    "repetitions_panel_stop": "Terminar…",
+    "repetitions_panel_change_end": "Mudar o fim…",
+    "repetitions_end_title": "Terminar «{title}»?",
+    "repetitions_end_title_change": "Mudar o fim de «{title}»",
+    "repetitions_end_description": "Deixa de ter eventos depois do seu último dia.",
+    "repetitions_end_loading": "A ler os seus eventos…",
+    "repetitions_end_last_day": "Último dia",
+    "repetitions_end_endless": "Sem fim",
+    "repetitions_end_stop": "Terminar",
+    "repetitions_end_save": "Guardar",
+    "repetitions_end_not_started": "Ainda não começou: a recorrência é eliminada.",
+    "repetitions_end_change": "A mudança prevista, a partir de {day}, também desaparece.",
+    "repetitions_end_none": "Nenhum evento a eliminar.",
+    "repetitions_end_goes": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento eliminado, com os seus planeamentos.",
+                "countPlural=*": "{count} eventos eliminados, com os seus planeamentos."
+            }
+        }
+    ],
+    "repetitions_end_goes_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento eliminado",
+                "countPlural=*": "{count} eventos eliminados"
+            }
+        }
+    ],
+    "repetitions_end_prepared_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} preparado",
+                "countPlural=*": "{count} preparados"
+            }
+        }
+    ],
+    "repetitions_end_goes_prepared": "{events}, dos quais {prepared}, com os seus planeamentos.",
+    "repetitions_end_own": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento com valores próprios fica ({days}).",
+                "countPlural=*": "{count} eventos com valores próprios ficam ({days})."
+            }
+        }
+    ],
+    "repetitions_end_counted": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento com assistência registada fica ({days}).",
+                "countPlural=*": "{count} eventos com assistência registada ficam ({days})."
+            }
+        }
+    ],
+    "repetitions_end_past": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento já começado fica ({days}).",
+                "countPlural=*": "{count} eventos já começados ficam ({days})."
+            }
+        }
+    ],
+    "repetitions_end_told": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} pessoa é avisada por e-mail.",
+                "countPlural=*": "{count} pessoas são avisadas por e-mail."
+            }
+        }
+    ],
+    "repetitions_end_nobody": "Ninguém é avisado.",
+    "repetitions_end_goes_on": "Depois de {from}, os seus eventos voltam todas as semanas; são criados durante a noite, com dois meses de antecedência.",
+    "repetitions_end_goes_on_until": "Depois de {from}, os seus eventos voltam todas as semanas até {until}; são criados durante a noite, com dois meses de antecedência.",
+    "repetitions_end_error_past": "O último dia não pode ser no passado.",
+    "repetitions_end_error_ended": "Esta recorrência já terminou.",
+    "repetitions_end_flash_ended": "Recorrência terminada.",
+    "repetitions_end_flash_removed": "Recorrência eliminada.",
+    "repetitions_end_flash_lengthened": "Fim guardado.",
+    "repetitions_end_flash_deleted": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento eliminado.",
+                "countPlural=*": "{count} eventos eliminados."
+            }
+        }
+    ]
 }

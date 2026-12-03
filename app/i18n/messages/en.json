@@ -313,6 +313,7 @@
     "notification_programme_assignment_assigned": "You are given a part or a service",
     "notification_programme_assignment_unassigned": "A part or a service is taken from you",
     "notification_programme_assignment_moved": "Your assignments move to another date",
+    "notification_programme_assignment_cancelled": "Your assignments are cancelled",
     "board_sections_new_success": "Section “{name}” created successfully.",
     "board_sections_edit_success": "Section “{name}” updated successfully.",
     "board_sections_visibility_self_lockout_warning": "You will not be among the recipients of this section.",
@@ -886,6 +887,7 @@
     "email_territory_sync_failed_subject": "The BANO sync failed",
     "email_programme_assigned_subject": "You have been assigned to the program",
     "email_programme_moved_subject": "Your assignments move to another date",
+    "email_programme_cancelled_subject": "Assignments cancelled",
     "email_programme_unassigned_subject": "Your program assignment was cancelled",
     "verify_email_title": "Verify your email address",
     "verify_email_message": "To finish, open the link sent to {email}. It is valid for 24 hours.",
@@ -3965,6 +3967,12 @@
     "email_programme_moved_heading": "Your assignments move to another date.",
     "email_programme_moved_body": "{eventName} takes place {eventDate}. Here are your assignments, with their old and new dates.",
     "email_programme_moved_line": "{before} → {after}",
+    "email_programme_cancelled_preview": "Some assignments no longer take place…",
+    "email_programme_cancelled_heading": "Assignments cancelled.",
+    "email_programme_cancelled_stopped": "“{eventName}”, {when}, no longer takes place after {lastDay}.",
+    "email_programme_cancelled_never": "“{eventName}”, {when}, will not take place after all.",
+    "email_programme_cancelled_duties": "Assignment cancelled: {duties}",
+    "email_programme_cancelled_body": "These assignments for “{eventName}” no longer take place:",
     "email_programme_assigned_greeting": "Hello {name},",
     "email_programme_assigned_body_1": "You have been assigned as {role} for “{assignmentName}” on {eventName} ({eventDate}).",
     "email_programme_assigned_body_2": "Have a look at the program page for the topic, the details, and any linked resources.",
@@ -5932,6 +5940,7 @@
     "notification_programme_assignment_assigned_description": "Half an hour later, in case the assignment is undone in the meantime.",
     "notification_programme_assignment_unassigned_description": "Only if the assignment had already been announced to you.",
     "notification_programme_assignment_moved_description": "Half an hour later, when a recurring event changes day or times.",
+    "notification_programme_assignment_cancelled_description": "Half an hour later, when a recurring event stops or an event type is deleted.",
     "account_privacy_subtitle": "Your personal data and your rights.",
     "account_consent_title": "Consent",
     "account_consent_given": "Given on {date} · version {version}",
@@ -8065,8 +8074,12 @@
     "repetitions_walk_next": "Next recurring event",
     "audit_log_action_recurrence_rule_created": "Recurring event created",
     "audit_log_action_recurrence_rule_updated": "Recurring event changed",
+    "audit_log_action_recurrence_rule_ended": "Recurring event stopped",
+    "audit_log_action_recurrence_rule_deleted": "Recurring event deleted",
     "repetitions_notice_when": "every {day} at {start}, from {from}",
     "repetitions_notice_when_days": "every {day}, from {from}",
+    "repetitions_notice_each": "every {day} at {start}",
+    "repetitions_notice_each_days": "every {day}",
     "repetitions_error_weekday": "Choose a day of the week.",
     "repetitions_error_until": "Not before its first day.",
     "repetitions_new": "New recurring event",
@@ -8180,7 +8193,7 @@
     ],
     "repetitions_panel_change_edit": "Edit this change",
     "repetitions_own_banner_left": "Was part of “{repetition}”",
-    "repetitions_own_banner_left_body": "The recurring event has changed; this event stayed as it was.",
+    "repetitions_own_banner_left_body": "The recurring event has changed or stopped; this event stayed as it was.",
     "repetitions_panel_edit": "Edit",
     "repetitions_own_banner": "Part of “{repetition}”",
     "repetitions_own_banner_body": "What you change here applies to this event only. For the next ones, edit the recurring event.",
@@ -8189,5 +8202,134 @@
     "repetitions_own_value": "Own to this event",
     "repetitions_own_back": "back to {value}",
     "repetitions_own_back_none": "back to no answer",
-    "repetitions_own_reverted": "The recurring event’s value is back."
+    "repetitions_own_reverted": "The recurring event’s value is back.",
+    "repetitions_panel_stop": "Stop…",
+    "repetitions_panel_change_end": "Change the end…",
+    "repetitions_end_title": "Stop “{title}”?",
+    "repetitions_end_title_change": "Change the end of “{title}”",
+    "repetitions_end_description": "It has no event after its last day.",
+    "repetitions_end_loading": "Reading its events…",
+    "repetitions_end_last_day": "Last day",
+    "repetitions_end_endless": "No end",
+    "repetitions_end_stop": "Stop",
+    "repetitions_end_save": "Save",
+    "repetitions_end_not_started": "It has not started: the recurring event is deleted.",
+    "repetitions_end_change": "The change to come, from {day}, goes too.",
+    "repetitions_end_none": "No event to delete.",
+    "repetitions_end_goes": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event deleted, with its schedules.",
+                "countPlural=*": "{count} events deleted, with their schedules."
+            }
+        }
+    ],
+    "repetitions_end_goes_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event deleted",
+                "countPlural=*": "{count} events deleted"
+            }
+        }
+    ],
+    "repetitions_end_prepared_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} prepared",
+                "countPlural=*": "{count} prepared"
+            }
+        }
+    ],
+    "repetitions_end_goes_prepared": "{events}, {prepared}, with their schedules.",
+    "repetitions_end_own": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event with its own values stays ({days}).",
+                "countPlural=*": "{count} events with their own values stay ({days})."
+            }
+        }
+    ],
+    "repetitions_end_counted": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event with attendance recorded stays ({days}).",
+                "countPlural=*": "{count} events with attendance recorded stay ({days})."
+            }
+        }
+    ],
+    "repetitions_end_past": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event already started stays ({days}).",
+                "countPlural=*": "{count} events already started stay ({days})."
+            }
+        }
+    ],
+    "repetitions_end_told": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} person is told by e-mail.",
+                "countPlural=*": "{count} people are told by e-mail."
+            }
+        }
+    ],
+    "repetitions_end_nobody": "Nobody is told.",
+    "repetitions_end_goes_on": "After {from}, its events come back every week; they are created overnight, two months ahead.",
+    "repetitions_end_goes_on_until": "After {from}, its events come back every week until {until}; they are created overnight, two months ahead.",
+    "repetitions_end_error_past": "The last day can’t be in the past.",
+    "repetitions_end_error_ended": "This recurring event has already ended.",
+    "repetitions_end_flash_ended": "Recurring event stopped.",
+    "repetitions_end_flash_removed": "Recurring event deleted.",
+    "repetitions_end_flash_lengthened": "End saved.",
+    "repetitions_end_flash_deleted": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event deleted.",
+                "countPlural=*": "{count} events deleted."
+            }
+        }
+    ]
 }

@@ -5,7 +5,7 @@ title: Où voir les réunions qui reviennent chaque semaine ?
 summary: La page Évènements récurrents liste ce qui revient chaque semaine, type par type, avec les évènements à venir de chaque récurrence.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: récurrence, récurrences, évènement récurrent, évènements récurrents, chaque semaine, répétition, régulier, réunion régulière, jour, horaires, à partir du, terminée
+keywords: récurrence, récurrences, évènement récurrent, évènements récurrents, chaque semaine, répétition, régulier, réunion régulière, jour, horaires, à partir du, terminée, arrêter, supprimer, dernier jour
 related: schedules
 order: 3
 ---
@@ -46,3 +46,15 @@ Ce qu’un évènement a de propre, comme une réponse ou une personne, il le ga
 Les personnes d’un planning publié qui change de date reçoivent un seul e-mail, avec toutes leurs attributions, leur ancienne date et la nouvelle. Une personne que la récurrence nomme est prévenue une fois pour la récurrence. Un changement à venir se voit sur la ligne de la récurrence ; **Modifier ce changement**, dans son panneau, le reprend.
 
 Un évènement qu’on renomme ou qu’on déplace sur sa propre page devient propre à lui-même : la récurrence ne le change plus.
+
+## Arrêter une récurrence
+
+**Arrêter…**, dans le panneau d’une récurrence, demande son **dernier jour**. Après lui :
+
+- ses évènements sont supprimés avec leurs plannings, même ceux que vous avez préparés ;
+- un évènement changé pour lui seul, dont l’assistance est saisie ou déjà commencé reste ;
+- un changement à venir disparaît aussi, et une récurrence qui n’a pas commencé est supprimée.
+
+La fenêtre dit combien d’évènements disparaissent, lesquels restent et combien de personnes sont prévenues, avant que vous ne confirmiez. Une personne attribuée dans un planning publié reçoit un seul e-mail, avec toutes ses attributions annulées ; une personne que la récurrence nomme, qu’elle ne se répète plus.
+
+Une récurrence qui a une fin montre **Changer la fin…** à la place : un jour plus tôt l’arrête de la même façon, un jour plus tard ou **Sans fin** fait revenir ses évènements, qui se créent dans la nuit. Une semaine que vous aviez supprimée avant l’arrêt revient alors aussi.

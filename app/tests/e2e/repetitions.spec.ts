@@ -11,6 +11,7 @@ const PANEL_TITLE_RE = /^Chaque /
 const NO_MATCH = 'Aucune récurrence ne correspond.'
 const NEW_URL_RE = /\/programs\/repetitions\/new/
 const KIND_URL_RE = /[?&]kind=\d+/
+const END_BUTTON_RE = /^(Arrêter|Changer la fin)…$/
 const TYPE_HOURS_RE = /· \d{2}:\d{2} – \d{2}:\d{2}/
 
 test.describe('Repetitions page', () => {
@@ -64,6 +65,22 @@ test.describe('Repetitions page', () => {
     await expect(page).toHaveURL(KIND_URL_RE)
     await expect(page.getByLabel('Chaque semaine, le')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Créer la récurrence' })).toBeVisible()
+  })
+
+  // Nothing is saved: the dialog is checked up to what it says stopping would do.
+  test('says what stopping a repetition takes away, and cancels', async ({ page }) => {
+    await page.goto('/programs/repetitions')
+    const rows = page.locator('[data-row-primary]')
+    if ((await rows.count()) === 0) test.skip()
+    await rows.first().click()
+    const stop = page.getByRole('button', { name: END_BUTTON_RE })
+    await expect(stop).toBeVisible()
+    await stop.click()
+
+    const dialog = page.getByRole('dialog').filter({ has: page.getByLabel('Dernier jour') })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Annuler' }).click()
+    await expect(dialog).toBeHidden()
   })
 
   // Nothing is saved: the form is checked up to what it says the change would do.

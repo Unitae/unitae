@@ -25,6 +25,8 @@ export interface RepetitionRow {
   ended: boolean
   /** The repetition taking over from it the day after it ends; only on one in force today. */
   next: RepetitionChange | null
+  /** The last day of it and of every change to come; null while the last of them is open-ended. */
+  chainEnd: string | null
   /** Its events from today on. */
   upcomingEvents: number
   /** Among them, those changed on their own (D21). */

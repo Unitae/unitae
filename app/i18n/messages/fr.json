@@ -315,6 +315,7 @@
     "notification_programme_assignment_assigned": "Une partie ou un service vous est attribué",
     "notification_programme_assignment_unassigned": "Une partie ou un service vous est retiré",
     "notification_programme_assignment_moved": "Vos attributions changent de date",
+    "notification_programme_assignment_cancelled": "Vos attributions sont annulées",
     "board_sections_new_success": "Section \"{name}\" créée avec succès.",
     "board_sections_edit_success": "Section \"{name}\" modifiée avec succès.",
     "board_sections_visibility_self_lockout_warning": "Vous ne ferez pas partie des destinataires de cette rubrique.",
@@ -888,6 +889,7 @@
     "email_territory_sync_failed_subject": "La synchronisation avec la BANO a échoué",
     "email_programme_assigned_subject": "Vous avez une attribution au programme",
     "email_programme_moved_subject": "Vos attributions changent de date",
+    "email_programme_cancelled_subject": "Attributions annulées",
     "email_programme_unassigned_subject": "Votre attribution au programme a été annulée",
     "verify_email_title": "Vérifiez votre adresse e-mail",
     "verify_email_message": "Pour terminer, ouvrez le lien envoyé à {email}. Il est valable 24 heures.",
@@ -3973,6 +3975,12 @@
     "email_programme_moved_heading": "Vos attributions changent de date.",
     "email_programme_moved_body": "{eventName} a lieu {eventDate}. Voici vos attributions, avec leur ancienne et leur nouvelle date.",
     "email_programme_moved_line": "{before} → {after}",
+    "email_programme_cancelled_preview": "Des attributions n’ont plus lieu…",
+    "email_programme_cancelled_heading": "Attributions annulées.",
+    "email_programme_cancelled_stopped": "« {eventName} », {when}, ne se répète plus après le {lastDay}.",
+    "email_programme_cancelled_never": "« {eventName} », {when}, n’aura finalement pas lieu.",
+    "email_programme_cancelled_duties": "Attribution annulée : {duties}",
+    "email_programme_cancelled_body": "Ces attributions de « {eventName} » n’ont plus lieu :",
     "email_programme_assigned_greeting": "Bonjour {name},",
     "email_programme_assigned_body_1": "Vous avez été désigné(e) comme {role} pour « {assignmentName} » lors de {eventName} ({eventDate}).",
     "email_programme_assigned_body_2": "Consultez la page du programme pour le sujet, les détails et les ressources associées.",
@@ -5932,6 +5940,7 @@
     "notification_programme_assignment_assigned_description": "Une demi-heure après, au cas où l’attribution serait annulée entre-temps.",
     "notification_programme_assignment_unassigned_description": "Seulement si l’attribution vous avait déjà été annoncée.",
     "notification_programme_assignment_moved_description": "Une demi-heure après, quand une récurrence change de jour ou d’horaires.",
+    "notification_programme_assignment_cancelled_description": "Une demi-heure après, quand une récurrence s’arrête ou qu’un type d’évènement est supprimé.",
     "account_privacy_subtitle": "Vos données personnelles et vos droits.",
     "account_consent_title": "Consentement",
     "account_consent_given": "Donné le {date} · version {version}",
@@ -8065,8 +8074,12 @@
     "repetitions_walk_next": "Récurrence suivante",
     "audit_log_action_recurrence_rule_created": "Récurrence créée",
     "audit_log_action_recurrence_rule_updated": "Récurrence modifiée",
+    "audit_log_action_recurrence_rule_ended": "Récurrence arrêtée",
+    "audit_log_action_recurrence_rule_deleted": "Récurrence supprimée",
     "repetitions_notice_when": "chaque {day} à {start}, à partir du {from}",
     "repetitions_notice_when_days": "chaque {day}, à partir du {from}",
+    "repetitions_notice_each": "chaque {day} à {start}",
+    "repetitions_notice_each_days": "chaque {day}",
     "repetitions_error_weekday": "Choisissez un jour de la semaine.",
     "repetitions_error_until": "Pas avant son premier jour.",
     "repetitions_new": "Nouvelle récurrence",
@@ -8180,7 +8193,7 @@
     ],
     "repetitions_panel_change_edit": "Modifier ce changement",
     "repetitions_own_banner_left": "Faisait partie de « {repetition} »",
-    "repetitions_own_banner_left_body": "La récurrence a changé ; cet évènement est resté comme il était.",
+    "repetitions_own_banner_left_body": "La récurrence a changé ou s’est arrêtée ; cet évènement est resté comme il était.",
     "repetitions_panel_edit": "Modifier",
     "repetitions_own_banner": "Fait partie de « {repetition} »",
     "repetitions_own_banner_body": "Ce que vous changez ici ne vaut que pour cet évènement. Pour les suivants, modifiez la récurrence.",
@@ -8189,5 +8202,134 @@
     "repetitions_own_value": "Propre à cet évènement",
     "repetitions_own_back": "revenir à {value}",
     "repetitions_own_back_none": "revenir à aucune réponse",
-    "repetitions_own_reverted": "Valeur de la récurrence remise."
+    "repetitions_own_reverted": "Valeur de la récurrence remise.",
+    "repetitions_panel_stop": "Arrêter…",
+    "repetitions_panel_change_end": "Changer la fin…",
+    "repetitions_end_title": "Arrêter « {title} » ?",
+    "repetitions_end_title_change": "Changer la fin de « {title} »",
+    "repetitions_end_description": "Elle n’a plus d’évènement après son dernier jour.",
+    "repetitions_end_loading": "Lecture de ses évènements…",
+    "repetitions_end_last_day": "Dernier jour",
+    "repetitions_end_endless": "Sans fin",
+    "repetitions_end_stop": "Arrêter",
+    "repetitions_end_save": "Enregistrer",
+    "repetitions_end_not_started": "Elle n’a pas commencé : la récurrence est supprimée.",
+    "repetitions_end_change": "Le changement à venir, à partir du {day}, disparaît aussi.",
+    "repetitions_end_none": "Aucun évènement à supprimer.",
+    "repetitions_end_goes": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement supprimé, avec ses plannings.",
+                "countPlural=*": "{count} évènements supprimés, avec leurs plannings."
+            }
+        }
+    ],
+    "repetitions_end_goes_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement supprimé",
+                "countPlural=*": "{count} évènements supprimés"
+            }
+        }
+    ],
+    "repetitions_end_prepared_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} préparé",
+                "countPlural=*": "{count} préparés"
+            }
+        }
+    ],
+    "repetitions_end_goes_prepared": "{events}, dont {prepared}, avec leurs plannings.",
+    "repetitions_end_own": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement qui a ses propres valeurs reste ({days}).",
+                "countPlural=*": "{count} évènements qui ont leurs propres valeurs restent ({days})."
+            }
+        }
+    ],
+    "repetitions_end_counted": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement dont l’assistance est saisie reste ({days}).",
+                "countPlural=*": "{count} évènements dont l’assistance est saisie restent ({days})."
+            }
+        }
+    ],
+    "repetitions_end_past": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement déjà commencé reste ({days}).",
+                "countPlural=*": "{count} évènements déjà commencés restent ({days})."
+            }
+        }
+    ],
+    "repetitions_end_told": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} personne est prévenue par e-mail.",
+                "countPlural=*": "{count} personnes sont prévenues par e-mail."
+            }
+        }
+    ],
+    "repetitions_end_nobody": "Personne n’est prévenu.",
+    "repetitions_end_goes_on": "Après le {from}, ses évènements reviennent chaque semaine ; ils se créent dans la nuit, deux mois à l’avance.",
+    "repetitions_end_goes_on_until": "Après le {from}, ses évènements reviennent chaque semaine jusqu’au {until} ; ils se créent dans la nuit, deux mois à l’avance.",
+    "repetitions_end_error_past": "Le dernier jour ne peut pas être passé.",
+    "repetitions_end_error_ended": "Cette récurrence est déjà terminée.",
+    "repetitions_end_flash_ended": "Récurrence arrêtée.",
+    "repetitions_end_flash_removed": "Récurrence supprimée.",
+    "repetitions_end_flash_lengthened": "Fin enregistrée.",
+    "repetitions_end_flash_deleted": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement supprimé.",
+                "countPlural=*": "{count} évènements supprimés."
+            }
+        }
+    ]
 }

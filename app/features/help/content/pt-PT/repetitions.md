@@ -5,7 +5,7 @@ title: Onde ver as reuniões que se repetem todas as semanas?
 summary: A página Eventos recorrentes lista o que se repete todas as semanas, tipo a tipo, com os eventos por vir de cada recorrência.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: recorrência, recorrências, evento recorrente, eventos recorrentes, todas as semanas, repetição, regular, reunião regular, dia, horário, a partir de, terminada
+keywords: recorrência, recorrências, evento recorrente, eventos recorrentes, todas as semanas, repetição, regular, reunião regular, dia, horário, a partir de, terminada, terminar, eliminar, último dia
 related: schedules
 order: 3
 ---
@@ -46,3 +46,15 @@ O que um evento tem de próprio, como uma resposta ou uma pessoa, mantém-se; o 
 As pessoas de um planeamento publicado que muda de data recebem um único e-mail, com todas as suas designações, a data anterior e a nova. Uma pessoa que a recorrência indica é avisada uma vez, pela recorrência. Uma mudança futura vê-se na linha da recorrência; **Alterar esta mudança**, no seu painel, retoma-a.
 
 Um evento que se renomeia ou desloca na sua própria página passa a ser próprio: a recorrência deixa de o alterar.
+
+## Terminar uma recorrência
+
+**Terminar…**, no painel de uma recorrência, pede o seu **último dia**. Depois dele:
+
+- os seus eventos são eliminados com os seus planeamentos, mesmo os que preparou;
+- um evento com valores próprios, com assistência registada ou já começado fica;
+- uma mudança prevista também desaparece, e uma recorrência que ainda não começou é eliminada.
+
+A janela diz quantos eventos desaparecem, quais ficam e quantas pessoas são avisadas, antes de confirmar. Uma pessoa designada num planeamento publicado recebe um só e-mail, com todas as suas designações canceladas; uma pessoa que a recorrência nomeia é avisada de que deixa de se repetir.
+
+Uma recorrência que tem fim mostra **Mudar o fim…** em vez disso: um dia mais cedo termina-a da mesma forma, um dia mais tarde ou **Sem fim** faz voltar os seus eventos, criados durante a noite. Uma semana que tinha eliminado antes também volta.

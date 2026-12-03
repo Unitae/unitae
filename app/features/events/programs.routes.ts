@@ -12,6 +12,7 @@ export const programsRoutes = [
     route('repetitions', 'features/events/routes/programs/repetitions.tsx'),
     route('repetitions/new', 'features/events/routes/programs/repetitions/new.tsx'),
     route('repetitions/:ruleId/edit', 'features/events/routes/programs/repetitions/edit.tsx'),
+    route('repetitions/:ruleId/end', 'features/events/routes/programs/repetitions/end.tsx'),
     ...prefix('events/:eventId', [
       index('features/events/routes/programs/events/view.tsx'),
       route('edit', 'features/events/routes/programs/events/edit.tsx'),

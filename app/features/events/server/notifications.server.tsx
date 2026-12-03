@@ -5,6 +5,7 @@ import * as m from '~/i18n/paraglide/messages'
 import ProgrammeAssignmentAssigned from '../emails/event-part-assigned'
 import ProgrammeAssignmentMoved from '../emails/event-part-moved'
 import ProgrammeAssignmentUnassigned from '../emails/event-part-unassigned'
+import ProgrammeAssignmentsCancelled from '../emails/event-parts-cancelled'
 import { PROGRAMME_ROLES } from '../model/template-role'
 
 const PROGRAMME_CATEGORY = { key: 'programme', label: () => m.notification_category_programme() }
@@ -17,12 +18,13 @@ export const PROGRAMME_ASSIGNMENT_TYPE = {
   assigned: 'programme.assignment.assigned',
   unassigned: 'programme.assignment.unassigned',
   moved: 'programme.assignment.moved',
+  cancelled: 'programme.assignment.cancelled',
 } as const
 
-/** A change to one assignment; the third type is a list of moved ones, told on its own (tellMoved). */
+/** A change to one assignment; the two others list several, told on their own (tellMoved, tellCancelled). */
 export type AssignmentChangeType = Exclude<
   (typeof PROGRAMME_ASSIGNMENT_TYPE)[keyof typeof PROGRAMME_ASSIGNMENT_TYPE],
-  typeof PROGRAMME_ASSIGNMENT_TYPE.moved
+  typeof PROGRAMME_ASSIGNMENT_TYPE.moved | typeof PROGRAMME_ASSIGNMENT_TYPE.cancelled
 >
 
 const ASSIGNMENT_PAYLOAD = z.object({
@@ -190,10 +192,86 @@ const programmeAssignmentMoved = defineNotificationType({
   },
 })
 
+const CANCELLED_PAYLOAD = z.object({
+  eventName: z.string(),
+  /** Repetitions its reader is named in that stop, instead of their dates. */
+  stopped: z.array(
+    z.object({
+      ruleId: z.number().int().positive(),
+      /** « chaque mercredi à 9:30 ». */
+      when: z.string(),
+      duties: z.string(),
+      /** Its last day, written out; null when it never takes place. */
+      lastDay: z.string().nullable(),
+    }),
+  ),
+  assignments: z.array(
+    z.object({
+      itemId: z.number().int().positive(),
+      assignmentName: z.string(),
+      room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).nullish(),
+      role: z.enum(PROGRAMME_ROLES),
+      date: z.string(),
+    }),
+  ),
+  link: z.string(),
+})
+
+/** What one person is told goes: a repetition that stops, assignments cancelled. */
+export type CancelledNotice = z.infer<typeof CANCELLED_PAYLOAD>
+
+/** What a waiting notice says goes; nothing when it can't be read, or there is none. */
+export function readCancelledPayload(stored: unknown): CancelledNotice {
+  const nothing: CancelledNotice = { eventName: '', stopped: [], assignments: [], link: '/board' }
+  if (stored == null) return nothing
+  try {
+    const parsed = CANCELLED_PAYLOAD.safeParse(typeof stored === 'string' ? JSON.parse(stored) : stored)
+    return parsed.success ? parsed.data : nothing
+  } catch {
+    return nothing
+  }
+}
+
+// A repetition stopped, or an event kind deleted, took events with published schedules (D67, D78): one e-mail per
+// person. Debounced like an assignment, so a repetition stopped by mistake and put back says only what did go.
+const programmeAssignmentsCancelled = defineNotificationType({
+  type: PROGRAMME_ASSIGNMENT_TYPE.cancelled,
+  category: PROGRAMME_CATEGORY,
+  label: () => m.notification_programme_assignment_cancelled(),
+  description: () => m.notification_programme_assignment_cancelled_description(),
+  audience: { member: true },
+  routing: { debounceMinutes: 30, recipientStrategy: 'entity-user' },
+  payload: CANCELLED_PAYLOAD,
+  subject: () => m.email_programme_cancelled_subject(),
+  renderEmail: ({ payload, recipient, congregation }) => (
+    <ProgrammeAssignmentsCancelled
+      email={recipient.email}
+      firstname={recipient.firstname ?? undefined}
+      eventName={payload.eventName}
+      stopped={payload.stopped}
+      assignments={payload.assignments.map(each => ({
+        id: `${each.itemId}-${each.role}-${each.room?.name ?? ''}`,
+        assignment: noticePartName(each.assignmentName, each.room),
+        date: each.date,
+      }))}
+      link={payload.link}
+      baseUrl={congregation.baseUrl}
+      platformName={congregation.displayName}
+    />
+  ),
+  example: {
+    eventName: 'Sample meeting',
+    stopped: [{ ruleId: 1, when: 'every Wednesday at 9:30', duties: 'Sample duty', lastDay: '8 Dec' }],
+    assignments: [{ itemId: 1, assignmentName: 'Sample part', role: 'speaker' as const, date: 'Wed 16 Dec 19:30' }],
+    link: '/board',
+  },
+})
+
 // `manifest()` erases the payload generic so the central registry can iterate
 // definitions without narrowing to a union. See defineNotificationType docs.
 export const eventsNotifications = manifest(
   programmeAssignmentAssigned,
   programmeAssignmentUnassigned,
   programmeAssignmentMoved,
+  programmeAssignmentsCancelled,
 )

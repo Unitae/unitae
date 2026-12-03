@@ -271,7 +271,7 @@ function withWaiting(moves: MovedAssignment[], waiting: MovedAssignment[]): Move
 }
 
 /** « jeu. 10 déc. 19:00 », or the day alone for whole days. */
-function momentOf(event: { startDate: Date; allDay: boolean }, timeZone: string): string {
+export function momentOf(event: { startDate: Date; allDay: boolean }, timeZone: string): string {
   const day = formatEventDate(event.startDate, timeZone, undefined, {
     weekday: 'short',
     day: 'numeric',
