@@ -16,7 +16,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { assignServiceGroup, assignServiceText } = await import('./service-assignee.server')
+const { assignServiceGroup, assignServiceText, giveDuty } = await import('./service-assignee.server')
 const { PROGRAMME_ASSIGNMENT_ERRORS } = await import('./event-part.policy')
 const { ASSIGNEE_TEXT_MAX } = await import('~/features/events/model/assignee-text')
 const { assignServicePart, unassignServicePart } = await import('./event-part-assignments.server')
@@ -293,6 +293,53 @@ describe('Item_assignee_check', () => {
         await expect(db.item.update({ where: { id: groupOnly }, data })).rejects.toThrow(ASSIGNEE_CHECK)
         await db.$executeRawUnsafe('ROLLBACK TO SAVEPOINT holders')
       }
+    })
+  })
+})
+
+describe('giveDuty', () => {
+  const holderOf = (f: Fixture, id: number) =>
+    f.db.item.findUniqueOrThrow({
+      where: { id },
+      select: { assigneeId: true, assigneeGroupId: true, assigneeText: true },
+    })
+
+  it('gives a duty to a person, a group, a text, then nobody', async () => {
+    await inCongregation(async f => {
+      await allowPerson(f.db, f.both, f.memberId, f.congregationId)
+      const give = async (holder: Parameters<typeof giveDuty>[2]) => {
+        const outcome = await giveDuty(f.db, f.both, holder, f.congregationId, f.actorId)
+        return 'error' in outcome ? outcome.error : holderOf(f, f.both)
+      }
+      const none = { assigneeId: null, assigneeGroupId: null, assigneeText: null }
+      expect(await give({ kind: 'person', id: f.memberId })).toEqual({ ...none, assigneeId: f.memberId })
+      expect(await give({ kind: 'group', id: f.groupId })).toEqual({ ...none, assigneeGroupId: f.groupId })
+      expect(await give({ kind: 'text', text: 'Mairie' })).toEqual({ ...none, assigneeText: 'Mairie' })
+      expect(await give({ kind: 'text', text: '  ' })).toBe(PROGRAMME_ASSIGNMENT_ERRORS.textRequired)
+      expect(await give({ kind: 'none' })).toEqual(none)
+    })
+  })
+
+  // What a duty allows may change after it was given (D61): saving its form as it is changes nothing.
+  it('keeps a group or a text the duty no longer allows, and gives it no other', async () => {
+    await inCongregation(async f => {
+      const give = (holder: Parameters<typeof giveDuty>[2]) =>
+        giveDuty(f.db, f.both, holder, f.congregationId, f.actorId)
+      const forbid = () => f.db.item.update({ where: { id: f.both }, data: { allowsGroup: false, allowsText: false } })
+      await give({ kind: 'group', id: f.groupId })
+      await forbid()
+      expect(await give({ kind: 'group', id: f.groupId })).not.toHaveProperty('error')
+      expect(await give({ kind: 'group', id: f.otherGroupId })).toEqual({
+        error: PROGRAMME_ASSIGNMENT_ERRORS.groupNotAllowed,
+      })
+      expect(await holderOf(f, f.both)).toMatchObject({ assigneeGroupId: f.groupId })
+      await f.db.item.update({ where: { id: f.both }, data: { allowsText: true } })
+      await give({ kind: 'text', text: 'Mairie' })
+      await forbid()
+      expect(await give({ kind: 'text', text: 'Mairie ' })).not.toHaveProperty('error')
+      expect(await give({ kind: 'text', text: 'Assemblée' })).toEqual({
+        error: PROGRAMME_ASSIGNMENT_ERRORS.textNotAllowed,
+      })
     })
   })
 })

@@ -5,7 +5,7 @@ title: Onde vejo as minhas designações para as reuniões?
 summary: Na página inicial, por e-mail e no calendário, assim que forem publicadas.
 module: programs
 permission: none
-keywords: partes, parte, programa, reunião, designação, serviço, discurso, leitura, segundo orador, ajudante, e-mail, lembrete, início
+keywords: partes, parte, programa, reunião, designação, serviço, discurso, leitura, segundo orador, ajudante, e-mail, lembrete, início, grupo
 related: calendar-feed, notifications, absences
 order: 1
 ---
@@ -25,6 +25,10 @@ Se tiver uma parte ou um serviço nos três dias seguintes, seja qual for o even
 Quando **Início** mostra a próxima reunião, é sempre uma reunião contabilizada na assistência: reunião de semana, de fim de semana ou contabilizada à parte. Um evento não contabilizado, como o serviço de campo ou uma semana de limpeza, não aparece aí como próxima reunião: as designações dele continuam em **As minhas próximas designações**, e a indicação **Requer atenção** também o lembra delas.
 
 Não aparece **As minhas próximas designações**? A sua conta não está associada a um registo da congregação. Peça a um administrador que a associe.
+
+## Um serviço do seu grupo
+
+Um serviço pode ser confiado ao seu grupo de serviço de campo. Aparece então em **As minhas próximas designações** de cada um dos membros, com **O seu grupo**, e no calendário. Só o superintendente e o ajudante do grupo recebem um e-mail, e **Requer atenção** não o lembra.
 
 ## Por e-mail
 

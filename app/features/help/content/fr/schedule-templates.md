@@ -43,7 +43,7 @@ Dans une partie, **Où** dit où elle a lieu :
 
 ## Ses services
 
-**Ajouter un service** ajoute un service, avec les rôles qui peuvent le prendre. Faites glisser un service pour changer l’ordre ; sur un téléphone, touchez **Réorganiser les services**.
+**Ajouter un service** ajoute un service, avec les rôles qui peuvent le prendre. Sous **Peut aussi être confié à**, cochez **Un groupe de prédication** ou **Un texte libre** pour qu’il puisse aussi leur être confié. Faites glisser un service pour changer l’ordre ; sur un téléphone, touchez **Réorganiser les services**.
 
 ## Le responsable
 
@@ -51,7 +51,7 @@ Le titulaire et les adjoints du rôle choisi peuvent remplir, publier et modifie
 
 ## Dupliquer un modèle
 
-Dans le panneau du modèle, ouvrez le menu **…** et choisissez **Dupliquer**. La copie s’ouvre, nommée « … (copie) » : mêmes parties, sections, salles, services et rôles qui peuvent les prendre, même responsable. Aucun type d’évènement ne l’utilise encore, et le modèle d’origine ne change pas.
+Dans le panneau du modèle, ouvrez le menu **…** et choisissez **Dupliquer**. La copie s’ouvre, nommée « … (copie) » : mêmes parties, sections, salles, services et qui peut les prendre, même responsable. Aucun type d’évènement ne l’utilise encore, et le modèle d’origine ne change pas.
 
 ## Supprimer un modèle
 

@@ -36,7 +36,7 @@ Each event has:
 - **Event type** — An optional kind that controls the color accent shown in the programme list
 - **Date, start, end** — Date and time range (editable after creation)
 - **Spiritual program** — Ordered list of parts with speaker/reader assignments and topics
-- **Services** — List of service role assignments
+- **Services** — List of service role assignments. Each goes to a person, and where its template or the event's schedule allows it (« Peut aussi être confié à ») to a publisher group or to a free text: a group's overseer and assistant are told when it is published and its members see it on their home page and in their calendar; a text is shown as written and tells nobody
 
 Events are accessible at **Évènements** in the sidebar. The list is grouped by week, with each week showing a header and all events for that week. Events planned several months ahead are visible. Each event card shows a left color bar matching its kind for quick visual identification.
 

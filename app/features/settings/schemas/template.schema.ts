@@ -1,5 +1,12 @@
 import { z } from 'zod'
-import { ATTENDANCE_KINDS, type AttendanceKind, MANAGED_ROLE_SLOTS_FIELD, MAX_KIND_DAYS } from '~/features/events'
+import {
+  ATTENDANCE_KINDS,
+  type AttendanceKind,
+  dutyHoldersFields,
+  MANAGED_ROLE_SLOTS_FIELD,
+  MAX_KIND_DAYS,
+  readDutyHolders,
+} from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 
 /** The new-template dialog: the name; the key is made from it. Its day and hours are its repetitions' (D77). */
@@ -104,13 +111,16 @@ export const deletePartSchema = z.object({
   partId: z.coerce.number(),
 })
 
-export const upsertServicePartSchema = z.object({
-  intent: z.literal('upsert-service-role'),
-  roleId: z.coerce.number().optional(),
-  roleName: z.string().min(1),
-  roleKey: z.string().optional().default(''),
-  allowedRoleIds: roleIdsField.default([]),
-})
+export const upsertServicePartSchema = z
+  .object({
+    intent: z.literal('upsert-service-role'),
+    roleId: z.coerce.number().optional(),
+    roleName: z.string().min(1),
+    roleKey: z.string().optional().default(''),
+    allowedRoleIds: roleIdsField.default([]),
+    ...dutyHoldersFields,
+  })
+  .transform(readDutyHolders)
 
 export const deleteServicePartSchema = z.object({
   intent: z.literal('delete-service-role'),

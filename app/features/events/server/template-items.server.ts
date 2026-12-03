@@ -1,7 +1,9 @@
+import type { DutyHolderKinds } from '~/features/events/model/duty-holder'
 import {
   setTemplatePartAllowedRoles,
   setTemplateServicePartAllowedRoles,
 } from '~/features/events/server/allowed-roles.server'
+import { auditDutyRights, setTemplateDutyHolderKinds } from '~/features/events/server/duty-holder-kinds.server'
 import { syncTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
 import { type ItemOwner, ownerData, ownerKind, ownerWhere } from '~/features/events/server/template-owner'
 import { setTemplatePartRooms } from '~/features/events/server/template-rooms.server'
@@ -109,7 +111,8 @@ async function nextTemplateServiceOrder(db: TransactionClient, owner: ItemOwner,
 export async function upsertTemplateServicePart(
   db: TransactionClient,
   owner: ItemOwner,
-  roleData: { id?: number; name: string; key: string; allowedRoleIds: number[] },
+  /** `holders`: whether it may go to a group or a text; left as it is without. */
+  roleData: { id?: number; name: string; key: string; allowedRoleIds: number[]; holders?: DutyHolderKinds },
   congregationId: number,
   actorId: number,
 ) {
@@ -130,17 +133,14 @@ export async function upsertTemplateServicePart(
   await syncKind(db, owner, congregationId)
 
   const diff = await setTemplateServicePartAllowedRoles(db, servicePart.id, roleData.allowedRoleIds, congregationId)
+  const { holders } = roleData
+  const heldBefore =
+    holders == null ? null : await setTemplateDutyHolderKinds(db, servicePart.id, holders, congregationId)
 
-  if (diff.added.length > 0 || diff.removed.length > 0) {
-    audit({
-      action: AuditAction.ServicePartAllowedRolesChanged,
-      congregationId,
-      actorId,
-      entityType: 'TemplateServicePart',
-      entityId: servicePart.id,
-      metadata: { added: diff.added, removed: diff.removed },
-    })
-  }
+  auditDutyRights(
+    { roles: diff, before: heldBefore, after: holders },
+    { entityType: 'TemplateServicePart', entityId: servicePart.id, congregationId, actorId },
+  )
 
   return servicePart
 }

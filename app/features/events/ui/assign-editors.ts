@@ -1,4 +1,5 @@
 import type { useFetcher } from 'react-router'
+import type { DutyGroup } from '~/features/events/model/duty-holder'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { PersonOption } from './AssignPartEditor'
@@ -14,6 +15,8 @@ interface Options {
   partCandidates: Record<number, { speakerIds: number[]; readerIds: number[] }>
   serviceCandidates: Record<number, number[]>
   externalSpeakers: ExternalSpeakerOption[]
+  /** The groups a duty that allows one may go to (D61). */
+  dutyGroups: DutyGroup[]
   partId: number | undefined
   serviceId: number | undefined
   partFetcher: ReturnType<typeof useFetcher>
@@ -42,6 +45,7 @@ export function assignEditors(options: Options) {
       timeZone: timezone,
       referenceYear,
       candidates: people(serviceId != null ? options.serviceCandidates[serviceId] : []),
+      groups: options.dutyGroups,
       eventId,
       fetcher: options.serviceFetcher,
     },

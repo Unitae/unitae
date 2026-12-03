@@ -265,6 +265,7 @@ async function handleAddService(
       allowedRoleIds: submission.value.allowedRoleIds,
       congregationId,
       scheduleId: submission.value.scheduleId ?? null,
+      holders: submission.value.holders,
     },
     actorId,
   )
@@ -289,7 +290,11 @@ async function handleUpdateService(
   await updateServicePartAssignment(
     db,
     serviceAssignmentId,
-    { name: submission.value.serviceName, allowedRoleIds: submission.value.allowedRoleIds },
+    {
+      name: submission.value.serviceName,
+      allowedRoleIds: submission.value.allowedRoleIds,
+      holders: submission.value.holders,
+    },
     congregationId,
     actorId,
   )

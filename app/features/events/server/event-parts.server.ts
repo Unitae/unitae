@@ -1,3 +1,4 @@
+import type { DutyHolderKinds } from '~/features/events/model/duty-holder'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
@@ -5,6 +6,7 @@ import {
   setPartAssignmentAllowedRoles,
   setServicePartAssignmentAllowedRoles,
 } from '~/features/events/server/allowed-roles.server'
+import { auditDutyRights, NO_HOLDER_KINDS, setDutyHolderKinds } from '~/features/events/server/duty-holder-kinds.server'
 import { PART_ITEMS, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import { cancelPendingAssignmentNotices } from '~/features/events/server/pending-notices.server'
 import { eventScheduleId } from '~/features/events/server/schedules.server'
@@ -196,10 +198,12 @@ export async function addServicePartAssignment(
      * event's, refused otherwise. Without it, the event's first, made when it holds none.
      */
     scheduleId?: number | null
+    /** Whether it may go to a group or a text; a person only without. */
+    holders?: DutyHolderKinds
   },
   actorId: number,
 ) {
-  const { allowedRoleIds, scheduleId: named, ...createData } = data
+  const { allowedRoleIds, scheduleId: named, holders, ...createData } = data
   const scheduleId =
     named == null
       ? await eventScheduleId(db, data.eventId, ScheduleKind.Duty, data.congregationId)
@@ -215,19 +219,13 @@ export async function addServicePartAssignment(
     _max: { order: true },
   })
   const order = last._max.order == null ? 0 : last._max.order + 5
-  const assignment = await db.item.create({ data: { ...createData, order, scheduleId } })
+  const assignment = await db.item.create({ data: { ...createData, ...holders, order, scheduleId } })
 
   const diff = await setServicePartAssignmentAllowedRoles(db, assignment.id, allowedRoleIds, data.congregationId)
-  if (diff.added.length > 0 || diff.removed.length > 0) {
-    audit({
-      action: AuditAction.ServicePartAllowedRolesChanged,
-      congregationId: data.congregationId,
-      actorId,
-      entityType: 'Item',
-      entityId: assignment.id,
-      metadata: { added: diff.added, removed: diff.removed },
-    })
-  }
+  auditDutyRights(
+    { roles: diff, before: NO_HOLDER_KINDS, after: holders },
+    { entityType: 'Item', entityId: assignment.id, congregationId: data.congregationId, actorId },
+  )
 
   return assignment
 }
@@ -286,7 +284,8 @@ export async function updatePartAssignment(
 export async function updateServicePartAssignment(
   db: TransactionClient,
   id: number,
-  data: { name: string; allowedRoleIds: number[] },
+  /** `holders`: whether it may go to a group or a text; left as it is without. */
+  data: { name: string; allowedRoleIds: number[]; holders?: DutyHolderKinds },
   congregationId: number,
   actorId: number,
 ) {
@@ -296,16 +295,11 @@ export async function updateServicePartAssignment(
   })
 
   const diff = await setServicePartAssignmentAllowedRoles(db, id, data.allowedRoleIds, congregationId)
-  if (diff.added.length > 0 || diff.removed.length > 0) {
-    audit({
-      action: AuditAction.ServicePartAllowedRolesChanged,
-      congregationId,
-      actorId,
-      entityType: 'Item',
-      entityId: id,
-      metadata: { added: diff.added, removed: diff.removed },
-    })
-  }
+  const before = data.holders && (await setDutyHolderKinds(db, id, data.holders, congregationId))
+  auditDutyRights(
+    { roles: diff, before: before ?? null, after: data.holders },
+    { entityType: 'Item', entityId: id, congregationId, actorId },
+  )
 
   return assignment
 }

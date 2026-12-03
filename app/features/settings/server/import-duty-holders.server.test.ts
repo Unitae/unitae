@@ -85,12 +85,10 @@ describe('importDutyHolders', () => {
       ...holder,
     })
     const idMap = mapped()
-    for (const id of [7, 8, 10, 11, 12, 13, 14]) idMap.set('programme-service-role-assignments', id, id * 10)
+    for (const id of [10, 11, 12, 13, 14]) idMap.set('programme-service-role-assignments', id, id * 10)
     files['programme-service-role-assignments'] = [
       duty(5, { assigneeGroupId: 8 }), // a group that did not come back
       duty(6, { assigneeId: 4, assigneeGroupId: 9 }), // a group beside a person
-      { ...duty(7, { assigneeGroupId: 9 }), allowsGroup: false }, // a group on a duty that does not allow one
-      { ...duty(8, { assigneeText: 'Vénissieux' }), allowsText: false }, // a text on a duty that does not allow one
       duty(10, { assigneeText: ' \u200B ' }), // blank once cleaned
       duty(11, { assigneeText: 42 }), // not text
       duty(12, { assigneeText: `  ${'x'.repeat(121)} ` }), // longer than the form takes
@@ -101,8 +99,6 @@ describe('importDutyHolders', () => {
     expect(db.item.updateMany.mock.calls.map(([args]) => [args.where.legacyServiceId, args.data])).toEqual([
       [50, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
       [60, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
-      [70, { allowsGroup: false, allowsText: true, assigneeGroupId: null, assigneeText: null }],
-      [80, { allowsGroup: true, allowsText: false, assigneeGroupId: null, assigneeText: null }],
       [100, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
       [110, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
       [120, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
@@ -115,14 +111,28 @@ describe('importDutyHolders', () => {
       skipped: [
         { id: 5, why: 'group that did not come back' },
         { id: 6, why: 'group beside a person' },
-        { id: 7, why: 'group on a duty that does not allow one' },
-        { id: 8, why: 'text on a duty that does not allow one' },
         { id: 10, why: 'blank or non-text value' },
         { id: 11, why: 'blank or non-text value' },
         { id: 12, why: 'text longer than 120' },
         { id: 14, why: 'text beside a person' },
       ],
     })
+  })
+
+  // What a duty allows may change after it was given (D61): the app keeps its holder, and so does a restore.
+  it('keeps a group and a text the duty no longer allows', async () => {
+    const idMap = mapped()
+    idMap.set('programme-service-role-assignments', 7, 70)
+    files['programme-service-role-assignments'] = [
+      { id: 5, allowsGroup: false, allowsText: true, assigneeId: null, assigneeGroupId: 9 },
+      { id: 7, allowsGroup: true, allowsText: false, assigneeId: null, assigneeText: 'Vénissieux' },
+    ]
+    await importDutyHolders({} as never, db as never, idMap, 1)
+    expect(db.item.updateMany.mock.calls.map(([args]) => args.data)).toEqual([
+      { allowsGroup: false, allowsText: true, assigneeGroupId: expect.any(Number), assigneeText: null },
+      { allowsGroup: true, allowsText: false, assigneeGroupId: null, assigneeText: 'Vénissieux' },
+    ])
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('keeps a text of exactly the longest length', async () => {

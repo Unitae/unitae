@@ -2,6 +2,7 @@ import { useId } from 'react'
 import type { useFetcher } from 'react-router'
 import * as m from '~/i18n/paraglide/messages'
 import type { RoleOption } from '~/shared/types/role'
+import { Checkbox } from '~/shared/ui/checkbox'
 import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
 import { RoleChips } from '~/shared/ui/RoleChips'
@@ -12,6 +13,9 @@ export type ServiceData = {
   id?: number
   name: string
   allowedRoleIds: number[]
+  /** Whether it may go to a group or a text too (D61). */
+  allowsGroup?: boolean
+  allowsText?: boolean
 }
 
 export interface ServiceEditorProps {
@@ -70,6 +74,57 @@ export function ServiceEditor({ service, mode, fetcher, roles, formRef, classNam
           labelledBy={rolesLabelId}
         />
       </div>
+
+      <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+        <legend className="mb-1.5 p-0 font-medium text-sm">{m.programs_edit_service_holders_label()}</legend>
+        {/* An unticked box posts nothing: this says the form asked. */}
+        <input type="hidden" name="asksHolders" value="1" />
+        <HolderBox
+          name="allowsGroup"
+          defaultChecked={service?.allowsGroup}
+          label={m.programs_edit_service_allows_group()}
+          hint={m.programs_edit_service_allows_group_hint()}
+        />
+        <HolderBox
+          name="allowsText"
+          defaultChecked={service?.allowsText}
+          label={m.programs_edit_service_allows_text()}
+          hint={m.programs_edit_service_allows_text_hint()}
+        />
+      </fieldset>
     </fetcher.Form>
+  )
+}
+
+function HolderBox({
+  name,
+  defaultChecked = false,
+  label,
+  hint,
+}: {
+  name: 'allowsGroup' | 'allowsText'
+  defaultChecked?: boolean
+  label: string
+  hint: string
+}) {
+  const id = useId()
+  return (
+    <div className="flex items-start gap-2.5">
+      <Checkbox
+        id={id}
+        name={name}
+        defaultChecked={defaultChecked}
+        aria-describedby={`${id}-hint`}
+        className="mt-0.5"
+      />
+      <div className="flex min-w-0 flex-col">
+        <Label htmlFor={id} className="font-normal">
+          {label}
+        </Label>
+        <span id={`${id}-hint`} className="text-faint text-xs">
+          {hint}
+        </span>
+      </div>
+    </div>
   )
 }

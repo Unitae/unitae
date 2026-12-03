@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
-import { isHeldOnPage } from '~/features/events/model/duty-holder'
+import { type DutyGroup, isHeldOnPage } from '~/features/events/model/duty-holder'
 import { formatEventWhen } from '~/features/events/model/event-days'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
 import type { EventPartRooms } from '~/features/events/model/part-room-view'
@@ -76,6 +76,7 @@ interface EventViewProps {
   users: PersonOption[]
   partCandidates: Record<number, { speakerIds: number[]; readerIds: number[] }>
   serviceCandidates: Record<number, number[]>
+  dutyGroups: DutyGroup[]
   externalSpeakers: ExternalSpeakerOption[]
   shareTexts: Record<number, string>
   /** The parts whose S-89 slip the reader may print. */
@@ -112,6 +113,7 @@ export function EventView({
   users,
   partCandidates,
   serviceCandidates,
+  dutyGroups,
   externalSpeakers,
   shareTexts,
   slipPartIds,
@@ -188,6 +190,7 @@ export function EventView({
 
   const { partEditor, serviceEditor } = assignEditors({
     ...{ eventId: event.id, startDate: event.startDate, timezone, users, partCandidates, serviceCandidates },
+    ...{ dutyGroups },
     ...{ externalSpeakers, partId: part?.id, serviceId: service?.id, partFetcher, serviceFetcher },
   })
 

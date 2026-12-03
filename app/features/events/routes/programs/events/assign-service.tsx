@@ -1,14 +1,14 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
-import { OPEN_DUTY } from '~/features/events/model/duty-holder'
+import { holderColumns } from '~/features/events/model/duty-holder'
 import { assignServiceSchema } from '~/features/events/schemas/assign-service.schema'
 import { dutyHolderDiffs } from '~/features/events/server/duty-holder-diffs.queries'
-import { assignServicePart } from '~/features/events/server/event-part-assignments.server'
 import { resolveEventItem, scheduleOfItems } from '~/features/events/server/events-auth.server'
 import { buildAssignmentContext, dispatchAssignmentDiffs } from '~/features/events/server/notify-assignment.server'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
 import { canFillSchedule } from '~/features/events/server/schedule-rights.server'
+import { giveDuty } from '~/features/events/server/service-assignee.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -40,7 +40,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     return data(submission.reply(), { status: 400 })
   }
 
-  const { itemId: postedItemId, assignmentId: legacyAssignmentId, assigneeId } = submission.value
+  const { itemId: postedItemId, assignmentId: legacyAssignmentId, assigneeId: holder } = submission.value
 
   return withScopeFromContext(context, async db => {
     const { congregationId } = currentUser
@@ -68,7 +68,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       select: { name: true },
     })
 
-    const result = await assignServicePart(db, assignmentId, assigneeId, congregationId)
+    const result = await giveDuty(db, assignmentId, holder, congregationId, currentUser.id)
 
     if ('error' in result) {
       session.flash('error', result.error)
@@ -93,7 +93,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         locale: cong.locale,
         timezone: cong.timezone,
       }),
-      () => dutyHolderDiffs(db, result.previous, { ...OPEN_DUTY, assigneeId }, congregationId),
+      () => dutyHolderDiffs(db, result.previous, holderColumns(holder), congregationId),
     )
 
     return data({ ok: true }, { headers: { 'Set-Cookie': await commitSession(session) } })

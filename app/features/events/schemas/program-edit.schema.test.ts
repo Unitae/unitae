@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { addPartSchema, NO_PRESET_VALUE, updatePartSchema } from './program-edit.schema'
+import {
+  addPartSchema,
+  addServiceSchema,
+  NO_PRESET_VALUE,
+  updatePartSchema,
+  updateServiceSchema,
+} from './program-edit.schema'
 
 // The two schemas share the same shape for optional per-part role labels, so
 // the tests below hit both. Anything schema-wide (min/optional handling) is
@@ -208,5 +214,24 @@ describe('managed role slots', () => {
     const parsed = updatePartSchema.safeParse(partForm({}))
 
     expect(parsed.success && parsed.data.managedRoleSlots).toEqual([])
+  })
+})
+
+// Whether a duty may go to a group or a text (D61): a form that does not ask (the previous image's) leaves it as it is.
+describe('what a duty may go to', () => {
+  const update = (fields: object) =>
+    updateServiceSchema.parse({ intent: 'update-service', serviceItemId: '1', serviceName: 'Sono', ...fields }).holders
+  const add = (fields: object) =>
+    addServiceSchema.parse({ intent: 'add-service', serviceName: 'Sono', ...fields }).holders
+
+  it('is read from a form that asks, an unticked box absent from it', () => {
+    expect(update({ asksHolders: '1' })).toEqual({ allowsGroup: false, allowsText: false })
+    expect(update({ asksHolders: '1', allowsGroup: 'on' })).toEqual({ allowsGroup: true, allowsText: false })
+    expect(add({ asksHolders: '1', allowsText: 'on' })).toEqual({ allowsGroup: false, allowsText: true })
+  })
+
+  it('is left out of a form that does not', () => {
+    expect(update({})).toBeUndefined()
+    expect(add({ allowsGroup: 'on' })).toBeUndefined()
   })
 })

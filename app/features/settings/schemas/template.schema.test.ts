@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { updateTemplateSchema, upsertPartSchema } from './template.schema'
+import { updateTemplateSchema, upsertPartSchema, upsertServicePartSchema } from './template.schema'
 
 function baseInput() {
   return {
@@ -112,5 +112,16 @@ describe('updateTemplateSchema', () => {
     })
 
     expect(parsed.success).toBe(false)
+  })
+})
+
+describe('what a template duty may go to', () => {
+  const read = (fields: object) =>
+    upsertServicePartSchema.parse({ intent: 'upsert-service-role', roleName: 'Sono', ...fields }).holders
+
+  it('is read from a form that asks, left out of one that does not', () => {
+    expect(read({ asksHolders: '1', allowsGroup: 'on' })).toEqual({ allowsGroup: true, allowsText: false })
+    expect(read({ asksHolders: '1' })).toEqual({ allowsGroup: false, allowsText: false })
+    expect(read({})).toBeUndefined()
   })
 })

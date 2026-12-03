@@ -34,4 +34,4 @@ A lista de grupos indica os publicadores sem grupo: **Ver a lista** mostra-os.
 
 ## Eliminar um grupo
 
-No formulário do grupo, o menu **…** › **Eliminar o grupo…** elimina-o. Os seus publicadores ficam sem grupo; os relatórios mantêm-se.
+No formulário do grupo, o menu **…** › **Eliminar o grupo…** elimina-o. Os seus publicadores ficam sem grupo; os relatórios mantêm-se. Os serviços que lhe tinham sido confiados ficam de novo por preencher.

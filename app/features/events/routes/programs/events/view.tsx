@@ -8,6 +8,7 @@ import { isStudentSlipPart } from '~/features/events/model/student-slip'
 import { buildAssignmentCandidates } from '~/features/events/server/assignment-candidates.server'
 import { eventHasAttendance } from '~/features/events/server/attendance.queries'
 import { buildRoomShareTexts, buildShareTextsForEvent } from '~/features/events/server/build-share-message.server'
+import { dutyGroupsFor } from '~/features/events/server/duty-holder-kinds.server'
 import { kindChangeOptions } from '~/features/events/server/event-kind-change.server'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { listEventPartRooms } from '~/features/events/server/event-part-rooms.queries'
@@ -273,6 +274,12 @@ export function loader({ params, context }: Route.LoaderArgs) {
       externalSpeakers,
       partCandidates,
       serviceCandidates,
+      // Where a duty they fill may go to a group (D61).
+      dutyGroups: await dutyGroupsFor(
+        db,
+        shown.eventServiceParts.filter(service => fillable.has(scheduleOf(service) ?? 0)),
+        congregationId,
+      ),
       shareTexts,
       // The parts whose S-89 slip the reader may print (part-slip route): the same reader who shares them.
       slipPartIds: canAssign

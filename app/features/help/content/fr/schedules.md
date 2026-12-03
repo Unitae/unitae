@@ -5,7 +5,7 @@ title: Comment préparer et publier les plannings d’une réunion ?
 summary: Publier chaque planning à son rythme, en ajouter un, le renommer, le supprimer, changer le type de la réunion.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: planning, plannings, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable, durée, plusieurs jours, jours entiers
+keywords: planning, plannings, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable, durée, plusieurs jours, jours entiers, groupe, texte libre
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -30,7 +30,18 @@ Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-c
 
 Dans **Réglages › Types d’évènement**, la **Durée** d’un type dit si ses évènements occupent un moment de la journée, avec une heure de début et de fin, ou un ou plusieurs jours entiers, sans horaires : une semaine de nettoyage, une assemblée de circonscription. Le **nombre de jours** est celui de chaque nouvel évènement ; **Créer un nouvel évènement** propose le dernier jour qui en découle, et on peut en choisir un autre. Un **Autre évènement** peut aussi durer des jours entiers : choisissez **Jours entiers**, puis son premier et son dernier jour, 31 jours au plus ; avec **Heures**, il garde un moment de la journée. Son dernier jour se change dans **Modifier la réunion**. Un type qui revient chaque semaine peut durer plus de 7 jours : ses évènements se chevauchent alors. Un type compté dans l’assistance ne dure qu’un jour, et ses évènements aussi : choisissez d’abord **Non comptée** ; le responsable du type, qui ne voit pas ce réglage, le demande à ceux qui gèrent les types d’évènement.
 
-Dans la liste des programmes, un évènement de plusieurs jours se lit du premier au dernier jour, en tête de chaque semaine qu’il touche.
+Dans la liste des évènements, un évènement de plusieurs jours se lit du premier au dernier jour, en tête de chaque semaine qu’il touche.
+
+## Confier un service à un groupe, ou à un texte
+
+Un service peut aller à une personne, et là où vous le permettez à un **groupe de prédication** ou à un **texte libre** (une autre assemblée, un organisme). Vous le permettez service par service, sous **Peut aussi être confié à** : dans **Réglages › Modèles de planning** pour les prochains évènements, ou sur un seul évènement avec **Modifier le planning**.
+
+Sur la page de l’évènement, attribuez le service comme à une personne. La liste propose alors les groupes, puis les personnes ; **Écrire un texte…**, tout en bas, ouvre un champ.
+
+- **Un groupe** : à la publication, son responsable et son adjoint reçoivent un e-mail. Ses membres n’en reçoivent pas : ils voient le service sur leur accueil et dans leur agenda. Qui change de groupe ne le voit plus.
+- **Un texte** paraît tel quel sur le planning et sur le tableau ; personne n’est prévenu.
+
+Ni l’un ni l’autre n’a d’absence ni de roulement. Si le groupe est supprimé, ses services redeviennent à pourvoir. Un service qui ne permet plus les groupes garde celui qu’il a, jusqu’à ce que vous le confiiez à quelqu’un d’autre. Une récurrence, elle, ne nomme que des personnes.
 
 ## Publier un planning
 
@@ -41,7 +52,7 @@ Chaque planning se publie à son rythme : les services peuvent partir avant le p
 
 Si des places n’ont encore personne, la page demande d’abord : **Publier quand même** publie, et ces places paraissent « À pourvoir » sur le tableau.
 
-Les personnes de ce planning sont averties ; celles des autres plannings ne le sont pas. Sur le tableau, les membres voient les plannings publiés, et rien des autres.
+Les personnes de ce planning sont averties, et pour un service confié à un groupe, son responsable et son adjoint ; celles des autres plannings ne le sont pas. Sur le tableau, les membres voient les plannings publiés, et rien des autres.
 
 En haut de la page, **Tout publier** publie d’un coup tous les plannings en brouillon que vous pouvez publier, et dit ce qui reste en brouillon, et pourquoi. Si vous publiez les plannings dont vous êtes responsable, ce bouton s’appelle **Publier votre planning** ou **Publier vos plannings**.
 

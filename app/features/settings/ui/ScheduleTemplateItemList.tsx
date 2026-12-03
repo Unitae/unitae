@@ -1,6 +1,7 @@
 import { Callout } from '@unitae/ui'
 import { ChevronRight, Plus } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { dutyHolderTags } from '~/features/events'
 import type { ListedPart, PartDraft } from '~/features/settings/model/schedule-template-list'
 import * as m from '~/i18n/paraglide/messages'
 import { getRoleDisplayName, type RoleOption } from '~/shared/types/role'
@@ -26,6 +27,9 @@ export interface ItemListService {
   id: number
   name: string
   allowedRoleIds: number[]
+  /** Whether it may go to a group or a text too (D61). */
+  allowsGroup: boolean
+  allowsText: boolean
 }
 
 export type { ItemKind, PartDraft }
@@ -156,7 +160,10 @@ export function ScheduleTemplateItemList({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{service.name}</span>
                       <span className={detailClass}>
-                        {roleNames(service.allowedRoleIds) || m.settings_schedule_templates_anyone()}
+                        {[
+                          roleNames(service.allowedRoleIds) || m.settings_schedule_templates_anyone(),
+                          ...dutyHolderTags(service),
+                        ].join(' · ')}
                       </span>
                     </span>
                   )

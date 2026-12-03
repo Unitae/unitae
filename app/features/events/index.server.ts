@@ -9,6 +9,7 @@ export { deleteScheduleTemplate } from './server/delete-schedule-template.server
 export { deleteTemplate } from './server/delete-template.server'
 export { duplicateScheduleTemplate } from './server/duplicate-schedule-template.server'
 export { duplicateTemplate } from './server/duplicate-template.server'
+export { templateDutyHolderKinds } from './server/duty-holder-kinds.server'
 export {
   type FieldAnswer,
   type FieldAnswerRefusal,

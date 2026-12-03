@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('~/features/events/index.server', async () => ({
   listPartPresets: vi.fn(),
   ownerWhere: (await import('~/features/events/server/template-owner')).ownerWhere,
+  templateDutyHolderKinds: (_db: unknown, ids: number[]) =>
+    Promise.resolve(new Map(ids.map(id => [id, { allowsGroup: true, allowsText: false }]))),
 }))
 vi.mock('~/shared/domain/roles.server', () => ({ listRoles: vi.fn() }))
 
@@ -98,7 +100,7 @@ describe('getScheduleTemplateItems', () => {
 
     const items = await getScheduleTemplateItems(db as never, 31, 3)
 
-    expect(items?.services).toEqual([{ id: 7, allowedRoleIds: [40] }])
+    expect(items?.services).toEqual([{ id: 7, allowedRoleIds: [40], allowsGroup: true, allowsText: false }])
     expect(items?.parts).toEqual([])
     expect(items?.rooms).toEqual([])
     expect(parts).not.toHaveBeenCalled()

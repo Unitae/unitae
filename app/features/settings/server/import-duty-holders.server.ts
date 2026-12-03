@@ -8,9 +8,9 @@ import { readNdjsonFile } from './ndjson-archive'
 // A duty's group or text holder, and whether a duty may take one (archive 2.33, spec D13, D61). The template and
 // meeting services are restored through their old rows, which the triggers mirror into template items and items; these
 // fields live on the mirrors alone, so they are written there once the services are in. An older archive carries none.
-// A restore keeps what the app would save, by the same rules (assignServiceGroup, assignServiceText): a group or a
-// text only on a duty that allows it and holds no person, a group that came back, a text cleaned as the form cleans it
-// and no longer than it takes. Whatever else is left out, named in one log line with why; a bad row never stops the
+// A restore keeps what the app would have: a group that came back, a text cleaned as the form cleans it and no longer
+// than it takes, on a duty that holds no person; whether or not the duty still allows it, as one that no longer does
+// keeps its holder (assignServiceGroup, assignServiceText). Whatever else is left out, named in one log line with why; a bad row never stops the
 // import.
 
 const logger = createLogger('import-duty-holders')
@@ -57,7 +57,7 @@ export async function importDutyHolders(
     if (id == null || !says(record)) continue
     const allowsGroup = record.allowsGroup === true
     const allowsText = record.allowsText === true
-    const { assigneeGroupId, assigneeText, why } = holderOf(record, allowsGroup, allowsText, idMap)
+    const { assigneeGroupId, assigneeText, why } = holderOf(record, idMap)
     if (why != null) skipped.push({ id: record.id, why })
     await db.item.updateMany({
       where: { legacyServiceId: id, congregationId },
@@ -73,19 +73,17 @@ export async function importDutyHolders(
  * The group or text a restored duty keeps, and why one was left out. One holder at most (Item_assignee_check): a
  * person restored beside a group or a text keeps the duty.
  */
-function holderOf(record: ItemRecord, allowsGroup: boolean, allowsText: boolean, idMap: EntityIdMap) {
+function holderOf(record: ItemRecord, idMap: EntityIdMap) {
   const none = { assigneeGroupId: null, assigneeText: null }
   const personNamed = record.assigneeId != null
   if (record.assigneeGroupId != null) {
     if (personNamed) return { ...none, why: 'group beside a person' }
-    if (!allowsGroup) return { ...none, why: 'group on a duty that does not allow one' }
     const groupId = idMap.getOptional('publisher-groups', record.assigneeGroupId)
     if (groupId == null) return { ...none, why: 'group that did not come back' }
     return { assigneeGroupId: groupId, assigneeText: null, why: null }
   }
   if (record.assigneeText == null || record.assigneeText === '') return { ...none, why: null }
   if (personNamed) return { ...none, why: 'text beside a person' }
-  if (!allowsText) return { ...none, why: 'text on a duty that does not allow one' }
   const text = cleanAssigneeText(record.assigneeText)
   if (text == null) return { ...none, why: 'blank or non-text value' }
   if (text.length > ASSIGNEE_TEXT_MAX) return { ...none, why: `text longer than ${ASSIGNEE_TEXT_MAX}` }

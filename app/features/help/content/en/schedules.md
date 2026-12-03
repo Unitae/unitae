@@ -5,7 +5,7 @@ title: How do I prepare and publish a meeting’s schedules?
 summary: Publish each schedule at its own pace, add one, rename it, delete it, change the meeting’s kind.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: schedule, schedules, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge, length, several days, whole days
+keywords: schedule, schedules, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge, length, several days, whole days, group, free text
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -30,7 +30,18 @@ A schedule a meeting does not need can be deleted afterwards from that meeting. 
 
 In **Settings › Event types**, a type’s **Length** says whether its events take a time of day, with a start and an end time, or one or more whole days, with no times: a cleaning week, a circuit assembly. The **number of days** is each new event’s; **Create a new event** offers the last day it makes, and you can pick another. **Other event** may instead last whole days: choose **Whole days**, then its first and last day, 31 days at most; with **Hours** it keeps a time of day. Its last day can be changed in **Edit the meeting**. A type that comes back every week may last more than 7 days: its events then overlap. A type counted in attendance lasts one day, and so do its events: choose **Not counted** first; the type’s person in charge, who doesn’t see that setting, asks those who manage event types.
 
-In the programs list, an event lasting several days reads from its first to its last day, at the top of each week it touches.
+In the events list, an event lasting several days reads from its first to its last day, at the top of each week it touches.
+
+## Give a service to a group, or to a text
+
+A service may go to a person, and where you allow it to a **field service group** or to a **free text** (another congregation, an organization). You allow it service by service, under **May also be given to**: in **Settings › Schedule templates** for the next events, or on one event with **Edit the schedule**.
+
+On the event’s page, assign the service as to a person. The list then offers the groups, then the people; **Write a text…**, at the very end, opens a field.
+
+- **A group**: when it is published, its overseer and assistant get an e-mail. Its members do not: they see the service on their home page and in their calendar. Whoever moves to another group no longer sees it.
+- **A text** shows as it is on the schedule and on the board; nobody is told.
+
+Neither has absences nor a rotation. If the group is deleted, its services are open again. A service that no longer allows groups keeps the one it has, until you give it to someone else. A recurring event names people only.
 
 ## Publish a schedule
 
@@ -41,7 +52,7 @@ Each schedule is published at its own pace: the services can go out before the s
 
 If some slots have no one yet, the page asks first: **Publish anyway** publishes, and those slots show as “Unfilled” on the board.
 
-The people on that schedule are told; those on the other schedules are not. On the board, members see the published schedules, and nothing of the others.
+The people on that schedule are told, and for a service given to a group, its overseer and assistant; those on the other schedules are not. On the board, members see the published schedules, and nothing of the others.
 
 At the top of the page, **Publish all** publishes at once every draft schedule you may publish, and says what stays a draft, and why. If you publish the schedules you are in charge of, the button reads **Publish your schedule** or **Publish your schedules**.
 

@@ -1,5 +1,5 @@
 import { ScheduleKind } from '~/features/events'
-import { listPartPresets, ownerWhere } from '~/features/events/index.server'
+import { listPartPresets, ownerWhere, templateDutyHolderKinds } from '~/features/events/index.server'
 import { listRoles } from '~/shared/domain/roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { distinct } from '~/shared/utils/distinct'
@@ -36,7 +36,7 @@ export async function getScheduleTemplateItems(
     listRoles(db, congregationId),
     listPartPresets(db, congregationId),
   ])
-  const [partRoles, serviceRoles] = await Promise.all([
+  const [partRoles, serviceRoles, holderKinds] = await Promise.all([
     db.templatePartAllowedRole.findMany({
       where: { partId: { in: partRows.map(part => part.id) }, congregationId },
       select: { partId: true, roleId: true, asKind: true },
@@ -45,6 +45,11 @@ export async function getScheduleTemplateItems(
       where: { servicePartId: { in: serviceRows.map(service => service.id) }, congregationId },
       select: { servicePartId: true, roleId: true },
     }),
+    templateDutyHolderKinds(
+      db,
+      serviceRows.map(service => service.id),
+      congregationId,
+    ),
   ])
   const allowed = (partId: number, asKind: string) =>
     partRoles.filter(row => row.partId === partId && row.asKind === asKind).map(row => row.roleId)
@@ -56,6 +61,8 @@ export async function getScheduleTemplateItems(
   const services = serviceRows.map(service => ({
     ...service,
     allowedRoleIds: serviceRoles.filter(row => row.servicePartId === service.id).map(row => row.roleId),
+    allowsGroup: holderKinds.get(service.id)?.allowsGroup ?? false,
+    allowsText: holderKinds.get(service.id)?.allowsText ?? false,
   }))
   const [rooms, held] =
     template.kind === ScheduleKind.Programme

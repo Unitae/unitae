@@ -92,8 +92,10 @@ export {
 } from './model/share-message'
 export { normalizeCongregationName, tidyCongregationName } from './model/speaker-congregation-name'
 export { COUNTED_EVENT, COUNTED_KIND, eventIsVisible, VISIBLE_EVENT, VISIBLE_ITEM } from './model/visibility'
+export { dutyHoldersFields, readDutyHolders } from './schemas/duty-holders.schema'
 export { type PartPresetFormValues, partPresetSchema } from './schemas/part-preset.schema'
 export { AttendanceEntryCard } from './ui/AttendanceEntryCard'
+export { dutyHolderTags } from './ui/duty-holder-tags'
 export {
   EventProgrammePanel,
   type PartAssignment,

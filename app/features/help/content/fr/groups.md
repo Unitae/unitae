@@ -34,4 +34,4 @@ La liste des groupes signale les proclamateurs sans groupe : **Voir la liste** l
 
 ## Supprimer un groupe
 
-Dans le formulaire du groupe, le menu **…** › **Supprimer le groupe…** le supprime. Ses proclamateurs se retrouvent sans groupe ; leurs rapports restent.
+Dans le formulaire du groupe, le menu **…** › **Supprimer le groupe…** le supprime. Ses proclamateurs se retrouvent sans groupe ; leurs rapports restent. Les services qui lui étaient confiés redeviennent à pourvoir.

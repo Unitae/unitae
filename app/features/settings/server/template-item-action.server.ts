@@ -102,7 +102,7 @@ export async function handleTemplateItemAction(
   if (intent === 'upsert-service-role') {
     const submission = parseWithZod(formData, { schema: upsertServicePartSchema })
     if (submission.status !== 'success') return refused(submission.reply())
-    const { roleId, roleName, roleKey, allowedRoleIds } = submission.value
+    const { roleId, roleName, roleKey, allowedRoleIds, holders } = submission.value
     if (roleId != null && !(await templateItemBelongsToTemplate(db, 'service', roleId, owner, congregationId))) {
       return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
     }
@@ -110,7 +110,7 @@ export async function handleTemplateItemAction(
     await upsertTemplateServicePart(
       db,
       owner,
-      { id: roleId, name: roleName, key, allowedRoleIds },
+      { id: roleId, name: roleName, key, allowedRoleIds, holders },
       congregationId,
       actorId,
     )

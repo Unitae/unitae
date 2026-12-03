@@ -17,8 +17,12 @@ vi.mock('~/features/events/index.server', () => ({
     writes.push(`delete-part ${partId}`)
     return Promise.resolve()
   }),
-  upsertTemplateServicePart: vi.fn((_db: unknown, templateId: number, service: { key: string }) => {
-    writes.push(`upsert-service ${templateId} ${service.key}`)
+  upsertTemplateServicePart: vi.fn((_db: unknown, templateId: number, service: { key: string; holders?: object }) => {
+    writes.push(
+      ['upsert-service', templateId, service.key, service.holders && JSON.stringify(service.holders)]
+        .filter(Boolean)
+        .join(' '),
+    )
     return Promise.resolve()
   }),
   deleteTemplateServicePart: vi.fn((_db: unknown, id: number) => {
@@ -76,6 +80,12 @@ describe('handleTemplateItemAction', () => {
   it('keys a new service from its name', async () => {
     await handleTemplateItemAction({} as never, 4, form({ intent: 'upsert-service-role', roleName: 'Sono 2' }), ACTOR)
     expect(writes).toEqual(['upsert-service 4 sono-2'])
+  })
+
+  it('passes on what a service may go to, when its form asks', async () => {
+    const fields = { intent: 'upsert-service-role', roleName: 'Sono', asksHolders: '1', allowsGroup: 'on' }
+    await handleTemplateItemAction({} as never, 4, form(fields), ACTOR)
+    expect(writes).toEqual(['upsert-service 4 sono {"allowsGroup":true,"allowsText":false}'])
   })
 
   it('leaves an intent that is not an item’s to the caller', async () => {

@@ -5,7 +5,7 @@ title: Where do I see my meeting assignments?
 summary: On the home page, by e-mail and in your calendar, as soon as they are published.
 module: programs
 permission: none
-keywords: parts, part, program, meeting, assignment, service, talk, reading, second speaker, assistant, e-mail, reminder, home
+keywords: parts, part, program, meeting, assignment, service, talk, reading, second speaker, assistant, e-mail, reminder, home, group
 related: calendar-feed, notifications, absences
 order: 1
 ---
@@ -25,6 +25,10 @@ When you have a part or a service in the next three days, whatever the event, **
 When **Home** shows the next meeting, it is always a meeting counted in attendance: midweek, weekend or counted separately. An event that isn’t counted, such as field service or a cleaning week, doesn’t show there as the next meeting: its assignments stay in **My upcoming assignments**, and **Needs attention** reminds you of them too.
 
 No **My upcoming assignments**? Your account is not linked to a record of the congregation: ask an administrator to link it.
+
+## A service of your group
+
+A service may be given to your field service group. It then shows in **My upcoming assignments** of each of its members, with **Your group**, and in their calendar. Only the group’s overseer and assistant get an e-mail, and **Needs attention** does not remind you of it.
 
 ## By e-mail
 
