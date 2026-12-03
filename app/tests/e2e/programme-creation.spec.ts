@@ -7,6 +7,7 @@ const OTHER_EVENT_RE = /^Autre évènement/
 const SUBMIT_SINGLE_RE = /^Créer l’évènement$/
 const END_ERROR_RE = /Après le début/
 const NEW_URL_RE = /\/programs\/new/
+const PAST_ERROR = 'Pas avant aujourd’hui.'
 const TIME_ERROR_RE = /Une heure, comme/
 
 test.describe('Programme creation', () => {
@@ -20,6 +21,17 @@ test.describe('Programme creation', () => {
 
     // The date field posts its day as YYYY-MM-DD through a hidden input; the visible one writes it out.
     await expect(page.locator('input[type="hidden"][name="day"]')).toHaveValue('2030-01-07')
+  })
+
+  // « Créer » on an empty week gone by: the page opens on that week's day, and says why once saved.
+  test('opens on a day gone by, and refuses it on save under its field', async ({ page }) => {
+    await page.goto('/programs/new?day=2020-01-06')
+    await expect(page.locator('input[type="hidden"][name="day"]')).toHaveValue('2020-01-06')
+    await page.getByRole('radio').first().click()
+    await page.getByRole('button', { name: SUBMIT_SINGLE_RE }).click()
+
+    await expect(page.getByText(PAST_ERROR)).toBeVisible()
+    await expect(page).toHaveURL(NEW_URL_RE)
   })
 
   test('refuses another event that ends before it starts, keeping what was typed', async ({ page }) => {
