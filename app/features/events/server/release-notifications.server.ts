@@ -8,6 +8,8 @@ export const ASSIGNMENT_SELECT = {
   hasConflict: true,
   assigneeId: true,
   assistantId: true,
+  // A duty's group: its overseer and assistant are told for it (D24).
+  assigneeGroup: { select: { name: true, responsibleId: true, deputyId: true } },
   // Each room's people and conflict (parallel rooms): read as a line per room by assignmentLines.
   rooms: {
     select: { assigneeId: true, assistantId: true, hasConflict: true, room: { select: { name: true, key: true } } },
@@ -26,6 +28,8 @@ export type NotifyTarget = {
   room?: NoticeRoom
   memberId: number
   role: 'speaker' | 'reader' | 'servant'
+  /** The group they lead, when it is the group's duty: the notice names it. */
+  group?: string
 }
 
 type PartRow = {
@@ -37,9 +41,18 @@ type PartRow = {
   /** Its room, for a line of a part held in several (assignmentLines): the notice names it. */
   inRoom?: NoticeRoom
 }
-type ServicePartRow = { id: number; name: string; hasConflict: boolean; assigneeId: number | null }
+type ServicePartRow = {
+  id: number
+  name: string
+  hasConflict: boolean
+  assigneeId: number | null
+  assigneeGroup: { name: string; responsibleId: number; deputyId: number | null } | null
+}
 
-/** Who a release tells « you are assigned »: each part's speaker and reader, each service's assignee. */
+/**
+ * Who a release tells « you are assigned »: each part's speaker and reader, each service's assignee, or the overseer
+ * and the assistant of the group that holds it (D24). A text tells nobody.
+ */
 export function computeNotifyTargets(parts: PartRow[], services: ServicePartRow[]): NotifyTarget[] {
   const targets: NotifyTarget[] = []
   for (const part of parts) {
@@ -72,6 +85,18 @@ export function computeNotifyTargets(parts: PartRow[], services: ServicePartRow[
         assignmentName: service.name,
         memberId: service.assigneeId,
         role: 'servant',
+      })
+    }
+    const group = service.assigneeGroup
+    for (const memberId of group ? [group.responsibleId, group.deputyId] : []) {
+      if (memberId == null) continue
+      targets.push({
+        entityType: 'Item',
+        entityId: service.id,
+        assignmentName: service.name,
+        memberId,
+        role: 'servant',
+        group: group?.name,
       })
     }
   }

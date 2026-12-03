@@ -1,3 +1,4 @@
+import { cancelNoticesOfGroup } from '~/features/events/index.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -44,6 +45,8 @@ export async function createPublisherGroup(db: TransactionClient, params: Create
 }
 
 export async function deletePublisherGroup(db: TransactionClient, id: number, congregationId: number, actorId: number) {
+  // Its duties are left open: what its leaders were about to be told is no longer so.
+  await cancelNoticesOfGroup(db, id, congregationId)
   const group = await db.publisherGroup.delete({
     where: {
       id_congregationId: { id, congregationId },

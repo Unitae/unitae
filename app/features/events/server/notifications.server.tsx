@@ -1,7 +1,8 @@
 import { z } from 'zod'
-import { noticePartName } from '~/features/events/model/part-rooms'
+import { type NoticeRoom, noticePartName } from '~/features/events/model/part-rooms'
 import { defineNotificationType, manifest } from '~/features/notifications'
 import * as m from '~/i18n/paraglide/messages'
+import { formatGroupName } from '~/shared/utils/format-group-name'
 import ProgrammeAssignmentAssigned from '../emails/event-part-assigned'
 import ProgrammeAssignmentMoved from '../emails/event-part-moved'
 import ProgrammeAssignmentUnassigned from '../emails/event-part-unassigned'
@@ -27,6 +28,12 @@ export type AssignmentChangeType = Exclude<
   typeof PROGRAMME_ASSIGNMENT_TYPE.moved | typeof PROGRAMME_ASSIGNMENT_TYPE.cancelled
 >
 
+/** An assignment in a list: in its room, or its group's (« Confluence (GROUPE NORD) »). */
+function lineName(line: { assignmentName: string; room?: NoticeRoom | null; group?: string | null }): string {
+  const name = noticePartName(line.assignmentName, line.room)
+  return line.group == null ? name : m.email_programme_group_line({ name, group: formatGroupName(line.group) })
+}
+
 const ASSIGNMENT_PAYLOAD = z.object({
   eventId: z.number().int().positive(),
   eventName: z.string(),
@@ -36,6 +43,8 @@ const ASSIGNMENT_PAYLOAD = z.object({
   // before it, and for a part in one room.
   room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).nullish(),
   role: z.enum(PROGRAMME_ROLES),
+  // The group its reader leads, when the duty is the group's (D24). Absent for a person's, and from notices queued before it.
+  group: z.string().nullish(),
   // Pre-resolved public URL (Board dynamic viewer or /board fallback). Baked
   // into the payload at notify() time — see resolveProgrammeLink.
   link: z.string(),
@@ -54,7 +63,8 @@ const programmeAssignmentAssigned = defineNotificationType({
   audience: { member: true },
   routing: { debounceMinutes: 30, recipientStrategy: 'entity-user' },
   payload: ASSIGNMENT_PAYLOAD,
-  subject: () => m.email_programme_assigned_subject(),
+  subject: payload =>
+    payload.group != null ? m.email_programme_group_assigned_subject() : m.email_programme_assigned_subject(),
   renderEmail: ({ payload, recipient, congregation }) => (
     <ProgrammeAssignmentAssigned
       email={recipient.email}
@@ -63,6 +73,7 @@ const programmeAssignmentAssigned = defineNotificationType({
       eventDate={payload.eventDate}
       assignmentName={noticePartName(payload.assignmentName, payload.room)}
       role={payload.role}
+      group={payload.group ?? undefined}
       link={payload.link}
       baseUrl={congregation.baseUrl}
       platformName={congregation.displayName}
@@ -92,7 +103,8 @@ const programmeAssignmentUnassigned = defineNotificationType({
     fallback: { debounceMinutes: 0, recipientStrategy: 'entity-user' },
   },
   payload: ASSIGNMENT_PAYLOAD,
-  subject: () => m.email_programme_unassigned_subject(),
+  subject: payload =>
+    payload.group != null ? m.email_programme_group_unassigned_subject() : m.email_programme_unassigned_subject(),
   renderEmail: ({ payload, recipient, congregation }) => (
     <ProgrammeAssignmentUnassigned
       email={recipient.email}
@@ -101,6 +113,7 @@ const programmeAssignmentUnassigned = defineNotificationType({
       eventDate={payload.eventDate}
       assignmentName={noticePartName(payload.assignmentName, payload.room)}
       role={payload.role}
+      group={payload.group ?? undefined}
       link={payload.link}
       baseUrl={congregation.baseUrl}
       platformName={congregation.displayName}
@@ -121,6 +134,7 @@ const MOVED_ASSIGNMENT = z.object({
   assignmentName: z.string(),
   room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).nullish(),
   role: z.enum(PROGRAMME_ROLES),
+  group: z.string().nullish(),
   // Already written out in its sender's language, like the dates of the other notices.
   before: z.string(),
   after: z.string(),
@@ -167,7 +181,7 @@ const programmeAssignmentMoved = defineNotificationType({
       eventDate={payload.eventDate}
       moves={payload.moves.map(move => ({
         id: `${move.itemId}-${move.role}-${move.room?.name ?? ''}`,
-        assignment: noticePartName(move.assignmentName, move.room),
+        assignment: lineName(move),
         before: move.before,
         after: move.after,
       }))}
@@ -200,6 +214,7 @@ const CANCELLED_PAYLOAD = z.object({
       assignmentName: z.string(),
       room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).nullish(),
       role: z.enum(PROGRAMME_ROLES),
+      group: z.string().nullish(),
       date: z.string(),
     }),
   ),
@@ -239,7 +254,7 @@ const programmeAssignmentsCancelled = defineNotificationType({
       eventName={payload.eventName}
       assignments={payload.assignments.map(each => ({
         id: `${each.itemId}-${each.role}-${each.room?.name ?? ''}`,
-        assignment: noticePartName(each.assignmentName, each.room),
+        assignment: lineName(each),
         date: each.date,
       }))}
       link={payload.link}

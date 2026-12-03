@@ -80,6 +80,7 @@ function cancelledLine(
     assignmentName: target.assignmentName,
     ...(target.room != null && { room: target.room }),
     role: target.role,
+    ...(target.group != null && { group: target.group }),
   }
   return { ...line, date: known.get(keyOf(line)) ?? momentOf(event, timeZone) }
 }

@@ -7,6 +7,8 @@ export interface AssignmentDiff {
   role: ProgrammeRole
   previousMemberId: number | null
   newMemberId: number | null
+  /** The group they lead, when the duty is its group's: the notice names it. */
+  group?: string
 }
 
 // Pure builders that turn a service function's return shape into the diff

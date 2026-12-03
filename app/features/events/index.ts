@@ -19,6 +19,7 @@ export {
 } from './model/attendance-kind.type'
 export { dayLabel, dayLabelShort, dayNameInSentence } from './model/day-label'
 export {
+  DUTY_HELD_FOR,
   DUTY_HOLDER_SELECT,
   type DutyHolder,
   dutyHolderLabel,

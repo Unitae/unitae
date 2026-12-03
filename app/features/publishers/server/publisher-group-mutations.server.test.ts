@@ -10,6 +10,8 @@ vi.mock('~/shared/infra/db.server', () => ({
   },
 }))
 vi.mock('~/shared/domain/audit.server', () => ({ AuditAction: {}, audit: vi.fn() }))
+// Its duties' waiting notices go with it: against the database, in the events' own tests.
+vi.mock('~/features/events/index.server', () => ({ cancelNoticesOfGroup: vi.fn() }))
 vi.mock('./group-leaders.server', () => ({ assertGroupLeaders: vi.fn() }))
 vi.mock('./member.aggregate', () => ({ setGroup: vi.fn() }))
 

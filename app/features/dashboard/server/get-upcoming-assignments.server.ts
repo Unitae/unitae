@@ -1,5 +1,5 @@
 import { resolveProgrammeLink } from '~/features/display-board/index.server'
-import { heldBy, partPresetReaderLabel, partPresetSpeakerLabel, VISIBLE_ITEM } from '~/features/events'
+import { DUTY_HELD_FOR, heldBy, partPresetReaderLabel, partPresetSpeakerLabel, VISIBLE_ITEM } from '~/features/events'
 import {
   ITEM_ROOMS,
   PART_HELD_BY,
@@ -28,6 +28,8 @@ export interface UpcomingAssignment {
   eventAllDay: boolean
   /** Who holds the part with the viewer (assistant or speaker), to prepare it together. */
   partner: { firstname: string | null; lastname: string | null } | null
+  /** The viewer's group, when the duty is the group's (D24). */
+  group?: string
   link: string
 }
 
@@ -113,8 +115,9 @@ export async function getUpcomingAssignments(
       orderBy: [{ event: { startDate: 'asc' } }, ...PART_TIE_BREAK],
     }),
     db.item.findMany({
-      where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, assigneeId: userId, event: eventFilter },
-      select: { id: true, name: true, event: eventSelect },
+      // Theirs, or their group's (D24).
+      where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, ...DUTY_HELD_FOR(userId), event: eventFilter },
+      select: { id: true, name: true, assigneeGroup: { select: { name: true } }, event: eventSelect },
       orderBy: SERVICE_ITEMS_BY_DATE,
     }),
   ])
@@ -146,6 +149,7 @@ export async function getUpcomingAssignments(
         role: 'service',
         partner: null,
         name: role.name,
+        ...(role.assigneeGroup && { group: role.assigneeGroup.name }),
         topic: null,
         speakerLabel: null,
         readerLabel: null,

@@ -1,5 +1,7 @@
 import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
+import { OPEN_DUTY } from '~/features/events/model/duty-holder'
+import { dutyHolderDiffs } from '~/features/events/server/duty-holder-diffs.queries'
 import { unassignPart, unassignServicePart } from '~/features/events/server/event-part-assignments.server'
 import { noticeOf } from '~/features/events/server/event-part-rooms.queries'
 import { resolveEventItem, scheduleOfItems } from '~/features/events/server/events-auth.server'
@@ -7,7 +9,6 @@ import {
   buildAssignmentContext,
   dispatchAssignmentDiffs,
   partAssignmentDiffs,
-  servicePartAssignmentDiffs,
 } from '~/features/events/server/notify-assignment.server'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
 import { canFillSchedule } from '~/features/events/server/schedule-rights.server'
@@ -98,7 +99,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
             locale: cong.locale,
             timezone: cong.timezone,
           }),
-          servicePartAssignmentDiffs({ previousAssigneeId: result.previousAssigneeId }, { assigneeId: null }),
+          () => dutyHolderDiffs(db, result.previous, OPEN_DUTY, congregationId),
         )
       }
     }

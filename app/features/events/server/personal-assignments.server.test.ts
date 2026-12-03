@@ -44,7 +44,7 @@ describe('getPersonalAssignments', () => {
     const rolesCall = (db as never as { eventServicePart: { findMany: { mock: { calls: unknown[][] } } } })
       .eventServicePart.findMany.mock.calls[0][0] as { where: Record<string, unknown> }
     expect(rolesCall.where).toMatchObject({
-      assigneeId: 42,
+      OR: [{ assigneeId: 42 }, { assigneeGroup: { members: { some: { id: 42, leftAt: null } } } }],
       schedule: { status: 'published' },
       event: { startDate: { gte: since } },
     })

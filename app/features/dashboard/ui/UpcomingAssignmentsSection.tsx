@@ -7,6 +7,7 @@ import { formatMeetingWhen } from '~/features/dashboard/ui/dashboard-format'
 import { partReaderLabel, partSpeakerLabel } from '~/features/events/model/part-labels'
 import * as m from '~/i18n/paraglide/messages'
 import { DateChip } from '~/shared/ui/DateChip'
+import { formatGroupName } from '~/shared/utils/format-group-name'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 import { cn } from '~/shared/utils/utils'
 
@@ -56,6 +57,11 @@ export function UpcomingAssignmentsSection({
                     {assignment.partner != null && (
                       <span className="truncate text-muted-foreground text-xs">
                         {m.dashboard_assignment_partner({ name: formatPersonName(assignment.partner) })}
+                      </span>
+                    )}
+                    {assignment.group != null && (
+                      <span className="truncate text-muted-foreground text-xs">
+                        {m.assignment_your_group({ group: formatGroupName(assignment.group) })}
                       </span>
                     )}
                     <span className="truncate text-faint text-xs">

@@ -7,7 +7,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { awaitingAssignedNotice, cancelPendingAssignmentNotices } from './pending-notices.server'
-import { computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
+import { ASSIGNMENT_SELECT, computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
 import { lockScheduleEvent, type ScheduleRef, settleEventStatus } from './schedule-status.server'
 
 // Changing one schedule of an event (plan §10): renaming it for this event only (D44), deleting it (D41). The event
@@ -118,23 +118,7 @@ export async function deleteSchedule(
       kind: true,
       status: true,
       name: true,
-      items: {
-        select: {
-          id: true,
-          name: true,
-          hasConflict: true,
-          assigneeId: true,
-          assistantId: true,
-          rooms: {
-            select: {
-              assigneeId: true,
-              assistantId: true,
-              hasConflict: true,
-              room: { select: { name: true, key: true } },
-            },
-          },
-        },
-      },
+      items: { select: ASSIGNMENT_SELECT },
     },
   })
   const ref = refOf(schedule)
