@@ -41,6 +41,7 @@ export {
   splitItems,
 } from './server/item-projection.server'
 export { ITEM_ROOMS, PART_CONFLICT_OF, PART_HELD_BY } from './server/item-rooms.queries'
+export { kindDeletion } from './server/kind-deletion.queries'
 export {
   type KindDurationRefusal,
   MAX_KIND_DAYS,

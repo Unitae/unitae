@@ -2,13 +2,12 @@ import { dayNameInSentence } from '~/features/events/model/day-label'
 import { assignmentLines } from '~/features/events/model/part-rooms'
 import { type RuleAssignees, readRuleAssignees } from '~/features/events/model/rule-values'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
-import { ASSIGNMENT_SELECT } from '~/features/events/server/event-status.server'
 import {
   type MovedAssignment,
   PROGRAMME_ASSIGNMENT_TYPE,
   readMovedPayload,
 } from '~/features/events/server/notifications.server'
-import { computeNotifyTargets } from '~/features/events/server/release-notifications.server'
+import { ASSIGNMENT_SELECT, computeNotifyTargets } from '~/features/events/server/release-notifications.server'
 import { notify } from '~/features/notifications/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'

@@ -1,8 +1,11 @@
 import { assignmentLines } from '~/features/events/model/part-rooms'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
-import { ASSIGNMENT_SELECT } from '~/features/events/server/event-status.server'
-import { awaitingAssignedNotice } from '~/features/events/server/notify-assignment.server'
-import { computeNotifyTargets, type NotifyTarget } from '~/features/events/server/release-notifications.server'
+import { awaitingAssignedNotice } from '~/features/events/server/pending-notices.server'
+import {
+  ASSIGNMENT_SELECT,
+  computeNotifyTargets,
+  type NotifyTarget,
+} from '~/features/events/server/release-notifications.server'
 import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
 import { AuditAction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'

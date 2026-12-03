@@ -141,10 +141,11 @@ export async function handleTemplateAction(
   }
 
   if (intent === 'delete') {
-    const result = await deleteTemplate(db, templateId, congregationId, actorId)
+    const { timeZone } = actor
+    const result = await deleteTemplate(db, templateId, { congregationId, actorId, timeZone, now: new Date() })
     if (!result.ok) {
       const message =
-        result.reason === 'in-use'
+        result.reason === 'counted'
           ? m.settings_template_view_delete_in_use({ count: result.eventCount })
           : m.settings_template_view_delete_error()
       return refused({ status: 'error', error: { '': [message] } }, 409)

@@ -6,7 +6,7 @@ import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
-import { awaitingAssignedNotice, cancelPendingAssignmentNotices } from './notify-assignment.server'
+import { awaitingAssignedNotice, cancelPendingAssignmentNotices } from './pending-notices.server'
 import { computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
 import { lockScheduleEvent, type ScheduleRef, settleEventStatus } from './schedule-status.server'
 

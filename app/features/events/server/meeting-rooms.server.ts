@@ -1,6 +1,6 @@
 import { isSameRoom } from '~/features/events/model/part-rooms'
 import type { FreedPart } from '~/features/events/server/meeting-part-rooms.server'
-import { cancelPendingAssignmentNotices } from '~/features/events/server/notify-assignment.server'
+import { cancelPendingAssignmentNotices } from '~/features/events/server/pending-notices.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'

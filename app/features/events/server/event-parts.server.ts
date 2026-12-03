@@ -6,7 +6,7 @@ import {
   setServicePartAssignmentAllowedRoles,
 } from '~/features/events/server/allowed-roles.server'
 import { PART_ITEMS, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
-import { cancelPendingAssignmentNotices } from '~/features/events/server/notify-assignment.server'
+import { cancelPendingAssignmentNotices } from '~/features/events/server/pending-notices.server'
 import { eventScheduleId } from '~/features/events/server/schedules.server'
 import { AuditAction, audit, auditInTransaction } from '~/shared/domain/audit.server'
 import { NotFoundError } from '~/shared/errors/app-error.server'

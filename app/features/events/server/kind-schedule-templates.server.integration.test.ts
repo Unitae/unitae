@@ -185,7 +185,7 @@ describe('removeKindScheduleTemplate', () => {
         templates: await tx.scheduleTemplate.count({ where: { congregationId } }),
         copied: await copied(fixture),
       }
-      await deleteTemplate(db, kindId, congregationId, actorId)
+      await deleteTemplate(db, kindId, { congregationId, actorId, timeZone: 'Europe/Paris', now: new Date() })
       const parts = await tx.templatePart.findMany({
         where: { scheduleTemplateId: own },
         select: { name: true, templateId: true },

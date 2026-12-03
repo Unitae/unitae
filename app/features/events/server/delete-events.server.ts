@@ -1,5 +1,5 @@
 import { EventStatus } from '~/features/events/model/event-status.type'
-import { cancelPendingAssignmentNotices } from '~/features/events/server/notify-assignment.server'
+import { cancelPendingAssignmentNotices } from '~/features/events/server/pending-notices.server'
 import { deleteEventSchedules } from '~/features/events/server/schedules.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'

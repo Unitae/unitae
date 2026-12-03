@@ -9,9 +9,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { EVENT_STATUS_ERRORS, type PublishRefusal, scheduleRefusal } from './event-status.policy'
-import { ASSIGNMENT_SELECT } from './event-status.server'
-import { cancelPendingAssignmentNotices } from './notify-assignment.server'
-import { computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
+import { cancelPendingAssignmentNotices } from './pending-notices.server'
+import { ASSIGNMENT_SELECT, computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
 import { settleEventStatus } from './settle-event-status.server'
 
 export type { PublishRefusal }

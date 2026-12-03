@@ -1098,8 +1098,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Ce type est encore utilisé par {count} évènement et ne peut pas être supprimé.",
-                "countPlural=*": "Ce type est encore utilisé par {count} évènements et ne peut pas être supprimé."
+                "countPlural=one": "Ce type ne peut pas être supprimé : un de ses évènements a une assistance saisie.",
+                "countPlural=*": "Ce type ne peut pas être supprimé : {count} de ses évènements ont une assistance saisie."
             }
         }
     ],
@@ -6341,8 +6341,6 @@
     "settings_template_parts_empty": "Aucune partie. Ajoutez la première.",
     "settings_template_duplicate": "Dupliquer",
     "settings_template_delete": "Supprimer…",
-    "settings_template_delete_title": "Supprimer ce type ?",
-    "settings_template_delete_description": "« {name} » disparaît, avec les modèles de planning qu’il est seul à utiliser. Ceux qu’un autre type utilise restent. Aucun programme créé ne l’utilisait.",
     "settings_template_saved": "Type enregistré.",
     "settings_template_fields_title": "Informations",
     "settings_template_fields_hint": "Les informations sont des champs personnalisés qui n’existeront que sur ce type d’évènement. Ils permettent de stocker tout type de données, qui seront utilisées dans les programmes par la suite.",
@@ -8327,5 +8325,63 @@
                 "countPlural=*": "{count} évènements supprimés."
             }
         }
-    ]
+    ],
+    "settings_kind_delete_title": "Supprimer « {name} » ?",
+    "settings_kind_delete_final": "Ce n’est pas réversible.",
+    "settings_kind_delete_no_event": "Aucun évènement n’est de ce type.",
+    "settings_kind_delete_coming": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement à venir, avec ses plannings.",
+                "countPlural=*": "{count} évènements à venir, avec leurs plannings."
+            }
+        }
+    ],
+    "settings_kind_delete_coming_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement à venir",
+                "countPlural=*": "{count} évènements à venir"
+            }
+        }
+    ],
+    "settings_kind_delete_coming_prepared": "{events}, dont {prepared}, avec leurs plannings.",
+    "settings_kind_delete_coming_one_prepared": "1 évènement préparé à venir, avec ses plannings.",
+    "settings_kind_delete_past": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement passé, avec ses plannings : qui a fait quoi ce jour-là est perdu.",
+                "countPlural=*": "{count} évènements passés, avec leurs plannings : qui a fait quoi ces jours-là est perdu."
+            }
+        }
+    ],
+    "settings_kind_delete_repetitions": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} récurrence s’arrête.",
+                "countPlural=*": "{count} récurrences s’arrêtent."
+            }
+        }
+    ],
+    "settings_kind_delete_templates": "Les modèles de planning qu’il est seul à utiliser disparaissent. Ceux qu’un autre type utilise restent."
 }

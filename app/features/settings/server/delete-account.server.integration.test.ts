@@ -24,7 +24,7 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
 }
 
 const { deleteAccount } = await import('./delete-account.server')
-const { deleteTemplate } = await import('~/features/events/index.server')
+const { kindDeletion } = await import('~/features/events/index.server')
 const { Permission } = await import('~/shared/types/permission')
 
 const ADMIN = new Set<string>([Permission.CanDoAnything])
@@ -168,19 +168,21 @@ describe('deleteAccount and the events the account created', () => {
   })
 
   // The bug this guards: an event without an author used to read as the job's. Once their accounts are gone, the
-  // hand-made meetings above have none — they must still not go with their template.
-  it('leaves the meetings the deleted accounts made where they are when their template would go', async () => {
+  // hand-made meetings above have none: they must still count as prepared, not as what the job made.
+  it('still says the meetings the deleted accounts made are somebody’s when their type would go', async () => {
     const before = await withScope(ids.cong, tx =>
       tx.event.findMany({ where: { templateId: ids.meetingTemplate, createdById: null }, select: { id: true } }),
     )
     expect(before.length).toBeGreaterThan(0)
 
-    const removal = await withScope(ids.cong, tx => deleteTemplate(tx, ids.meetingTemplate, ids.cong, ids.admin))
-
-    expect(removal).toMatchObject({ ok: false, reason: 'in-use' })
-    const after = await withScope(ids.cong, tx =>
-      tx.event.findMany({ where: { id: { in: before.map(event => event.id) } }, select: { startDate: true } }),
+    const deletion = await withScope(ids.cong, tx =>
+      kindDeletion(tx, ids.meetingTemplate, {
+        congregationId: ids.cong,
+        timeZone: 'Europe/Paris',
+        now: new Date(DAY.getTime() - 86_400_000),
+      }),
     )
-    expect(after.map(event => event.startDate)).toEqual(before.map(() => DAY))
+
+    expect(deletion).toMatchObject({ coming: before.length, prepared: before.length })
   })
 })
