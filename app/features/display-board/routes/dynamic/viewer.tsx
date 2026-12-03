@@ -111,6 +111,7 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
     // What the reading layer needs: the reader's own member, and the pages their rights open.
     const reader: BoardReader = {
       memberId: currentUser.member?.id ?? null,
+      groupId: currentUser.member?.publisherGroupId ?? null,
       canViewPublishers: permissions.has(Permission.CanViewPublishers),
       canViewRoles: permissions.has(Permission.CanViewRoles) || permissions.has(Permission.CanManageRoles),
       canViewPrograms: permissions.has(Permission.CanViewPrograms),

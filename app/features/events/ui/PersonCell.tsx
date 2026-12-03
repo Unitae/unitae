@@ -1,5 +1,7 @@
 import { Avatar, Status, Tag } from '@unitae/ui'
+import { UsersRound } from 'lucide-react'
 import { Link } from 'react-router'
+import { type DutyHolder, dutyHolderLabel } from '~/features/events/model/duty-holder'
 import * as m from '~/i18n/paraglide/messages'
 import { type ExternalSpeakerLabelSource, externalSpeakerLabel } from '~/shared/utils/external-speaker-label'
 
@@ -13,6 +15,8 @@ interface PersonCellProps {
   personId: number | null
   /** A visiting speaker in the slot, instead of a publisher; `archivedAt` set once retired from their list. */
   external?: (ExternalSpeakerLabelSource & { archivedAt?: Date | string | null }) | null
+  /** A publisher group or a text in the slot, instead of a person (a duty's, D13). */
+  holder?: DutyHolder
   /** The person is away on the event's date. */
   conflict?: boolean
   /** The viewer may open the publisher's page. */
@@ -21,11 +25,12 @@ interface PersonCellProps {
   onAssign?: (trigger: HTMLElement) => void
 }
 
-/** Who fills a slot: a publisher, an external speaker, or « À pourvoir » — worded as on the dashboard. */
+/** Who fills a slot: a publisher, an external speaker, a group, a text, or « À pourvoir » — worded as on the dashboard. */
 export function PersonCell({
   person,
   personId,
   external,
+  holder,
   conflict = false,
   linkToPublisher,
   onAssign,
@@ -49,6 +54,23 @@ export function PersonCell({
               : m.external_speakers_retired_planned_bare()}
           </Status>
         )}
+      </span>
+    )
+  }
+
+  if (holder != null) {
+    // A text reads as written, without a mark (D61).
+    return (
+      <span className="flex min-w-0 items-center gap-2 text-sm">
+        {holder.kind === 'group' && (
+          <span
+            aria-hidden="true"
+            className="flex size-6 shrink-0 items-center justify-center rounded-md bg-hover text-muted-foreground"
+          >
+            <UsersRound className="size-3.5" />
+          </span>
+        )}
+        <span className="truncate">{dutyHolderLabel(holder)}</span>
       </span>
     )
   }

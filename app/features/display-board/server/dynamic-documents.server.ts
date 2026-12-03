@@ -24,7 +24,14 @@ import {
 } from '~/features/display-board/server/programme-schedules.server'
 // Cross-feature import via the events barrel (deep-importing another
 // feature's model directly is forbidden by the boundaries lint rule).
-import { itemsPerRoom, ScheduleStatus, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
+import {
+  DUTY_HOLDER_SELECT,
+  itemsPerRoom,
+  ScheduleStatus,
+  VISIBLE_EVENT,
+  VISIBLE_ITEM,
+  withHolder,
+} from '~/features/events'
 import {
   asEventPart,
   asEventServicePart,
@@ -545,6 +552,8 @@ function programmeItems(withServices: boolean) {
       ...ITEM_KIND,
       assignee: { select: userSelect },
       assistant: { select: userSelect },
+      // A service's group (its text is a column): who holds it when nobody does (D13).
+      assigneeGroup: DUTY_HOLDER_SELECT.assigneeGroup,
       externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
       // Each room's people (parallel rooms): a part with a row per room reads as one copy per room, as copies do.
       rooms: {
@@ -569,7 +578,9 @@ function withProgramme<E extends { items: ProgrammeItem[] }>({ items, ...event }
     ...event,
     // A part's room rows are how its rooms are read, not part of what the document shows.
     eventParts: itemsPerRoom(parts).map(({ rooms, ...part }) => asEventPart(part)),
-    eventServiceParts: withServices ? services.map(({ rooms, ...service }) => asEventServicePart(service)) : undefined,
+    eventServiceParts: withServices
+      ? services.map(({ rooms, ...service }) => ({ ...asEventServicePart(service), ...withHolder(service) }))
+      : undefined,
   }
 }
 

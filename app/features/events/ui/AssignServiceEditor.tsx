@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { useFetcher } from 'react-router'
+import type { DutyHolder } from '~/features/events/model/duty-holder'
 import { PersonFacts } from '~/features/events/ui/PersonFacts'
 import { useCandidateFacts } from '~/features/events/ui/use-candidate-facts'
 import * as m from '~/i18n/paraglide/messages'
@@ -8,7 +9,8 @@ import { PersonDropdown } from '~/shared/ui/PersonDropdown'
 import { cn } from '~/shared/utils/utils'
 import type { PersonOption } from './AssignPartEditor'
 
-export type AssignableService = { id: number; name: string; assigneeId: number | null }
+/** A duty to give, with its holder when it is a group or a text. */
+export type AssignableService = { id: number; name: string; assigneeId: number | null; holder?: DutyHolder }
 
 export interface AssignServiceEditorProps {
   service: AssignableService

@@ -22,6 +22,21 @@ describe('unfilledSlots', () => {
       duty: 1,
     })
   })
+
+  it('counts no service a group or a text holds', () => {
+    const row = { assigneeId: null, assigneeGroupId: null, assigneeText: null }
+    expect(
+      unfilledSlots({
+        parts: [],
+        services: [
+          row,
+          { ...row, assigneeGroupId: 3 },
+          { ...row, assigneeText: 'Mairie' },
+          { assigneeId: null, holder: { kind: 'text', text: 'Mairie' } },
+        ],
+      }).duty,
+    ).toBe(1)
+  })
 })
 
 describe('unfilledToPublish', () => {

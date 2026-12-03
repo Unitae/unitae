@@ -1,3 +1,4 @@
+import { isDutyHeld } from '~/features/events/model/duty-holder'
 import { isAwaitingProgramme, programmeTemplate } from '~/features/events/model/empty-meetings'
 import { VISIBLE_EVENT } from '~/features/events/model/visibility'
 import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
@@ -61,6 +62,8 @@ export async function listProgrammes(
         select: {
           ...ITEM_KIND,
           assigneeId: true,
+          assigneeGroupId: true,
+          assigneeText: true,
           externalSpeakerId: true,
           hasConflict: true,
           // A part's rooms (parallel rooms): a part held in several rooms is a slot in each.
@@ -89,7 +92,7 @@ export async function listProgrammes(
         ),
       ),
       services: counts(
-        eventServiceParts.map(service => ({ filled: service.assigneeId != null, hasConflict: service.hasConflict })),
+        eventServiceParts.map(service => ({ filled: isDutyHeld(service), hasConflict: service.hasConflict })),
       ),
     }
   })
@@ -122,6 +125,8 @@ export async function scheduleSlotCounts(
       items: {
         select: {
           assigneeId: true,
+          assigneeGroupId: true,
+          assigneeText: true,
           externalSpeakerId: true,
           hasConflict: true,
           rooms: { select: { assigneeId: true, externalSpeakerId: true, hasConflict: true } },
@@ -132,12 +137,14 @@ export async function scheduleSlotCounts(
   })
   const byEvent = new Map<number, ScheduleSlots[]>()
   for (const { eventId, items, ...schedule } of schedules) {
-    // A part's rooms are its slots; a service has no rooms and is one.
+    // A part's rooms are its slots; a service has no rooms and is one, held by a person, a group or a text.
     const slots = items.flatMap(item =>
-      (item.rooms.length > 0 ? item.rooms : [item]).map(room => ({
-        filled: room.assigneeId != null || room.externalSpeakerId != null,
-        hasConflict: room.hasConflict,
-      })),
+      item.rooms.length > 0
+        ? item.rooms.map(room => ({
+            filled: room.assigneeId != null || room.externalSpeakerId != null,
+            hasConflict: room.hasConflict,
+          }))
+        : [{ filled: isDutyHeld(item) || item.externalSpeakerId != null, hasConflict: item.hasConflict }],
     )
     byEvent.set(eventId, [...(byEvent.get(eventId) ?? []), { ...schedule, slots: counts(slots) }])
   }

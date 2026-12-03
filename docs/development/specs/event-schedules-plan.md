@@ -152,7 +152,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 6c | Board configuration per kind — shipped (#715–#717, archive 2.25) | bump | yes |
 | — | Design round B (rules, fields, audiences, list, calendar) | — | canvas |
 | 7-0 | The event kind's responsible: field, rights replacing D28/D50, Réglages for one's own kind (D54, D69, D70) — shipped (#722, #723, archive 2.26) | bump | yes |
-| 7a | Group and text assignees allowed part by part (D61) — 7a-1 (schema, server, archive 2.33) shipped (#729); 7a-2 (picker, notices, display) not started | bump | yes |
+| 7a | Group and text assignees allowed part by part (D61) — 7a-1 (schema, server, archive 2.33) shipped (#729); 7a-2 in three, so `main` stays deployable: 7a-2a every reader takes a group or a text for a holder (in review), 7a-2b the notices and the group's members, 7a-2c the picker and Réglages, which make it reachable | bump | yes |
 | 7b | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) — 7b-1 (questions and answers) shipped (#727, archive 2.27); 7b-2 (in-form schedules, archive 2.30) shipped (#730; follow-ups #732, #733) | bump | yes |
 | 7c | Multi-day kinds; a single event may run longer — shipped (#728, archive 2.32; follow-ups #731, #737) | bump | yes |
 | 7d-1a | Repetitions, expand: rule records, events linked to their occurrence, the job creating events within a rule (T11); no schedules given yet; the backfill is the job's first run, not the migration — shipped (#738) | — | none |
@@ -165,9 +165,9 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7d-2d | The repetition form: create (rhythm, name, answers, in-form assignees) and change its values, copied onto its events as the system; the job stops copying the kind's Réglages day and hours onto its repetition (the backfill gives one only to a kind that never had one, so `letGo` lost its last caller and went); a schedule filled entirely from it starts published, without notice (D68, D72), a person it names told once on save by the assignment e-mail; a rename or a move sets `changedOnce` (D21); the mover, the time-zone re-anchoring and the kind's mark read the repetition; the event form's « Propre à cet évènement » / « revenir à … » (user, 2026-12-02); archive 2.35 — shipped (#751, before 7d-3a and 7d-3b: `main` is not deployed until they are in). Its rhythm changes from a date (7d-3a); an answer changed on the event form does not set `changedOnce` yet, and in-form duties show no mark | bump | yes |
 | 7d-3a-1 | Changing a repetition from a date (« À partir du »): its coming events listed with what each will do (one plan for the list and the save), untouched ones follow, « Déplacer aussi les N préparés », counted ones never move, one e-mail per person moved (D57, D67, D76) — shipped (#752, two fixes in #753) | — | yes |
 | 7d-3a-2 | Day and hours leave Réglages (D58, D77), « Déplacer les évènements à venir » with them: a new event or repetition of a kind starts from its latest repetition's hours. The kind's columns stay, read by the backfill, older archives and an image still running — shipped (#753) | — | yes |
-| 7d-3b-1 | « Arrêter… » and « Changer la fin… »: a repetition's last day, after a dialog saying what goes and who is told (D32, D67, D78) — in review | — | yes |
-| 7d-3b-2 | Deleting a kind with its events, past ones included, after a warning; counts still block it (D67, D79) — in review | — | yes |
-| 7d-3b-3 | Defaults reviewed (2026-12-03): a copied kind takes the repetitions, a kind of more than 7 days may have one, « Créer » on a past week opens on its day — in review | — | yes |
+| 7d-3b-1 | « Arrêter… » and « Changer la fin… »: a repetition's last day, after a dialog saying what goes and who is told (D32, D67, D78) — shipped (#754) | — | yes |
+| 7d-3b-2 | Deleting a kind with its events, past ones included, after a warning; counts still block it (D67, D79) — shipped (#755) | — | yes |
+| 7d-3b-3 | Defaults reviewed (2026-12-03): a copied kind takes the repetitions, a kind of more than 7 days may have one, « Créer » on a past week opens on its day — shipped (#756) | — | yes |
 | 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
 | 7f | Demo seed with the new kinds | — | none |
 | 8a | Redesigned list | — | yes |
@@ -649,7 +649,9 @@ touches (D63) and re-reads the help articles of its screens.
   exclusive CHECK; `allowsGroup` / `allowsText` on presets, template items and items, copied like
   allowed roles; the picker lists groups first; notices to the overseer and assistant; dashboard and
   feed for members. Archive (bump). **7a-1** (schema, server, archive 2.33) shipped in #729; **7a-2**
-  (picker, notices, display) not started.
+  in three: **7a-2a** the readers (in review), **7a-2b** the notices to the overseer and the assistant, the members'
+  home page and feed, **7a-2c** the picker, the part types' and templates' switches, the help. A repetition's people
+  stay persons.
 - **7b — Fields and the shaped form** (D59, D60). Split in two: **7b-1** (#727) the questions and their
   answers on « Modifier la réunion », « Une seule date » and the event page, the archive, « Dupliquer »
   copying them; **7b-2** the « Dans le formulaire » switch and the in-form duties, shipped in #730

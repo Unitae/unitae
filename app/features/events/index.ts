@@ -18,6 +18,13 @@ export {
   parseAttendanceKind,
 } from './model/attendance-kind.type'
 export { dayLabel, dayLabelShort, dayNameInSentence } from './model/day-label'
+export {
+  DUTY_HOLDER_SELECT,
+  type DutyHolder,
+  dutyHolderLabel,
+  isDutyHeld,
+  withHolder,
+} from './model/duty-holder'
 export { type ProgrammeTemplateCounts, programmeTemplate } from './model/empty-meetings'
 export { formatEventWhen, MAX_KIND_DAYS } from './model/event-days'
 export { EVENT_ORIGINS, EventOrigin, isEventOrigin } from './model/event-origin.type'

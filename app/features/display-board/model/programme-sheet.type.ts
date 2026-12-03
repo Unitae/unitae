@@ -1,6 +1,7 @@
 // What the printable programme reads from an event — nothing more, so the board can feed it from
 // its own query.
 
+import type { DutyHolder } from '~/features/events'
 import type { ExternalSpeakerLabelSource } from '~/shared/utils/external-speaker-label'
 
 export interface ProgrammeSheetMember {
@@ -33,7 +34,13 @@ export interface ProgrammeSheetEvent {
   // Absent when the query left services out; the sheet then prints none. The assignee is
   // optional for the same reason — a query that includes services conditionally types it so —
   // and a missing one prints as unassigned, never as an error.
-  eventServiceParts?: { name: string; assignee?: ProgrammeSheetMember | null; scheduleId?: number | null }[]
+  // `holder`: the group or the text it is given to, instead of a person (D13).
+  eventServiceParts?: {
+    name: string
+    assignee?: ProgrammeSheetMember | null
+    holder?: DutyHolder
+    scheduleId?: number | null
+  }[]
 }
 
 /** A duties schedule as a programme document titles its services: its name, its template's (null: « Services »). */

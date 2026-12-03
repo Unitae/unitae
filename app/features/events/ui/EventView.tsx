@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
+import { isDutyHeld } from '~/features/events/model/duty-holder'
 import { formatEventWhen } from '~/features/events/model/event-days'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
 import type { EventPartRooms } from '~/features/events/model/part-room-view'
@@ -251,7 +252,7 @@ export function EventView({
     }
   const bySchedule = event.schedules.length > 0
   const assignedParts = event.eventParts.filter(item => item.assigneeId ?? item.externalSpeakerId).length
-  const filledOf = (scheduleId: number) => servicesOf(scheduleId).filter(item => item.assigneeId).length
+  const filledOf = (scheduleId: number) => servicesOf(scheduleId).filter(isDutyHeld).length
   const itemsOf = (schedule: EventScheduleView) =>
     schedule.kind === ScheduleKind.Programme ? event.eventParts : servicesOf(schedule.id)
   // Slots nobody holds, per schedule: publishing a schedule that has some asks first (the user's rule).

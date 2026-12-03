@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { boardSearchQuery, countDocumentMatches, isReader, partNames, personMatches, textMatches } from './board-reader'
+import type { DutyHolder } from '~/features/events'
+import {
+  boardSearchQuery,
+  countDocumentMatches,
+  isReader,
+  isReaderGroup,
+  partNames,
+  personMatches,
+  textMatches,
+} from './board-reader'
 
 const person = (firstname: string, lastname: string, id = 0) => ({ id, firstname, lastname, anonymizedAt: null })
 
@@ -57,8 +66,22 @@ describe('partNames', () => {
   })
 })
 
+describe('isReaderGroup', () => {
+  const reader = { memberId: 5, groupId: 3, canViewPublishers: false, canViewRoles: false, canViewPrograms: false }
+
+  it('is the reader’s own group, never a text nor another group', () => {
+    expect(isReaderGroup({ kind: 'group', id: 3, name: 'Nord' }, reader)).toBe(true)
+    expect(isReaderGroup({ kind: 'group', id: 4, name: 'Sud' }, reader)).toBe(false)
+    expect(isReaderGroup({ kind: 'text', text: 'Nord' }, reader)).toBe(false)
+  })
+
+  it('is nobody’s for a reader without a group', () => {
+    expect(isReaderGroup({ kind: 'group', id: 3, name: 'Nord' }, { ...reader, groupId: null })).toBe(false)
+  })
+})
+
 describe('isReader', () => {
-  const reader = { memberId: 7, canViewPublishers: false, canViewRoles: false, canViewPrograms: false }
+  const reader = { memberId: 7, groupId: null, canViewPublishers: false, canViewRoles: false, canViewPrograms: false }
 
   it('recognises the reader by their member', () => {
     expect(isReader(7, reader)).toBe(true)
@@ -138,6 +161,18 @@ describe('countDocumentMatches', () => {
       ],
     }
     expect(countDocumentMatches({ type: 'programme', events, config, showServices: true }, 'dupont')).toBe(2)
+  })
+
+  it('counts a service’s group and text as they are written', () => {
+    const services = (holder: DutyHolder) => ({
+      type: 'programme' as const,
+      events: [{ templateId: null, eventParts: [], eventServiceParts: [{ name: 'Nettoyage', holder }] }],
+      config: null,
+      showServices: true,
+    })
+    expect(countDocumentMatches(services({ kind: 'group', id: 3, name: 'Groupe Élise' }), 'elise')).toBe(1)
+    expect(countDocumentMatches(services({ kind: 'text', text: 'Assemblée de Vénissieux' }), 'venis')).toBe(1)
+    expect(countDocumentMatches(services({ kind: 'text', text: 'Mairie' }), 'elise')).toBe(0)
   })
 
   it('counts the names a programme part shows: its visiting speaker, never an assistant left without an assignee', () => {

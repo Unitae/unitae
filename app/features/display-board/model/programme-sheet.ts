@@ -6,6 +6,7 @@ import type {
   ServiceSchedule,
 } from '~/features/display-board/model/programme-sheet.type'
 import { runsWidth, type TextMeasurer, type TextRun, wrapLines } from '~/features/display-board/model/sheet-text'
+import { type DutyHolder, dutyHolderLabel } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { formatEventDate } from '~/shared/utils/event-time'
@@ -51,6 +52,14 @@ export function memberRuns(member: ProgrammeSheetMember): TextRun[] {
       ? [{ text: sanitizeText(member.lastname).toLocaleUpperCase(getLocale()), weight: 'bold' as const }]
       : []),
   ]
+}
+
+/** Who holds a service, as its line prints them: a group in weight, a text as a visiting speaker, a person, or a dash. */
+export function serviceRuns(service: { assignee?: ProgrammeSheetMember | null; holder?: DutyHolder }): TextRun[] {
+  const { holder } = service
+  if (holder)
+    return [{ text: sanitizeText(dutyHolderLabel(holder)), weight: holder.kind === 'group' ? 'bold' : 'regular' }]
+  return service.assignee ? memberRuns(service.assignee) : [{ text: UNASSIGNED, weight: 'regular' }]
 }
 
 export function assigneeRuns(part: ProgrammeSheetPart): TextRun[] {
