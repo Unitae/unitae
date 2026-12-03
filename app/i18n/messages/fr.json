@@ -1076,7 +1076,7 @@
     "settings_template_schedules_saved": "Plannings mis à jour.",
     "settings_template_schedules_hint": "Les nouveaux évènements de ce type sont créés avec les plannings suivants. Pour modifier un planning, voir la page « Modèles de planning ».",
     "settings_template_schedules_hint_responsible": "Les nouveaux évènements de ce type sont créés avec les plannings suivants. Pour changer leurs parties ou leurs services, demandez à qui gère les modèles de planning.",
-    "settings_template_schedules_empty": "Aucun planning : les nouveaux évènements de ce type commencent vides.",
+    "settings_template_schedules_empty": "Aucun planning sélectionné pour ce type d’évènement",
     "settings_template_system_locked_intent": "Ce type est géré par l’application — seule la couleur est modifiable.",
     "settings_template_edit_part_updated": "Partie mise à jour.",
     "settings_template_edit_part_added": "Partie ajoutée.",

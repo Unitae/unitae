@@ -1074,7 +1074,7 @@
     "settings_template_schedules_saved": "Planeamentos atualizados.",
     "settings_template_schedules_hint": "Os novos eventos deste tipo são criados com os seguintes planeamentos. Para alterar um planeamento, consulte a página “Modelos de planeamento”.",
     "settings_template_schedules_hint_responsible": "Os novos eventos deste tipo são criados com os seguintes planeamentos. Para alterar as suas partes ou serviços, peça a quem gere os modelos de planeamento.",
-    "settings_template_schedules_empty": "Nenhum planeamento: os novos eventos deste tipo começam vazios.",
+    "settings_template_schedules_empty": "Nenhum planeamento selecionado para este tipo de evento",
     "settings_template_system_locked_intent": "Este tipo é gerido pela aplicação — só pode alterar a cor.",
     "settings_template_edit_part_updated": "Parte atualizada.",
     "settings_template_edit_part_added": "Parte adicionada.",
