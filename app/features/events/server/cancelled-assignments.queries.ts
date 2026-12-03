@@ -1,7 +1,8 @@
 import { assignmentLines } from '~/features/events/model/part-rooms'
-import type { RuleAssignees } from '~/features/events/model/rule-values'
+import { type RuleAssignees, readRuleAssignees } from '~/features/events/model/rule-values'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { ASSIGNMENT_SELECT } from '~/features/events/server/event-status.server'
+import { PROGRAMME_ASSIGNMENT_TYPE } from '~/features/events/server/notifications.server'
 import { awaitingAssignedNotice } from '~/features/events/server/notify-assignment.server'
 import { computeNotifyTargets, type NotifyTarget } from '~/features/events/server/release-notifications.server'
 import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
@@ -118,4 +119,65 @@ export async function accountsOf(
     select: { id: true, memberId: true },
   })
   return new Map(accounts.flatMap(account => (account.memberId == null ? [] : [[account.memberId, account.id]])))
+}
+
+/** Each repetition's people with their duties in it, « Conducteur, Second conducteur »: one whose duty is gone is not named. */
+export async function namedIn(
+  db: TransactionClient,
+  rules: readonly { id: number; assignees: unknown }[],
+  congregationId: number,
+): Promise<Map<number, Map<number, string>>> {
+  const held = rules.map(rule => ({ id: rule.id, assignees: readRuleAssignees(rule.assignees) }))
+  const dutyIds = [...new Set(held.flatMap(rule => Object.keys(rule.assignees).map(Number)))]
+  const duties =
+    dutyIds.length === 0
+      ? []
+      : await db.templateItem.findMany({
+          where: { congregationId, id: { in: dutyIds } },
+          orderBy: [{ order: 'asc' }, { id: 'asc' }],
+          select: { id: true, name: true },
+        })
+  return new Map(
+    held.map(rule => {
+      const people = new Map<number, string>()
+      for (const duty of duties) {
+        const memberId = rule.assignees[duty.id]
+        if (memberId == null) continue
+        const others = people.get(memberId)
+        people.set(memberId, others == null ? duty.name : `${others}, ${duty.name}`)
+      }
+      return [rule.id, people]
+    }),
+  )
+}
+
+/** How long sent notices are kept (the notifications' cleanup): one older than that leaves no trace. */
+const SENT_KEPT_DAYS = 7
+
+/**
+ * Whom a repetition's notice is still to reach for the first time, as « rule:account »: one waits and none left before. Of
+ * a repetition old enough for one to have left and been cleaned up since, nobody: told of a change they were told of,
+ * rather than not at all.
+ */
+export async function unheardOf(
+  db: TransactionClient,
+  rules: readonly { id: number; createdAt: Date }[],
+  { congregationId, now }: { congregationId: number; now: Date },
+): Promise<Set<string>> {
+  const since = now.getTime() - SENT_KEPT_DAYS * 86_400_000
+  const ids = rules.filter(rule => rule.createdAt.getTime() >= since).map(rule => rule.id)
+  if (ids.length === 0) return new Set()
+  const notices = await db.notificationEvent.findMany({
+    where: {
+      congregationId,
+      type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
+      entityType: 'RecurrenceRule',
+      entityId: { in: ids },
+      status: { in: ['pending', 'sent'] },
+    },
+    select: { entityId: true, recipientId: true, status: true },
+  })
+  const keyOf = (notice: { entityId: number; recipientId: number | null }) => `${notice.entityId}:${notice.recipientId}`
+  const sent = new Set(notices.filter(notice => notice.status === 'sent').map(keyOf))
+  return new Set(notices.map(keyOf).filter(key => !sent.has(key)))
 }

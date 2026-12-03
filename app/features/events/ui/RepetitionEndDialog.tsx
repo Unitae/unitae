@@ -1,5 +1,5 @@
 import { Callout } from '@unitae/ui'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFetcher } from 'react-router'
 import { endOf } from '~/features/events/model/repetition-end'
 import type { RepetitionEnd } from '~/features/events/server/repetition-end.queries'
@@ -46,6 +46,14 @@ export function RepetitionEndDialog({ ruleId, title, today, ending, open, onOpen
     if (open) load(address)
   }, [open, load, address])
   const loaded = reader.state === 'idle' ? reader.data : undefined
+  // What an earlier opening was refused is not said again.
+  const [answered, setAnswered] = useState<Saved | undefined>(undefined)
+  const saved = saver.data
+  const wasOpen = useRef(open)
+  useEffect(() => {
+    if (open && !wasOpen.current) setAnswered(saved)
+    wasOpen.current = open
+  }, [open, saved])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -65,6 +73,7 @@ export function RepetitionEndDialog({ ruleId, title, today, ending, open, onOpen
             key={String(loaded.now)}
             loaded={loaded}
             saver={saver}
+            refusal={saver.state === 'idle' && saved !== answered && saved?.ok === false ? saved.error : null}
             action={address}
             today={today}
             onClose={() => onOpenChange(false)}
@@ -78,22 +87,23 @@ export function RepetitionEndDialog({ ruleId, title, today, ending, open, onOpen
 function EndForm({
   loaded,
   saver,
+  refusal,
   action,
   today,
   onClose,
 }: {
   loaded: Loaded
   saver: ReturnType<typeof useFetcher<Saved>>
+  refusal: string | null
   action: string
   today: string
   onClose: () => void
 }) {
   const { end, now, timeZone } = loaded
   const ends = endOf(end.chain) != null
-  const [lastDay, setLastDay] = useState(firstLastDay(end, today))
+  const [lastDay, setLastDay] = useState(firstLastDay(end))
   const [endless, setEndless] = useState(false)
   const preview = endPreview(end, endless ? null : lastDay, { today, now: new Date(now), timeZone })
-  const error = saver.state === 'idle' && saver.data?.ok === false ? saver.data.error : null
   const stops = preview.does === 'stop' || preview.does === 'remove'
   return (
     <saver.Form method="post" action={action} className="flex flex-col gap-4">
@@ -124,7 +134,7 @@ function EndForm({
           <li key={line}>{line}</li>
         ))}
       </ul>
-      {error != null && <Callout tone="danger" role="alert" title={error} />}
+      {refusal != null && <Callout tone="danger" role="alert" title={refusal} />}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
           {m.common_cancel()}

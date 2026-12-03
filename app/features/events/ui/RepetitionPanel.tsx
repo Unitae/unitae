@@ -70,7 +70,7 @@ export function RepetitionPanel({ row, kind, today, canEdit, docked, walk, onClo
           )}
         </p>
       )}
-      {canEdit && !row.ended && <RepetitionActions row={row} title={title} today={today} />}
+      {canEdit && !row.ended && <RepetitionActions key={row.id} row={row} title={title} today={today} />}
     </div>
   )
 
@@ -119,14 +119,18 @@ function RepetitionActions({ row, title, today }: { row: RepetitionRow; title: s
       >
         {ending ? m.repetitions_panel_change_end() : m.repetitions_panel_stop()}
       </Button>
-      <RepetitionEndDialog
-        ruleId={row.id}
-        title={title}
-        today={today}
-        ending={ending}
-        open={open}
-        onOpenChange={setOpen}
-      />
+      {/* The dialog's keys stay its own: drawn elsewhere, it is still inside the panel, whose arrows walk the list. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: it only keeps the keys of the dialog inside it */}
+      <div className="contents" onKeyDown={event => event.stopPropagation()}>
+        <RepetitionEndDialog
+          ruleId={row.id}
+          title={title}
+          today={today}
+          ending={ending}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      </div>
     </div>
   )
 }

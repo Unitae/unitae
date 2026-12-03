@@ -19,14 +19,22 @@ const event = (
   state,
   told,
 })
-const rule = (id: number, validFrom: string, validUntil: string | null, named: number[] = []) => ({
+const rule = (
+  id: number,
+  validFrom: string,
+  validUntil: string | null,
+  named: number[] = [],
+  unheard: number[] = [],
+) => ({
   id,
   validFrom,
   validUntil,
   named,
+  unheard,
 })
 const end = (overrides: Partial<RepetitionEnd> = {}): RepetitionEnd => ({
   kindId: 1,
+  follows: null,
   chain: [rule(1, '2026-11-04', null, [10])],
   events: [
     event(1, '2026-12-03', 'prepared', [11]),
@@ -51,6 +59,26 @@ describe('endPreview', () => {
         '3 personnes sont prévenues par e-mail.',
       ],
     })
+  })
+
+  it('says it of one event, prepared or not', () => {
+    const one = (state: 'untouched' | 'prepared') =>
+      lines('2026-12-08', end({ chain: [rule(1, '2026-11-04', null)], events: [event(1, '2026-12-09', state)] }))
+        .lines[0]
+    expect(one('untouched')).toBe('1 évènement supprimé, avec ses plannings.')
+    expect(one('prepared')).toBe('1 évènement préparé supprimé, avec ses plannings.')
+  })
+
+  it('counts nobody about to be told of a repetition that never takes place', () => {
+    const chain = [rule(1, '2027-01-06', null, [10, 11], [11])]
+    expect(lines('2026-12-03', end({ chain, events: [] })).lines.at(-1)).toBe('1 personne est prévenue par e-mail.')
+  })
+
+  it('says another takes over on its own row, and stays', () => {
+    const of = end({ chain: [rule(1, '2026-11-04', '2027-02-28')], follows: '2027-03-01', events: [] })
+    const line = 'Une autre récurrence du type commence le 1 mars 2027 : elle reste.'
+    expect(lines('2026-12-08', of).lines).toContain(line)
+    expect(lines(null, of).lines).toContain(line)
   })
 
   it('says when nothing goes and nobody is told', () => {

@@ -53,7 +53,7 @@ Un évènement qu’on renomme ou qu’on déplace sur sa propre page devient pr
 
 - ses évènements sont supprimés avec leurs plannings, même ceux que vous avez préparés ;
 - un évènement changé pour lui seul, dont l’assistance est saisie ou déjà commencé reste ;
-- un changement à venir disparaît aussi, et une récurrence qui n’a pas commencé est supprimée.
+- le changement à venir qu’elle affiche disparaît aussi, et une récurrence qui n’a pas commencé est supprimée.
 
 La fenêtre dit combien d’évènements disparaissent, lesquels restent et combien de personnes sont prévenues, avant que vous ne confirmiez. Une personne attribuée dans un planning publié reçoit un seul e-mail, avec toutes ses attributions annulées ; une personne que la récurrence nomme, qu’elle ne se répète plus.
 

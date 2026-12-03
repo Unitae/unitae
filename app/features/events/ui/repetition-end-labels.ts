@@ -28,16 +28,19 @@ export function endPreview(end: RepetitionEnd, lastDay: string | null, ctx: EndC
   const nothing: EndPreview = { does: 'same', lines: [] }
   if (first == null || (lastDay != null && (!isCalendarDay(lastDay) || lastDay < ctx.today))) return nothing
   const plan = planChainEnd(end.chain, lastDay)
-  if (plan.lengthened != null) return { does: 'lengthen', lines: [lengthenedLine(plan.lengthened, ctx)] }
+  const follows = end.follows == null ? [] : [m.repetitions_end_follows({ day: shortDay(end.follows, ctx.today) })]
+  if (plan.lengthened != null) return { does: 'lengthen', lines: [lengthenedLine(plan.lengthened, ctx), ...follows] }
   if (lastDay == null || (plan.ended.length === 0 && plan.removed.length === 0)) return nothing
   const removed = plan.removed.includes(first.id)
   const planned = planEndedEvents(end.events, lastDay, ctx.now)
   const changes = end.chain.filter(rule => rule.id !== first.id && plan.removed.includes(rule.id))
   const told = new Set([
     ...planned.flatMap(({ event, outcome }) => (outcome === 'goes' ? event.told : [])),
-    ...end.chain.flatMap(rule =>
-      plan.removed.includes(rule.id) || plan.ended.some(ended => ended.id === rule.id) ? rule.named : [],
-    ),
+    ...end.chain.flatMap(rule => {
+      // Not told of it yet: nothing to say of one that never takes place.
+      if (plan.removed.includes(rule.id)) return rule.named.filter(memberId => !rule.unheard.includes(memberId))
+      return rule.id === plan.stopsAt ? rule.named : []
+    }),
   ])
   return {
     does: removed ? 'remove' : 'stop',
@@ -46,6 +49,7 @@ export function endPreview(end: RepetitionEnd, lastDay: string | null, ctx: EndC
       ...(removed ? [] : changes.map(rule => m.repetitions_end_change({ day: shortDay(rule.validFrom, ctx.today) }))),
       goesLine(planned.filter(each => each.outcome === 'goes').map(each => each.event)),
       ...staysLines(planned, ctx),
+      ...follows,
       told.size === 0 ? m.repetitions_end_nobody() : m.repetitions_end_told({ count: told.size }),
     ],
   }
@@ -63,6 +67,7 @@ function goesLine(events: { state: string }[]): string {
   const prepared = events.filter(event => event.state === 'prepared').length
   if (count === 0) return m.repetitions_end_none()
   if (prepared === 0) return m.repetitions_end_goes({ count })
+  if (count === 1) return m.repetitions_end_goes_one_prepared()
   return m.repetitions_end_goes_prepared({
     events: m.repetitions_end_goes_count({ count }),
     prepared: m.repetitions_end_prepared_count({ count: prepared }),
@@ -91,5 +96,5 @@ function staysLines(
   })
 }
 
-/** The day the dialog opens on: the last day it has, or today. */
-export const firstLastDay = (end: RepetitionEnd, today: string): string => endOf(end.chain) ?? today
+/** The day the dialog opens on: the last day it has, or none: what stops is for the person to say. */
+export const firstLastDay = (end: RepetitionEnd): string => endOf(end.chain) ?? ''

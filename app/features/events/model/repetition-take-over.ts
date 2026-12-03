@@ -36,20 +36,20 @@ export function takeOvers<T extends PairedRule>(rules: readonly T[], today: stri
 }
 
 /**
- * A repetition and every change to come after it, in order: what its row stands for. The next one is the one its row
- * shows (takeOvers in force today), then, like a repetition still to start, whichever starts when the one before ends.
+ * What a repetition's row stands for: it, and the change to come its row shows. Another that takes over from that change,
+ * or from a repetition still to start, is a row of its own (followedOn).
  */
 export function chainOf<T extends PairedRule>(rules: readonly T[], id: number, today: string): T[] {
-  const shown = takeOvers(rules, today)
-  const any = takeOvers(rules, null)
-  const chain: T[] = []
-  // Each starts after the one before ends: the walk always goes forward.
-  let rule = rules.find(each => each.id === id)
-  while (rule != null) {
-    chain.push(rule)
-    rule = shown.get(rule.id) ?? any.get(rule.id)
-  }
-  return chain
+  const rule = rules.find(each => each.id === id)
+  if (rule == null) return []
+  const next = takeOvers(rules, today).get(id)
+  return next == null ? [rule] : [rule, next]
+}
+
+/** The day another of the kind takes over from a chain, on a row of its own; null when none does. */
+export function followedOn(rules: readonly PairedRule[], chain: readonly PairedRule[]): string | null {
+  const last = chain.at(-1)
+  return last == null ? null : (takeOvers(rules, null).get(last.id)?.validFrom ?? null)
 }
 
 /** The repetitions ending before a day paired with those starting on it: by weekday, then a last one on each side. */

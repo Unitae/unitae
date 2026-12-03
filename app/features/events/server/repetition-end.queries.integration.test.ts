@@ -39,7 +39,7 @@ describe('repetitionEnd', () => {
       ['2026-12-30', []],
     ])
     expect(o.end?.chain).toEqual([
-      { id: o.f.rule, validFrom: '2026-11-04', validUntil: null, named: [o.f.alain.member] },
+      { id: o.f.rule, validFrom: '2026-11-04', validUntil: null, named: [o.f.alain.member], unheard: [] },
     ])
   })
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chainOf, takeOvers } from './repetition-take-over'
+import { chainOf, followedOn, takeOvers } from './repetition-take-over'
 
 const rule = (id: number, validFrom: string, validUntil: string | null, weekDay = 3, eventKindId = 1) => ({
   id,
@@ -29,19 +29,27 @@ describe('takeOvers', () => {
 })
 
 describe('chainOf', () => {
-  it('follows every change to come, the one after the next too', () => {
-    const rules = [
-      rule(1, '2026-11-04', '2026-12-08'),
-      rule(2, '2026-12-09', '2027-01-05'),
-      rule(3, '2027-01-06', null),
-      rule(4, '2026-11-04', null, 5),
-    ]
-    expect(ids(chainOf(rules, 1, TODAY))).toEqual([1, 2, 3])
-    expect(ids(chainOf(rules, 2, TODAY))).toEqual([2, 3])
+  const rules = [
+    rule(1, '2026-11-04', '2026-12-08'),
+    rule(2, '2026-12-09', '2027-01-05'),
+    rule(3, '2027-01-06', null),
+    rule(4, '2026-11-04', null, 5),
+  ]
+
+  // What a row stands for, no more: one that takes over from a change to come, or from one still to start, is a row of its own.
+  it('is a repetition and the change to come its row shows', () => {
+    expect(ids(chainOf(rules, 1, TODAY))).toEqual([1, 2])
+    expect(ids(chainOf(rules, 2, TODAY))).toEqual([2])
     expect(ids(chainOf(rules, 4, TODAY))).toEqual([4])
   })
 
   it('is empty for one that is not there', () => {
     expect(chainOf([rule(1, '2026-11-04', null)], 9, TODAY)).toEqual([])
+  })
+
+  it('names the day another takes over from it, listed on a row of its own', () => {
+    expect(followedOn(rules, chainOf(rules, 1, TODAY))).toBe('2027-01-06')
+    expect(followedOn(rules, chainOf(rules, 2, TODAY))).toBe('2027-01-06')
+    expect(followedOn(rules, chainOf(rules, 4, TODAY))).toBeNull()
   })
 })

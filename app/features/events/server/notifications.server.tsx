@@ -232,6 +232,15 @@ export function readCancelledPayload(stored: unknown): CancelledNotice {
   }
 }
 
+/**
+ * The stops its reader is told of: what stops, or, when nothing does, what never takes place. Named by a repetition and by
+ * the change that was to follow it, they are told of the first alone; both are kept, for when the first goes on after all.
+ */
+export function shownStops(stopped: CancelledNotice['stopped']): CancelledNotice['stopped'] {
+  const stops = stopped.filter(line => line.lastDay != null)
+  return stops.length > 0 ? stops : stopped
+}
+
 // A repetition stopped, or an event kind deleted, took events with published schedules (D67, D78): one e-mail per
 // person. Debounced like an assignment, so a repetition stopped by mistake and put back says only what did go.
 const programmeAssignmentsCancelled = defineNotificationType({
@@ -248,7 +257,7 @@ const programmeAssignmentsCancelled = defineNotificationType({
       email={recipient.email}
       firstname={recipient.firstname ?? undefined}
       eventName={payload.eventName}
-      stopped={payload.stopped}
+      stopped={shownStops(payload.stopped)}
       assignments={payload.assignments.map(each => ({
         id: `${each.itemId}-${each.role}-${each.room?.name ?? ''}`,
         assignment: noticePartName(each.assignmentName, each.room),

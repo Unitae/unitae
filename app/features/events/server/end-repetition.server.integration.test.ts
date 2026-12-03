@@ -206,6 +206,59 @@ describe('endRepetition, on a last day', () => {
     expect(o.days).toEqual([])
   })
 
+  // The kind's mark says what was made for the one that is gone: the one left, or the next, would take those weeks for
+  // left out on purpose.
+  it('leaves no mark behind for the next repetition of its kind, nor for the one left', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const days: string[][] = []
+      for (const before of [false, true]) {
+        const f = await fixture(tx, congregationId, { validFrom: '2027-01-06', generatedUntil: null })
+        const next = () =>
+          tx.recurrenceRule.create({
+            data: {
+              eventKindId: f.kind,
+              weekDay: 2,
+              startTime: '18:00',
+              endTime: '19:00',
+              validFrom: '2026-12-08',
+              congregationId,
+            },
+          })
+        if (before) await next()
+        await end(tx, f, '2026-11-30')
+        if (!before) await next()
+        await job(tx, f, NOW)
+        days.push((await daysOf(tx, f)).slice(0, 2))
+      }
+      return days
+    })
+    expect(o).toEqual([
+      ['2026-12-08', '2026-12-15'],
+      ['2026-12-08', '2026-12-15'],
+    ])
+  })
+
+  it('brings the weeks of a lengthened one back though another of its kind goes the same day', async () => {
+    const days = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validUntil: '2026-12-08' })
+      const other = await tx.recurrenceRule.create({
+        data: {
+          eventKindId: f.kind,
+          weekDay: 5,
+          startTime: '09:30',
+          endTime: '11:00',
+          validFrom: '2027-01-06',
+          congregationId,
+        },
+      })
+      await end(tx, f, null)
+      await end(tx, f, '2026-11-30', other.id)
+      await job(tx, f, NOW)
+      return (await daysOf(tx, f)).slice(0, 2)
+    })
+    expect(days).toEqual(['2026-12-09', '2026-12-16'])
+  })
+
   it('leaves the kind’s other repetitions alone', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)

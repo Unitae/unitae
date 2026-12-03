@@ -16,6 +16,8 @@ import {
 const testDb = stoppableDb()
 const { changeRepetition } = await import('./change-repetition.server')
 const { endRepetition } = await import('./end-repetition.server')
+const { shownStops } = await import('./notifications.server')
+const { repetitionEnd } = await import('./repetition-end.queries')
 
 afterAll(async () => {
   await testDb.$disconnect()
@@ -85,7 +87,7 @@ describe('tellCancelled, when a repetition stops', () => {
       await end(tx, f, '2026-12-08')
       return { f, notices: await noticesOf(tx) }
     })
-    expect(o.notices.map(notice => [notice.recipientId, notice.payload.stopped.length])).toEqual([
+    expect(o.notices.map(notice => [notice.recipientId, shownStops(notice.payload.stopped).length])).toEqual([
       [o.f.alain.account, 1],
     ])
   })
@@ -162,5 +164,138 @@ describe('tellCancelled, when a repetition stops', () => {
     expect(o.notices.map(notice => [notice.recipientId, notice.payload.stopped])).toEqual([
       [o.f.alain.account, [{ ruleId: o.f.rule, when: 'chaque mercredi à 09:30', duties: 'Conducteur', lastDay: null }]],
     ])
+  })
+
+  /** A change to come, on Wednesdays 10:00 from the new year, naming the same person. */
+  const changeToCome = (tx: Tx, f: Fixture) =>
+    tx.recurrenceRule.create({
+      data: {
+        eventKindId: f.kind,
+        weekDay: 3,
+        startTime: '10:00',
+        endTime: '11:30',
+        validFrom: '2027-01-01',
+        assignees: { [f.conductor]: f.alain.member },
+        congregationId: f.congregationId,
+      },
+    })
+  const toldStops = async (tx: Tx) =>
+    (await noticesOf(tx)).map(notice => [notice.type, notice.recipientId, shownStops(notice.payload.stopped ?? [])])
+
+  it('the new last day when it is moved later before the notice left', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      await end(tx, f, '2026-12-08')
+      await end(tx, f, '2026-12-31')
+      return { f, told: await toldStops(tx) }
+    })
+    expect(o.told).toEqual([
+      [
+        'programme.assignment.cancelled',
+        o.f.alain.account,
+        [{ ruleId: o.f.rule, when: 'chaque mercredi à 09:30', duties: 'Conducteur', lastDay: '31 déc.' }],
+      ],
+    ])
+  })
+
+  it('that its change never takes place when it goes on after all', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validUntil: '2026-12-31' })
+      const next = await changeToCome(tx, f)
+      await end(tx, f, '2026-12-08')
+      await end(tx, f, null)
+      return { f, next: next.id, told: await toldStops(tx) }
+    })
+    expect(o.told).toEqual([
+      [
+        'programme.assignment.cancelled',
+        o.f.alain.account,
+        [{ ruleId: o.next, when: 'chaque mercredi à 10:00', duties: 'Conducteur', lastDay: null }],
+      ],
+    ])
+  })
+
+  it('that it stops on the eve of a change that no longer takes place, whoever the change names', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validUntil: '2026-12-31' })
+      const next = await changeToCome(tx, f)
+      // Just named by the change: not told of it yet.
+      await waitingAssigned(tx, congregationId, { type: 'RecurrenceRule', id: next.id }, f.alain.account)
+      const preview = await repetitionEnd(tx, f.rule, { congregationId, timeZone: PARIS, now: NOW })
+      await end(tx, f, '2026-12-31')
+      return { f, preview, told: await toldStops(tx) }
+    })
+    expect(o.told).toEqual([
+      [
+        'programme.assignment.cancelled',
+        o.f.alain.account,
+        [{ ruleId: o.f.rule, when: 'chaque mercredi à 09:30', duties: 'Conducteur', lastDay: '31 déc.' }],
+      ],
+    ])
+    expect(o.preview?.chain.map(rule => [rule.named.length, rule.unheard.length])).toEqual([
+      [1, 0],
+      [1, 1],
+    ])
+  })
+
+  it('someone told before and about to be told again that it never takes place', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validFrom: '2027-01-06', generatedUntil: null })
+      await waitingAssigned(tx, congregationId, { type: 'RecurrenceRule', id: f.rule }, f.alain.account)
+      await tx.notificationEvent.updateMany({ data: { status: 'sent', processedAt: NOW } })
+      // Its hours changed since: the second notice waits.
+      await waitingAssigned(tx, congregationId, { type: 'RecurrenceRule', id: f.rule }, f.alain.account)
+      const preview = await repetitionEnd(tx, f.rule, { congregationId, timeZone: PARIS, now: NOW })
+      await end(tx, f, '2026-11-30')
+      return { f, preview, told: await toldStops(tx) }
+    })
+    expect(o.told.map(([type, recipient]) => [type, recipient])).toEqual([
+      ['programme.assignment.cancelled', o.f.alain.account],
+    ])
+    expect(o.preview?.chain[0]?.unheard).toEqual([])
+  })
+
+  // Published and moved within the half hour, then stopped: neither the assignment nor its move was ever told.
+  it('nothing of a move whose event goes, to someone who had not heard of it', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const event = await f.event('2026-12-16', { assignee: f.julien.member })
+      await waitingAssigned(tx, congregationId, { type: 'Item', id: event.item }, f.julien.account)
+      await changeRepetition(
+        tx,
+        f.rule,
+        {
+          weekDay: 4,
+          startTime: '10:00',
+          endTime: '11:30',
+          name: null,
+          fieldValues: {},
+          assignees: { [f.conductor]: f.alain.member },
+          from: '2026-12-14',
+          movePrepared: true,
+        },
+        { congregationId, actorId: f.actorId, timeZone: PARIS, now: NOW },
+      )
+      const before = (await noticesOf(tx)).filter(notice => notice.recipientId === f.julien.account).length
+      await end(tx, f, '2026-12-08')
+      return { f, before, after: (await noticesOf(tx)).filter(notice => notice.recipientId === f.julien.account) }
+    })
+    expect(o.before).toBe(2)
+    expect(o.after).toEqual([])
+  })
+
+  it('nobody for a duty that is gone', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      await tx.recurrenceRule.update({
+        where: { id: f.rule },
+        data: { assignees: { [f.conductor + 1_000_000]: f.julien.member } },
+      })
+      const preview = await repetitionEnd(tx, f.rule, { congregationId, timeZone: PARIS, now: NOW })
+      await end(tx, f, '2026-12-08')
+      return { preview, told: await toldStops(tx) }
+    })
+    expect(o.told).toEqual([])
+    expect(o.preview?.chain[0]?.named).toEqual([])
   })
 })

@@ -25,7 +25,7 @@ export type EndRepetitionResult =
   /** A last day gone by; a repetition that has ended. */
   | { refused: 'past' | 'ended' }
 
-type Chain = Awaited<ReturnType<typeof chainRules>>
+type Chain = Awaited<ReturnType<typeof chainRules>>['chain']
 
 /**
  * « Arrêter… » and « Changer la fin… » (spec D32, D67, D78): gives a repetition and its changes to come their last day,
@@ -51,7 +51,7 @@ export async function endRepetition(
   })
   if (found == null) return null
   await lockTemplates(db, [found.eventKindId], congregationId)
-  const chain = await chainRules(db, ruleId, ctx)
+  const { chain } = await chainRules(db, ruleId, ctx)
   const [rule] = chain
   if (rule == null) return null
   const today = dayOf(now, timeZone)
@@ -72,7 +72,7 @@ export async function endRepetition(
 async function stop(
   db: TransactionClient,
   chain: Chain,
-  plan: { lastDay: string; ended: { id: number; validUntil: string }[]; removed: number[] },
+  plan: { lastDay: string; ended: { id: number; validUntil: string }[]; removed: number[]; stopsAt: number | null },
   ctx: EndContext,
 ): Promise<EndRepetitionResult> {
   const { congregationId, actorId, timeZone, now } = ctx
@@ -83,7 +83,7 @@ async function stop(
   const planned = planEndedEvents(await chainEvents(db, chain, addDays(lastDay, 1), ctx), lastDay, now)
   const gone = planned.filter(each => each.outcome === 'goes').map(each => each.event.id)
   const assignments = await cancelledAssignments(db, gone, { congregationId, now, own: namedBy(chain) })
-  await deleteEvents(db, gone, ctx)
+  const itemIds = await deleteEvents(db, gone, ctx)
   // Before their repetitions: what stays is an event of its own from then on, whatever it stood for.
   const stays = planned.filter(each => each.outcome !== 'goes' && plan.removed.includes(each.event.ruleId))
   await db.event.updateMany({
@@ -115,36 +115,37 @@ async function stop(
     select: { name: true, wholeDays: true },
   })
   const stopped: StoppedRule[] = chain
-    .filter(each => plan.removed.includes(each.id) || plan.ended.some(ended => ended.id === each.id))
+    .filter(each => plan.removed.includes(each.id) || each.id === plan.stopsAt)
     .map(each => ({
       ...each,
       wholeDays: kind?.wholeDays ?? false,
-      lastDay: plan.removed.includes(each.id) ? null : lastDay,
+      lastDay: each.id === plan.stopsAt ? lastDay : null,
     }))
   await inSavepoint(db, () =>
     tellCancelled(
       db,
       { entityType: 'RecurrenceRule', entityId: rule.id, eventName: rule.name ?? kind?.name ?? '' },
-      { assignments, stopped },
-      { congregationId, actorId, timeZone, today: dayOf(now, timeZone) },
+      { assignments, stopped, itemIds },
+      { congregationId, actorId, timeZone, now },
     ),
   ).catch(err => {
-    // A notice that fails is logged and undoes only itself, never the stop it follows.
+    // What fails before anyone's own notice is logged, and undoes the notices, never the stop they follow.
     if (err instanceof SavepointLostError) throw err
     logger.error('cancelled notice failed', { err, congregationId, ruleId: rule.id })
   })
   return { id: removed ? null : rule.id, done: removed ? 'removed' : 'ended', deleted: gone.length }
 }
 
-/** Deletes events with their schedules, and the notices still waiting for their assignments, each recorded. */
-async function deleteEvents(db: TransactionClient, ids: number[], { congregationId, actorId }: EndContext) {
-  if (ids.length === 0) return
+/** Deletes events with their schedules, and the notices still waiting for their assignments, each recorded; their items. */
+async function deleteEvents(
+  db: TransactionClient,
+  ids: number[],
+  { congregationId, actorId }: EndContext,
+): Promise<number[]> {
+  if (ids.length === 0) return []
   const items = await db.item.findMany({ where: { eventId: { in: ids }, congregationId }, select: { id: true } })
-  await cancelPendingAssignmentNotices(
-    db,
-    congregationId,
-    items.map(item => item.id),
-  )
+  const itemIds = items.map(item => item.id)
+  await cancelPendingAssignmentNotices(db, congregationId, itemIds)
   await db.event.deleteMany({ where: { id: { in: ids }, congregationId } })
   for (const id of ids) {
     await auditInTransaction(db, {
@@ -155,18 +156,27 @@ async function deleteEvents(db: TransactionClient, ids: number[], { congregation
       entityId: id,
     })
   }
+  return itemIds
 }
 
-/** Deletes repetitions that never take place. A kind left with none loses its weekday, or the job would give it one. */
+/**
+ * Deletes repetitions that never take place. A kind's mark says what was made for all it ever had: with one left, it is
+ * that one's (extendTemplate reads the two as one); with none, nothing was, and the kind loses its weekday, or the job
+ * would give it one.
+ */
 async function removeRules(db: TransactionClient, chain: Chain, ids: number[], congregationId: number) {
   const [rule] = chain
   if (rule == null || ids.length === 0) return
   await db.recurrenceRule.deleteMany({ where: { id: { in: ids }, congregationId } })
-  const left = await db.recurrenceRule.count({ where: { eventKindId: rule.eventKindId, congregationId } })
-  if (left > 0) return
+  const left = await db.recurrenceRule.findMany({
+    where: { eventKindId: rule.eventKindId, congregationId },
+    select: { generatedUntil: true },
+  })
+  const [only, ...others] = left
+  if (others.length > 0) return
   await db.eventTemplate.update({
     where: { id_congregationId: { id: rule.eventKindId, congregationId } },
-    data: { weekDay: null },
+    data: only == null ? { weekDay: null, generatedUntil: null } : { generatedUntil: only.generatedUntil },
   })
 }
 
@@ -204,11 +214,7 @@ async function lengthen(
     entityId: rule.id,
     metadata: { fields: ['validUntil'], lastDay: to.validUntil },
   })
-  await forgetStopped(
-    db,
-    chain.map(each => each.id),
-    congregationId,
-  )
+  await forgetStopped(db, to.id, to.validUntil, { congregationId, today: dayOf(ctx.now, ctx.timeZone) })
 }
 
 const earlier = (mark: string | null, day: string) => (mark == null || mark < day ? mark : day)

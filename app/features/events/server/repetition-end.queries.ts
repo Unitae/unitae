@@ -1,7 +1,12 @@
 import type { ComingEvent } from '~/features/events/model/repetition-change'
-import { chainOf } from '~/features/events/model/repetition-take-over'
+import { chainOf, followedOn } from '~/features/events/model/repetition-take-over'
 import { type RuleAssignees, readRuleAssignees } from '~/features/events/model/rule-values'
-import { accountsOf, cancelledAssignments } from '~/features/events/server/cancelled-assignments.queries'
+import {
+  accountsOf,
+  cancelledAssignments,
+  namedIn,
+  unheardOf,
+} from '~/features/events/server/cancelled-assignments.queries'
 import { comingEvents } from '~/features/events/server/repetition-events.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayOf } from '~/shared/utils/calendar-day'
@@ -23,21 +28,23 @@ const CHAIN_SELECT = {
   validUntil: true,
   generatedUntil: true,
   assignees: true,
+  createdAt: true,
 } as const
 
-/** A repetition and its changes to come (chainOf), as the end of it is written. Empty for another congregation's. */
+/** A repetition and the change to come its row shows (chainOf), and the day another takes over. Empty for another congregation's. */
 export async function chainRules(db: TransactionClient, ruleId: number, { congregationId, timeZone, now }: EndContext) {
   const rule = await db.recurrenceRule.findFirst({
     where: { id: ruleId, congregationId },
     select: { eventKindId: true },
   })
-  if (rule == null) return []
+  if (rule == null) return { chain: [], follows: null }
   const rules = await db.recurrenceRule.findMany({
     where: { eventKindId: rule.eventKindId, congregationId },
     orderBy: { id: 'asc' },
     select: CHAIN_SELECT,
   })
-  return chainOf(rules, ruleId, dayOf(now, timeZone))
+  const chain = chainOf(rules, ruleId, dayOf(now, timeZone))
+  return { chain, follows: followedOn(rules, chain) }
 }
 
 /** Who the repetition of an event names in its duties, read from its chain. */
@@ -61,11 +68,16 @@ export async function chainEvents(
   return events
 }
 
-/** What « Arrêter… » shows: the repetition and its changes to come, and its coming events, with whom each would tell. */
+/** What « Arrêter… » shows: the repetition and its change to come, and their coming events, with whom each would tell. */
 export interface RepetitionEnd {
   kindId: number
-  /** `named`: the people it names who have an account, told that it stops. */
-  chain: { id: number; validFrom: string; validUntil: string | null; named: number[] }[]
+  /**
+   * `named`: the people it names who have an account, told that it stops; `unheard`, those of them not told of it yet, who
+   * are told nothing when it never takes place.
+   */
+  chain: { id: number; validFrom: string; validUntil: string | null; named: number[]; unheard: number[] }[]
+  /** The day another repetition takes over, on a row of its own. */
+  follows: string | null
   /** `told`: the people of its published assignments, told that they are cancelled. */
   events: (ComingEvent & { told: number[] })[]
 }
@@ -76,7 +88,7 @@ export async function repetitionEnd(
   ruleId: number,
   ctx: EndContext,
 ): Promise<RepetitionEnd | null> {
-  const chain = await chainRules(db, ruleId, ctx)
+  const { chain, follows } = await chainRules(db, ruleId, ctx)
   const [first] = chain
   if (first == null) return null
   const { congregationId } = ctx
@@ -87,12 +99,13 @@ export async function repetitionEnd(
     events.map(event => event.id),
     { congregationId, now: ctx.now, own },
   )
-  const people = chain.map(rule => [...new Set(Object.values(readRuleAssignees(rule.assignees)))])
+  const named = await namedIn(db, chain, congregationId)
   const accounts = await accountsOf(
     db,
-    [...people.flat(), ...cancelled.map(each => each.target.memberId)],
+    [...[...named.values()].flatMap(people => [...people.keys()]), ...cancelled.map(each => each.target.memberId)],
     congregationId,
   )
+  const unheard = await unheardOf(db, chain, ctx)
   const told = new Map<number, Set<number>>()
   for (const { event, target } of cancelled) {
     if (!accounts.has(target.memberId)) continue
@@ -100,12 +113,12 @@ export async function repetitionEnd(
   }
   return {
     kindId: first.eventKindId,
-    chain: chain.map(({ id, validFrom, validUntil }, index) => ({
-      id,
-      validFrom,
-      validUntil,
-      named: (people[index] ?? []).filter(memberId => accounts.has(memberId)),
-    })),
+    follows,
+    chain: chain.map(({ id, validFrom, validUntil }) => {
+      const people = [...(named.get(id)?.keys() ?? [])].filter(memberId => accounts.has(memberId))
+      const isUnheard = (memberId: number) => unheard.has(`${id}:${accounts.get(memberId)}`)
+      return { id, validFrom, validUntil, named: people, unheard: people.filter(isUnheard) }
+    }),
     events: events.map(({ ruleId: _rule, name: _name, ...event }) => ({
       ...event,
       told: [...(told.get(event.id) ?? [])],

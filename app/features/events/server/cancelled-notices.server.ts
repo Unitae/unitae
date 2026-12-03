@@ -1,6 +1,10 @@
 import { dayNameInSentence } from '~/features/events/model/day-label'
-import { type RuleAssignees, readRuleAssignees } from '~/features/events/model/rule-values'
-import { accountsOf, type CancelledAssignment } from '~/features/events/server/cancelled-assignments.queries'
+import {
+  accountsOf,
+  type CancelledAssignment,
+  namedIn,
+  unheardOf,
+} from '~/features/events/server/cancelled-assignments.queries'
 import {
   type CancelledNotice,
   type MovedAssignment,
@@ -13,6 +17,8 @@ import { notify } from '~/features/notifications/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
+import { inSavepoint, SavepointLostError } from '~/shared/infra/savepoint.server'
+import { dayOf } from '~/shared/utils/calendar-day'
 import { shortDay } from '~/shared/utils/format-day'
 
 const logger = createLogger('cancelled-notices')
@@ -32,6 +38,7 @@ export interface StoppedRule {
   weekDay: number
   startTime: string
   assignees: unknown
+  createdAt: Date
   wholeDays: boolean
   lastDay: string | null
 }
@@ -40,7 +47,7 @@ interface NoticeContext {
   congregationId: number
   actorId: number
   timeZone: string
-  today: string
+  now: Date
 }
 
 type CancelledLine = CancelledNotice['assignments'][number]
@@ -53,17 +60,18 @@ const keyOf = (line: { itemId: number; role: string; room?: { name: string | nul
  * Tells each person once, in one notice (D78): their published assignments that go, and the repetition that no longer
  * names them, instead of its dates. A notice of theirs still waiting for the same subject is added to; one still waiting
  * that says an assignment moves says so no more, and the cancellation names the date its reader knows. Someone about to
- * be told of a repetition that never takes place is told nothing. A person with no active account is skipped.
+ * be told for the first time of a repetition that never takes place is told nothing. A person with no active account is
+ * skipped. `itemIds` are the assignments of every event that goes, whoever is told.
  */
 export async function tellCancelled(
   db: TransactionClient,
   subject: CancelledSubject,
-  what: { assignments: CancelledAssignment[]; stopped: StoppedRule[] },
+  what: { assignments: CancelledAssignment[]; stopped: StoppedRule[]; itemIds: number[] },
   ctx: NoticeContext,
 ): Promise<void> {
   const { congregationId } = ctx
-  const known = await forgetMoves(db, what, congregationId)
-  const unheard = await forgetNotHeard(db, what.stopped, congregationId)
+  const known = await forgetMoves(db, what.itemIds, congregationId)
+  const unheard = await forgetNotHeard(db, what.stopped, ctx)
   const lines = new Map<number, PersonLines>()
   const linesOf = (memberId: number) => {
     const held = lines.get(memberId) ?? { assignments: [], stopped: [] }
@@ -84,7 +92,13 @@ export async function tellCancelled(
     }
     const heard = stopped.filter(line => !unheard.has(`${line.ruleId}:${recipientId}`))
     if (assignments.length === 0 && heard.length === 0) continue
-    await tellOne(db, { subject, recipientId, lines: { assignments, stopped: heard } }, ctx)
+    // One person's notice that fails is logged and undoes only itself, never the others'.
+    await inSavepoint(db, () =>
+      tellOne(db, { subject, recipientId, lines: { assignments, stopped: heard } }, ctx),
+    ).catch(err => {
+      if (err instanceof SavepointLostError) throw err
+      logger.error('cancelled notice failed', { err, congregationId, recipientId, ...subject })
+    })
   }
 }
 
@@ -135,44 +149,26 @@ async function tellOne(
   await notify(db, { ...address, actorId: ctx.actorId, payload })
 }
 
-/** The line of each person a stopped repetition names, with their duties in it; only one where the same person is in two. */
+/** The line of each person a stopped repetition names, with their duties in it. */
 async function stoppedLines(
   db: TransactionClient,
   rules: StoppedRule[],
   ctx: NoticeContext,
 ): Promise<{ memberId: number; line: StoppedLine }[]> {
-  const held = rules.map(rule => ({ rule, assignees: readRuleAssignees(rule.assignees) }))
-  const dutyIds = [...new Set(held.flatMap(each => Object.keys(each.assignees).map(Number)))]
-  if (dutyIds.length === 0) return []
-  const duties = await db.templateItem.findMany({
-    where: { congregationId: ctx.congregationId, id: { in: dutyIds } },
-    orderBy: [{ order: 'asc' }, { id: 'asc' }],
-    select: { id: true, name: true },
-  })
-  const told = new Set<number>()
-  const lines: { memberId: number; line: StoppedLine }[] = []
-  for (const { rule, assignees } of held) {
-    for (const memberId of new Set(Object.values(assignees))) {
-      // Named by the one that ends and by its change to come, which never takes place: the first says it.
-      if (told.has(memberId)) continue
-      told.add(memberId)
-      const line = {
+  const named = await namedIn(db, rules, ctx.congregationId)
+  const today = dayOf(ctx.now, ctx.timeZone)
+  return rules.flatMap(rule =>
+    [...(named.get(rule.id) ?? [])].map(([memberId, duties]) => ({
+      memberId,
+      line: {
         ruleId: rule.id,
         when: whenOf(rule),
-        duties: dutiesOf(duties, assignees, memberId),
-        lastDay: rule.lastDay == null ? null : shortDay(rule.lastDay, ctx.today),
-      }
-      lines.push({ memberId, line })
-    }
-  }
-  return lines
+        duties,
+        lastDay: rule.lastDay == null ? null : shortDay(rule.lastDay, today),
+      },
+    })),
+  )
 }
-
-const dutiesOf = (duties: { id: number; name: string }[], assignees: RuleAssignees, memberId: number) =>
-  duties
-    .filter(duty => assignees[duty.id] === memberId)
-    .map(duty => duty.name)
-    .join(', ')
 
 /** « chaque mercredi à 9:30 » */
 function whenOf(rule: StoppedRule): string {
@@ -188,10 +184,10 @@ function whenOf(rule: StoppedRule): string {
  */
 async function forgetMoves(
   db: TransactionClient,
-  what: { assignments: CancelledAssignment[]; stopped: StoppedRule[] },
+  itemIds: number[],
   congregationId: number,
 ): Promise<Map<string, string>> {
-  const gone = new Set(what.assignments.map(each => each.target.entityId))
+  const gone = new Set(itemIds)
   const known = new Map<string, string>()
   if (gone.size === 0) return known
   const waiting = await db.notificationEvent.findMany({
@@ -224,41 +220,48 @@ async function keepMoves(
 }
 
 /**
- * Cancels the notices still waiting that name people in a repetition that never takes place, and answers whom: they are
- * not told that it does not.
+ * Cancels the notices still waiting that name people in a repetition that never takes place, and answers whom they were
+ * to reach for the first time (unheardOf): they are not told that it does not.
  */
-async function forgetNotHeard(
-  db: TransactionClient,
-  stopped: StoppedRule[],
-  congregationId: number,
-): Promise<Set<string>> {
-  const ids = stopped.filter(rule => rule.lastDay == null).map(rule => rule.id)
-  if (ids.length === 0) return new Set()
-  const where = {
-    congregationId,
-    type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
-    entityType: 'RecurrenceRule',
-    entityId: { in: ids },
-    status: 'pending',
-  }
-  const waiting = await db.notificationEvent.findMany({ where, select: { entityId: true, recipientId: true } })
-  await db.notificationEvent.updateMany({ where, data: { status: 'cancelled', processedAt: new Date() } })
-  return new Set(waiting.map(notice => `${notice.entityId}:${notice.recipientId}`))
+async function forgetNotHeard(db: TransactionClient, stopped: StoppedRule[], ctx: NoticeContext): Promise<Set<string>> {
+  const never = stopped.filter(rule => rule.lastDay == null)
+  if (never.length === 0) return new Set()
+  const unheard = await unheardOf(db, never, ctx)
+  await db.notificationEvent.updateMany({
+    where: {
+      congregationId: ctx.congregationId,
+      type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
+      entityType: 'RecurrenceRule',
+      entityId: { in: never.map(rule => rule.id) },
+      status: 'pending',
+    },
+    data: { status: 'cancelled', processedAt: new Date() },
+  })
+  return unheard
 }
 
 /**
- * A repetition goes on after all: whoever was about to be told that it stops is no longer, the assignments that went
- * with their events apart.
+ * A repetition goes on after its last day, until another or with no end: whoever was about to be told that it stops is
+ * told its new last day, or no longer. What else their notice says stays: the assignments that went, a change that never
+ * takes place.
  */
-export async function forgetStopped(db: TransactionClient, ruleIds: number[], congregationId: number): Promise<void> {
+export async function forgetStopped(
+  db: TransactionClient,
+  ruleId: number,
+  lastDay: string | null,
+  { congregationId, today }: { congregationId: number; today: string },
+): Promise<void> {
   const waiting = await db.notificationEvent.findMany({
     where: { congregationId, type: PROGRAMME_ASSIGNMENT_TYPE.cancelled, status: 'pending' },
     select: { id: true, payload: true },
   })
   for (const notice of waiting) {
     const told = readCancelledPayload(notice.payload)
-    const stopped = told.stopped.filter(line => !ruleIds.includes(line.ruleId))
-    if (stopped.length === told.stopped.length) continue
+    if (!told.stopped.some(line => line.ruleId === ruleId && line.lastDay != null)) continue
+    const stopped = told.stopped.flatMap(line => {
+      if (line.ruleId !== ruleId || line.lastDay == null) return [line]
+      return lastDay == null ? [] : [{ ...line, lastDay: shortDay(lastDay, today) }]
+    })
     const where = { id: notice.id, congregationId, status: 'pending' }
     const data =
       stopped.length === 0 && told.assignments.length === 0

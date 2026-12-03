@@ -8216,6 +8216,8 @@
     "repetitions_end_not_started": "It has not started: the recurring event is deleted.",
     "repetitions_end_change": "The change to come, from {day}, goes too.",
     "repetitions_end_none": "No event to delete.",
+    "repetitions_end_goes_one_prepared": "1 prepared event deleted, with its schedules.",
+    "repetitions_end_follows": "Another recurring event of this type starts on {day}: it stays.",
     "repetitions_end_goes": [
         {
             "declarations": [
@@ -8255,7 +8257,7 @@
             }
         }
     ],
-    "repetitions_end_goes_prepared": "{events}, {prepared}, with their schedules.",
+    "repetitions_end_goes_prepared": "{events}, including {prepared}, with their schedules.",
     "repetitions_end_own": [
         {
             "declarations": [

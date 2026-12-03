@@ -76,3 +76,7 @@ function savedMessage({ done, deleted }: { done: 'ended' | 'removed' | 'lengthen
   }[done]()
   return deleted === 0 ? what : `${what} ${m.repetitions_end_flash_deleted({ count: deleted })}`
 }
+
+// Read when the dialog opens, and then only: read again after a save, a repetition that is gone would send the page back
+// to the list with its search and filters dropped, and the message with them.
+export const shouldRevalidate = () => false

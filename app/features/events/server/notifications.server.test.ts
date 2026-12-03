@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as m from '~/i18n/paraglide/messages'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
 import { runWithLocale } from '~/shared/utils/locale-scope.server'
-import { eventsNotifications } from './notifications.server'
+import { eventsNotifications, shownStops } from './notifications.server'
 
 const CONGREGATION: CongregationInfo = {
   id: 1,
@@ -22,11 +22,13 @@ const CONGREGATION: CongregationInfo = {
 const RECIPIENT = { email: 'r@test.org', firstname: 'Jean' }
 
 const EXPECTED_TYPES = ['programme.assignment.assigned', 'programme.assignment.unassigned']
+// Each lists several assignments: the cases of one do not fit them.
+const LISTING_TYPES = ['programme.assignment.moved', 'programme.assignment.cancelled']
 
 describe('eventsNotifications', () => {
   it('registers every programme.assignment.* type', () => {
     const registered = new Set(eventsNotifications.map(d => d.type))
-    for (const type of EXPECTED_TYPES) {
+    for (const type of [...EXPECTED_TYPES, ...LISTING_TYPES]) {
       expect(registered.has(type), `${type} should be registered`).toBe(true)
     }
   })
@@ -99,4 +101,21 @@ describe('an assignment e-mail names the room', () => {
       expect(nameIn(def, 'en', null)).toBe('Sample part')
     },
   )
+})
+
+// Named by a repetition and by its change to come, a person is told that the first stops: that the second, which follows
+// it, never takes place goes without saying, until the first goes on after all.
+describe('shownStops', () => {
+  const line = (ruleId: number, lastDay: string | null) => ({
+    ruleId,
+    when: 'chaque mercredi',
+    duties: 'Conducteur',
+    lastDay,
+  })
+
+  it('says what stops, or else what never takes place', () => {
+    expect(shownStops([line(1, '8 déc.'), line(2, null)])).toEqual([line(1, '8 déc.')])
+    expect(shownStops([line(2, null)])).toEqual([line(2, null)])
+    expect(shownStops([])).toEqual([])
+  })
 })

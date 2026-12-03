@@ -8216,6 +8216,8 @@
     "repetitions_end_not_started": "Elle n’a pas commencé : la récurrence est supprimée.",
     "repetitions_end_change": "Le changement à venir, à partir du {day}, disparaît aussi.",
     "repetitions_end_none": "Aucun évènement à supprimer.",
+    "repetitions_end_goes_one_prepared": "1 évènement préparé supprimé, avec ses plannings.",
+    "repetitions_end_follows": "Une autre récurrence du type commence le {day} : elle reste.",
     "repetitions_end_goes": [
         {
             "declarations": [
