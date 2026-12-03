@@ -1,5 +1,6 @@
 import { roomBeingAssigned } from '~/features/events/model/part-rooms'
 import { type CadencePayload, EMPTY_CADENCE, type PartSlot } from '~/features/events/server/cadence-shared.server'
+import type { EventViewer } from '~/features/events/server/event-visibility.server'
 import { PART_ITEMS, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import { listUserCadence } from '~/features/events/server/list-user-cadence.server'
 import { listUserServiceCadence } from '~/features/events/server/list-user-service-cadence.server'
@@ -9,6 +10,8 @@ type Options = {
   userId: number
   event: { templateId: number | null; id: number; startDate: Date }
   congregationId: number
+  /** Whoever is choosing (D35). */
+  viewer: EventViewer
   excludePartAssignmentId: number | null
   excludeServiceAssignmentId: number | null
   partSlot: PartSlot
@@ -26,7 +29,16 @@ const FUTURE_COUNT = 6
 // `anchored` to decide whether to render the whole panel.
 export async function resolvePublisherCadence(
   db: TransactionClient,
-  { userId, event, congregationId, excludePartAssignmentId, excludeServiceAssignmentId, partSlot, roomId }: Options,
+  {
+    userId,
+    event,
+    congregationId,
+    viewer,
+    excludePartAssignmentId,
+    excludeServiceAssignmentId,
+    partSlot,
+    roomId,
+  }: Options,
 ): Promise<CadencePayload> {
   if (excludePartAssignmentId != null) {
     const current = await db.item.findFirst({
@@ -51,6 +63,7 @@ export async function resolvePublisherCadence(
       userId,
       event,
       congregationId,
+      viewer,
       partName: current.name,
       partSection: current.section,
       slot: partSlot,
@@ -72,6 +85,7 @@ export async function resolvePublisherCadence(
       userId,
       event,
       congregationId,
+      viewer,
       servicePartName: current.name,
       pastCount: PAST_COUNT,
       futureCount: FUTURE_COUNT,

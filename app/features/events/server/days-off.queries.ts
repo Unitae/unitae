@@ -1,6 +1,7 @@
 import type { AssignKind } from '~/features/events/model/reassign'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
 import { absencesOf } from '~/features/events/server/absences.queries'
+import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import {
   PART_ITEMS,
   PART_ITEMS_BY_DATE,
@@ -87,12 +88,13 @@ const overlaps = (event: { startDate: Date; endDate: Date }, absence: { startDat
 
 /**
  * Everyone's absences touching [from, to], soonest first, each with the assignments flagged as falling during it,
- * drafts included: the people preparing a programme want to see them before it goes out. One query per kind of
+ * drafts included: the people preparing a programme want to see them before it goes out, and only those of the events the
+ * reader may see (seenBy). One query per kind of
  * assignment for the whole list.
  */
 export async function listCongregationAbsences(
   db: TransactionClient,
-  { congregationId, from, to }: { congregationId: number; from: Date; to: Date },
+  { congregationId, from, to, viewer }: { congregationId: number; from: Date; to: Date; viewer: EventViewer },
 ): Promise<CongregationAbsence[]> {
   const rows = await db.absence.findMany({
     where: { congregationId, startDate: { lte: to }, endDate: { gte: from } },
@@ -118,6 +120,7 @@ export async function listCongregationAbsences(
   if (memberIds.length === 0) return absences.map(absence => ({ ...absence, conflicts: [] }))
 
   const span = {
+    ...seenBy(viewer),
     startDate: { lte: new Date(Math.max(...absences.map(absence => absence.endDate.getTime()))) },
     endDate: { gte: new Date(Math.min(...absences.map(absence => absence.startDate.getTime()))) },
   }

@@ -185,7 +185,7 @@ function namesOf(plan: { groups: { entries: { title: string | null }[] }[] }): (
 describe('the events list document', () => {
   it('lists the published events of the chosen kinds, from today, and nothing else', async () => {
     const document = await withScope(congregationId, db =>
-      eventsListDocument(db, congregationId, configOf(), NOW, LOCALE),
+      eventsListDocument(db, congregationId, configOf(), NOW, LOCALE, { prepares: true }),
     )
 
     expect(document.type).toBe(DynamicType.EventsList)
@@ -200,7 +200,7 @@ describe('the events list document', () => {
 
   it('keeps to the horizon in months, exclusive', async () => {
     const document = await withScope(congregationId, db =>
-      eventsListDocument(db, congregationId, configOf({ horizon: 3 }), NOW, LOCALE),
+      eventsListDocument(db, congregationId, configOf({ horizon: 3 }), NOW, LOCALE, { prepares: true }),
     )
 
     expect(namesOf(document.plan)).not.toContain('Dans quatre mois')
@@ -209,7 +209,7 @@ describe('the events list document', () => {
 
   it('reaches four months on with a 6-month horizon', async () => {
     const document = await withScope(congregationId, db =>
-      eventsListDocument(db, congregationId, configOf({ horizon: 6 }), NOW, LOCALE),
+      eventsListDocument(db, congregationId, configOf({ horizon: 6 }), NOW, LOCALE, { prepares: true }),
     )
 
     expect(namesOf(document.plan)).toContain('Dans quatre mois')
@@ -217,7 +217,7 @@ describe('the events list document', () => {
 
   it('prints only the answers to the kind’s displayed questions, under their names', async () => {
     const document = await withScope(congregationId, db =>
-      eventsListDocument(db, congregationId, configOf(), NOW, LOCALE),
+      eventsListDocument(db, congregationId, configOf(), NOW, LOCALE, { prepares: true }),
     )
     const entries = document.plan.groups.flatMap(group => group.entries)
     const current = entries.find(entry => entry.title === 'Convention en cours')
@@ -231,7 +231,9 @@ describe('the events list document', () => {
 
   it('never shows another congregation’s events', async () => {
     const document = await withScope(congregationId, db =>
-      eventsListDocument(db, congregationId, configOf({ kinds: [convention, memorial, unlisted] }), NOW, LOCALE),
+      eventsListDocument(db, congregationId, configOf({ kinds: [convention, memorial, unlisted] }), NOW, LOCALE, {
+        prepares: true,
+      }),
     )
 
     expect(namesOf(document.plan)).not.toContain('Ailleurs')
@@ -239,7 +241,7 @@ describe('the events list document', () => {
 
   it('lists nothing for a document with no kind chosen', async () => {
     const document = await withScope(congregationId, db =>
-      eventsListDocument(db, congregationId, configOf({ kinds: [] }), NOW, LOCALE),
+      eventsListDocument(db, congregationId, configOf({ kinds: [] }), NOW, LOCALE, { prepares: true }),
     )
     expect(document.plan.groups).toEqual([])
   })

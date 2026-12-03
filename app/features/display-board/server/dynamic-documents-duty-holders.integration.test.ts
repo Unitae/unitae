@@ -37,6 +37,7 @@ it('names a service’s group and text, and nothing more for a person’s or an 
         DynamicType.Programme,
         f.kindKey,
         congregationId,
+        { prepares: true },
         { showServices: true },
       )
       if (data?.type !== DynamicType.Programme) throw new Error('not a programme')

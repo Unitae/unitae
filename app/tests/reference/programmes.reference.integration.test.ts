@@ -90,9 +90,16 @@ describe('programmes', () => {
 
   it('read the same in the programme list', async () => {
     const list = await scoped(async db => ({
-      hasProgrammes: await congregationHasProgrammes(db, fixture.congregationId, { withDrafts: false }),
-      hasProgrammesWithDrafts: await congregationHasProgrammes(db, fixture.congregationId, { withDrafts: true }),
+      hasProgrammes: await congregationHasProgrammes(db, fixture.congregationId, {
+        viewer: { prepares: true },
+        withDrafts: false,
+      }),
+      hasProgrammesWithDrafts: await congregationHasProgrammes(db, fixture.congregationId, {
+        viewer: { prepares: true },
+        withDrafts: true,
+      }),
       march: await listProgrammes(db, {
+        viewer: { prepares: true },
         congregationId: fixture.congregationId,
         from: new Date('2027-03-01T00:00:00Z'),
         to: new Date('2027-04-30T23:59:59Z'),
@@ -203,11 +210,18 @@ describe('programmes', () => {
       const settings = await db.boardDynamicDocumentSettings.findFirstOrThrow({
         where: { id: fixture.document('by-date'), congregationId },
       })
-      const data = await getDynamicDocumentData(db, settings.dynamicType, settings.dynamicRef, congregationId, {
-        showServices: settings.showServices,
-        dynamicConfig: settings.dynamicConfig,
-        attendance: { timeZone, now: A_WEEK_LATER },
-      })
+      const data = await getDynamicDocumentData(
+        db,
+        settings.dynamicType,
+        settings.dynamicRef,
+        congregationId,
+        { prepares: true },
+        {
+          showServices: settings.showServices,
+          dynamicConfig: settings.dynamicConfig,
+          attendance: { timeZone, now: A_WEEK_LATER },
+        },
+      )
       return data && 'attendance' in data ? data.attendance : null
     })
 

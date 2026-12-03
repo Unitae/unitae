@@ -62,7 +62,9 @@ describe('the programme document, a part in two rooms', () => {
             where: { eventId: { in: [seeded.copies, seeded.rows] } },
             data: { status: 'published' },
           })
-          const data = await getDynamicDocumentData(db, DynamicType.Programme, kind.key, congregationId)
+          const data = await getDynamicDocumentData(db, DynamicType.Programme, kind.key, congregationId, {
+            prepares: true,
+          })
           if (data?.type !== DynamicType.Programme || data.events == null) throw new Error('not a programme')
           const partsOf = (eventId: number) =>
             data.events
@@ -85,7 +87,9 @@ describe('the programme document, a part in two rooms', () => {
           })
           if (oneRoom.rooms.length !== 1) throw new Error('not a one-room part')
           await tx.itemRoom.update({ where: { id: oneRoom.rooms[0].id }, data: { assigneeId: jean } })
-          const after = await getDynamicDocumentData(db, DynamicType.Programme, kind.key, congregationId)
+          const after = await getDynamicDocumentData(db, DynamicType.Programme, kind.key, congregationId, {
+            prepares: true,
+          })
           if (after?.type !== DynamicType.Programme) throw new Error('not a programme')
           const readOneRoom = after.events
             .find(event => event.id === seeded.rows)

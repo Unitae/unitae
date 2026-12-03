@@ -2,6 +2,7 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { bulkEventIdsSchema } from '~/features/events/schemas/bulk-event-ids.schema'
 import { bulkReleaseEvents } from '~/features/events/server/event-status-bulk.server'
+import { eventViewerOf, seenEventIds } from '~/features/events/server/event-visibility.server'
 import { mayPublishInBulk } from '~/features/events/server/schedule-rights.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
@@ -39,20 +40,23 @@ export async function action({ request, context }: Route.ActionArgs) {
   // event in Phase 2 (publishEvent), which says what it refused.
   const { congregationId } = currentUser
   const can = (p: Permission) => permissions.has(p)
-  await withScopeFromContext(context, async db => {
+  const seen = await withScopeFromContext(context, async db => {
     // « Publier » publishes any event; otherwise a schedule template's responsible publishes the schedules of their
     // template (each event filtered below).
     const mayPublishAny = await mayPublishInBulk(db, can, currentUser.id, congregationId)
     if (!mayPublishAny) throw redirect('/programs')
+    // One that is not for them (D35) is, to them, not found.
+    return seenEventIds(db, await eventViewerOf(context, db), ids, congregationId)
   })
 
   // Phase 2: per-event scoped release. Each event opens its own withScope
   // inside bulkReleaseEvents so a slow/failing event only rolls back itself,
   // and partial progress is preserved on batch failure.
   const { released, blocked, awaiting, refused, notFound, failed, heldSchedules, conflictedSchedules, emptySchedules } =
-    await bulkReleaseEvents(ids, can, currentUser.id, congregationId, { locale: cong.locale, timezone: cong.timezone })
+    await bulkReleaseEvents(seen, can, currentUser.id, congregationId, { locale: cong.locale, timezone: cong.timezone })
+  const missing = notFound.length + ids.length - seen.length
   logger.info(
-    `Bulk released ${released.length} events; ${blocked.length} blocked; ${awaiting.length} awaiting a programme; ${refused.length} refused; ${notFound.length} not found; ${failed.length} failed; ${heldSchedules} schedules left to others; ${emptySchedules} empty.`,
+    `Bulk released ${released.length} events; ${blocked.length} blocked; ${awaiting.length} awaiting a programme; ${refused.length} refused; ${missing} not found; ${failed.length} failed; ${heldSchedules} schedules left to others; ${emptySchedules} empty.`,
   )
 
   // None of the selection was the person's: say so, otherwise the click looks like it worked.
@@ -69,7 +73,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     blocked.length > 0 && m.programs_release_blocked_bulk({ count: blocked.length }),
     awaiting.length > 0 && m.programs_release_awaiting_bulk({ count: awaiting.length }),
     failed.length > 0 && m.programs_release_failed_bulk({ count: failed.length }),
-    notFound.length > 0 && m.programs_bulk_not_found({ count: notFound.length }),
+    missing > 0 && m.programs_bulk_not_found({ count: missing }),
     refused.length > 0 && m.programs_bulk_skipped({ count: refused.length }),
     heldSchedules > 0 && m.programs_schedules_skipped({ count: heldSchedules }),
     conflictedSchedules > 0 && m.programs_schedules_conflicted({ count: conflictedSchedules }),
@@ -77,7 +81,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   ])
   if (errorMessage) session.flash('error', errorMessage)
   return data(
-    { ok: true, released: released.length, blocked, notFound: notFound.length, failed: failed.length },
+    { ok: true, released: released.length, blocked, notFound: missing, failed: failed.length },
     { headers: { 'Set-Cookie': await commitSession(session) } },
   )
 }

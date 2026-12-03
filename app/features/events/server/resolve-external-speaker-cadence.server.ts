@@ -1,5 +1,6 @@
 import { roomBeingAssigned } from '~/features/events/model/part-rooms'
 import { type CadencePayload, EMPTY_CADENCE } from '~/features/events/server/cadence-shared.server'
+import type { EventViewer } from '~/features/events/server/event-visibility.server'
 import { PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { listExternalSpeakerCadence } from '~/features/events/server/list-external-speaker-cadence.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -8,6 +9,8 @@ type Options = {
   externalSpeakerId: number
   event: { templateId: number | null; id: number; startDate: Date }
   congregationId: number
+  /** Whoever is choosing (D35). */
+  viewer: EventViewer
   excludePartAssignmentId: number | null
   /** The room being assigned (parallel rooms); none, the part's only or main room. */
   roomId?: number | null
@@ -22,7 +25,7 @@ const FUTURE_COUNT = 6
 // when no anchor was requested or the assignment could not be resolved.
 export async function resolveExternalSpeakerCadence(
   db: TransactionClient,
-  { externalSpeakerId, event, congregationId, excludePartAssignmentId, roomId }: Options,
+  { externalSpeakerId, event, congregationId, viewer, excludePartAssignmentId, roomId }: Options,
 ): Promise<CadencePayload> {
   if (excludePartAssignmentId == null) return EMPTY_CADENCE
 
@@ -44,6 +47,7 @@ export async function resolveExternalSpeakerCadence(
     externalSpeakerId,
     event,
     congregationId,
+    viewer,
     partName: current.name,
     partSection: current.section,
     pastCount: PAST_COUNT,

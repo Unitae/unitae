@@ -12,6 +12,7 @@ const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 const NOW = new Date('2026-07-19T00:00:00.000Z')
 const DEFAULT_ARGS = {
+  viewer: { prepares: true as const },
   externalSpeakerId: 42,
   event: { templateId: 7 as number | null, id: 100, startDate: NOW },
   congregationId: 1,
@@ -26,7 +27,10 @@ beforeEach(() => {
 
 describe('resolveExternalSpeakerCadence — dispatch', () => {
   it('returns EMPTY_CADENCE when no excludePartAssignmentId is set', async () => {
-    const result = await resolveExternalSpeakerCadence(db, { ...DEFAULT_ARGS, excludePartAssignmentId: null })
+    const result = await resolveExternalSpeakerCadence(db, {
+      ...DEFAULT_ARGS,
+      excludePartAssignmentId: null,
+    })
 
     expect(result.anchored).toBe(false)
     expect(result.savedMatchesSelection).toBe(false)

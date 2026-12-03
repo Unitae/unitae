@@ -108,7 +108,12 @@ describe('listPublishers search filter', () => {
 
   it('returns only publishers whose firstname matches', async () => {
     const result = await withScope(searchCongregationId, tx =>
-      listPublishers(tx, searchCongregationId, { ...ACTIVE, search: expectedFirstname }, { includeAbsences: false }),
+      listPublishers(
+        tx,
+        searchCongregationId,
+        { ...ACTIVE, search: expectedFirstname },
+        { viewer: { prepares: true }, includeAbsences: false },
+      ),
     )
 
     expect(result).toHaveLength(1)
@@ -117,7 +122,12 @@ describe('listPublishers search filter', () => {
 
   it('returns only publishers whose lastname matches', async () => {
     const result = await withScope(searchCongregationId, tx =>
-      listPublishers(tx, searchCongregationId, { ...ACTIVE, search: expectedLastname }, { includeAbsences: false }),
+      listPublishers(
+        tx,
+        searchCongregationId,
+        { ...ACTIVE, search: expectedLastname },
+        { viewer: { prepares: true }, includeAbsences: false },
+      ),
     )
 
     expect(result).toHaveLength(1)
@@ -130,7 +140,7 @@ describe('listPublishers search filter', () => {
         tx,
         searchCongregationId,
         { ...ACTIVE, search: expectedLastname.toLowerCase() },
-        { includeAbsences: false },
+        { viewer: { prepares: true }, includeAbsences: false },
       ),
     )
 
@@ -144,7 +154,7 @@ describe('listPublishers search filter', () => {
         tx,
         searchCongregationId,
         { ...ACTIVE, search: `zzz-no-match-${searchSuffix}` },
-        { includeAbsences: false },
+        { viewer: { prepares: true }, includeAbsences: false },
       ),
     )
 
@@ -153,7 +163,7 @@ describe('listPublishers search filter', () => {
 
   it('returns all publishers when search is absent', async () => {
     const result = await withScope(searchCongregationId, tx =>
-      listPublishers(tx, searchCongregationId, ACTIVE, { includeAbsences: false }),
+      listPublishers(tx, searchCongregationId, ACTIVE, { viewer: { prepares: true }, includeAbsences: false }),
     )
 
     expect(result).toHaveLength(2)
@@ -215,14 +225,24 @@ describe('listPublishers — filtering by pioneer privilege (integration)', () =
 
   it('returns only the member with an ongoing stint of that type', async () => {
     const result = await withScope(congId, tx =>
-      listPublishers(tx, congId, { ...ACTIVE, privilege: 'regular-pioneer' }, { includeAbsences: false }),
+      listPublishers(
+        tx,
+        congId,
+        { ...ACTIVE, privilege: 'regular-pioneer' },
+        { viewer: { prepares: true }, includeAbsences: false },
+      ),
     )
     expect(result.map(r => r.id)).toEqual([permanentId])
   })
 
   it('returns nobody for a type nobody currently holds', async () => {
     const result = await withScope(congId, tx =>
-      listPublishers(tx, congId, { ...ACTIVE, privilege: 'missionary' }, { includeAbsences: false }),
+      listPublishers(
+        tx,
+        congId,
+        { ...ACTIVE, privilege: 'missionary' },
+        { viewer: { prepares: true }, includeAbsences: false },
+      ),
     )
     expect(result).toEqual([])
   })
@@ -230,13 +250,20 @@ describe('listPublishers — filtering by pioneer privilege (integration)', () =
   // A single-month auxiliary is closed, so its holder is not a standing auxiliary pioneer.
   it('does not count a closed single-month auxiliary as an auxiliary pioneer', async () => {
     const result = await withScope(congId, tx =>
-      listPublishers(tx, congId, { ...ACTIVE, privilege: 'auxiliary-pioneer' }, { includeAbsences: false }),
+      listPublishers(
+        tx,
+        congId,
+        { ...ACTIVE, privilege: 'auxiliary-pioneer' },
+        { viewer: { prepares: true }, includeAbsences: false },
+      ),
     )
     expect(result).toEqual([])
   })
 
   it('tags each publisher with their ongoing pioneer service only', async () => {
-    const result = await withScope(congId, tx => listPublishers(tx, congId, ACTIVE, { includeAbsences: false }))
+    const result = await withScope(congId, tx =>
+      listPublishers(tx, congId, ACTIVE, { viewer: { prepares: true }, includeAbsences: false }),
+    )
     const privileges = Object.fromEntries(result.map(r => [r.id, r.privileges]))
     expect(privileges).toEqual({ [permanentId]: ['regular-pioneer'], [monthlyAuxId]: [], [plainId]: [] })
   })

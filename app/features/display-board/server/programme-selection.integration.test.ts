@@ -102,7 +102,14 @@ async function read(): Promise<Read> {
       const stage = await item(second, await schedule(second, 'duty', sono, { name: 'Sono' }, 1), 'Estrade')
 
       const shown = async (dynamicConfig: unknown): Promise<Shown> => {
-        const data = await getDynamicDocumentData(db, DynamicType.Programme, null, congregationId, { dynamicConfig })
+        const data = await getDynamicDocumentData(
+          db,
+          DynamicType.Programme,
+          null,
+          congregationId,
+          { prepares: true },
+          { dynamicConfig },
+        )
         if (data?.type !== DynamicType.Programme) throw new Error('not a programme')
         return data.events.map(event => ({
           meeting: event.name,
@@ -119,10 +126,17 @@ async function read(): Promise<Read> {
         return kindsShowingProgramme(db, config, congregationId)
       }
       const preview = (dynamicConfig: unknown) =>
-        getDynamicPreview(db, DynamicType.Programme, null, congregationId, dynamicConfig)
-      const data = await getDynamicDocumentData(db, DynamicType.Programme, null, congregationId, {
-        dynamicConfig: choose([programme], []),
-      })
+        getDynamicPreview(db, DynamicType.Programme, null, congregationId, { prepares: true }, dynamicConfig)
+      const data = await getDynamicDocumentData(
+        db,
+        DynamicType.Programme,
+        null,
+        congregationId,
+        { prepares: true },
+        {
+          dynamicConfig: choose([programme], []),
+        },
+      )
       // Two documents of the type, the programme's first: a notice for a duty belongs on the services one.
       const section = await tx.boardSection.create({ data: { name: 'Réunions', congregationId } })
       const document = (title: string, dynamicConfig: object) =>
@@ -135,7 +149,14 @@ async function read(): Promise<Read> {
       const versionAfter = async (itemId: number, minutes: number) => {
         const at = new Date(Date.now() + minutes * 60_000)
         await tx.item.update({ where: { id: itemId }, data: { updatedAt: at } })
-        const version = await getContentVersion(db, DynamicType.Programme, null, congregationId, visioOnly)
+        const version = await getContentVersion(
+          db,
+          DynamicType.Programme,
+          null,
+          congregationId,
+          { prepares: true },
+          visioOnly,
+        )
         return version?.getTime() === at.getTime()
       }
       const version = { otherItem: await versionAfter(stage, 5), itsItem: await versionAfter(host, 10) }

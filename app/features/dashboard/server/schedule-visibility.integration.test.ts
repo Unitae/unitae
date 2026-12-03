@@ -48,7 +48,7 @@ describe('the dashboard by schedule', () => {
   it('shows a meeting whose duties alone are published with its duties only', async () => {
     const seen = await withMeeting(async (db, meeting) => {
       await meeting.publish({ programme: 'draft', duty: 'published' })
-      const next = await getNextMeeting(db, meeting.memberId, meeting.congregationId)
+      const next = await getNextMeeting(db, meeting.memberId, meeting.congregationId, { prepares: true })
       const upcoming = await getUpcomingAssignments(db, meeting.memberId, meeting.congregationId)
       const conflict = await getConflictingAssignments(db, meeting.memberId)
       return {
@@ -72,7 +72,7 @@ describe('the dashboard by schedule', () => {
     const seen = await withMeeting(async (db, meeting) => {
       await meeting.publish({ programme: 'draft', duty: 'draft' })
       return {
-        next: await getNextMeeting(db, meeting.memberId, meeting.congregationId),
+        next: await getNextMeeting(db, meeting.memberId, meeting.congregationId, { prepares: true }),
         upcoming: await getUpcomingAssignments(db, meeting.memberId, meeting.congregationId),
         conflict: await getConflictingAssignments(db, meeting.memberId),
       }

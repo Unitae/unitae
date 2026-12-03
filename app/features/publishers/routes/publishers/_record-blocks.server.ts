@@ -1,4 +1,8 @@
-import { findUpcomingAbsencesForMember, findUpcomingAssignmentsForMember } from '~/features/events/index.server'
+import {
+  type EventViewer,
+  findUpcomingAbsencesForMember,
+  findUpcomingAssignmentsForMember,
+} from '~/features/events/index.server'
 import { toRecordEnrolments } from '~/features/publishers/model/publisher-record'
 import type { PublisherRecordRights } from '~/features/publishers/model/publisher-record-access'
 import { withAbsences } from '~/features/publishers/model/record-engagements'
@@ -25,6 +29,8 @@ export interface BlockScope {
   now: Date
   /** The real instant, for what is still to come. */
   clock: Date
+  /** The reader, for the assignments of events they may see. */
+  viewer: EventViewer
 }
 
 /** Each of the record's blocks, read only when the reader may see it, and handed over without what they may not. */
@@ -48,7 +54,9 @@ export async function loadRecordBlocks(db: TransactionClient, rights: PublisherR
     rights.canSeeEnrolments ? getEnrolmentsForMember(db, publisherId, congregationId) : skip([]),
     rights.canManageEnrolments ? getEnrolmentOptions(db, congregationId, now, publisherId) : skip(null),
     rights.canViewAttributions ? findActiveAttributionsForPublisher(db, publisherId, congregationId) : skip([]),
-    rights.canViewPrograms ? findUpcomingAssignmentsForMember(db, publisherId, congregation, clock) : skip(null),
+    rights.canViewPrograms
+      ? findUpcomingAssignmentsForMember(db, publisherId, congregation, scope.viewer, clock)
+      : skip(null),
     rights.canViewAbsences ? findUpcomingAbsencesForMember(db, publisherId, congregation, clock) : skip(null),
     rights.canDownloadS21 ? listTheocraticYearsWithActivity(db, congregationId, { publisherId }) : skip([]),
     rights.canViewEmergency ? getEmergencyInfoForMember(db, publisherId, congregation) : skip(null),

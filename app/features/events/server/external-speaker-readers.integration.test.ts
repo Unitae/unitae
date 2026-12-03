@@ -81,11 +81,12 @@ function snapshot(): Promise<Result> {
           const itemOf = (partId: number) => items.find(item => item.legacyPartId === partId)?.id
           const current = await tx.event.findFirstOrThrow({ where: { startDate: new Date(`${DAYS[2]}T09:00:00Z`) } })
 
-          const directory = (await listSpeakerDirectory(db, congregationId, NOW)).speakers.find(
+          const directory = (await listSpeakerDirectory(db, congregationId, { prepares: true }, NOW)).speakers.find(
             row => row.id === speaker.id,
           )
-          const visits = await getSpeakerVisits(db, congregationId, speaker.id, NOW)
+          const visits = await getSpeakerVisits(db, congregationId, speaker.id, { prepares: true }, NOW)
           const cadence = await resolveExternalSpeakerCadence(db, {
+            viewer: { prepares: true },
             externalSpeakerId: speaker.id,
             event: current,
             congregationId,

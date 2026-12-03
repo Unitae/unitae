@@ -13,6 +13,7 @@ import { isSectionOfCongregation } from '~/features/display-board/server/documen
 import { listDynamicChoices, loadDynamicForm } from '~/features/display-board/server/dynamic-form.queries'
 import { BOARD_WEB_FONTS_HREF } from '~/features/display-board/ui/dynamic/board-web-fonts'
 import { DynamicDocumentForm } from '~/features/display-board/ui/forms/DynamicDocumentForm'
+import { eventViewerOf } from '~/features/events/index.server'
 import { HelpEntryButton } from '~/features/help'
 import * as m from '~/i18n/paraglide/messages'
 import {
@@ -88,6 +89,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const form = await loadDynamicForm(db, {
       congregationId,
       now,
+      viewer: await eventViewerOf(context, db),
       document: { type: chosen.dynamicType, ref: chosen.dynamicRef, title: TYPES[chosen.dynamicType].title() },
     })
     if (form == null) return { step: 'choose' as const, ...choices }

@@ -113,9 +113,16 @@ async function read(via: 'template' | 'type'): Promise<Read> {
       const stored = async () =>
         (await tx.boardDynamicDocumentSettings.findFirstOrThrow({ where: { id: document.id } })).dynamicConfig
       const shown = async () => {
-        const data = await getDynamicDocumentData(db, DynamicType.Programme, null, congregationId, {
-          dynamicConfig: await stored(),
-        })
+        const data = await getDynamicDocumentData(
+          db,
+          DynamicType.Programme,
+          null,
+          congregationId,
+          { prepares: true },
+          {
+            dynamicConfig: await stored(),
+          },
+        )
         if (data?.type !== DynamicType.Programme) throw new Error('not a programme')
         return data.events.flatMap(event => (event.eventServiceParts ?? []).map(service => service.name))
       }

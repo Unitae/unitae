@@ -178,7 +178,12 @@ describe('assigning a part held in two rooms', () => {
       const flagOf = (id: number) =>
         tx.itemRoom.findUniqueOrThrow({ where: { id }, select: { hasConflict: true } }).then(row => row.hasConflict)
       // The absences page names the flagged room, for « Réattribuer » to open it.
-      const absences = await listCongregationAbsences(tx, { congregationId, from: startDate, to: endDate })
+      const absences = await listCongregationAbsences(tx, {
+        viewer: { prepares: true },
+        congregationId,
+        from: startDate,
+        to: endDate,
+      })
       const conflicts = absences.flatMap(absence => absence.conflicts).filter(conflict => conflict.id === part.id)
       return {
         main: await flagOf(part.mainRow),

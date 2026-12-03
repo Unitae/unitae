@@ -87,6 +87,7 @@ function snapshot() {
           const dutyItemId = (await tx.item.findUniqueOrThrow({ where: { legacyServiceId: current.duty } })).id
           const ask = (anchor: { excludePartAssignmentId: number | null; excludeServiceAssignmentId: number | null }) =>
             resolvePublisherCadence(db, {
+              viewer: { prepares: true },
               userId: paul.id,
               event: current.event,
               congregationId,

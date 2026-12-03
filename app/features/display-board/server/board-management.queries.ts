@@ -6,6 +6,7 @@ import {
   sectionAudience,
 } from '~/features/display-board/server/board-audience.queries'
 import { getContentVersion } from '~/features/display-board/server/dynamic-documents.server'
+import { NO_ACCOUNT } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { getRoleDisplayName } from '~/shared/types/role'
 
@@ -85,8 +86,9 @@ export async function listBoardManagement(
       select: { ...base, dynamicType: true, dynamicRef: true, dynamicConfig: true },
     }),
   ])
+  // By the events for everyone: what a reader may not see never says a document changed.
   const contentChangedAt = await Promise.all(
-    dynamics.map(d => getContentVersion(db, d.dynamicType, d.dynamicRef, congregationId, d.dynamicConfig)),
+    dynamics.map(d => getContentVersion(db, d.dynamicType, d.dynamicRef, congregationId, NO_ACCOUNT, d.dynamicConfig)),
   )
   const audiences = new Map(
     sections.map(section => [

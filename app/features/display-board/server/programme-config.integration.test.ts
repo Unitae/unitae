@@ -78,6 +78,7 @@ describe('a programme document and its templates', () => {
   it('offers every type in the form of a new document, and ticks what each suggests', async () => {
     const form = await withScope(ids.cong, tx =>
       loadDynamicForm(tx, {
+        viewer: { prepares: true },
         congregationId: ids.cong,
         now: new Date(),
         document: { type: 'programme', ref: null, title: 'Programme' },
@@ -91,7 +92,14 @@ describe('a programme document and its templates', () => {
 
   it('shows the published events of its templates only', async () => {
     const data = await withScope(ids.cong, tx =>
-      getDynamicDocumentData(tx, 'programme', null, ids.cong, { showServices: true, dynamicConfig: only(ids.midweek) }),
+      getDynamicDocumentData(
+        tx,
+        'programme',
+        null,
+        ids.cong,
+        { prepares: true },
+        { showServices: true, dynamicConfig: only(ids.midweek) },
+      ),
     )
 
     const events = data && 'events' in data ? (data.events ?? []) : []
@@ -100,7 +108,9 @@ describe('a programme document and its templates', () => {
 
   it('previews the next published event of its templates, never a draft', async () => {
     const preview = (templateId: number) =>
-      withScope(ids.cong, tx => getDynamicPreview(tx, 'programme', null, ids.cong, only(templateId)))
+      withScope(ids.cong, tx =>
+        getDynamicPreview(tx, 'programme', null, ids.cong, { prepares: true }, only(templateId)),
+      )
     const midweek = await preview(ids.midweek)
     const weekend = await preview(ids.weekend)
 
@@ -113,7 +123,9 @@ describe('a programme document and its templates', () => {
 
   it('changes version with its templates’ events, not with another template’s', async () => {
     const version = (templateId: number) =>
-      withScope(ids.cong, tx => getContentVersion(tx, 'programme', null, ids.cong, only(templateId)))
+      withScope(ids.cong, tx =>
+        getContentVersion(tx, 'programme', null, ids.cong, { prepares: true }, only(templateId)),
+      )
     const before = await version(ids.midweek)
     expect(before).toBeInstanceOf(Date)
 
@@ -134,7 +146,9 @@ describe('a programme document and its templates', () => {
 
   it('changes version when one of its schedules is published or withdrawn, the event untouched', async () => {
     const version = (templateId: number) =>
-      withScope(ids.cong, tx => getContentVersion(tx, 'programme', null, ids.cong, only(templateId)))
+      withScope(ids.cong, tx =>
+        getContentVersion(tx, 'programme', null, ids.cong, { prepares: true }, only(templateId)),
+      )
     const scheduleOn = (templateId: number) =>
       withScope(ids.cong, async tx => {
         const event = await tx.event.findFirstOrThrow({ where: { templateId }, orderBy: { startDate: 'asc' } })

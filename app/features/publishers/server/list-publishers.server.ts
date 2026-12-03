@@ -1,5 +1,6 @@
 import type { Prisma } from '~/database/generated/client'
 import {
+  type EventViewer,
   findLastAssignmentsForMembers,
   findNextAbsencesForMembers,
   type LastAssignment,
@@ -115,7 +116,7 @@ export async function listPublishers(
   db: TransactionClient,
   congregationId: number,
   filters: PublisherListFilters,
-  options: { includeAbsences: boolean; now?: Date },
+  options: { includeAbsences: boolean; viewer: EventViewer; now?: Date },
 ): Promise<PublisherListRow[]> {
   const now = options.now ?? new Date()
   const members = await db.member.findMany({
@@ -140,7 +141,7 @@ export async function listPublishers(
   const ids = members.map(member => member.id as MemberId)
   const congregation = congregationId as CongregationId
   const [lastAssignments, nextAbsences] = await Promise.all([
-    findLastAssignmentsForMembers(db, ids, congregation, now),
+    findLastAssignmentsForMembers(db, ids, congregation, options.viewer, now),
     options.includeAbsences && filters.status !== 'left'
       ? findNextAbsencesForMembers(db, ids, congregation, now)
       : Promise.resolve(new Map<MemberId, NextAbsence>()),

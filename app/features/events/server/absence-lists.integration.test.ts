@@ -155,7 +155,12 @@ describe('the lists of absences and the absences table', () => {
 
   it('lists the congregation’s absences with who is away and when they declared it', async () => {
     const rows = await read(tx =>
-      listCongregationAbsences(tx, { congregationId: ids.cong, from: day('2027-05-01'), to: day('2027-06-30') }),
+      listCongregationAbsences(tx, {
+        viewer: { prepares: true },
+        congregationId: ids.cong,
+        from: day('2027-05-01'),
+        to: day('2027-06-30'),
+      }),
     )
 
     expect(
@@ -264,7 +269,7 @@ describe('the lists of absences and the absences table', () => {
     )
 
     const congregation = await read(tx =>
-      listCongregationAbsences(tx, { congregationId: ids.cong, from: start, to: end }),
+      listCongregationAbsences(tx, { viewer: { prepares: true }, congregationId: ids.cong, from: start, to: end }),
     )
     const mine = await read(tx =>
       listMyAbsences(tx, { accountId: secondLogin, memberId: leon, congregationId: ids.cong, now: NOW }),

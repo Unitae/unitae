@@ -31,6 +31,9 @@ vi.mock('~/shared/auth/permissions.server', async importOriginal => ({
   resolveEffectiveRoleIds: vi.fn(),
 }))
 vi.mock('~/features/events/index.server', () => ({ listMeetingsUnderWay: vi.fn() }))
+vi.mock('~/features/events/server/event-visibility.server', () => ({
+  eventViewer: () => Promise.resolve({ prepares: true }),
+}))
 vi.mock('~/features/events/server/schedule-rights.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/features/events/server/schedule-rights.server')>()),
   responsibleKindIds: vi.fn(),

@@ -76,7 +76,9 @@ afterAll(async () => {
 })
 
 const load = (document: Parameters<typeof loadDynamicForm>[1]['document']) =>
-  withScope(ids.cong, tx => loadDynamicForm(tx as never, { congregationId: ids.cong, now, document }))
+  withScope(ids.cong, tx =>
+    loadDynamicForm(tx as never, { viewer: { prepares: true }, congregationId: ids.cong, now, document }),
+  )
 
 describe('loadDynamicForm', () => {
   it('gives an existing document with its appearance, its data to preview and the others « à la une »', async () => {

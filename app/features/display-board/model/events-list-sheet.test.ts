@@ -38,6 +38,20 @@ describe('planEventsList', () => {
     expect(plan.groups[0]?.entries.map(entry => entry.id)).toEqual([3, 2])
   })
 
+  it('marks an event that is for some only, which never prints (D80), and no other', () => {
+    const plan = planEventsList(
+      [
+        event({ id: 1, kindId: 10, startDate: new Date('2027-06-01T06:00:00Z'), restricted: true }),
+        event({ id: 2, kindId: 10, startDate: new Date('2027-06-08T06:00:00Z'), restricted: false }),
+      ],
+      { kinds: [10], horizon: 'all', showHours: true, text: '' },
+      { timeZone: TZ, locale: LOCALE },
+    )
+
+    expect(plan.groups[0]?.entries.map(entry => entry.restricted)).toEqual([true, undefined])
+    expect(plan.groups[0]?.entries[1]).not.toHaveProperty('restricted')
+  })
+
   it('names an event only when its name is not its kind’s: under the kind’s heading it would only repeat it', () => {
     const plan = planEventsList(
       [

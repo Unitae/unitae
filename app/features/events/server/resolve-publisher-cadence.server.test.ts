@@ -16,6 +16,7 @@ const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 const NOW = new Date('2026-07-19T00:00:00.000Z')
 const DEFAULT_ARGS = {
+  viewer: { prepares: true as const },
   userId: 5,
   event: { templateId: 42 as number | null, id: 100, startDate: NOW },
   congregationId: 1,
@@ -101,7 +102,10 @@ describe('resolvePublisherCadence — savedMatchesSelection (parts)', () => {
       assistantId: 99,
     } as never)
 
-    const result = await resolvePublisherCadence(db, { ...DEFAULT_ARGS, partSlot: 'assignee' })
+    const result = await resolvePublisherCadence(db, {
+      ...DEFAULT_ARGS,
+      partSlot: 'assignee',
+    })
 
     expect(result.savedMatchesSelection).toBe(true)
   })
@@ -114,7 +118,10 @@ describe('resolvePublisherCadence — savedMatchesSelection (parts)', () => {
       assistantId: 5,
     } as never)
 
-    const result = await resolvePublisherCadence(db, { ...DEFAULT_ARGS, partSlot: 'assignee' })
+    const result = await resolvePublisherCadence(db, {
+      ...DEFAULT_ARGS,
+      partSlot: 'assignee',
+    })
 
     expect(result.savedMatchesSelection).toBe(false)
   })
@@ -127,7 +134,10 @@ describe('resolvePublisherCadence — savedMatchesSelection (parts)', () => {
       assistantId: 5,
     } as never)
 
-    const result = await resolvePublisherCadence(db, { ...DEFAULT_ARGS, partSlot: 'assistant' })
+    const result = await resolvePublisherCadence(db, {
+      ...DEFAULT_ARGS,
+      partSlot: 'assistant',
+    })
 
     expect(result.savedMatchesSelection).toBe(true)
   })

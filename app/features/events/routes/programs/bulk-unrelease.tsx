@@ -2,6 +2,7 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { bulkEventIdsSchema } from '~/features/events/schemas/bulk-event-ids.schema'
 import { bulkUnreleaseEvents } from '~/features/events/server/event-status-bulk.server'
+import { eventViewerOf, seenEventIds } from '~/features/events/server/event-visibility.server'
 import { mayPublishInBulk } from '~/features/events/server/schedule-rights.server'
 import * as m from '~/i18n/paraglide/messages'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
@@ -32,23 +33,26 @@ export async function action({ request, context }: Route.ActionArgs) {
   // Phase 1: the gate, in a small scoped tx (see bulk-release.tsx).
   const { congregationId } = currentUser
   const can = (p: Permission) => permissions.has(p)
-  await withScopeFromContext(context, async db => {
+  const seen = await withScopeFromContext(context, async db => {
     // « Publier » publishes any event; otherwise a schedule template's responsible publishes the schedules of their
     // template (each event filtered below).
     const mayPublishAny = await mayPublishInBulk(db, can, currentUser.id, congregationId)
     if (!mayPublishAny) throw redirect('/programs')
+    // One that is not for them (D35) is, to them, not found.
+    return seenEventIds(db, await eventViewerOf(context, db), ids, congregationId)
   })
 
   // Phase 2: per-event scoped unrelease. See bulk-release.tsx for the
   // partial-progress rationale.
   const { unreleased, refused, notFound, failed, heldSchedules } = await bulkUnreleaseEvents(
-    ids,
+    seen,
     can,
     currentUser.id,
     congregationId,
   )
+  const missing = notFound.length + ids.length - seen.length
   logger.info(
-    `Bulk unreleased ${unreleased.length} events; ${refused.length} refused; ${notFound.length} not found; ${failed.length} failed; ${heldSchedules} schedules left to others.`,
+    `Bulk unreleased ${unreleased.length} events; ${refused.length} refused; ${missing} not found; ${failed.length} failed; ${heldSchedules} schedules left to others.`,
   )
 
   // None of the selection was the person's: say so, otherwise the click looks like it worked.
@@ -63,13 +67,13 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
   const errorMessage = joinMessages([
     failed.length > 0 && m.programs_unrelease_failed_bulk({ count: failed.length }),
-    notFound.length > 0 && m.programs_bulk_not_found({ count: notFound.length }),
+    missing > 0 && m.programs_bulk_not_found({ count: missing }),
     refused.length > 0 && m.programs_bulk_skipped({ count: refused.length }),
     heldSchedules > 0 && m.programs_schedules_withdraw_skipped({ count: heldSchedules }),
   ])
   if (errorMessage) session.flash('error', errorMessage)
   return data(
-    { ok: true, unreleased: unreleased.length, notFound: notFound.length, failed: failed.length },
+    { ok: true, unreleased: unreleased.length, notFound: missing, failed: failed.length },
     { headers: { 'Set-Cookie': await commitSession(session) } },
   )
 }

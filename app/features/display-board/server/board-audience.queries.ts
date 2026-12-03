@@ -1,6 +1,7 @@
 import { readState, replacementDate } from '~/features/display-board/model/read-state'
 import { sectionAudience } from '~/features/display-board/model/section-audience'
 import { getContentVersion } from '~/features/display-board/server/dynamic-documents.server'
+import { NO_ACCOUNT } from '~/features/events/index.server'
 import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
@@ -102,7 +103,14 @@ async function findReadable(
     },
   })
   if (!doc) return null
-  const changedAt = await getContentVersion(db, doc.dynamicType, doc.dynamicRef, congregationId, doc.dynamicConfig)
+  const changedAt = await getContentVersion(
+    db,
+    doc.dynamicType,
+    doc.dynamicRef,
+    congregationId,
+    NO_ACCOUNT,
+    doc.dynamicConfig,
+  )
   return { ...doc, changedAt }
 }
 

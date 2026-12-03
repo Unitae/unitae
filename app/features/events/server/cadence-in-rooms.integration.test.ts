@@ -96,6 +96,7 @@ async function read(): Promise<Read> {
         })
         const publisher = (userId: number, eventRow: typeof event, itemId: number, roomId: number | null) =>
           resolvePublisherCadence(db, {
+            viewer: { prepares: true },
             userId,
             event: eventRow,
             congregationId,
@@ -125,6 +126,7 @@ async function read(): Promise<Read> {
         })
         const speakerCadence = (eventRow: typeof event, itemId: number, roomId: number | null) =>
           resolveExternalSpeakerCadence(db, {
+            viewer: { prepares: true },
             externalSpeakerId: speaker,
             event: eventRow,
             congregationId,

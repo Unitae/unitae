@@ -8,6 +8,7 @@ import {
   type PartSlot,
   PROGRAMME_SCHEDULE_SELECT,
 } from '~/features/events/server/cadence-shared.server'
+import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { PART_ITEMS, PART_TIE_BREAK } from '~/features/events/server/item-projection.server'
 import { ITEM_ROOMS } from '~/features/events/server/item-rooms.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -19,6 +20,8 @@ type Options = {
   userId: number
   event: { templateId: number | null; id: number; startDate: Date }
   congregationId: number
+  /** Whoever is choosing: the events they may not see are no turn of anyone's (D35). */
+  viewer: EventViewer
   partName: string
   // Section is part of the anchor so identically-named parts in different
   // sections of the same template (e.g. two "Bible reading" slots) don't
@@ -42,7 +45,7 @@ type Options = {
 // Freeform events have a template of their own, the freeform one.
 export async function listUserCadence(
   db: TransactionClient,
-  { userId, event, congregationId, partName, partSection, slot, room, pastCount, futureCount }: Options,
+  { userId, event, congregationId, viewer, partName, partSection, slot, room, pastCount, futureCount }: Options,
 ): Promise<CadenceHelperResult> {
   if (event.templateId == null) return { past: [], future: [], hasHistory: false, lastAssignedAt: null }
 
@@ -72,7 +75,7 @@ export async function listUserCadence(
     },
   } as const
 
-  const commonWhere = { templateId: event.templateId, congregationId } as const
+  const commonWhere = { templateId: event.templateId, congregationId, ...seenBy(viewer) }
   const rowSelect = {
     id: true,
     startDate: true,

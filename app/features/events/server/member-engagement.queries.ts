@@ -1,5 +1,6 @@
 import type { MemberAbsence, MemberAssignment } from '~/features/events/model/member-engagement.type'
 import { VISIBLE_ITEM } from '~/features/events/model/visibility'
+import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import {
   PART_ITEMS,
   PART_ITEMS_BY_DATE,
@@ -17,15 +18,16 @@ const MAX_ASSIGNMENTS = 5
  * Upcoming published parts and service parts a member holds (as assignee or
  * assistant), for the publisher record page. Read-only companion to the
  * dashboard's getUpcomingAssignments, keyed by an arbitrary member instead of
- * the signed-in one.
+ * the signed-in one, and on the events the reader may see (seenBy).
  */
 export async function findUpcomingAssignmentsForMember(
   db: TransactionClient,
   memberId: MemberId,
   congregationId: CongregationId,
+  viewer: EventViewer,
   now: Date = new Date(),
 ): Promise<MemberAssignment[]> {
-  const eventFilter = { congregationId, startDate: { gte: now } }
+  const eventFilter = { congregationId, startDate: { gte: now }, ...seenBy(viewer) }
   const select = {
     id: true,
     name: true,
@@ -93,12 +95,13 @@ export interface LastAssignment {
 
 /**
  * Each member's latest published part before now (as assignee or assistant, or on a service part),
- * within the last twelve months, for the publisher list. Members with none are absent from the map.
+ * within the last twelve months on an event the reader may see, for the publisher list. Members with none are absent from the map.
  */
 export async function findLastAssignmentsForMembers(
   db: TransactionClient,
   memberIds: MemberId[],
   congregationId: CongregationId,
+  viewer: EventViewer,
   now: Date = new Date(),
 ): Promise<Map<MemberId, LastAssignment>> {
   const last = new Map<MemberId, LastAssignment>()
@@ -106,7 +109,7 @@ export async function findLastAssignmentsForMembers(
 
   const since = new Date(now)
   since.setMonth(since.getMonth() - LAST_ASSIGNMENT_WINDOW_MONTHS)
-  const event = { congregationId, startDate: { gte: since, lt: now } }
+  const event = { congregationId, startDate: { gte: since, lt: now }, ...seenBy(viewer) }
   const [parts, serviceParts] = await Promise.all([
     db.item.findMany({
       where: {

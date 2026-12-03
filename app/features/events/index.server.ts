@@ -22,6 +22,15 @@ export {
   setTemplateResponsible,
   updateTemplate,
 } from './server/event-templates.server'
+export {
+  type EventViewer,
+  eventViewer,
+  eventViewerOf,
+  NO_ACCOUNT,
+  seenBy,
+  seenEventIds,
+  visibleTo,
+} from './server/event-visibility.server'
 export { templateItemBelongsToTemplate } from './server/events-auth.server'
 export {
   asEventPart,

@@ -7,6 +7,7 @@ import {
   normalize,
   PROGRAMME_SCHEDULE_SELECT,
 } from '~/features/events/server/cadence-shared.server'
+import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { ITEM_ROOMS } from '~/features/events/server/item-rooms.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -19,6 +20,8 @@ type Options = {
   externalSpeakerId: number
   event: { templateId: number | null; id: number; startDate: Date }
   congregationId: number
+  /** Whoever is choosing: the events they may not see are no turn of anyone's (D35). */
+  viewer: EventViewer
   partName: string
   partSection: string
   pastCount: number
@@ -32,7 +35,7 @@ type Options = {
 // instance — could be another external speaker OR an in-house assignee.
 export async function listExternalSpeakerCadence(
   db: TransactionClient,
-  { externalSpeakerId, event, congregationId, partName, partSection, pastCount, futureCount }: Options,
+  { externalSpeakerId, event, congregationId, viewer, partName, partSection, pastCount, futureCount }: Options,
 ): Promise<CadenceHelperResult> {
   if (event.templateId == null) return { past: [], future: [], hasHistory: false, lastAssignedAt: null }
 
@@ -57,7 +60,7 @@ export async function listExternalSpeakerCadence(
     },
   } as const
 
-  const commonWhere = { templateId: event.templateId, congregationId } as const
+  const commonWhere = { templateId: event.templateId, congregationId, ...seenBy(viewer) }
   const rowSelect = {
     id: true,
     startDate: true,

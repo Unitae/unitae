@@ -1,3 +1,4 @@
+import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { mayReadSlotFacts } from '~/features/events/server/events-auth.server'
 import { listRecentSpeakerParts } from '~/features/events/server/external-speakers.queries'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
@@ -45,12 +46,14 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
     if (!speaker) return Response.json(null)
 
     // Its rooms' visits (a part's people are on its rows), latest first.
-    const recentHistory = await listRecentSpeakerParts(db, congregationId, externalSpeakerId)
+    const viewer = await eventViewerOf(context, db)
+    const recentHistory = await listRecentSpeakerParts(db, congregationId, externalSpeakerId, viewer)
 
     const cadence = await resolveExternalSpeakerCadence(db, {
       externalSpeakerId,
       event,
       congregationId,
+      viewer,
       excludePartAssignmentId,
       roomId,
     })

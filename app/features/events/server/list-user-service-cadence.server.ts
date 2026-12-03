@@ -5,6 +5,7 @@ import {
   normalize,
   toCadenceStatus,
 } from '~/features/events/server/cadence-shared.server'
+import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { SERVICE_ITEMS, SERVICE_TIE_BREAK } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatPersonName } from '~/shared/utils/format-person-name'
@@ -15,6 +16,8 @@ type Options = {
   userId: number
   event: { templateId: number | null; id: number; startDate: Date }
   congregationId: number
+  /** Whoever is choosing: the events they may not see are no turn of anyone's (D35). */
+  viewer: EventViewer
   // Matches on the historical service-role assignment's `name`. Diacritic-
   // insensitive and whitespace/case-tolerant so trivial drift doesn't split a
   // single service role into two disjoint cadences.
@@ -32,7 +35,7 @@ type Options = {
 // same template — used to tell first-timers from overdue candidates.
 export async function listUserServiceCadence(
   db: TransactionClient,
-  { userId, event, congregationId, servicePartName, pastCount, futureCount }: Options,
+  { userId, event, congregationId, viewer, servicePartName, pastCount, futureCount }: Options,
 ): Promise<CadenceHelperResult> {
   if (event.templateId == null) return { past: [], future: [], hasHistory: false, lastAssignedAt: null }
 
@@ -50,7 +53,7 @@ export async function listUserServiceCadence(
     },
   } as const
 
-  const commonWhere = { templateId: event.templateId, congregationId } as const
+  const commonWhere = { templateId: event.templateId, congregationId, ...seenBy(viewer) }
   const rowSelect = { id: true, startDate: true, status: true, items: servicesSelect } as const
 
   const [pastRows, futureRows, historicalAssignments] = await Promise.all([

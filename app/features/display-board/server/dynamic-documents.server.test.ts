@@ -59,7 +59,7 @@ describe('getDynamicPreview', () => {
   it('returns group count for publisher-groups type', async () => {
     mockDb.publisherGroup.count.mockResolvedValue(5)
 
-    const result = await getDynamicPreview(mockDb as never, 'publisher-groups', null, 10)
+    const result = await getDynamicPreview(mockDb as never, 'publisher-groups', null, 10, { prepares: true })
 
     expect(result).toBe('5 groupes')
     expect(mockDb.publisherGroup.count).toHaveBeenCalledWith({ where: { congregationId: 10 } })
@@ -68,7 +68,7 @@ describe('getDynamicPreview', () => {
   it('returns null for publisher-groups when no groups exist', async () => {
     mockDb.publisherGroup.count.mockResolvedValue(0)
 
-    const result = await getDynamicPreview(mockDb as never, 'publisher-groups', null, 10)
+    const result = await getDynamicPreview(mockDb as never, 'publisher-groups', null, 10, { prepares: true })
 
     expect(result).toBeNull()
   })
@@ -76,7 +76,7 @@ describe('getDynamicPreview', () => {
   it('counts members with an enrolment covering the current month, excluding left/inactive', async () => {
     mockDb.pioneerEnrolment.count.mockResolvedValue(3)
 
-    const result = await getDynamicPreview(mockDb as never, 'pioneers', null, 10)
+    const result = await getDynamicPreview(mockDb as never, 'pioneers', null, 10, { prepares: true })
 
     expect(result).toBe('3 pionniers')
     const call = mockDb.pioneerEnrolment.count.mock.calls[0][0]
@@ -91,7 +91,7 @@ describe('getDynamicPreview', () => {
   it('returns null for pioneers when none are current', async () => {
     mockDb.pioneerEnrolment.count.mockResolvedValue(0)
 
-    const result = await getDynamicPreview(mockDb as never, 'pioneers', null, 10)
+    const result = await getDynamicPreview(mockDb as never, 'pioneers', null, 10, { prepares: true })
 
     expect(result).toBeNull()
   })
@@ -100,7 +100,7 @@ describe('getDynamicPreview', () => {
     const nextDate = new Date('2026-05-15T19:00:00Z')
     mockDb.event.findFirst.mockResolvedValue({ startDate: nextDate })
 
-    const result = await getDynamicPreview(mockDb as never, 'programme', 'midweek', 10)
+    const result = await getDynamicPreview(mockDb as never, 'programme', 'midweek', 10, { prepares: true })
 
     expect(result).toContain('Prochain')
     expect(mockDb.event.findFirst).toHaveBeenCalledWith({
@@ -108,7 +108,9 @@ describe('getDynamicPreview', () => {
         congregationId: 10,
         template: { key: 'midweek' },
         startDate: { gte: expect.any(Date) },
-        OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }],
+        AND: [
+          { OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }] },
+        ],
       },
       orderBy: { startDate: 'asc' },
       select: { startDate: true },
@@ -118,20 +120,20 @@ describe('getDynamicPreview', () => {
   it('returns null for programme when no future events exist', async () => {
     mockDb.event.findFirst.mockResolvedValue(null)
 
-    const result = await getDynamicPreview(mockDb as never, 'programme', 'midweek', 10)
+    const result = await getDynamicPreview(mockDb as never, 'programme', 'midweek', 10, { prepares: true })
 
     expect(result).toBeNull()
   })
 
   it('returns null for programme without dynamicRef', async () => {
-    const result = await getDynamicPreview(mockDb as never, 'programme', null, 10)
+    const result = await getDynamicPreview(mockDb as never, 'programme', null, 10, { prepares: true })
 
     expect(result).toBeNull()
     expect(mockDb.event.findFirst).not.toHaveBeenCalled()
   })
 
   it('returns null for unknown dynamic type', async () => {
-    const result = await getDynamicPreview(mockDb as never, 'unknown-type', null, 10)
+    const result = await getDynamicPreview(mockDb as never, 'unknown-type', null, 10, { prepares: true })
 
     expect(result).toBeNull()
   })
@@ -146,7 +148,7 @@ describe('getContentVersion', () => {
     mockDb.publisherGroup.findFirst.mockResolvedValue({ updatedAt: groupDate })
     mockDb.member.findFirst.mockResolvedValue({ updatedAt: memberDate })
 
-    const result = await getContentVersion(mockDb as never, 'publisher-groups', null, 10)
+    const result = await getContentVersion(mockDb as never, 'publisher-groups', null, 10, { prepares: true })
 
     expect(result).toEqual(memberDate)
   })
@@ -155,7 +157,7 @@ describe('getContentVersion', () => {
     mockDb.publisherGroup.findFirst.mockResolvedValue(null)
     mockDb.member.findFirst.mockResolvedValue(null)
 
-    const result = await getContentVersion(mockDb as never, 'publisher-groups', null, 10)
+    const result = await getContentVersion(mockDb as never, 'publisher-groups', null, 10, { prepares: true })
 
     expect(result).toBeNull()
   })
@@ -165,7 +167,7 @@ describe('getContentVersion', () => {
     const memberDate = new Date('2026-04-25')
     mockDb.pioneerEnrolment.findMany.mockResolvedValue([{ updatedAt: enrolDate, member: { updatedAt: memberDate } }])
 
-    const result = await getContentVersion(mockDb as never, 'pioneers', null, 10)
+    const result = await getContentVersion(mockDb as never, 'pioneers', null, 10, { prepares: true })
 
     expect(result).toEqual(memberDate)
   })
@@ -173,7 +175,7 @@ describe('getContentVersion', () => {
   it('returns null for pioneers when none are current', async () => {
     mockDb.pioneerEnrolment.findMany.mockResolvedValue([])
 
-    const result = await getContentVersion(mockDb as never, 'pioneers', null, 10)
+    const result = await getContentVersion(mockDb as never, 'pioneers', null, 10, { prepares: true })
 
     expect(result).toBeNull()
   })
@@ -185,7 +187,7 @@ describe('getContentVersion', () => {
     mockDb.eventPart.findFirst.mockResolvedValue({ updatedAt: assignmentDate })
     mockDb.schedule.findFirst.mockResolvedValue(null)
 
-    const result = await getContentVersion(mockDb as never, 'programme', 'midweek', 10)
+    const result = await getContentVersion(mockDb as never, 'programme', 'midweek', 10, { prepares: true })
 
     expect(result).toEqual(assignmentDate)
   })
@@ -196,11 +198,13 @@ describe('getContentVersion', () => {
     mockDb.eventPart.findFirst.mockResolvedValue({ updatedAt: new Date('2026-04-18') })
     mockDb.schedule.findFirst.mockResolvedValue({ updatedAt: scheduleDate })
 
-    expect(await getContentVersion(mockDb as never, 'programme', 'midweek', 10)).toEqual(scheduleDate)
+    expect(await getContentVersion(mockDb as never, 'programme', 'midweek', 10, { prepares: true })).toEqual(
+      scheduleDate,
+    )
   })
 
   it('returns null for unknown type', async () => {
-    const result = await getContentVersion(mockDb as never, 'unknown', null, 10)
+    const result = await getContentVersion(mockDb as never, 'unknown', null, 10, { prepares: true })
 
     expect(result).toBeNull()
   })
@@ -217,7 +221,7 @@ describe('getDynamicDocumentData pioneers', () => {
       { type: 'PionnierAuxiliaires', member: { id: 2, firstname: 'Aux', lastname: 'Bee', anonymizedAt: null } },
     ])
 
-    const result = await getDynamicDocumentData(mockDb as never, 'pioneers', null, 10)
+    const result = await getDynamicDocumentData(mockDb as never, 'pioneers', null, 10, { prepares: true })
 
     expect(result?.type).toBe('pioneers')
     if (result?.type !== 'pioneers') throw new Error('expected pioneers payload')
@@ -254,7 +258,7 @@ describe('current pioneers month', () => {
   it('lists the stints of the month under way in the congregation’s time zone, as the sheet’s heading names it', async () => {
     mockDb.pioneerEnrolment.findMany.mockResolvedValue([])
 
-    await getDynamicDocumentData(mockDb as never, 'pioneers', null, 10)
+    await getDynamicDocumentData(mockDb as never, 'pioneers', null, 10, { prepares: true })
 
     expect(mockDb.pioneerEnrolment.findMany.mock.calls[0][0].where.AND[0]).toEqual(NOVEMBER)
   })
@@ -262,7 +266,7 @@ describe('current pioneers month', () => {
   it('counts the board’s preview on the same month', async () => {
     mockDb.pioneerEnrolment.count.mockResolvedValue(0)
 
-    await getDynamicPreview(mockDb as never, 'pioneers', null, 10)
+    await getDynamicPreview(mockDb as never, 'pioneers', null, 10, { prepares: true })
 
     expect(mockDb.pioneerEnrolment.count.mock.calls[0][0].where.AND[0]).toEqual(NOVEMBER)
   })
@@ -278,12 +282,21 @@ describe('getDynamicDocumentData programme draft filter', () => {
   it('reads only legacy single-template events members may see (D46)', async () => {
     mockDb.event.findMany.mockResolvedValue([])
 
-    await getDynamicDocumentData(mockDb as never, 'programme', 'midweek', 10, { showServices: false })
+    await getDynamicDocumentData(
+      mockDb as never,
+      'programme',
+      'midweek',
+      10,
+      { prepares: true },
+      { showServices: false },
+    )
 
     expect(mockDb.event.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }],
+          AND: [
+            { OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }] },
+          ],
         }),
       }),
     )
@@ -293,12 +306,14 @@ describe('getDynamicDocumentData programme draft filter', () => {
     mockDb.event.findMany.mockResolvedValue([])
     const dynamicConfig = { templates: [{ templateId: 1, parts: true, services: false }] }
 
-    await getDynamicDocumentData(mockDb as never, 'programme', null, 10, { dynamicConfig })
+    await getDynamicDocumentData(mockDb as never, 'programme', null, 10, { prepares: true }, { dynamicConfig })
 
     expect(mockDb.event.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }],
+          AND: [
+            { OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }] },
+          ],
         }),
       }),
     )
@@ -324,10 +339,17 @@ describe('getDynamicDocumentData attendance line', () => {
         { templateId: 8, parts: true, services: false },
       ],
     }
-    const data = await getDynamicDocumentData(mockDb as never, 'programme', null, 10, {
-      dynamicConfig,
-      attendance: read,
-    })
+    const data = await getDynamicDocumentData(
+      mockDb as never,
+      'programme',
+      null,
+      10,
+      { prepares: true },
+      {
+        dynamicConfig,
+        attendance: read,
+      },
+    )
 
     expect(data).toMatchObject({ attendance: week })
     expect(listLastWeekAttendance).toHaveBeenCalledWith(mockDb, { congregationId: 10, ...read })
@@ -341,16 +363,30 @@ describe('getDynamicDocumentData attendance line', () => {
     const only = (templateId: number) => ({ templates: [{ templateId, parts: true, services: false }] })
 
     expect(
-      await getDynamicDocumentData(mockDb as never, 'programme', null, 10, {
-        dynamicConfig: only(7),
-        attendance: read,
-      }),
+      await getDynamicDocumentData(
+        mockDb as never,
+        'programme',
+        null,
+        10,
+        { prepares: true },
+        {
+          dynamicConfig: only(7),
+          attendance: read,
+        },
+      ),
     ).toMatchObject({ attendance: [week[0]] })
     expect(
-      await getDynamicDocumentData(mockDb as never, 'programme', null, 10, {
-        dynamicConfig: only(99),
-        attendance: read,
-      }),
+      await getDynamicDocumentData(
+        mockDb as never,
+        'programme',
+        null,
+        10,
+        { prepares: true },
+        {
+          dynamicConfig: only(99),
+          attendance: read,
+        },
+      ),
     ).toMatchObject({ attendance: null })
   })
 
@@ -358,7 +394,14 @@ describe('getDynamicDocumentData attendance line', () => {
     mockDb.event.findMany.mockResolvedValue([])
     mockDb.setting.findFirst.mockResolvedValue(null)
     expect(
-      await getDynamicDocumentData(mockDb as never, 'programme', 'midweek', 10, { attendance: read }),
+      await getDynamicDocumentData(
+        mockDb as never,
+        'programme',
+        'midweek',
+        10,
+        { prepares: true },
+        { attendance: read },
+      ),
     ).toMatchObject({
       attendance: null,
     })
@@ -367,7 +410,14 @@ describe('getDynamicDocumentData attendance line', () => {
     mockDb.setting.findFirst.mockResolvedValue({ value: 'true' })
     listLastWeekAttendance.mockResolvedValue([])
     expect(
-      await getDynamicDocumentData(mockDb as never, 'programme', 'midweek', 10, { attendance: read }),
+      await getDynamicDocumentData(
+        mockDb as never,
+        'programme',
+        'midweek',
+        10,
+        { prepares: true },
+        { attendance: read },
+      ),
     ).toMatchObject({
       attendance: null,
     })
@@ -378,12 +428,14 @@ describe('getDynamicPreview programme draft filter', () => {
   it('picks the next event members may see only', async () => {
     mockDb.event.findFirst.mockResolvedValue(null)
 
-    await getDynamicPreview(mockDb as never, 'programme', 'midweek', 10)
+    await getDynamicPreview(mockDb as never, 'programme', 'midweek', 10, { prepares: true })
 
     expect(mockDb.event.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }],
+          AND: [
+            { OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }] },
+          ],
         }),
       }),
     )
@@ -396,11 +448,13 @@ describe('getContentVersion programme draft filter', () => {
     mockDb.eventPart.findFirst.mockResolvedValue(null)
     mockDb.schedule.findFirst.mockResolvedValue(null)
 
-    await getContentVersion(mockDb as never, 'programme', 'midweek', 10)
+    await getContentVersion(mockDb as never, 'programme', 'midweek', 10, { prepares: true })
 
     const eventCall = mockDb.event.findFirst.mock.calls[0][0]
     expect(eventCall.where).toMatchObject({
-      OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }],
+      AND: [
+        { OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }] },
+      ],
     })
     const assignmentCall = mockDb.eventPart.findFirst.mock.calls[0][0]
     expect(assignmentCall.where).toMatchObject({ schedule: { status: 'published' } })

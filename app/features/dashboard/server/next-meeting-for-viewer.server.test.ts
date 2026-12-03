@@ -5,6 +5,11 @@ import { Permission } from '~/shared/types/permission'
 vi.mock('./dashboard.server', () => ({ getNextMeeting: vi.fn() }))
 vi.mock('./programme-board-visibility.server', () => ({ isProgrammeOnBoardFor: vi.fn() }))
 vi.mock('~/features/events/server/schedule-rights.server', () => ({ canFillSchedule: vi.fn() }))
+// Who they are, told apart: the meeting is read as them.
+vi.mock('~/features/events/server/event-visibility.server', () => ({
+  eventViewer: (_db: unknown, { account }: { account: { id: number; memberId: number | null } }) =>
+    Promise.resolve({ prepares: false, memberId: account.memberId, groupIds: [], roleIds: [account.id] }),
+}))
 
 const { nextMeetingForViewer } = await import('./next-meeting-for-viewer.server')
 const { getNextMeeting } = await import('./dashboard.server')
@@ -46,6 +51,16 @@ function fillsThisMeetingsParts() {
 }
 
 describe('nextMeetingForViewer', () => {
+  it('reads the meeting as the viewer: one that is not for them is not their next (D35)', async () => {
+    vi.mocked(getNextMeeting).mockImplementation((async (...args: unknown[]) => {
+      const reader = args[3] as { memberId: number | null; roleIds: number[] }
+      return reader.memberId === 42 && reader.roleIds.includes(3) ? meeting : null
+    }) as never)
+    expect(await nextMeetingForViewer(db, viewer([Permission.CanViewBoard], 'board'))).not.toBeNull()
+    const another = { ...viewer([Permission.CanViewBoard], 'board'), memberId: 43 }
+    expect(await nextMeetingForViewer(db, another)).toBeNull()
+  })
+
   it('shows a board reader the schedule they can read on the board, without absence flags', async () => {
     vi.mocked(isProgrammeOnBoardFor).mockResolvedValue(true)
     const result = await nextMeetingForViewer(db, viewer([Permission.CanViewBoard], 'board'))

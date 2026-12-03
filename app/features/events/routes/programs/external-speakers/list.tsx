@@ -1,6 +1,7 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { data, redirect } from 'react-router'
 import { externalSpeakerIntentSchema } from '~/features/events/schemas/external-speaker.schema'
+import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { getSpeakerVisits, listSpeakerDirectory } from '~/features/events/server/external-speakers.queries'
 import { countOurList } from '~/features/events/server/our-speakers.queries'
 import { SpeakerDirectoryScreen } from '~/features/events/ui/SpeakerDirectoryScreen'
@@ -35,15 +36,16 @@ export function loader({ request, context }: Route.LoaderArgs) {
   const speakerId = Number(new URL(request.url).searchParams.get('speaker')) || null
 
   return withScopeFromContext(context, async (db, congregationId) => {
+    const viewer = await eventViewerOf(context, db)
     const [directory, ourCount] = await Promise.all([
-      listSpeakerDirectory(db, congregationId),
+      listSpeakerDirectory(db, congregationId, viewer),
       countOurList(db, congregationId),
     ])
     const open = speakerId != null && directory.speakers.some(speaker => speaker.id === speakerId)
     return {
       directory,
       ourCount,
-      visits: open && speakerId != null ? await getSpeakerVisits(db, congregationId, speakerId) : null,
+      visits: open && speakerId != null ? await getSpeakerVisits(db, congregationId, speakerId, viewer) : null,
       timezone: context.get(congregationContext).timezone,
       canManage,
     }
