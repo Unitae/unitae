@@ -11,6 +11,7 @@ import { formatEventDate } from '~/shared/utils/event-time'
 import { type AssignmentDiff, partAssignmentDiffs, servicePartAssignmentDiffs } from '../model/assignment-diffs'
 import type { ProgrammeRole } from '../model/template-role'
 import { type AssignmentChangeType, PROGRAMME_ASSIGNMENT_TYPE } from './notifications.server'
+import { cancelPendingGroupNotices } from './pending-notices.server'
 
 const logger = createLogger('notify-assignment')
 
@@ -75,7 +76,7 @@ export function buildAssignmentContext(args: {
 export async function dispatchAssignmentDiffs(
   db: TransactionClient,
   ctx: AssignmentNotificationContext,
-  diffs: AssignmentDiff[],
+  changes: AssignmentDiff[] | (() => Promise<AssignmentDiff[]>),
 ): Promise<void> {
   // Whitelist, not blacklist: only a published schedule fires notifications. Anything else — 'draft' today, whatever
   // status the schema grows, an item outside any schedule or gone — is silent, so a typo or an unhandled state cannot
@@ -107,7 +108,6 @@ export async function dispatchAssignmentDiffs(
       congregationId: ctx.congregationId,
       entityId: ctx.entityId,
       itemFound: item != null,
-      diffs: diffs.length,
     })
     return
   }
@@ -122,10 +122,11 @@ export async function dispatchAssignmentDiffs(
       entityType: ctx.entityType,
       entityId: ctx.entityId,
       status,
-      diffs: diffs.length,
     })
     return
   }
+
+  const diffs = await readDiffs(db, ctx, changes)
 
   for (const diff of diffs) {
     if (diff.previousMemberId != null && diff.previousMemberId !== diff.newMemberId) {
@@ -145,6 +146,34 @@ export async function dispatchAssignmentDiffs(
       })
     }
   }
+}
+
+/**
+ * What changed hands, read in a savepoint as the schedule is (a failure costs the notices, never the action). A duty
+ * taken from a group whose own notice still waits: nobody had heard of it, so that notice goes and nobody is told.
+ */
+async function readDiffs(
+  db: TransactionClient,
+  ctx: AssignmentNotificationContext,
+  changes: AssignmentDiff[] | (() => Promise<AssignmentDiff[]>),
+): Promise<AssignmentDiff[]> {
+  const read = async () => {
+    const diffs = typeof changes === 'function' ? await changes() : changes
+    const left = (diff: AssignmentDiff) => diff.group != null && diff.previousMemberId != null
+    if (!diffs.some(left)) return diffs
+    const unheard = await cancelPendingGroupNotices(db, ctx.congregationId, [ctx.entityId])
+    return unheard.has(ctx.entityId) ? diffs.filter(diff => !left(diff)) : diffs
+  }
+  return await inSavepoint(db, read).catch(err => {
+    if (err instanceof SavepointLostError) throw err
+    logger.error('assignment notifications suppressed: what changed hands could not be read', {
+      err,
+      eventId: ctx.event.id,
+      congregationId: ctx.congregationId,
+      entityId: ctx.entityId,
+    })
+    return []
+  })
 }
 
 /**

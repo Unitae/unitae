@@ -31,6 +31,7 @@ const { cancelledAssignments } = await import('./cancelled-assignments.queries')
 const { tellMoved } = await import('./repetition-notices.server')
 const { buildAssignmentContext, dispatchAssignmentDiffs } = await import('./notify-assignment.server')
 const { dutyHolderDiffs } = await import('./duty-holder-diffs.queries')
+const { deletePublisherGroup } = await import('~/features/publishers/server/publisher-group-mutations.server')
 
 afterAll(async () => {
   await testDb.$disconnect()
@@ -229,5 +230,75 @@ describe('dutyHolderDiffs, on a published schedule', () => {
   it('a person who leads the group it goes to: one notice, the group’s', async () => {
     const result = await change(f => ({ assigneeId: f.group.overseer.memberId }), toGroup, true)
     expect(result).toEqual(['assigned assistant (Groupe Nord)', 'assigned overseer (Groupe Nord)'])
+  })
+})
+
+// Given to a group within the half hour, the notice still waits: whoever leads the group by the time it is taken back,
+// the one it was written to is not told it is theirs, and nobody is told of a cancellation of what nobody heard of.
+describe('a group’s notice still waiting', () => {
+  async function afterGiving(
+    then: (run: Run, give: (before: object, after: object) => Promise<void>) => Promise<unknown>,
+  ) {
+    return inCongregation(async run => {
+      const { db, tx, f, congregationId, actorId } = run
+      const event = await tx.event.findUniqueOrThrow({ where: { id: f.eventId } })
+      const open = { assigneeId: null, assigneeGroupId: null, assigneeText: null }
+      const give = (before: object, after: object) =>
+        dispatchAssignmentDiffs(
+          db,
+          buildAssignmentContext({
+            event,
+            assignmentName: 'Confluence',
+            entityType: 'Item',
+            entityId: f.slots.group.id,
+            ...{ congregationId, actorId, locale: 'fr', timezone: 'Europe/Paris' },
+          }),
+          () => dutyHolderDiffs(db, { ...open, ...before }, { ...open, ...after }, congregationId),
+        )
+      await give({}, { assigneeGroupId: f.group.id })
+      await then(run, give)
+      const who = new Map([
+        [f.group.overseer.accountId, 'overseer'],
+        [f.group.assistant.accountId, 'assistant'],
+        [f.person.accountId, 'person'],
+      ])
+      const name = (each: { recipientId: number | null }) => who.get(each.recipientId ?? 0)
+      return {
+        waiting: (await noticesOf(tx)).map(name).sort(),
+        cancelled: (await noticesOf(tx, 'cancelled')).map(name).sort(),
+        sent: sent.map(name).sort(),
+      }
+    })
+  }
+
+  it('goes when the duty is taken back, though the group is now led by another', async () => {
+    const o = await afterGiving(async ({ tx, f }, give) => {
+      await tx.publisherGroup.update({ where: { id: f.group.id }, data: { responsibleId: f.person.memberId } })
+      await give({ assigneeGroupId: f.group.id }, {})
+    })
+    expect(o).toEqual({ waiting: [], cancelled: ['assistant', 'overseer'], sent: [] })
+  })
+
+  it('goes when the group is deleted, and nobody is told', async () => {
+    const o = await afterGiving(({ db, f, congregationId, actorId }) =>
+      deletePublisherGroup(db, f.group.id, congregationId, actorId),
+    )
+    expect(o).toEqual({ waiting: [], cancelled: ['assistant', 'overseer'], sent: [] })
+  })
+
+  it('leaves a person’s on the same duty alone', async () => {
+    const o = await afterGiving(async ({ tx, f, congregationId }, give) => {
+      await waitingAssigned(tx, congregationId, { type: 'Item', id: f.slots.group.id }, f.person.accountId)
+      await give({ assigneeGroupId: f.group.id }, {})
+    })
+    expect(o.waiting).toEqual(['person'])
+  })
+
+  it('once sent, the group’s leaders are told it was taken back', async () => {
+    const o = await afterGiving(async ({ tx, f }, give) => {
+      await tx.notificationEvent.updateMany({ where: {}, data: { status: 'sent' } })
+      await give({ assigneeGroupId: f.group.id }, {})
+    })
+    expect(o).toEqual({ waiting: [], cancelled: [], sent: ['assistant', 'overseer'] })
   })
 })

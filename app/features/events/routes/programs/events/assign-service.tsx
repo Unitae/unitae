@@ -93,7 +93,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         locale: cong.locale,
         timezone: cong.timezone,
       }),
-      await dutyHolderDiffs(db, result.previous, { ...OPEN_DUTY, assigneeId }, congregationId),
+      () => dutyHolderDiffs(db, result.previous, { ...OPEN_DUTY, assigneeId }, congregationId),
     )
 
     return data({ ok: true }, { headers: { 'Set-Cookie': await commitSession(session) } })

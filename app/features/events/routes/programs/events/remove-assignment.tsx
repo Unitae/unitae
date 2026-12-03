@@ -99,7 +99,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
             locale: cong.locale,
             timezone: cong.timezone,
           }),
-          await dutyHolderDiffs(db, result.previous, OPEN_DUTY, congregationId),
+          () => dutyHolderDiffs(db, result.previous, OPEN_DUTY, congregationId),
         )
       }
     }

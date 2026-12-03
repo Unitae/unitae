@@ -84,3 +84,54 @@ export async function awaitingAssignedNotice<T extends { entityId: number; membe
   const waiting = new Set(notices.map(keyOf))
   return target => waiting.has(`${target.entityId}:${target.memberId}`)
 }
+
+/**
+ * Cancels the « votre groupe a une attribution » still waiting on these items: the group has them no more. Whoever leads
+ * it by now, they go to those they were written for. Returns the items that had some: nobody had heard of those.
+ */
+export async function cancelPendingGroupNotices(
+  db: TransactionClient,
+  congregationId: number,
+  itemIds: number[],
+): Promise<Set<number>> {
+  if (itemIds.length === 0) return new Set()
+  const waiting = await db.notificationEvent.findMany({
+    where: {
+      congregationId,
+      status: 'pending',
+      type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
+      entityType: 'Item',
+      entityId: { in: itemIds },
+    },
+    select: { id: true, entityId: true, payload: true },
+  })
+  const theirs = waiting.filter(notice => isGroupNotice(notice.payload))
+  if (theirs.length === 0) return new Set()
+  await db.notificationEvent.updateMany({
+    where: { id: { in: theirs.map(notice => notice.id) }, congregationId, status: 'pending' },
+    data: { status: 'cancelled', processedAt: new Date() },
+  })
+  return new Set(theirs.map(notice => notice.entityId))
+}
+
+/** Cancels those of every duty a group holds: it is about to be deleted, which leaves them open. */
+export async function cancelNoticesOfGroup(db: TransactionClient, groupId: number, congregationId: number) {
+  const items = await db.item.findMany({
+    where: { assigneeGroupId: groupId, congregationId },
+    select: { id: true },
+  })
+  await cancelPendingGroupNotices(
+    db,
+    congregationId,
+    items.map(item => item.id),
+  )
+}
+
+function isGroupNotice(payload: unknown): boolean {
+  try {
+    const read: unknown = typeof payload === 'string' ? JSON.parse(payload) : payload
+    return typeof read === 'object' && read != null && 'group' in read && typeof read.group === 'string'
+  } catch {
+    return false
+  }
+}

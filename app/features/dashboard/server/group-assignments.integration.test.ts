@@ -90,6 +90,14 @@ describe('a duty a group holds', () => {
     expect(duties?.person?.home.sort()).toEqual(['Confluence (Groupe Nord)', 'Gare'])
   })
 
+  // Leaving keeps the group on the record until it is anonymized, and a feed's link outlives the account.
+  it('is not a member’s who left the congregation', async () => {
+    const duties = await dutiesOf(async (tx, f) => {
+      await tx.member.update({ where: { id: f.group.member.memberId }, data: { leftAt: NOW } })
+    })
+    expect(duties?.member).toEqual({ home: [], feed: [] })
+  })
+
   it('shows once its schedule is published only', async () => {
     const duties = await dutiesOf(async (tx, f) => {
       await tx.schedule.update({ where: { id: f.scheduleId }, data: { status: 'draft' } })
