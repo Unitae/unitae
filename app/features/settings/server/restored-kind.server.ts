@@ -2,8 +2,8 @@ import { isSystemTemplate, MAX_KIND_DAYS } from '~/features/events'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 
-// What an archive restores of a type beyond its plain fields: its own responsible (2.26) and its length (2.32), by the
-// rules Réglages sets them with.
+// What an archive restores of a type beyond its plain fields: its own responsible (2.26), its length (2.32) and, when it
+// is counted, no default audience (2.36), by the rules Réglages sets them with.
 
 const logger = createLogger('import-event-templates')
 
@@ -76,4 +76,17 @@ export function restoredLength(
   if (counted && days > 1) return adjusted('counted type lasts one day', { wholeDays: true, durationDays: 1 })
   if (days !== asked) return adjusted('days out of range', { wholeDays: true, durationDays: days })
   return { wholeDays: true, durationDays: days }
+}
+
+/**
+ * An existing type loses its default audience once the archive counts it midweek or weekend (D62; the database refuses it
+ * otherwise, undoing the restore): logged. Its rows go with importAudiences, and what it creates is for everyone.
+ */
+export function restoredRestriction(
+  attendanceKind: string | null,
+  existing: { id: number; key: string; restricted: boolean },
+): { restricted?: false } {
+  if (!existing.restricted || (attendanceKind !== 'midweek' && attendanceKind !== 'weekend')) return {}
+  logger.warn(`Type "${existing.key}" is counted: its default audience was removed`, { kindId: existing.id })
+  return { restricted: false }
 }

@@ -12,7 +12,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { fallbackServiceOrders, readNdjsonFile } from './ndjson-archive'
-import { restoredLength, restoredResponsible } from './restored-kind.server'
+import { restoredLength, restoredResponsible, restoredRestriction } from './restored-kind.server'
 
 const logger = createLogger('import-event-templates')
 
@@ -104,6 +104,7 @@ export async function importEventTemplates(
           ...hours(record),
           // An archive from before attendance says nothing: the template keeps how it counts here.
           ...(kind != null ? { attendanceKind: kind } : {}),
+          ...restoredRestriction(kind, existing),
           ...responsible,
           ...length,
         },

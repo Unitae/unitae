@@ -9,6 +9,7 @@ import { buildStorageKey, getFileBuffer, uploadFile } from '~/shared/infra/file-
 import { createLogger } from '~/shared/infra/logger.server'
 import { ARCHIVE_VERSION, type ExportOptions, type ManifestJson } from './data-transfer.type'
 import type { DataTransferJobData } from './data-transfer-queue.server'
+import { exportAudiences } from './export-audiences.server'
 
 const logger = createLogger('export-congregation')
 
@@ -776,6 +777,11 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             schedulesGivenAt: true,
           },
         }),
+    },
+    {
+      // Who each restricted kind, repetition and event is for (2.36, D35, D62): a line each, nobody left on it included.
+      name: 'event-audiences',
+      export: () => exportAudiences(db, congregationId),
     },
     {
       // Each event's answers to its type's questions (2.27).

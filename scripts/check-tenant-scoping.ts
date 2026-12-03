@@ -98,6 +98,7 @@ export const TENANT_MODELS = [
   'eventKindScheduleTemplate',
   'eventKindField',
   'recurrenceRule',
+  'eventAudience',
   'eventFieldValue',
   'schedule',
   'templateItem',

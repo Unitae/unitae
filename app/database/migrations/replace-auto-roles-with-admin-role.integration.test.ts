@@ -413,6 +413,8 @@ describe('20260826120000_replace_auto_roles_with_admin_role', () => {
           // tables that migration counts: no row of theirs existed for this SQL to destroy.
           'TemplateItemAllowedRole',
           'ItemAllowedRole',
+          // Created by event_audiences (20261218090000), the same.
+          'EventAudience',
         ].includes(t),
     )
     const sql = readFileSync(MIGRATION_SQL, 'utf8')
