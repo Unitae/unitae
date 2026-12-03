@@ -30,7 +30,7 @@ export type UrgentItem = {
 
 /** An item as the list shows it: tagged with where it comes from. */
 export type RankedUrgentItem = UrgentItem & {
-  /** « Pour vous », the group's name, « Programmes ». */
+  /** « Pour vous », the group's name, « Évènements ». */
   origin: string
   /** The viewer's own items always come before those of their responsibilities. */
   personal: boolean

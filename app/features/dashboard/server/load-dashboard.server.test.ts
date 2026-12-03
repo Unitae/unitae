@@ -295,7 +295,7 @@ describe('loadDashboard', () => {
     expect((await load([Permission.CanViewPrograms])).visibility.programmes).toEqual({ canCreate: false })
   })
 
-  describe('« Programmes »', () => {
+  describe('« Évènements »', () => {
     // The open slots of every meeting, or of the programmes answered for by role 7 alone.
     const slot = (eventId: number) => ({ eventId, name: 'Réunion', startDate: new Date(), isDraft: false, count: 2 })
     beforeEach(() => {
