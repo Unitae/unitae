@@ -86,7 +86,10 @@ describe('duplicateTemplate, on a type that comes back', () => {
       await rule('2026-01-05', '2026-11-30', 1)
       await rule('2026-11-04', '2026-12-31', 3)
       await rule('2027-01-01', null, 4)
-      const copy = await duplicateTemplate(tx, kind.id, congregationId, actorId, TODAY)
+      const copy = await duplicateTemplate(tx, kind.id, congregationId, actorId, {
+        today: TODAY,
+        withRepetitions: true,
+      })
       const copied = await tx.eventKindField.findFirst({ where: { eventKindId: copy?.id }, select: { id: true } })
       const rules = await tx.recurrenceRule.findMany({
         where: { eventKindId: copy?.id },
@@ -126,6 +129,35 @@ describe('duplicateTemplate, on a type that comes back', () => {
     expect(audited).toMatchObject([{ metadata: { repetitions: 2 } }])
   })
 
+  // For someone who could neither see nor stop them (user, 2026-12-03).
+  it('copies none when asked not to', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const actorId = (
+        await tx.userAccount.create({ data: { email: `actor-${seq++}@test.invalid`, password: 'x', congregationId } })
+      ).id
+      const kind = await tx.eventTemplate.create({ data: { name: 'Prédication', key: `p-${seq++}`, congregationId } })
+      await tx.recurrenceRule.create({
+        data: {
+          eventKindId: kind.id,
+          weekDay: 3,
+          startTime: '09:30',
+          endTime: '11:00',
+          validFrom: '2026-11-04',
+          congregationId,
+        },
+      })
+      const copy = await duplicateTemplate(tx, kind.id, congregationId, actorId, {
+        today: TODAY,
+        withRepetitions: false,
+      })
+      return {
+        repetitions: copy?.repetitions,
+        rules: await tx.recurrenceRule.count({ where: { eventKindId: copy?.id } }),
+      }
+    })
+    expect(o).toEqual({ repetitions: 0, rules: 0 })
+  })
+
   // All from today: a new event starts from the hours of the one that started last, then of the last made (D77).
   it('keeps which one started last', async () => {
     const days = await inCongregation(async (tx, congregationId) => {
@@ -141,7 +173,10 @@ describe('duplicateTemplate, on a type that comes back', () => {
           data: { eventKindId: kind.id, weekDay, startTime: '09:30', endTime: '11:00', validFrom, congregationId },
         })
       }
-      const copy = await duplicateTemplate(tx, kind.id, congregationId, actorId, TODAY)
+      const copy = await duplicateTemplate(tx, kind.id, congregationId, actorId, {
+        today: TODAY,
+        withRepetitions: true,
+      })
       const rules = await tx.recurrenceRule.findMany({
         where: { eventKindId: copy?.id },
         orderBy: { id: 'asc' },

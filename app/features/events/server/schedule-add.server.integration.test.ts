@@ -294,7 +294,10 @@ describe('addSchedule, beside what the event holds', () => {
       )
       if (first.templateId == null) throw new Error('a kind’s part')
       // The copy uses the same programme template (user, 2026-11-27): its rooms and its parts' rooms with it.
-      const copy = await duplicateTemplate(db, first.templateId, congregationId, actorId, '2026-12-03')
+      const copy = await duplicateTemplate(db, first.templateId, congregationId, actorId, {
+        today: '2026-12-03',
+        withRepetitions: false,
+      })
       const links = await db.eventKindScheduleTemplate.findMany({
         where: { eventKindId: copy?.id ?? -1 },
         select: { scheduleTemplateId: true },

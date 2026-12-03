@@ -25,11 +25,12 @@ vi.mock('~/features/events/index.server', () => {
     }),
     upsertTemplateServicePart: vi.fn(),
     deleteTemplateServicePart: vi.fn(),
-    duplicateTemplate: vi.fn(async (_db: unknown, id: number) => {
-      writes.push(`duplicate ${id}`)
-      return { id: 99, name: 'Copie' }
-    }),
-    // The kinds with a repetition in force or to come.
+    duplicateTemplate: vi.fn(
+      async (_db: unknown, id: number, _cong: number, _actor: number, copy: { withRepetitions: boolean }) => {
+        writes.push(`duplicate ${id}${copy.withRepetitions ? ' with its repetitions' : ''}`)
+        return { id: 99, name: 'Copie', repetitions: copy.withRepetitions ? 2 : 0 }
+      },
+    ),
     addKindScheduleTemplate: vi.fn((_db: unknown, id: number, scheduleTemplateId: number) => {
       writes.push(`use ${id} ${scheduleTemplateId}`)
       // 66 would be a second programme, 67 a second unnamed duties template, 68 a template gone meanwhile.
@@ -74,8 +75,8 @@ const SAVEPOINT_NAME = / best_effort_\d+$/
 const { handleTemplateAction } = await import('./_template-action.server')
 const m = await import('~/i18n/paraglide/messages')
 
-const MANAGER = { id: 7, congregationId: 1, isManager: true, timeZone: 'Europe/Paris' }
-const RESPONSIBLE = { id: 8, congregationId: 1, isManager: false, timeZone: 'Europe/Paris' }
+const MANAGER = { id: 7, congregationId: 1, isManager: true, managesPrograms: false, timeZone: 'Europe/Paris' }
+const RESPONSIBLE = { ...MANAGER, id: 8, isManager: false }
 
 /** A kind as saved: its length and how it counts in attendance. */
 function kindWith(saved: { durationDays: number; attendanceKind: string }) {
@@ -249,6 +250,16 @@ describe('handleTemplateAction', () => {
     const result = await handleTemplateAction(dbWith('midweek'), 4, form({ intent: 'duplicate' }), MANAGER)
     expect(result).toMatchObject({ kind: 'moved', to: '/settings/templates?type=99' })
     expect(writes).toEqual(['duplicate 4'])
+  })
+
+  // The copy has no responsible: whoever does not manage programmes could neither see its repetitions nor stop them.
+  it('copies its repetitions for whoever manages programmes too, and says so', async () => {
+    const result = await handleTemplateAction(dbWith('midweek'), 4, form({ intent: 'duplicate' }), {
+      ...MANAGER,
+      managesPrograms: true,
+    })
+    expect(writes).toEqual(['duplicate 4 with its repetitions'])
+    expect(result).toMatchObject({ message: expect.stringContaining('2 récurrences copiées') })
   })
 
   // The schedule templates it uses (6b-2): the managers', like its other fields since 6a-1c.

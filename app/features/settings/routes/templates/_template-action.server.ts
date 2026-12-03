@@ -32,6 +32,8 @@ export interface TemplateActor {
    * start with.
    */
   isManager: boolean
+  /** Manages programmes: every kind's repetitions, a copy's among them, which has no responsible. */
+  managesPrograms: boolean
   /** The congregation's zone, where today is read. */
   timeZone: string
 }
@@ -125,7 +127,11 @@ export async function handleTemplateAction(
 
   if (intent === 'duplicate') {
     const today = dayOf(new Date(), actor.timeZone)
-    const copy = await duplicateTemplate(db, templateId, congregationId, actorId, today)
+    const copy = await duplicateTemplate(db, templateId, congregationId, actorId, {
+      today,
+      // Not for someone who could neither see nor stop them (user, 2026-12-03).
+      withRepetitions: actor.managesPrograms,
+    })
     if (!copy) return null
     return {
       kind: 'moved',

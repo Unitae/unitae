@@ -8,15 +8,15 @@ import type { TransactionClient } from '~/shared/infra/db.server'
  * « Dupliquer » on a meeting type: another type using the same schedule templates, in their order, not copies of them
  * (user, 2026-11-27), each one in the event form or not as there (D59). Its meetings get the same items, and what
  * « Modèles de planning » changes in a template reaches both types. Its own fields and its questions (no answers) are
- * copied, and so are its repetitions in force or to come (user, 2026-12-03); its name says it is a copy. Answers how many
- * repetitions it took.
+ * copied, and so are its repetitions in force or to come when asked (`withRepetitions`); its name says it is a copy.
+ * Answers how many repetitions it took.
  */
 export async function duplicateTemplate(
   db: TransactionClient,
   templateId: number,
   congregationId: number,
   actorId: number,
-  today: string,
+  { today, withRepetitions }: { today: string; withRepetitions: boolean },
 ) {
   const source = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
@@ -72,13 +72,15 @@ export async function duplicateTemplate(
     })
     fieldIds.set(id, copied.id)
   }
-  const repetitions = await copyRepetitions(db, {
-    from: templateId,
-    to: duplicated.id,
-    fieldIds,
-    today,
-    congregationId,
-  })
+  const repetitions = !withRepetitions
+    ? 0
+    : await copyRepetitions(db, {
+        from: templateId,
+        to: duplicated.id,
+        fieldIds,
+        today,
+        congregationId,
+      })
   audit({
     action: AuditAction.TemplateDuplicated,
     congregationId,

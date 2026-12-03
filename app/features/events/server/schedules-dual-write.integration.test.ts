@@ -283,7 +283,10 @@ describe('templates written with their schedule templates', () => {
     await inCongregation(async ({ db, congregationId, actorId, template, scheduleTemplates }) => {
       const midweek = await template('Réunion de semaine', { parts: 2, services: 1 })
 
-      const copy = await duplicateTemplate(db, midweek, congregationId, actorId, '2026-12-03')
+      const copy = await duplicateTemplate(db, midweek, congregationId, actorId, {
+        today: '2026-12-03',
+        withRepetitions: false,
+      })
 
       expect(copy).not.toBeNull()
       expect(await scheduleTemplates(copy?.id ?? 0)).toEqual(await scheduleTemplates(midweek))
