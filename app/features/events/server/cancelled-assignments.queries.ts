@@ -2,7 +2,7 @@ import { assignmentLines } from '~/features/events/model/part-rooms'
 import { type RuleAssignees, readRuleAssignees } from '~/features/events/model/rule-values'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { ASSIGNMENT_SELECT } from '~/features/events/server/event-status.server'
-import { PROGRAMME_ASSIGNMENT_TYPE } from '~/features/events/server/notifications.server'
+import { ASSIGNED_DEBOUNCE_MINUTES, PROGRAMME_ASSIGNMENT_TYPE } from '~/features/events/server/notifications.server'
 import { awaitingAssignedNotice } from '~/features/events/server/notify-assignment.server'
 import { computeNotifyTargets, type NotifyTarget } from '~/features/events/server/release-notifications.server'
 import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
@@ -151,33 +151,27 @@ export async function namedIn(
   )
 }
 
-/** How long sent notices are kept (the notifications' cleanup): one older than that leaves no trace. */
-const SENT_KEPT_DAYS = 7
-
 /**
- * Whom a repetition's notice is still to reach for the first time, as « rule:account »: one waits and none left before. Of
- * a repetition old enough for one to have left and been cleaned up since, nobody: told of a change they were told of,
- * rather than not at all.
+ * Whom a repetition's first notice is still to reach, as « rule:account »: one waits, for a repetition too young for any
+ * to have left. Not one that takes over from another (`replaces`): what it changed, they know of.
  */
 export async function unheardOf(
   db: TransactionClient,
-  rules: readonly { id: number; createdAt: Date }[],
+  rules: readonly { id: number; createdAt: Date; replaces: boolean }[],
   { congregationId, now }: { congregationId: number; now: Date },
 ): Promise<Set<string>> {
-  const since = now.getTime() - SENT_KEPT_DAYS * 86_400_000
-  const ids = rules.filter(rule => rule.createdAt.getTime() >= since).map(rule => rule.id)
+  const since = now.getTime() - ASSIGNED_DEBOUNCE_MINUTES * 60_000
+  const ids = rules.filter(rule => !rule.replaces && rule.createdAt.getTime() > since).map(rule => rule.id)
   if (ids.length === 0) return new Set()
-  const notices = await db.notificationEvent.findMany({
+  const waiting = await db.notificationEvent.findMany({
     where: {
       congregationId,
       type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
       entityType: 'RecurrenceRule',
       entityId: { in: ids },
-      status: { in: ['pending', 'sent'] },
+      status: 'pending',
     },
-    select: { entityId: true, recipientId: true, status: true },
+    select: { entityId: true, recipientId: true },
   })
-  const keyOf = (notice: { entityId: number; recipientId: number | null }) => `${notice.entityId}:${notice.recipientId}`
-  const sent = new Set(notices.filter(notice => notice.status === 'sent').map(keyOf))
-  return new Set(notices.map(keyOf).filter(key => !sent.has(key)))
+  return new Set(waiting.map(notice => `${notice.entityId}:${notice.recipientId}`))
 }

@@ -1,6 +1,6 @@
 import type { ComingEvent } from '~/features/events/model/repetition-change'
 import type { ChainRule } from '~/features/events/model/repetition-end'
-import { chainOf, followedOn } from '~/features/events/model/repetition-take-over'
+import { chainOf, followedOn, takeOvers } from '~/features/events/model/repetition-take-over'
 import { type RuleAssignees, readRuleAssignees } from '~/features/events/model/rule-values'
 import {
   accountsOf,
@@ -45,7 +45,11 @@ export async function chainRules(db: TransactionClient, ruleId: number, { congre
     select: CHAIN_SELECT,
   })
   const chain = chainOf(rules, ruleId, dayOf(now, timeZone))
-  return { chain, follows: followedOn(rules, chain) }
+  const replacing = new Set([...takeOvers(rules, null).values()].map(each => each.id))
+  return {
+    chain: chain.map(each => ({ ...each, replaces: replacing.has(each.id) })),
+    follows: followedOn(rules, chain),
+  }
 }
 
 /** Who the repetition of an event names in its duties, read from its chain. */

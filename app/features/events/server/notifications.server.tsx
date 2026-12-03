@@ -41,6 +41,9 @@ const ASSIGNMENT_PAYLOAD = z.object({
   link: z.string(),
 })
 
+/** How long an assignment waits before it is told: undone meanwhile, it never is. */
+export const ASSIGNED_DEBOUNCE_MINUTES = 30
+
 // A publisher (or their linked UserAccount) gets a new part or service-role
 // assignment. Debounced 30 min — a safety net that lets a manager cancel an
 // accidental release before the mail leaves. The long 2h window is no longer
@@ -52,7 +55,7 @@ const programmeAssignmentAssigned = defineNotificationType({
   description: () => m.notification_programme_assignment_assigned_description(),
   // Only an account linked to a publisher record can be given a part or a service.
   audience: { member: true },
-  routing: { debounceMinutes: 30, recipientStrategy: 'entity-user' },
+  routing: { debounceMinutes: ASSIGNED_DEBOUNCE_MINUTES, recipientStrategy: 'entity-user' },
   payload: ASSIGNMENT_PAYLOAD,
   subject: () => m.email_programme_assigned_subject(),
   renderEmail: ({ payload, recipient, congregation }) => (
@@ -203,8 +206,6 @@ const CANCELLED_PAYLOAD = z.object({
       duties: z.string(),
       /** Its last day, written out; null when it never takes place. */
       lastDay: z.string().nullable(),
-      /** The repetition it was to take over from. */
-      follows: z.number().int().positive().nullish(),
     }),
   ),
   assignments: z.array(
@@ -235,12 +236,13 @@ export function readCancelledPayload(stored: unknown): CancelledNotice {
 }
 
 /**
- * The stops its reader is told of: not one that never takes place after a repetition that stops, which goes without
- * saying. It is kept all the same, for when that one goes on after all.
+ * The stops its reader is told of: not one that never takes place beside one that stops and reads the same, its change to
+ * come of which they know nothing apart. It is kept all the same, for when that one goes on after all.
  */
 export function shownStops(stopped: CancelledNotice['stopped']): CancelledNotice['stopped'] {
-  const stops = new Set(stopped.filter(line => line.lastDay != null).map(line => line.ruleId))
-  return stopped.filter(line => line.lastDay != null || line.follows == null || !stops.has(line.follows))
+  const keyOf = (line: { when: string; duties: string }) => `${line.when}|${line.duties}`
+  const stops = new Set(stopped.filter(line => line.lastDay != null).map(keyOf))
+  return stopped.filter(line => line.lastDay != null || !stops.has(keyOf(line)))
 }
 
 // A repetition stopped, or an event kind deleted, took events with published schedules (D67, D78): one e-mail per

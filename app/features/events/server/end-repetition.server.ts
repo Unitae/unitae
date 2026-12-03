@@ -1,9 +1,11 @@
+import { daysOnWeekday } from '~/features/events/model/programme-dates'
 import { planChainEnd, planEndedEvents } from '~/features/events/model/repetition-end'
 import { cancelledAssignments } from '~/features/events/server/cancelled-assignments.queries'
 import { forgetStopped, type StoppedRule, tellCancelled } from '~/features/events/server/cancelled-notices.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { cancelPendingAssignmentNotices } from '~/features/events/server/notify-assignment.server'
 import { chainEvents, chainRules, namedBy } from '~/features/events/server/repetition-end.queries'
+import { tellNamed } from '~/features/events/server/repetition-notices.server'
 import { AuditAction, audit, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -121,7 +123,6 @@ async function stop(
     select: { name: true, wholeDays: true },
   })
   const stopped: StoppedRule[] = chain
-    .map((each, index) => ({ ...each, follows: chain[index - 1]?.id ?? null }))
     .filter(each => plan.removed.includes(each.id) || each.id === plan.stopsAt)
     .map(each => ({
       ...each,
@@ -132,7 +133,12 @@ async function stop(
   await inSavepoint(db, () =>
     tellCancelled(
       db,
-      { entityType: 'RecurrenceRule', entityId: rule.id, eventName: rule.name ?? kind?.name ?? '' },
+      {
+        entityType: 'RecurrenceRule',
+        entityId: rule.id,
+        eventName: rule.name ?? kind?.name ?? '',
+        rules: chain.map(each => each.id),
+      },
       { assignments, stopped, itemIds },
       { congregationId, actorId, timeZone, now },
     ),
@@ -224,7 +230,14 @@ async function lengthen(
     entityId: rule.id,
     metadata: { fields: ['validUntil'], lastDay: to.validUntil },
   })
-  await forgetStopped(db, to.id, to.validUntil, { congregationId, today: dayOf(ctx.now, ctx.timeZone) })
+  const ids = chain.map(each => each.id)
+  await forgetStopped(db, ids, to.validUntil, { congregationId, today: dayOf(ctx.now, ctx.timeZone) })
+  // Stopped before any of its days came, it was announced no more (tellCancelled): its people are told of it after all.
+  if (daysOnWeekday(rule.weekDay, rule.validFrom, to.from).length > 0) return
+  await inSavepoint(db, () => tellNamed(db, rule.id, {}, ctx)).catch(err => {
+    if (err instanceof SavepointLostError) throw err
+    logger.error('repetition notice failed', { err, congregationId, ruleId: rule.id })
+  })
 }
 
 const earlier = (mark: string | null, day: string) => (mark == null || mark < day ? mark : day)

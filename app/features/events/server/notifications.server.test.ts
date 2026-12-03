@@ -115,7 +115,7 @@ describe('the « Attributions annulées » e-mail', () => {
         stopped: [
           { ruleId: 1, when: 'chaque mercredi à 09:30', duties: 'Conducteur', lastDay: '8 déc.' },
           { ruleId: 2, when: 'chaque samedi à 10:00', duties: 'Micros', lastDay: null },
-          { ruleId: 3, when: 'chaque mercredi à 10:00', duties: 'Conducteur', lastDay: null, follows: 1 },
+          { ruleId: 3, when: 'chaque mercredi à 09:30', duties: 'Conducteur', lastDay: null },
         ],
         assignments: [
           {
@@ -136,34 +136,30 @@ describe('the « Attributions annulées » e-mail', () => {
     expect(text).toContain('« Prédication », chaque mercredi à 09:30, ne se répète plus après le 8 déc.')
     expect(text).toContain('Attribution annulée : Conducteur')
     expect(text).toContain('« Prédication », chaque samedi à 10:00, n’aura finalement pas lieu.')
-    expect(text).not.toContain('chaque mercredi à 10:00')
+    expect(text.match(/chaque mercredi/g)).toHaveLength(1)
     expect(text).toContain('Ces attributions de « Prédication » n’ont plus lieu : Lecture — Salle B mer. 16 déc. 09:30')
   })
 })
 
-// Named by a repetition and by its change to come, a person is told that the first stops: that the second, which follows
-// it, never takes place goes without saying, until the first goes on after all. One that follows nothing is always said.
+// Named by a repetition and by its change to come, a person is told that the first stops. That the second never takes
+// place goes without saying when nothing they read would tell the two apart; on another day or hour, they were told of it.
 describe('shownStops', () => {
-  const line = (ruleId: number, lastDay: string | null, follows: number | null = null) => ({
+  const line = (ruleId: number, lastDay: string | null, when = 'chaque mercredi à 09:30', duties = 'Conducteur') => ({
     ruleId,
-    when: 'chaque mercredi',
-    duties: 'Conducteur',
+    when,
+    duties,
     lastDay,
-    follows,
   })
 
-  it('leaves out what never takes place after a repetition that stops', () => {
-    expect(shownStops([line(1, '8 déc.'), line(2, null, 1)])).toEqual([line(1, '8 déc.')])
-  })
-
-  it('says it once that one goes on, and of one that follows nothing', () => {
-    expect(shownStops([line(2, null, 1)])).toEqual([line(2, null, 1)])
-    expect(shownStops([line(1, '8 déc.'), line(3, null)])).toEqual([line(1, '8 déc.'), line(3, null)])
+  it('leaves out what never takes place when the same, stopping, is said', () => {
+    expect(shownStops([line(1, '8 déc.'), line(2, null)])).toEqual([line(1, '8 déc.')])
+    expect(shownStops([line(2, null)])).toEqual([line(2, null)])
     expect(shownStops([])).toEqual([])
   })
 
-  it('reads a line written before it said what it follows', () => {
-    const { follows: _follows, ...older } = line(2, null)
-    expect(shownStops([line(1, '8 déc.'), older])).toEqual([line(1, '8 déc.'), older])
+  it('says it of another day, hour or duty', () => {
+    for (const other of [line(2, null, 'chaque jeudi à 10:00'), line(2, null, 'chaque mercredi à 09:30', 'Micros')]) {
+      expect(shownStops([line(1, '8 déc.'), other])).toEqual([line(1, '8 déc.'), other])
+    }
   })
 })

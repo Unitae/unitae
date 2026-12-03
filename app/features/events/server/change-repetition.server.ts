@@ -236,6 +236,7 @@ type StoredRule = {
   id: number
   eventKindId: number
   weekDay: number
+  validFrom: string
   validUntil: string | null
   generatedUntil: string | null
   eventKind: { generatedUntil: string | null }
@@ -260,7 +261,8 @@ async function writeRule(
   // The kind's only repetition ever shares its mark (extendTemplate): the later of the two says what was made.
   const only = (await db.recurrenceRule.count({ where: { eventKindId: rule.eventKindId, congregationId } })) === 1
   const made = only ? later(rule.generatedUntil, rule.eventKind.generatedUntil) : rule.generatedUntil
-  const generatedUntil = weeksDone(made, rule.weekDay)
+  // A mark before its first day is of nothing it made: no week of it is done.
+  const generatedUntil = made != null && made < rule.validFrom ? made : weeksDone(made, rule.weekDay)
   if (inPlace) {
     await db.recurrenceRule.update({ where: key, data: { ...values, generatedUntil } })
     // Still its kind's only repetition, whose mark the job would read past it: both say the same weeks.

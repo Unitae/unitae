@@ -261,6 +261,45 @@ describe('endRepetition, on a last day', () => {
     expect(days).toEqual(['2026-12-08', '2026-12-15', '2026-12-22'])
   })
 
+  // Its kind's mark, put back to yesterday, is before its first day: nothing of it is made, and no week is done.
+  it('leaves no week out of the next one changed before the job ran', async () => {
+    // A Thursday: yesterday is in the middle of its week.
+    const thursday = new Date('2026-12-03T09:00:00Z')
+    const days = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validFrom: '2027-01-06', generatedUntil: null })
+      await end(tx, f, '2026-12-03', f.rule, thursday)
+      const next = await tx.recurrenceRule.create({
+        data: {
+          eventKindId: f.kind,
+          weekDay: 2,
+          startTime: '18:00',
+          endTime: '19:00',
+          validFrom: '2026-12-03',
+          assignees: {},
+          congregationId,
+        },
+      })
+      await changeRepetition(
+        tx,
+        next.id,
+        {
+          weekDay: 6,
+          startTime: '18:00',
+          endTime: '19:00',
+          name: null,
+          fieldValues: {},
+          assignees: {},
+          from: '2026-12-03',
+          movePrepared: false,
+        },
+        { congregationId, actorId: f.actorId, timeZone: PARIS, now: thursday },
+      )
+      await job(tx, f, thursday)
+      return (await daysOf(tx, f)).slice(0, 2)
+    })
+    expect(days).toEqual(['2026-12-05', '2026-12-12'])
+  })
+
   it('brings the weeks of a lengthened one back though another of its kind goes the same day', async () => {
     const days = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId, { validUntil: '2026-12-08' })

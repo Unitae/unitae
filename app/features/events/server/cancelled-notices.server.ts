@@ -30,6 +30,8 @@ export interface CancelledSubject {
   entityType: 'RecurrenceRule' | 'EventTemplate'
   entityId: number
   eventName: string
+  /** The repetitions it is about: what a notice still waiting says of one that stops is said anew here, or no more. */
+  rules: number[]
 }
 
 /** A repetition that stops, on its last day (null when it starts after it). */
@@ -39,10 +41,9 @@ export interface StoppedRule {
   startTime: string
   assignees: unknown
   createdAt: Date
+  replaces: boolean
   wholeDays: boolean
   lastDay: string | null
-  /** The repetition it was to take over from, when there is one. */
-  follows: number | null
   /** Nothing of it is left to announce: a notice naming someone in it that still waits does not leave. */
   over: boolean
 }
@@ -62,7 +63,7 @@ const keyOf = (line: { itemId: number; role: string; room?: { name: string | nul
 
 /**
  * Tells each person once, in one notice (D78): their published assignments that go, and the repetition that no longer
- * names them, instead of its dates. A notice of theirs still waiting for the same subject is added to; one still waiting
+ * names them, instead of its dates. What a notice still waiting about them says is said in this one; one still waiting
  * that says an assignment moves says so no more, and the cancellation names the date its reader knows. Someone about to
  * be told for the first time of a repetition that is over is told nothing. A person with no active account is
  * skipped. `itemIds` are the assignments of every event that goes, whoever is told.
@@ -88,22 +89,60 @@ export async function tellCancelled(
   for (const { memberId, line } of await stoppedLines(db, what.stopped, ctx)) linesOf(memberId).stopped.push(line)
 
   const accounts = await accountsOf(db, lines.keys(), congregationId)
+  const told = new Map<number, PersonLines>()
   for (const [memberId, { assignments, stopped }] of lines) {
     const recipientId = accounts.get(memberId)
     if (recipientId == null) {
       logger.debug('cancelled notice skipped: no active linked account', { memberId, ...subject })
       continue
     }
-    const heard = stopped.filter(line => !unheard.has(`${line.ruleId}:${recipientId}`))
-    if (assignments.length === 0 && heard.length === 0) continue
+    told.set(recipientId, {
+      assignments,
+      stopped: stopped.filter(line => !unheard.has(`${line.ruleId}:${recipientId}`)),
+    })
+  }
+  const waiting = await waitingOf(db, subject, congregationId)
+  for (const recipientId of new Set([...told.keys(), ...waiting.keys()])) {
+    const notice = { subject, recipientId, lines: told.get(recipientId), held: waiting.get(recipientId) ?? [] }
     // One person's notice that fails is logged and undoes only itself, never the others'.
-    await inSavepoint(db, () =>
-      tellOne(db, { subject, recipientId, lines: { assignments, stopped: heard } }, ctx),
-    ).catch(err => {
+    await inSavepoint(db, () => tellOne(db, notice, ctx)).catch(err => {
       if (err instanceof SavepointLostError) throw err
       logger.error('cancelled notice failed', { err, congregationId, recipientId, ...subject })
     })
   }
+}
+
+interface HeldNotice {
+  id: number
+  told: CancelledNotice
+}
+
+/** The notices still waiting about the subject or one of its repetitions, by account. */
+async function waitingOf(
+  db: TransactionClient,
+  subject: CancelledSubject,
+  congregationId: number,
+): Promise<Map<number, HeldNotice[]>> {
+  const rows = await db.notificationEvent.findMany({
+    where: {
+      congregationId,
+      type: PROGRAMME_ASSIGNMENT_TYPE.cancelled,
+      status: 'pending',
+      recipientId: { not: null },
+      OR: [
+        { entityType: subject.entityType, entityId: subject.entityId },
+        { entityType: 'RecurrenceRule', entityId: { in: subject.rules } },
+      ],
+    },
+    orderBy: { id: 'asc' },
+    select: { id: true, recipientId: true, payload: true },
+  })
+  const held = new Map<number, HeldNotice[]>()
+  for (const { id, recipientId, payload } of rows) {
+    if (recipientId == null) continue
+    held.set(recipientId, [...(held.get(recipientId) ?? []), { id, told: readCancelledPayload(payload) }])
+  }
+  return held
 }
 
 interface PersonLines {
@@ -125,32 +164,44 @@ function cancelledLine(
   return { ...line, date: known.get(keyOf(line)) ?? momentOf(event, timeZone) }
 }
 
-/** One person's notice, with what one still waiting for the same subject says; its repetitions said again are replaced. */
+/**
+ * One person's notice, with what those still waiting say: but for the repetitions of the subject, said anew when they stop
+ * and no more when nobody is told of them. With nothing left to say, those waiting are cancelled.
+ */
 async function tellOne(
   db: TransactionClient,
-  { subject, recipientId, lines }: { subject: CancelledSubject; recipientId: number; lines: PersonLines },
+  notice: { subject: CancelledSubject; recipientId: number; lines: PersonLines | undefined; held: HeldNotice[] },
   ctx: NoticeContext,
 ) {
-  const address = {
+  const { subject, recipientId, held } = notice
+  const lines = notice.lines ?? { assignments: [], stopped: [] }
+  const anew = new Set(subject.rules)
+  const heldStops = held.flatMap(each => each.told.stopped)
+  const kept = heldStops.filter(line => !anew.has(line.ruleId))
+  const says = lines.assignments.length > 0 || lines.stopped.length > 0
+  if (!says && kept.length === heldStops.length) return
+  if (held.length > 0) {
+    await db.notificationEvent.updateMany({
+      where: { id: { in: held.map(each => each.id) }, congregationId: ctx.congregationId, status: 'pending' },
+      data: { status: 'cancelled', processedAt: new Date() },
+    })
+  }
+  const payload: CancelledNotice = {
+    eventName: subject.eventName,
+    stopped: [...kept, ...lines.stopped],
+    assignments: [...held.flatMap(each => each.told.assignments), ...lines.assignments],
+    link: '/board',
+  }
+  if (payload.stopped.length === 0 && payload.assignments.length === 0) return
+  await notify(db, {
     type: PROGRAMME_ASSIGNMENT_TYPE.cancelled,
     entityType: subject.entityType,
     entityId: subject.entityId,
     congregationId: ctx.congregationId,
     recipientId,
-  }
-  const held = await db.notificationEvent.findFirst({
-    where: { ...address, status: 'pending' },
-    select: { payload: true },
+    actorId: ctx.actorId,
+    payload,
   })
-  const waiting = readCancelledPayload(held?.payload)
-  const again = new Set(lines.stopped.map(line => line.ruleId))
-  const payload: CancelledNotice = {
-    eventName: subject.eventName,
-    stopped: [...waiting.stopped.filter(line => !again.has(line.ruleId)), ...lines.stopped],
-    assignments: [...waiting.assignments, ...lines.assignments],
-    link: '/board',
-  }
-  await notify(db, { ...address, actorId: ctx.actorId, payload })
 }
 
 /** The line of each person a stopped repetition names, with their duties in it. */
@@ -169,7 +220,6 @@ async function stoppedLines(
         when: whenOf(rule),
         duties,
         lastDay: rule.lastDay == null ? null : shortDay(rule.lastDay, today),
-        ...(rule.follows != null && { follows: rule.follows }),
       },
     })),
   )
@@ -252,7 +302,7 @@ async function forgetNotHeard(db: TransactionClient, stopped: StoppedRule[], ctx
  */
 export async function forgetStopped(
   db: TransactionClient,
-  ruleId: number,
+  ruleIds: number[],
   lastDay: string | null,
   { congregationId, today }: { congregationId: number; today: string },
 ): Promise<void> {
@@ -262,9 +312,10 @@ export async function forgetStopped(
   })
   for (const notice of waiting) {
     const told = readCancelledPayload(notice.payload)
-    if (!told.stopped.some(line => line.ruleId === ruleId && line.lastDay != null)) continue
+    const says = (line: StoppedLine) => line.lastDay != null && ruleIds.includes(line.ruleId)
+    if (!told.stopped.some(says)) continue
     const stopped = told.stopped.flatMap(line => {
-      if (line.ruleId !== ruleId || line.lastDay == null) return [line]
+      if (!says(line)) return [line]
       return lastDay == null ? [] : [{ ...line, lastDay: shortDay(lastDay, today) }]
     })
     const where = { id: notice.id, congregationId, status: 'pending' }
