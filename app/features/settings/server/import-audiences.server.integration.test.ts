@@ -90,6 +90,7 @@ async function roundTrip(
   } = {},
 ) {
   let out: Record<'event' | 'open' | 'rule' | 'kind', string | null> | undefined
+  let touched: { followed: boolean; own: boolean } | undefined
   try {
     await testDb.$transaction(
       async tx => {
@@ -122,7 +123,7 @@ async function roundTrip(
             congregationId,
           },
         })
-        const event = (day: string, restricted: boolean) =>
+        const event = (day: string, restricted: boolean, linked = false) =>
           tx.event.create({
             data: {
               name: `Prédication ${day}`,
@@ -131,11 +132,15 @@ async function roundTrip(
               templateId: kind.id,
               status: 'released',
               restricted,
+              ...(linked ? { origin: 'job', recurrenceRuleId: rule.id, occurrenceDay: day } : {}),
               congregationId,
             },
           })
         const held = await event('2027-01-03', true)
         await event('2027-01-10', false)
+        // Made by the repetition: one with its audience, one with an audience of its own.
+        const followed = await event('2027-01-17', true, true)
+        const own = await event('2027-01-24', true, true)
         await tx.eventAudience.createMany({
           data: [
             { eventKindId: kind.id, roleId: role.id, congregationId },
@@ -143,6 +148,9 @@ async function roundTrip(
             { eventId: held.id, groupId: group.id, congregationId },
             { eventId: held.id, roleId: role.id, congregationId },
             { eventId: held.id, memberId: person.id, congregationId },
+            { eventId: followed.id, groupId: group.id, congregationId },
+            { eventId: own.id, groupId: group.id, congregationId },
+            { eventId: own.id, memberId: person.id, congregationId },
           ],
         })
 
@@ -183,6 +191,10 @@ async function roundTrip(
           rule: said(await tx.recurrenceRule.findFirst({ where: { ...where, weekDay: 0 }, select: AUDIENCE })),
           kind: said(await tx.eventTemplate.findFirst({ where: { ...where, key: 'predication' }, select: AUDIENCE })),
         }
+        const isTouched = async (day: string) =>
+          (await tx.event.findFirstOrThrow({ where: { ...where, name: `Prédication ${day}` } })).contentChangedAt !=
+          null
+        touched = { followed: await isTouched('2027-01-17'), own: await isTouched('2027-01-24') }
         throw new Rollback()
       },
       { timeout: 60_000 },
@@ -190,9 +202,13 @@ async function roundTrip(
   } catch (caught) {
     if (!(caught instanceof Rollback)) throw caught
   }
-  if (out == null) throw new Error('nothing read back')
+  if (out == null || touched == null) throw new Error('nothing read back')
+  marks = touched
   return out
 }
+
+/** Whether the last round trip left each of the repetition's two events marked as changed by a person. */
+let marks: { followed: boolean; own: boolean }
 
 const none = 'everyone · '
 const restrictedToNobody = 'restricted · '
@@ -212,6 +228,12 @@ describe('audiences through an archive', () => {
       kind: `restricted · ${names.role}`,
     })
     expect(logged).toEqual([])
+  })
+
+  // An untouched event follows its repetition (spec §5.1a): restoring the audience it got from it is no person's change.
+  it('leave an event with its repetition’s audience untouched, and mark one with its own', async () => {
+    await roundTrip()
+    expect(marks).toEqual({ followed: false, own: true })
   })
 
   it('stay private when nobody they name came back, and say which', async () => {
@@ -234,7 +256,7 @@ describe('audiences through an archive', () => {
       kind: restrictedToNobody,
     })
     expect(logged).toHaveLength(1)
-    expect(logged[0].message).toContain('3 audience(s)')
+    expect(logged[0].message).toContain('5 audience(s)')
   })
 
   it('restore an older archive for everyone, as it said nothing', async () => {
@@ -246,6 +268,24 @@ describe('audiences through an archive', () => {
   it('leave an existing kind’s own audience as it is, the archive being older', async () => {
     const read = await roundTrip({
       edit: older,
+      prepare: async (tx, congregationId) => {
+        const kind = await tx.eventTemplate.create({
+          data: { name: 'Prédication', key: 'predication', restricted: true, congregationId },
+        })
+        const role = await tx.role.create({ data: { key: 'here', congregationId } })
+        await tx.eventAudience.create({ data: { eventKindId: kind.id, roleId: role.id, congregationId } })
+      },
+    })
+    expect(read.kind).toBe('restricted · here')
+  })
+
+  // Nothing private becomes public by a restore (D80): only « Pour qui » opens it.
+  it('leave an existing kind’s own audience as it is, the archive’s being for everyone', async () => {
+    const read = await roundTrip({
+      before: async (tx, congregationId) => {
+        await tx.eventAudience.deleteMany({ where: { congregationId, eventKindId: { not: null } } })
+        await tx.eventTemplate.updateMany({ where: { congregationId }, data: { restricted: false } })
+      },
       prepare: async (tx, congregationId) => {
         const kind = await tx.eventTemplate.create({
           data: { name: 'Prédication', key: 'predication', restricted: true, congregationId },

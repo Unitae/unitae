@@ -2,8 +2,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
  * Runs `fn` as the system's own writes of events' content (plan T13): the untouched-event trigger then leaves the
- * events it writes unmarked, so they stay untouched (spec §5.1a). The recurring-events job giving its kind's schedules
- * is the one writer that says so.
+ * events it writes unmarked, so they stay untouched (spec §5.1a). The recurring-events job giving an event what its kind
+ * and its repetition give it, and a restore bringing that back, say so.
  *
  * The setting is local to the transaction (set_config(..., true)): it never reaches another one through the pool.
  * Outside a transaction it would end with its own statement and every write be marked: that is refused before `fn`

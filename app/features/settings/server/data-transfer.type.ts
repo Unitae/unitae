@@ -132,8 +132,8 @@ export const ARCHIVE_VERSION = '2.36'
 // v2.36 carries who an event is for (spec D35, D62): `event-audiences.ndjson` holds a line for each event, repetition and
 // kind that is not for everyone, with its groups, roles and members, none left included. A restore re-points them, leaving
 // out (and logging) those that did not come back; the event, repetition or kind stays private. A kind counted midweek or
-// weekend comes back for everyone. A 2.35 or older archive has no such file: its events are for everyone, and an existing
-// kind keeps its default unless the archive counts it midweek or weekend.
+// weekend comes back for everyone. An existing kind without a line keeps its default, so that a restore opens nothing. A
+// 2.35 or older archive has no such file: its events are for everyone.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [

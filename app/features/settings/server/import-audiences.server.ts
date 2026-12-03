@@ -1,4 +1,5 @@
 import type JsZip from 'jszip'
+import { asSystemContent } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
@@ -30,10 +31,10 @@ type Audience = Partial<Record<(typeof AUDIENCES)[number]['column'], number>>
 /**
  * Each restored event's, repetition's and kind's audience, re-pointed through the restored groups, roles and members. Run
  * once they are all in, in the restore's transaction. A group, a role or a person that did not come back, or is no id, is
- * left out, named in one log line; a line naming nothing restored is left out with them. A kind the archive speaks of
- * takes the archive's default, none included. One counted midweek or weekend takes none: it is for the whole
- * congregation, and the database refuses it (EventTemplate_restricted_check); its events keep theirs. An older archive has
- * no file and leaves an existing kind's default as it is.
+ * left out, named in one log line; a line naming nothing restored is left out with them. A kind with a line takes the
+ * archive's default; one without keeps its own, so that a restore opens nothing. One counted midweek or weekend takes
+ * none: it is for the whole congregation, and the database refuses it (EventTemplate_restricted_check); its events keep
+ * theirs. An event with its repetition's audience stays untouched (§5.1a): it got it from it. An older archive has no file.
  */
 export async function importAudiences(
   zip: JsZip,
@@ -43,12 +44,13 @@ export async function importAudiences(
 ): Promise<void> {
   await db.eventAudience.deleteMany({ where: { congregationId, eventKind: { restricted: false } } })
   if (zip.file(`data/${FILE}.ndjson`) == null) return
-  await clearRestoredKinds(zip, db, idMap, congregationId)
 
   const counted = await countedKinds(db, congregationId)
   const leftOut: ArchivedLine[] = []
   const refused: number[] = []
-  for (const line of await readNdjsonFile<ArchivedLine>(zip, FILE)) {
+  const lines = await readNdjsonFile<ArchivedLine>(zip, FILE)
+  const followsRepetition = await followers(zip, lines)
+  for (const line of lines) {
     const holder = holderOf(line, idMap)
     if (holder == null) {
       leftOut.push(line)
@@ -60,11 +62,9 @@ export async function importAudiences(
     }
     const { audience, missing } = audienceOf(line, idMap)
     if (missing) leftOut.push(line)
-    await restrict(db, holder, congregationId)
-    await db.eventAudience.createMany({
-      data: audience.map(each => ({ [holder.key]: holder.id, ...each, congregationId })),
-      skipDuplicates: true,
-    })
+    const write = () => writeAudience(db, holder, audience, congregationId)
+    if (followsRepetition(line)) await asSystemContent(db, write)
+    else await write()
   }
 
   if (leftOut.length > 0) {
@@ -107,19 +107,39 @@ function audienceOf(line: ArchivedLine, idMap: EntityIdMap) {
   return { audience, missing }
 }
 
-async function restrict(db: TransactionClient, holder: { key: HolderKey; id: number }, congregationId: number) {
+/** The audience of an event, repetition or kind as the archive has it, in place of a kind's own. */
+async function writeAudience(
+  db: TransactionClient,
+  holder: { key: HolderKey; id: number },
+  audience: Audience[],
+  congregationId: number,
+) {
   const args = { where: { id: holder.id, congregationId }, data: { restricted: true } }
   if (holder.key === 'eventId') await db.event.updateMany(args)
   else if (holder.key === 'recurrenceRuleId') await db.recurrenceRule.updateMany(args)
-  else await db.eventTemplate.updateMany(args)
+  else {
+    await db.eventTemplate.updateMany(args)
+    await db.eventAudience.deleteMany({ where: { congregationId, eventKindId: holder.id } })
+  }
+  await db.eventAudience.createMany({
+    data: audience.map(each => ({ [holder.key]: holder.id, ...each, congregationId })),
+    skipDuplicates: true,
+  })
 }
 
-/** Every kind the archive carries loses the default it had here: the archive's, if any, replaces it. */
-async function clearRestoredKinds(zip: JsZip, db: TransactionClient, idMap: EntityIdMap, congregationId: number) {
-  const records = await readNdjsonFile<{ id: number }>(zip, 'programme-templates')
-  const ids = records.flatMap(record => idMap.getOptional('programme-templates', record.id) ?? [])
-  await db.eventTemplate.updateMany({ where: { congregationId, id: { in: ids } }, data: { restricted: false } })
-  await db.eventAudience.deleteMany({ where: { congregationId, eventKindId: { in: ids } } })
+/** Whether a line is an event's, with the very audience of the repetition the archive links it to. */
+async function followers(zip: JsZip, lines: ArchivedLine[]): Promise<(line: ArchivedLine) => boolean> {
+  const said = (line: ArchivedLine) =>
+    JSON.stringify(AUDIENCES.map(({ list }) => (Array.isArray(line[list]) ? [...line[list]].sort() : null)))
+  const ofRepetition = new Map(
+    lines.filter(line => line.recurrenceRuleId != null).map(line => [line.recurrenceRuleId, said(line)]),
+  )
+  const events = await readNdjsonFile<{ id: number; recurrenceRuleId?: number | null }>(zip, 'events')
+  const repetitionOf = new Map(events.map(event => [event.id as unknown, event.recurrenceRuleId ?? null]))
+  return line => {
+    const repetitionId = line.eventId == null ? null : repetitionOf.get(line.eventId)
+    return repetitionId != null && ofRepetition.get(repetitionId) === said(line)
+  }
 }
 
 async function countedKinds(db: TransactionClient, congregationId: number): Promise<Set<number>> {

@@ -113,6 +113,7 @@ export { applyKindResponsibles, syncTemplateScheduleTemplates } from './server/s
 export { attachEventItems } from './server/schedules.server'
 export { PART_PRESET_COUNT, seedDefaultPartPresets } from './server/seed-part-presets.server'
 export { seedDefaultTemplates } from './server/seed-templates.server'
+export { asSystemContent } from './server/system-content.server'
 export {
   deleteTemplatePart,
   deleteTemplateServicePart,
