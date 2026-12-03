@@ -2536,7 +2536,7 @@
     "programs_new_freeform_name": "Outro evento",
     "programs_new_freeform_description": "Um nome e um horário; as partes podem ser adicionadas depois",
     "programs_new_date_title": "Data",
-    "programs_new_date_description_template": "Os horários são os da sua última recorrência; pode alterá-los.",
+    "programs_new_date_description_template": "A data e os horários do evento.",
     "programs_new_date_description_freeform": "Nome que aparece na lista e no quadro de anúncios, dia e horário.",
     "programs_new_date_description_template_days": "O primeiro e o último dia; o tipo dá a duração, que pode alterar.",
     "programs_new_date_description_freeform_days": "Nome que aparece na lista e no quadro de anúncios, primeiro e último dia.",
