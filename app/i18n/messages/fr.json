@@ -8093,7 +8093,7 @@
     "repetitions_form_name": "Nom",
     "repetitions_form_name_body": "Le nom donné aux évènements créés par cette règle de récurrence. Par défaut, ce sera le nom du type de l’évènement.",
     "repetitions_form_duties_body": "Les mêmes chaque semaine, prévenus quand vous enregistrez ; un évènement peut avoir les siens.",
-    "repetitions_form_submit_new": "Créer la récurrence",
+    "repetitions_form_submit_new": "Créer la règle de récurrence",
     "repetitions_form_submit": "Enregistrer",
     "repetitions_flash_created": "Récurrence créée. Ses évènements se créent dans la nuit.",
     "repetitions_flash_saved": "Récurrence enregistrée.",

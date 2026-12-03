@@ -64,7 +64,7 @@ test.describe('Repetitions page', () => {
     await kinds.first().click()
     await expect(page).toHaveURL(KIND_URL_RE)
     await expect(page.getByLabel('Chaque semaine, le')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Créer la récurrence' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Créer la règle de récurrence' })).toBeVisible()
   })
 
   // Nothing is saved: the dialog is checked up to what it says stopping would do.
