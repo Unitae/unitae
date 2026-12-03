@@ -2538,7 +2538,7 @@
     "programs_new_date_title": "Date",
     "programs_new_date_description_template": "The event’s date and times.",
     "programs_new_date_description_freeform": "Its name in the list and on the board, its day and its hours.",
-    "programs_new_date_description_template_days": "Its first and last day; the kind gives its length, which you can change.",
+    "programs_new_date_description_template_days": "The event’s first and last day.",
     "programs_new_date_description_freeform_days": "Its name in the list and on the board, its first and last day.",
     "programs_new_name_label": "Name",
     "programs_new_day_label": "Date",

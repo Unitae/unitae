@@ -2543,7 +2543,7 @@
     "programs_new_date_title": "Date",
     "programs_new_date_description_template": "La date et les horaires de l’évènement.",
     "programs_new_date_description_freeform": "Son nom dans la liste et au tableau d’affichage, son jour et ses horaires.",
-    "programs_new_date_description_template_days": "Son premier et son dernier jour ; le type donne sa durée, que vous pouvez changer.",
+    "programs_new_date_description_template_days": "Le premier et le dernier jour de l’évènement.",
     "programs_new_date_description_freeform_days": "Son nom dans la liste et sur le tableau, son premier et son dernier jour.",
     "programs_new_name_label": "Nom",
     "programs_new_day_label": "Date",
