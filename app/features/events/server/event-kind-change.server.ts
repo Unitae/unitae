@@ -1,3 +1,4 @@
+import { countsInAverages, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import {
   type KindChangeOption,
@@ -5,6 +6,7 @@ import {
   ScheduleKind,
   ScheduleStatus,
 } from '~/features/events/model/schedule.type'
+import { audienceOf } from '~/features/events/server/event-audience.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -40,7 +42,7 @@ export interface KindChange {
  * (`kind-held`); a template the kind does not suggest, or that brings nothing of its kind (`not-suggested`); or a
  * meeting that changed since the dialog listed its schedules (`stale`).
  */
-export type KindChangeRefusal = 'counted' | 'kind-held' | 'not-suggested' | 'stale'
+export type KindChangeRefusal = 'counted' | 'restricted' | 'kind-held' | 'not-suggested' | 'stale'
 
 const TEMPLATE_COUNTS = { parts: true, serviceParts: true } as const
 
@@ -172,7 +174,11 @@ export async function changeEventKind(
   const reason =
     kind.attendanceKind !== 'none' && spansSeveralDays(event)
       ? 'counted'
-      : refusalOf(event.schedules, asked, kept, added)
+      : // One counted for the averages is for everyone: opening a private event by its kind is refused (D80).
+        countsInAverages(parseAttendanceKind(kind.attendanceKind)) &&
+          (await audienceOf(db, { eventId }, congregationId))?.restricted === true
+        ? 'restricted'
+        : refusalOf(event.schedules, asked, kept, added)
   if (reason != null) {
     logger.info('kind change refused', { reason, eventId, kindId: kind.id, userId, congregationId })
     return { reason }

@@ -1,5 +1,7 @@
+import { type Audience, FOR_EVERYONE } from '~/features/events/model/audience'
 import { eventDatesOf, MAX_KIND_DAYS } from '~/features/events/model/event-days'
 import { lastDayRefusal } from '~/features/events/schemas/program-edit.schema'
+import { audienceRefusal, audienceRefusalMessage, writeAudience } from '~/features/events/server/event-audience.server'
 import { createFreeformEvent } from '~/features/events/server/event-parts.server'
 import * as m from '~/i18n/paraglide/messages'
 import { ValidationError } from '~/shared/errors/app-error.server'
@@ -17,6 +19,8 @@ export interface FreeformInput {
   startTime?: string
   endTime?: string
   lastDay?: string
+  /** « Pour qui »; everyone when the form says nothing of it. */
+  audience?: Audience
 }
 
 export interface FreeformContext {
@@ -50,13 +54,19 @@ export async function createFreeformProgramme(
     if (refused != null) throw new ValidationError('lastDay', refused)
   }
   const { startDate, endDate, allDay } = eventDatesOf(kind, day, ctx.timezone, lastDay)
+  const audience = input.audience ?? FOR_EVERYONE
+  // Counted nowhere: only who it names is checked.
+  const unfit = await audienceRefusal(db, audience, FOR_EVERYONE, 'none', ctx.congregationId)
+  if (unfit != null) throw new ValidationError('audience', audienceRefusalMessage(unfit))
   const event = await createFreeformEvent(db, {
     name: input.name,
     startDate,
     endDate,
     allDay,
+    restricted: audience.restricted,
     createdById: ctx.actorId,
     congregationId: ctx.congregationId,
   })
+  await writeAudience(db, { eventId: event.id }, audience, ctx.congregationId)
   return { id: event.id }
 }

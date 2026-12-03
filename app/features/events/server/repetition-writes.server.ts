@@ -1,4 +1,5 @@
 import type { Prisma } from '~/database/generated/client'
+import type { Audience, AudienceRefusal } from '~/features/events/model/audience'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import {
   type RuleAnswers,
@@ -7,6 +8,7 @@ import {
   readRuleAssignees,
 } from '~/features/events/model/rule-values'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
+import { newAudience, writeAudience } from '~/features/events/server/event-audience.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -16,6 +18,8 @@ export interface RepetitionValues {
   name: string | null
   fieldValues: RuleAnswers
   assignees: RuleAssignees
+  /** « Pour qui » (D62): as it is, or its kind's default on a new one, when the form says nothing of it. */
+  audience?: Audience
 }
 
 /** A new repetition: when its events take place (D20), and its values. */
@@ -36,16 +40,19 @@ export interface RepetitionWriteContext {
  * Creates a repetition of a kind (spec D55, D56) with its rhythm and values, its kind's row locked as every writer of
  * its events does (lockTemplates). Only what its kind asks is kept (keptValues). The people it names are told when
  * a schedule of theirs is published, as any assignee is.
- * Null for a kind that is not the congregation's, or a built-in one, which never recurs.
+ * Null for a kind that is not the congregation's, or a built-in one, which never recurs; refused, creating nothing, for
+ * an audience that cannot be (audienceRefusal).
  */
 export async function createRepetition(
   db: TransactionClient,
   kindId: number,
   draft: RepetitionDraft,
   ctx: RepetitionWriteContext,
-): Promise<{ id: number } | null> {
+): Promise<{ id: number } | { refused: AudienceRefusal } | null> {
   const kind = await lockedKind(db, kindId, ctx.congregationId)
   if (kind == null) return null
+  const audience = await newAudience(db, draft.audience, kind, ctx.congregationId)
+  if ('refused' in audience) return { refused: audience.refused }
   const values = await keptValues(db, kind.id, draft, ctx.congregationId)
   const rule = await db.recurrenceRule.create({
     data: {
@@ -56,9 +63,11 @@ export async function createRepetition(
       validFrom: draft.validFrom,
       validUntil: draft.validUntil,
       ...values,
+      restricted: audience.audience.restricted,
       congregationId: ctx.congregationId,
     },
   })
+  await writeAudience(db, { recurrenceRuleId: rule.id }, audience.audience, ctx.congregationId)
   audit({
     action: AuditAction.RecurrenceRuleCreated,
     congregationId: ctx.congregationId,
@@ -79,7 +88,10 @@ async function lockedKind(db: TransactionClient, kindId: number, congregationId:
   if (kind == null) return null
   await lockTemplates(db, [kind.id], congregationId)
   // Read again once locked: it may have gone meanwhile.
-  return db.eventTemplate.findFirst({ where: { id: kindId, congregationId }, select: { id: true } })
+  return db.eventTemplate.findFirst({
+    where: { id: kindId, congregationId },
+    select: { id: true, attendanceKind: true },
+  })
 }
 
 /**

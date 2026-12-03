@@ -1,9 +1,11 @@
+import { FOR_EVERYONE } from '~/features/events/model/audience'
 import { type EventKindDays, eventDatesOf } from '~/features/events/model/event-days'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { EventStatus } from '~/features/events/model/event-status.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { withinValidity } from '~/features/events/model/recurrence-rule'
 import { planRecurringEvents } from '~/features/events/model/recurring-events'
+import { audienceOf, giveAudience } from '~/features/events/server/event-audience.server'
 import { giveKindSchedules, waitingKindIds } from '~/features/events/server/give-kind-schedules.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { type PublishedSchedule, publishedSchedules } from '~/features/events/server/published-assignments.queries'
@@ -29,7 +31,12 @@ export async function createEmptyMeetings(
   db: TransactionClient,
   template: MeetingTemplate,
   days: string[],
-  { congregationId, timeZone, ruleId }: { congregationId: number; timeZone: string; ruleId?: number },
+  {
+    congregationId,
+    timeZone,
+    ruleId,
+    restricted = false,
+  }: { congregationId: number; timeZone: string; ruleId?: number; restricted?: boolean },
 ): Promise<number> {
   if (days.length === 0) return 0
   const { count } = await db.event.createMany({
@@ -42,6 +49,8 @@ export async function createEmptyMeetings(
       status: EventStatus.Draft,
       createdById: null,
       origin: EventOrigin.Job,
+      // Private from the start: who it is for is written next (giveAudience), in the same transaction.
+      restricted,
       ...(ruleId == null ? {} : { recurrenceRuleId: ruleId, occurrenceDay: day }),
       congregationId,
     })),
@@ -78,25 +87,22 @@ async function extendTemplate(
   let kindMark = template.generatedUntil
   for (const rule of rules) {
     const plan = await planRule(db, template, rule, { congregationId, timeZone, today, single })
+    const audience = (await audienceOf(db, { recurrenceRuleId: rule.id }, congregationId)) ?? FOR_EVERYONE
+    const there = new Set((await occurrencesOn(db, rule.id, plan.days, congregationId)).map(event => event.id))
     const made = await createEmptyMeetings(
       db,
       { ...template, name: rule.name ?? template.name, startTime: rule.startTime, endTime: rule.endTime },
       plan.days,
-      { congregationId, timeZone, ruleId: rule.id },
+      { congregationId, timeZone, ruleId: rule.id, restricted: audience.restricted },
     )
     created += made
-    // The repetition's answers reach the events it just made (D55); its in-form people come with their schedules.
+    // The repetition's answers and audience reach the events it just made (D55); its in-form people come with their
+    // schedules. One it found there keeps its own.
     if (made > 0) {
-      const events = await db.event.findMany({
-        where: { recurrenceRuleId: rule.id, congregationId, occurrenceDay: { in: plan.days } },
-        select: { id: true },
-      })
-      await giveRuleAnswers(
-        db,
-        rule.id,
-        events.map(event => event.id),
-        congregationId,
-      )
+      const ids = (await occurrencesOn(db, rule.id, plan.days, congregationId)).map(event => event.id)
+      const fresh = ids.filter(id => !there.has(id))
+      await giveRuleAnswers(db, rule.id, ids, congregationId)
+      await giveAudience(db, fresh, audience, congregationId)
     }
     if (plan.generatedUntil !== rule.generatedUntil) {
       await db.recurrenceRule.update({
@@ -124,6 +130,14 @@ async function extendTemplate(
     })
   }
   return created
+}
+
+/** The events standing for a repetition on these days. */
+function occurrencesOn(db: TransactionClient, ruleId: number, days: string[], congregationId: number) {
+  return db.event.findMany({
+    where: { recurrenceRuleId: ruleId, congregationId, occurrenceDay: { in: days } },
+    select: { id: true },
+  })
 }
 
 /**

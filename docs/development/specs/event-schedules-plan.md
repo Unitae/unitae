@@ -168,7 +168,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7d-3b-1 | « Arrêter… » and « Changer la fin… »: a repetition's last day, after a dialog saying what goes and who is told (D32, D67, D78) — shipped (#754) | — | yes |
 | 7d-3b-2 | Deleting a kind with its events, past ones included, after a warning; counts still block it (D67, D79) — shipped (#755) | — | yes |
 | 7d-3b-3 | Defaults reviewed (2026-12-03): a copied kind takes the repetitions, a kind of more than 7 days may have one, « Créer » on a past week opens on its day — shipped (#756) | — | yes |
-| 7e | Audiences: groups, roles, people; kind default (D62, D80), in three so nothing can be private before every reader hides it: 7e-1 the storage and the archive (2.36) (in review), 7e-2 the visibility rule in every reader (in review), 7e-3 « Pour qui » on kinds, repetitions and events, which makes it reachable | bump | yes |
+| 7e | Audiences: groups, roles, people; kind default (D62, D80), in steps so nothing can be private before every reader hides it: 7e-1 the storage and the archive (2.36) (in review), 7e-2 the visibility rule in every reader (in review), 7e-3a setting it, its copies and refusals, no screen (in review), 7e-3b « Pour qui » on kinds, repetitions and events, which makes it reachable, 7e-3c the calendar feed | bump | yes |
 | 7f | Demo seed with the new kinds | — | none |
 | 8a | Redesigned list | — | yes |
 | 8b | Weekly calendar | — | yes |
@@ -817,7 +817,8 @@ CHECKs.
   the reader's screen and never prints. PDFs are always rendered as for a reader without an account. « Par groupe »
   comes with Doc 3.
 - UI from design round B: a « Pour qui » field (Toute l’assemblée · groupes · rôles · personnes) on the
-  kind (default, refused on one counted « Semaine » or « Week-end », D80), the repetition and the event forms; a marker on restricted events in lists.
+  kind (default, refused on one counted « Semaine » or « Week-end », D80), the repetition and the event forms: two choices, « Toute l'assemblée » and « Certains seulement », then three lists (D81); no marker
+  anywhere (D81).
 - **Archive (2.36):** `event-audiences.ndjson`, a line per event, rule or kind that is not for everyone; groups, roles and
   members remapped, whatever did not come back leaving it private (D80).
 - **Tests:** the audience rows of spec §9 against every reader (a test helper lists the readers so a
@@ -831,7 +832,7 @@ The image stops writing the kind-level weekday, hours and mark (PR 7's image rea
   `ProgrammeBulkActions` rebuilt from design round B (spec §6.1, D64, D66; boards `TourB-Liste`,
   `TourB-Calendrier`): every kind by default with a remembered « Types » filter, quick views read from
   schedules, schedule chips with their status, « Ajouter un planning » only on events without schedules,
-  multi-day events at the top of their week, repeat and audience markers.
+  multi-day events at the top of their week, repeat markers (no audience marker, D81).
 - Calendar: a « Liste / Calendrier » switch on the title row, route `programs/calendar`
   (`?week=`), `CalendarWeek` component; multi-day events as a band; a draft marker read from the
   schedules; per-group events in one slot merged into one block; opens the event.

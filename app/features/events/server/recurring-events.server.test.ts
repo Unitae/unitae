@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const audit = vi.fn()
+// Everyone, for a kind and its repetitions: who they are for has its own tests (audience-copies.integration.test.ts).
+vi.mock('~/features/events/server/event-audience.server', () => ({
+  audienceOf: () => Promise.resolve({ restricted: false, groups: [], roles: [], members: [] }),
+  giveAudience: () => Promise.resolve(),
+}))
 vi.mock('~/shared/domain/audit.server', () => ({
   AuditAction: { RecurringEventsCreated: 'event.recurring_created' },
   auditInTransaction: (_db: unknown, entry: unknown) => audit(entry),
@@ -103,6 +108,7 @@ describe('extendRecurringEvents', () => {
         status: 'draft',
         createdById: null,
         origin: 'job',
+        restricted: false,
         recurrenceRuleId: 76,
         occurrenceDay: '2027-01-07',
         congregationId: 1,
@@ -116,6 +122,7 @@ describe('extendRecurringEvents', () => {
         status: 'draft',
         createdById: null,
         origin: 'job',
+        restricted: false,
         recurrenceRuleId: 76,
         occurrenceDay: '2027-01-14',
         congregationId: 1,

@@ -2292,6 +2292,11 @@
     "programs_kind_change_none": "Este tipo não utiliza nenhum planeamento.",
     "programs_kind_change_done": "Tipo da reunião alterado.",
     "programs_kind_change_counted": "Uma reunião de vários dias não passa para um tipo contabilizado na assistência: reduza-a primeiro a um dia em « Editar a reunião ».",
+    "settings_template_counted_private": "Há eventos deste tipo que não são para toda a congregação: altere primeiro « Para quem ».",
+    "programs_kind_change_restricted": "Este evento não é para toda a congregação, e a assistência deste tipo conta nas médias: altere primeiro « Para quem ».",
+    "audience_refused_unknown": "Um grupo, uma função ou uma pessoa que escolheu já não existe: verifique a lista.",
+    "audience_refused_empty": "Escolha pelo menos um grupo, uma função ou uma pessoa.",
+    "audience_refused_counted": "A assistência dos eventos deste tipo conta nas médias: são para toda a congregação.",
     "programs_kind_change_kind_held": "Uma reunião só tem um planeamento espiritual, e cada modelo uma vez: desmarque o antigo antes de adicionar o novo.",
     "programs_kind_change_not_suggested": "Este tipo já não utiliza um destes planeamentos: abra novamente a caixa de diálogo.",
     "programs_kind_change_assignments": [

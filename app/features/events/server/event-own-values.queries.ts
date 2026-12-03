@@ -1,11 +1,13 @@
+import { type Audience, FOR_EVERYONE } from '~/features/events/model/audience'
 import { eventDatesOf } from '~/features/events/model/event-days'
 import type { EventFieldValue } from '~/features/events/model/kind-field.type'
 import { type RuleAssignees, readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
+import { audienceOf } from '~/features/events/server/event-audience.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
  * What an event's repetition says of it (spec D55, §5.6): its name, its day and hours (on the day it stands for), its
- * answers and its in-form people. The event form marks what the event holds otherwise « Propre à cet évènement ».
+ * answers, its in-form people and who it is for. The event form marks what the event holds otherwise « Propre à cet évènement ».
  */
 export interface RepetitionOrigin {
   ruleId: number
@@ -20,6 +22,7 @@ export interface RepetitionOrigin {
   endDate: Date
   answers: EventFieldValue[]
   assignees: RuleAssignees
+  audience: Audience
 }
 
 /** The repetition an event stands for, read as it would make the event; null for an event no repetition holds. */
@@ -70,5 +73,6 @@ export async function repetitionOriginOf(
       memberId: answer.memberId,
     })),
     assignees: readRuleAssignees(rule.assignees),
+    audience: (await audienceOf(db, { recurrenceRuleId: rule.id }, congregationId)) ?? FOR_EVERYONE,
   }
 }

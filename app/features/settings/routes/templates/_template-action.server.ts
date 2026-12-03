@@ -18,6 +18,7 @@ import {
 import { updateTemplateSchema } from '~/features/settings/schemas/template.schema'
 import type { TemplateActionResult } from '~/features/settings/server/template-item-action.server'
 import * as m from '~/i18n/paraglide/messages'
+import { ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { inSavepoint } from '~/shared/infra/savepoint.server'
 import { dayOf } from '~/shared/utils/calendar-day'
@@ -111,6 +112,8 @@ export async function handleTemplateAction(
       })
     } catch (error) {
       if (error instanceof KindSaveRefused) return refused({ status: 'error', error: { '': [error.message] } })
+      // Counting it for the averages while something of it is private (D80).
+      if (error instanceof ValidationError) return refused({ status: 'error', error: { '': [error.message] } })
       throw error
     }
     return { kind: 'saved', message: m.settings_template_saved() }

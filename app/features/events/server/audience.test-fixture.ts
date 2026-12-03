@@ -69,7 +69,8 @@ export async function inAudienceCongregation<T>(fn: (fixture: AudienceFixture) =
         const actorId = (
           await tx.userAccount.create({ data: { email: `${stamp}@test.com`, password: 'x', congregationId } })
         ).id
-        const kindId = (await tx.eventTemplate.create({ data: { name: 'Prédication', key: stamp, congregationId } })).id
+        const kindId = (await tx.eventTemplate.create({ data: { name: 'Field service', key: stamp, congregationId } }))
+          .id
         const ruleId = (
           await tx.recurrenceRule.create({
             data: {
@@ -85,7 +86,7 @@ export async function inAudienceCongregation<T>(fn: (fixture: AudienceFixture) =
         const eventId = (
           await tx.event.create({
             data: {
-              name: 'Prédication',
+              name: 'Field service',
               startDate: new Date('2027-01-03T08:30:00Z'),
               endDate: new Date('2027-01-03T10:00:00Z'),
               templateId: kindId,

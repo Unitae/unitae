@@ -8,6 +8,7 @@ import {
 } from '~/features/events/model/audience'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { asSystemContent } from '~/features/events/server/system-content.server'
+import * as m from '~/i18n/paraglide/messages'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayOf } from '~/shared/utils/calendar-day'
@@ -264,5 +265,60 @@ export async function giveAudience(
       data: eventIds.flatMap(eventId => rows.map(row => ({ eventId, ...row, congregationId }))),
       skipDuplicates: true,
     })
+  })
+}
+
+/** The audience of one onto another just created from it. */
+export async function copyAudience(
+  db: TransactionClient,
+  from: AudienceHolder,
+  to: AudienceHolder,
+  congregationId: number,
+): Promise<void> {
+  const audience = await audienceOf(db, from, congregationId)
+  if (audience != null) await writeAudience(db, to, audience, congregationId)
+}
+
+/**
+ * Who an event, or a repetition, being created is for: what its form gives, checked, else its kind's default. A default
+ * whose groups, roles and people are all gone stays private. A kind counted for the averages has none (D80).
+ */
+export async function newAudience(
+  db: TransactionClient,
+  asked: Audience | undefined,
+  kind: { id: number; attendanceKind: string | null | undefined },
+  congregationId: number,
+): Promise<{ audience: Audience } | { refused: AudienceRefusal }> {
+  const byDefault = (await audienceOf(db, { eventKindId: kind.id }, congregationId)) ?? FOR_EVERYONE
+  if (asked == null) return { audience: byDefault }
+  const refused = await audienceRefusal(db, asked, byDefault, kind.attendanceKind, congregationId)
+  return refused == null ? { audience: asked } : { refused }
+}
+
+const REFUSAL_MESSAGES: Record<AudienceRefusal, () => string> = {
+  counted: () => m.audience_refused_counted(),
+  empty: () => m.audience_refused_empty(),
+  unknown: () => m.audience_refused_unknown(),
+}
+
+/** What a form says of an audience refused. */
+export const audienceRefusalMessage = (refused: AudienceRefusal): string => REFUSAL_MESSAGES[refused]()
+
+/**
+ * Gives the events following a repetition's change its new audience (spec D55, D57), as the system. One an event holds of
+ * its own stays (D21): only an audience still the repetition's old one is replaced.
+ */
+export async function followAudience(
+  db: TransactionClient,
+  eventIds: readonly number[],
+  { before, after }: { before: Audience; after: Audience },
+  congregationId: number,
+): Promise<void> {
+  if (sameAudience(before, after)) return
+  const held = await audiencesOfEvents(db, eventIds, congregationId)
+  await asSystemContent(db, async () => {
+    for (const [eventId, audience] of held) {
+      if (sameAudience(audience, before)) await writeAudience(db, { eventId }, after, congregationId)
+    }
   })
 }

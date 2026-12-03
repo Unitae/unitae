@@ -55,6 +55,7 @@ const WITHOUT: Record<string, string> = {
   'app/features/events/server/duplicate-template.server.ts': WRITES,
   'app/features/events/server/duty-holder-kinds.server.ts': WRITES,
   'app/features/events/server/end-repetition.server.ts': KIND,
+  'app/features/events/server/event-audience.server.ts': WRITES,
   'app/features/events/server/event-field-values.server.ts': WRITES,
   'app/features/events/server/event-kind-change.server.ts': ADDRESS,
   'app/features/events/server/event-own-values.queries.ts': ADDRESS,
@@ -83,6 +84,7 @@ const WITHOUT: Record<string, string> = {
   'app/features/events/server/personal-assignments.server.ts': OWN,
   'app/features/events/server/programme-creation.server.ts': KIND,
   'app/features/events/server/programme-event.queries.ts': ADDRESS,
+  'app/features/events/server/published-assignments.queries.ts': TOLD,
   'app/features/events/server/recurrence-rules.server.ts': WRITES,
   'app/features/events/server/recurring-events.server.ts': WRITES,
   'app/features/events/server/refresh-conflict-flags.server.ts': WRITES,
@@ -134,13 +136,14 @@ const WITH: Record<string, number> = {
 const READS =
   /\b(?:db|tx|unscopedDb|scoped)\.(?:event|item|itemRoom|schedule|eventFieldValue|attendance|recurrenceRule|eventPart|eventServicePart)\.(?:find\w+|count|aggregate|groupBy)\(/g
 const SOURCE = /\.tsx?$/
+const TESTS = /\.test[.-]/
 const RULE = /\b(?:seenBy|visibleTo)\(/
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name)
     if (entry.isDirectory()) return ['database', 'tests', 'paraglide'].includes(entry.name) ? [] : sources(path)
-    return SOURCE.test(entry.name) && !entry.name.includes('.test.') ? [path] : []
+    return SOURCE.test(entry.name) && !TESTS.test(entry.name) ? [path] : []
   })
 }
 

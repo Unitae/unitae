@@ -3,6 +3,12 @@ import * as m from '~/i18n/paraglide/messages'
 import { dayOf } from '~/shared/utils/calendar-day'
 
 // Schedules are written beside the items (the schedules' expand step); their own tests cover them.
+// Everyone, for a kind and its repetitions: who they are for has its own tests (audience-copies.integration.test.ts).
+vi.mock('~/features/events/server/event-audience.server', () => ({
+  newAudience: () => Promise.resolve({ audience: { restricted: false, groups: [], roles: [], members: [] } }),
+  writeAudience: () => Promise.resolve(),
+  audienceRefusalMessage: (refused: string) => refused,
+}))
 vi.mock('~/features/events/server/schedules.server', () => ({
   attachEventItems: vi.fn(),
   deleteEventSchedules: vi.fn(),
