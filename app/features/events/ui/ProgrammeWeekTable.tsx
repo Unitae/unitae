@@ -199,13 +199,10 @@ function EmptyWeek({
   )
 }
 
-/** « 2 programmes », « 1 programme · 1 sans programme »: a meeting waiting for its programme is counted on its own. */
+/** « 2 évènements », « 2 évènements · 1 sans programme »: those waiting for their programme are among them. */
 function weekCount(rows: ProgrammeRowData[]): string {
   const awaiting = rows.filter(row => row.awaitingProgramme).length
-  return [
-    rows.length > awaiting && m.programs_count({ count: rows.length - awaiting }),
-    awaiting > 0 && m.programs_awaiting_count({ count: awaiting }),
-  ]
+  return [m.programs_count({ count: rows.length }), awaiting > 0 && m.programs_awaiting_count({ count: awaiting })]
     .filter(Boolean)
     .join(' · ')
 }

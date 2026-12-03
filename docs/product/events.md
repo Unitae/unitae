@@ -38,7 +38,7 @@ Each event has:
 - **Spiritual program** — Ordered list of parts with speaker/reader assignments and topics
 - **Services** — List of service role assignments
 
-Events are accessible at **Programmes** in the sidebar. The list is grouped by week, with each week showing a header and all events for that week. Events planned several months ahead are visible. Each event card shows a left color bar matching its kind for quick visual identification.
+Events are accessible at **Évènements** in the sidebar. The list is grouped by week, with each week showing a header and all events for that week. Events planned several months ahead are visible. Each event card shows a left color bar matching its kind for quick visual identification.
 
 Bulk deletion is available: select multiple events using the per-week or global checkboxes, then confirm deletion via the bulk action bar.
 
@@ -167,7 +167,7 @@ Any authenticated member can record their **days off** — periods when they wil
 
 Days off feed into the programme conflict detection system. When a day-off is created or deleted, conflict flags on existing programme assignments are automatically updated.
 
-Programme managers can see all congregation absences at **Programmes > Absences**.
+Programme managers can see all congregation absences at **Réunions > Absences**.
 
 ## Personal Calendar Feed
 

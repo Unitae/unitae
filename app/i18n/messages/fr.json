@@ -104,7 +104,7 @@
     "sidebar_publishers": "Proclamateurs",
     "sidebar_publisher_groups": "Groupes de prédication",
     "sidebar_my_group": "Mon groupe",
-    "sidebar_programs": "Programmes",
+    "sidebar_programs": "Évènements",
     "sidebar_repetitions": "Évènements récurrents",
     "sidebar_external_speakers": "Orateurs extérieurs",
     "sidebar_absences": "Absences",
@@ -1835,7 +1835,7 @@
     "programs_absences_clear_search": "Effacer la recherche",
     "programs_absences_nothing_to_review_title": "Rien à revoir",
     "programs_absences_nothing_to_review_description": "Aucune attribution ne tombe pendant une absence sur ces semaines.",
-    "programs_meta_title": "Programmes - Unitae",
+    "programs_meta_title": "Évènements - Unitae",
     "programs_count": [
         {
             "declarations": [
@@ -1844,8 +1844,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} programme",
-                "countPlural=*": "{count} programmes"
+                "countPlural=one": "{count} évènement",
+                "countPlural=*": "{count} évènements"
             }
         }
     ],
@@ -1881,21 +1881,21 @@
     "programs_panel_previous_service": "Service précédent",
     "programs_panel_next_service": "Service suivant",
     "programs_weeks_hint": "Semaines du lundi au dimanche",
-    "programs_filter_label": "Quels programmes",
+    "programs_filter_label": "Quels évènements",
     "programs_filter_all": "Tous",
     "programs_filter_drafts": "Brouillons",
     "programs_filter_review": "À revoir",
-    "programs_table_label": "Programmes, semaine par semaine",
-    "programs_table_programme": "Programme",
+    "programs_table_label": "Évènements, semaine par semaine",
+    "programs_table_programme": "Évènement",
     "programs_table_parts": "Parties",
     "programs_table_services": "Services",
     "programs_table_status": "État",
     "programs_table_review": "À revoir",
-    "programs_select_all": "Sélectionner les programmes affichés",
+    "programs_select_all": "Sélectionner les évènements affichés",
     "programs_select_one": "Sélectionner {name} du {date}",
     "programs_week_of": "Semaine du {date}",
     "programs_this_week": "cette semaine",
-    "programs_week_empty": "aucun programme",
+    "programs_week_empty": "aucun évènement",
     "programs_week_create": "Créer",
     "programs_week_create_aria": "Créer un évènement la semaine du {date}",
     "programs_absent": [
@@ -1937,10 +1937,10 @@
             }
         }
     ],
-    "programs_none_in_period_title": "Aucun programme du {from} au {to}",
+    "programs_none_in_period_title": "Aucun évènement du {from} au {to}",
     "programs_none_in_period_description": "Les prochains n’ont pas encore été créés.",
     "programs_no_drafts_title": "Aucun brouillon",
-    "programs_no_drafts_description": "Tous les programmes de la période sont publiés.",
+    "programs_no_drafts_description": "Tous les évènements de la période sont publiés.",
     "programs_nothing_to_review_title": "Rien à revoir",
     "programs_nothing_to_review_description": "Personne n’est absent un jour où il a une partie ou un service, sur ces semaines.",
     "programs_selection": [
@@ -2013,7 +2013,7 @@
             }
         }
     ],
-    "programs_bulk_preview_not_yours_hint": "Seul le responsable d’un planning le publie, ou une personne qui peut publier tous les programmes.",
+    "programs_bulk_preview_not_yours_hint": "Seul le responsable d’un planning le publie, ou une personne qui peut publier tous les évènements.",
     "programs_bulk_preview_conflicts": [
         {
             "declarations": [
@@ -2095,7 +2095,7 @@
         }
     ],
     "programs_bulk_unrelease_all": "Repasser en brouillon",
-    "programs_bulk_unrelease_some_one": "Repasser le programme publié en brouillon",
+    "programs_bulk_unrelease_some_one": "Repasser l’évènement publié en brouillon",
     "programs_bulk_unrelease_some_other": [
         {
             "declarations": [
@@ -2144,8 +2144,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Supprimer {count} programme ?",
-                "countPlural=*": "Supprimer {count} programmes ?"
+                "countPlural=one": "Supprimer {count} évènement ?",
+                "countPlural=*": "Supprimer {count} évènements ?"
             }
         }
     ],
@@ -2176,7 +2176,7 @@
             }
         }
     ],
-    "programs_page_title": "Programmes",
+    "programs_page_title": "Évènements",
     "programs_awaiting_badge": "Pas encore de programme",
     "programs_create_programme_button": "Créer le programme",
     "programs_create_programme_success": "Programme créé.",
@@ -2226,8 +2226,8 @@
             }
         }
     ],
-    "programs_bulk_not_permitted": "Vous n’avez pas l’autorisation de publier les programmes sélectionnés.",
-    "programs_bulk_delete_not_permitted": "Vous n’avez pas l’autorisation de supprimer les programmes sélectionnés.",
+    "programs_bulk_not_permitted": "Vous n’avez pas l’autorisation de publier les évènements sélectionnés.",
+    "programs_bulk_delete_not_permitted": "Vous n’avez pas l’autorisation de supprimer les évènements sélectionnés.",
     "programs_schedules_empty": [
         {
             "declarations": [
@@ -2490,7 +2490,7 @@
         }
     ],
     "programs_bulk_invalid_payload": "La sélection est invalide. Actualisez la page et réessayez.",
-    "programs_empty_title": "Aucun programme pour l’instant",
+    "programs_empty_title": "Aucun évènement pour l’instant",
     "programs_empty_description": "Les réunions se créent à partir des types d’évènement de l’assemblée.",
     "programs_new_meta_title": "Créer un nouvel évènement - Unitae",
     "programs_new_page_title": "Créer un nouvel évènement",
@@ -2597,7 +2597,7 @@
     "programs_new_see_existing": "Voir cet évènement",
     "programs_new_error_unavailable": "Ce type ne peut plus servir ici : rechargez la page.",
     "programs_new_flash_single": "Évènement créé, en brouillon.",
-    "programs_view_meta_title": "Programme - Unitae",
+    "programs_view_meta_title": "Évènement - Unitae",
     "programs_view_spiritual_program": "Programme spirituel",
     "programs_view_services": "Services",
     "programs_view_part_col": "Partie",
@@ -2641,7 +2641,8 @@
     "programs_view_part_in_room": "{part} · {room}",
     "programs_view_unassign_item": "Retirer l’attribution de {name}",
     "programs_view_external_badge": "Ext.",
-    "programs_delete_dialog_title": "Supprimer ce programme ?",
+    "programs_delete_dialog_title": "Supprimer cet évènement ?",
+    "programs_delete_programme_title": "Supprimer ce programme ?",
     "programs_delete_dialog_description": "« {name} » du {date} sera supprimé, avec ses parties, ses services et leurs attributions. Ce n’est pas réversible.",
     "programs_delete_submit": "Supprimer l’évènement",
     "programs_delete_meeting_title": "Supprimer cette réunion ?",

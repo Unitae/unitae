@@ -19,7 +19,7 @@ import { SubmitButton } from '~/shared/ui/SubmitButton'
 export type DeleteOutcome = 'everything' | 'empty-meeting' | 'programme-only'
 
 /**
- * « Supprimer ce programme ? », from the « … » of the programme's page. Says what goes with it, then posts to the
+ * « Supprimer cet évènement ? », from the « … » of the event's page. Says what goes with it, then posts to the
  * programme's delete action, which goes back to the programmes list.
  */
 export function DeleteEventDialog({
@@ -45,7 +45,7 @@ export function DeleteEventDialog({
       submit: m.programs_delete_meeting_submit(),
     },
     'programme-only': {
-      title: m.programs_delete_dialog_title(),
+      title: m.programs_delete_programme_title(),
       description: m.programs_delete_programme_only_description(event),
       submit: m.programs_delete_programme_submit(),
     },

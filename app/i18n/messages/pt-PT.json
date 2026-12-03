@@ -104,7 +104,7 @@
     "sidebar_publishers": "Publicadores",
     "sidebar_publisher_groups": "Grupos de serviço de campo",
     "sidebar_my_group": "O meu grupo",
-    "sidebar_programs": "Programas",
+    "sidebar_programs": "Eventos",
     "sidebar_repetitions": "Eventos recorrentes",
     "sidebar_absences": "Ausências",
     "sidebar_territories": "Territórios",
@@ -1830,7 +1830,7 @@
     "programs_absences_clear_search": "Limpar a pesquisa",
     "programs_absences_nothing_to_review_title": "Nada a verificar",
     "programs_absences_nothing_to_review_description": "Nenhuma designação coincide com uma ausência nestas semanas.",
-    "programs_meta_title": "Programas - Unitae",
+    "programs_meta_title": "Eventos - Unitae",
     "programs_count": [
         {
             "declarations": [
@@ -1839,8 +1839,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} programa",
-                "countPlural=*": "{count} programas"
+                "countPlural=one": "{count} evento",
+                "countPlural=*": "{count} eventos"
             }
         }
     ],
@@ -1876,21 +1876,21 @@
     "programs_panel_previous_service": "Serviço anterior",
     "programs_panel_next_service": "Serviço seguinte",
     "programs_weeks_hint": "As semanas decorrem de segunda-feira a domingo",
-    "programs_filter_label": "Quais programas",
+    "programs_filter_label": "Quais eventos",
     "programs_filter_all": "Todos",
     "programs_filter_drafts": "Rascunhos",
     "programs_filter_review": "A verificar",
-    "programs_table_label": "Programas, semana a semana",
-    "programs_table_programme": "Programa",
+    "programs_table_label": "Eventos, semana a semana",
+    "programs_table_programme": "Evento",
     "programs_table_parts": "Partes",
     "programs_table_services": "Serviços",
     "programs_table_status": "Estado",
     "programs_table_review": "A verificar",
-    "programs_select_all": "Selecionar os programas apresentados",
+    "programs_select_all": "Selecionar os eventos apresentados",
     "programs_select_one": "Selecionar {name} em {date}",
     "programs_week_of": "Semana de {date}",
     "programs_this_week": "esta semana",
-    "programs_week_empty": "sem programa",
+    "programs_week_empty": "sem eventos",
     "programs_week_create": "Criar",
     "programs_week_create_aria": "Criar um evento na semana de {date}",
     "programs_absent": [
@@ -1932,10 +1932,10 @@
             }
         }
     ],
-    "programs_none_in_period_title": "Não há programas de {from} a {to}",
-    "programs_none_in_period_description": "Os próximos programas ainda não foram criados.",
+    "programs_none_in_period_title": "Não há eventos de {from} a {to}",
+    "programs_none_in_period_description": "Os próximos eventos ainda não foram criados.",
     "programs_no_drafts_title": "Não há rascunhos",
-    "programs_no_drafts_description": "Todos os programas do período estão publicados.",
+    "programs_no_drafts_description": "Todos os eventos do período estão publicados.",
     "programs_nothing_to_review_title": "Nada a verificar",
     "programs_nothing_to_review_description": "Ninguém está ausente num dia em que tenha uma designação ou tarefa nestas semanas.",
     "programs_selection": [
@@ -2008,7 +2008,7 @@
             }
         }
     ],
-    "programs_bulk_preview_not_yours_hint": "Só o responsável de um planeamento o publica, ou alguém que pode publicar todos os programas.",
+    "programs_bulk_preview_not_yours_hint": "Só o responsável de um planeamento o publica, ou alguém que pode publicar todos os eventos.",
     "programs_bulk_preview_conflicts": [
         {
             "declarations": [
@@ -2090,7 +2090,7 @@
         }
     ],
     "programs_bulk_unrelease_all": "Voltar ao rascunho",
-    "programs_bulk_unrelease_some_one": "Repor o programa publicado como rascunho",
+    "programs_bulk_unrelease_some_one": "Repor o evento publicado como rascunho",
     "programs_bulk_unrelease_some_other": [
         {
             "declarations": [
@@ -2099,8 +2099,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Repor {count} programa publicado como rascunho",
-                "countPlural=*": "Repor {count} programas publicados como rascunho"
+                "countPlural=one": "Repor {count} evento publicado como rascunho",
+                "countPlural=*": "Repor {count} eventos publicados como rascunho"
             }
         }
     ],
@@ -2139,8 +2139,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Eliminar {count} programa?",
-                "countPlural=*": "Eliminar {count} programas?"
+                "countPlural=one": "Eliminar {count} evento?",
+                "countPlural=*": "Eliminar {count} eventos?"
             }
         }
     ],
@@ -2152,8 +2152,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "As partes e os serviços são eliminados com o programa, juntamente com as designações já feitas.",
-                "countPlural=*": "As partes e os serviços são eliminados com os programas, juntamente com as designações já feitas."
+                "countPlural=one": "As partes e os serviços são eliminados com o evento, juntamente com as designações já feitas.",
+                "countPlural=*": "As partes e os serviços são eliminados com os eventos, juntamente com as designações já feitas."
             }
         }
     ],
@@ -2171,7 +2171,7 @@
             }
         }
     ],
-    "programs_page_title": "Programas",
+    "programs_page_title": "Eventos",
     "programs_awaiting_badge": "Ainda não há programas",
     "programs_create_programme_button": "Criar o programa",
     "programs_create_programme_success": "Programa criado.",
@@ -2221,8 +2221,8 @@
             }
         }
     ],
-    "programs_bulk_not_permitted": "Não tem permissão para publicar os programas selecionados.",
-    "programs_bulk_delete_not_permitted": "Não tem permissão para eliminar os programas selecionados.",
+    "programs_bulk_not_permitted": "Não tem permissão para publicar os eventos selecionados.",
+    "programs_bulk_delete_not_permitted": "Não tem permissão para eliminar os eventos selecionados.",
     "programs_schedules_empty": [
         {
             "declarations": [
@@ -2485,7 +2485,7 @@
         }
     ],
     "programs_bulk_invalid_payload": "A seleção é inválida. Atualize a página e tente novamente.",
-    "programs_empty_title": "Ainda não há programas",
+    "programs_empty_title": "Ainda não há eventos",
     "programs_empty_description": "As reuniões são criadas a partir dos tipos de evento da congregação.",
     "programs_new_meta_title": "Criar um novo evento - Unitae",
     "programs_new_page_title": "Criar um novo evento",
@@ -2592,7 +2592,7 @@
     "programs_new_see_existing": "Ver este evento",
     "programs_new_error_unavailable": "Este tipo já não pode ser usado aqui: recarregue a página.",
     "programs_new_flash_single": "Evento criado como rascunho.",
-    "programs_view_meta_title": "Programa - Unitae",
+    "programs_view_meta_title": "Evento - Unitae",
     "programs_view_spiritual_program": "Programa espiritual",
     "programs_view_services": "Serviços",
     "programs_view_part_col": "Parte",
@@ -2636,7 +2636,8 @@
     "programs_view_part_in_room": "{part} · {room}",
     "programs_view_unassign_item": "Retirar a designação de {name}",
     "programs_view_external_badge": "Visitante",
-    "programs_delete_dialog_title": "Eliminar este programa?",
+    "programs_delete_dialog_title": "Eliminar este evento?",
+    "programs_delete_programme_title": "Eliminar este programa?",
     "programs_delete_dialog_description": "“{name}”, em {date}, será eliminado, juntamente com as partes, os serviços e as respetivas designações. Esta ação não pode ser desfeita.",
     "programs_delete_submit": "Eliminar evento",
     "programs_delete_meeting_title": "Eliminar esta reunião?",
