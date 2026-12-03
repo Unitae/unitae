@@ -1,3 +1,4 @@
+import { daysOnWeekday } from '~/features/events/model/programme-dates'
 import type { ComingEvent } from '~/features/events/model/repetition-change'
 
 // « Arrêter… » and « Changer la fin… » (spec D32, D67, D78): one plan for what the dialog says and what the save writes.
@@ -5,6 +6,8 @@ import type { ComingEvent } from '~/features/events/model/repetition-change'
 /** A repetition of a chain: the one its row names, then the change to come it shows (chainOf). */
 export interface ChainRule {
   id: number
+  /** 0 = Sunday. */
+  weekDay: number
   validFrom: string
   validUntil: string | null
 }
@@ -17,6 +20,8 @@ export interface ChainEnd {
   ended: { id: number; validUntil: string }[]
   /** Starting after the new last day: they never take place. */
   removed: number[]
+  /** Those none of whose days ever comes: starting after the new last day, or ending before their first. */
+  never: number[]
   /** The one the last day falls in: its people are told that it stops, even when its own last day does not change. */
   stopsAt: number | null
   /** The last one, ending later than it did, `from` its former last day on; null when nothing is lengthened. */
@@ -25,7 +30,7 @@ export interface ChainEnd {
 
 /** What a new last day does to a chain: null leaves it open-ended. The end it has changes nothing. */
 export function planChainEnd(chain: readonly ChainRule[], lastDay: string | null): ChainEnd {
-  const none: ChainEnd = { ended: [], removed: [], stopsAt: null, lengthened: null }
+  const none: ChainEnd = { ended: [], removed: [], never: [], stopsAt: null, lengthened: null }
   const last = chain.at(-1)
   if (last == null) return none
   const end = last.validUntil
@@ -39,6 +44,9 @@ export function planChainEnd(chain: readonly ChainRule[], lastDay: string | null
       .filter(rule => rule.validFrom <= lastDay && (rule.validUntil == null || rule.validUntil > lastDay))
       .map(rule => ({ id: rule.id, validUntil: lastDay })),
     removed,
+    never: chain
+      .filter(rule => rule.validFrom > lastDay || daysOnWeekday(rule.weekDay, rule.validFrom, lastDay).length === 0)
+      .map(rule => rule.id),
     stopsAt: chain.filter(rule => rule.validFrom <= lastDay).at(-1)?.id ?? null,
     lengthened: null,
   }

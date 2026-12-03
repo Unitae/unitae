@@ -37,9 +37,9 @@ export function endPreview(end: RepetitionEnd, lastDay: string | null, ctx: EndC
   const told = new Set([
     ...planned.flatMap(({ event, outcome }) => (outcome === 'goes' ? event.told : [])),
     ...end.chain.flatMap(rule => {
-      // Not told of it yet: nothing to say of one that never takes place.
-      if (plan.removed.includes(rule.id)) return rule.named.filter(memberId => !rule.unheard.includes(memberId))
-      return rule.id === plan.stopsAt ? rule.named : []
+      if (!plan.removed.includes(rule.id) && rule.id !== plan.stopsAt) return []
+      // Not told of it yet: nothing to say of one none of whose days ever comes.
+      return plan.never.includes(rule.id) ? rule.named.filter(memberId => !rule.unheard.includes(memberId)) : rule.named
     }),
   ])
   return {

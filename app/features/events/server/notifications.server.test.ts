@@ -1,3 +1,4 @@
+import { render } from 'react-email'
 import { describe, expect, it } from 'vitest'
 import * as m from '~/i18n/paraglide/messages'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
@@ -101,6 +102,43 @@ describe('an assignment e-mail names the room', () => {
       expect(nameIn(def, 'en', null)).toBe('Sample part')
     },
   )
+})
+
+// Read as its reader does, in French: what stops, what never takes place, then each assignment with its room and date.
+describe('the « Attributions annulées » e-mail', () => {
+  it('says what stops and the assignments that go', async () => {
+    const def = eventsNotifications.find(each => each.type === 'programme.assignment.cancelled')
+    if (def == null) throw new Error('cancelled missing')
+    const text = await runWithLocale('fr', async () => {
+      const payload = def.payload.parse({
+        eventName: 'Prédication',
+        stopped: [
+          { ruleId: 1, when: 'chaque mercredi à 09:30', duties: 'Conducteur', lastDay: '8 déc.' },
+          { ruleId: 2, when: 'chaque samedi à 10:00', duties: 'Micros', lastDay: null },
+          { ruleId: 3, when: 'chaque mercredi à 10:00', duties: 'Conducteur', lastDay: null, follows: 1 },
+        ],
+        assignments: [
+          {
+            itemId: 1,
+            assignmentName: 'Lecture',
+            room: { name: 'Salle B', isMain: false },
+            role: 'speaker',
+            date: 'mer. 16 déc. 09:30',
+          },
+        ],
+        link: '/board',
+      })
+      const html = await render(def.renderEmail({ payload, recipient: RECIPIENT, congregation: CONGREGATION }), {
+        plainText: true,
+      })
+      return html.replace(/\s+/g, ' ')
+    })
+    expect(text).toContain('« Prédication », chaque mercredi à 09:30, ne se répète plus après le 8 déc.')
+    expect(text).toContain('Attribution annulée : Conducteur')
+    expect(text).toContain('« Prédication », chaque samedi à 10:00, n’aura finalement pas lieu.')
+    expect(text).not.toContain('chaque mercredi à 10:00')
+    expect(text).toContain('Ces attributions de « Prédication » n’ont plus lieu : Lecture — Salle B mer. 16 déc. 09:30')
+  })
 })
 
 // Named by a repetition and by its change to come, a person is told that the first stops: that the second, which follows

@@ -32,7 +32,7 @@ export interface CancelledSubject {
   eventName: string
 }
 
-/** A repetition that stops: on its last day, or before it ever took place (null). */
+/** A repetition that stops, on its last day (null when it starts after it). */
 export interface StoppedRule {
   id: number
   weekDay: number
@@ -43,6 +43,8 @@ export interface StoppedRule {
   lastDay: string | null
   /** The repetition it was to take over from, when there is one. */
   follows: number | null
+  /** Nothing of it is left to announce: a notice naming someone in it that still waits does not leave. */
+  over: boolean
 }
 
 interface NoticeContext {
@@ -62,7 +64,7 @@ const keyOf = (line: { itemId: number; role: string; room?: { name: string | nul
  * Tells each person once, in one notice (D78): their published assignments that go, and the repetition that no longer
  * names them, instead of its dates. A notice of theirs still waiting for the same subject is added to; one still waiting
  * that says an assignment moves says so no more, and the cancellation names the date its reader knows. Someone about to
- * be told for the first time of a repetition that never takes place is told nothing. A person with no active account is
+ * be told for the first time of a repetition that is over is told nothing. A person with no active account is
  * skipped. `itemIds` are the assignments of every event that goes, whoever is told.
  */
 export async function tellCancelled(
@@ -223,19 +225,19 @@ async function keepMoves(
 }
 
 /**
- * Cancels the notices still waiting that name people in a repetition that never takes place, and answers whom they were
- * to reach for the first time (unheardOf): they are not told that it does not.
+ * Cancels the notices still waiting that name people in a repetition that is over, and answers whom they were to reach for
+ * the first time (unheardOf): they are not told that it stops.
  */
 async function forgetNotHeard(db: TransactionClient, stopped: StoppedRule[], ctx: NoticeContext): Promise<Set<string>> {
-  const never = stopped.filter(rule => rule.lastDay == null)
-  if (never.length === 0) return new Set()
-  const unheard = await unheardOf(db, never, ctx)
+  const over = stopped.filter(rule => rule.over)
+  if (over.length === 0) return new Set()
+  const unheard = await unheardOf(db, over, ctx)
   await db.notificationEvent.updateMany({
     where: {
       congregationId: ctx.congregationId,
       type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
       entityType: 'RecurrenceRule',
-      entityId: { in: never.map(rule => rule.id) },
+      entityId: { in: over.map(rule => rule.id) },
       status: 'pending',
     },
     data: { status: 'cancelled', processedAt: new Date() },

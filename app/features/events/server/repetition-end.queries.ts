@@ -1,4 +1,5 @@
 import type { ComingEvent } from '~/features/events/model/repetition-change'
+import type { ChainRule } from '~/features/events/model/repetition-end'
 import { chainOf, followedOn } from '~/features/events/model/repetition-take-over'
 import { type RuleAssignees, readRuleAssignees } from '~/features/events/model/rule-values'
 import {
@@ -73,9 +74,9 @@ export interface RepetitionEnd {
   kindId: number
   /**
    * `named`: the people it names who have an account, told that it stops; `unheard`, those of them not told of it yet, who
-   * are told nothing when it never takes place.
+   * are told nothing when none of its days ever comes.
    */
-  chain: { id: number; validFrom: string; validUntil: string | null; named: number[]; unheard: number[] }[]
+  chain: (ChainRule & { named: number[]; unheard: number[] })[]
   /** The day another repetition takes over, on a row of its own. */
   follows: string | null
   /** `told`: the people of its published assignments, told that they are cancelled. */
@@ -114,10 +115,10 @@ export async function repetitionEnd(
   return {
     kindId: first.eventKindId,
     follows,
-    chain: chain.map(({ id, validFrom, validUntil }) => {
+    chain: chain.map(({ id, weekDay, validFrom, validUntil }) => {
       const people = [...(named.get(id)?.keys() ?? [])].filter(memberId => accounts.has(memberId))
       const isUnheard = (memberId: number) => unheard.has(`${id}:${accounts.get(memberId)}`)
-      return { id, validFrom, validUntil, named: people, unheard: people.filter(isUnheard) }
+      return { id, weekDay, validFrom, validUntil, named: people, unheard: people.filter(isUnheard) }
     }),
     events: events.map(({ ruleId: _rule, name: _name, ...event }) => ({
       ...event,

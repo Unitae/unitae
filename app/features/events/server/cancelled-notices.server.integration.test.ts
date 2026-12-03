@@ -292,6 +292,30 @@ describe('tellCancelled, when a repetition stops', () => {
     expect(o.after).toEqual([])
   })
 
+  // Created by mistake on a Monday for Wednesdays, stopped at once: what was to be announced is not, nor that it stops.
+  it('nothing to someone not told yet of a repetition none of whose days came', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validFrom: '2026-11-30', generatedUntil: null })
+      await waitingAssigned(tx, congregationId, { type: 'RecurrenceRule', id: f.rule }, f.alain.account)
+      const preview = await repetitionEnd(tx, f.rule, { congregationId, timeZone: PARIS, now: NOW })
+      await end(tx, f, '2026-12-01')
+      return { f, preview, told: await toldStops(tx), cancelled: await noticesOf(tx, 'cancelled') }
+    })
+    expect(o.told).toEqual([])
+    expect(o.cancelled.map(notice => notice.type)).toEqual(['programme.assignment.assigned'])
+    expect(o.preview?.chain).toMatchObject([{ weekDay: 3, unheard: [o.f.alain.member] }])
+  })
+
+  it('both to someone not told yet of one that takes place until then', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validFrom: '2026-11-30', generatedUntil: null })
+      await waitingAssigned(tx, congregationId, { type: 'RecurrenceRule', id: f.rule }, f.alain.account)
+      await end(tx, f, '2026-12-31')
+      return (await noticesOf(tx)).map(notice => notice.type)
+    })
+    expect(o).toEqual(['programme.assignment.assigned', 'programme.assignment.cancelled'])
+  })
+
   it('nobody for a duty that is gone', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)

@@ -72,7 +72,13 @@ export async function endRepetition(
 async function stop(
   db: TransactionClient,
   chain: Chain,
-  plan: { lastDay: string; ended: { id: number; validUntil: string }[]; removed: number[]; stopsAt: number | null },
+  plan: {
+    lastDay: string
+    ended: { id: number; validUntil: string }[]
+    removed: number[]
+    never: number[]
+    stopsAt: number | null
+  },
   ctx: EndContext,
 ): Promise<EndRepetitionResult> {
   const { congregationId, actorId, timeZone, now } = ctx
@@ -121,6 +127,7 @@ async function stop(
       ...each,
       wholeDays: kind?.wholeDays ?? false,
       lastDay: each.id === plan.stopsAt ? lastDay : null,
+      over: plan.never.includes(each.id),
     }))
   await inSavepoint(db, () =>
     tellCancelled(

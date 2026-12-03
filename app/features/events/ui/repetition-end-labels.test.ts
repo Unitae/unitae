@@ -27,6 +27,7 @@ const rule = (
   unheard: number[] = [],
 ) => ({
   id,
+  weekDay: 3,
   validFrom,
   validUntil,
   named,
@@ -72,6 +73,12 @@ describe('endPreview', () => {
   it('counts nobody about to be told of a repetition that never takes place', () => {
     const chain = [rule(1, '2027-01-06', null, [10, 11], [11])]
     expect(lines('2026-12-03', end({ chain, events: [] })).lines.at(-1)).toBe('1 personne est prévenue par e-mail.')
+  })
+
+  it('counts nobody about to be told of one none of whose days came', () => {
+    const chain = [rule(1, '2026-12-03', null, [10], [10])]
+    expect(lines('2026-12-08', end({ chain, events: [] })).lines.at(-1)).toBe('Personne n’est prévenu.')
+    expect(lines('2026-12-31', end({ chain, events: [] })).lines.at(-1)).toBe('1 personne est prévenue par e-mail.')
   })
 
   it('says another takes over on its own row, and stays', () => {
