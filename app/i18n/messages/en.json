@@ -6346,7 +6346,7 @@
     "settings_template_saved": "Type saved.",
     "settings_template_fields_title": "Information",
     "settings_template_fields_hint": "Information entries are custom fields that exist only on this event type. They can store any kind of data, to be used later in the programs.",
-    "settings_template_fields_empty": "None: the form of an event of this type has no “Information” section.",
+    "settings_template_fields_empty": "No particular information is asked for this event type",
     "settings_template_fields_add": "Add a question",
     "settings_template_fields_edit": "Edit {name}",
     "settings_template_fields_remove": "Remove {name}",

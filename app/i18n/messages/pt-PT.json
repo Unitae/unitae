@@ -6346,7 +6346,7 @@
     "settings_template_saved": "Tipo guardado.",
     "settings_template_fields_title": "Informações",
     "settings_template_fields_hint": "As informações são campos personalizados que só existirão neste tipo de evento. Permitem guardar todo o tipo de dados, que serão depois utilizados nos programas.",
-    "settings_template_fields_empty": "Nenhuma: o formulário de um evento deste tipo não tem secção « Informações ».",
+    "settings_template_fields_empty": "Nenhuma informação específica é pedida para este tipo de evento",
     "settings_template_fields_add": "Adicionar uma informação",
     "settings_template_fields_edit": "Alterar {name}",
     "settings_template_fields_remove": "Retirar {name}",
