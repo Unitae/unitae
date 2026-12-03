@@ -29,7 +29,8 @@ describe('assignServiceSchema', () => {
   })
 
   it('refuses anything else', () => {
-    for (const value of ['abc', 'group:', 'group:x', '-1', '0', '1.5', 'group:0']) expect(holder(value)).toBe('refused')
+    for (const value of ['abc', 'group:', 'group:x', '-1', '0', '1.5', 'group:0', '99999999999', 'group:99999999999'])
+      expect(holder(value)).toBe('refused')
   })
 
   it('reads what the picker writes', () => {

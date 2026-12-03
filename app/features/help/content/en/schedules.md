@@ -36,7 +36,7 @@ In the events list, an event lasting several days reads from its first to its la
 
 A service may go to a person, and where you allow it to a **field service group** or to a **free text** (another congregation, an organization). You allow it service by service, under **May also be given to**: in **Settings › Schedule templates** for the next events, or on one event with **Edit the schedule**.
 
-On the event’s page, click the service. The list then offers the groups, then the people; **Write a text…**, at the very end, opens a field.
+On the event’s page, assign the service as to a person. The list then offers the groups, then the people; **Write a text…**, at the very end, opens a field.
 
 - **A group**: when it is published, its overseer and assistant get an e-mail. Its members do not: they see the service on their home page and in their calendar. Whoever moves to another group no longer sees it.
 - **A text** shows as it is on the schedule and on the board; nobody is told.

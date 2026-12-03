@@ -9,6 +9,7 @@ import {
   dutyHolderValue,
   readDutyHolderValue,
 } from '~/features/events/model/duty-holder'
+import { FieldError } from '~/features/events/ui/creation/creation-fields'
 import { PersonFacts } from '~/features/events/ui/PersonFacts'
 import { useCandidateFacts } from '~/features/events/ui/use-candidate-facts'
 import * as m from '~/i18n/paraglide/messages'
@@ -67,6 +68,8 @@ export function AssignServiceEditor({
   className,
 }: AssignServiceEditorProps) {
   const [value, setValue] = useState(() => pickedOf(service))
+  // « Choisir dans la liste » goes back to who was chosen there, not to nobody.
+  const listed = useRef(readDutyHolderValue(value)?.kind === 'text' ? '' : value)
   const holder = readDutyHolderValue(value) ?? { kind: 'none' as const }
   const text = useRef<HTMLInputElement>(null)
   const { describeMember } = useCandidateFacts({
@@ -78,8 +81,12 @@ export function AssignServiceEditor({
 
   function choose(next: string) {
     setValue(next)
+    if (readDutyHolderValue(next)?.kind !== 'text') {
+      listed.current = next
+      return
+    }
     // « Écrire un texte… »: its field takes the list's place, ready to type.
-    if (readDutyHolderValue(next)?.kind === 'text') requestAnimationFrame(() => text.current?.focus())
+    requestAnimationFrame(() => text.current?.focus())
   }
 
   return (
@@ -107,7 +114,13 @@ export function AssignServiceEditor({
           <p id="serviceAssigneeText-hint" className="m-0 text-faint text-xs">
             {m.programs_assign_service_text_hint()}
           </p>
-          <Button type="button" variant="link" size="sm" className="h-auto self-start p-0" onClick={() => choose('')}>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto self-start p-0"
+            onClick={() => choose(listed.current)}
+          >
             {m.programs_assign_service_choose()}
           </Button>
         </div>
@@ -134,6 +147,7 @@ export function AssignServiceEditor({
           )}
         </div>
       )}
+      <FieldError messages={refusalOf(fetcher.data)} />
       <PersonFacts
         eventId={eventId}
         userId={holder.kind === 'person' ? String(holder.id) : null}
@@ -143,6 +157,12 @@ export function AssignServiceEditor({
       />
     </fetcher.Form>
   )
+}
+
+/** What the server refused in the form, which its own checks let through. */
+function refusalOf(reply: unknown): string[] | undefined {
+  const error = (reply as { error?: { assigneeId?: string[] } | null } | undefined)?.error
+  return error?.assigneeId ?? undefined
 }
 
 /** The groups first, then « Écrire un texte… » after the people: what the service allows, and what it already has. */

@@ -36,6 +36,7 @@ vi.mock('./_event-field-answers.server', () => ({
 const { handleEditIntent, kindsFilledBy } = await import('./_edit-event-intents.server')
 const m = await import('~/i18n/paraglide/messages')
 const {
+  addServicePartAssignment,
   deletePartAssignment,
   deleteServicePartAssignment,
   updateEvent,
@@ -110,6 +111,23 @@ const LEGACY_INTENTS: [string, (id: number) => Record<string, string>, () => unk
   ],
   ['delete-service', id => ({ serviceAssignmentId: String(id) }), () => deleteServicePartAssignment],
 ]
+
+describe('handleEditIntent — what a service may go to', () => {
+  const boxes = { asksHolders: '1', allowsText: 'on' }
+  const holders = { allowsGroup: false, allowsText: true }
+
+  it('is passed on from a form that asks', async () => {
+    await post({ intent: 'add-service', serviceName: 'Sono', ...boxes })
+    expect(vi.mocked(addServicePartAssignment).mock.lastCall?.[1]).toMatchObject({ name: 'Sono', holders })
+    await post({ intent: 'update-service', serviceItemId: String(OWN_ID), serviceName: 'Sono', ...boxes })
+    expect(vi.mocked(updateServicePartAssignment).mock.lastCall?.[2]).toMatchObject({ name: 'Sono', holders })
+  })
+
+  it('is left as it is by a form that does not', async () => {
+    await post({ intent: 'update-service', serviceItemId: String(OWN_ID), serviceName: 'Sono' })
+    expect(vi.mocked(updateServicePartAssignment).mock.lastCall?.[2]).toMatchObject({ holders: undefined })
+  })
+})
 
 describe('handleEditIntent — parts and services', () => {
   it.each(INTENTS)('%s refuses a part or service of another event', async (intent, fields) => {

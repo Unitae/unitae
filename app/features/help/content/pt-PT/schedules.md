@@ -36,7 +36,7 @@ Na lista de eventos, um evento de vários dias lê-se do primeiro ao último dia
 
 Um serviço pode ser confiado a uma pessoa e, onde o permitir, a um **grupo de serviço de campo** ou a um **texto livre** (outra congregação, um organismo). Permite-se serviço a serviço, em **Também pode ser confiado a**: em **Definições › Modelos de planeamento** para os próximos eventos, ou num só evento com **Editar o planeamento**.
 
-Na página do evento, clique no serviço. A lista propõe então os grupos, depois as pessoas; **Escrever um texto…**, mesmo no fim, abre um campo.
+Na página do evento, atribua o serviço como a uma pessoa. A lista propõe então os grupos, depois as pessoas; **Escrever um texto…**, mesmo no fim, abre um campo.
 
 - **Um grupo**: na publicação, o superintendente e o ajudante recebem um e-mail. Os membros não recebem: veem o serviço na página inicial e no calendário. Quem muda de grupo deixa de o ver.
 - **Um texto** aparece tal como está no planeamento e no quadro; ninguém é avisado.

@@ -3,7 +3,7 @@ import {
   setTemplatePartAllowedRoles,
   setTemplateServicePartAllowedRoles,
 } from '~/features/events/server/allowed-roles.server'
-import { dutyRightsChange, setTemplateDutyHolderKinds } from '~/features/events/server/duty-holder-kinds.server'
+import { auditDutyRights, setTemplateDutyHolderKinds } from '~/features/events/server/duty-holder-kinds.server'
 import { syncTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
 import { type ItemOwner, ownerData, ownerKind, ownerWhere } from '~/features/events/server/template-owner'
 import { setTemplatePartRooms } from '~/features/events/server/template-rooms.server'
@@ -137,17 +137,10 @@ export async function upsertTemplateServicePart(
   const heldBefore =
     holders == null ? null : await setTemplateDutyHolderKinds(db, servicePart.id, holders, congregationId)
 
-  const metadata = dutyRightsChange(diff, heldBefore, holders)
-  if (metadata != null) {
-    audit({
-      action: AuditAction.ServicePartAllowedRolesChanged,
-      congregationId,
-      actorId,
-      entityType: 'TemplateServicePart',
-      entityId: servicePart.id,
-      metadata,
-    })
-  }
+  auditDutyRights(
+    { roles: diff, before: heldBefore, after: holders },
+    { entityType: 'TemplateServicePart', entityId: servicePart.id, congregationId, actorId },
+  )
 
   return servicePart
 }

@@ -275,7 +275,11 @@ export function loader({ params, context }: Route.LoaderArgs) {
       partCandidates,
       serviceCandidates,
       // Where a duty they fill may go to a group (D61).
-      dutyGroups: fillable.size > 0 ? await dutyGroupsFor(db, shown.eventServiceParts, congregationId) : [],
+      dutyGroups: await dutyGroupsFor(
+        db,
+        shown.eventServiceParts.filter(service => fillable.has(scheduleOf(service) ?? 0)),
+        congregationId,
+      ),
       shareTexts,
       // The parts whose S-89 slip the reader may print (part-slip route): the same reader who shares them.
       slipPartIds: canAssign

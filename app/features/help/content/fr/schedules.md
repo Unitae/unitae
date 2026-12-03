@@ -36,7 +36,7 @@ Dans la liste des évènements, un évènement de plusieurs jours se lit du prem
 
 Un service peut aller à une personne, et là où vous le permettez à un **groupe de prédication** ou à un **texte libre** (une autre assemblée, un organisme). Vous le permettez service par service, sous **Peut aussi être confié à** : dans **Réglages › Modèles de planning** pour les prochains évènements, ou sur un seul évènement avec **Modifier le planning**.
 
-Sur la page de l’évènement, cliquez sur le service. La liste propose alors les groupes, puis les personnes ; **Écrire un texte…**, tout en bas, ouvre un champ.
+Sur la page de l’évènement, attribuez le service comme à une personne. La liste propose alors les groupes, puis les personnes ; **Écrire un texte…**, tout en bas, ouvre un champ.
 
 - **Un groupe** : à la publication, son responsable et son adjoint reçoivent un e-mail. Ses membres n’en reçoivent pas : ils voient le service sur leur accueil et dans leur agenda. Qui change de groupe ne le voit plus.
 - **Un texte** paraît tel quel sur le planning et sur le tableau ; personne n’est prévenu.

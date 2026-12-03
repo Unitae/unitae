@@ -6,7 +6,7 @@ import {
   setPartAssignmentAllowedRoles,
   setServicePartAssignmentAllowedRoles,
 } from '~/features/events/server/allowed-roles.server'
-import { dutyRightsChange, setDutyHolderKinds } from '~/features/events/server/duty-holder-kinds.server'
+import { auditDutyRights, NO_HOLDER_KINDS, setDutyHolderKinds } from '~/features/events/server/duty-holder-kinds.server'
 import { PART_ITEMS, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import { cancelPendingAssignmentNotices } from '~/features/events/server/pending-notices.server'
 import { eventScheduleId } from '~/features/events/server/schedules.server'
@@ -222,16 +222,10 @@ export async function addServicePartAssignment(
   const assignment = await db.item.create({ data: { ...createData, ...holders, order, scheduleId } })
 
   const diff = await setServicePartAssignmentAllowedRoles(db, assignment.id, allowedRoleIds, data.congregationId)
-  if (diff.added.length > 0 || diff.removed.length > 0) {
-    audit({
-      action: AuditAction.ServicePartAllowedRolesChanged,
-      congregationId: data.congregationId,
-      actorId,
-      entityType: 'Item',
-      entityId: assignment.id,
-      metadata: { added: diff.added, removed: diff.removed },
-    })
-  }
+  auditDutyRights(
+    { roles: diff, before: NO_HOLDER_KINDS, after: holders },
+    { entityType: 'Item', entityId: assignment.id, congregationId: data.congregationId, actorId },
+  )
 
   return assignment
 }
@@ -302,17 +296,10 @@ export async function updateServicePartAssignment(
 
   const diff = await setServicePartAssignmentAllowedRoles(db, id, data.allowedRoleIds, congregationId)
   const before = data.holders && (await setDutyHolderKinds(db, id, data.holders, congregationId))
-  const metadata = dutyRightsChange(diff, before ?? null, data.holders)
-  if (metadata != null) {
-    audit({
-      action: AuditAction.ServicePartAllowedRolesChanged,
-      congregationId,
-      actorId,
-      entityType: 'Item',
-      entityId: id,
-      metadata,
-    })
-  }
+  auditDutyRights(
+    { roles: diff, before: before ?? null, after: data.holders },
+    { entityType: 'Item', entityId: id, congregationId, actorId },
+  )
 
   return assignment
 }

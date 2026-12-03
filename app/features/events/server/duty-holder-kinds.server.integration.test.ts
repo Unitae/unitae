@@ -1,11 +1,17 @@
 import { PrismaPg } from '@prisma/adapter-pg'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // Whether a duty may go to a group or to a text (spec D61), set on a schedule template's duty and on an event's, like
 // the roles allowed: a form that does not ask leaves it as it is, and a copied template copies it. In a congregation of
 // its own, rolled back.
+
+const audited = vi.hoisted((): { action: string; metadata?: unknown }[] => [])
+vi.mock('~/shared/domain/audit.server', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/shared/domain/audit.server')>()),
+  audit: (entry: { action: string; metadata?: unknown }) => audited.push(entry),
+}))
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -171,6 +177,39 @@ describe('an event’s duty', () => {
     expect(services).toEqual([
       [{ name: 'Gare', ...both }],
       [{ name: 'Gare', allowsGroup: true, allowsText: undefined }],
+    ])
+  })
+})
+
+// Who may take a duty is audited, whoever may beside the roles (audit() writes after the transaction: the calls are read).
+describe('the audit of what a duty may go to', () => {
+  const service = { eventId: 0, name: 'Confluence', allowedRoleIds: [] }
+  async function kept(act: (run: Run) => Promise<unknown>) {
+    audited.length = 0
+    await inCongregation(act)
+    return audited.map(entry => entry.metadata)
+  }
+
+  it('keeps a duty added with a group or a text, and its changes; nothing when nothing changes', async () => {
+    const entries = await kept(async run => {
+      const base = { ...service, eventId: run.eventId, scheduleId: run.scheduleId, congregationId: run.congregationId }
+      const made = await addServicePartAssignment(run.db, { ...base, holders: both }, run.actorId)
+      await addServicePartAssignment(run.db, { ...base, holders: neither }, run.actorId)
+      const change = (holders?: typeof both) =>
+        updateServicePartAssignment(
+          run.db,
+          made.id,
+          { name: 'Gare', allowedRoleIds: [], holders },
+          run.congregationId,
+          run.actorId,
+        )
+      await change(both)
+      await change()
+      await change(neither)
+    })
+    expect(entries).toEqual([
+      { added: [], removed: [], holders: { from: neither, to: both } },
+      { added: [], removed: [], holders: { from: both, to: neither } },
     ])
   })
 })

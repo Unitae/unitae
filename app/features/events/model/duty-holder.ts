@@ -19,7 +19,8 @@ export const holderColumns = (holder: GivenHolder): HolderColumns => ({
   assigneeText: holder.kind === 'text' ? holder.text : null,
 })
 
-const ID = /^[1-9]\d*$/
+/** An id, within what the database holds. */
+const ID = /^[1-9]\d{0,8}$/
 
 /** The one value of a duty's picker: a person's id, « group:3 », « text:… », nothing. */
 export function dutyHolderValue(holder: GivenHolder): string {

@@ -1,11 +1,13 @@
 import type { DutyGroup, DutyHolderKinds, DutyOnPage } from '~/features/events/model/duty-holder'
 import { getLocale } from '~/i18n/paraglide/runtime'
+import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // Whether a duty may go to a publisher group or to a text, beside a person (spec D61): on an event's duty, and on a
 // schedule template's, whose items the database mirrors from its services without these two columns.
 
-const NONE: DutyHolderKinds = { allowsGroup: false, allowsText: false }
+/** A duty that goes to a person only. */
+export const NO_HOLDER_KINDS: DutyHolderKinds = { allowsGroup: false, allowsText: false }
 
 /** What these template duties allow, by the id « Modèles de planning » knows them by. */
 export async function templateDutyHolderKinds(
@@ -30,7 +32,8 @@ export async function setTemplateDutyHolderKinds(
   kinds: DutyHolderKinds,
   congregationId: number,
 ): Promise<DutyHolderKinds | null> {
-  const before = (await templateDutyHolderKinds(db, [servicePartId], congregationId)).get(servicePartId) ?? NONE
+  const before =
+    (await templateDutyHolderKinds(db, [servicePartId], congregationId)).get(servicePartId) ?? NO_HOLDER_KINDS
   if (sameKinds(before, kinds)) return null
   await db.templateItem.updateMany({ where: { legacyServiceId: servicePartId, congregationId }, data: kinds })
   return before
@@ -52,16 +55,27 @@ export async function setDutyHolderKinds(
   return before
 }
 
-/** What the audit of a duty's rights keeps: the roles added and removed, and what else it may go to when that changed. */
-export function dutyRightsChange(
-  roles: { added: number[]; removed: number[] },
-  before: DutyHolderKinds | null,
-  after: DutyHolderKinds | undefined,
-) {
-  const changed = roles.added.length > 0 || roles.removed.length > 0 || before != null
-  if (!changed) return null
-  const holders = before == null ? {} : { holders: { from: before, to: after } }
-  return { added: roles.added, removed: roles.removed, ...holders }
+/**
+ * Keeps in the audit who may take a duty from now on: the roles added and removed, and whether a group or a text may,
+ * when that changed (`before` null: it did not).
+ */
+export function auditDutyRights(
+  change: {
+    roles: { added: number[]; removed: number[] }
+    before: DutyHolderKinds | null
+    after: DutyHolderKinds | undefined
+  },
+  duty: { entityType: 'Item' | 'TemplateServicePart'; entityId: number; congregationId: number; actorId: number },
+): void {
+  const { added, removed } = change.roles
+  const { before, after } = change
+  const holders = before == null || after == null || sameKinds(before, after) ? null : { from: before, to: after }
+  if (added.length === 0 && removed.length === 0 && holders == null) return
+  audit({
+    action: AuditAction.ServicePartAllowedRolesChanged,
+    ...duty,
+    metadata: { added, removed, ...(holders != null && { holders }) },
+  })
 }
 
 const sameKinds = (a: DutyHolderKinds, b: DutyHolderKinds) =>

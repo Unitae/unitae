@@ -34,4 +34,4 @@ The groups list points out publishers with no group: **View the list** shows the
 
 ## Deleting a group
 
-In the group’s form, the **…** menu › **Delete the group…** deletes it. Its publishers are left with no group; their reports stay.
+In the group’s form, the **…** menu › **Delete the group…** deletes it. Its publishers are left with no group; their reports stay. The services it had been given are open again.

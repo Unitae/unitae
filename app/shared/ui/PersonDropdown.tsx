@@ -165,7 +165,8 @@ export function PersonDropdown({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset highlight when query changes or popover opens
   useEffect(() => {
-    setActiveIndex(0)
+    // Nobody found: Enter does nothing, rather than take what comes after the people.
+    setActiveIndex(items[0]?.kind === 'extra' && items[0].section == null ? -1 : 0)
   }, [query, open])
 
   const chosenExtra = [...(extras?.before ?? []), ...(extras?.after ?? [])].find(each => each.value === currentValue)
@@ -299,13 +300,17 @@ export function PersonDropdown({
                 const opensGroup = aside != null && items[index - 1]?.description?.setAside !== aside
                 // The groups, then the people, under their names; a line before what comes after them.
                 const opensSection = item.section != null && items[index - 1]?.section !== item.section
-                const opensAfter = item.kind === 'extra' && item.section == null && items[index - 1]?.section != null
+                const opensAfter =
+                  item.kind === 'extra' && item.section == null && index > 0 && items[index - 1]?.kind === 'person'
                 return (
                   <Fragment key={`${item.kind}-${item.id}`}>
                     {opensSection && (
                       <div
                         aria-hidden="true"
-                        className={cn('px-2 pt-2 pb-1 text-faint text-xs', index > 1 && 'mt-1 border-border border-t')}
+                        className={cn(
+                          'px-2 pt-2 pb-1 text-faint text-xs',
+                          index > 0 && items[index - 1]?.kind !== 'none' && 'mt-1 border-border border-t',
+                        )}
                       >
                         {item.section}
                       </div>
