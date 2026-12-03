@@ -2323,7 +2323,6 @@
             }
         }
     ],
-    "programs_schedules_footer": "Published schedules show on the board under the meeting, in this order. Publishing a schedule tells only its assignees; a draft stays out of sight of whoever does not prepare it.",
     "programs_schedule_conflict_title": "Not publishable yet.",
     "programs_schedule_conflict_body": [
         {

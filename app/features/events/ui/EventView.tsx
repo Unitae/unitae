@@ -353,8 +353,6 @@ export function EventView({
               />
             )
           })}
-          {/* The board's closing note: where published schedules go, and who is told. */}
-          {bySchedule && <p className="text-faint text-sm">{m.programs_schedules_footer()}</p>}
         </div>
 
         <EventItemEditor

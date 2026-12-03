@@ -2328,7 +2328,6 @@
             }
         }
     ],
-    "programs_schedules_footer": "Les plannings publiés apparaissent sur le tableau sous la réunion, dans cet ordre. Publier un planning n’avertit que les personnes de ce planning ; un planning en brouillon reste invisible pour qui ne le prépare pas.",
     "programs_schedule_conflict_title": "Pas encore publiable.",
     "programs_schedule_conflict_body": [
         {
