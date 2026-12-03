@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest'
 
 // Every file that reads events, or what hangs off one, takes the audience rule (seenBy, visibleTo: spec §5.3a, D35) or is
 // named here with why it need not: an event that is not for a reader reaches them through no screen, sheet, feed, e-mail
-// or response. A new file reading events fails until it is decided; so does one listed here that no longer needs to be.
+// or response. A new read of events fails until it is decided; so does one listed here that no longer needs to be.
+// What it cannot see is a read through another table's relation (an include, a _count): audience-readers.integration.test.ts
+// asks the readers themselves.
 
 const ROOT = join(import.meta.dirname, '../..')
 
@@ -108,8 +110,29 @@ const WITHOUT: Record<string, string> = {
   'app/shared/domain/export-account-data.server.ts': ARCHIVE,
 }
 
+/**
+ * The files that take the rule, with how many reads of events each makes: one added to a file that already takes it fails
+ * until it is decided too. Some of a file's may need none (the attendance pages, the reader's own assignments).
+ */
+const WITH: Record<string, number> = {
+  'app/features/dashboard/server/dashboard.server.ts': 5,
+  'app/features/display-board/server/dynamic-documents.server.ts': 9,
+  'app/features/display-board/server/events-list-document.server.ts': 5,
+  'app/features/display-board/server/programme-schedule-choices.queries.ts': 2,
+  'app/features/events/server/attendance.queries.ts': 6,
+  'app/features/events/server/days-off.queries.ts': 2,
+  'app/features/events/server/event-visibility.server.ts': 2,
+  'app/features/events/server/external-speakers.queries.ts': 2,
+  'app/features/events/server/list-external-speaker-cadence.server.ts': 3,
+  'app/features/events/server/list-user-cadence.server.ts': 3,
+  'app/features/events/server/list-user-service-cadence.server.ts': 3,
+  'app/features/events/server/member-engagement.queries.ts': 4,
+  'app/features/events/server/programme-list.queries.ts': 3,
+  'app/features/events/server/slot-candidate-facts.server.ts': 6,
+}
+
 const READS =
-  /\b(?:db|tx|unscopedDb|scoped)\.(?:event|item|itemRoom|schedule|eventFieldValue|attendance|recurrenceRule|eventPart|eventServicePart)\.(?:find\w+|count|aggregate|groupBy)\(/
+  /\b(?:db|tx|unscopedDb|scoped)\.(?:event|item|itemRoom|schedule|eventFieldValue|attendance|recurrenceRule|eventPart|eventServicePart)\.(?:find\w+|count|aggregate|groupBy)\(/g
 const SOURCE = /\.tsx?$/
 const RULE = /\b(?:seenBy|visibleTo)\(/
 
@@ -123,7 +146,7 @@ function sources(dir: string): string[] {
 
 const readers = sources(ROOT)
   .map(path => ({ file: join('app', relative(ROOT, path)), source: readFileSync(path, 'utf8') }))
-  .filter(({ source }) => READS.test(source))
+  .filter(({ source }) => source.search(READS) >= 0)
 
 describe('the files that read events', () => {
   it('finds them', () => {
@@ -133,6 +156,11 @@ describe('the files that read events', () => {
   it('each take the audience rule, or are named with why they need not', () => {
     const undecided = readers.filter(({ file, source }) => !RULE.test(source) && WITHOUT[file] == null)
     expect(undecided.map(({ file }) => file)).toEqual([])
+  })
+
+  it('take it in each of their reads, or as many as were decided', () => {
+    const taking = readers.filter(({ source }) => RULE.test(source))
+    expect(Object.fromEntries(taking.map(({ file, source }) => [file, source.match(READS)?.length ?? 0]))).toEqual(WITH)
   })
 
   it('names none that takes the rule, or reads no event any more', () => {
