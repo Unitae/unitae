@@ -5,7 +5,7 @@ title: Où voir les réunions qui reviennent chaque semaine ?
 summary: La page Évènements récurrents liste ce qui revient chaque semaine, type par type, avec les évènements à venir de chaque récurrence.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: récurrence, récurrences, évènement récurrent, évènements récurrents, chaque semaine, répétition, régulier, réunion régulière, jour, horaires, à partir du, terminée
+keywords: récurrence, récurrences, évènement récurrent, évènements récurrents, chaque semaine, répétition, régulier, réunion régulière, jour, horaires, à partir du, terminée, arrêter, supprimer, dernier jour
 related: schedules
 order: 3
 ---
@@ -26,7 +26,7 @@ Cliquez sur une ligne : la récurrence s’ouvre à côté de la liste sur un gr
 
 ## Créer une récurrence
 
-**Nouvelle récurrence**, en haut de la page, demande d’abord son type, puis son rythme : le jour de la semaine, les horaires (aucun pour un type de jours entiers), à partir de quand et, si elle s’arrête, jusqu’à quand. Donnez-lui un nom si ses évènements ne prennent pas celui du type, répondez aux questions du type et choisissez les personnes de ses services remplis dans le formulaire, comme les conducteurs. Ses évènements se créent dans la nuit, deux mois à l’avance, chacun avec ces réponses et ces personnes ; un planning qu’elles remplissent entièrement est publié d’emblée, sans prévenir personne d’autre.
+**Nouvelle règle de récurrence**, en haut de la page, demande d’abord son type, puis son rythme : le jour de la semaine, les horaires (aucun pour un type de jours entiers), à partir de quand et, si elle s’arrête, jusqu’à quand. Donnez-lui un nom si ses évènements ne prennent pas celui du type, répondez aux questions du type et choisissez les personnes de ses services remplis dans le formulaire, comme les conducteurs. Ses évènements se créent dans la nuit, deux mois à l’avance, chacun avec ces réponses et ces personnes ; un planning qu’elles remplissent entièrement est publié d’emblée, sans prévenir personne d’autre.
 
 Chaque personne choisie est prévenue une fois, par e-mail, quand vous enregistrez la récurrence.
 
@@ -46,3 +46,15 @@ Ce qu’un évènement a de propre, comme une réponse ou une personne, il le ga
 Les personnes d’un planning publié qui change de date reçoivent un seul e-mail, avec toutes leurs attributions, leur ancienne date et la nouvelle. Une personne que la récurrence nomme est prévenue une fois pour la récurrence. Un changement à venir se voit sur la ligne de la récurrence ; **Modifier ce changement**, dans son panneau, le reprend.
 
 Un évènement qu’on renomme ou qu’on déplace sur sa propre page devient propre à lui-même : la récurrence ne le change plus.
+
+## Arrêter une récurrence
+
+**Arrêter…**, dans le panneau d’une récurrence, demande son **dernier jour**. Après lui :
+
+- ses évènements sont supprimés avec leurs plannings, même ceux que vous avez préparés ;
+- un évènement changé pour lui seul, dont l’assistance est saisie ou déjà commencé reste ;
+- le changement à venir qu’elle affiche disparaît aussi, et une récurrence dont aucun jour n’est venu est supprimée.
+
+La fenêtre dit combien d’évènements disparaissent, lesquels restent et combien de personnes sont prévenues, avant que vous ne confirmiez. Une personne attribuée dans un planning publié reçoit un seul e-mail, avec les dates de toutes ses attributions annulées.
+
+Une récurrence qui a une fin montre **Changer la fin…** à la place : un jour plus tôt l’arrête de la même façon, un jour plus tard ou **Sans fin** fait revenir ses évènements, qui se créent dans la nuit. Personne n’est prévenu d’une fin changée. Une semaine que vous aviez supprimée avant l’arrêt revient alors aussi.

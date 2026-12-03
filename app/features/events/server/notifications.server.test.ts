@@ -1,3 +1,4 @@
+import { render } from 'react-email'
 import { describe, expect, it } from 'vitest'
 import * as m from '~/i18n/paraglide/messages'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
@@ -22,11 +23,13 @@ const CONGREGATION: CongregationInfo = {
 const RECIPIENT = { email: 'r@test.org', firstname: 'Jean' }
 
 const EXPECTED_TYPES = ['programme.assignment.assigned', 'programme.assignment.unassigned']
+// Each lists several assignments: the cases of one do not fit them.
+const LISTING_TYPES = ['programme.assignment.moved', 'programme.assignment.cancelled']
 
 describe('eventsNotifications', () => {
   it('registers every programme.assignment.* type', () => {
     const registered = new Set(eventsNotifications.map(d => d.type))
-    for (const type of EXPECTED_TYPES) {
+    for (const type of [...EXPECTED_TYPES, ...LISTING_TYPES]) {
       expect(registered.has(type), `${type} should be registered`).toBe(true)
     }
   })
@@ -99,4 +102,35 @@ describe('an assignment e-mail names the room', () => {
       expect(nameIn(def, 'en', null)).toBe('Sample part')
     },
   )
+})
+
+// Read as its reader does, in French: each assignment with its room and date.
+describe('the « Attributions annulées » e-mail', () => {
+  it('says the assignments that go', async () => {
+    const def = eventsNotifications.find(each => each.type === 'programme.assignment.cancelled')
+    if (def == null) throw new Error('cancelled missing')
+    const text = await runWithLocale('fr', async () => {
+      const payload = def.payload.parse({
+        eventName: 'Prédication',
+        assignments: [
+          {
+            itemId: 1,
+            assignmentName: 'Lecture',
+            room: { name: 'Salle B', isMain: false },
+            role: 'speaker',
+            date: 'mer. 16 déc. 09:30',
+          },
+          { itemId: 2, assignmentName: 'Conducteur', role: 'servant', date: 'mer. 23 déc. 09:30' },
+        ],
+        link: '/board',
+      })
+      const html = await render(def.renderEmail({ payload, recipient: RECIPIENT, congregation: CONGREGATION }), {
+        plainText: true,
+      })
+      return html.replace(/\s+/g, ' ')
+    })
+    expect(text).toContain(
+      'Ces attributions de « Prédication » n’ont plus lieu : Lecture — Salle B mer. 16 déc. 09:30 Conducteur mer. 23 déc. 09:30',
+    )
+  })
 })

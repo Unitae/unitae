@@ -33,6 +33,10 @@ const ALLOWED: Record<string, { strings: string[]; why: string }> = {
     ],
     why: 'sample data for the email preview server, never sent',
   },
+  'features/events/emails/event-parts-cancelled.tsx': {
+    strings: ['Réunion pour la prédication', 'mer. 16 déc. 9:30'],
+    why: 'sample data for the email preview server, never sent',
+  },
   'features/events/emails/event-part-unassigned.tsx': {
     strings: ['Réunion de milieu de semaine'],
     why: 'sample data for the email preview server, never sent',

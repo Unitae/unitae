@@ -19,7 +19,7 @@ interface ProgrammesSectionProps {
 }
 
 /**
- * « Programmes », for those who fill them: coming meetings that still have empty slots, drafts
+ * « Évènements », for those who fill them: coming meetings that still have empty slots, drafts
  * included since that is where slots get filled. Each row opens the meeting's editor.
  */
 export function ProgrammesSection({ open, canCreate, timeZone }: ProgrammesSectionProps) {

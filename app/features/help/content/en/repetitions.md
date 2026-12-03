@@ -5,7 +5,7 @@ title: Where can I see the meetings that come back every week?
 summary: The Recurring events page lists what comes back every week, type by type, with the upcoming events of each one.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: recurring, recurring events, every week, repeat, regular, regular meeting, day, times, from, ended
+keywords: recurring, recurring events, every week, repeat, regular, regular meeting, day, times, from, ended, stop, delete, last day
 related: schedules
 order: 3
 ---
@@ -26,7 +26,7 @@ Click a row: the recurring event opens beside the list on a large screen, over i
 
 ## Creating a recurring event
 
-**New recurring event**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions and choose the people of its services filled in the form, such as the conductors. Its events are created overnight, two months ahead, each with those answers and people; a schedule they fill entirely is published at once, telling no one else.
+**New recurrence rule**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions and choose the people of its services filled in the form, such as the conductors. Its events are created overnight, two months ahead, each with those answers and people; a schedule they fill entirely is published at once, telling no one else.
 
 Each person chosen is told once, by e-mail, when you save the recurring event.
 
@@ -46,3 +46,15 @@ What an event holds of its own, such as an answer or a person, it keeps; the res
 The people of a published schedule that changes date get a single e-mail, with all their assignments, their old date and the new one. A person the recurring event names is told once, about the recurring event. A change to come shows on the recurring event’s row; **Edit this change**, in its panel, takes it up again.
 
 An event renamed or moved on its own page becomes its own: the recurring event no longer changes it.
+
+## Stopping a recurring event
+
+**Stop…**, in a recurring event’s panel, asks for its **last day**. After it:
+
+- its events are deleted with their schedules, even those you prepared;
+- an event changed on its own, with attendance recorded, or already started stays;
+- the change to come it shows goes too, and a recurring event none of whose days has come is deleted.
+
+The window says how many events go, which stay and how many people are told, before you confirm. A person assigned in a published schedule gets a single e-mail with the dates of all their cancelled assignments.
+
+A recurring event that has an end shows **Change the end…** instead: an earlier day stops it the same way, a later day or **No end** brings its events back, created overnight. Nobody is told of a changed end. A week you had deleted before it stopped then comes back too.

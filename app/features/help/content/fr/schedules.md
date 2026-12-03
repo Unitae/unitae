@@ -10,7 +10,7 @@ related: my-parts, absences, external-speakers
 order: 2
 ---
 
-Une réunion a ses **plannings** : son planning **spirituel** (les parties, avec leur orateur et leur lecteur) et ses **services** (l’accueil, l’audio-vidéo, l’estrade…). Chacun a son bloc sur la page de la réunion, dans **Réunions › Programmes** : son nom, sa sorte, son responsable, son état et ses boutons.
+Une réunion a ses **plannings** : son planning **spirituel** (les parties, avec leur orateur et leur lecteur) et ses **services** (l’accueil, l’audio-vidéo, l’estrade…). Chacun a son bloc sur la page de la réunion, dans **Réunions › Évènements** : son nom, sa sorte, son responsable, son état et ses boutons.
 
 Le responsable d’un planning est le rôle que son modèle nomme : son titulaire et ses adjoints. Ceux qui tiennent ce rôle remplissent et publient ce planning, et modifient ses parties ou ses services (**Modifier le planning**). Un planning sans responsable revient à ceux qui gèrent les programmes.
 
@@ -22,7 +22,7 @@ Un planning de services peut aussi se remplir dans le formulaire de l’évènem
 
 ## Créer un évènement
 
-Dans **Réunions › Programmes**, **Nouveau** ouvre **Créer un nouvel évènement** : choisissez un type et un jour. Les horaires de la dernière récurrence du type sont déjà remplis, ou son dernier jour s’il dure des jours entiers : changez-les si cet évènement en a d’autres. L’évènement arrive avec les plannings qu’utilise son type, que la page montre avant la création, et s’ouvre ensuite pour le compléter. Les réunions régulières, elles, se créent d’elles-mêmes, deux mois à l’avance. Si le type a déjà un évènement ce jour-là, la page propose **Voir cet évènement** au lieu d’en créer un second.
+Dans **Réunions › Évènements**, **Nouveau** ouvre **Créer un nouvel évènement** : choisissez un type et un jour. Les horaires de la dernière récurrence du type sont déjà remplis, ou son dernier jour s’il dure des jours entiers : changez-les si cet évènement en a d’autres. L’évènement arrive avec les plannings qu’utilise son type, que la page montre avant la création, et s’ouvre ensuite pour le compléter. Les réunions régulières, elles, se créent d’elles-mêmes, deux mois à l’avance. Si le type a déjà un évènement ce jour-là, la page propose **Voir cet évènement** au lieu d’en créer un second.
 
 Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services (une visioconférence, un nettoyage…) s’ajoute avec **Ajouter un planning**.
 

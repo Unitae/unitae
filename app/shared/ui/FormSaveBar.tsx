@@ -24,7 +24,8 @@ export function FormSaveBar({ changes, label, children }: FormSaveBarProps) {
         aria-label={m.form_save_bar()}
         dirty={changes != null && changes > 0}
         label={changes == null || changes === 0 ? label : m.form_changes({ count: changes })}
-        className="fixed inset-x-0 bottom-0 z-30 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:group-has-data-[state=expanded]/sidebar-wrapper:left-(--sidebar-width)"
+        // A date field here opens its calendar upwards: the library's opens below, off the screen at its bottom.
+        className="fixed inset-x-0 bottom-0 z-30 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:group-has-data-[state=expanded]/sidebar-wrapper:left-(--sidebar-width) [&_[role=dialog]]:top-auto [&_[role=dialog]]:bottom-full [&_[role=dialog]]:mt-0 [&_[role=dialog]]:mb-1"
       >
         {children}
       </SaveBar>

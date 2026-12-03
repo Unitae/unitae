@@ -242,6 +242,7 @@ function RepetitionBanner({ origin }: { origin: EventOrigin }) {
       validUntil: null,
       ended: false,
       next: null,
+      chainEnd: null,
       upcomingEvents: 0,
       ownEvents: 0,
     },

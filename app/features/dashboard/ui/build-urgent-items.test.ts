@@ -20,7 +20,7 @@ vi.mock('~/i18n/paraglide/messages', () => ({
   dashboard_urgent_group_reports: ({ count, month }: { count: number; month: string }) =>
     count === 1 ? `1 missing report — ${month}` : `${count} missing — ${month}`,
   dashboard_origin_you: () => 'For you',
-  dashboard_origin_programmes: () => 'Programmes',
+  dashboard_origin_programmes: () => 'Évènements',
 }))
 vi.mock('~/i18n/paraglide/runtime', () => ({ getLocale: () => 'fr' }))
 
@@ -441,7 +441,7 @@ describe('buildUrgentItems ordering', () => {
     expect(items.map(i => [i.origin, i.personal])).toEqual([
       ['For you', true],
       ['For you', true],
-      ['Programmes', false],
+      ['Évènements', false],
     ])
   })
 })

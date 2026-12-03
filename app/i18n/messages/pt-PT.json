@@ -69,20 +69,20 @@
     "audit_log_action_publisher_activity_updated": "Relatório alterado",
     "audit_log_action_publisher_activity_deleted": "Relatório eliminado",
     "audit_log_action_congregation_settings_updated": "Definições da congregação alteradas",
-    "audit_log_action_event_created": "Programa criado",
-    "audit_log_action_event_released": "Programa publicado",
+    "audit_log_action_event_created": "Evento criado",
+    "audit_log_action_event_released": "Evento publicado",
     "audit_log_action_event_kind_changed": "Tipo de evento de uma reunião alterado",
-    "audit_log_action_event_unreleased": "Programa retirado",
+    "audit_log_action_event_unreleased": "Evento retirado",
     "audit_log_action_schedule_published": "Planeamento publicado",
     "audit_log_action_schedule_unpublished": "Planeamento retirado",
     "audit_log_action_schedule_added": "Planeamento adicionado",
     "audit_log_action_schedule_renamed": "Planeamento renomeado",
     "audit_log_action_schedule_rooms_changed": "Salas de uma parte alteradas",
     "audit_log_action_schedule_deleted": "Planeamento eliminado",
-    "audit_log_action_event_deleted": "Programa eliminado",
+    "audit_log_action_event_deleted": "Evento eliminado",
     "audit_log_entity_absence": "Ausência",
-    "audit_log_entity_event": "Programa",
-    "audit_log_group_events": "Programas",
+    "audit_log_entity_event": "Evento",
+    "audit_log_group_events": "Eventos",
     "audit_log_entity_user": "Conta",
     "audit_log_entity_congregation": "Congregação",
     "audit_log_entity_board_document": "Documento",
@@ -104,7 +104,7 @@
     "sidebar_publishers": "Publicadores",
     "sidebar_publisher_groups": "Grupos de serviço de campo",
     "sidebar_my_group": "O meu grupo",
-    "sidebar_programs": "Programas",
+    "sidebar_programs": "Eventos",
     "sidebar_repetitions": "Eventos recorrentes",
     "sidebar_absences": "Ausências",
     "sidebar_territories": "Territórios",
@@ -313,6 +313,7 @@
     "notification_programme_assignment_assigned": "Foi-lhe atribuída uma designação ou tarefa",
     "notification_programme_assignment_unassigned": "Foi-lhe retirada uma designação ou tarefa",
     "notification_programme_assignment_moved": "As suas designações mudam de data",
+    "notification_programme_assignment_cancelled": "As suas designações são canceladas",
     "board_sections_new_success": "A secção “{name}” foi criada com êxito.",
     "board_sections_edit_success": "A secção “{name}” foi atualizada com êxito.",
     "board_sections_visibility_self_lockout_warning": "Não vai receber as notificações desta secção.",
@@ -886,6 +887,7 @@
     "email_territory_sync_failed_subject": "A sincronização BANO falhou",
     "email_programme_assigned_subject": "Foi-lhe atribuída uma designação no programa",
     "email_programme_moved_subject": "As suas designações mudam de data",
+    "email_programme_cancelled_subject": "Designações canceladas",
     "email_programme_unassigned_subject": "A sua designação no programa foi cancelada",
     "verify_email_title": "Confirmar o seu endereço de e-mail",
     "verify_email_message": "Para terminar, abra a ligação enviada para {email}. É válida durante 24 horas.",
@@ -1070,9 +1072,9 @@
     "settings_template_schedules_unnamed_hint_responsible": "Sem nome, como o que o tipo já utiliza: peça a quem gere os modelos de planeamento que lhe dê um nome",
     "settings_template_schedules_stale": "A lista mudou entretanto. Recarregue a página.",
     "settings_template_schedules_saved": "Planeamentos atualizados.",
-    "settings_template_schedules_hint": "Os novos eventos deste tipo recebem estes planeamentos. As respetivas partes e serviços definem-se em “Modelos de planeamento”.",
-    "settings_template_schedules_hint_responsible": "Os novos eventos deste tipo recebem estes planeamentos. Para alterar as suas partes ou serviços, peça a quem gere os modelos de planeamento.",
-    "settings_template_schedules_empty": "Nenhum planeamento: os novos eventos deste tipo começam vazios.",
+    "settings_template_schedules_hint": "Os novos eventos deste tipo são criados com os seguintes planeamentos. Para alterar um planeamento, consulte a página “Modelos de planeamento”.",
+    "settings_template_schedules_hint_responsible": "Os novos eventos deste tipo são criados com os seguintes planeamentos. Para alterar as suas partes ou serviços, peça a quem gere os modelos de planeamento.",
+    "settings_template_schedules_empty": "Nenhum planeamento selecionado para este tipo de evento",
     "settings_template_system_locked_intent": "Este tipo é gerido pela aplicação — só pode alterar a cor.",
     "settings_template_edit_part_updated": "Parte atualizada.",
     "settings_template_edit_part_added": "Parte adicionada.",
@@ -1809,8 +1811,8 @@
     "programs_absences_declared": "declarada em {date}",
     "programs_absences_reassign": "Reatribuir",
     "programs_absences_reassign_aria": "Reatribuir {part} em {date}",
-    "programs_absences_view_programme": "Ver o programa",
-    "programs_absences_view_programme_aria": "Ver o programa de {date}",
+    "programs_absences_view_programme": "Ver o evento",
+    "programs_absences_view_programme_aria": "Ver o evento de {date}",
     "list_period_aria": "Período: {period}",
     "list_period_label": "Período",
     "list_period_preset_4_weeks": "Próximas 4 semanas",
@@ -1828,7 +1830,7 @@
     "programs_absences_clear_search": "Limpar a pesquisa",
     "programs_absences_nothing_to_review_title": "Nada a verificar",
     "programs_absences_nothing_to_review_description": "Nenhuma designação coincide com uma ausência nestas semanas.",
-    "programs_meta_title": "Programas - Unitae",
+    "programs_meta_title": "Eventos - Unitae",
     "programs_count": [
         {
             "declarations": [
@@ -1837,8 +1839,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} programa",
-                "countPlural=*": "{count} programas"
+                "countPlural=one": "{count} evento",
+                "countPlural=*": "{count} eventos"
             }
         }
     ],
@@ -1874,21 +1876,21 @@
     "programs_panel_previous_service": "Serviço anterior",
     "programs_panel_next_service": "Serviço seguinte",
     "programs_weeks_hint": "As semanas decorrem de segunda-feira a domingo",
-    "programs_filter_label": "Quais programas",
+    "programs_filter_label": "Quais eventos",
     "programs_filter_all": "Todos",
     "programs_filter_drafts": "Rascunhos",
     "programs_filter_review": "A verificar",
-    "programs_table_label": "Programas, semana a semana",
-    "programs_table_programme": "Programa",
+    "programs_table_label": "Eventos, semana a semana",
+    "programs_table_programme": "Evento",
     "programs_table_parts": "Partes",
     "programs_table_services": "Serviços",
     "programs_table_status": "Estado",
     "programs_table_review": "A verificar",
-    "programs_select_all": "Selecionar os programas apresentados",
+    "programs_select_all": "Selecionar os eventos apresentados",
     "programs_select_one": "Selecionar {name} em {date}",
     "programs_week_of": "Semana de {date}",
     "programs_this_week": "esta semana",
-    "programs_week_empty": "sem programa",
+    "programs_week_empty": "sem eventos",
     "programs_week_create": "Criar",
     "programs_week_create_aria": "Criar um evento na semana de {date}",
     "programs_absent": [
@@ -1930,10 +1932,10 @@
             }
         }
     ],
-    "programs_none_in_period_title": "Não há programas de {from} a {to}",
-    "programs_none_in_period_description": "Os próximos programas ainda não foram criados.",
+    "programs_none_in_period_title": "Não há eventos de {from} a {to}",
+    "programs_none_in_period_description": "Os próximos eventos ainda não foram criados.",
     "programs_no_drafts_title": "Não há rascunhos",
-    "programs_no_drafts_description": "Todos os programas do período estão publicados.",
+    "programs_no_drafts_description": "Todos os eventos do período estão publicados.",
     "programs_nothing_to_review_title": "Nada a verificar",
     "programs_nothing_to_review_description": "Ninguém está ausente num dia em que tenha uma designação ou tarefa nestas semanas.",
     "programs_selection": [
@@ -2006,7 +2008,7 @@
             }
         }
     ],
-    "programs_bulk_preview_not_yours_hint": "Só o responsável de um planeamento o publica, ou alguém que pode publicar todos os programas.",
+    "programs_bulk_preview_not_yours_hint": "Só o responsável de um planeamento o publica, ou alguém que pode publicar todos os eventos.",
     "programs_bulk_preview_conflicts": [
         {
             "declarations": [
@@ -2088,7 +2090,7 @@
         }
     ],
     "programs_bulk_unrelease_all": "Voltar ao rascunho",
-    "programs_bulk_unrelease_some_one": "Repor o programa publicado como rascunho",
+    "programs_bulk_unrelease_some_one": "Repor o evento publicado como rascunho",
     "programs_bulk_unrelease_some_other": [
         {
             "declarations": [
@@ -2097,8 +2099,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Repor {count} programa publicado como rascunho",
-                "countPlural=*": "Repor {count} programas publicados como rascunho"
+                "countPlural=one": "Repor {count} evento publicado como rascunho",
+                "countPlural=*": "Repor {count} eventos publicados como rascunho"
             }
         }
     ],
@@ -2137,8 +2139,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Eliminar {count} programa?",
-                "countPlural=*": "Eliminar {count} programas?"
+                "countPlural=one": "Eliminar {count} evento?",
+                "countPlural=*": "Eliminar {count} eventos?"
             }
         }
     ],
@@ -2150,8 +2152,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "As partes e os serviços são eliminados com o programa, juntamente com as designações já feitas.",
-                "countPlural=*": "As partes e os serviços são eliminados com os programas, juntamente com as designações já feitas."
+                "countPlural=one": "As partes e os serviços são eliminados com o evento, juntamente com as designações já feitas.",
+                "countPlural=*": "As partes e os serviços são eliminados com os eventos, juntamente com as designações já feitas."
             }
         }
     ],
@@ -2169,7 +2171,7 @@
             }
         }
     ],
-    "programs_page_title": "Programas",
+    "programs_page_title": "Eventos",
     "programs_awaiting_badge": "Ainda não há programas",
     "programs_create_programme_button": "Criar o programa",
     "programs_create_programme_success": "Programa criado.",
@@ -2219,8 +2221,8 @@
             }
         }
     ],
-    "programs_bulk_not_permitted": "Não tem permissão para publicar os programas selecionados.",
-    "programs_bulk_delete_not_permitted": "Não tem permissão para eliminar os programas selecionados.",
+    "programs_bulk_not_permitted": "Não tem permissão para publicar os eventos selecionados.",
+    "programs_bulk_delete_not_permitted": "Não tem permissão para eliminar os eventos selecionados.",
     "programs_schedules_empty": [
         {
             "declarations": [
@@ -2321,7 +2323,6 @@
             }
         }
     ],
-    "programs_schedules_footer": "Os planeamentos publicados aparecem no quadro sob a reunião, por esta ordem. Publicar um planeamento só avisa os seus designados; um planeamento em rascunho fica invisível para quem não o prepara.",
     "programs_schedule_conflict_title": "Ainda não pode ser publicado.",
     "programs_schedule_conflict_body": [
         {
@@ -2484,7 +2485,7 @@
         }
     ],
     "programs_bulk_invalid_payload": "A seleção é inválida. Atualize a página e tente novamente.",
-    "programs_empty_title": "Ainda não há programas",
+    "programs_empty_title": "Ainda não há eventos",
     "programs_empty_description": "As reuniões são criadas a partir dos tipos de evento da congregação.",
     "programs_new_meta_title": "Criar um novo evento - Unitae",
     "programs_new_page_title": "Criar um novo evento",
@@ -2531,13 +2532,13 @@
         }
     ],
     "programs_new_template_title": "Tipo",
-    "programs_new_template_description": "O tipo dá os seus planeamentos.",
+    "programs_new_template_description": "O tipo do evento.",
     "programs_new_freeform_name": "Outro evento",
     "programs_new_freeform_description": "Um nome e um horário; as partes podem ser adicionadas depois",
     "programs_new_date_title": "Data",
-    "programs_new_date_description_template": "Os horários são os da sua última recorrência; pode alterá-los.",
+    "programs_new_date_description_template": "A data e os horários do evento.",
     "programs_new_date_description_freeform": "Nome que aparece na lista e no quadro de anúncios, dia e horário.",
-    "programs_new_date_description_template_days": "O primeiro e o último dia; o tipo dá a duração, que pode alterar.",
+    "programs_new_date_description_template_days": "O primeiro e o último dia do evento.",
     "programs_new_date_description_freeform_days": "Nome que aparece na lista e no quadro de anúncios, primeiro e último dia.",
     "programs_new_name_label": "Nome",
     "programs_new_day_label": "Data",
@@ -2591,7 +2592,7 @@
     "programs_new_see_existing": "Ver este evento",
     "programs_new_error_unavailable": "Este tipo já não pode ser usado aqui: recarregue a página.",
     "programs_new_flash_single": "Evento criado como rascunho.",
-    "programs_view_meta_title": "Programa - Unitae",
+    "programs_view_meta_title": "Evento - Unitae",
     "programs_view_spiritual_program": "Programa espiritual",
     "programs_view_services": "Serviços",
     "programs_view_part_col": "Parte",
@@ -2635,7 +2636,8 @@
     "programs_view_part_in_room": "{part} · {room}",
     "programs_view_unassign_item": "Retirar a designação de {name}",
     "programs_view_external_badge": "Visitante",
-    "programs_delete_dialog_title": "Eliminar este programa?",
+    "programs_delete_dialog_title": "Eliminar este evento?",
+    "programs_delete_programme_title": "Eliminar este programa?",
     "programs_delete_dialog_description": "“{name}”, em {date}, será eliminado, juntamente com as partes, os serviços e as respetivas designações. Esta ação não pode ser desfeita.",
     "programs_delete_submit": "Eliminar evento",
     "programs_delete_meeting_title": "Eliminar esta reunião?",
@@ -3965,6 +3967,9 @@
     "email_programme_moved_heading": "As suas designações mudam de data.",
     "email_programme_moved_body": "{eventName} realiza-se {eventDate}. Eis as suas designações, com a data anterior e a nova.",
     "email_programme_moved_line": "{before} → {after}",
+    "email_programme_cancelled_preview": "Há designações que já não se realizam…",
+    "email_programme_cancelled_heading": "Designações canceladas.",
+    "email_programme_cancelled_body": "Estas designações de “{eventName}” já não se realizam:",
     "email_programme_assigned_greeting": "Olá, {name}!",
     "email_programme_assigned_body_1": "Foi-lhe atribuída a função de {role} em “{assignmentName}”, na reunião {eventName} ({eventDate}).",
     "email_programme_assigned_body_2": "Consulte a página do programa para ver o tema, os detalhes e quaisquer recursos associados.",
@@ -4654,7 +4659,7 @@
         }
     ],
     "dashboard_origin_you": "Para si",
-    "dashboard_origin_programmes": "Programas",
+    "dashboard_origin_programmes": "Eventos",
     "dashboard_urgent_open_slots": "{count} por atribuir — {eventName}",
     "dashboard_urgent_group_reports": [
         {
@@ -4713,12 +4718,12 @@
     "dashboard_reports_previous": "{received} / {expected} em {month}",
     "dashboard_territories_assign": "Atribuir",
     "dashboard_attributions_link": "Ver designações de território",
-    "dashboard_programmes_title": "Programas",
+    "dashboard_programmes_title": "Eventos",
     "dashboard_programmes_meta": "Próximas 4 semanas",
     "dashboard_programmes_open": "{count} por atribuir",
     "dashboard_programmes_draft": "Rascunho",
     "dashboard_programmes_all_filled": "Todas as partes estão atribuídas para as próximas 4 semanas",
-    "dashboard_programmes_link": "Ver programas",
+    "dashboard_programmes_link": "Ver eventos",
     "dashboard_roll_total": "Publicadores",
     "dashboard_roll_active": "Ativos",
     "dashboard_roll_arrived": "Chegaram desde setembro",
@@ -4829,7 +4834,7 @@
     "publishers_record_login_id": "Conta",
     "publishers_record_login_can_sign_in": "Pode iniciar sessão no Unitae",
     "publishers_record_login_none": "Sem conta",
-    "publishers_record_programme": "Programa",
+    "publishers_record_programme": "Eventos",
     "publishers_record_assignments": [
         {
             "declarations": [
@@ -4843,7 +4848,7 @@
             }
         }
     ],
-    "publishers_record_see_programs": "Ver programas",
+    "publishers_record_see_programs": "Ver eventos",
     "publishers_record_service_slot": "serviço",
     "publishers_record_absent_that_day": "Ausente nesse dia",
     "publishers_record_planned_absences": "Ausências planeadas",
@@ -5932,6 +5937,7 @@
     "notification_programme_assignment_assigned_description": "Meia hora depois, caso a designação seja entretanto cancelada.",
     "notification_programme_assignment_unassigned_description": "Só se a designação já lhe tiver sido comunicada.",
     "notification_programme_assignment_moved_description": "Meia hora depois, quando uma recorrência muda de dia ou de horário.",
+    "notification_programme_assignment_cancelled_description": "Meia hora depois, quando uma recorrência termina ou um tipo de evento é eliminado.",
     "account_privacy_subtitle": "Os seus dados pessoais e os seus direitos.",
     "account_consent_title": "Consentimento",
     "account_consent_given": "Dado em {date} · versão {version}",
@@ -6340,8 +6346,8 @@
     "settings_template_delete_description": "“{name}” será removido, com os modelos de planeamento que só ele utiliza. Os que outro tipo utiliza ficam. Ainda não foi criado nenhum programa com este tipo.",
     "settings_template_saved": "Tipo guardado.",
     "settings_template_fields_title": "Informações",
-    "settings_template_fields_hint": "As perguntas feitas a cada evento deste tipo. O olho: mostrada nos documentos do quadro, no ecrã e em papel.",
-    "settings_template_fields_empty": "Nenhuma: o formulário de um evento deste tipo não tem secção « Informações ».",
+    "settings_template_fields_hint": "As informações são campos personalizados que só existirão neste tipo de evento. Permitem guardar todo o tipo de dados, que serão depois utilizados nos programas.",
+    "settings_template_fields_empty": "Nenhuma informação específica é pedida para este tipo de evento",
     "settings_template_fields_add": "Adicionar uma informação",
     "settings_template_fields_edit": "Alterar {name}",
     "settings_template_fields_remove": "Retirar {name}",
@@ -6514,7 +6520,7 @@
     "audit_log_action_external_speaker_archived": "Orador visitante removido da lista",
     "audit_log_action_external_speaker_unarchived": "Orador visitante reintegrado na lista",
     "audit_log_action_event_field_values_changed": "Informações de um evento alteradas",
-    "audit_log_action_event_updated": "Programa alterado",
+    "audit_log_action_event_updated": "Evento alterado",
     "audit_log_action_day_off_created": "Ausência adicionada",
     "audit_log_action_day_off_deleted": "Ausência eliminada",
     "audit_log_group_access": "Início de sessão e segurança",
@@ -8010,7 +8016,7 @@
     "settings_schedule_templates_room_down": "Descer",
     "repetitions_meta_title": "Eventos recorrentes",
     "repetitions_title": "Eventos recorrentes",
-    "repetitions_subtitle": "O que se repete todas as semanas. Cada recorrência cria os seus eventos com dois meses de antecedência.",
+    "repetitions_subtitle": "Esta página lista as regras de recorrência. Os eventos são criados automaticamente com dois meses de antecedência a partir destas regras.",
     "repetitions_search_placeholder": "Pesquisar uma recorrência",
     "repetitions_search_short": "Pesquisar",
     "repetitions_show_ended": "Mostrar as recorrências terminadas",
@@ -8047,10 +8053,9 @@
         }
     ],
     "repetitions_empty_title": "Nenhuma recorrência",
-    "repetitions_empty_description": "Uma reunião que se repete todas as semanas cria-se com «Nova recorrência».",
+    "repetitions_empty_description": "Uma reunião que se repete todas as semanas cria-se com «Nova regra de recorrência».",
     "repetitions_no_match": "Nenhuma recorrência corresponde.",
     "repetitions_none_current": "Nenhuma recorrência em vigor. «Mostrar as recorrências terminadas» mostra as outras.",
-    "repetitions_footnote": "O responsável de um tipo vê as recorrências dos seus tipos; quem gere os programas vê todas. O responsável de um planeamento não tem acesso: preenche o seu planeamento em cada evento. «Outro evento» não é recorrente: não aparece aqui.",
     "repetitions_panel_title": "Cada {day}, {start} – {end}",
     "repetitions_panel_title_days": "Cada {day} · {days}",
     "repetitions_panel_since": "Desde",
@@ -8065,28 +8070,30 @@
     "repetitions_walk_next": "Recorrência seguinte",
     "audit_log_action_recurrence_rule_created": "Recorrência criada",
     "audit_log_action_recurrence_rule_updated": "Recorrência alterada",
+    "audit_log_action_recurrence_rule_ended": "Recorrência terminada",
+    "audit_log_action_recurrence_rule_deleted": "Recorrência eliminada",
     "repetitions_notice_when": "cada {day} às {start}, a partir de {from}",
     "repetitions_notice_when_days": "cada {day}, a partir de {from}",
     "repetitions_error_weekday": "Escolha um dia da semana.",
     "repetitions_error_until": "Não antes do primeiro dia.",
-    "repetitions_new": "Nova recorrência",
-    "repetitions_form_new_title": "Nova recorrência",
-    "repetitions_form_edit_title": "Alterar a recorrência",
+    "repetitions_new": "Nova regra de recorrência",
+    "repetitions_form_new_title": "Nova regra de recorrência",
+    "repetitions_form_edit_title": "Alterar a regra de recorrência",
     "repetitions_form_kind": "Tipo",
     "repetitions_form_kind_body": "O tipo dos seus eventos: as suas perguntas e os seus planeamentos.",
     "repetitions_form_kind_none": "Nenhum tipo para repetir: crie primeiro um tipo em Definições › Tipos de evento.",
     "repetitions_form_rhythm": "Ritmo",
-    "repetitions_form_rhythm_body": "Quando os seus eventos acontecem. São criados com dois meses de antecedência, com os planeamentos do seu tipo.",
+    "repetitions_form_rhythm_body": "Quando os seus eventos se realizam. A regra de recorrência cria os eventos com dois meses de antecedência, seguindo o ritmo indicado.",
     "repetitions_form_weekday": "Todas as semanas, à",
     "repetitions_form_start": "Início",
     "repetitions_form_end": "Fim",
     "repetitions_form_from": "A partir de",
     "repetitions_form_until": "Até",
-    "repetitions_form_until_hint": "Sem fim se vazio.",
+    "repetitions_form_until_hint": "Deixe vazio se não houver fim previsto para esta regra.",
     "repetitions_form_name": "Nome",
-    "repetitions_form_name_body": "O dos seus eventos. Por omissão, o nome do tipo.",
+    "repetitions_form_name_body": "O nome dado aos eventos criados por esta regra de recorrência. Por omissão, é o nome do tipo de evento.",
     "repetitions_form_duties_body": "Os mesmos todas as semanas, avisados quando grava; um evento pode ter os seus.",
-    "repetitions_form_submit_new": "Criar a recorrência",
+    "repetitions_form_submit_new": "Criar a regra de recorrência",
     "repetitions_form_submit": "Gravar",
     "repetitions_flash_created": "Recorrência criada. Os seus eventos são criados durante a noite.",
     "repetitions_flash_saved": "Recorrência gravada.",
@@ -8104,16 +8111,17 @@
         }
     ],
     "settings_template_repetitions": "Recorrências",
-    "settings_template_repetitions_none": "Nenhuma: os seus eventos criam-se um a um.",
+    "settings_template_repetitions_none": "Nenhuma regra definida",
     "settings_template_repetitions_see": "Ver",
     "repetitions_change_from": "A partir de",
     "repetitions_change_list": "Próximos eventos",
     "repetitions_change_none": "Nenhum evento criado a partir dessa data. Os seguintes terão os novos valores.",
-    "repetitions_change_footnote": "O que um evento alterou só para si, mantém-no; o resto segue a recorrência. Um evento com a assistência registada nunca muda de dia.",
+    "repetitions_change_footnote": "Se um evento foi alterado manualmente e já não segue a recorrência, não é alterado por esta mudança. Do mesmo modo, um evento cuja assistência já está registada não pode ser alterado, pois já se realizou.",
     "repetitions_change_values": "terá os novos valores",
     "repetitions_change_moves": "→ {to}",
     "repetitions_change_prepared": "preparado",
-    "repetitions_change_left": "fica como está",
+    "repetitions_change_already_prepared": "já preparado",
+    "repetitions_change_left": "sem alteração",
     "repetitions_change_own": "tem valores próprios",
     "repetitions_change_keeps": "mantém-nos",
     "repetitions_change_counted": "assistência registada",
@@ -8180,14 +8188,145 @@
     ],
     "repetitions_panel_change_edit": "Alterar esta mudança",
     "repetitions_own_banner_left": "Fazia parte de «{repetition}»",
-    "repetitions_own_banner_left_body": "A recorrência mudou; este evento ficou como estava.",
+    "repetitions_own_banner_left_body": "A recorrência mudou ou terminou; este evento ficou como estava.",
     "repetitions_panel_edit": "Alterar",
     "repetitions_own_banner": "Faz parte de «{repetition}»",
-    "repetitions_own_banner_body": "O que alterar aqui vale apenas para este evento. Para os seguintes, altere a recorrência.",
-    "repetitions_own_edit": "Alterar a recorrência",
+    "repetitions_own_banner_body": "O que alterar aqui vale apenas para este evento. Para os seguintes, altere a regra de recorrência.",
+    "repetitions_own_edit": "Alterar a regra de recorrência",
     "repetitions_own_inherited": "da recorrência",
     "repetitions_own_value": "Próprio deste evento",
     "repetitions_own_back": "voltar a {value}",
     "repetitions_own_back_none": "voltar a nenhuma resposta",
-    "repetitions_own_reverted": "Valor da recorrência reposto."
+    "repetitions_own_reverted": "Valor da recorrência reposto.",
+    "repetitions_panel_stop": "Terminar…",
+    "repetitions_panel_change_end": "Mudar o fim…",
+    "repetitions_end_title": "Terminar «{title}»?",
+    "repetitions_end_title_change": "Mudar o fim de «{title}»",
+    "repetitions_end_description": "Deixa de ter eventos depois do seu último dia.",
+    "repetitions_end_loading": "A ler os seus eventos…",
+    "repetitions_end_last_day": "Último dia",
+    "repetitions_end_endless": "Sem fim",
+    "repetitions_end_stop": "Terminar",
+    "repetitions_end_save": "Guardar",
+    "repetitions_end_not_started": "Nenhum dos seus dias chegou: a recorrência é eliminada.",
+    "repetitions_end_change": "A mudança prevista, a partir de {day}, também desaparece.",
+    "repetitions_end_none": "Nenhum evento a eliminar.",
+    "repetitions_end_goes_one_prepared": "1 evento preparado eliminado, com os seus planeamentos.",
+    "repetitions_end_follows": "Outra recorrência deste tipo começa em {day}: fica.",
+    "repetitions_end_goes": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento eliminado, com os seus planeamentos.",
+                "countPlural=*": "{count} eventos eliminados, com os seus planeamentos."
+            }
+        }
+    ],
+    "repetitions_end_goes_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento eliminado",
+                "countPlural=*": "{count} eventos eliminados"
+            }
+        }
+    ],
+    "repetitions_end_prepared_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} preparado",
+                "countPlural=*": "{count} preparados"
+            }
+        }
+    ],
+    "repetitions_end_goes_prepared": "{events}, dos quais {prepared}, com os seus planeamentos.",
+    "repetitions_end_own": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento com valores próprios fica ({days}).",
+                "countPlural=*": "{count} eventos com valores próprios ficam ({days})."
+            }
+        }
+    ],
+    "repetitions_end_counted": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento com assistência registada fica ({days}).",
+                "countPlural=*": "{count} eventos com assistência registada ficam ({days})."
+            }
+        }
+    ],
+    "repetitions_end_past": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento já começado fica ({days}).",
+                "countPlural=*": "{count} eventos já começados ficam ({days})."
+            }
+        }
+    ],
+    "repetitions_end_told": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} pessoa é avisada por e-mail.",
+                "countPlural=*": "{count} pessoas são avisadas por e-mail."
+            }
+        }
+    ],
+    "repetitions_end_nobody": "Ninguém é avisado.",
+    "repetitions_end_goes_on": "Depois de {from}, os seus eventos voltam todas as semanas; são criados durante a noite, com dois meses de antecedência.",
+    "repetitions_end_goes_on_until": "Depois de {from}, os seus eventos voltam todas as semanas até {until}; são criados durante a noite, com dois meses de antecedência.",
+    "repetitions_end_error_past": "O último dia não pode ser no passado.",
+    "repetitions_end_error_ended": "Esta recorrência já terminou.",
+    "repetitions_end_flash_ended": "Recorrência terminada.",
+    "repetitions_end_flash_removed": "Recorrência eliminada.",
+    "repetitions_end_flash_lengthened": "Fim guardado.",
+    "repetitions_end_flash_deleted": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento eliminado.",
+                "countPlural=*": "{count} eventos eliminados."
+            }
+        }
+    ]
 }

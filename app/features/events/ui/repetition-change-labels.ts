@@ -123,11 +123,13 @@ function doesWhat(event: ComingEvent, plan: PlannedEvent, input: ChangeInput): s
         m.repetitions_change_end({ day: shortDay(input.before.validUntil ?? '', input.before.validUntil ?? '') }),
       )
     case 'left':
-      return joined(isWhat(event), m.repetitions_change_left())
+      return joined(m.repetitions_change_already_prepared(), m.repetitions_change_left())
     case 'dropped':
       return m.repetitions_change_dropped({ day: shortWhen(dayInSameWeek(plan.day, input.draft.weekDay)) })
     case 'follows':
-      return joined(isWhat(event), plan.moves ? goesTo(event, plan, input) : m.repetitions_change_values())
+      // « préparé → lun. 14 déc. »: the arrow already parts the two.
+      if (plan.moves) return `${isWhat(event)} ${goesTo(event, plan, input)}`.trim()
+      return joined(isWhat(event), m.repetitions_change_values())
   }
 }
 

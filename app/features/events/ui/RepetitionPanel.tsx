@@ -1,6 +1,8 @@
 import { SidePanel, type SidePanelWalk } from '@unitae/ui'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { RepetitionGroup, RepetitionRow } from '~/features/events/model/repetitions.type'
+import { RepetitionEndDialog } from '~/features/events/ui/RepetitionEndDialog'
 import { changeWhat, repetitionTitle } from '~/features/events/ui/repetition-labels'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -23,7 +25,7 @@ const longDay = (day: string) => formatDay(day, { day: 'numeric', month: 'short'
 /**
  * One repetition in the side panel (board TourB-Repetitions, D56): docked beside the list from 1280 px, a sheet below.
  * When it started or starts, until when, its name, its coming events and those changed on their own, and its change to
- * come, and « Modifier » for whoever may change it.
+ * come, and « Modifier » and « Arrêter… » for whoever may change it.
  */
 export function RepetitionPanel({ row, kind, today, canEdit, docked, walk, onClose }: RepetitionPanelProps) {
   const title = repetitionTitle(row, kind)
@@ -68,13 +70,7 @@ export function RepetitionPanel({ row, kind, today, canEdit, docked, walk, onClo
           )}
         </p>
       )}
-      {canEdit && !row.ended && (
-        <div>
-          <Button asChild size="sm">
-            <Link to={`/programs/repetitions/${row.id}/edit`}>{m.repetitions_panel_edit()}</Link>
-          </Button>
-        </div>
-      )}
+      {canEdit && !row.ended && <RepetitionActions key={row.id} row={row} title={title} today={today} />}
     </div>
   )
 
@@ -102,5 +98,42 @@ export function RepetitionPanel({ row, kind, today, canEdit, docked, walk, onClo
         <div className="overflow-y-auto px-4 pb-4">{body}</div>
       </SheetContent>
     </Sheet>
+  )
+}
+
+/** « Modifier », and « Arrêter… » or « Changer la fin… » once it has one (D78). */
+function RepetitionActions({ row, title, today }: { row: RepetitionRow; title: string; today: string }) {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const ending = row.chainEnd != null
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button asChild size="sm">
+        <Link to={`/programs/repetitions/${row.id}/edit`}>{m.repetitions_panel_edit()}</Link>
+      </Button>
+      <Button
+        ref={trigger}
+        type="button"
+        size="sm"
+        variant="ghost"
+        className={ending ? undefined : 'text-danger-text'}
+        onClick={() => setOpen(true)}
+      >
+        {ending ? m.repetitions_panel_change_end() : m.repetitions_panel_stop()}
+      </Button>
+      {/* The dialog's keys stay its own: drawn elsewhere, it is still inside the panel, whose arrows walk the list. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: it only keeps the keys of the dialog inside it */}
+      <div className="contents" onKeyDown={event => event.stopPropagation()}>
+        <RepetitionEndDialog
+          ruleId={row.id}
+          title={title}
+          today={today}
+          ending={ending}
+          open={open}
+          onOpenChange={setOpen}
+          trigger={trigger}
+        />
+      </div>
+    </div>
   )
 }

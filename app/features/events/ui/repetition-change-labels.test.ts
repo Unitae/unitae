@@ -52,12 +52,12 @@ describe('changeRows', () => {
     expect(rows({ weekDay: 1, from: '2026-12-02' })).toEqual([
       'mer. 2 déc. | reste ce jour-là : le lundi est avant le 2 déc.',
       'mer. 9 déc. | → lun. 7 déc.',
-      'mer. 16 déc. | préparé · reste comme il est',
+      'mer. 16 déc. | déjà préparé · pas de changement',
       'mer. 23 déc. | a ses propres valeurs · les garde',
       'mer. 30 déc. | supprimé · ne revient pas',
       'mer. 6 janv. | assistance saisie · ne bouge pas',
     ])
-    expect(rows({ weekDay: 1, movePrepared: true })[2]).toBe('mer. 16 déc. | préparé · → lun. 14 déc.')
+    expect(rows({ weekDay: 1, movePrepared: true })[2]).toBe('mer. 16 déc. | préparé → lun. 14 déc.')
     expect(rows({ startTime: '10:00', endTime: '11:30' })[1]).toBe('mer. 9 déc. | → 10:00 – 11:30')
     expect(rows({ weekDay: 5, startTime: '10:00', endTime: '11:30' })[1]).toBe(
       'mer. 9 déc. | → ven. 11 déc., 10:00 – 11:30',
@@ -102,7 +102,7 @@ describe('changeRows', () => {
       now: new Date('2026-11-30T09:00:00Z'),
     })
     expect(rows.map(row => row.what)).toEqual([
-      'sa nouvelle heure est déjà passée · reste comme il est',
+      'sa nouvelle heure est déjà passée · pas de changement',
       '→ lun. 28 déc.',
     ])
     const late = changeRows({

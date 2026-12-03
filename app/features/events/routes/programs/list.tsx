@@ -160,12 +160,12 @@ export function shouldRevalidate({
 
 export default function ProgramListPage({ loaderData }: Route.ComponentProps) {
   const { programmes, period, preset, today, now, hasAnyProgramme, canCreate, timeZone } = loaderData
-  // A meeting waiting for its programme is neither a programme nor a draft yet: it is counted on its own.
+  // A meeting waiting for its programme is an event, and no draft yet: the count says how many wait.
   const awaiting = programmes.filter(row => row.awaitingProgramme).length
   const drafts = programmes.filter(row => row.status === EventStatus.Draft && !row.awaitingProgramme).length
   const review = programmes.reduce((total, row) => total + row.review, 0)
   const facts = [
-    programmes.length > awaiting && m.programs_count({ count: programmes.length - awaiting }),
+    m.programs_count({ count: programmes.length }),
     drafts > 0 && m.programs_drafts_count({ count: drafts }),
     awaiting > 0 && m.programs_awaiting_count({ count: awaiting }),
     review > 0 && m.programs_absences_review({ count: review }),

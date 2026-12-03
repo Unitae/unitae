@@ -10,7 +10,7 @@ related: my-parts, absences, external-speakers
 order: 2
 ---
 
-Uma reunião tem os seus **planeamentos**: o seu planeamento **espiritual** (as partes, com o orador e o leitor) e os seus **serviços** (indicadores, áudio e vídeo, palco…). Cada um tem o seu bloco na página da reunião, em **Reuniões › Programas**: o nome, o tipo, o responsável, o estado e os botões.
+Uma reunião tem os seus **planeamentos**: o seu planeamento **espiritual** (as partes, com o orador e o leitor) e os seus **serviços** (indicadores, áudio e vídeo, palco…). Cada um tem o seu bloco na página da reunião, em **Reuniões › Eventos**: o nome, o tipo, o responsável, o estado e os botões.
 
 O responsável de um planeamento é a função que o seu modelo indica: o seu titular e os seus ajudantes. Quem tem essa função preenche e publica o planeamento, e altera as suas partes ou serviços (**Editar o planeamento**). Um planeamento sem responsável fica a cargo de quem gere os programas.
 
@@ -22,7 +22,7 @@ Um planeamento de serviços também pode ser preenchido no formulário do evento
 
 ## Criar um evento
 
-Em **Reuniões › Programas**, **Novo** abre **Criar um novo evento**: escolha um tipo e um dia. Os horários da última recorrência do tipo já estão preenchidos, ou o seu último dia se durar dias inteiros: altere-os se este evento tiver outros. O evento vem com os planeamentos que o seu tipo utiliza, que a página mostra antes da criação, e depois abre-se para o completar. As reuniões regulares criam-se sozinhas, dois meses antes. Se o tipo já tiver um evento nesse dia, a página propõe **Ver este evento** em vez de criar um segundo.
+Em **Reuniões › Eventos**, **Novo** abre **Criar um novo evento**: escolha um tipo e um dia. Os horários da última recorrência do tipo já estão preenchidos, ou o seu último dia se durar dias inteiros: altere-os se este evento tiver outros. O evento vem com os planeamentos que o seu tipo utiliza, que a página mostra antes da criação, e depois abre-se para o completar. As reuniões regulares criam-se sozinhas, dois meses antes. Se o tipo já tiver um evento nesse dia, a página propõe **Ver este evento** em vez de criar um segundo.
 
 Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa reunião. Uma reunião tem um planeamento espiritual e tantos planeamentos de serviços quantos precisar: outro modelo de serviços (uma videoconferência, uma limpeza…) adiciona-se com **Adicionar um planeamento**.
 

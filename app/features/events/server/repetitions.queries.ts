@@ -1,6 +1,7 @@
+import { endOf } from '~/features/events/model/repetition-end'
+import { chainOf, takeOvers } from '~/features/events/model/repetition-take-over'
 import type { RepetitionChange, RepetitionGroup, RepetitionRow } from '~/features/events/model/repetitions.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { addDays } from '~/shared/utils/calendar-day'
 
 /** Monday first, as the weeks of the programmes list. */
 const weekOrder = (weekDay: number) => (weekDay + 6) % 7
@@ -52,6 +53,7 @@ export async function listRepetitions(
     const ended = rule.validUntil != null && rule.validUntil < today
     if (shownAsChange.has(rule.id) || (ended && !options.includeEnded)) continue
     const count = counts.get(rule.id)
+    const next = nextOf.get(rule.id)
     const row: RepetitionRow = {
       id: rule.id,
       weekDay: rule.weekDay,
@@ -61,7 +63,9 @@ export async function listRepetitions(
       validFrom: rule.validFrom,
       validUntil: rule.validUntil,
       ended,
-      next: nextOf.get(rule.id) ?? null,
+      next: next == null ? null : changeOf(next),
+      // « Arrêter… » and « Changer la fin… » act on all of it (D78).
+      chainEnd: endOf(chainOf(rules, rule.id, today)),
       upcomingEvents: count?.upcoming ?? 0,
       ownEvents: count?.own ?? 0,
     }
@@ -81,60 +85,10 @@ export async function listRepetitions(
   }))
 }
 
-/**
- * For each repetition in force today, the one of its kind starting the day after it ends: the change to come that a
- * split from a date makes (§5.6). Nothing records which repetition a split came from, so on a day where several of a
- * kind end and several start, each pairs with the one on its weekday, then a last one left on each side pairs; any
- * other stays unpaired and is listed on its own rather than guessed. An ended repetition's successor is listed on its
- * own.
- */
-function takeOvers(rules: StoredRule[], today: string): Map<number, RepetitionChange> {
-  const sides = new Map<string, { before: StoredRule[]; after: StoredRule[] }>()
-  const side = (key: string) => {
-    const known = sides.get(key) ?? { before: [], after: [] }
-    sides.set(key, known)
-    return known
-  }
-  for (const rule of rules) {
-    side(`${rule.eventKindId}:${rule.validFrom}`).after.push(rule)
-    if (rule.validUntil == null || rule.validUntil < today || rule.validFrom > today) continue
-    side(`${rule.eventKindId}:${addDays(rule.validUntil, 1)}`).before.push(rule)
-  }
-  const changes = new Map<number, RepetitionChange>()
-  for (const { before, after } of sides.values()) {
-    for (const [rule, next] of pairAcross(before, after)) {
-      changes.set(rule.id, {
-        id: next.id,
-        validFrom: next.validFrom,
-        weekDay: next.weekDay,
-        startTime: next.startTime,
-        endTime: next.endTime,
-        name: next.name,
-      })
-    }
-  }
-  return changes
-}
-
-/** The repetitions ending before a day paired with those starting on it: by weekday, then a last one on each side. */
-function pairAcross(before: StoredRule[], after: StoredRule[]): [StoredRule, StoredRule][] {
-  const pairs: [StoredRule, StoredRule][] = []
-  const left = [...before]
-  const right = [...after]
-  const onWeekDay = (list: StoredRule[], weekDay: number) => list.filter(rule => rule.weekDay === weekDay)
-  for (const rule of before) {
-    const [match, ...others] = onWeekDay(right, rule.weekDay)
-    if (match == null || others.length > 0 || onWeekDay(left, rule.weekDay).length !== 1) continue
-    pairs.push([rule, match])
-    left.splice(left.indexOf(rule), 1)
-    right.splice(right.indexOf(match), 1)
-  }
-  const [lastBefore, ...moreBefore] = left
-  const [lastAfter, ...moreAfter] = right
-  if (lastBefore != null && lastAfter != null && moreBefore.length === 0 && moreAfter.length === 0) {
-    pairs.push([lastBefore, lastAfter])
-  }
-  return pairs
+/** A change to come, as its row shows it. */
+function changeOf(next: StoredRule): RepetitionChange {
+  const { id, validFrom, weekDay, startTime, endTime, name } = next
+  return { id, validFrom, weekDay, startTime, endTime, name }
 }
 
 /** Each repetition's events from `today` on, by the day they stand for, and those changed on their own. */

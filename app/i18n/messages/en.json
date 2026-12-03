@@ -69,20 +69,20 @@
     "audit_log_action_publisher_activity_updated": "Report changed",
     "audit_log_action_publisher_activity_deleted": "Report deleted",
     "audit_log_action_congregation_settings_updated": "Congregation settings changed",
-    "audit_log_action_event_created": "Program created",
-    "audit_log_action_event_released": "Program published",
+    "audit_log_action_event_created": "Event created",
+    "audit_log_action_event_released": "Event published",
     "audit_log_action_event_kind_changed": "Meeting’s event type changed",
-    "audit_log_action_event_unreleased": "Program unpublished",
+    "audit_log_action_event_unreleased": "Event unpublished",
     "audit_log_action_schedule_published": "Schedule published",
     "audit_log_action_schedule_unpublished": "Schedule unpublished",
     "audit_log_action_schedule_added": "Schedule added",
     "audit_log_action_schedule_renamed": "Schedule renamed",
     "audit_log_action_schedule_rooms_changed": "Part’s rooms changed",
     "audit_log_action_schedule_deleted": "Schedule deleted",
-    "audit_log_action_event_deleted": "Program deleted",
+    "audit_log_action_event_deleted": "Event deleted",
     "audit_log_entity_absence": "Absence",
-    "audit_log_entity_event": "Program",
-    "audit_log_group_events": "Programs",
+    "audit_log_entity_event": "Event",
+    "audit_log_group_events": "Events",
     "audit_log_entity_user": "Account",
     "audit_log_entity_congregation": "Congregation",
     "audit_log_entity_board_document": "Document",
@@ -104,7 +104,7 @@
     "sidebar_publishers": "Publishers",
     "sidebar_publisher_groups": "Field service groups",
     "sidebar_my_group": "My group",
-    "sidebar_programs": "Programs",
+    "sidebar_programs": "Events",
     "sidebar_repetitions": "Recurring events",
     "sidebar_absences": "Absences",
     "sidebar_territories": "Territories",
@@ -313,6 +313,7 @@
     "notification_programme_assignment_assigned": "You are given a part or a service",
     "notification_programme_assignment_unassigned": "A part or a service is taken from you",
     "notification_programme_assignment_moved": "Your assignments move to another date",
+    "notification_programme_assignment_cancelled": "Your assignments are cancelled",
     "board_sections_new_success": "Section “{name}” created successfully.",
     "board_sections_edit_success": "Section “{name}” updated successfully.",
     "board_sections_visibility_self_lockout_warning": "You will not be among the recipients of this section.",
@@ -886,6 +887,7 @@
     "email_territory_sync_failed_subject": "The BANO sync failed",
     "email_programme_assigned_subject": "You have been assigned to the program",
     "email_programme_moved_subject": "Your assignments move to another date",
+    "email_programme_cancelled_subject": "Assignments cancelled",
     "email_programme_unassigned_subject": "Your program assignment was cancelled",
     "verify_email_title": "Verify your email address",
     "verify_email_message": "To finish, open the link sent to {email}. It is valid for 24 hours.",
@@ -1070,9 +1072,9 @@
     "settings_template_schedules_unnamed_hint_responsible": "Unnamed, like the one the type already uses: ask whoever manages the schedule templates to name it",
     "settings_template_schedules_stale": "The list has changed in the meantime. Reload the page.",
     "settings_template_schedules_saved": "Schedules updated.",
-    "settings_template_schedules_hint": "New events of this type get these schedules. Their parts and services are set in “Schedule templates”.",
-    "settings_template_schedules_hint_responsible": "New events of this type get these schedules. To change their parts or services, ask whoever manages the schedule templates.",
-    "settings_template_schedules_empty": "No schedule: new events of this type start empty.",
+    "settings_template_schedules_hint": "New events of this type are created with the following schedules. To change a schedule, see the “Schedule templates” page.",
+    "settings_template_schedules_hint_responsible": "New events of this type are created with the following schedules. To change their parts or services, ask whoever manages the schedule templates.",
+    "settings_template_schedules_empty": "No schedule selected for this event type",
     "settings_template_system_locked_intent": "This type is managed by the app — only the colour can be changed.",
     "settings_template_edit_part_updated": "Part updated.",
     "settings_template_edit_part_added": "Part added.",
@@ -1809,8 +1811,8 @@
     "programs_absences_declared": "declared on {date}",
     "programs_absences_reassign": "Reassign",
     "programs_absences_reassign_aria": "Reassign {part} on {date}",
-    "programs_absences_view_programme": "View the program",
-    "programs_absences_view_programme_aria": "View the program of {date}",
+    "programs_absences_view_programme": "View the event",
+    "programs_absences_view_programme_aria": "View the event of {date}",
     "list_period_aria": "Period: {period}",
     "list_period_label": "Period",
     "list_period_preset_4_weeks": "Next 4 weeks",
@@ -1828,7 +1830,7 @@
     "programs_absences_clear_search": "Clear the search",
     "programs_absences_nothing_to_review_title": "Nothing to review",
     "programs_absences_nothing_to_review_description": "No assignment falls during an absence in these weeks.",
-    "programs_meta_title": "Programs - Unitae",
+    "programs_meta_title": "Events - Unitae",
     "programs_count": [
         {
             "declarations": [
@@ -1837,8 +1839,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} program",
-                "countPlural=*": "{count} programs"
+                "countPlural=one": "{count} event",
+                "countPlural=*": "{count} events"
             }
         }
     ],
@@ -1874,21 +1876,21 @@
     "programs_panel_previous_service": "Previous service",
     "programs_panel_next_service": "Next service",
     "programs_weeks_hint": "Weeks run Monday to Sunday",
-    "programs_filter_label": "Which programs",
+    "programs_filter_label": "Which events",
     "programs_filter_all": "All",
     "programs_filter_drafts": "Drafts",
     "programs_filter_review": "To review",
-    "programs_table_label": "Programs, week by week",
-    "programs_table_programme": "Program",
+    "programs_table_label": "Events, week by week",
+    "programs_table_programme": "Event",
     "programs_table_parts": "Parts",
     "programs_table_services": "Services",
     "programs_table_status": "Status",
     "programs_table_review": "To review",
-    "programs_select_all": "Select the programs shown",
+    "programs_select_all": "Select the events shown",
     "programs_select_one": "Select {name} on {date}",
     "programs_week_of": "Week of {date}",
     "programs_this_week": "this week",
-    "programs_week_empty": "no program",
+    "programs_week_empty": "no event",
     "programs_week_create": "Create",
     "programs_week_create_aria": "Create an event in the week of {date}",
     "programs_absent": [
@@ -1930,10 +1932,10 @@
             }
         }
     ],
-    "programs_none_in_period_title": "No programs from {from} to {to}",
+    "programs_none_in_period_title": "No events from {from} to {to}",
     "programs_none_in_period_description": "The next ones have not been created yet.",
     "programs_no_drafts_title": "No drafts",
-    "programs_no_drafts_description": "Every program in the period is published.",
+    "programs_no_drafts_description": "Every event in the period is published.",
     "programs_nothing_to_review_title": "Nothing to review",
     "programs_nothing_to_review_description": "Nobody is away on a day they have a part or a service, in these weeks.",
     "programs_selection": [
@@ -2006,7 +2008,7 @@
             }
         }
     ],
-    "programs_bulk_preview_not_yours_hint": "Only the person in charge of a schedule publishes it, or someone who may publish every program.",
+    "programs_bulk_preview_not_yours_hint": "Only the person in charge of a schedule publishes it, or someone who may publish every event.",
     "programs_bulk_preview_conflicts": [
         {
             "declarations": [
@@ -2137,8 +2139,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Delete {count} program?",
-                "countPlural=*": "Delete {count} programs?"
+                "countPlural=one": "Delete {count} event?",
+                "countPlural=*": "Delete {count} events?"
             }
         }
     ],
@@ -2169,7 +2171,7 @@
             }
         }
     ],
-    "programs_page_title": "Programs",
+    "programs_page_title": "Events",
     "programs_awaiting_badge": "No program yet",
     "programs_create_programme_button": "Create the program",
     "programs_create_programme_success": "Program created.",
@@ -2219,8 +2221,8 @@
             }
         }
     ],
-    "programs_bulk_not_permitted": "You do not have permission to publish the selected programs.",
-    "programs_bulk_delete_not_permitted": "You do not have permission to delete the selected programs.",
+    "programs_bulk_not_permitted": "You do not have permission to publish the selected events.",
+    "programs_bulk_delete_not_permitted": "You do not have permission to delete the selected events.",
     "programs_schedules_empty": [
         {
             "declarations": [
@@ -2321,7 +2323,6 @@
             }
         }
     ],
-    "programs_schedules_footer": "Published schedules show on the board under the meeting, in this order. Publishing a schedule tells only its assignees; a draft stays out of sight of whoever does not prepare it.",
     "programs_schedule_conflict_title": "Not publishable yet.",
     "programs_schedule_conflict_body": [
         {
@@ -2484,7 +2485,7 @@
         }
     ],
     "programs_bulk_invalid_payload": "The selection is invalid. Refresh the page and try again.",
-    "programs_empty_title": "No programs yet",
+    "programs_empty_title": "No events yet",
     "programs_empty_description": "Meetings are created from the congregation’s event types.",
     "programs_new_meta_title": "Create a new event - Unitae",
     "programs_new_page_title": "Create a new event",
@@ -2531,13 +2532,13 @@
         }
     ],
     "programs_new_template_title": "Kind",
-    "programs_new_template_description": "The kind gives its schedules.",
+    "programs_new_template_description": "The event’s type.",
     "programs_new_freeform_name": "Other event",
     "programs_new_freeform_description": "A name and hours; parts are added afterwards",
     "programs_new_date_title": "Date",
-    "programs_new_date_description_template": "The times are those of its latest recurring event; you can change them.",
+    "programs_new_date_description_template": "The event’s date and times.",
     "programs_new_date_description_freeform": "Its name in the list and on the board, its day and its hours.",
-    "programs_new_date_description_template_days": "Its first and last day; the kind gives its length, which you can change.",
+    "programs_new_date_description_template_days": "The event’s first and last day.",
     "programs_new_date_description_freeform_days": "Its name in the list and on the board, its first and last day.",
     "programs_new_name_label": "Name",
     "programs_new_day_label": "Date",
@@ -2591,7 +2592,7 @@
     "programs_new_see_existing": "See this event",
     "programs_new_error_unavailable": "This kind can no longer be used here: reload the page.",
     "programs_new_flash_single": "Event created, as a draft.",
-    "programs_view_meta_title": "Program - Unitae",
+    "programs_view_meta_title": "Event - Unitae",
     "programs_view_spiritual_program": "Spiritual program",
     "programs_view_services": "Services",
     "programs_view_part_col": "Part",
@@ -2635,7 +2636,8 @@
     "programs_view_part_in_room": "{part} · {room}",
     "programs_view_unassign_item": "Remove the assignment of {name}",
     "programs_view_external_badge": "Visiting",
-    "programs_delete_dialog_title": "Delete this program?",
+    "programs_delete_dialog_title": "Delete this event?",
+    "programs_delete_programme_title": "Delete this program?",
     "programs_delete_dialog_description": "“{name}” on {date} will be deleted, with its parts, its services and their assignments. This cannot be undone.",
     "programs_delete_submit": "Delete event",
     "programs_delete_meeting_title": "Delete this meeting?",
@@ -3965,6 +3967,9 @@
     "email_programme_moved_heading": "Your assignments move to another date.",
     "email_programme_moved_body": "{eventName} takes place {eventDate}. Here are your assignments, with their old and new dates.",
     "email_programme_moved_line": "{before} → {after}",
+    "email_programme_cancelled_preview": "Some assignments no longer take place…",
+    "email_programme_cancelled_heading": "Assignments cancelled.",
+    "email_programme_cancelled_body": "These assignments for “{eventName}” no longer take place:",
     "email_programme_assigned_greeting": "Hello {name},",
     "email_programme_assigned_body_1": "You have been assigned as {role} for “{assignmentName}” on {eventName} ({eventDate}).",
     "email_programme_assigned_body_2": "Have a look at the program page for the topic, the details, and any linked resources.",
@@ -4654,7 +4659,7 @@
         }
     ],
     "dashboard_origin_you": "For you",
-    "dashboard_origin_programmes": "Programs",
+    "dashboard_origin_programmes": "Events",
     "dashboard_urgent_open_slots": "{count} unassigned — {eventName}",
     "dashboard_urgent_group_reports": [
         {
@@ -4713,12 +4718,12 @@
     "dashboard_reports_previous": "{received} / {expected} in {month}",
     "dashboard_territories_assign": "Assign",
     "dashboard_attributions_link": "View territory assignments",
-    "dashboard_programmes_title": "Programs",
+    "dashboard_programmes_title": "Events",
     "dashboard_programmes_meta": "Next 4 weeks",
     "dashboard_programmes_open": "{count} unassigned",
     "dashboard_programmes_draft": "Draft",
     "dashboard_programmes_all_filled": "Every part is assigned for the next 4 weeks",
-    "dashboard_programmes_link": "View programs",
+    "dashboard_programmes_link": "View events",
     "dashboard_roll_total": "Publishers",
     "dashboard_roll_active": "Active",
     "dashboard_roll_arrived": "Arrived since September",
@@ -4829,7 +4834,7 @@
     "publishers_record_login_id": "Login",
     "publishers_record_login_can_sign_in": "Can sign in to Unitae",
     "publishers_record_login_none": "No login",
-    "publishers_record_programme": "Program",
+    "publishers_record_programme": "Events",
     "publishers_record_assignments": [
         {
             "declarations": [
@@ -4843,7 +4848,7 @@
             }
         }
     ],
-    "publishers_record_see_programs": "See the programs",
+    "publishers_record_see_programs": "See the events",
     "publishers_record_service_slot": "service",
     "publishers_record_absent_that_day": "Away that day",
     "publishers_record_planned_absences": "Planned absences",
@@ -5932,6 +5937,7 @@
     "notification_programme_assignment_assigned_description": "Half an hour later, in case the assignment is undone in the meantime.",
     "notification_programme_assignment_unassigned_description": "Only if the assignment had already been announced to you.",
     "notification_programme_assignment_moved_description": "Half an hour later, when a recurring event changes day or times.",
+    "notification_programme_assignment_cancelled_description": "Half an hour later, when a recurring event stops or an event type is deleted.",
     "account_privacy_subtitle": "Your personal data and your rights.",
     "account_consent_title": "Consent",
     "account_consent_given": "Given on {date} · version {version}",
@@ -6340,8 +6346,8 @@
     "settings_template_delete_description": "“{name}” is removed, with the schedule templates only it uses. Those another type uses stay. No program created so far used it.",
     "settings_template_saved": "Type saved.",
     "settings_template_fields_title": "Information",
-    "settings_template_fields_hint": "The questions asked of each event of this type. The eye: shown on board documents, on screen and on paper.",
-    "settings_template_fields_empty": "None: the form of an event of this type has no “Information” section.",
+    "settings_template_fields_hint": "Information entries are custom fields that exist only on this event type. They can store any kind of data, to be used later in the programs.",
+    "settings_template_fields_empty": "No particular information is asked for this event type",
     "settings_template_fields_add": "Add a question",
     "settings_template_fields_edit": "Edit {name}",
     "settings_template_fields_remove": "Remove {name}",
@@ -6514,7 +6520,7 @@
     "audit_log_action_external_speaker_archived": "Visiting speaker removed from the list",
     "audit_log_action_external_speaker_unarchived": "Visiting speaker put back on the list",
     "audit_log_action_event_field_values_changed": "Event information changed",
-    "audit_log_action_event_updated": "Program changed",
+    "audit_log_action_event_updated": "Event changed",
     "audit_log_action_day_off_created": "Absence added",
     "audit_log_action_day_off_deleted": "Absence deleted",
     "audit_log_group_access": "Sign-in and security",
@@ -8010,7 +8016,7 @@
     "settings_schedule_templates_room_down": "Move down",
     "repetitions_meta_title": "Recurring events",
     "repetitions_title": "Recurring events",
-    "repetitions_subtitle": "What comes back every week. Each recurring event creates its events two months ahead.",
+    "repetitions_subtitle": "This page lists the recurrence rules. Events are created automatically two months ahead from these rules.",
     "repetitions_search_placeholder": "Search recurring events",
     "repetitions_search_short": "Search",
     "repetitions_show_ended": "Show ended recurring events",
@@ -8047,10 +8053,9 @@
         }
     ],
     "repetitions_empty_title": "No recurring events",
-    "repetitions_empty_description": "A meeting that comes back every week is created with “New recurring event”.",
+    "repetitions_empty_description": "A meeting that comes back every week is created with “New recurrence rule”.",
     "repetitions_no_match": "No recurring event matches.",
     "repetitions_none_current": "No recurring event in force. “Show ended recurring events” lists the others.",
-    "repetitions_footnote": "A type’s responsible sees the recurring events of their types; those who manage programs see them all. A schedule’s responsible has no access: they fill their schedule on each event. “Other event” does not recur, so it is not listed here.",
     "repetitions_panel_title": "Every {day}, {start} – {end}",
     "repetitions_panel_title_days": "Every {day} · {days}",
     "repetitions_panel_since": "Since",
@@ -8065,28 +8070,30 @@
     "repetitions_walk_next": "Next recurring event",
     "audit_log_action_recurrence_rule_created": "Recurring event created",
     "audit_log_action_recurrence_rule_updated": "Recurring event changed",
+    "audit_log_action_recurrence_rule_ended": "Recurring event stopped",
+    "audit_log_action_recurrence_rule_deleted": "Recurring event deleted",
     "repetitions_notice_when": "every {day} at {start}, from {from}",
     "repetitions_notice_when_days": "every {day}, from {from}",
     "repetitions_error_weekday": "Choose a day of the week.",
     "repetitions_error_until": "Not before its first day.",
-    "repetitions_new": "New recurring event",
-    "repetitions_form_new_title": "New recurring event",
-    "repetitions_form_edit_title": "Edit the recurring event",
+    "repetitions_new": "New recurrence rule",
+    "repetitions_form_new_title": "New recurrence rule",
+    "repetitions_form_edit_title": "Edit the recurrence rule",
     "repetitions_form_kind": "Type",
     "repetitions_form_kind_body": "The type of its events: their questions and schedules.",
     "repetitions_form_kind_none": "No type to repeat: first create a type in Settings › Event types.",
     "repetitions_form_rhythm": "Rhythm",
-    "repetitions_form_rhythm_body": "When its events take place. They are created two months ahead, with their type’s schedules.",
+    "repetitions_form_rhythm_body": "When its events take place. The recurrence rule creates the events two months ahead, following the rhythm given.",
     "repetitions_form_weekday": "Every week, on",
     "repetitions_form_start": "Start",
     "repetitions_form_end": "End",
     "repetitions_form_from": "From",
     "repetitions_form_until": "Until",
-    "repetitions_form_until_hint": "No end if empty.",
+    "repetitions_form_until_hint": "Leave empty if no end is planned for this rule.",
     "repetitions_form_name": "Name",
-    "repetitions_form_name_body": "Its events’ name. The type’s name by default.",
+    "repetitions_form_name_body": "The name given to the events this recurrence rule creates. By default, the event type’s name.",
     "repetitions_form_duties_body": "The same every week, told when you save; an event may have its own.",
-    "repetitions_form_submit_new": "Create the recurring event",
+    "repetitions_form_submit_new": "Create the recurrence rule",
     "repetitions_form_submit": "Save",
     "repetitions_flash_created": "Recurring event created. Its events are created overnight.",
     "repetitions_flash_saved": "Recurring event saved.",
@@ -8104,16 +8111,17 @@
         }
     ],
     "settings_template_repetitions": "Recurring events",
-    "settings_template_repetitions_none": "None: its events are created one by one.",
+    "settings_template_repetitions_none": "No rule defined",
     "settings_template_repetitions_see": "View",
     "repetitions_change_from": "From",
     "repetitions_change_list": "Coming events",
     "repetitions_change_none": "No event created from that date on. The next ones will take the new values.",
-    "repetitions_change_footnote": "What an event changed for itself, it keeps; the rest follows the recurring event. An event whose attendance is entered never moves.",
+    "repetitions_change_footnote": "An event that was changed by hand and no longer follows the recurring event is not changed here. Nor can an event whose attendance is already recorded be changed, since it has taken place.",
     "repetitions_change_values": "will take the new values",
     "repetitions_change_moves": "→ {to}",
     "repetitions_change_prepared": "prepared",
-    "repetitions_change_left": "stays as it is",
+    "repetitions_change_already_prepared": "already prepared",
+    "repetitions_change_left": "no change",
     "repetitions_change_own": "has its own values",
     "repetitions_change_keeps": "keeps them",
     "repetitions_change_counted": "attendance entered",
@@ -8180,14 +8188,145 @@
     ],
     "repetitions_panel_change_edit": "Edit this change",
     "repetitions_own_banner_left": "Was part of “{repetition}”",
-    "repetitions_own_banner_left_body": "The recurring event has changed; this event stayed as it was.",
+    "repetitions_own_banner_left_body": "The recurring event has changed or stopped; this event stayed as it was.",
     "repetitions_panel_edit": "Edit",
     "repetitions_own_banner": "Part of “{repetition}”",
-    "repetitions_own_banner_body": "What you change here applies to this event only. For the next ones, edit the recurring event.",
-    "repetitions_own_edit": "Edit the recurring event",
+    "repetitions_own_banner_body": "What you change here applies to this event only. For the next ones, edit the recurrence rule.",
+    "repetitions_own_edit": "Edit the recurrence rule",
     "repetitions_own_inherited": "from the recurring event",
     "repetitions_own_value": "Own to this event",
     "repetitions_own_back": "back to {value}",
     "repetitions_own_back_none": "back to no answer",
-    "repetitions_own_reverted": "The recurring event’s value is back."
+    "repetitions_own_reverted": "The recurring event’s value is back.",
+    "repetitions_panel_stop": "Stop…",
+    "repetitions_panel_change_end": "Change the end…",
+    "repetitions_end_title": "Stop “{title}”?",
+    "repetitions_end_title_change": "Change the end of “{title}”",
+    "repetitions_end_description": "It has no event after its last day.",
+    "repetitions_end_loading": "Reading its events…",
+    "repetitions_end_last_day": "Last day",
+    "repetitions_end_endless": "No end",
+    "repetitions_end_stop": "Stop",
+    "repetitions_end_save": "Save",
+    "repetitions_end_not_started": "None of its days has come: the recurring event is deleted.",
+    "repetitions_end_change": "The change to come, from {day}, goes too.",
+    "repetitions_end_none": "No event to delete.",
+    "repetitions_end_goes_one_prepared": "1 prepared event deleted, with its schedules.",
+    "repetitions_end_follows": "Another recurring event of this type starts on {day}: it stays.",
+    "repetitions_end_goes": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event deleted, with its schedules.",
+                "countPlural=*": "{count} events deleted, with their schedules."
+            }
+        }
+    ],
+    "repetitions_end_goes_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event deleted",
+                "countPlural=*": "{count} events deleted"
+            }
+        }
+    ],
+    "repetitions_end_prepared_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} prepared",
+                "countPlural=*": "{count} prepared"
+            }
+        }
+    ],
+    "repetitions_end_goes_prepared": "{events}, including {prepared}, with their schedules.",
+    "repetitions_end_own": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event with its own values stays ({days}).",
+                "countPlural=*": "{count} events with their own values stay ({days})."
+            }
+        }
+    ],
+    "repetitions_end_counted": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event with attendance recorded stays ({days}).",
+                "countPlural=*": "{count} events with attendance recorded stay ({days})."
+            }
+        }
+    ],
+    "repetitions_end_past": [
+        {
+            "declarations": [
+                "input count",
+                "input days",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event already started stays ({days}).",
+                "countPlural=*": "{count} events already started stay ({days})."
+            }
+        }
+    ],
+    "repetitions_end_told": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} person is told by e-mail.",
+                "countPlural=*": "{count} people are told by e-mail."
+            }
+        }
+    ],
+    "repetitions_end_nobody": "Nobody is told.",
+    "repetitions_end_goes_on": "After {from}, its events come back every week; they are created overnight, two months ahead.",
+    "repetitions_end_goes_on_until": "After {from}, its events come back every week until {until}; they are created overnight, two months ahead.",
+    "repetitions_end_error_past": "The last day can’t be in the past.",
+    "repetitions_end_error_ended": "This recurring event has already ended.",
+    "repetitions_end_flash_ended": "Recurring event stopped.",
+    "repetitions_end_flash_removed": "Recurring event deleted.",
+    "repetitions_end_flash_lengthened": "End saved.",
+    "repetitions_end_flash_deleted": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event deleted.",
+                "countPlural=*": "{count} events deleted."
+            }
+        }
+    ]
 }

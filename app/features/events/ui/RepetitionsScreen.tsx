@@ -159,7 +159,6 @@ export function RepetitionsScreen({ page, help }: { page: RepetitionsPage; help:
               compact={docked && open != null}
             />
           )}
-          <p className="text-faint m-0 max-w-3xl text-sm">{m.repetitions_footnote()}</p>
         </ListWithPanel>
       )}
       {!docked && panel}

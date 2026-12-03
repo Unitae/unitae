@@ -28,6 +28,7 @@ const own = vi.hoisted(() => ({ ids: [] as number[] }))
 const written = vi.hoisted(() => ({
   created: 0,
   changes: [] as { ruleId: number; input: unknown }[],
+  ends: [] as { ruleId: number; lastDay: string | null }[],
   result: null as unknown,
 }))
 const stored = vi.hoisted(() => ({ validUntil: null as string | null }))
@@ -86,6 +87,17 @@ vi.mock('~/features/events/server/repetition-events.queries', () => ({
   repetitionComing: () => Promise.resolve({ events: [], taken: [], deleted: [] }),
 }))
 
+vi.mock('~/features/events/server/repetition-end.queries', () => ({
+  repetitionEnd: (_db: unknown, ruleId: number) =>
+    Promise.resolve(ruleId === 404 ? null : { kindId: 9, chain: [], events: [] }),
+}))
+vi.mock('~/features/events/server/end-repetition.server', () => ({
+  endRepetition: (_db: unknown, ruleId: number, lastDay: string | null) => {
+    written.ends.push({ ruleId, lastDay })
+    return Promise.resolve(written.result)
+  },
+}))
+
 function contextWith(permissions: string[]) {
   return {
     get: (key: symbol) => {
@@ -98,6 +110,7 @@ function contextWith(permissions: string[]) {
 
 const creation = await import('./new')
 const editing = await import('./edit')
+const ending = await import('./end')
 
 const post = (entries: Record<string, string>) => {
   const body = new FormData()
@@ -111,11 +124,12 @@ beforeEach(() => {
   own.ids = []
   written.created = 0
   written.changes = []
+  written.ends = []
   written.result = { id: 4, from: '2099-03-04', moved: 0, left: 0, dropped: 0 }
   stored.validUntil = null
 })
 
-describe('« Nouvelle récurrence »', () => {
+describe('« Nouvelle règle de récurrence »', () => {
   it('turns away someone who changes no kind', async () => {
     const refused = await creation
       .loader({
@@ -196,5 +210,55 @@ describe('« Modifier » a repetition', () => {
     expect(location(await load.catch(error => error))).toBe('/programs/repetitions')
     expect(location(await edit(change).catch(error => error))).toBe('/programs/repetitions')
     expect(written.changes).toEqual([])
+  })
+})
+
+describe('« Arrêter… » a repetition', () => {
+  const stop = (
+    entries: Record<string, string>,
+    permissions: string[] = [Permission.CanManagePrograms],
+    ruleId = '4',
+  ) => ending.action({ request: post(entries), context: contextWith(permissions), params: { ruleId } } as never)
+  const read = (permissions: string[], ruleId = '4') =>
+    ending.loader({
+      request: new Request('http://localhost/programs/repetitions/4/end'),
+      context: contextWith(permissions),
+      params: { ruleId },
+    } as never)
+
+  it('stops it for « Gérer » or its kind’s responsible, and sends anyone else back, reading and writing nothing', async () => {
+    written.result = { id: 4, done: 'ended', deleted: 2 }
+    expect(await stop({ lastDay: '2099-03-04' })).toMatchObject({ data: { ok: true } })
+    own.ids = [9]
+    expect(await stop({ lastDay: '2099-03-04' }, [])).toMatchObject({ data: { ok: true } })
+    expect(await read([])).toMatchObject({ end: { kindId: 9 } })
+    own.ids = [7]
+    expect(location(await stop({ lastDay: '2099-03-04' }, []).catch(error => error))).toBe('/programs/repetitions')
+    expect(location(await read([]).catch((error: unknown) => error))).toBe('/programs/repetitions')
+    expect(written.ends).toEqual([
+      { ruleId: 4, lastDay: '2099-03-04' },
+      { ruleId: 4, lastDay: '2099-03-04' },
+    ])
+  })
+
+  it('takes « Sans fin », never a blank date for it', async () => {
+    written.result = { id: 4, done: 'lengthened', deleted: 0 }
+    await stop({ endless: 'on' })
+    expect(written.ends).toEqual([{ ruleId: 4, lastDay: null }])
+    const blank = (await stop({ lastDay: '' })) as unknown as { data: { error: string }; init: { status: number } }
+    expect([blank.init.status, blank.data.error.length > 0]).toEqual([400, true])
+    expect(written.ends).toHaveLength(1)
+  })
+
+  it('says why it is refused, and sends back from one that is not there', async () => {
+    written.result = { refused: 'past' }
+    const past = (await stop({ lastDay: '2000-01-01' })) as unknown as { init: { status: number } }
+    expect(past.init.status).toBe(400)
+    written.result = { refused: 'ended' }
+    const ended = (await stop({ lastDay: '2099-03-04' })) as unknown as { init: { status: number } }
+    expect(ended.init.status).toBe(409)
+    expect(location(await stop({ lastDay: '2099-03-04' }, undefined, '404').catch(error => error))).toBe(
+      '/programs/repetitions',
+    )
   })
 })

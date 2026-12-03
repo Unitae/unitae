@@ -1,0 +1,115 @@
+import { assignmentLines } from '~/features/events/model/part-rooms'
+import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
+import { ASSIGNMENT_SELECT } from '~/features/events/server/event-status.server'
+import { awaitingAssignedNotice } from '~/features/events/server/notify-assignment.server'
+import { computeNotifyTargets, type NotifyTarget } from '~/features/events/server/release-notifications.server'
+import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
+import { AuditAction } from '~/shared/domain/audit.server'
+import type { TransactionClient } from '~/shared/infra/db.server'
+
+/** One assignment a published schedule holds on an event that goes, whose person was told of it. */
+export interface CancelledAssignment {
+  target: NotifyTarget
+  event: { id: number; startDate: Date; allDay: boolean }
+}
+
+/**
+ * The assignments of the coming events given that their people were told of, in the events' order (D67): those of a
+ * published schedule, but any whose first notice still waits. A draft's people never heard of theirs, and an event gone by
+ * is nobody's news. Before the events are deleted.
+ */
+export async function cancelledAssignments(
+  db: TransactionClient,
+  eventIds: number[],
+  ctx: { congregationId: number; now: Date },
+): Promise<CancelledAssignment[]> {
+  if (eventIds.length === 0) return []
+  const { congregationId } = ctx
+  const events = await db.event.findMany({
+    where: { id: { in: eventIds }, congregationId, startDate: { gte: ctx.now } },
+    orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+    select: {
+      id: true,
+      startDate: true,
+      allDay: true,
+      schedules: {
+        where: { status: ScheduleStatus.Published },
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          kind: true,
+          items: { select: ASSIGNMENT_SELECT, orderBy: [{ order: 'asc' }, { id: 'asc' }] },
+        },
+      },
+    },
+  })
+  const found = events.flatMap(event =>
+    event.schedules.flatMap(schedule => {
+      const duty = schedule.kind === ScheduleKind.Duty
+      const targets = computeNotifyTargets(duty ? [] : assignmentLines(schedule.items), duty ? schedule.items : [])
+      return targets.map(target => ({ target, event, scheduleId: schedule.id }))
+    }),
+  )
+  const once = await publishedOnce(db, found, congregationId)
+  const first = found.filter(each => once(each))
+  const waiting = await awaitingAssignedNotice(
+    db,
+    congregationId,
+    first.map(each => each.target),
+  )
+  return found
+    .filter(each => !(once(each) && waiting(each.target)))
+    .map(({ target, event }) => ({ target, event: { id: event.id, startDate: event.startDate, allDay: event.allDay } }))
+}
+
+/**
+ * Whether a schedule was published once at most, by a person or the job: its people heard of their assignment from the
+ * notice still waiting, or have not yet. Read from the audit trail, which no cleanup prunes (deleteSchedule's rule).
+ */
+async function publishedOnce(
+  db: TransactionClient,
+  found: { scheduleId: number; event: { id: number } }[],
+  congregationId: number,
+): Promise<(each: { scheduleId: number; event: { id: number } }) => boolean> {
+  if (found.length === 0) return () => false
+  const rows = await db.auditLog.findMany({
+    where: {
+      congregationId,
+      OR: [
+        {
+          action: AuditAction.SchedulePublished,
+          entityType: 'Schedule',
+          entityId: { in: [...new Set(found.map(each => each.scheduleId))] },
+        },
+        {
+          action: AuditAction.EventReleased,
+          entityType: 'Event',
+          entityId: { in: [...new Set(found.map(each => each.event.id))] },
+        },
+      ],
+    },
+    select: { entityType: true, entityId: true },
+  })
+  const times = new Map<string, number>()
+  for (const row of rows) {
+    const key = `${row.entityType}:${row.entityId}`
+    times.set(key, (times.get(key) ?? 0) + 1)
+  }
+  return each => (times.get(`Schedule:${each.scheduleId}`) ?? 0) + (times.get(`Event:${each.event.id}`) ?? 0) <= 1
+}
+
+/** The active account of each person given: one without is never written to. */
+export async function accountsOf(
+  db: TransactionClient,
+  memberIds: Iterable<number>,
+  congregationId: number,
+): Promise<Map<number, number>> {
+  const ids = [...new Set(memberIds)]
+  if (ids.length === 0) return new Map()
+  const accounts = await db.userAccount.findMany({
+    where: { memberId: { in: ids }, congregationId, ...notificationRecipientFilter },
+    orderBy: { id: 'desc' },
+    select: { id: true, memberId: true },
+  })
+  return new Map(accounts.flatMap(account => (account.memberId == null ? [] : [[account.memberId, account.id]])))
+}

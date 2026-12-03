@@ -10,7 +10,7 @@ related: my-parts, absences, external-speakers
 order: 2
 ---
 
-A meeting has its **schedules**: its **spiritual** schedule (the parts, with their speaker and reader) and its **services** (attendants, audio and video, stage…). Each has its own block on the meeting’s page, in **Meetings › Programs**: its name, its kind, its person in charge, its status and its buttons.
+A meeting has its **schedules**: its **spiritual** schedule (the parts, with their speaker and reader) and its **services** (attendants, audio and video, stage…). Each has its own block on the meeting’s page, in **Meetings › Events**: its name, its kind, its person in charge, its status and its buttons.
 
 A schedule’s person in charge is the role its template names: its holder and its assistants. Whoever holds that role fills and publishes the schedule, and changes its parts or services (**Edit the schedule**). A schedule with no one in charge is left to those who manage the programs.
 
@@ -22,7 +22,7 @@ A services schedule can also be filled in the event form, like the conductors of
 
 ## Create an event
 
-In **Meetings › Programs**, **New** opens **Create a new event**: pick a type and a day. The times of the type’s latest recurring event are filled in already, or its last day when it lasts whole days: change them if this event has others. The event comes with the schedules its type uses, shown on the page before you create it, and then opens so you can complete it. Regular meetings create themselves, two months ahead. If the type already has an event that day, the page offers **See this event** instead of creating a second one.
+In **Meetings › Events**, **New** opens **Create a new event**: pick a type and a day. The times of the type’s latest recurring event are filled in already, or its last day when it lasts whole days: change them if this event has others. The event comes with the schedules its type uses, shown on the page before you create it, and then opens so you can complete it. Regular meetings create themselves, two months ahead. If the type already has an event that day, the page offers **See this event** instead of creating a second one.
 
 A schedule a meeting does not need can be deleted afterwards from that meeting. A meeting has one spiritual schedule, and as many services schedules as needed: another services template (a videoconference, a cleaning…) is added with **Add a schedule**.
 
