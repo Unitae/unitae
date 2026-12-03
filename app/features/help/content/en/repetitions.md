@@ -26,7 +26,7 @@ Click a row: the recurring event opens beside the list on a large screen, over i
 
 ## Creating a recurring event
 
-**New recurring event**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions and choose the people of its services filled in the form, such as the conductors. Its events are created overnight, two months ahead, each with those answers and people; a schedule they fill entirely is published at once, telling no one else.
+**New recurrence rule**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions and choose the people of its services filled in the form, such as the conductors. Its events are created overnight, two months ahead, each with those answers and people; a schedule they fill entirely is published at once, telling no one else.
 
 Each person chosen is told once, by e-mail, when you save the recurring event.
 

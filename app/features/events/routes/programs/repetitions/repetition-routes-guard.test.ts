@@ -129,7 +129,7 @@ beforeEach(() => {
   stored.validUntil = null
 })
 
-describe('« Nouvelle récurrence »', () => {
+describe('« Nouvelle règle de récurrence »', () => {
   it('turns away someone who changes no kind', async () => {
     const refused = await creation
       .loader({

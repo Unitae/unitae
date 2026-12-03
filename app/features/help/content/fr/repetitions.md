@@ -26,7 +26,7 @@ Cliquez sur une ligne : la récurrence s’ouvre à côté de la liste sur un gr
 
 ## Créer une récurrence
 
-**Nouvelle récurrence**, en haut de la page, demande d’abord son type, puis son rythme : le jour de la semaine, les horaires (aucun pour un type de jours entiers), à partir de quand et, si elle s’arrête, jusqu’à quand. Donnez-lui un nom si ses évènements ne prennent pas celui du type, répondez aux questions du type et choisissez les personnes de ses services remplis dans le formulaire, comme les conducteurs. Ses évènements se créent dans la nuit, deux mois à l’avance, chacun avec ces réponses et ces personnes ; un planning qu’elles remplissent entièrement est publié d’emblée, sans prévenir personne d’autre.
+**Nouvelle règle de récurrence**, en haut de la page, demande d’abord son type, puis son rythme : le jour de la semaine, les horaires (aucun pour un type de jours entiers), à partir de quand et, si elle s’arrête, jusqu’à quand. Donnez-lui un nom si ses évènements ne prennent pas celui du type, répondez aux questions du type et choisissez les personnes de ses services remplis dans le formulaire, comme les conducteurs. Ses évènements se créent dans la nuit, deux mois à l’avance, chacun avec ces réponses et ces personnes ; un planning qu’elles remplissent entièrement est publié d’emblée, sans prévenir personne d’autre.
 
 Chaque personne choisie est prévenue une fois, par e-mail, quand vous enregistrez la récurrence.
 

@@ -54,9 +54,9 @@ test.describe('Repetitions page', () => {
   })
 
   // Nothing is saved: the form is checked up to what it would create.
-  test('opens « Nouvelle récurrence », a kind’s form with its rhythm prefilled', async ({ page }) => {
+  test('opens « Nouvelle règle de récurrence », a kind’s form with its rhythm prefilled', async ({ page }) => {
     await page.goto('/programs/repetitions')
-    await page.getByRole('link', { name: 'Nouvelle récurrence' }).first().click()
+    await page.getByRole('link', { name: 'Nouvelle règle de récurrence' }).first().click()
     await expect(page).toHaveURL(NEW_URL_RE)
     const kinds = page.getByRole('region', { name: 'Type' }).getByRole('link')
     if ((await kinds.count()) === 0) test.skip()
