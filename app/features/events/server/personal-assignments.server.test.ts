@@ -17,6 +17,10 @@ function makeDb(rows: {
     eventPart: { findMany: vi.fn().mockResolvedValue(rows.parts ?? []) },
     eventServicePart: { findMany: vi.fn().mockResolvedValue(rows.serviceParts ?? []) },
     absence: { findMany: vi.fn().mockResolvedValue(rows.daysOff ?? []) },
+    // Who the reader is, for the private events of their audiences (D81): none here, the integration test owns them.
+    role: { findMany: vi.fn().mockResolvedValue([]) },
+    member: { findFirst: vi.fn().mockResolvedValue(null) },
+    event: { findMany: vi.fn().mockResolvedValue([]) },
   }) as never
 }
 
