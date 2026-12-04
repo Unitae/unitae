@@ -108,7 +108,7 @@ export interface ScheduleSlots {
   kind: string
   status: string
   slots: SlotCounts
-  /** Who holds its first slot, when held: its chip names the holder of a schedule with one slot. */
+  /** Who holds its first slot (its first room's, for a part held in rooms), when held: its chip names the holder of a schedule with one slot. */
   holder: ScheduleHolder | null
 }
 
@@ -155,7 +155,17 @@ export async function scheduleSlotCounts(
           assignee: NAMED,
           assigneeGroup: { select: { name: true } },
           externalSpeaker: { select: { name: true } },
-          rooms: { select: { assigneeId: true, externalSpeakerId: true, hasConflict: true } },
+          // A programme part's people are on its room rows (the rooms contract), the item's own columns empty.
+          rooms: {
+            select: {
+              assigneeId: true,
+              externalSpeakerId: true,
+              hasConflict: true,
+              assignee: NAMED,
+              externalSpeaker: { select: { name: true } },
+            },
+            orderBy: [{ room: { order: 'asc' } }, { id: 'asc' }],
+          },
         },
         orderBy: [{ order: 'asc' }, { id: 'asc' }],
       },
@@ -174,16 +184,21 @@ export async function scheduleSlotCounts(
         : [{ filled: isDutyHeld(item) || item.externalSpeakerId != null, hasConflict: item.hasConflict }],
     )
     const first = items[0]
-    const holder = first == null ? null : holderOf(first)
+    const room = first?.rooms[0]
+    const holder =
+      first == null ? null : holderOf(room == null ? first : { ...room, assigneeGroup: null, assigneeText: null })
     byEvent.set(eventId, [...(byEvent.get(eventId) ?? []), { ...schedule, slots: counts(slots), holder }])
   }
   return byEvent
 }
 
-/** The congregation's event types, for the list's « Types » filter: every one, so a type with no event yet is there. */
-export function listKindChoices(db: TransactionClient, congregationId: number) {
+/**
+ * The event types the list's « Types » filter offers: every one that is not private, and a private one (D62) only when
+ * the reader was shown some of its events (`shownKindIds`), so no private type is named to whoever cannot see it (7e).
+ */
+export function listKindChoices(db: TransactionClient, congregationId: number, shownKindIds: readonly number[]) {
   return db.eventTemplate.findMany({
-    where: { congregationId },
+    where: { congregationId, OR: [{ restricted: false }, { id: { in: [...shownKindIds] } }] },
     select: { id: true, name: true, color: true },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
   })

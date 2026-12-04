@@ -15,7 +15,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { repeatedEventIds, scheduleSlotCounts } = await import('./programme-list.queries')
+const { listKindChoices, repeatedEventIds, scheduleSlotCounts } = await import('./programme-list.queries')
 
 class Rollback extends Error {}
 
@@ -127,6 +127,49 @@ it('names the holder of each schedule’s first slot: a group, a text, or nobody
   ])
 })
 
+// A programme part's people live on its room rows since the rooms contract: the item's own columns stay empty.
+it('names a one-part programme’s holder from its room: a person, or an external speaker', async () => {
+  let read: unknown
+  try {
+    await testDb.$transaction(async tx => {
+      const stamp = `list-room-holders-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+      const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+      await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+      const paul = (await tx.member.create({ data: { firstname: 'Paul', lastname: 'L', congregationId } })).id
+      const speaker = (await tx.externalSpeaker.create({ data: { name: 'Jean Martin', congregationId } })).id
+      const day = new Date('2027-03-28T18:00:00Z')
+      const people = [{ assigneeId: paul }, { externalSpeakerId: speaker }]
+      const names = ['Discours', 'Discours invité']
+      const eventIds: number[] = []
+      for (const [order, person] of people.entries()) {
+        const eventId = (
+          await tx.event.create({ data: { name: names[order], startDate: day, endDate: day, congregationId } })
+        ).id
+        eventIds.push(eventId)
+        const scheduleId = (
+          await tx.schedule.create({
+            data: { eventId, kind: 'programme', status: 'published', name: names[order], congregationId },
+          })
+        ).id
+        const itemId = (await tx.item.create({ data: { eventId, scheduleId, congregationId } })).id
+        // The trigger gave the part its room row; the writers put the person there alone.
+        await tx.itemRoom.updateMany({ where: { itemId }, data: person })
+      }
+      const counts = await scheduleSlotCounts(tx as unknown as TransactionClient, eventIds, congregationId)
+      read = eventIds.flatMap(id =>
+        (counts.get(id) ?? []).map(schedule => [schedule.name, schedule.slots.filled, schedule.holder]),
+      )
+      throw new Rollback()
+    })
+  } catch (error) {
+    if (!(error instanceof Rollback)) throw error
+  }
+  expect(read).toEqual([
+    ['Discours', 1, { person: { firstname: 'Paul', lastname: 'L' } }],
+    ['Discours invité', 1, { text: 'Jean Martin' }],
+  ])
+})
+
 // The repeat marker: an event a repetition made, and none other.
 it('tells the events a repetition made', async () => {
   let read: unknown
@@ -171,4 +214,30 @@ it('tells the events a repetition made', async () => {
     if (!(error instanceof Rollback)) throw error
   }
   expect(read).toEqual({ repeated: true, once: false })
+})
+
+// « Types » names no private type to a reader none of whose events they were shown (7e: nothing private becomes
+// visible by another way).
+it('offers every type that is not private, and a private one only when the reader was shown its events', async () => {
+  let read: unknown
+  try {
+    await testDb.$transaction(async tx => {
+      const stamp = `list-kinds-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+      const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+      await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+      const kind = (name: string, restricted: boolean) =>
+        tx.eventTemplate
+          .create({ data: { name, key: `${stamp}-${name}`, restricted, congregationId } })
+          .then(row => row.id)
+      await kind('Nettoyage', false)
+      const elders = await kind('Anciens', true)
+      await kind('Pionniers', true)
+      const kinds = await listKindChoices(tx as unknown as TransactionClient, congregationId, [elders])
+      read = kinds.map(each => each.name)
+      throw new Rollback()
+    })
+  } catch (error) {
+    if (!(error instanceof Rollback)) throw error
+  }
+  expect(read).toEqual(['Anciens', 'Nettoyage'])
 })

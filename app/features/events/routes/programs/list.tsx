@@ -80,7 +80,8 @@ export function loader({ request, context }: Route.LoaderArgs) {
     // « Gérer », or a schedule template's responsible: may act on some draft, and add a schedule to an event (D39).
     const actsOnSchedules = canManage || (await answersForASchedule(db, currentUser.id, congregationId))
 
-    // Only what the page shows: no template ids, the schedules the reader sees, absences for who may reassign them.
+    // Only what the page shows: the row's own fields (its kind by id, for « Types »), the schedules the reader sees, the
+    // absences for who may reassign them.
     const programmes = items.flatMap(item => {
       const rights = rightsOf.get(item.id)
       if (rights == null) throw new Error(`No rights for programme ${item.id}`)
@@ -115,7 +116,11 @@ export function loader({ request, context }: Route.LoaderArgs) {
     return {
       programmes,
       window,
-      kinds: await listKindChoices(db, congregationId),
+      kinds: await listKindChoices(
+        db,
+        congregationId,
+        programmes.flatMap(row => (row.kind == null ? [] : [row.kind.id])),
+      ),
       // Whose « Types » filter this browser remembers: each person's own (D66).
       memoryKey: `${congregationId}:${currentUser.id}`,
       today,
