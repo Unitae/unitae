@@ -57,6 +57,8 @@ const KIND_RESPONSIBLE: ListRights = { ...NONE, canEdit: true, canDelete: true }
 const CLEANING_RESPONSIBLE: ListRights = { ...NONE, opensForDuties: true, fillsDuties: [CLEANING] }
 /** « Publier les programmes » alone: sees every draft, fills nothing. */
 const PUBLISHER: ListRights = { ...NONE, canPublish: true }
+/** « Attribuer » alone: fills every schedule, publishes none. */
+const ASSIGNER: ListRights = { ...NONE, canAssignParts: true, canAssignServices: true, opensForDuties: true }
 
 const row = (
   rights: ListRights,
@@ -65,7 +67,8 @@ const row = (
     publishable = rights === MANAGER || rights === PUBLISHER ? schedules.map(each => each.id) : [],
     listed = event(),
     mayAddSchedule = false,
-  }: { publishable?: number[]; listed?: ListedEvent; mayAddSchedule?: boolean } = {},
+    canRelease = false,
+  }: { publishable?: number[]; listed?: ListedEvent; mayAddSchedule?: boolean; canRelease?: boolean } = {},
 ) =>
   listRow({
     event: listed,
@@ -73,7 +76,7 @@ const row = (
     rights,
     publishable: new Set(publishable),
     mayAddSchedule,
-    actions: { canRelease: false, canUnrelease: false },
+    actions: { canRelease, canUnrelease: false },
     now: NOW,
   })
 
@@ -100,6 +103,17 @@ describe('an events list row', () => {
     expect(row(NONE, schedules, { listed: draftEvent })).toBeNull()
     expect(row(KIND_RESPONSIBLE, schedules, { listed: draftEvent })?.schedules).toEqual([])
     expect(row(MANAGER, schedules, { listed: draftEvent })).not.toBeNull()
+  })
+
+  it('counts nothing on a duties schedule beside theirs that is not theirs', () => {
+    const services = schedule(SERVICES, { slots: { total: 4, filled: 2, flagged: 1 } })
+    const built = row(CLEANING_RESPONSIBLE, [services, schedule(CLEANING)], { publishable: [CLEANING] })
+
+    expect(built?.schedules.map(chip => [chip.id, chip.absent])).toEqual([
+      [SERVICES, 0],
+      [CLEANING, 0],
+    ])
+    expect(built?.toPrepare).toBe(false)
   })
 
   it('counts absences only for who may reassign them, and only before the event', () => {
@@ -135,6 +149,32 @@ describe('an events list row', () => {
       expect(row(CLEANING_RESPONSIBLE, [open, draftCleaning], { publishable: [CLEANING] })?.toPrepare).toBe(true)
     })
 
+    it('holds a full draft only for who may publish it, an open slot for who may fill it', () => {
+      const full = schedule(PROGRAMME, { status: 'draft' })
+      const open = schedule(PROGRAMME, { status: 'draft', slots: { total: 3, filled: 2, flagged: 0 } })
+
+      expect(row(ASSIGNER, [full])).toMatchObject({ schedules: [{ id: PROGRAMME }], toPrepare: false })
+      expect(row(ASSIGNER, [open])?.toPrepare).toBe(true)
+      expect(row(CLEANING_RESPONSIBLE, [schedule(CLEANING, { status: 'draft' })], { publishable: [] })?.toPrepare).toBe(
+        false,
+      )
+    })
+
+    it('holds an empty draft for who may publish it, not for who fills it alone', () => {
+      const empty = schedule(PROGRAMME, { status: 'draft', slots: { total: 0, filled: 0, flagged: 0 } })
+
+      expect(row(MANAGER, [empty])?.toPrepare).toBe(true)
+      expect(row(ASSIGNER, [empty])?.toPrepare).toBe(false)
+    })
+
+    it('holds an event without schedules not yet published, for who may publish it (D46)', () => {
+      const bare = event({ status: 'draft' })
+
+      expect(row(MANAGER, [], { listed: bare, canRelease: true })).toMatchObject({ unpublished: true, toPrepare: true })
+      expect(row(KIND_RESPONSIBLE, [], { listed: bare })).toMatchObject({ unpublished: true, toPrepare: false })
+      expect(row(MANAGER, [], { canRelease: false })).toMatchObject({ unpublished: false, toPrepare: false })
+    })
+
     it('holds no event already over, nor one without schedules', () => {
       const over = event({ startDate: new Date('2027-03-07T09:00:00Z'), endDate: new Date('2027-03-07T10:45:00Z') })
 
@@ -146,8 +186,10 @@ describe('an events list row', () => {
     })
   })
 
-  it('offers « Ajouter un planning » only on an event holding no schedule, to who may add one', () => {
+  it('offers « Ajouter un planning » only on an event holding no schedule, to who may add one, before it ends', () => {
     expect(row(MANAGER, [], { mayAddSchedule: true })?.canAddSchedule).toBe(true)
+    const over = event({ startDate: new Date('2027-03-07T09:00:00Z'), endDate: new Date('2027-03-07T10:45:00Z') })
+    expect(row(MANAGER, [], { mayAddSchedule: true, listed: over })?.canAddSchedule).toBe(false)
     expect(row(KIND_RESPONSIBLE, [], { mayAddSchedule: false })?.canAddSchedule).toBe(false)
     // A draft the reader cannot see is still a schedule: the event is not without.
     expect(row(NONE, [draftServices], { mayAddSchedule: true })).toMatchObject({ schedules: [], canAddSchedule: false })
@@ -163,7 +205,7 @@ describe('an events list row', () => {
     expect(holderOf({ total: 2, filled: 2, flagged: 0 })).toBeNull()
   })
 
-  it('carries what the row shows of the event, and no template id', () => {
+  it('carries what the row shows of the event, and nothing else', () => {
     const built = row(MANAGER, [schedule(PROGRAMME, { name: 'Vie et ministère' })])
 
     expect(built).toEqual({
@@ -187,6 +229,7 @@ describe('an events list row', () => {
         },
       ],
       canAddSchedule: false,
+      unpublished: false,
       toPrepare: false,
       over: false,
       awaitingProgramme: false,

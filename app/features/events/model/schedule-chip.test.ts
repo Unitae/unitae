@@ -31,6 +31,8 @@ describe('a schedule chip’s state', () => {
       state: 'holder',
     })
     expect(chipStatus(chip({ published: true, filled: 5 }))).toEqual({ tone: 'warning', state: 'published-count' })
+    // Published with nothing in it (a duties schedule may be): nothing is left to fill.
+    expect(chipStatus(chip({ published: true, total: 0 }))).toEqual({ tone: 'success', state: 'published' })
   })
 
   // The settled rule: an absent assignee is a warning on a draft, danger once published.

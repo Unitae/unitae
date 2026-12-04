@@ -13,8 +13,11 @@ const WEEKS_MAX = 56
 /** The longest dates filter, from its first day. */
 const LONGEST_DATES = 364
 
-/** The address parameters that change what the page loads; the search and the types filter narrow it in the page. */
-export const WINDOW_PARAMS = ['view', 'weeks', 'from', 'to'] as const
+/**
+ * The address parameters that change what the page loads, `hasConflicts` (the old address of « À préparer ») among them;
+ * the search and the types filter narrow it in the page.
+ */
+export const WINDOW_PARAMS = ['view', 'hasConflicts', 'weeks', 'from', 'to'] as const
 
 export interface ListWindow {
   view: ListView
@@ -44,7 +47,7 @@ function weeksOf(params: URLSearchParams): number {
 function datesOf(params: URLSearchParams, weeks: number): ListPeriod | null {
   const fromParam = params.get('from')
   const toParam = params.get('to')
-  const span = weeks * 7 - 1
+  const span = Math.min(weeks * 7 - 1, LONGEST_DATES)
   if (isCalendarDay(fromParam)) {
     const asked = isCalendarDay(toParam) ? toParam : addDays(fromParam, span)
     const latest = addDays(fromParam, LONGEST_DATES)

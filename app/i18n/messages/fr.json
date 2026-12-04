@@ -8434,5 +8434,6 @@
                 "countPlural=*": "{count} absents"
             }
         }
-    ]
+    ],
+    "programs_list_add_schedule_aria": "Ajouter un planning à {name}, {date}"
 }

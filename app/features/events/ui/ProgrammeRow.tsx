@@ -1,3 +1,4 @@
+import { StatusIcon } from '@unitae/ui'
 import { Plus, Repeat } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -87,27 +88,34 @@ export function ProgrammeRow({ programme, selectionColumn, selected, onToggle, t
           </Link>
           {/* On a phone, the chips go under the day. */}
           <span className="order-3 md:hidden">
-            <Chips programme={programme} />
+            <Chips programme={programme} date={date} />
           </span>
         </div>
       </td>
       <td className={cn(PROGRAMME_CELL, WIDE_ONLY)}>
-        <Chips programme={programme} />
+        <Chips programme={programme} date={date} />
       </td>
     </tr>
   )
 }
 
-function Chips({ programme }: { programme: ProgrammeRowData }) {
-  if (programme.schedules.length === 0 && !programme.canAddSchedule) return null
+function Chips({ programme, date }: { programme: ProgrammeRowData; date: string }) {
+  if (programme.schedules.length === 0 && !programme.canAddSchedule && !programme.unpublished) return null
   return (
     <span className="flex flex-wrap items-center justify-end gap-1.5 max-md:justify-start">
       {programme.schedules.map(chip => (
         <ScheduleChipView key={chip.id} chip={chip} />
       ))}
+      {programme.unpublished && (
+        <span className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-card px-2 text-xs">
+          <StatusIcon tone="warning" className="size-2.5 shrink-0" />
+          {m.programs_event_draft_badge()}
+        </span>
+      )}
       {programme.canAddSchedule && (
         <Link
           to={`/programs/events/${programme.id}`}
+          aria-label={m.programs_list_add_schedule_aria({ name: programme.name, date })}
           className="relative z-10 inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border border-border border-dashed px-2 text-muted-foreground text-xs outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Plus aria-hidden="true" className="size-3" />

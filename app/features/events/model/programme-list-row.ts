@@ -1,3 +1,4 @@
+import { EventStatus } from './event-status.type'
 import { type EventPageRights, mayOpenEvent, maySeeSchedule } from './programme-access'
 import type { ProgrammeRowData, ScheduleChip, ScheduleHolder } from './programme-list.type'
 import { ScheduleKind, ScheduleStatus } from './schedule.type'
@@ -41,8 +42,8 @@ export interface ListRights {
  * An event's row on the events list for one reader, or null when they may not open it (a draft event, mayOpenEvent).
  * Its chips are the schedules they see (maySeeSchedule): a draft only for who may publish or fill it. Absences count
  * for who may reassign them, before the event only. « À préparer » (D64) holds what this reader can prepare: a draft
- * they may publish, a slot they may fill, someone absent they may replace. « Ajouter un planning » shows on an event
- * holding no schedule at all, seen or not (D65).
+ * they may publish, a slot they may fill, someone absent they may replace, an event without schedules still to publish.
+ * « Ajouter un planning » shows on an event holding no schedule at all, seen or not (D65), until it ends.
  */
 export function listRow({
   event,
@@ -93,13 +94,16 @@ export function listRow({
       holder: total === 1 && filled === 1 ? schedule.holder : null,
     }
   })
+  // An event holding no schedule publishes as a whole (D46): a draft one still waits, for who may publish it.
+  const unpublished = schedules.length === 0 && event.status === EventStatus.Draft
   const toPrepare =
     !over &&
-    seen.some((schedule, index) => {
-      const chip = chips[index] as ScheduleChip
-      const fillable = fills(schedule) && (chip.filled < chip.total || chip.absent > 0)
-      return fillable || (!chip.published && publishable.has(schedule.id))
-    })
+    ((unpublished && actions.canRelease) ||
+      seen.some((schedule, index) => {
+        const chip = chips[index] as ScheduleChip
+        const fillable = fills(schedule) && (chip.filled < chip.total || chip.absent > 0)
+        return fillable || (!chip.published && publishable.has(schedule.id))
+      }))
 
   return {
     id: event.id,
@@ -110,7 +114,8 @@ export function listRow({
     kind: event.kind,
     repeated: event.repeated,
     schedules: chips,
-    canAddSchedule: schedules.length === 0 && mayAddSchedule,
+    canAddSchedule: schedules.length === 0 && mayAddSchedule && !over,
+    unpublished,
     toPrepare,
     over,
     awaitingProgramme: event.awaitingProgramme,

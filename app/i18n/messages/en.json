@@ -8434,5 +8434,6 @@
                 "countPlural=*": "{count} away"
             }
         }
-    ]
+    ],
+    "programs_list_add_schedule_aria": "Add a schedule to {name}, {date}"
 }

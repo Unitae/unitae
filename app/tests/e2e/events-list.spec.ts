@@ -56,6 +56,14 @@ test.describe('Events list', () => {
     await page.goto('/')
     await page.goto('/programs')
     await expect(page).toHaveURL(TYPE_URL_RE)
+    const remembered = page.url()
+
+    // The sidebar's link reaches the bare address from the page itself: the filter stays remembered.
+    await page.getByRole('navigation').getByRole('link', { name: 'Évènements', exact: true }).first().click()
+    await page.waitForLoadState('networkidle')
+    await page.goto('/')
+    await page.goto('/programs')
+    await expect(page).toHaveURL(remembered)
 
     await page.getByRole('link', { name: 'Tout effacer' }).click()
     await expect(page).not.toHaveURL(TYPE_URL_RE)

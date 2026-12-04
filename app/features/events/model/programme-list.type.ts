@@ -32,8 +32,10 @@ export interface ProgrammeRowData {
   repeated: boolean
   /** The schedules the reader sees, in their order. */
   schedules: ScheduleChip[]
-  /** It holds no schedule at all and the reader may add one: « Ajouter un planning » (D65). */
+  /** It holds no schedule at all, is not over, and the reader may add one: « Ajouter un planning » (D65). */
   canAddSchedule: boolean
+  /** It holds no schedule and is not published yet (D46): only who may act on it sees it, marked « Brouillon ». */
+  unpublished: boolean
   /** Not over, and holding something the reader may prepare: « À préparer » (D64). */
   toPrepare: boolean
   /** Ended: « Passés ». */

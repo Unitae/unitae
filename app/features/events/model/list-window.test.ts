@@ -29,6 +29,17 @@ describe('the events list window', () => {
     expect(read('view=review').view).toBe('prepare')
     expect(read('hasConflicts=true').view).toBe('prepare')
     expect(read('view=nonsense').view).toBe('upcoming')
+    expect(read('view=past&hasConflicts=true').view).toBe('past')
+  })
+
+  it('counts this week from any day of it: a Sunday ends it, a Monday starts the next', () => {
+    const sunday = (query: string) => listWindow(new URLSearchParams(query), '2027-03-14')
+    const monday = (query: string) => listWindow(new URLSearchParams(query), '2027-03-15')
+
+    expect(sunday('').period).toEqual({ from: '2027-03-14', to: '2027-05-02' })
+    expect(sunday('view=past').period).toEqual({ from: '2027-01-18', to: '2027-03-14' })
+    expect(monday('').period).toEqual({ from: '2027-03-15', to: '2027-05-09' })
+    expect(monday('view=past').period).toEqual({ from: '2027-01-25', to: '2027-03-15' })
   })
 
   it('shows eight more weeks at a time, up to a year', () => {
@@ -51,10 +62,15 @@ describe('the events list window', () => {
     expect(read('from=2027-04-30&to=2027-04-01').period).toEqual({ from: '2027-04-30', to: '2027-04-30' })
     expect(read('from=2027-01-01&to=2028-06-30').period).toEqual({ from: '2027-01-01', to: '2027-12-31' })
     expect(read('from=nope&to=nope').dates).toBeNull()
+    expect(read('from=2027-04-01&to=nope').period).toEqual({ from: '2027-04-01', to: '2027-05-26' })
+    expect(read('from=2027-04-01&weeks=16').period).toEqual({ from: '2027-04-01', to: '2027-07-21' })
+    // A year at most, from whichever end is given.
+    expect(read('to=2028-03-31&weeks=56').period).toEqual({ from: '2027-04-02', to: '2028-03-31' })
   })
 
   it('names every parameter that changes what the page loads', () => {
-    expect([...WINDOW_PARAMS].sort()).toEqual(['from', 'to', 'view', 'weeks'])
+    // The old address of « À préparer » among them: leaving it for « À venir » must read the list again.
+    expect([...WINDOW_PARAMS].sort()).toEqual(['from', 'hasConflicts', 'to', 'view', 'weeks'])
   })
 
   it('asks for eight more weeks, until a year is shown', () => {

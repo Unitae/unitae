@@ -8434,5 +8434,6 @@
                 "countPlural=*": "{count} ausentes"
             }
         }
-    ]
+    ],
+    "programs_list_add_schedule_aria": "Adicionar um planeamento a {name}, {date}"
 }

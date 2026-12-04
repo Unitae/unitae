@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 
 import { hiddenTypes, shownTypes } from '~/features/events/model/schedule-chip'
 
@@ -8,20 +8,35 @@ export const TYPE_PARAM = 'type'
 
 /**
  * Each person's « Types » filter on the events list, remembered in this browser (D66): the types hidden, so a type
- * created later shows. An address naming no type takes the remembered filter once; then every change is remembered.
- * The memory is a convenience: without storage the list shows every type.
+ * created later shows. Every change made on the page — « Filtres », a chip, « Tout effacer » — replaces the address,
+ * and only those are remembered. Arriving at an address that names no type (a link, the sidebar, the address bar,
+ * back) takes the remembered filter; one that names types is shown as it is, never remembered. The memory is a
+ * convenience: without storage the list shows every type.
  */
 export function useRememberedTypes(kindIds: readonly number[], memoryKey: string) {
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
+  const navigationType = useNavigationType()
   const key = `unitae:events-list:hidden-types:${memoryKey}`
   const shown = params.getAll(TYPE_PARAM)
   const shownKey = shown.join(',')
-  // What the address showed last: only a change is remembered, never the address the page arrived on.
+  // What the address showed last: a change of page that leaves the types alone (the search, the view) is not saved.
   const previous = useRef(shownKey)
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on arriving at the page
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per address the page reaches
   useEffect(() => {
-    if (params.has(TYPE_PARAM)) return
+    const changed = shownKey !== previous.current
+    previous.current = shownKey
+    if (navigationType === 'REPLACE') {
+      if (!changed) return
+      try {
+        localStorage.setItem(key, JSON.stringify(hiddenTypes(kindIds, shown)))
+      } catch {
+        // No storage: nothing is remembered.
+      }
+      return
+    }
+    if (shown.length > 0) return
     let remembered: unknown = null
     try {
       remembered = JSON.parse(localStorage.getItem(key) ?? 'null')
@@ -38,16 +53,5 @@ export function useRememberedTypes(kindIds: readonly number[], memoryKey: string
       },
       { replace: true, preventScrollReset: true },
     )
-  }, [])
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: what the address shows is all it remembers
-  useEffect(() => {
-    if (shownKey === previous.current) return
-    previous.current = shownKey
-    try {
-      localStorage.setItem(key, JSON.stringify(hiddenTypes(kindIds, shown)))
-    } catch {
-      // No storage: nothing is remembered.
-    }
-  }, [shownKey])
+  }, [location.key])
 }

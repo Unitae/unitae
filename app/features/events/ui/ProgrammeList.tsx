@@ -2,6 +2,7 @@ import { CalendarDays, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
+import { rowsShown } from '~/features/events/model/list-rows-shown'
 import { type ListView, type ListWindow, moreWeeks, WEEKS_STEP } from '~/features/events/model/list-window'
 import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
 import * as m from '~/i18n/paraglide/messages'
@@ -14,7 +15,7 @@ import { EventsListFilterChips, EventsListFilters } from './EventsListFilters'
 import { formatDay } from './PeriodMenu'
 import { ProgrammeBulkActions } from './ProgrammeBulkActions'
 import { ProgrammeWeekTable } from './ProgrammeWeekTable'
-import { matchesName, periodWeeks, weekOf } from './period-weeks'
+import { periodWeeks, weekOf } from './period-weeks'
 import { TYPE_PARAM, useRememberedTypes } from './use-remembered-types'
 import { WeeksHint } from './WeeksHint'
 
@@ -30,12 +31,6 @@ interface ProgrammeListProps {
   canCreate: boolean
   timeZone: string
   now: Date
-}
-
-const IN_VIEW: Record<ListView, (row: ProgrammeRowData) => boolean> = {
-  upcoming: row => !row.over,
-  prepare: row => row.toPrepare,
-  past: row => row.over,
 }
 
 /**
@@ -62,12 +57,12 @@ export function ProgrammeList({
   )
   const query = params.get('q') ?? ''
   const types = params.getAll(TYPE_PARAM)
-  const shown = programmes.filter(
-    row =>
-      IN_VIEW[window.view](row) &&
-      (types.length === 0 || (row.kind != null && types.includes(String(row.kind.id)))) &&
-      (matchesName(row.name, query) || (row.kind != null && matchesName(row.kind.name, query))),
-  )
+  const shown = rowsShown(programmes, {
+    view: window.view,
+    types,
+    query,
+    kinds: kinds.map(kind => String(kind.id)),
+  })
   const selected = shown.filter(row => picked.has(row.id))
 
   if (!hasAnyProgramme) {

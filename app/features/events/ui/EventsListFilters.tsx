@@ -28,7 +28,7 @@ export function EventsListFilters({ kinds, dates }: { kinds: Kinds; dates: ListP
   return (
     <FiltersPopover
       fields={[typesField(kinds)]}
-      extra={{ content: <DatesFilter />, params: DATE_PARAMS, active: dates != null }}
+      extra={{ content: <DatesFilter dates={dates} />, params: DATE_PARAMS, active: dates != null }}
     />
   )
 }
@@ -45,9 +45,12 @@ export function EventsListFilterChips({ kinds, dates }: { kinds: Kinds; dates: L
   return <FilterChipBar chips={chips} clearParams={[TYPE_PARAM, ...DATE_PARAMS]} />
 }
 
-/** From one day to another, in place of the view's weeks; one end alone spans the weeks from it, or up to it. */
-function DatesFilter() {
-  const [params, setParams] = useSearchParams()
+/**
+ * From one day to another, in place of the view's weeks; one end alone spans the weeks from it, or up to it. The fields
+ * show the days loaded, so a period cut to a year, or one given a single end, says where it really stops.
+ */
+function DatesFilter({ dates }: { dates: ListPeriod | null }) {
+  const [, setParams] = useSearchParams()
   const set = (param: (typeof DATE_PARAMS)[number], value: string | null) =>
     setParams(
       prev => {
@@ -65,7 +68,7 @@ function DatesFilter() {
         <span className="text-muted-foreground text-xs">{m.programs_filter_dates_from()}</span>
         <DateInput
           aria-label={m.programs_filter_dates_from()}
-          value={params.get('from')}
+          value={dates?.from ?? null}
           onChange={value => set('from', value)}
         />
       </div>
@@ -73,7 +76,7 @@ function DatesFilter() {
         <span className="text-muted-foreground text-xs">{m.programs_filter_dates_to()}</span>
         <DateInput
           aria-label={m.programs_filter_dates_to()}
-          value={params.get('to')}
+          value={dates?.to ?? null}
           onChange={value => set('to', value)}
         />
       </div>
