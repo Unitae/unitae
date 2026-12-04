@@ -1561,9 +1561,9 @@ describe('AuditLog importer rewrites legacy entityType strings', () => {
       const rows = await testDb.auditLog.findMany({
         where: { congregationId: cong.id, action: 'legacy.action' },
         select: { entityType: true, entityId: true, actorId: true },
-        // Read order matches the seed order (id monotonic via `1000 + i`)
-        // so `rows[i]` corresponds to `cases[i]`.
-        orderBy: { entityId: 'asc' },
+        // Every row has entityId 42: read in the order they were written (ids rise with the archive's lines), so
+        // `rows[i]` corresponds to `cases[i]`.
+        orderBy: { id: 'asc' },
       })
 
       expect(rows).toHaveLength(cases.length)
