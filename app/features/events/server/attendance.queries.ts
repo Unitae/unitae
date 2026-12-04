@@ -1,5 +1,6 @@
 import { type AttendanceKind, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
 import { COUNTED_EVENT, COUNTED_KIND } from '~/features/events/model/visibility'
+import { NO_ACCOUNT, seenBy } from '~/features/events/server/event-visibility.server'
 import { toServiceYear } from '~/features/publishers'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays, dayOf, endOfDay, mondayOf, startOfDay } from '~/shared/utils/calendar-day'
@@ -184,7 +185,8 @@ export interface LastWeekMeeting {
 
 /**
  * The counted meetings of last week (Monday to Sunday, local time), for the line « Assistance la semaine passée » on
- * the programme: the total only, and only for a complete meeting — a half-entered one reads « — ».
+ * the programme: the total only, and only for a complete meeting — a half-entered one reads « — ». Read by everyone,
+ * printed: the meetings for everyone only (D80), unlike the attendance pages, which hide nothing.
  */
 export async function listLastWeekAttendance(
   db: TransactionClient,
@@ -195,6 +197,7 @@ export async function listLastWeekAttendance(
     where: {
       congregationId,
       ...COUNTED_EVENT,
+      ...seenBy(NO_ACCOUNT),
       startDate: { gte: startOfDay(addDays(thisMonday, -7), timeZone), lt: startOfDay(thisMonday, timeZone) },
     },
     select: SELECT,

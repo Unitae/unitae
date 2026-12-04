@@ -72,12 +72,24 @@ describe('an outside speaker in another room', () => {
             data: { externalSpeakerId: anne },
           })
           const now = new Date('2099-03-01')
-          const visits = await getSpeakerVisits(db, congregationId, anne, now)
-          const directory = await listSpeakerDirectory(db, congregationId, now)
+          const visits = await getSpeakerVisits(db, congregationId, anne, { prepares: true }, now)
+          const directory = await listSpeakerDirectory(db, congregationId, { prepares: true }, now)
           // « Visites récentes » in the assign panel, once both meetings are past: Anne's « Salle B » on each.
-          const recent = await listRecentSpeakerParts(db, congregationId, anne, new Date('2099-12-01'))
+          const recent = await listRecentSpeakerParts(
+            db,
+            congregationId,
+            anne,
+            { prepares: true },
+            new Date('2099-12-01'),
+          )
           // Between the two: the coming one is not a recent visit.
-          const between = await listRecentSpeakerParts(db, congregationId, anne, new Date('2099-03-08'))
+          const between = await listRecentSpeakerParts(
+            db,
+            congregationId,
+            anne,
+            { prepares: true },
+            new Date('2099-03-08'),
+          )
           read = {
             events: { copies: seeded.copies, rows: seeded.rows },
             partName: seeded.partName,

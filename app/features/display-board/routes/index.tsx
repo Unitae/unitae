@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { type BoardCard as BoardCardData, loadBoardHome } from '~/features/display-board/server/board-home.queries'
 import { BoardCard } from '~/features/display-board/ui/BoardCard'
 import { BoardSection } from '~/features/display-board/ui/BoardSection'
+import { eventViewerOf } from '~/features/events/index.server'
 import { HelpEntryButton } from '~/features/help'
 import * as m from '~/i18n/paraglide/messages'
 import {
@@ -34,8 +35,13 @@ export async function loader({ context }: Route.LoaderArgs) {
   const currentUser = context.get(currentAccountContext)
   const { timezone } = context.get(congregationContext)
 
-  const home = await withScopeFromContext(context, db =>
-    loadBoardHome(db, { userId: currentUser.id, congregationId: currentUser.congregationId, now: new Date() }),
+  const home = await withScopeFromContext(context, async db =>
+    loadBoardHome(db, {
+      userId: currentUser.id,
+      congregationId: currentUser.congregationId,
+      now: new Date(),
+      viewer: await eventViewerOf(context, db),
+    }),
   )
 
   return {

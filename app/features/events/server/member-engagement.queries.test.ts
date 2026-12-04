@@ -41,6 +41,7 @@ describe('findUpcomingAssignmentsForMember', () => {
       withItemMock(db) as never,
       MEMBER_ID,
       CONGREGATION_ID,
+      { prepares: true },
       NOW,
     )
 
@@ -77,6 +78,7 @@ describe('findUpcomingAssignmentsForMember', () => {
       withItemMock(db) as never,
       MEMBER_ID,
       CONGREGATION_ID,
+      { prepares: true },
       NOW,
     )
 
@@ -99,6 +101,7 @@ describe('findUpcomingAssignmentsForMember', () => {
       withItemMock(db) as never,
       MEMBER_ID,
       CONGREGATION_ID,
+      { prepares: true },
       NOW,
     )
 
@@ -145,6 +148,7 @@ describe('findLastAssignmentsForMembers', () => {
       withItemMock(db) as never,
       [1, 2, 3] as MemberId[],
       CONGREGATION_ID,
+      { prepares: true },
       NOW,
     )
 
@@ -155,7 +159,10 @@ describe('findLastAssignmentsForMembers', () => {
 
   it('asks nothing for an empty list', async () => {
     const db = { eventPart: { findMany: vi.fn() }, eventServicePart: { findMany: vi.fn() } }
-    expect((await findLastAssignmentsForMembers(withItemMock(db) as never, [], CONGREGATION_ID, NOW)).size).toBe(0)
+    expect(
+      (await findLastAssignmentsForMembers(withItemMock(db) as never, [], CONGREGATION_ID, { prepares: true }, NOW))
+        .size,
+    ).toBe(0)
   })
 })
 

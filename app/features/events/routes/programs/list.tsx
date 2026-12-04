@@ -5,6 +5,7 @@ import { EventStatus } from '~/features/events/model/event-status.type'
 import { listPeriod, selectedPreset } from '~/features/events/model/list-period'
 import { countsSeen, mayOpenEvent } from '~/features/events/model/programme-access'
 import { publishActionsFor } from '~/features/events/server/event-publishing.server'
+import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import {
   congregationHasProgrammes,
   listProgrammes,
@@ -55,8 +56,11 @@ export function loader({ request, context }: Route.LoaderArgs) {
   return withScopeFromContext(context, async db => {
     const { congregationId } = currentUser
     const schedulesOfTheirs = (scoped: typeof db, userId: number) => answersForASchedule(scoped, userId, congregationId)
+    // Only the events the reader may see (D35): one that is not for them is not listed, nor counted.
+    const viewer = await eventViewerOf(context, db)
     const items = await listProgrammes(db, {
       congregationId,
+      viewer,
       from: startOfDay(period.from, timezone),
       to: endOfDay(period.to, timezone),
     })
@@ -125,6 +129,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const hasAnyProgramme =
       programmes.length > 0 ||
       (await congregationHasProgrammes(db, congregationId, {
+        viewer,
         // Whoever may act on some draft: the programmes' rights, a kind's responsible, a schedule template's.
         withDrafts:
           canManage || canPublish || canAssign || kindIds.length > 0 || (await schedulesOfTheirs(db, currentUser.id)),

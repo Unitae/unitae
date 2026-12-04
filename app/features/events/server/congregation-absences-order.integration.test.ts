@@ -82,6 +82,7 @@ describe('listCongregationAbsences', () => {
   it('lists one meeting’s clashing parts then services, each in the programme’s order', async () => {
     const [absence] = await withScope(ids.cong, tx =>
       listCongregationAbsences(tx, {
+        viewer: { prepares: true },
         congregationId: ids.cong,
         from: new Date('2027-03-15T00:00:00Z'),
         to: new Date('2027-03-17T00:00:00Z'),

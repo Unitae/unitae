@@ -2,6 +2,7 @@ import type { ScheduleChoice } from '~/features/display-board/model/programme-se
 import type { ChosenSchedules } from '~/features/display-board/schemas/dynamic-config.schema'
 import { startOfCurrentMonth } from '~/features/display-board/server/dynamic-documents.server'
 import { ScheduleStatus, UNNAMED_SCHEDULE_KEY } from '~/features/events'
+import { type EventViewer, seenBy } from '~/features/events/index.server'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -66,6 +67,8 @@ const sortOfKey = (key: string) => (key === UNNAMED_SCHEDULE_KEY.programme ? 'pr
 export async function programmeScheduleChoices(
   db: TransactionClient,
   congregationId: number,
+  /** Who chooses: the schedules of the events they may see. */
+  viewer: EventViewer,
   /** What each type's document already chose, by type id. */
   stored: Record<number, ChosenSchedules | undefined> = {},
   now: Date = new Date(),
@@ -78,7 +81,10 @@ export async function programmeScheduleChoices(
       orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
     }),
     db.schedule.findMany({
-      where: { congregationId, event: { templateId: { not: null }, startDate: { gte: startOfCurrentMonth() } } },
+      where: {
+        congregationId,
+        event: { templateId: { not: null }, startDate: { gte: startOfCurrentMonth() }, ...seenBy(viewer) },
+      },
       select: {
         eventId: true,
         kind: true,

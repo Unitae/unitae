@@ -41,11 +41,18 @@ function readDocument(name: (typeof DOCUMENTS)[number]) {
     const settings = await db.boardDynamicDocumentSettings.findFirstOrThrow({
       where: { id: fixture.document(name), congregationId },
     })
-    return getDynamicDocumentData(db, settings.dynamicType, settings.dynamicRef, congregationId, {
-      showServices: settings.showServices,
-      dynamicConfig: settings.dynamicConfig,
-      attendance: { timeZone: REFERENCE_TIMEZONE, now: REFERENCE_NOW },
-    })
+    return getDynamicDocumentData(
+      db,
+      settings.dynamicType,
+      settings.dynamicRef,
+      congregationId,
+      { prepares: true },
+      {
+        showServices: settings.showServices,
+        dynamicConfig: settings.dynamicConfig,
+        attendance: { timeZone: REFERENCE_TIMEZONE, now: REFERENCE_NOW },
+      },
+    )
   })
 }
 

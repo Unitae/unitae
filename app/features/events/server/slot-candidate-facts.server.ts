@@ -1,4 +1,5 @@
 import { normalize, type PartSlot } from '~/features/events/server/cadence-shared.server'
+import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import {
   PART_ITEMS,
   PART_TIE_BREAK,
@@ -96,6 +97,8 @@ interface Options {
   event: { id: number; templateId: number | null; startDate: Date; endDate: Date }
   congregationId: number
   target: SlotTarget
+  /** Whoever is choosing: the past events they may not see say nothing (D35). */
+  viewer: EventViewer
 }
 
 /**
@@ -105,13 +108,13 @@ interface Options {
  */
 export async function listSlotCandidateFacts(
   db: TransactionClient,
-  { event, congregationId, target }: Options,
+  { event, congregationId, target, viewer }: Options,
 ): Promise<SlotCandidateFacts> {
   const [lastAssignedAt, absences, elsewhere, speakers] = await Promise.all([
-    lastTimeOnSlot(db, event, congregationId, target),
+    lastTimeOnSlot(db, event, congregationId, target, viewer),
     absencesOverEvent(db, event, congregationId),
     alreadyAtEvent(db, event, congregationId, target),
-    speakerFacts(db, event, congregationId, target),
+    speakerFacts(db, event, congregationId, target, viewer),
   ])
   return { lastAssignedAt, absences, elsewhere, speakers }
 }
@@ -121,9 +124,10 @@ async function lastTimeOnSlot(
   event: Options['event'],
   congregationId: number,
   target: SlotTarget,
+  viewer: EventViewer,
 ): Promise<Record<number, string>> {
   if (event.templateId == null) return {}
-  const past = { templateId: event.templateId, congregationId, startDate: { lt: event.startDate } }
+  const past = { templateId: event.templateId, congregationId, startDate: { lt: event.startDate }, ...seenBy(viewer) }
   const held = target.kind === 'part' ? await heldPart(db, past, target) : await heldService(db, past, target)
 
   const latest: Record<number, string> = {}
@@ -134,7 +138,7 @@ async function lastTimeOnSlot(
   return latest
 }
 
-type PastEvents = { templateId: number; congregationId: number; startDate: { lt: Date } }
+type PastEvents = { templateId: number; congregationId: number; startDate: { lt: Date } } & ReturnType<typeof seenBy>
 
 async function heldPart(
   db: TransactionClient,
@@ -262,6 +266,7 @@ async function speakerFacts(
   event: Options['event'],
   congregationId: number,
   target: SlotTarget,
+  viewer: EventViewer,
 ): Promise<SlotCandidateFacts['speakers']> {
   const none = { lastAssignedAt: {}, elsewhere: {} }
   if (target.kind !== 'part' || target.slot !== 'assignee') return none
@@ -274,7 +279,12 @@ async function speakerFacts(
             ...PART_ITEMS,
             congregationId,
             OR: [{ externalSpeakerId: { not: null } }, { rooms: { some: { externalSpeakerId: { not: null } } } }],
-            event: { templateId: event.templateId, congregationId, startDate: { lt: event.startDate } },
+            event: {
+              templateId: event.templateId,
+              congregationId,
+              startDate: { lt: event.startDate },
+              ...seenBy(viewer),
+            },
           },
           select: {
             name: true,

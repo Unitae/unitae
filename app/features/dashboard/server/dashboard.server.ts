@@ -1,6 +1,7 @@
 // Intentional cross-feature import: dashboard aggregates data from events and the board for the overview
+
 import { listBoardItems, resolveProgrammeLink } from '~/features/display-board/index.server'
-import { COUNTED_EVENT, itemsPerRoom, VISIBLE_EVENT, VISIBLE_ITEM } from '~/features/events'
+import { COUNTED_EVENT, itemsPerRoom, VISIBLE_ITEM } from '~/features/events'
 import {
   getNextDaysOffs,
   ITEM_ROOMS,
@@ -13,6 +14,7 @@ import {
   SERVICE_ITEMS,
   SERVICE_ITEMS_BY_DATE,
 } from '~/features/events/index.server'
+import { type EventViewer, visibleTo } from '~/features/events/server/event-visibility.server'
 import { TWO_WEEKS_MS } from '~/shared/constants/limits'
 import { DASHBOARD_RECENT_ITEMS_LIMIT } from '~/shared/constants/pagination'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -61,8 +63,13 @@ export async function getUserTerritories(db: TransactionClient, userId: number) 
  * The board's five latest documents and how many are unread, counted exactly as the board counts
  * them: a replaced PDF or a dynamic document whose data changed since the last read is unread again.
  */
-export async function getBoardDocuments(db: TransactionClient, userId: number, congregationId: number) {
-  const { items, unreadCount } = await listBoardItems(db, { userId, congregationId, now: new Date() })
+export async function getBoardDocuments(
+  db: TransactionClient,
+  userId: number,
+  congregationId: number,
+  viewer: EventViewer,
+) {
+  const { items, unreadCount } = await listBoardItems(db, { userId, congregationId, now: new Date(), viewer })
   const recent = [...items]
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, DASHBOARD_RECENT_ITEMS_LIMIT)
@@ -151,7 +158,13 @@ export async function getConflictingAssignments(db: TransactionClient, userId: n
   return candidates.at(0) ?? null
 }
 
-export async function getNextMeeting(db: TransactionClient, userId: number, congregationId: number) {
+/** The next congregation meeting the viewer may see (seenBy): one counted apart may be for some only (D80). */
+export async function getNextMeeting(
+  db: TransactionClient,
+  userId: number,
+  congregationId: number,
+  viewer: EventViewer,
+) {
   const now = new Date()
 
   const event = await db.event.findFirst({
@@ -161,8 +174,8 @@ export async function getNextMeeting(db: TransactionClient, userId: number, cong
       // are not: their assignments show in « Mes prochaines attributions », and the reminders of « À traiter » read
       // every event (getImminentAssignments).
       ...COUNTED_EVENT,
-      // Publisher-facing dashboard: only what members may see (D46).
-      ...VISIBLE_EVENT,
+      // Publisher-facing dashboard: only what members may see (D46), and this one (D35).
+      ...visibleTo(viewer),
     },
     select: {
       id: true,

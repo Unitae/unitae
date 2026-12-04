@@ -5,6 +5,7 @@ import { redirect } from 'react-router'
 import { BOARD_ACCENT_COLOR } from '~/features/display-board/model/board-appearance'
 import { type BoardReader, boardSearchQuery, countDocumentMatches } from '~/features/display-board/model/board-reader'
 import { DynamicType } from '~/features/display-board/model/dynamic-document.type'
+import { forEveryone } from '~/features/display-board/model/for-everyone'
 import { isPrintableDynamicDocument } from '~/features/display-board/model/printable-document'
 import { sheetDataFor } from '~/features/display-board/model/programme-sheet-window'
 import { parseAppearance } from '~/features/display-board/schemas/appearance.schema'
@@ -21,6 +22,7 @@ import { BoardReadingProvider } from '~/features/display-board/ui/dynamic/board-
 import { BOARD_WEB_FONT_STACK, BOARD_WEB_FONTS_HREF } from '~/features/display-board/ui/dynamic/board-web-fonts'
 import { DocumentSearch } from '~/features/display-board/ui/dynamic/DocumentSearch'
 import { DynamicDocumentView } from '~/features/display-board/ui/dynamic/DynamicDocumentView'
+import { eventViewerOf } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import {
@@ -87,11 +89,18 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
 
     await markDynamicDocumentViewed(db, dynamicId, currentUser.id)
 
-    const rawData = await getDynamicDocumentData(db, settings.dynamicType, settings.dynamicRef, congregationId, {
-      showServices: settings.showServices,
-      dynamicConfig: settings.dynamicConfig,
-      attendance: { timeZone: timezone, now: new Date() },
-    })
+    const rawData = await getDynamicDocumentData(
+      db,
+      settings.dynamicType,
+      settings.dynamicRef,
+      congregationId,
+      await eventViewerOf(context, db),
+      {
+        showServices: settings.showServices,
+        dynamicConfig: settings.dynamicConfig,
+        attendance: { timeZone: timezone, now: new Date() },
+      },
+    )
     const narrowed = filterDynamicDataToEvent(rawData, eventIdFilter)
     const { requestedEventMissing } = narrowed
     // Its duties schedules' titles: a meeting may hold several, each its own group of services.
@@ -103,8 +112,10 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
       ? `/board/dynamic/${settings.id}/pdf?eventId=${eventIdFilter}`
       : `/board/dynamic/${settings.id}/pdf`
     const now = new Date()
-    // The download route's own rule, programme window included: never offer a sheet it would refuse.
-    const printable = data != null && isPrintableDynamicDocument(sheetDataFor(data, { now, timezone, narrowedToEvent }))
+    // The download route's own rule, programme window included, over what it prints (the events for everyone): never
+    // offer a sheet it would refuse.
+    const printable =
+      data != null && isPrintableDynamicDocument(sheetDataFor(forEveryone(data), { now, timezone, narrowedToEvent }))
 
     const appearance = data ? parseAppearance(data.type, settings.appearance) : null
 

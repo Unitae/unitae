@@ -48,7 +48,7 @@ describe('listProgrammes', () => {
       },
     ] as never)
 
-    const [programme] = await listProgrammes(db, { congregationId: 1, from: FROM, to: TO })
+    const [programme] = await listProgrammes(db, { viewer: { prepares: true }, congregationId: 1, from: FROM, to: TO })
 
     expect(programme).toEqual({
       id: 31,
@@ -94,7 +94,7 @@ describe('listProgrammes', () => {
       },
     ] as never)
 
-    const rows = await listProgrammes(db, { congregationId: 1, from: FROM, to: TO })
+    const rows = await listProgrammes(db, { viewer: { prepares: true }, congregationId: 1, from: FROM, to: TO })
 
     expect(rows.map(row => row.awaitingProgramme)).toEqual([true, false])
     expect(rows[0]?.kind).toEqual({ name: 'R', color: '#000' })
@@ -114,7 +114,7 @@ describe('listProgrammes', () => {
       },
     ] as never)
 
-    const [programme] = await listProgrammes(db, { congregationId: 1, from: FROM, to: TO })
+    const [programme] = await listProgrammes(db, { viewer: { prepares: true }, congregationId: 1, from: FROM, to: TO })
 
     expect(programme).toMatchObject({ kind: null, parts: { total: 0, filled: 0, flagged: 0 } })
   })
@@ -125,7 +125,7 @@ describe('congregationHasProgrammes', () => {
     vi.mocked(db.event.findFirst).mockImplementation((({ where }: { where: Record<string, unknown> }) =>
       Promise.resolve(where.OR == null ? { id: 1 } : null)) as never)
 
-    expect(await congregationHasProgrammes(db, 1, { withDrafts: true })).toBe(true)
-    expect(await congregationHasProgrammes(db, 1, { withDrafts: false })).toBe(false)
+    expect(await congregationHasProgrammes(db, 1, { viewer: { prepares: true }, withDrafts: true })).toBe(true)
+    expect(await congregationHasProgrammes(db, 1, { viewer: { prepares: true }, withDrafts: false })).toBe(false)
   })
 })

@@ -227,9 +227,16 @@ async function read(via: 'add' | 'second' | 'sync' | 'resync'): Promise<Read> {
       ).id
       const olderBefore = await stored(older)
       const shown = async () => {
-        const data = await getDynamicDocumentData(db, DynamicType.Programme, null, congregationId, {
-          dynamicConfig: await stored(sort === 'programme' ? programmeOnly : first),
-        })
+        const data = await getDynamicDocumentData(
+          db,
+          DynamicType.Programme,
+          null,
+          congregationId,
+          { prepares: true },
+          {
+            dynamicConfig: await stored(sort === 'programme' ? programmeOnly : first),
+          },
+        )
         if (data?.type !== DynamicType.Programme) throw new Error('not a programme')
         return data.events.flatMap(event => [
           ...event.eventParts.map(part => part.name),

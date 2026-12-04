@@ -93,7 +93,12 @@ async function read(
       })
       await schedule(await meeting(weekend, 5), reinforcement, { name: 'Renfort' })
       const ids = { kindId, other, halfway, programme, services, sono, reinforcement, gone }
-      const choices = await programmeScheduleChoices(db, congregationId, { [kindId]: stored?.(ids) })
+      const choices = await programmeScheduleChoices(
+        db,
+        congregationId,
+        { prepares: true },
+        { [kindId]: stored?.(ids) },
+      )
       out = { choices, ids }
       throw new Rollback()
     })

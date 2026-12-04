@@ -7,6 +7,7 @@ import {
   type PdfBoardItem,
 } from '~/features/display-board/server/board-reading.queries'
 import { getDynamicPreview } from '~/features/display-board/server/dynamic-documents.server'
+import type { EventViewer } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 export type PdfBoardCard = PdfBoardItem
@@ -36,15 +37,15 @@ function dynamicCard(item: DynamicBoardItem, preview: string | null): DynamicBoa
  */
 export async function loadBoardHome(
   db: TransactionClient,
-  { userId, congregationId, now }: { userId: number; congregationId: number; now: Date },
+  { userId, congregationId, now, viewer }: { userId: number; congregationId: number; now: Date; viewer: EventViewer },
 ) {
-  const { sections, items, unreadCount } = await listBoardItems(db, { userId, congregationId, now })
+  const { sections, items, unreadCount } = await listBoardItems(db, { userId, congregationId, now, viewer })
   const cards: BoardCard[] = await Promise.all(
     items.map(async item =>
       item.kind === 'dynamic'
         ? dynamicCard(
             item,
-            await getDynamicPreview(db, item.dynamicType, item.dynamicRef, congregationId, item.dynamicConfig),
+            await getDynamicPreview(db, item.dynamicType, item.dynamicRef, congregationId, viewer, item.dynamicConfig),
           )
         : item,
     ),

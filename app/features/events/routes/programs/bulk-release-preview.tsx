@@ -1,6 +1,7 @@
 import { redirect } from 'react-router'
 import { bulkEventIdsSchema } from '~/features/events/schemas/bulk-event-ids.schema'
 import { bulkPublishPreview } from '~/features/events/server/bulk-publish-preview.queries'
+import { eventViewerOf, seenEventIds } from '~/features/events/server/event-visibility.server'
 import { mayPublishInBulk } from '~/features/events/server/schedule-rights.server'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
 import logger from '~/shared/infra/logger.server'
@@ -29,7 +30,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   return withScopeFromContext(context, async db => {
     const mayPublishAny = await mayPublishInBulk(db, can, currentUser.id, congregationId)
     if (!mayPublishAny) throw redirect('/programs')
-    const preview = await bulkPublishPreview(db, can, currentUser.id, payload.data.ids, congregationId)
+    // Only the events that are for them (D35).
+    const ids = await seenEventIds(db, await eventViewerOf(context, db), payload.data.ids, congregationId)
+    const preview = await bulkPublishPreview(db, can, currentUser.id, ids, congregationId)
     return { ok: true as const, preview }
   })
 }

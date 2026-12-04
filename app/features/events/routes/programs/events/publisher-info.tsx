@@ -1,5 +1,6 @@
 import { listAbsencesOverRange } from '~/features/events/server/absences.queries'
 import type { PartSlot } from '~/features/events/server/cadence-shared.server'
+import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { mayReadSlotFacts } from '~/features/events/server/events-auth.server'
 import { listUserSameEventAssignments } from '~/features/events/server/list-user-same-event-assignments.server'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
@@ -79,6 +80,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
       userId,
       event,
       congregationId,
+      viewer: await eventViewerOf(context, db),
       excludePartAssignmentId,
       roomId,
       excludeServiceAssignmentId,

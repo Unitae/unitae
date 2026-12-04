@@ -16,6 +16,12 @@ vi.mock('~/shared/auth/route-context.server', () => ({
   withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) => fn({}),
 }))
 
+// Who reads, told apart by the queries below.
+const reader = vi.hoisted(() => ({ prepares: false, memberId: 7, groupIds: [], roleIds: [] }))
+vi.mock('~/features/events/server/event-visibility.server', () => ({
+  eventViewerOf: () => Promise.resolve(reader),
+}))
+
 vi.mock('~/shared/infra/logger.server', () => {
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }
   return { default: logger, createLogger: () => logger }
@@ -47,7 +53,12 @@ const extraDraft = vi.hoisted(() => ({ events: [] as number[] }))
 const period = vi.hoisted(() => ({ empty: false, withDrafts: [] as boolean[] }))
 const dutiesOf = (eventId: number) => eventId * 10 + 2
 vi.mock('~/features/events/server/programme-list.queries', () => ({
-  congregationHasProgrammes: (_db: unknown, _congregationId: number, options: { withDrafts: boolean }) => {
+  congregationHasProgrammes: (
+    _db: unknown,
+    _congregationId: number,
+    options: { withDrafts: boolean; viewer: unknown },
+  ) => {
+    expect(options.viewer).toBe(reader)
     period.withDrafts.push(options.withDrafts)
     return Promise.resolve(true)
   },
@@ -70,9 +81,10 @@ vi.mock('~/features/events/server/programme-list.queries', () => ({
         }),
       ),
     ),
-  listProgrammes: () =>
+  // Read as the reader: an event that is not for them is not listed (listProgrammes' own test).
+  listProgrammes: (_db: unknown, { viewer }: { viewer: unknown }) =>
     Promise.resolve(
-      period.empty
+      period.empty || viewer !== reader
         ? []
         : [
             // Already held: nothing left to review on it.

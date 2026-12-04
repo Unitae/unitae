@@ -7,7 +7,7 @@ import {
   eventsListWindow,
   planEventsList,
 } from '~/features/display-board/model/events-list-sheet'
-import { VISIBLE_EVENT } from '~/features/events'
+import { type EventViewer, visibleTo } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -27,12 +27,13 @@ async function timezoneOf(db: TransactionClient, congregationId: number): Promis
   return timezone
 }
 
-/** The events the document lists: its kinds, in its window, visible to members (D46). */
+/** The events the document lists: its kinds, in its window, visible to members (D46) and to this reader (D35). */
 function eventsListWhere(
   config: EventsListConfig,
   congregationId: number,
   now: Date,
   timeZone: string,
+  viewer: EventViewer,
 ): Prisma.EventWhereInput {
   const { start, end } = eventsListWindow(now, timeZone, config.horizon)
   return {
@@ -41,7 +42,7 @@ function eventsListWhere(
     // An event still under way on its first or last day counts, as a whole-day one does.
     endDate: { gte: start },
     ...(end == null ? {} : { startDate: { lt: end } }),
-    ...VISIBLE_EVENT,
+    ...visibleTo(viewer),
   }
 }
 
@@ -52,10 +53,11 @@ export async function eventsListDocument(
   config: EventsListConfig,
   now: Date,
   locale: string,
+  viewer: EventViewer,
 ): Promise<EventsListDocument> {
   const timeZone = await timezoneOf(db, congregationId)
   const rows = await db.event.findMany({
-    where: eventsListWhere(config, congregationId, now, timeZone),
+    where: eventsListWhere(config, congregationId, now, timeZone, viewer),
     orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
     select: {
       id: true,
@@ -63,6 +65,7 @@ export async function eventsListDocument(
       startDate: true,
       endDate: true,
       allDay: true,
+      restricted: true,
       templateId: true,
       template: { select: { name: true } },
       fieldValues: {
@@ -89,6 +92,7 @@ export async function eventsListDocument(
       startDate: row.startDate,
       endDate: row.endDate,
       allDay: row.allDay,
+      restricted: row.restricted,
       // Answers to another kind's questions stay stored after « Changer le type »: only this kind's are shown.
       answers: row.fieldValues
         .filter(answer => answer.field.eventKindId === kindId)
@@ -120,8 +124,9 @@ export async function eventsListVersion(
   congregationId: number,
   config: EventsListConfig,
   now: Date,
+  viewer: EventViewer,
 ): Promise<Date | null> {
-  const where = eventsListWhere(config, congregationId, now, await timezoneOf(db, congregationId))
+  const where = eventsListWhere(config, congregationId, now, await timezoneOf(db, congregationId), viewer)
   const [event, schedule, answer] = await Promise.all([
     db.event.findFirst({ where, orderBy: { updatedAt: 'desc' }, select: { updatedAt: true } }),
     db.schedule.findFirst({
@@ -148,9 +153,10 @@ export async function eventsListPreview(
   congregationId: number,
   config: EventsListConfig,
   now: Date,
+  viewer: EventViewer,
 ): Promise<string | null> {
   const count = await db.event.count({
-    where: eventsListWhere(config, congregationId, now, await timezoneOf(db, congregationId)),
+    where: eventsListWhere(config, congregationId, now, await timezoneOf(db, congregationId), viewer),
   })
   return count > 0 ? m.board_events_list_preview({ count }) : null
 }

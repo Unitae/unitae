@@ -37,6 +37,9 @@ vi.mock('~/features/display-board/ui/dynamic/pdf/board-sheet', () => ({ buildBoa
 
 const getDynamicDocumentData = vi.fn()
 vi.mock('~/features/display-board/server/dynamic-documents.server', () => ({ getDynamicDocumentData }))
+// Paper shows the events for everyone only (D80): a sentinel, so the tests can prove who the data is read as.
+const NO_ACCOUNT = { marker: 'a reader without an account' }
+vi.mock('~/features/events/index.server', () => ({ NO_ACCOUNT }))
 // A sentinel, so the tests can prove the filter lands inside the query itself.
 const VISIBLE_SECTIONS = { OR: [{ marker: 'visible-to-this-account' }] }
 const buildSectionVisibilityFilter = vi.fn()
@@ -266,7 +269,7 @@ describe('the dynamic document PDF loader', () => {
     expect(renderPdfResponse).not.toHaveBeenCalled()
   })
 
-  it('reads the same data the viewer shows', async () => {
+  it('reads what the viewer shows, as a reader without an account: paper holds the events for everyone only (D80)', async () => {
     settingsFindFirst.mockResolvedValue({
       ...documentSettings(DynamicType.PublisherGroups, 'Groupes'),
       dynamicRef: 'ref',
@@ -277,7 +280,7 @@ describe('the dynamic document PDF loader', () => {
 
     await download()
 
-    expect(getDynamicDocumentData).toHaveBeenCalledWith(fakeDb, DynamicType.PublisherGroups, 'ref', 10, {
+    expect(getDynamicDocumentData).toHaveBeenCalledWith(fakeDb, DynamicType.PublisherGroups, 'ref', 10, NO_ACCOUNT, {
       showServices: true,
       dynamicConfig: { any: 'config' },
       // The sheet reads last week as the viewer does, for the programme's attendance line.

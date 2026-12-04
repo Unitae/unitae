@@ -3,6 +3,7 @@ import { redirect, type ShouldRevalidateFunctionArgs } from 'react-router'
 import { listPeriod, selectedPreset } from '~/features/events/model/list-period'
 import { assignKey, conflictAction, type ReassignRights, reassignHref } from '~/features/events/model/reassign'
 import { congregationHasAbsences, listCongregationAbsences } from '~/features/events/server/days-off.queries'
+import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { PeriodMenu } from '~/features/events/ui/PeriodMenu'
 import { ProgrammeAbsences } from '~/features/events/ui/ProgrammeAbsences'
 import * as m from '~/i18n/paraglide/messages'
@@ -50,9 +51,11 @@ export function loader({ request, context }: Route.LoaderArgs) {
   return withScopeFromContext(context, async db => {
     const { congregationId } = currentUser
     // A schedule's responsible fills it without either right: their roles say which schedules they answer for.
+    const viewer = await eventViewerOf(context, db)
     const [absences, hasAnyAbsence, roleIds] = await Promise.all([
       listCongregationAbsences(db, {
         congregationId,
+        viewer,
         from: startOfDay(period.from, timezone),
         to: endOfDay(period.to, timezone),
       }),

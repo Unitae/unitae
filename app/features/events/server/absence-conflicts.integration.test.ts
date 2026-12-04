@@ -180,6 +180,7 @@ describe('the conflict readers and the absences table', () => {
   it('names the absence in the facts about the people to pick from', async () => {
     const facts = await withScope(ids.cong, tx =>
       listSlotCandidateFacts(tx, {
+        viewer: { prepares: true },
         event: { id: ids.meeting, templateId: null, startDate: MEETING_START, endDate: MEETING_END },
         congregationId: ids.cong,
         target: { kind: 'service', assignmentId: ids.service, serviceName: 'Sono' },

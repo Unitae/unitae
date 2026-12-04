@@ -99,7 +99,12 @@ describe('listCongregationAbsences', () => {
     vi.mocked(db.eventPart.findMany).mockResolvedValue([])
     vi.mocked(db.eventServicePart.findMany).mockResolvedValue([])
 
-    const [absence] = await listCongregationAbsences(db, { congregationId: 1, from: FROM, to: TO })
+    const [absence] = await listCongregationAbsences(db, {
+      viewer: { prepares: true },
+      congregationId: 1,
+      from: FROM,
+      to: TO,
+    })
 
     expect(absence).toMatchObject({ id: 1, memberId: 5, firstname: 'Élodie', lastname: 'Martin', declaredAt: declared })
   })
@@ -148,7 +153,12 @@ describe('listCongregationAbsences', () => {
       },
     ] as never)
 
-    const result = await listCongregationAbsences(db, { congregationId: 1, from: FROM, to: TO })
+    const result = await listCongregationAbsences(db, {
+      viewer: { prepares: true },
+      congregationId: 1,
+      from: FROM,
+      to: TO,
+    })
 
     expect(result.map(a => [a.id, a.conflicts])).toEqual([
       [
@@ -212,7 +222,12 @@ describe('listCongregationAbsences', () => {
     ] as never)
     vi.mocked(db.eventServicePart.findMany).mockResolvedValue([])
 
-    const result = await listCongregationAbsences(db, { congregationId: 1, from: FROM, to: TO })
+    const result = await listCongregationAbsences(db, {
+      viewer: { prepares: true },
+      congregationId: 1,
+      from: FROM,
+      to: TO,
+    })
 
     expect(result.map(absence => [absence.memberId, absence.conflicts.map(each => each.id)])).toEqual([
       [5, [12]],
@@ -244,7 +259,12 @@ describe('listCongregationAbsences', () => {
     ] as never)
     vi.mocked(db.eventServicePart.findMany).mockResolvedValue([])
 
-    const [absence] = await listCongregationAbsences(db, { congregationId: 1, from: FROM, to: TO })
+    const [absence] = await listCongregationAbsences(db, {
+      viewer: { prepares: true },
+      congregationId: 1,
+      from: FROM,
+      to: TO,
+    })
 
     expect(absence?.conflicts.map(conflict => [conflict.id, conflict.published])).toEqual([
       [12, false],
@@ -257,7 +277,7 @@ describe('listCongregationAbsences', () => {
     vi.mocked(db.eventPart.findMany).mockResolvedValue([])
     vi.mocked(db.eventServicePart.findMany).mockResolvedValue([])
 
-    await listCongregationAbsences(db, { congregationId: 1, from: FROM, to: TO })
+    await listCongregationAbsences(db, { viewer: { prepares: true }, congregationId: 1, from: FROM, to: TO })
 
     expect(vi.mocked(db.eventPart.findMany).mock.calls).toHaveLength(1)
     expect(vi.mocked(db.eventServicePart.findMany).mock.calls).toHaveLength(1)
@@ -266,7 +286,12 @@ describe('listCongregationAbsences', () => {
   it('looks for no assignment when nobody away has a member, which alone can hold one', async () => {
     vi.mocked(db.absence.findMany).mockResolvedValue([{ ...elodie, ...owner(null, 'Admin', 'Compte') }] as never)
 
-    const [absence] = await listCongregationAbsences(db, { congregationId: 1, from: FROM, to: TO })
+    const [absence] = await listCongregationAbsences(db, {
+      viewer: { prepares: true },
+      congregationId: 1,
+      from: FROM,
+      to: TO,
+    })
 
     expect(absence).toMatchObject({ memberId: null, firstname: 'Admin (compte)', conflicts: [] })
     expect(vi.mocked(db.eventPart.findMany).mock.calls).toHaveLength(0)

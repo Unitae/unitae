@@ -2,6 +2,7 @@ import type { Prisma } from '~/database/generated/client'
 import { type ReadBadge, readState, replacementDate } from '~/features/display-board/model/read-state'
 import { getContentVersion } from '~/features/display-board/server/dynamic-documents.server'
 import { buildSectionVisibilityFilter } from '~/features/display-board/server/section-visibility.server'
+import type { EventViewer } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 interface BoardItemBase {
@@ -49,12 +50,12 @@ function visibleAt(now: Date) {
 
 /**
  * Every document this person can see on the board right now, in the sections they can see, with
- * whether each one is unread for them. The board and the dashboard both count from this, so they
+ * whether each one is unread for them: an event that is not for them moves nothing (D35). The board and the dashboard both count from this, so they
  * always agree.
  */
 export async function listBoardItems(
   db: TransactionClient,
-  { userId, congregationId, now }: { userId: number; congregationId: number; now: Date },
+  { userId, congregationId, now, viewer }: { userId: number; congregationId: number; now: Date; viewer: EventViewer },
 ): Promise<{ sections: BoardSectionSummary[]; items: BoardItem[]; unreadCount: number }> {
   const sectionVisibility = await buildSectionVisibilityFilter(db, userId, congregationId)
   const sections = await db.boardSection.findMany({
@@ -102,7 +103,7 @@ export async function listBoardItems(
   ])
 
   const changedAt = await Promise.all(
-    dynamics.map(d => getContentVersion(db, d.dynamicType, d.dynamicRef, congregationId, d.dynamicConfig)),
+    dynamics.map(d => getContentVersion(db, d.dynamicType, d.dynamicRef, congregationId, viewer, d.dynamicConfig)),
   )
 
   const items: BoardItem[] = [

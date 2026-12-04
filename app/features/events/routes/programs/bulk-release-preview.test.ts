@@ -14,6 +14,11 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
   mayPublishInBulk: (_db: unknown, can: (p: Permission) => boolean) =>
     Promise.resolve(can(Permission.CanPublishPrograms) || can(Permission.CanManagePrograms) || state.managesSome),
 }))
+// The events that are for them: every one but 99.
+vi.mock('~/features/events/server/event-visibility.server', () => ({
+  eventViewerOf: () => Promise.resolve({ prepares: false }),
+  seenEventIds: (_db: unknown, _viewer: unknown, ids: number[]) => Promise.resolve(ids.filter(id => id !== 99)),
+}))
 vi.mock('~/features/events/server/bulk-publish-preview.queries', () => ({
   bulkPublishPreview: (_db: unknown, _can: unknown, _userId: number, ids: number[]) => {
     state.asked.push(ids)
@@ -46,6 +51,11 @@ describe('bulk-release-preview', () => {
       preview: { publish: [], marker: 'preview' },
     })
     expect(state.asked).toEqual([[40, 41]])
+  })
+
+  it('says nothing of an event that is not for them (D35)', async () => {
+    await post([Permission.CanPublishPrograms], { ids: [40, 99] })
+    expect(state.asked).toEqual([[40]])
   })
 
   it('answers a responsible of some schedule template too', async () => {

@@ -80,10 +80,17 @@ describe('the board programme', () => {
       )
 
     const byConfig = await withScope(ids.cong, tx =>
-      getDynamicDocumentData(tx, 'programme', null, ids.cong, { showServices: true, dynamicConfig: config }),
+      getDynamicDocumentData(
+        tx,
+        'programme',
+        null,
+        ids.cong,
+        { prepares: true },
+        { showServices: true, dynamicConfig: config },
+      ),
     )
     const byKey = await withScope(ids.cong, tx =>
-      getDynamicDocumentData(tx, 'programme', 'midweek-meeting', ids.cong, { showServices: true }),
+      getDynamicDocumentData(tx, 'programme', 'midweek-meeting', ids.cong, { prepares: true }, { showServices: true }),
     )
 
     expect(services(byConfig)).toEqual([['Sono', 'Accueil', 'Nettoyage']])

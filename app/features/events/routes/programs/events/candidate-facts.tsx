@@ -1,3 +1,4 @@
+import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { mayReadSlotFacts } from '~/features/events/server/events-auth.server'
 import { PART_ITEMS, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
@@ -63,6 +64,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
       target = { kind, assignmentId, serviceName: service.name }
     }
 
-    return Response.json(await listSlotCandidateFacts(db, { event, congregationId, target }))
+    const viewer = await eventViewerOf(context, db)
+    return Response.json(await listSlotCandidateFacts(db, { event, congregationId, target, viewer }))
   })
 }

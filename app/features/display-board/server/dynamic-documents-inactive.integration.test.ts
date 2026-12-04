@@ -116,7 +116,7 @@ const { getDynamicDocumentData } = await import('./dynamic-documents.server')
 describe('getDynamicDocumentData publisher-groups (integration)', () => {
   it('excludes inactive members from the rendered group roster', async () => {
     const result = await withScope(congregationId, tx =>
-      getDynamicDocumentData(tx, 'publisher-groups', null, congregationId),
+      getDynamicDocumentData(tx, 'publisher-groups', null, congregationId, { prepares: true }),
     )
 
     expect(result?.type).toBe('publisher-groups')
@@ -132,7 +132,9 @@ describe('getDynamicDocumentData publisher-groups (integration)', () => {
 
 describe('getDynamicDocumentData pioneers (integration)', () => {
   it('excludes inactive pioneers from the rendered roster', async () => {
-    const result = await withScope(congregationId, tx => getDynamicDocumentData(tx, 'pioneers', null, congregationId))
+    const result = await withScope(congregationId, tx =>
+      getDynamicDocumentData(tx, 'pioneers', null, congregationId, { prepares: true }),
+    )
 
     expect(result?.type).toBe('pioneers')
     if (result?.type !== 'pioneers') throw new Error('expected pioneers payload')

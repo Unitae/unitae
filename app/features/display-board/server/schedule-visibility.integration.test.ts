@@ -40,9 +40,16 @@ async function withMeeting<T>(fn: (db: TransactionClient, meeting: DivergingMeet
 
 /** The programme document's events, each with the names of its parts and services. */
 async function programme(db: TransactionClient, meeting: DivergingMeeting) {
-  const data = await getDynamicDocumentData(db, 'programme', meeting.templateKey, meeting.congregationId, {
-    showServices: true,
-  })
+  const data = await getDynamicDocumentData(
+    db,
+    'programme',
+    meeting.templateKey,
+    meeting.congregationId,
+    { prepares: true },
+    {
+      showServices: true,
+    },
+  )
   if (data?.type !== 'programme') throw new Error('not a programme document')
   return data.events.map(event => ({
     id: event.id,
@@ -70,7 +77,9 @@ describe("the board's programme by schedule", () => {
       await meeting.publish({ programme: 'draft', duty: 'draft' })
       return {
         events: await programme(db, meeting),
-        preview: await getDynamicPreview(db, 'programme', meeting.templateKey, meeting.congregationId),
+        preview: await getDynamicPreview(db, 'programme', meeting.templateKey, meeting.congregationId, {
+          prepares: true,
+        }),
       }
     })
 

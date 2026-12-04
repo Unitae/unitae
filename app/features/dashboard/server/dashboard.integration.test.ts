@@ -265,7 +265,7 @@ describe('getUserTerritories (integration)', () => {
 describe('getBoardDocuments (integration)', () => {
   it('counts only unread visible documents for the user, and marks which ones they read', async () => {
     const { recent, unread } = await withScope(congregationId, tx =>
-      getBoardDocuments(tx, aliceAccountId, congregationId),
+      getBoardDocuments(tx, aliceAccountId, congregationId, { prepares: true }),
     )
     // 1 unread PDF (the other was marked as read)
     expect(unread).toBe(1)
@@ -274,7 +274,9 @@ describe('getBoardDocuments (integration)', () => {
   })
 
   it('counts all documents as unread for a user who read nothing', async () => {
-    const { unread } = await withScope(congregationId, tx => getBoardDocuments(tx, bobAccountId, congregationId))
+    const { unread } = await withScope(congregationId, tx =>
+      getBoardDocuments(tx, bobAccountId, congregationId, { prepares: true }),
+    )
     // Bob has read nothing — both PDFs are unread
     expect(unread).toBe(2)
   })
@@ -282,7 +284,9 @@ describe('getBoardDocuments (integration)', () => {
 
 describe('getNextMeeting (integration)', () => {
   it('returns the next future event with programme data', async () => {
-    const result = await withScope(congregationId, tx => getNextMeeting(tx, aliceId, congregationId))
+    const result = await withScope(congregationId, tx =>
+      getNextMeeting(tx, aliceId, congregationId, { prepares: true }),
+    )
     expect(result).not.toBeNull()
     expect(result?.name).toContain('Future Meeting')
     expect(result?.eventParts.length).toBeGreaterThanOrEqual(2)
@@ -290,33 +294,41 @@ describe('getNextMeeting (integration)', () => {
   })
 
   it('carries what the programme overview shows: duration, track and conflict flag', async () => {
-    const result = await withScope(congregationId, tx => getNextMeeting(tx, aliceId, congregationId))
+    const result = await withScope(congregationId, tx =>
+      getNextMeeting(tx, aliceId, congregationId, { prepares: true }),
+    )
     const talk = result?.eventParts.find(p => p.name === 'Talk')
     expect(talk).toMatchObject({ durationMin: 10, track: '', trackOrder: null, hasConflict: false })
   })
 
   it('names the visiting speaker of a part no member holds', async () => {
-    const result = await withScope(congregationId, tx => getNextMeeting(tx, aliceId, congregationId))
+    const result = await withScope(congregationId, tx =>
+      getNextMeeting(tx, aliceId, congregationId, { prepares: true }),
+    )
     const talk = result?.eventParts.find(p => p.name === 'Public talk')
     expect(talk).toMatchObject({ assignee: null, externalSpeaker: { name: 'Paul Visiteur' } })
   })
 
   it('identifies parts assigned to the user (as assignee)', async () => {
-    const result = await withScope(congregationId, tx => getNextMeeting(tx, aliceId, congregationId))
+    const result = await withScope(congregationId, tx =>
+      getNextMeeting(tx, aliceId, congregationId, { prepares: true }),
+    )
     expect(result?.userPartIds).toHaveLength(1)
     const userPart = result?.eventParts.find(p => result.userPartIds.includes(p.id))
     expect(userPart?.name).toBe('Talk')
   })
 
   it('identifies parts assigned to the user (as assistant)', async () => {
-    const result = await withScope(congregationId, tx => getNextMeeting(tx, bobId, congregationId))
+    const result = await withScope(congregationId, tx => getNextMeeting(tx, bobId, congregationId, { prepares: true }))
     // Bob is assistant on Talk and assignee on Reading
     expect(result?.userPartIds).toHaveLength(2)
     expect(result?.userServicePartIds).toHaveLength(1)
   })
 
   it('does not return past events', async () => {
-    const result = await withScope(congregationId, tx => getNextMeeting(tx, aliceId, congregationId))
+    const result = await withScope(congregationId, tx =>
+      getNextMeeting(tx, aliceId, congregationId, { prepares: true }),
+    )
     expect(result?.id).not.toBe(pastEventId)
   })
 })

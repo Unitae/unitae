@@ -1,6 +1,7 @@
 import { isDutyHeld } from '~/features/events/model/duty-holder'
 import { isAwaitingProgramme, programmeTemplate } from '~/features/events/model/empty-meetings'
 import { VISIBLE_EVENT } from '~/features/events/model/visibility'
+import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
 import { ITEM_KIND, SCHEDULED_ITEMS, splitItems } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -38,16 +39,17 @@ function counts(slots: { filled: boolean; hasConflict: boolean }[]): SlotCounts 
 }
 
 /**
- * The programmes touching [from, to], soonest first, drafts included: the page decides who sees them. Each carries the
+ * The programmes touching [from, to] that the reader may see (seenBy), soonest first, drafts included: the page decides
+ * who sees those. Each carries the
  * counts the list shows, never its slots: a part is filled when its main slot has a person or an external speaker, as
  * the programme's page counts it, and a part held in several rooms is a slot in each.
  */
 export async function listProgrammes(
   db: TransactionClient,
-  { congregationId, from, to }: { congregationId: number; from: Date; to: Date },
+  { congregationId, from, to, viewer }: { congregationId: number; from: Date; to: Date; viewer: EventViewer },
 ): Promise<ProgrammeListItem[]> {
   const rows = await db.event.findMany({
-    where: { congregationId, startDate: { lte: to }, endDate: { gte: from } },
+    where: { congregationId, startDate: { lte: to }, endDate: { gte: from }, ...seenBy(viewer) },
     select: {
       id: true,
       name: true,
@@ -151,14 +153,14 @@ export async function scheduleSlotCounts(
   return byEvent
 }
 
-/** Whether a programme exists at all, drafts counted only for a reader who may see them: the empty list says which. */
+/** Whether a programme the reader may see exists at all, drafts counted only for a reader who may see them: the empty list says which. */
 export async function congregationHasProgrammes(
   db: TransactionClient,
   congregationId: number,
-  { withDrafts }: { withDrafts: boolean },
+  { withDrafts, viewer }: { withDrafts: boolean; viewer: EventViewer },
 ): Promise<boolean> {
   const one = await db.event.findFirst({
-    where: { congregationId, ...(withDrafts ? {} : VISIBLE_EVENT) },
+    where: { congregationId, ...(withDrafts ? {} : VISIBLE_EVENT), ...seenBy(viewer) },
     select: { id: true },
   })
   return one != null

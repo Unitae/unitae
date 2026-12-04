@@ -156,7 +156,12 @@ describe('meetings created ahead, against the database', () => {
 
   it('lists the empty meetings as waiting for their programme, and not the prepared or counted ones', async () => {
     const rows = await withScope(congregationId, tx =>
-      listProgrammes(tx, { congregationId, from: NOW, to: new Date('2026-12-31T00:00:00Z') }),
+      listProgrammes(tx, {
+        viewer: { prepares: true },
+        congregationId,
+        from: NOW,
+        to: new Date('2026-12-31T00:00:00Z'),
+      }),
     )
     const awaiting = Object.fromEntries(rows.map(row => [row.id, row.awaitingProgramme]))
 

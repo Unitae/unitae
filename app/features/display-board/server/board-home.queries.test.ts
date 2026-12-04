@@ -53,7 +53,7 @@ describe('loadBoardHome', () => {
     })
     vi.mocked(getDynamicPreview).mockResolvedValue('6 groupes')
 
-    const home = await loadBoardHome({} as never, { userId: 1, congregationId: 1, now })
+    const home = await loadBoardHome({} as never, { viewer: { prepares: true }, userId: 1, congregationId: 1, now })
 
     expect(home.highlighted.map(c => c.id)).toEqual([11])
     expect(home.sections.map(s => [s.name, s.cards.map(c => c.id)])).toEqual([
@@ -71,7 +71,8 @@ describe('loadBoardHome', () => {
     })
     vi.mocked(getDynamicPreview).mockResolvedValue('6 groupes')
 
-    const [card] = (await loadBoardHome({} as never, { userId: 1, congregationId: 1, now })).sections[0].cards
+    const [card] = (await loadBoardHome({} as never, { viewer: { prepares: true }, userId: 1, congregationId: 1, now }))
+      .sections[0].cards
 
     expect(card).toMatchObject({ kind: 'dynamic', preview: '6 groupes', accent: expect.stringMatching(HEX_COLOR) })
     expect(card).not.toHaveProperty('dynamicConfig')

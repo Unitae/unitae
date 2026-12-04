@@ -6,6 +6,7 @@ import type {
   SpeakerVisits,
 } from '~/features/events/model/external-speaker.type'
 import { itemStatusFor } from '~/features/events/model/schedule.type'
+import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -21,18 +22,24 @@ interface VisitSummary {
 
 const NO_VISIT: VisitSummary = { lastVisit: null, nextVisit: null, visitCount: 0 }
 
-/** Last visit here and next planned one, per speaker, from every programme part that names them. */
+/** Last visit here and next planned one, per speaker, from every programme part that names them and the reader may see. */
 async function summariseVisits(
   db: TransactionClient,
   congregationId: number,
   speakerIds: number[],
+  viewer: EventViewer,
   now: Date,
 ): Promise<Map<number, VisitSummary>> {
   const summaries = new Map<number, VisitSummary>()
   if (speakerIds.length === 0) return summaries
   const parts = await db.item.findMany({
     // The room they speak in (parallel rooms): a part held in several rooms has its speakers on its rows.
-    where: { congregationId, rooms: { some: { externalSpeakerId: { in: speakerIds } } }, ...PART_ITEMS },
+    where: {
+      congregationId,
+      rooms: { some: { externalSpeakerId: { in: speakerIds } } },
+      event: seenBy(viewer),
+      ...PART_ITEMS,
+    },
     // Each visit by its programme's own schedule (plan §10, 5b), not by its event.
     select: {
       rooms: { where: { externalSpeakerId: { in: speakerIds } }, select: { externalSpeakerId: true } },
@@ -76,6 +83,7 @@ const SPEAKER_SELECT = {
 export async function listSpeakerDirectory(
   db: TransactionClient,
   congregationId: number,
+  viewer: EventViewer,
   now: Date = new Date(),
 ): Promise<SpeakerDirectory> {
   const [congregations, speakers] = await Promise.all([
@@ -101,6 +109,7 @@ export async function listSpeakerDirectory(
     db,
     congregationId,
     speakers.map(s => s.id),
+    viewer,
     now,
   )
   const locale = getLocale()
@@ -130,15 +139,16 @@ export async function listSpeakerDirectory(
   }
 }
 
-/** One speaker's visits here: the planned ones soonest first, then the past ones latest first. */
+/** One speaker's visits here the reader may see: the planned ones soonest first, then the past ones latest first. */
 export async function getSpeakerVisits(
   db: TransactionClient,
   congregationId: number,
   speakerId: number,
+  viewer: EventViewer,
   now: Date = new Date(),
 ): Promise<SpeakerVisits> {
   const parts = await db.item.findMany({
-    where: { congregationId, rooms: { some: { externalSpeakerId: speakerId } }, ...PART_ITEMS },
+    where: { congregationId, rooms: { some: { externalSpeakerId: speakerId } }, event: seenBy(viewer), ...PART_ITEMS },
     select: {
       name: true,
       topic: true,
@@ -166,6 +176,7 @@ export async function getSpeakerVisits(
 export async function listExternalSpeakerOptions(
   db: TransactionClient,
   congregationId: number,
+  viewer: EventViewer,
   now: Date = new Date(),
 ): Promise<ExternalSpeakerOption[]> {
   const speakers = await db.externalSpeaker.findMany({
@@ -176,6 +187,7 @@ export async function listExternalSpeakerOptions(
     db,
     congregationId,
     speakers.map(s => s.id),
+    viewer,
     now,
   )
   const locale = getLocale()
@@ -253,10 +265,11 @@ export async function listRecentSpeakerParts(
   db: TransactionClient,
   congregationId: number,
   speakerId: number,
+  viewer: EventViewer,
   now: Date = new Date(),
   take = 5,
 ) {
-  const { past } = await getSpeakerVisits(db, congregationId, speakerId, now)
+  const { past } = await getSpeakerVisits(db, congregationId, speakerId, viewer, now)
   return past
     .slice(0, take)
     .map(visit => ({ name: visit.partName, topic: visit.topic, event: { startDate: visit.date } }))

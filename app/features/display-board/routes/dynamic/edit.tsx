@@ -15,6 +15,7 @@ import { BOARD_WEB_FONTS_HREF } from '~/features/display-board/ui/dynamic/board-
 import { DynamicDocumentForm } from '~/features/display-board/ui/forms/DynamicDocumentForm'
 import { DeleteBoardItemDialog } from '~/features/display-board/ui/manage/DeleteBoardItemDialog'
 import { stateText } from '~/features/display-board/ui/manage/StateLabel'
+import { eventViewerOf } from '~/features/events/index.server'
 import { HelpEntryButton } from '~/features/help'
 import * as m from '~/i18n/paraglide/messages'
 import {
@@ -59,7 +60,12 @@ export function loader({ params, context }: Route.LoaderArgs) {
   return withScopeFromContext(context, async db => {
     const { congregationId } = context.get(currentAccountContext)
     const now = new Date()
-    const form = await loadDynamicForm(db, { congregationId, now, document: { id: dynamicId } })
+    const form = await loadDynamicForm(db, {
+      congregationId,
+      now,
+      viewer: await eventViewerOf(context, db),
+      document: { id: dynamicId },
+    })
     if (form == null) throw redirect('/board/documents')
     const window = fromDisplayWindow(form.document, { timeZone: timezone, now })
     return { ...form, window, now, timeZone: timezone, congregationName: displayName }
@@ -201,7 +207,12 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
   return withScopeFromContext(context, async db => {
     const { congregationId, id: actorId } = context.get(currentAccountContext)
-    const current = await loadDynamicForm(db, { congregationId, now: new Date(), document: { id: dynamicId } })
+    const current = await loadDynamicForm(db, {
+      congregationId,
+      now: new Date(),
+      viewer: await eventViewerOf(context, db),
+      document: { id: dynamicId },
+    })
     if (current == null) throw redirect('/board/documents')
     // Only one of this congregation's sections: the list the form offered.
     if (!current.sections.some(section => section.id === sectionId)) {

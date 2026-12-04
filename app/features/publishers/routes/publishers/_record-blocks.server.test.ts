@@ -79,6 +79,7 @@ const NONE: PublisherRecordRights = {
   canRecordVisit: false,
 }
 const scope = {
+  viewer: { prepares: true as const },
   publisherId: 12 as MemberId,
   congregationId: 1,
   pioneerYear: 2026,

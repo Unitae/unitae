@@ -39,6 +39,8 @@ export interface EventsListEvent {
   startDate: Date
   endDate: Date
   allDay: boolean
+  /** For some only (D35): its reader's screen shows it, and it never prints. */
+  restricted?: boolean
   /** The answers to the kind's shown questions, in the question order. */
   answers: EventsListAnswer[]
 }
@@ -50,6 +52,8 @@ export interface EventsListEntry {
   /** The day or days, then the hours (a timed event), as the event page writes them. */
   when: string[]
   fields: { label: string; lines: string[] /** A person's name, as the search reads it. */; person: boolean }[]
+  /** For some only (D35): never printed. */
+  restricted?: true
 }
 
 export interface EventsListGroup {
@@ -151,6 +155,7 @@ function entryOf(event: EventsListEvent, options: PlanOptions, showHours: boolea
         person: answer.type === 'person',
       }))
       .filter(field => field.lines.length > 0),
+    ...(event.restricted === true ? { restricted: true as const } : {}),
   }
 }
 

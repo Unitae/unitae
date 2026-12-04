@@ -2,6 +2,7 @@ import type { DashboardVisibility } from '~/features/dashboard/model/dashboard-v
 import { meetingForViewer } from '~/features/dashboard/model/meeting-visibility'
 import { getNextMeeting } from '~/features/dashboard/server/dashboard.server'
 import { isProgrammeOnBoardFor } from '~/features/dashboard/server/programme-board-visibility.server'
+import { eventViewer } from '~/features/events/server/event-visibility.server'
 import { canFillSchedule } from '~/features/events/server/schedule-rights.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
@@ -40,10 +41,11 @@ export async function nextMeetingForViewer(
   viewer: MeetingViewer,
 ): Promise<MeetingForViewer | null> {
   const { accountId, memberId, congregationId, permissions, audience } = viewer
-  const meeting = await getNextMeeting(db, memberId ?? NO_MEMBER, congregationId)
+  const can = (permission: Permission) => permissions.has(permission)
+  const reader = await eventViewer(db, { can, account: { id: accountId, memberId, congregationId } })
+  const meeting = await getNextMeeting(db, memberId ?? NO_MEMBER, congregationId, reader)
   if (meeting == null) return null
 
-  const can = (permission: Permission) => permissions.has(permission)
   const schedule =
     audience === 'programmes' ||
     (audience === 'board' && (await isProgrammeOnBoardFor(db, meeting.link, accountId, congregationId)))

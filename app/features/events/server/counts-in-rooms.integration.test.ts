@@ -78,7 +78,12 @@ async function readCounts({ withSecond, flagSecond }: { withSecond: boolean; fla
         }
         const now = new Date('2099-03-01')
         const open = await getOpenParts(db, congregationId, { roleIds: null, days: 60, now })
-        const list = await listProgrammes(db, { congregationId, from: now, to: new Date('2099-03-31') })
+        const list = await listProgrammes(db, {
+          viewer: { prepares: true },
+          congregationId,
+          from: now,
+          to: new Date('2099-03-31'),
+        })
         const preview = await bulkPublishPreview(db, () => true, actorId, [seeded.copies, seeded.rows], congregationId)
         const byEvent = <R, T>(rows: R[], eventOf: (row: R) => number, value: (row: R) => T): Shapes<T> => ({
           copies: rows.filter(row => eventOf(row) === seeded.copies).map(value),

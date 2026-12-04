@@ -1,11 +1,14 @@
 import { CalendarDays } from 'lucide-react'
-import type { EventsListPlan } from '~/features/display-board/model/events-list-sheet'
+import type { EventsListGroup, EventsListPlan } from '~/features/display-board/model/events-list-sheet'
 import * as m from '~/i18n/paraglide/messages'
 import { EmptyState } from '~/shared/ui/EmptyState'
 import { cn } from '~/shared/utils/utils'
 
 // The « Liste d’évènements » on the board screen: the plan the printed sheet draws (events-list-sheet), a section per
 // kind with its events by date, then the text block. It reflows on a phone as it does on paper.
+
+/** How many of a kind's events paper holds: those for everyone (D80). */
+const printed = (group: EventsListGroup) => group.entries.filter(entry => entry.restricted !== true).length
 
 export function EventsListView({ plan }: { plan: EventsListPlan }) {
   if (plan.groups.length === 0) {
@@ -21,16 +24,31 @@ export function EventsListView({ plan }: { plan: EventsListPlan }) {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 md:p-6">
       {plan.groups.map(group => (
-        <section key={group.kindId} className="border-foreground flex flex-col gap-3 border-t pt-3">
+        <section
+          key={group.kindId}
+          className={cn('border-foreground flex flex-col gap-3 border-t pt-3', printed(group) === 0 && 'print:hidden')}
+        >
           <h2 className="flex items-baseline justify-between gap-3 text-xl leading-tight font-bold">
             {group.name}
-            <span className="text-muted-foreground text-base font-normal tabular-nums">{group.entries.length}</span>
+            <span className="text-muted-foreground text-base font-normal tabular-nums">
+              {printed(group) === group.entries.length ? (
+                group.entries.length
+              ) : (
+                <>
+                  <span className="print:hidden">{group.entries.length}</span>
+                  <span className="hidden print:inline">{printed(group)}</span>
+                </>
+              )}
+            </span>
           </h2>
           <ul className="flex flex-col">
             {group.entries.map(entry => (
               <li
                 key={entry.id}
-                className="border-border grid gap-x-6 gap-y-1 border-b py-3 last:border-b-0 sm:grid-cols-[13rem_1fr]"
+                className={cn(
+                  'border-border grid gap-x-6 gap-y-1 border-b py-3 last:border-b-0 sm:grid-cols-[13rem_1fr]',
+                  entry.restricted && 'print:hidden',
+                )}
               >
                 <div className="text-muted-foreground text-sm tabular-nums">
                   {entry.when.map(line => (

@@ -184,21 +184,26 @@ const partTarget = (slot: 'assignee' | 'assistant') => ({
 describe('listSlotCandidateFacts', () => {
   it('gives the last time each person held the slot, over every past event of the template', async () => {
     const facts = await withScope(congregationId, tx =>
-      listSlotCandidateFacts(tx, { event, congregationId, target: partTarget('assignee') }),
+      listSlotCandidateFacts(tx, { viewer: { prepares: true }, event, congregationId, target: partTarget('assignee') }),
     )
     expect(facts.lastAssignedAt).toEqual({ [members.regular]: new Date('2025-08-18T17:00:00Z').toISOString() })
   })
 
   it('counts the second speaker slot on its own', async () => {
     const facts = await withScope(congregationId, tx =>
-      listSlotCandidateFacts(tx, { event, congregationId, target: partTarget('assistant') }),
+      listSlotCandidateFacts(tx, {
+        viewer: { prepares: true },
+        event,
+        congregationId,
+        target: partTarget('assistant'),
+      }),
     )
     expect(facts.lastAssignedAt).toEqual({ [members.reader]: new Date('2025-08-18T17:00:00Z').toISOString() })
   })
 
   it('gives the absence that covers the event, for whoever declared one', async () => {
     const facts = await withScope(congregationId, tx =>
-      listSlotCandidateFacts(tx, { event, congregationId, target: partTarget('assignee') }),
+      listSlotCandidateFacts(tx, { viewer: { prepares: true }, event, congregationId, target: partTarget('assignee') }),
     )
     expect(facts.absences).toEqual({
       [members.away]: {
@@ -210,7 +215,7 @@ describe('listSlotCandidateFacts', () => {
 
   it('lists what each person already holds at the event, leaving out the slot being edited', async () => {
     const facts = await withScope(congregationId, tx =>
-      listSlotCandidateFacts(tx, { event, congregationId, target: partTarget('assignee') }),
+      listSlotCandidateFacts(tx, { viewer: { prepares: true }, event, congregationId, target: partTarget('assignee') }),
     )
     expect(facts.elsewhere).toEqual({ [members.busy]: ['Discours'] })
   })
@@ -218,6 +223,7 @@ describe('listSlotCandidateFacts', () => {
   it('works the same way for a service', async () => {
     const facts = await withScope(congregationId, tx =>
       listSlotCandidateFacts(tx, {
+        viewer: { prepares: true },
         event,
         congregationId,
         target: { kind: 'service', assignmentId: editedServiceId, serviceName: 'Sono' },
@@ -230,7 +236,7 @@ describe('listSlotCandidateFacts', () => {
   // External speakers take the main slot only: their own history, and what else they give at the event.
   it('gives external speakers their last time on the slot and their other parts at the event', async () => {
     const facts = await withScope(congregationId, tx =>
-      listSlotCandidateFacts(tx, { event, congregationId, target: partTarget('assignee') }),
+      listSlotCandidateFacts(tx, { viewer: { prepares: true }, event, congregationId, target: partTarget('assignee') }),
     )
     expect(facts.speakers).toEqual({
       lastAssignedAt: { [visitorId]: new Date('2026-03-14T17:00:00Z').toISOString() },
@@ -240,14 +246,24 @@ describe('listSlotCandidateFacts', () => {
 
   it('says nothing of external speakers for a slot they cannot take', async () => {
     const reader = await withScope(congregationId, tx =>
-      listSlotCandidateFacts(tx, { event, congregationId, target: partTarget('assistant') }),
+      listSlotCandidateFacts(tx, {
+        viewer: { prepares: true },
+        event,
+        congregationId,
+        target: partTarget('assistant'),
+      }),
     )
     expect(reader.speakers).toEqual({ lastAssignedAt: {}, elsewhere: {} })
   })
 
   it('has no history to give on an event without a template', async () => {
     const facts = await withScope(congregationId, tx =>
-      listSlotCandidateFacts(tx, { event: freeform, congregationId, target: partTarget('assignee') }),
+      listSlotCandidateFacts(tx, {
+        viewer: { prepares: true },
+        event: freeform,
+        congregationId,
+        target: partTarget('assignee'),
+      }),
     )
     expect(facts.lastAssignedAt).toEqual({})
     expect(Object.keys(facts.absences)).toEqual([String(members.away)])

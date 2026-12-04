@@ -85,6 +85,7 @@ describe('a duty held by a group or a text', () => {
   it('is filled in the list of events, in all and schedule by schedule', async () => {
     const read = await inCongregation(async (db, f, congregationId) => ({
       list: await listProgrammes(db, {
+        viewer: { prepares: true },
         congregationId,
         from: new Date('2027-03-01T00:00:00Z'),
         to: new Date('2027-03-31T00:00:00Z'),

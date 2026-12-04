@@ -318,11 +318,18 @@ function readDocuments(congregationId: number) {
     for (const document of settings) {
       documents.push({
         title: document.title,
-        data: await getDynamicDocumentData(db, document.dynamicType, document.dynamicRef, congregationId, {
-          showServices: document.showServices,
-          dynamicConfig: document.dynamicConfig,
-          attendance: { timeZone: REFERENCE_TIMEZONE, now: REFERENCE_NOW },
-        }),
+        data: await getDynamicDocumentData(
+          db,
+          document.dynamicType,
+          document.dynamicRef,
+          congregationId,
+          { prepares: true },
+          {
+            showServices: document.showServices,
+            dynamicConfig: document.dynamicConfig,
+            attendance: { timeZone: REFERENCE_TIMEZONE, now: REFERENCE_NOW },
+          },
+        ),
       })
     }
     return documents

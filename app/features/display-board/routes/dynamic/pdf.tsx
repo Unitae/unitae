@@ -9,6 +9,7 @@ import { filterDynamicDataToEvent, readEventIdParam } from '~/features/display-b
 import { withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
 import { buildSectionVisibilityFilter } from '~/features/display-board/server/section-visibility.server'
 import { buildBoardSheet } from '~/features/display-board/ui/dynamic/pdf/board-sheet'
+import { NO_ACCOUNT } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -37,7 +38,7 @@ const FALLBACK_FILENAMES: Record<DynamicType, () => string> = {
  * The printable sheet of a dynamic document, guarded exactly like the viewer: board permission
  * plus the section's own visibility — a PDF URL must not show anyone a document the board itself
  * would not. It reads the same data as the viewer, so both show the same people and events; the
- * programme prints this month and the next.
+ * programme prints this month and the next. Paper shows the events for everyone only, whoever downloads it (D80).
  */
 export function loader({ params, request, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
@@ -59,11 +60,18 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
     })
     if (!settings) throw redirect('/board')
 
-    const rawData = await getDynamicDocumentData(db, settings.dynamicType, settings.dynamicRef, congregationId, {
-      showServices: settings.showServices,
-      dynamicConfig: settings.dynamicConfig,
-      attendance: { timeZone: timezone, now: new Date() },
-    })
+    const rawData = await getDynamicDocumentData(
+      db,
+      settings.dynamicType,
+      settings.dynamicRef,
+      congregationId,
+      NO_ACCOUNT,
+      {
+        showServices: settings.showServices,
+        dynamicConfig: settings.dynamicConfig,
+        attendance: { timeZone: timezone, now: new Date() },
+      },
+    )
     // A viewer opened on one event (notification deep link) downloads that event, not the month.
     const eventId = readEventIdParam(request)
     const narrowed = filterDynamicDataToEvent(rawData, eventId)

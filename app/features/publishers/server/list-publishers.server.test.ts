@@ -118,7 +118,7 @@ describe('listPublishers', () => {
       new Map([[7, { startDate: new Date(2026, 11, 14), endDate: new Date(2026, 11, 21) }]]) as never,
     )
 
-    const rows = await listPublishers(db, 1, ACTIVE, { includeAbsences: true, now: NOW })
+    const rows = await listPublishers(db, 1, ACTIVE, { viewer: { prepares: true }, includeAbsences: true, now: NOW })
 
     expect(rows).toEqual([
       {
@@ -141,7 +141,7 @@ describe('listPublishers', () => {
       new Map([[7, { startDate: new Date(2026, 11, 14), endDate: null }]]) as never,
     )
 
-    const [row] = await listPublishers(db, 1, ACTIVE, { includeAbsences: false, now: NOW })
+    const [row] = await listPublishers(db, 1, ACTIVE, { viewer: { prepares: true }, includeAbsences: false, now: NOW })
 
     expect(row.nextAbsence).toBeNull()
   })

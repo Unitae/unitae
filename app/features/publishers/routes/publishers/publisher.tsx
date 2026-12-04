@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { redirect } from 'react-router'
+import { eventViewerOf } from '~/features/events/index.server'
 import { HelpEntryButton } from '~/features/help'
 import { toServiceYear } from '~/features/publishers'
 import { earliestDeparture } from '~/features/publishers/model/departure-date'
@@ -83,6 +84,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
       withReports: rights.canViewActivity && record.isPublisher,
       now,
       clock,
+      viewer: await eventViewerOf(context, db),
     })
     return {
       record,

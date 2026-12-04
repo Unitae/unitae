@@ -62,7 +62,7 @@ describe('listSpeakerDirectory', () => {
       part(1, '2026-12-14T10:00:00Z', 31, 'draft'),
     ])
 
-    const directory = await listSpeakerDirectory(mockDb as never, 1, NOW)
+    const directory = await listSpeakerDirectory(mockDb as never, 1, { prepares: true }, NOW)
 
     const paul = directory.speakers.find(s => s.id === 1)
     expect(paul?.lastVisit).toEqual(new Date('2026-03-08T10:00:00Z'))
@@ -77,7 +77,7 @@ describe('listSpeakerDirectory', () => {
     mockDb.externalSpeaker.findMany.mockResolvedValue([])
     mockDb.item.findMany.mockResolvedValue([])
 
-    await listSpeakerDirectory(mockDb as never, 1, NOW)
+    await listSpeakerDirectory(mockDb as never, 1, { prepares: true }, NOW)
 
     expect(mockDb.externalSpeaker.findMany.mock.calls[0]?.[0].where).toMatchObject({ anonymizedAt: null })
   })
@@ -90,7 +90,7 @@ describe('listSpeakerDirectory', () => {
     ])
     mockDb.item.findMany.mockResolvedValue([])
 
-    const directory = await listSpeakerDirectory(mockDb as never, 1, NOW)
+    const directory = await listSpeakerDirectory(mockDb as never, 1, { prepares: true }, NOW)
 
     expect(directory.speakers.map(s => s.legacyCongregationName)).toEqual(['Noisy', null])
   })
@@ -125,7 +125,7 @@ describe('getSpeakerVisits', () => {
       },
     ])
 
-    const visits = await getSpeakerVisits(mockDb as never, 1, 3, NOW)
+    const visits = await getSpeakerVisits(mockDb as never, 1, 3, { prepares: true }, NOW)
 
     expect(visits.upcoming.map(v => v.eventId)).toEqual([7, 9])
     expect(visits.past.map(v => v.eventId)).toEqual([2, 1])
@@ -143,7 +143,7 @@ describe('listExternalSpeakerOptions', () => {
     ])
     mockDb.item.findMany.mockResolvedValue([part(1, '2026-03-08T10:00:00Z'), part(3, '2025-02-09T10:00:00Z')])
 
-    const options = await listExternalSpeakerOptions(mockDb as never, 1, NOW)
+    const options = await listExternalSpeakerOptions(mockDb as never, 1, { prepares: true }, NOW)
 
     expect(options.map(o => o.id)).toEqual([2, 3, 1])
     expect(options[2]).toMatchObject({ name: 'Paul LEROY', congregationName: 'Bagnolet', talks: [12, 54] })

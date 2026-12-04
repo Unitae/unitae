@@ -105,7 +105,9 @@ afterAll(async () => {
 })
 
 const board = () =>
-  withScope(congregationId, tx => listBoardItems(tx as never, { userId: readerId, congregationId, now }))
+  withScope(congregationId, tx =>
+    listBoardItems(tx as never, { viewer: { prepares: true }, userId: readerId, congregationId, now }),
+  )
 const item = async (key: string) => (await board()).items.find(i => i.kind === 'pdf' && i.id === ids[key])
 
 describe('listBoardItems', () => {

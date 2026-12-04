@@ -10,7 +10,7 @@ import {
 } from '~/features/display-board/server/dynamic-documents.server'
 import { programmeScheduleChoices } from '~/features/display-board/server/programme-schedule-choices.queries'
 import { withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
-import { getTemplates } from '~/features/events/index.server'
+import { type EventViewer, getTemplates, NO_ACCOUNT } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /** An existing document by its id, or a new one of a type, under the title its form starts from. */
@@ -32,10 +32,10 @@ function storedChoices(config: unknown) {
  * The types a programme can show (every one of the congregation, the freeform one included), each with the schedules
  * the document may choose (6c).
  */
-async function programmeKinds(db: TransactionClient, congregationId: number, stored: unknown) {
+async function programmeKinds(db: TransactionClient, congregationId: number, viewer: EventViewer, stored: unknown) {
   const [kinds, choices] = await Promise.all([
     getTemplates(db, congregationId),
-    programmeScheduleChoices(db, congregationId, storedChoices(stored)),
+    programmeScheduleChoices(db, congregationId, viewer, storedChoices(stored)),
   ])
   return kinds.map(kind => ({
     id: kind.id,
@@ -85,7 +85,12 @@ function eventKindChoices(db: TransactionClient, congregationId: number) {
  */
 export async function loadDynamicForm(
   db: TransactionClient,
-  { congregationId, now, document: target }: { congregationId: number; now: Date; document: DynamicFormTarget },
+  {
+    congregationId,
+    now,
+    viewer,
+    document: target,
+  }: { congregationId: number; now: Date; viewer: EventViewer; document: DynamicFormTarget },
 ) {
   const existing =
     'id' in target
@@ -97,7 +102,7 @@ export async function loadDynamicForm(
 
   const [sections, templates, kinds, highlightedOthers] = await Promise.all([
     listSectionChoices(db, congregationId),
-    type === DynamicType.Programme ? programmeKinds(db, congregationId, existing?.dynamicConfig) : [],
+    type === DynamicType.Programme ? programmeKinds(db, congregationId, viewer, existing?.dynamicConfig) : [],
     type === DynamicType.EventsList ? eventKindChoices(db, congregationId) : [],
     countHighlighted(db, congregationId, existing ? { kind: 'dynamic', id: existing.id } : undefined),
   ])
@@ -117,7 +122,8 @@ export async function loadDynamicForm(
     : newDocument(type, target, sections[0]?.id ?? 0, now, templates)
   const data = await withServiceSchedules(
     db,
-    await getDynamicDocumentData(db, type, document.ref, congregationId, {
+    // As it prints: the events for everyone (D80).
+    await getDynamicDocumentData(db, type, document.ref, congregationId, NO_ACCOUNT, {
       showServices: document.showServices,
       dynamicConfig: document.dynamicConfig,
     }),

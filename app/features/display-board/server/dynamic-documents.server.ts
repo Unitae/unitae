@@ -24,17 +24,11 @@ import {
 } from '~/features/display-board/server/programme-schedules.server'
 // Cross-feature import via the events barrel (deep-importing another
 // feature's model directly is forbidden by the boundaries lint rule).
-import {
-  DUTY_HOLDER_SELECT,
-  itemsPerRoom,
-  ScheduleStatus,
-  VISIBLE_EVENT,
-  VISIBLE_ITEM,
-  withHolder,
-} from '~/features/events'
+import { DUTY_HOLDER_SELECT, itemsPerRoom, ScheduleStatus, VISIBLE_ITEM, withHolder } from '~/features/events'
 import {
   asEventPart,
   asEventServicePart,
+  type EventViewer,
   ITEM_KIND,
   ITEM_ORIGIN_INCLUDE,
   ITEM_ROOMS,
@@ -43,7 +37,9 @@ import {
   MIXED_ITEM_ORDER,
   PART_ITEMS,
   SCHEDULED_ITEMS,
+  seenBy,
   splitItems,
+  visibleTo,
 } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -182,6 +178,7 @@ export async function getContentVersion(
   dynamicType: string,
   dynamicRef: string | null,
   congregationId: number,
+  viewer: EventViewer,
   dynamicConfig?: unknown,
 ): Promise<Date | null> {
   if (dynamicType === DynamicType.Organigram) {
@@ -190,7 +187,7 @@ export async function getContentVersion(
 
   if (dynamicType === DynamicType.EventsList) {
     const config = parseEventsListConfig(dynamicConfig)
-    return config == null ? null : eventsListVersion(db, congregationId, config, new Date())
+    return config == null ? null : eventsListVersion(db, congregationId, config, new Date(), viewer)
   }
 
   if (dynamicType === DynamicType.PublisherGroups) {
@@ -236,7 +233,7 @@ export async function getContentVersion(
             congregationId,
             templateId: { in: templateIds },
             startDate: { gte: fromDate },
-            ...VISIBLE_EVENT,
+            ...visibleTo(viewer),
             ...(chosen && { schedules: { some: chosen } }),
           },
           orderBy: { updatedAt: 'desc' },
@@ -250,6 +247,7 @@ export async function getContentVersion(
             event: {
               templateId: { in: templateIds },
               startDate: { gte: fromDate },
+              ...seenBy(viewer),
             },
           },
           orderBy: { updatedAt: 'desc' },
@@ -259,7 +257,7 @@ export async function getContentVersion(
         db.schedule.findFirst({
           where: {
             congregationId,
-            event: { templateId: { in: templateIds }, startDate: { gte: fromDate } },
+            event: { templateId: { in: templateIds }, startDate: { gte: fromDate }, ...seenBy(viewer) },
             ...chosen,
           },
           orderBy: { updatedAt: 'desc' },
@@ -277,7 +275,7 @@ export async function getContentVersion(
             congregationId,
             template: { key: dynamicRef },
             startDate: { gte: fromDate },
-            ...VISIBLE_EVENT,
+            ...visibleTo(viewer),
           },
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
@@ -290,13 +288,17 @@ export async function getContentVersion(
             event: {
               template: { key: dynamicRef },
               startDate: { gte: fromDate },
+              ...seenBy(viewer),
             },
           },
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
         }),
         db.schedule.findFirst({
-          where: { congregationId, event: { template: { key: dynamicRef }, startDate: { gte: fromDate } } },
+          where: {
+            congregationId,
+            event: { template: { key: dynamicRef }, startDate: { gte: fromDate }, ...seenBy(viewer) },
+          },
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
         }),
@@ -323,6 +325,7 @@ export async function getDynamicPreview(
   dynamicType: string,
   dynamicRef: string | null,
   congregationId: number,
+  viewer: EventViewer,
   dynamicConfig?: unknown,
 ): Promise<string | null> {
   if (dynamicType === DynamicType.PublisherGroups) {
@@ -356,7 +359,7 @@ export async function getDynamicPreview(
         congregationId,
         ...templateFilter,
         startDate: { gte: new Date() },
-        ...VISIBLE_EVENT,
+        ...visibleTo(viewer),
         ...(chosen && {
           schedules: { some: { ...chosen, status: ScheduleStatus.Published, items: { some: {} } } },
         }),
@@ -379,7 +382,7 @@ export async function getDynamicPreview(
 
   if (dynamicType === DynamicType.EventsList) {
     const config = parseEventsListConfig(dynamicConfig)
-    return config == null ? null : eventsListPreview(db, congregationId, config, new Date())
+    return config == null ? null : eventsListPreview(db, congregationId, config, new Date(), viewer)
   }
 
   return null
@@ -409,6 +412,7 @@ export async function getDynamicDocumentData(
   dynamicType: string,
   dynamicRef: string | null,
   congregationId: number,
+  viewer: EventViewer,
   options: {
     showServices?: boolean
     dynamicConfig?: unknown
@@ -422,7 +426,7 @@ export async function getDynamicDocumentData(
 
   if (dynamicType === DynamicType.EventsList) {
     const config = parseEventsListConfig(options.dynamicConfig)
-    return config == null ? null : eventsListDocument(db, congregationId, config, new Date(), getLocale())
+    return config == null ? null : eventsListDocument(db, congregationId, config, new Date(), getLocale(), viewer)
   }
 
   if (dynamicType === DynamicType.PublisherGroups) {
@@ -449,7 +453,7 @@ export async function getDynamicDocumentData(
       // The schedules each type's settings choose.
       const events = await keepChosenSchedules(
         db,
-        await fetchProgrammeByIds(db, congregationId, templateIds, anyServices),
+        await fetchProgrammeByIds(db, congregationId, templateIds, anyServices, viewer),
         config,
         congregationId,
       )
@@ -469,7 +473,7 @@ export async function getDynamicDocumentData(
 
     // Legacy: single template via dynamicRef
     if (dynamicRef) {
-      const events = await fetchProgrammeByKey(db, congregationId, dynamicRef, options.showServices ?? false)
+      const events = await fetchProgrammeByKey(db, congregationId, dynamicRef, options.showServices ?? false, viewer)
       return {
         type: DynamicType.Programme,
         events,
@@ -589,6 +593,7 @@ async function fetchProgrammeByIds(
   congregationId: number,
   templateIds: number[],
   includeServices: boolean,
+  viewer: EventViewer,
 ) {
   const fromDate = startOfCurrentMonth()
 
@@ -597,7 +602,7 @@ async function fetchProgrammeByIds(
       congregationId,
       templateId: { in: templateIds },
       startDate: { gte: fromDate },
-      ...VISIBLE_EVENT,
+      ...visibleTo(viewer),
     },
     include: { template: true, items: programmeItems(includeServices) },
     orderBy: { startDate: 'asc' },
@@ -610,6 +615,7 @@ async function fetchProgrammeByKey(
   congregationId: number,
   templateKey: string,
   showServices: boolean,
+  viewer: EventViewer,
 ) {
   const fromDate = startOfCurrentMonth()
 
@@ -618,7 +624,7 @@ async function fetchProgrammeByKey(
       congregationId,
       template: { key: templateKey },
       startDate: { gte: fromDate },
-      ...VISIBLE_EVENT,
+      ...visibleTo(viewer),
     },
     include: { items: programmeItems(showServices) },
     orderBy: { startDate: 'asc' },

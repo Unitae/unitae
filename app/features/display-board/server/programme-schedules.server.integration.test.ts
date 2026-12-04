@@ -70,14 +70,21 @@ async function read(): Promise<Read> {
       await item(second, 'Salle', 0)
       await item(first, 'Estrade', 5)
       const servicesWith = async (dutyTemplates?: number[]) => {
-        const data = await getDynamicDocumentData(db, DynamicType.Programme, null, congregationId, {
-          dynamicConfig: {
-            templates: [
-              { templateId: kindId, parts: false, services: true, ...(dutyTemplates ? { dutyTemplates } : {}) },
-            ],
-            groupBy: 'date',
+        const data = await getDynamicDocumentData(
+          db,
+          DynamicType.Programme,
+          null,
+          congregationId,
+          { prepares: true },
+          {
+            dynamicConfig: {
+              templates: [
+                { templateId: kindId, parts: false, services: true, ...(dutyTemplates ? { dutyTemplates } : {}) },
+              ],
+              groupBy: 'date',
+            },
           },
-        })
+        )
         if (data?.type !== DynamicType.Programme) throw new Error('not a programme')
         return data.events.flatMap(event => (event.eventServiceParts ?? []).map(service => service.name))
       }

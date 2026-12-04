@@ -2,6 +2,7 @@ import { SelectionBar } from '@unitae/ui'
 import { Download, UserMinus, Users, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, redirect } from 'react-router'
+import { eventViewerOf } from '~/features/events/index.server'
 import { HelpEntryButton } from '~/features/help'
 import {
   hasNarrowingFilters,
@@ -48,8 +49,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
   }
 
   return withScopeFromContext(context, async db => {
+    const viewer = await eventViewerOf(context, db)
     const [rows, groups, counts] = await Promise.all([
-      listPublishers(db, currentUser.congregationId, filters, { includeAbsences: rights.canViewAbsences }),
+      listPublishers(db, currentUser.congregationId, filters, { includeAbsences: rights.canViewAbsences, viewer }),
       getGroups(db, currentUser.congregationId),
       countPublishersByStatus(db, currentUser.congregationId, filters),
     ])

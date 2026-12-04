@@ -66,7 +66,7 @@ afterAll(async () => {
 describe('a publisher’s assignments within one meeting', () => {
   it('lists the coming ones in the programme’s order: parts, then services', async () => {
     const upcoming = await withScope(ids.cong, tx =>
-      findUpcomingAssignmentsForMember(tx, ids.member as never, ids.cong as never, NOW),
+      findUpcomingAssignmentsForMember(tx, ids.member as never, ids.cong as never, { prepares: true }, NOW),
     )
 
     expect(upcoming.map(assignment => assignment.partName)).toEqual([
@@ -78,7 +78,7 @@ describe('a publisher’s assignments within one meeting', () => {
 
   it('names the first of the meeting’s parts as the last assignment done', async () => {
     const last = await withScope(ids.cong, tx =>
-      findLastAssignmentsForMembers(tx, [ids.member as never], ids.cong as never, NOW),
+      findLastAssignmentsForMembers(tx, [ids.member as never], ids.cong as never, { prepares: true }, NOW),
     )
 
     expect(last.get(ids.member as never)?.partName).toBe('Cantique et prière')

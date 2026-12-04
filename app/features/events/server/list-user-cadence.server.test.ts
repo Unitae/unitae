@@ -15,6 +15,7 @@ const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 const NOW = new Date('2026-07-19T00:00:00.000Z')
 const DEFAULT_ARGS = {
+  viewer: { prepares: true as const },
   userId: 5,
   event: { templateId: 42 as number | null, id: 100, startDate: NOW },
   congregationId: 1,
@@ -33,7 +34,10 @@ beforeEach(() => {
 
 describe('listUserCadence', () => {
   it('short-circuits with empty arrays when templateId is null (freeform event)', async () => {
-    const result = await listUserCadence(db, { ...DEFAULT_ARGS, event: { ...DEFAULT_ARGS.event, templateId: null } })
+    const result = await listUserCadence(db, {
+      ...DEFAULT_ARGS,
+      event: { ...DEFAULT_ARGS.event, templateId: null },
+    })
 
     expect(result).toEqual({ past: [], future: [], hasHistory: false, lastAssignedAt: null })
     expect(db.event.findMany).not.toHaveBeenCalled()

@@ -22,6 +22,7 @@ import { hasHeldTerritory } from '~/features/dashboard/server/has-held-territory
 import { nextMeetingForViewer } from '~/features/dashboard/server/next-meeting-for-viewer.server'
 import { attendanceRights } from '~/features/events'
 import { listMeetingsUnderWay } from '~/features/events/index.server'
+import { eventViewer } from '~/features/events/server/event-visibility.server'
 import { fillsEverySchedule, responsibleKindIds } from '~/features/events/server/schedule-rights.server'
 import { getGroup } from '~/features/publishers/server/groups.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -149,7 +150,17 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
         fillsEverySchedule(permission => permissions.has(permission)),
       ),
     ),
-    when(visibility.documents, 'documents', () => getBoardDocuments(db, account.id, congregationId)),
+    when(visibility.documents, 'documents', async () =>
+      getBoardDocuments(
+        db,
+        account.id,
+        congregationId,
+        await eventViewer(db, {
+          can: permission => permissions.has(permission),
+          account: { id: account.id, memberId, congregationId },
+        }),
+      ),
+    ),
     loadOpenParts(),
     block(visibility.territories, 'territory-figures', async () => {
       // The trend is extra: if it fails, the figures still show, without their curve. One after the other: the trend's

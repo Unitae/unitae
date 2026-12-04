@@ -15,6 +15,7 @@ const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 const NOW = new Date('2026-07-19T00:00:00.000Z')
 const DEFAULT_ARGS = {
+  viewer: { prepares: true as const },
   userId: 5,
   event: { templateId: 42 as number | null, id: 100, startDate: NOW },
   congregationId: 1,
@@ -200,7 +201,10 @@ describe('listUserServiceCadence', () => {
       ] as never)
       .mockResolvedValueOnce([] as never)
 
-    const result = await listUserServiceCadence(db, { ...DEFAULT_ARGS, servicePartName: 'Accueil' })
+    const result = await listUserServiceCadence(db, {
+      ...DEFAULT_ARGS,
+      servicePartName: 'Accueil',
+    })
 
     expect(result.past[0].assigned).toBe(true)
   })

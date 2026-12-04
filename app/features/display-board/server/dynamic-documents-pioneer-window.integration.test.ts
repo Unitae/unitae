@@ -144,7 +144,9 @@ const { getDynamicDocumentData, getDynamicPreview } = await import('./dynamic-do
 
 describe('pioneer board time window (integration)', () => {
   it('shows only members whose stint covers the current month, with the enrolment type', async () => {
-    const result = await withScope(congregationId, tx => getDynamicDocumentData(tx, 'pioneers', null, congregationId))
+    const result = await withScope(congregationId, tx =>
+      getDynamicDocumentData(tx, 'pioneers', null, congregationId, { prepares: true }),
+    )
 
     expect(result?.type).toBe('pioneers')
     if (result?.type !== 'pioneers') throw new Error('expected pioneers payload')
@@ -164,7 +166,9 @@ describe('pioneer board time window (integration)', () => {
   })
 
   it('counts only current pioneers in the preview', async () => {
-    const result = await withScope(congregationId, tx => getDynamicPreview(tx, 'pioneers', null, congregationId))
+    const result = await withScope(congregationId, tx =>
+      getDynamicPreview(tx, 'pioneers', null, congregationId, { prepares: true }),
+    )
 
     // Ongoing + one-month auxiliary — future, past, and anonymized are all excluded.
     expect(result).toBe('2 pionniers')

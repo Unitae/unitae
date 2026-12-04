@@ -147,21 +147,23 @@ const { getDynamicPreview, getContentVersion, markDynamicDocumentViewed } = awai
 describe('getDynamicPreview (integration)', () => {
   it('returns group count for publisher-groups', async () => {
     const result = await withScope(congregationId, tx =>
-      getDynamicPreview(tx, 'publisher-groups', null, congregationId),
+      getDynamicPreview(tx, 'publisher-groups', null, congregationId, { prepares: true }),
     )
 
     expect(result).toBe('2 groupes')
   })
 
   it('returns pioneer count for pioneers', async () => {
-    const result = await withScope(congregationId, tx => getDynamicPreview(tx, 'pioneers', null, congregationId))
+    const result = await withScope(congregationId, tx =>
+      getDynamicPreview(tx, 'pioneers', null, congregationId, { prepares: true }),
+    )
 
     expect(result).toBe('1 pionniers')
   })
 
   it('returns next event date for programme', async () => {
     const result = await withScope(congregationId, tx =>
-      getDynamicPreview(tx, 'programme', `midweek-${ts}`, congregationId),
+      getDynamicPreview(tx, 'programme', `midweek-${ts}`, congregationId, { prepares: true }),
     )
 
     expect(result).toContain('Prochain')
@@ -169,7 +171,7 @@ describe('getDynamicPreview (integration)', () => {
 
   it('returns null for programme with no matching template', async () => {
     const result = await withScope(congregationId, tx =>
-      getDynamicPreview(tx, 'programme', 'nonexistent-template', congregationId),
+      getDynamicPreview(tx, 'programme', 'nonexistent-template', congregationId, { prepares: true }),
     )
 
     expect(result).toBeNull()
@@ -181,28 +183,32 @@ describe('getDynamicPreview (integration)', () => {
 describe('getContentVersion (integration)', () => {
   it('returns a date for publisher-groups when groups exist', async () => {
     const result = await withScope(congregationId, tx =>
-      getContentVersion(tx, 'publisher-groups', null, congregationId),
+      getContentVersion(tx, 'publisher-groups', null, congregationId, { prepares: true }),
     )
 
     expect(result).toBeInstanceOf(Date)
   })
 
   it('returns a date for pioneers when pioneers exist', async () => {
-    const result = await withScope(congregationId, tx => getContentVersion(tx, 'pioneers', null, congregationId))
+    const result = await withScope(congregationId, tx =>
+      getContentVersion(tx, 'pioneers', null, congregationId, { prepares: true }),
+    )
 
     expect(result).toBeInstanceOf(Date)
   })
 
   it('returns a date for programme with future events', async () => {
     const result = await withScope(congregationId, tx =>
-      getContentVersion(tx, 'programme', `midweek-${ts}`, congregationId),
+      getContentVersion(tx, 'programme', `midweek-${ts}`, congregationId, { prepares: true }),
     )
 
     expect(result).toBeInstanceOf(Date)
   })
 
   it('returns null for unknown type', async () => {
-    const result = await withScope(congregationId, tx => getContentVersion(tx, 'unknown', null, congregationId))
+    const result = await withScope(congregationId, tx =>
+      getContentVersion(tx, 'unknown', null, congregationId, { prepares: true }),
+    )
 
     expect(result).toBeNull()
   })

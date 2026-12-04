@@ -59,6 +59,8 @@ interface ProgrammeEvent {
   startDate: Date
   templateId: number | null
   template?: { name: string } | null
+  /** For some only (D35): on its reader's screen, never on paper (D80). */
+  restricted?: boolean
   eventParts: PartAssignment[]
   eventServiceParts?: { id: number; name: string; assignee?: Person | null; holder?: DutyHolder }[]
 }
@@ -221,7 +223,11 @@ function Meeting({ unit, past, timeZone }: { unit: Unit; past: boolean; timeZone
   const date = formatMeetingDate(unit.event.startDate, timeZone)
   return (
     <section
-      className={cn('flex flex-col border-foreground border-t-[1.5px] pt-2', past && 'opacity-55 print:opacity-100')}
+      className={cn(
+        'flex flex-col border-foreground border-t-[1.5px] pt-2',
+        past && 'opacity-55 print:opacity-100',
+        unit.event.restricted === true && 'print:hidden',
+      )}
     >
       <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
         <h3 className="font-bold text-xl leading-snug">
@@ -338,6 +344,10 @@ export function ProgrammeView({
   const units = programmeUnits(events, configMap, groupBy, serviceSchedules)
   const today = dayOf(new Date(now), timeZone)
   const isPast = (unit: Unit) => dayOf(unit.event.startDate, timeZone) < today
+  // Paper holds the events for everyone only (D80), and no heading over nothing.
+  const printed = (unit: Unit) => unit.event.restricted !== true
+  const printsTemplate = (templateId: number | null) =>
+    units.some(unit => unit.event.templateId === templateId && printed(unit))
 
   // Grouped by template, the meetings read template by template: no weeks to fold.
   if (groupBy === 'template') {
@@ -345,7 +355,11 @@ export function ProgrammeView({
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 pt-4 pb-12 md:px-6">
         {units.map(unit => (
           <div key={unit.event.id} className="flex flex-col gap-3">
-            {unit.templateHeading && <h2 className="mt-4 font-bold text-2xl">{unit.templateHeading}</h2>}
+            {unit.templateHeading && (
+              <h2 className={cn('mt-4 font-bold text-2xl', !printsTemplate(unit.event.templateId) && 'print:hidden')}>
+                {unit.templateHeading}
+              </h2>
+            )}
             <Meeting unit={unit} past={isPast(unit)} timeZone={timeZone} />
           </div>
         ))}
@@ -377,7 +391,11 @@ export function ProgrammeView({
         <section
           key={week.monday}
           id={`week-${week.monday}`}
-          className={cn('flex scroll-mt-14 flex-col gap-5', folded && week.past && 'hidden print:flex')}
+          className={cn(
+            'flex scroll-mt-14 flex-col gap-5',
+            folded && week.past && 'hidden print:flex',
+            !week.units.some(printed) && 'print:hidden',
+          )}
         >
           <h2 className="flex items-baseline gap-2 font-sans text-muted-foreground text-sm">
             <span className="font-semibold text-base text-foreground">

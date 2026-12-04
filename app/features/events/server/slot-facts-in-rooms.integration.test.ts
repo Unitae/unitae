@@ -87,9 +87,24 @@ async function read(): Promise<Read> {
           startDate: new Date('2099-04-01'),
           endDate: new Date('2099-04-01'),
         }
-        const history = await listSlotCandidateFacts(db, { event: later, congregationId, target: target() })
-        const second = await listSlotCandidateFacts(db, { event, congregationId, target: target(salleB) })
-        const main = await listSlotCandidateFacts(db, { event, congregationId, target: target() })
+        const history = await listSlotCandidateFacts(db, {
+          viewer: { prepares: true },
+          event: later,
+          congregationId,
+          target: target(),
+        })
+        const second = await listSlotCandidateFacts(db, {
+          viewer: { prepares: true },
+          event,
+          congregationId,
+          target: target(salleB),
+        })
+        const main = await listSlotCandidateFacts(db, {
+          viewer: { prepares: true },
+          event,
+          congregationId,
+          target: target(),
+        })
         out = {
           lastMarc: history.lastAssignedAt[marc],
           lastSpeaker: history.speakers.lastAssignedAt[speaker],

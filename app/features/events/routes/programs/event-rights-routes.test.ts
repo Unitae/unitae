@@ -79,6 +79,12 @@ vi.mock('~/features/events/server/event-publishing.server', () => ({
   },
 }))
 
+// The events that are for them: every one but 99.
+vi.mock('~/features/events/server/event-visibility.server', () => ({
+  eventViewerOf: () => Promise.resolve({ prepares: false }),
+  seenEventIds: (_db: unknown, _viewer: unknown, ids: number[]) => Promise.resolve(ids.filter(id => id !== 99)),
+}))
+
 vi.mock('~/features/events/server/schedule-rights.server', () => ({
   canChangeEvent: () => Promise.resolve(state.answers.change),
   canFillSchedule: () => Promise.resolve(state.answers.schedule),
@@ -602,6 +608,13 @@ describe('the bulk routes ask their own right', () => {
     state.bulk = ['publish']
     await post(action, url, { ids: [40, 41] })
     expect(state.done).toEqual([did])
+
+    // One that is not for them is, to them, not found (D35).
+    state.done = []
+    state.flashed = []
+    await post(action, url, { ids: [40, 41, 99] })
+    expect(state.done).toEqual([did])
+    expect(state.flashed).toContainEqual(expect.stringContaining(m.programs_bulk_not_found({ count: 1 })))
 
     state.bulk = ['delete']
     state.done = []

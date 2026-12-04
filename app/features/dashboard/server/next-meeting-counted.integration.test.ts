@@ -75,7 +75,7 @@ describe('getNextMeeting: a congregation meeting only', () => {
       await event(db, congregationId, 'Nettoyage', 2, cleaning)
       await event(db, congregationId, 'Sans type', 3)
       await event(db, congregationId, 'Réunion de semaine', 4, midweek)
-      expect((await getNextMeeting(db, 0, congregationId))?.name).toBe('Réunion de semaine')
+      expect((await getNextMeeting(db, 0, congregationId, { prepares: true }))?.name).toBe('Réunion de semaine')
     })
   })
 
@@ -84,7 +84,7 @@ describe('getNextMeeting: a congregation meeting only', () => {
       await inCongregation(async (db, congregationId) => {
         const counted = await kind(db, congregationId, attendanceKind, { attendanceKind })
         await event(db, congregationId, 'Réunion', 1, counted)
-        expect((await getNextMeeting(db, 0, congregationId))?.name).toBe('Réunion')
+        expect((await getNextMeeting(db, 0, congregationId, { prepares: true }))?.name).toBe('Réunion')
       })
     }
   })
@@ -94,7 +94,7 @@ describe('getNextMeeting: a congregation meeting only', () => {
       const fieldService = await kind(db, congregationId, 'field-service', { attendanceKind: 'none' })
       await event(db, congregationId, 'Prédication', 1, fieldService)
       await event(db, congregationId, 'Sans type', 2)
-      expect(await getNextMeeting(db, 0, congregationId)).toBeNull()
+      expect(await getNextMeeting(db, 0, congregationId, { prepares: true })).toBeNull()
     })
   })
 })

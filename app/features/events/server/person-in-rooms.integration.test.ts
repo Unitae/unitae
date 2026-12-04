@@ -110,10 +110,22 @@ describe('a person in another room', () => {
           )
           // The dashboard looks four weeks ahead.
           const upcoming = await getUpcomingAssignments(db, jean, congregationId, new Date('2099-03-01'))
-          const member = await findUpcomingAssignmentsForMember(db, jean as never, congregationId as never, since)
+          const member = await findUpcomingAssignmentsForMember(
+            db,
+            jean as never,
+            congregationId as never,
+            { prepares: true },
+            since,
+          )
           const conflicts = await listUserConflictsInRange(db, jean, since, new Date('2099-12-31'))
           const last = (
-            await findLastAssignmentsForMembers(db, [jean as never], congregationId as never, new Date('2099-06-01'))
+            await findLastAssignmentsForMembers(
+              db,
+              [jean as never],
+              congregationId as never,
+              { prepares: true },
+              new Date('2099-06-01'),
+            )
           ).get(jean as never)
           await tx.absence.create({
             data: {
@@ -125,12 +137,14 @@ describe('a person in another room', () => {
             },
           })
           const [absence] = await listCongregationAbsences(db, {
+            viewer: { prepares: true },
             congregationId,
             from: new Date('2099-03-01'),
             to: new Date('2099-03-31'),
           })
           // From a meeting after both: was the part his, on each?
           const cadence = await listUserCadence(db, {
+            viewer: { prepares: true },
             userId: jean,
             event: { templateId: kind.id, id: -1, startDate: new Date('2099-04-01') },
             congregationId,
@@ -151,7 +165,7 @@ describe('a person in another room', () => {
           // The next meeting, once the copies' is a draft again: Jean's line is his room's.
           await tx.event.update({ where: { id: seeded.copies }, data: { status: 'draft' } })
           await tx.schedule.updateMany({ where: { eventId: seeded.copies }, data: { status: 'draft' } })
-          const next = await getNextMeeting(db, jean, congregationId)
+          const next = await getNextMeeting(db, jean, congregationId, { prepares: true })
           await tx.event.update({ where: { id: seeded.copies }, data: { status: 'released' } })
           await tx.schedule.updateMany({ where: { eventId: seeded.copies }, data: { status: 'published' } })
           const sameEvent = async (eventId: number) =>

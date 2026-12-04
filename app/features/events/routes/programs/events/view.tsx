@@ -13,6 +13,7 @@ import { kindChangeOptions } from '~/features/events/server/event-kind-change.se
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { listEventPartRooms } from '~/features/events/server/event-part-rooms.queries'
 import { publishActionsFor, publishableScheduleIds } from '~/features/events/server/event-publishing.server'
+import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { listExternalSpeakerOptions } from '~/features/events/server/external-speakers.queries'
 import { eventFactsOf } from '~/features/events/server/kind-fields.queries'
 import { scheduleAddOptions } from '~/features/events/server/schedule-add.server'
@@ -225,7 +226,9 @@ export function loader({ params, context }: Route.LoaderArgs) {
         : []
 
     // Least recently here first: the order a planner rotates through.
-    const externalSpeakers = canAssign ? await listExternalSpeakerOptions(db, congregationId) : []
+    const externalSpeakers = canAssign
+      ? await listExternalSpeakerOptions(db, congregationId, await eventViewerOf(context, db))
+      : []
 
     const candidates =
       canAssignAnything || fillable.size > 0

@@ -105,7 +105,7 @@ describe('what each person reads', () => {
     const memberId = fixture.member(person)
     // As load-dashboard calls them: the assignment readers by member, the absences by account.
     const views = await scoped(async db => ({
-      nextMeeting: await getNextMeeting(db, memberId, congregationId),
+      nextMeeting: await getNextMeeting(db, memberId, congregationId, { prepares: true }),
       nextMeetingForViewer: await nextMeetingForViewer(db, {
         accountId,
         memberId,
@@ -148,7 +148,13 @@ describe('what each person reads', () => {
       const absences: Record<string, unknown> = {}
       for (const [person, memberId] of fixture.members()) {
         upcoming[person] = byDateThenContent(
-          await findUpcomingAssignmentsForMember(db, memberId as MemberId, congregationId, REFERENCE_NOW),
+          await findUpcomingAssignmentsForMember(
+            db,
+            memberId as MemberId,
+            congregationId,
+            { prepares: true },
+            REFERENCE_NOW,
+          ),
         )
         absences[person] = await findUpcomingAbsencesForMember(db, memberId as MemberId, congregationId, REFERENCE_NOW)
       }
@@ -156,6 +162,7 @@ describe('what each person reads', () => {
         db,
         fixture.members().map(([, id]) => id as MemberId),
         congregationId,
+        { prepares: true },
         new Date('2027-03-20T09:00:00Z'),
       )
       return { upcoming, absences, last: byLabel(fixture, 'member', last) }
@@ -173,7 +180,12 @@ describe('what each person reads', () => {
         congregationId,
         now: REFERENCE_NOW,
       }),
-      congregation: await listCongregationAbsences(db, { congregationId, from: REFERENCE_NOW, to: IN_TWO_MONTHS }),
+      congregation: await listCongregationAbsences(db, {
+        viewer: { prepares: true },
+        congregationId,
+        from: REFERENCE_NOW,
+        to: IN_TWO_MONTHS,
+      }),
       // His week is a draft, which this reader leaves out: published meetings only.
       conflictsOfHugo: await listUserConflictsInRange(
         db,
@@ -217,6 +229,7 @@ describe('what each person reads', () => {
 
     const facts = await scoped(async db => {
       const forReading = await listSlotCandidateFacts(db, {
+        viewer: { prepares: true },
         event: midweek,
         congregationId,
         target: {
@@ -228,6 +241,7 @@ describe('what each person reads', () => {
         },
       })
       const forTalk = await listSlotCandidateFacts(db, {
+        viewer: { prepares: true },
         event: weekend,
         congregationId,
         target: {
@@ -239,11 +253,13 @@ describe('what each person reads', () => {
         },
       })
       const forSound = await listSlotCandidateFacts(db, {
+        viewer: { prepares: true },
         event: midweek,
         congregationId,
         target: { kind: 'service', assignmentId: sound.id, serviceName: sound.name },
       })
       const cadenceOfPaul = await resolvePublisherCadence(db, {
+        viewer: { prepares: true },
         userId: fixture.member('paul'),
         event: weekend,
         congregationId,
@@ -287,7 +303,9 @@ describe('what each person reads', () => {
   })
 
   it("the visiting speaker's visits", async () => {
-    const visits = await scoped(db => getSpeakerVisits(db, fixture.congregationId, fixture.speakerId, REFERENCE_NOW))
+    const visits = await scoped(db =>
+      getSpeakerVisits(db, fixture.congregationId, fixture.speakerId, { prepares: true }, REFERENCE_NOW),
+    )
 
     await expect(reference(visits, fixture.labels)).toMatchFileSnapshot('./__references__/speaker-visits.json')
   })

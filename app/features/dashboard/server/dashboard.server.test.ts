@@ -101,7 +101,7 @@ describe('getBoardDocuments', () => {
       unreadCount: 2,
     })
 
-    const { recent, unread } = await getBoardDocuments(db, 1, 1)
+    const { recent, unread } = await getBoardDocuments(db, 1, 1, { prepares: true })
 
     expect(recent.map(d => [d.title, d.alreadyViewed])).toEqual([
       ['PDF doc 2', true],
@@ -118,7 +118,7 @@ describe('getBoardDocuments', () => {
       unreadCount: 0,
     })
 
-    expect((await getBoardDocuments(db, 1, 1)).recent).toHaveLength(5)
+    expect((await getBoardDocuments(db, 1, 1, { prepares: true })).recent).toHaveLength(5)
   })
 })
 
@@ -139,7 +139,7 @@ function givenNextMeeting(event: { eventParts?: unknown[]; eventServiceParts?: u
 describe('getNextMeeting', () => {
   it('returns null when no upcoming event exists', async () => {
     givenNextMeeting(null)
-    const result = await getNextMeeting(db, 1, CONGREGATION_ID)
+    const result = await getNextMeeting(db, 1, CONGREGATION_ID, { prepares: true })
     expect(result).toBeNull()
   })
 
@@ -180,7 +180,7 @@ describe('getNextMeeting', () => {
       ],
     } as never)
 
-    const result = await getNextMeeting(db, 42, CONGREGATION_ID)
+    const result = await getNextMeeting(db, 42, CONGREGATION_ID, { prepares: true })
     expect(result).not.toBeNull()
     expect(result?.userPartIds).toEqual([10])
     expect(result?.userServicePartIds).toEqual([20])
@@ -208,7 +208,7 @@ describe('getNextMeeting', () => {
     } as never)
     vi.mocked(resolveProgrammeLink).mockResolvedValue('/board/dynamic/3/viewer?eventId=55')
 
-    const result = await getNextMeeting(db, 42, CONGREGATION_ID)
+    const result = await getNextMeeting(db, 42, CONGREGATION_ID, { prepares: true })
     expect(result?.link).toBe('/board/dynamic/3/viewer?eventId=55')
     expect(resolveProgrammeLink).toHaveBeenCalledWith(db, { id: 55, templateId: 9 }, CONGREGATION_ID)
   })
@@ -239,7 +239,7 @@ describe('getNextMeeting', () => {
       eventServiceParts: [],
     } as never)
 
-    const result = await getNextMeeting(db, 42, CONGREGATION_ID)
+    const result = await getNextMeeting(db, 42, CONGREGATION_ID, { prepares: true })
     expect(result?.userPartIds).toEqual([10])
     expect(result?.eventParts[0].viewerRole).toBe('reader')
   })
@@ -283,7 +283,7 @@ describe('getNextMeeting', () => {
       eventServiceParts: [],
     } as never)
 
-    const result = await getNextMeeting(db, 42, CONGREGATION_ID)
+    const result = await getNextMeeting(db, 42, CONGREGATION_ID, { prepares: true })
 
     expect(result?.eventParts[0]).toMatchObject({ speakerLabel: 'STUDENT-SENTINEL-42', readerLabel: null })
     expect(result?.eventParts[1]).toMatchObject({
@@ -324,7 +324,7 @@ describe('getNextMeeting', () => {
       eventServiceParts: [],
     } as never)
 
-    const result = await getNextMeeting(db, 42, CONGREGATION_ID)
+    const result = await getNextMeeting(db, 42, CONGREGATION_ID, { prepares: true })
     expect(result?.userPartIds).toEqual([])
     expect(result?.userServicePartIds).toEqual([])
   })
@@ -335,13 +335,12 @@ describe('getNextMeeting', () => {
   it('reads only an event members may see', async () => {
     givenNextMeeting(null)
 
-    await getNextMeeting(db, 42, CONGREGATION_ID)
+    await getNextMeeting(db, 42, CONGREGATION_ID, { prepares: true })
 
     const call = vi.mocked(db.event.findFirst).mock.calls[0][0]
     const where = call?.where as Record<string, unknown>
-    expect(where.OR).toEqual([
-      { schedules: { some: { status: 'published' } } },
-      { schedules: { none: {} }, status: 'released' },
+    expect(where.AND).toEqual([
+      { OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }] },
     ])
   })
 })

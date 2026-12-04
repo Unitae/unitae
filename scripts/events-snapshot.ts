@@ -19,6 +19,7 @@ import { nextMeetingForViewer } from '../app/features/dashboard/server/next-meet
 import { getDynamicDocumentData } from '../app/features/display-board/server/dynamic-documents.server'
 import { buildPersonalCalendarIcs } from '../app/features/events/server/build-personal-calendar.server'
 import { getEventProgramme } from '../app/features/events/server/event-part-assignments.server'
+import type { EventViewer } from '../app/features/events/server/event-visibility.server'
 import { getPersonalAssignments } from '../app/features/events/server/personal-assignments.server'
 import { listProgrammes } from '../app/features/events/server/programme-list.queries'
 import { unscopedDb, withScope } from '../app/shared/infra/db.server'
@@ -27,6 +28,8 @@ import { diffSnapshots } from './events-snapshot-diff'
 
 const DAY = 24 * 60 * 60 * 1000
 const DTSTAMP = /DTSTAMP:\d{8}T\d{6}Z/g
+// A dump compares what is there, private or not.
+const EVERY_EVENT: EventViewer = { prepares: true }
 // Every reader of a congregation runs in one read: a large one takes longer than a transaction's default 5 seconds.
 const DUMP_TRANSACTION = { timeout: 10 * 60 * 1000, maxWait: 30 * 1000 }
 
@@ -37,7 +40,7 @@ function dumpCongregation(congregationId: number, timeZone: string, now: Date) {
     async db => {
       const from = new Date(now.getTime() - 60 * DAY)
       const to = new Date(now.getTime() + 120 * DAY)
-      const programmeList = await listProgrammes(db, { congregationId, from, to })
+      const programmeList = await listProgrammes(db, { congregationId, from, to, viewer: EVERY_EVENT })
       const programmes: Record<number, unknown> = {}
       for (const item of programmeList) programmes[item.id] = await getEventProgramme(db, item.id, congregationId)
 
@@ -52,6 +55,7 @@ function dumpCongregation(congregationId: number, timeZone: string, now: Date) {
           settings.dynamicType,
           settings.dynamicRef,
           congregationId,
+          EVERY_EVENT,
           {
             showServices: settings.showServices,
             dynamicConfig: settings.dynamicConfig,

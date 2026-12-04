@@ -10,7 +10,7 @@ export const currentAccountContext = createContext<SanitizedAccount>()
 export const congregationContext = createContext<CongregationInfo>()
 export const permissionsContext = createContext<Set<Permission>>()
 
-interface RouteContext {
+export interface RouteContext {
   get<T>(context: RouterContext<T>): T
 }
 
