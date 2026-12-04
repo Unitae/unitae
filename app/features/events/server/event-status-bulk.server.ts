@@ -25,6 +25,11 @@ export interface BulkAnnounced {
   wholeIds: ReadonlySet<number>
 }
 
+/** What one event's change counts: its schedules, or itself as a whole when it changed holding none (D46). */
+function counted(changed: boolean, schedules: number): { schedules: number; whole: number } {
+  return { schedules, whole: changed && schedules === 0 ? 1 : 0 }
+}
+
 function announcedOn(announced: BulkAnnounced | undefined, eventId: number): Announced | undefined {
   return announced && { schedules: announced.scheduleIds, whole: announced.wholeIds.has(eventId) }
 }
@@ -106,8 +111,9 @@ export async function bulkReleaseEvents(
       continue
     }
     out.released.push(id)
-    out.publishedSchedules += result.published.length
-    if (result.changed && result.published.length === 0) out.wholeEvents += 1
+    const done = counted(result.changed, result.published.length)
+    out.publishedSchedules += done.schedules
+    out.wholeEvents += done.whole
     // Published in part: what stayed a draft is said, a programme still to give with the meetings awaiting one, the
     // empty schedules counted above.
     out.conflictedSchedules += result.blocked.filter(blocked => blocked.reason === 'conflicts').length
@@ -167,8 +173,9 @@ export async function bulkUnreleaseEvents(
     else {
       out.unreleased.push(id)
       out.heldSchedules += result.skipped
-      out.withdrawnSchedules += result.withdrawn.length
-      if (result.changed && result.withdrawn.length === 0) out.wholeEvents += 1
+      const done = counted(result.changed, result.withdrawn.length)
+      out.withdrawnSchedules += done.schedules
+      out.wholeEvents += done.whole
     }
   }
 
