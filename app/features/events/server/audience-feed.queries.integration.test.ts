@@ -1,0 +1,98 @@
+import { afterAll, describe, expect, it } from 'vitest'
+import { disconnectAudiences, inAudienceCongregation } from './audience.test-fixture'
+import { writeAudience } from './event-audience.server'
+import { getPersonalAssignments } from './personal-assignments.server'
+
+// The calendar feed holds the events one is in the audience of, beside one's assignments (spec D81): a private event
+// of one's group, of a role one holds, or naming one, once members may see it, with the answers shown on documents.
+// Never one for everyone, nor one of others, nor a draft. Rolled back.
+
+afterAll(disconnectAudiences)
+
+const SINCE = new Date('2026-12-01T00:00:00Z')
+
+describe('getPersonalAssignments, the events one is in the audience of', () => {
+  it('holds a private event of one’s group, of a role one holds, or naming one, with its shown answers', async () => {
+    const outcome = await inAudienceCongregation(async f => {
+      // B leads Sud, holds the first role and has an account.
+      const account = await f.db.userAccount.create({
+        data: {
+          email: `b-${f.congregationId}@test.com`,
+          password: 'x',
+          memberId: f.members[1],
+          congregationId: f.congregationId,
+        },
+      })
+      await f.db.memberRoleAssignment.create({
+        data: { memberId: f.members[1], roleId: f.roles[0], congregationId: f.congregationId },
+      })
+      const field = await f.db.eventKindField.create({
+        data: { eventKindId: f.kindId, name: 'Lieu', type: 'text', order: 1, congregationId: f.congregationId },
+      })
+      const hidden = await f.db.eventKindField.create({
+        data: {
+          eventKindId: f.kindId,
+          name: 'Clés',
+          type: 'text',
+          order: 2,
+          showOnDocuments: false,
+          congregationId: f.congregationId,
+        },
+      })
+      const event = async (day: string, released = true) =>
+        (
+          await f.db.event.create({
+            data: {
+              name: `Prédication ${day}`,
+              startDate: new Date(`${day}T08:30:00Z`),
+              endDate: new Date(`${day}T10:00:00Z`),
+              templateId: f.kindId,
+              status: released ? 'released' : 'draft',
+              congregationId: f.congregationId,
+            },
+          })
+        ).id
+      const [ofGroup, ofRole, naming, ofOthers, forEveryone, draft] = [
+        await event('2027-01-04'),
+        await event('2027-01-05'),
+        await event('2027-01-06'),
+        await event('2027-01-07'),
+        await event('2027-01-08'),
+        await event('2027-01-09', false),
+      ]
+      const restrict = (eventId: number, lists: Parameters<typeof f.some>[0]) =>
+        writeAudience(f.db, { eventId }, f.some(lists), f.congregationId)
+      await restrict(ofGroup, { groups: [f.groups[1]] })
+      await restrict(ofRole, { roles: [f.roles[0]] })
+      await restrict(naming, { members: [f.members[1]] })
+      await restrict(ofOthers, { groups: [f.groups[0]], roles: [f.roles[1]], members: [f.members[2]] })
+      await restrict(draft, { groups: [f.groups[1]] })
+      await f.db.eventFieldValue.createMany({
+        data: [
+          { eventId: ofGroup, fieldId: field.id, value: 'Chez les MARTIN', congregationId: f.congregationId },
+          { eventId: ofGroup, fieldId: hidden.id, value: 'Chez Paul', congregationId: f.congregationId },
+        ],
+      })
+      const items = await getPersonalAssignments(f.db, account.id, f.congregationId, SINCE)
+      return { items, ids: { ofGroup, ofRole, naming, ofOthers, forEveryone, draft } }
+    })
+    const { items, ids } = outcome
+    const held = items.filter(item => item.kind === 'audience-event')
+    expect(held.map(item => item.uid)).toEqual([ids.ofGroup, ids.ofRole, ids.naming].map(id => `audience-event-${id}`))
+    expect(held[0]).toMatchObject({
+      summary: 'Prédication 2027-01-04',
+      description: 'Lieu : Chez les MARTIN',
+      start: new Date('2027-01-04T08:30:00Z'),
+      end: new Date('2027-01-04T10:00:00Z'),
+      allDay: false,
+    })
+  })
+
+  it('holds nothing for an account without a record or a role', async () => {
+    const items = await inAudienceCongregation(async f => {
+      await writeAudience(f.db, { eventId: f.eventId }, f.some({ groups: [f.groups[0]] }), f.congregationId)
+      return getPersonalAssignments(f.db, f.actorId, f.congregationId, SINCE)
+    })
+    expect(items.filter(item => item.kind === 'audience-event')).toEqual([])
+  })
+})
