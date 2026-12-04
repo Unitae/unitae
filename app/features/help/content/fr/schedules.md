@@ -30,9 +30,9 @@ Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-c
 
 ## La liste des évènements
 
-Dans **Réunions › Évènements**, chaque évènement tient sur une ligne : son jour, son heure, son nom, le signe de répétition quand il vient d’une récurrence, et une étiquette par planning que vous pouvez voir, avec son état : **vide**, **à pourvoir**, **5 sur 7**, **à publier**, **publié**, ou qui tient sa seule place. L’étiquette dit aussi combien de personnes sont absentes le jour de leur partie, à ceux qui peuvent les remplacer : en orange tant que le planning est un brouillon, en rouge une fois publié. Un évènement sans planning propose **Ajouter un planning**.
+Dans **Réunions › Évènements**, chaque évènement tient sur une ligne : son jour, son heure, son nom, le signe de répétition quand il vient d’une récurrence, et une étiquette par planning que vous pouvez voir, avec son état : **vide**, **à pourvoir**, **5 sur 7**, **à publier**, **publié**, ou qui tient sa seule place. L’étiquette dit aussi combien de personnes sont absentes le jour de leur partie, à ceux qui peuvent les remplacer : en orange tant que le planning est un brouillon, en rouge une fois publié. Un évènement à venir sans planning propose **Ajouter un planning** ; tant qu’il n’est pas publié, il est marqué **Brouillon**.
 
-**À venir** montre les huit prochaines semaines, **Passés** les huit dernières, et **Afficher 8 semaines de plus**, sous la liste, va plus loin. **À préparer** ne garde que ce que vous pouvez préparer : un planning à publier, une place à pourvoir, une personne absente à remplacer. **Filtres** choisit les **Types** affichés, que la liste retient pour vous sur cet appareil, et des **Dates** à la place des semaines. La recherche lit les semaines affichées.
+**À venir** montre les huit prochaines semaines, **Passés** les huit dernières, et **Afficher 8 semaines de plus**, sous la liste, va plus loin. **À préparer** ne garde que ce que vous pouvez préparer : un planning à publier, une place à pourvoir, une personne absente à remplacer, un évènement sans planning à publier. **Filtres** choisit les **Types** affichés, que la liste retient pour vous sur cet appareil, et des **Dates** à la place des semaines. La recherche lit les semaines affichées.
 
 ## Les évènements de plusieurs jours
 

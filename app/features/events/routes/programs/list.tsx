@@ -119,11 +119,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       programmes,
       window: canPrepare || window.view !== 'prepare' ? window : { ...window, view: 'upcoming' as const },
       canPrepare,
-      kinds: await listKindChoices(
-        db,
-        congregationId,
-        programmes.flatMap(row => (row.kind == null ? [] : [row.kind.id])),
-      ),
+      kinds: await listKindChoices(db, congregationId, viewer),
       // Whose « Types » filter this browser remembers: each person's own (D66).
       memoryKey: `${congregationId}:${currentUser.id}`,
       today,

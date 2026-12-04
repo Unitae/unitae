@@ -56,8 +56,6 @@ const period = vi.hoisted(() => ({
   withDrafts: [] as boolean[],
   /** The instants the loader asked listProgrammes for. */
   asked: null as { from: Date; to: Date } | null,
-  /** The kinds of the rows shown, as listKindChoices was given them. */
-  shownKinds: [] as number[],
   /** Lists meeting 35, which holds no schedule. */
   bare: false,
 }))
@@ -118,8 +116,8 @@ vi.mock('~/features/events/server/programme-list.queries', () => ({
       ),
     ),
   repeatedEventIds: (_db: unknown, ids: number[]) => Promise.resolve(new Set(ids.filter(id => id !== 33))),
-  listKindChoices: (_db: unknown, _congregationId: number, shown: number[]) => {
-    period.shownKinds = shown
+  listKindChoices: (_db: unknown, _congregationId: number, viewer: unknown) => {
+    expect(viewer).toBe(reader)
     return Promise.resolve([{ id: 4, name: 'Modèle 4', color: '#3b82f6' }])
   },
   // Read as the reader: an event that is not for them is not listed (listProgrammes' own test).
@@ -391,8 +389,6 @@ describe('/programs — what the list receives', () => {
 
     expect(JSON.stringify(data)).not.toContain('templateId')
     expect(data.memoryKey).toBe('1:1')
-    // « Types » names a private kind only when the reader was shown its events (listKindChoices' own test).
-    expect(period.shownKinds).toEqual([4, 4, 5, 4])
     expect(data.programmes[0]).toMatchObject({
       kind: { id: 4, name: 'Modèle 4', color: '#3b82f6' },
       repeated: true,

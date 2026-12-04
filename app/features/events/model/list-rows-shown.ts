@@ -10,7 +10,7 @@ const IN_VIEW: Record<ListView, (row: ProgrammeRowData) => boolean> = {
 const MARKS = /\p{M}/gu
 
 /** Folds case and accents, so « evenement » finds « Évènement ». */
-function fold(text: string): string {
+export function foldText(text: string): string {
   return text.normalize('NFD').replace(MARKS, '').toLowerCase()
 }
 
@@ -19,6 +19,11 @@ function fold(text: string): string {
  * not offer filters nothing, as the filters' own rule; an event without a type stays, no type filter naming it), and
  * whose name or type's name holds the search.
  */
+/** The `type` values of the address that « Types » offers: the others filter nothing. */
+export function offeredTypes(types: readonly string[], kinds: readonly string[]): string[] {
+  return types.filter(type => kinds.includes(type))
+}
+
 export function rowsShown(
   rows: readonly ProgrammeRowData[],
   {
@@ -35,12 +40,14 @@ export function rowsShown(
     kinds: readonly string[]
   },
 ): ProgrammeRowData[] {
-  const chosen = types.filter(type => kinds.includes(type))
-  const wanted = fold(query.trim())
+  const chosen = offeredTypes(types, kinds)
+  const wanted = foldText(query.trim())
   return rows.filter(
     row =>
       IN_VIEW[view](row) &&
       (chosen.length === 0 || row.kind == null || chosen.includes(String(row.kind.id))) &&
-      (wanted === '' || fold(row.name).includes(wanted) || (row.kind != null && fold(row.kind.name).includes(wanted))),
+      (wanted === '' ||
+        foldText(row.name).includes(wanted) ||
+        (row.kind != null && foldText(row.kind.name).includes(wanted))),
   )
 }

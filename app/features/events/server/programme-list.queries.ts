@@ -193,12 +193,13 @@ export async function scheduleSlotCounts(
 }
 
 /**
- * The event types the list's « Types » filter offers: every one that is not private, and a private one (D62) only when
- * the reader was shown some of its events (`shownKindIds`), so no private type is named to whoever cannot see it (7e).
+ * The event types the list's « Types » filter offers: every one that is not private, and a private one (D62) only to
+ * who may see some event of it (seenBy), so no private type is named to whoever cannot see it (7e). The same whatever
+ * the weeks loaded, so the filter stays as it was when the list loads more.
  */
-export function listKindChoices(db: TransactionClient, congregationId: number, shownKindIds: readonly number[]) {
+export function listKindChoices(db: TransactionClient, congregationId: number, viewer: EventViewer) {
   return db.eventTemplate.findMany({
-    where: { congregationId, OR: [{ restricted: false }, { id: { in: [...shownKindIds] } }] },
+    where: { congregationId, OR: [{ restricted: false }, { events: { some: seenBy(viewer) } }] },
     select: { id: true, name: true, color: true },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
   })

@@ -2,7 +2,7 @@ import { CalendarDays, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
-import { rowsShown } from '~/features/events/model/list-rows-shown'
+import { offeredTypes, rowsShown } from '~/features/events/model/list-rows-shown'
 import { type ListView, type ListWindow, moreWeeks, WEEKS_STEP } from '~/features/events/model/list-window'
 import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
 import * as m from '~/i18n/paraglide/messages'
@@ -60,12 +60,8 @@ export function ProgrammeList({
   )
   const query = params.get('q') ?? ''
   const types = params.getAll(TYPE_PARAM)
-  const shown = rowsShown(programmes, {
-    view: window.view,
-    types,
-    query,
-    kinds: kinds.map(kind => String(kind.id)),
-  })
+  const offered = kinds.map(kind => String(kind.id))
+  const shown = rowsShown(programmes, { view: window.view, types, query, kinds: offered })
   const selected = shown.filter(row => picked.has(row.id))
 
   if (!hasAnyProgramme) {
@@ -128,7 +124,7 @@ export function ProgrammeList({
         <ProgrammeWeekTable
           // « Passés » reads back from today: the latest week first.
           weeks={window.view === 'past' ? weeks.reverse() : weeks}
-          showEmptyWeeks={window.view === 'upcoming' && query === '' && types.length === 0}
+          showEmptyWeeks={window.view === 'upcoming' && query === '' && offeredTypes(types, offered).length === 0}
           canCreate={canCreate}
           selected={picked}
           onToggle={id => toggle([id], !picked.has(id))}

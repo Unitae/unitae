@@ -216,28 +216,45 @@ it('tells the events a repetition made', async () => {
   expect(read).toEqual({ repeated: true, once: false })
 })
 
-// « Types » names no private type to a reader none of whose events they were shown (7e: nothing private becomes
-// visible by another way).
-it('offers every type that is not private, and a private one only when the reader was shown its events', async () => {
+// « Types » names no private type to a reader who may see none of its events (7e: nothing private becomes visible by
+// another way). Whatever the weeks shown: the offer stays the same as the list loads more.
+it('offers every type that is not private, and a private one only to who may see some of its events', async () => {
   let read: unknown
   try {
     await testDb.$transaction(async tx => {
       const stamp = `list-kinds-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
       const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
       await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
-      const kind = (name: string, restricted: boolean) =>
+      const member = (firstname: string) =>
+        tx.member.create({ data: { firstname, lastname: 'L', congregationId } }).then(row => row.id)
+      const reader = await member('Lise')
+      const other = await member('Hugo')
+      const kind = (name: string, restricted: boolean, audience: number | null) =>
         tx.eventTemplate
           .create({ data: { name, key: `${stamp}-${name}`, restricted, congregationId } })
-          .then(row => row.id)
-      await kind('Nettoyage', false)
-      const elders = await kind('Anciens', true)
-      await kind('Pionniers', true)
-      const kinds = await listKindChoices(tx as unknown as TransactionClient, congregationId, [elders])
-      read = kinds.map(each => each.name)
+          .then(async ({ id }) => {
+            if (audience == null) return
+            const day = new Date('2027-06-01T18:00:00Z')
+            const eventId = (
+              await tx.event.create({
+                data: { name, startDate: day, endDate: day, templateId: id, restricted: true, congregationId },
+              })
+            ).id
+            await tx.eventAudience.create({ data: { eventId, memberId: audience, congregationId } })
+          })
+      await kind('Nettoyage', false, null)
+      await kind('Anciens', true, reader)
+      await kind('Pionniers', true, other)
+      const names = async (viewer: Parameters<typeof listKindChoices>[2]) =>
+        (await listKindChoices(tx as unknown as TransactionClient, congregationId, viewer)).map(each => each.name)
+      read = {
+        reader: await names({ prepares: false, memberId: reader, groupIds: [], roleIds: [] }),
+        preparer: await names({ prepares: true }),
+      }
       throw new Rollback()
     })
   } catch (error) {
     if (!(error instanceof Rollback)) throw error
   }
-  expect(read).toEqual(['Anciens', 'Nettoyage'])
+  expect(read).toEqual({ reader: ['Anciens', 'Nettoyage'], preparer: ['Anciens', 'Nettoyage', 'Pionniers'] })
 })

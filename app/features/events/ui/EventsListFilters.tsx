@@ -6,7 +6,7 @@ import { type FilterChip, FilterChipBar } from '~/shared/ui/filters/FilterChipBa
 import { FiltersPopover } from '~/shared/ui/filters/FiltersPopover'
 import { activeFilterChips, type FilterField } from '~/shared/ui/filters/filter-fields'
 
-import { formatDays } from './PeriodMenu'
+import { formatDay, formatDays } from './PeriodMenu'
 import { TYPE_PARAM } from './use-remembered-types'
 
 type Kinds = { id: number; name: string }[]
@@ -46,11 +46,16 @@ export function EventsListFilterChips({ kinds, dates }: { kinds: Kinds; dates: L
 }
 
 /**
- * From one day to another, in place of the view's weeks; one end alone spans the weeks from it, or up to it. The fields
- * show the days loaded, so a period cut to a year, or one given a single end, says where it really stops.
+ * From one day to another, in place of the view's weeks; one end alone spans the weeks from it, or up to it. Each field
+ * holds the day chosen; an end left empty, or cut to a year, shows where the list really stops as its hint, never
+ * written into the address (a field passed through keeps the period following its other end).
  */
 function DatesFilter({ dates }: { dates: ListPeriod | null }) {
-  const [, setParams] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const hint = (param: (typeof DATE_PARAMS)[number]) => {
+    const loaded = dates?.[param]
+    return loaded != null && loaded !== params.get(param) ? formatDay(loaded) : undefined
+  }
   const set = (param: (typeof DATE_PARAMS)[number], value: string | null) =>
     setParams(
       prev => {
@@ -65,18 +70,24 @@ function DatesFilter({ dates }: { dates: ListPeriod | null }) {
     <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
       <legend className="mb-1.5 p-0 font-medium text-sm">{m.programs_filter_dates()}</legend>
       <div className="flex flex-col gap-1">
-        <span className="text-muted-foreground text-xs">{m.programs_filter_dates_from()}</span>
+        <label htmlFor="events-dates-from" className="text-muted-foreground text-xs">
+          {m.programs_filter_dates_from()}
+        </label>
         <DateInput
-          aria-label={m.programs_filter_dates_from()}
-          value={dates?.from ?? null}
+          id="events-dates-from"
+          value={params.get('from')}
+          placeholder={hint('from')}
           onChange={value => set('from', value)}
         />
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-muted-foreground text-xs">{m.programs_filter_dates_to()}</span>
+        <label htmlFor="events-dates-to" className="text-muted-foreground text-xs">
+          {m.programs_filter_dates_to()}
+        </label>
         <DateInput
-          aria-label={m.programs_filter_dates_to()}
-          value={dates?.to ?? null}
+          id="events-dates-to"
+          value={params.get('to')}
+          placeholder={hint('to')}
           onChange={value => set('to', value)}
         />
       </div>
