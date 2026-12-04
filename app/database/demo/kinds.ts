@@ -43,6 +43,9 @@ export const WITNESSING = {
 
 export const WITNESSING_POINTS = ['Marché couvert', 'Gare', 'Parvis de la mairie'] as const
 
+/** The new kinds' own source, apart from the congregation's: its people and logins keep their draws. */
+export const NEW_KINDS_SEED = 0x7f26
+
 /** One field service recurrence: its weekly slot, where and how it meets, who conducts it, and the group it is for. */
 export interface FieldServiceRule {
   weekDay: number
@@ -134,8 +137,9 @@ export function cleaningGroup(day: string, groupCount: number): number {
 }
 
 /**
- * Who holds each witnessing point on the weekend of `day`: a group each, a different one per point, turning every
- * week; one weekend in four, the last point goes to the neighbouring congregation.
+ * Who holds each witnessing point on the weekend of `day`: a group each, a different one per point (with at least as
+ * many groups as points), moving on by one every week; one weekend in four, the last point goes to the neighbouring
+ * congregation.
  */
 export function witnessingHolders(
   day: string,
@@ -146,6 +150,6 @@ export function witnessingHolders(
   return WITNESSING_POINTS.map((_, point) =>
     modulo(week, 4) === 3 && point === WITNESSING_POINTS.length - 1
       ? { text: `Assemblée de ${neighbour}` }
-      : { group: modulo(week * WITNESSING_POINTS.length + point, groupCount) },
+      : { group: modulo(week + point, groupCount) },
   )
 }

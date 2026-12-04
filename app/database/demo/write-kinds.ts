@@ -50,6 +50,18 @@ interface Context {
 
 type Field = { name: string; type: KindFieldType; options?: readonly string[]; showOnDocuments: boolean }
 
+/** A service's answer: a refusal stops the seed with its reason, never a demo missing a part it was meant to have. */
+function must<T>(answer: T, what: string): Exclude<T, null | { ok: false } | { refused: unknown }> {
+  if (answer == null) throw new Error(`The demo's ${what} found nothing to write to`)
+  if (typeof answer === 'object' && 'ok' in answer && answer.ok === false) {
+    throw new Error(`The demo's ${what} was refused: ${'reason' in answer ? String(answer.reason) : 'no reason'}`)
+  }
+  if (typeof answer === 'object' && 'refused' in answer) {
+    throw new Error(`The demo's ${what} was refused: ${String(answer.refused)}`)
+  }
+  return answer as Exclude<T, null | { ok: false } | { refused: unknown }>
+}
+
 /** The three kinds, by what they are: what the board's documents show. */
 export interface NewKinds {
   fieldService: number
@@ -84,10 +96,10 @@ export async function writeNewKinds(
   const { items: conductors } = await schedule(db, fieldService, FIELD_SERVICE.schedule, overseer, ctx, [
     { name: FIELD_SERVICE.duty, allowedRoleIds: [await role('elder'), await role('assistant-servant')] },
   ])
-  await setEventKindResponsible(db, fieldService, overseer, congregationId, actorId)
+  must(await setEventKindResponsible(db, fieldService, overseer, congregationId, actorId), 'field service responsible')
   for (const rule of plan.fieldService) {
     const group = rule.group == null ? null : ctx.groupIds[rule.group]
-    await createRepetition(
+    const made = await createRepetition(
       db,
       fieldService,
       {
@@ -109,6 +121,7 @@ export async function writeNewKinds(
       },
       { congregationId, actorId },
     )
+    must(made, `field service recurrence on day ${rule.weekDay} at ${rule.start}`)
   }
 
   // « Semaine de nettoyage »: a week at a time, its group given in the form.
@@ -118,7 +131,10 @@ export async function writeNewKinds(
   const cleaningSchedule = await schedule(db, cleaning, CLEANING.schedule, cleaningCoordinator, ctx, [
     { name: CLEANING.duty, allowedRoleIds: [], holders: { allowsGroup: true, allowsText: false } },
   ])
-  await setEventKindResponsible(db, cleaning, cleaningCoordinator, congregationId, actorId)
+  must(
+    await setEventKindResponsible(db, cleaning, cleaningCoordinator, congregationId, actorId),
+    'cleaning responsible',
+  )
   await wholeWeeks(db, cleaning, CLEANING.weekDay, today, ctx, {
     [instructions as number]: { value: CLEANING.instructions, memberId: null },
   })
@@ -134,7 +150,10 @@ export async function writeNewKinds(
     ctx,
     WITNESSING_POINTS.map(name => ({ name, allowedRoleIds: [], holders: { allowsGroup: true, allowsText: true } })),
   )
-  await setEventKindResponsible(db, witnessing, witnessingService, congregationId, actorId)
+  must(
+    await setEventKindResponsible(db, witnessing, witnessingService, congregationId, actorId),
+    'witnessing responsible',
+  )
   await wholeWeeks(db, witnessing, WITNESSING.weekDay, today, ctx, {})
 
   // The job, once, as each night: in a transaction, so that what it gives its events leaves them untouched.
@@ -191,7 +210,7 @@ async function kind(db: TransactionClient, name: string, color: string, ctx: Con
   })
   await db.eventTemplate.update({ where: { id }, data: { color } })
   if (days != null) {
-    await setKindDuration(db, id, { wholeDays: true, durationDays: days }, ctx)
+    must(await setKindDuration(db, id, { wholeDays: true, durationDays: days }, ctx), `${name}'s length`)
   }
   return id
 }
@@ -199,7 +218,7 @@ async function kind(db: TransactionClient, name: string, color: string, ctx: Con
 /** Its questions, in their order; answers their ids. */
 async function fields(db: TransactionClient, kindId: number, list: readonly Field[], ctx: Context) {
   for (const field of list) {
-    await createKindField(
+    const made = await createKindField(
       db,
       kindId,
       {
@@ -211,6 +230,7 @@ async function fields(db: TransactionClient, kindId: number, list: readonly Fiel
       ctx.congregationId,
       ctx.actorId,
     )
+    must(made, `question « ${field.name} »`)
   }
   const made = await db.eventKindField.findMany({
     where: { eventKindId: kindId, congregationId: ctx.congregationId },
@@ -249,8 +269,11 @@ async function schedule(
       actorId,
     )
   }
-  await addKindScheduleTemplate(db, kindId, made.id, congregationId, actorId)
-  await setKindScheduleTemplateInForm(db, kindId, made.id, true, congregationId, actorId)
+  must(await addKindScheduleTemplate(db, kindId, made.id, congregationId, actorId), `schedule « ${name} » on its kind`)
+  must(
+    await setKindScheduleTemplateInForm(db, kindId, made.id, true, congregationId, actorId),
+    `schedule « ${name} » in its form`,
+  )
   const items = await db.templateItem.findMany({
     where: { scheduleTemplateId: made.id, congregationId },
     orderBy: [{ order: 'asc' }, { id: 'asc' }],
@@ -268,17 +291,19 @@ async function wholeWeeks(
   ctx: Context,
   fieldValues: Record<number, { value: string; memberId: null }>,
 ) {
-  await createRepetition(
+  const made = await createRepetition(
     db,
     kindId,
     { weekDay, startTime: '', endTime: '', validFrom: today, validUntil: null, name: null, fieldValues, assignees: {} },
     { congregationId: ctx.congregationId, actorId: ctx.actorId },
   )
+  must(made, `weekly recurrence of kind ${kindId}`)
 }
 
 /**
  * Gives each event of the kind its holders, as its responsible would, duty by duty in the template's order, and
- * publishes it. Written as they are, never through a writer that tells: the demo sends no e-mail.
+ * publishes it: a person's work, so these events read as prepared (spec §5.1a). Written as they are, never through a
+ * writer that tells: the demo sends no e-mail.
  */
 async function giveGroups(
   prisma: PrismaClient,

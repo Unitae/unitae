@@ -28,7 +28,7 @@ import { type BoardSection, boardDocuments } from './board'
 import { boardPdf } from './board-pdf'
 import { rankDemoPublishers } from './demo-publisher'
 import { generateAttributions, generatePioneers, generateReports } from './history'
-import { planNewKinds } from './kinds'
+import { NEW_KINDS_SEED, planNewKinds } from './kinds'
 import {
   classifyParts,
   generateAbsences,
@@ -574,9 +574,6 @@ function shortName(name: string): string {
   const [first = '', ...rest] = name.split(' ')
   return `${first.charAt(0)}. ${rest.join(' ')}`
 }
-
-/** The new kinds' own source (plan 7f), apart from the congregation's. */
-const NEW_KINDS_SEED = 0x7f26
 
 export interface SeedDemoOptions {
   /** The day the demo is built around. */
