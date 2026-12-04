@@ -1862,19 +1862,6 @@
     "programs_week_create": "Create",
     "programs_week_create_aria": "Create an event in the week of {date}",
     "programs_none_in_period_description": "The next ones have not been created yet.",
-    "programs_selection": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} selected",
-                "countPlural=*": "{count} selected"
-            }
-        }
-    ],
     "programs_selection_toolbar": "Actions on the selection",
     "programs_selection_clear": "Clear the selection",
     "programs_bulk_preview_title_all": [
@@ -1995,36 +1982,6 @@
             "match": {
                 "countPlural=one": "Publish {count} schedule",
                 "countPlural=*": "Publish {count} schedules"
-            }
-        }
-    ],
-    "programs_bulk_release_all": "Publish",
-    "programs_bulk_release_some_one": "Publish the draft",
-    "programs_bulk_release_some_other": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Publish the {count} draft",
-                "countPlural=*": "Publish the {count} drafts"
-            }
-        }
-    ],
-    "programs_bulk_unrelease_all": "Back to draft",
-    "programs_bulk_unrelease_some_one": "Put the published one back to draft",
-    "programs_bulk_unrelease_some_other": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Put the {count} published back to draft",
-                "countPlural=*": "Put the {count} published back to draft"
             }
         }
     ],
@@ -8435,5 +8392,127 @@
             }
         }
     ],
-    "programs_list_add_schedule_aria": "Add a schedule to {name}, {date}"
+    "programs_list_add_schedule_aria": "Add a schedule to {name}, {date}",
+    "programs_bulk_publish_button": "Publish…",
+    "programs_bulk_withdraw_button": "Withdraw…",
+    "programs_bulk_withdraw_body": "Only those who prepare them will see them. Nobody is told.",
+    "programs_bulk_drafts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} draft schedule",
+                "countPlural=*": "{count} draft schedules"
+            }
+        }
+    ],
+    "programs_bulk_drafts_none": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} draft schedule, which you cannot publish",
+                "countPlural=*": "{count} draft schedules, none of which you can publish"
+            }
+        }
+    ],
+    "programs_bulk_drafts_some": [
+        {
+            "declarations": [
+                "input count",
+                "input yours",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} draft schedule, {yours} of which you can publish",
+                "countPlural=*": "{count} draft schedules, {yours} of which you can publish"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_title": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Put {count} schedule back to draft?",
+                "countPlural=*": "Put {count} schedules back to draft?"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_group": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "will go back to draft",
+                "countPlural=*": "will go back to draft"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_not_yours": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "will stay published: not yours",
+                "countPlural=*": "will stay published: not yours"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_submit": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Put {count} schedule back to draft",
+                "countPlural=*": "Put {count} schedules back to draft"
+            }
+        }
+    ],
+    "programs_bulk_schedules_published": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} schedule published.",
+                "countPlural=*": "{count} schedules published."
+            }
+        }
+    ],
+    "programs_bulk_schedules_withdrawn": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} schedule back to draft.",
+                "countPlural=*": "{count} schedules back to draft."
+            }
+        }
+    ],
+    "programs_bulk_withdraw_not_yours_hint": "Only the person in charge of a schedule withdraws it, or someone who may publish every event."
 }

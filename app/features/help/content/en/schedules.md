@@ -64,6 +64,8 @@ The people on that schedule are told, and for a service given to a group, its ov
 
 At the top of the page, **Publish all** publishes at once every draft schedule you may publish, and says what stays a draft, and why. If you publish the schedules you are in charge of, the button reads **Publish your schedule** or **Publish your schedules**.
 
+In the events list, tick several events: the bar at the bottom says how many draft schedules you see there, and how many you may publish. **Publish…** shows what will be published and what stays a draft, and why, before publishing exactly that. **Withdraw…** shows the published schedules that will go back to draft, and those that stay published because they are not yours; nobody is told. Each button shows only when you have something to publish or to withdraw.
+
 A schedule cannot be published:
 
 - while someone assigned is away that day: its block says so, and on which part; assign someone else, or remove them. The meeting’s other schedules are not held back;

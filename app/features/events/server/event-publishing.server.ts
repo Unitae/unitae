@@ -88,28 +88,61 @@ async function eventWithSchedules(db: TransactionClient, eventId: number, congre
   })
 }
 
-/** « Tout publier »: every draft schedule of the event the person may publish (tx-only; notices fire after commit). */
+/**
+ * What a bulk confirmation announced on an event (D42): the schedules it named, and whether the event, holding none,
+ * publishes or withdraws as a whole. Nothing else of it changes.
+ */
+export interface Announced {
+  schedules: ReadonlySet<number>
+  whole: boolean
+}
+
+/** Whether an event holding no schedule was asked to change as a whole: always without an announcement. */
+const asksWhole = (announced: Announced | undefined) => announced?.whole ?? true
+
+/** Whether a schedule was asked to change: every one without an announcement. */
+const asksSchedule = (announced: Announced | undefined, id: number) => announced?.schedules.has(id) ?? true
+
+/** A result publishing nothing, its lists fresh each time. */
+const nothingPublished = () => ({ changed: false, published: [], blocked: [], skipped: 0, notifyTargets: [] })
+
+/** An event holding no schedule, published as a whole for whoever may publish it (D46). */
+async function publishWhole(
+  db: TransactionClient,
+  can: (permission: Permission) => boolean,
+  userId: number,
+  { status, ...event }: PublishedEvent & { status: string },
+  congregationId: number,
+): Promise<PublishEventResult | null> {
+  if (!(await canPublishEvent(db, can, userId, event, congregationId))) return { refused: true }
+  const result = await releaseEvent(db, event.id, congregationId, userId)
+  if (result == null) return null
+  if ('error' in result) {
+    return { event, ...nothingPublished(), blocked: [{ schedule: null, reason: result.reason, error: result.error }] }
+  }
+  const changed = status !== EventStatus.Released
+  return { event, ...nothingPublished(), changed, notifyTargets: result.notifyTargets }
+}
+
+/**
+ * « Tout publier »: every draft schedule of the event the person may publish, or only those `announced` (tx-only;
+ * notices fire after commit).
+ */
 export async function publishEvent(
   db: TransactionClient,
   can: (permission: Permission) => boolean,
   userId: number,
   eventId: number,
   congregationId: number,
+  announced?: Announced,
 ): Promise<PublishEventResult | null> {
   const found = await eventWithSchedules(db, eventId, congregationId)
   if (found == null) return null
   const { schedules, status, ...event } = found
 
   if (schedules.length === 0) {
-    if (!(await canPublishEvent(db, can, userId, event, congregationId))) return { refused: true }
-    const result = await releaseEvent(db, eventId, congregationId, userId)
-    if (result == null) return null
-    if ('error' in result) {
-      const blocked = [{ schedule: null, reason: result.reason, error: result.error }]
-      return { event, changed: false, published: [], blocked, skipped: 0, notifyTargets: [] }
-    }
-    const changed = status !== EventStatus.Released
-    return { event, changed, published: [], blocked: [], skipped: 0, notifyTargets: result.notifyTargets }
+    if (!asksWhole(announced)) return { event, ...nothingPublished() }
+    return publishWhole(db, can, userId, { ...event, status }, congregationId)
   }
 
   const mine = await publishableScheduleIds(db, can, userId, [eventId], congregationId)
@@ -118,7 +151,8 @@ export async function publishEvent(
   const published: ScheduleRef[] = []
   const blocked: Extract<PublishEventResult, { event: PublishedEvent }>['blocked'] = []
   const notifyTargets: NotifyTarget[] = []
-  for (const draft of drafts.filter(schedule => mine.has(schedule.id))) {
+  const toPublish = drafts.filter(schedule => mine.has(schedule.id) && asksSchedule(announced, schedule.id))
+  for (const draft of toPublish) {
     const result = await publishSchedule(db, draft.id, congregationId, userId)
     if (result == null) continue
     if ('error' in result) {
@@ -132,18 +166,20 @@ export async function publishEvent(
   return { event, changed: published.length > 0, published, blocked, skipped, notifyTargets }
 }
 
-/** « Tout retirer »: every published schedule of the event the person may withdraw. */
+/** « Tout retirer »: every published schedule of the event the person may withdraw, or only those `announced`. */
 export async function unpublishEvent(
   db: TransactionClient,
   can: (permission: Permission) => boolean,
   userId: number,
   eventId: number,
   congregationId: number,
+  announced?: Announced,
 ): Promise<UnpublishEventResult | null> {
   const found = await eventWithSchedules(db, eventId, congregationId)
   if (found == null) return null
 
   if (found.schedules.length === 0) {
+    if (!asksWhole(announced)) return { changed: false, withdrawn: [], skipped: 0 }
     if (!(await canPublishEvent(db, can, userId, found, congregationId))) return { refused: true }
     const result = await unreleaseEvent(db, eventId, congregationId, userId)
     if (result == null) return null
@@ -154,7 +190,7 @@ export async function unpublishEvent(
   if (mine.size === 0) return { refused: true }
   const live = found.schedules.filter(schedule => schedule.status === ScheduleStatus.Published)
   const withdrawn: ScheduleRef[] = []
-  for (const schedule of live.filter(each => mine.has(each.id))) {
+  for (const schedule of live.filter(each => mine.has(each.id) && asksSchedule(announced, each.id))) {
     const result = await unpublishSchedule(db, schedule.id, congregationId, userId)
     if (result?.changed) withdrawn.push(result.schedule)
   }

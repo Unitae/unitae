@@ -92,6 +92,7 @@ export function listRow({
       filled,
       absent: ahead && fills(schedule) ? flagged : 0,
       holder: total === 1 && filled === 1 ? schedule.holder : null,
+      mayPublish: publishable.has(schedule.id),
     }
   })
   // An event holding no schedule publishes as a whole (D46): a draft one still waits, for who may publish it.

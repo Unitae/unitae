@@ -19,7 +19,7 @@ import { formatEventDate } from '~/shared/utils/event-time'
 import { scheduleTitle } from './ScheduleHeading'
 
 /** One line of a group: what, the day, and a note (who is away, who is in charge, the slots still open). */
-interface Line {
+export interface Line {
   key: string
   title: string
   day: Date | string
@@ -119,7 +119,8 @@ export function BulkPublishDialog({
   )
 }
 
-function Group({
+/** A group of a bulk dialog: how many, what becomes of them, each named with its day. */
+export function Group({
   lines,
   label,
   hint,

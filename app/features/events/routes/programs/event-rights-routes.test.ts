@@ -27,6 +27,10 @@ const { state } = vi.hoisted(() => ({
     bulk: [] as ('publish' | 'delete')[],
     done: [] as string[],
     flashed: [] as string[],
+    /** What a bulk route handed the bulk service as announced (D42). */
+    announced: undefined as unknown,
+    /** The drafts the bulk service says it left to others. */
+    held: 0,
   },
 }))
 
@@ -184,10 +188,19 @@ vi.mock('~/features/events/server/schedule-changes.server', () => ({
 
 // The bulk routes publish or withdraw each event as « Tout publier » / « Tout retirer »; refused when the bulk rule
 // does not keep 'publish' for this test.
+// Each kept event counts one schedule published or withdrawn, and the announcement given is recorded.
 vi.mock('~/features/events/server/event-status-bulk.server', () => ({
-  bulkReleaseEvents: (ids: number[]) => {
+  bulkReleaseEvents: (
+    ids: number[],
+    _can: unknown,
+    _actor: number,
+    _cid: number,
+    _ctx: unknown,
+    announced: unknown,
+  ) => {
     const kept = state.bulk.includes('publish')
     if (kept) state.done.push(`bulk-release:${ids.length}`)
+    state.announced = announced
     return Promise.resolve({
       released: kept ? ids : [],
       blocked: [],
@@ -195,19 +208,24 @@ vi.mock('~/features/events/server/event-status-bulk.server', () => ({
       refused: kept ? [] : ids,
       notFound: [],
       failed: [],
-      heldSchedules: 0,
+      heldSchedules: state.held,
       conflictedSchedules: 0,
+      publishedSchedules: kept ? ids.length : 0,
+      wholeEvents: 0,
     })
   },
-  bulkUnreleaseEvents: (ids: number[]) => {
+  bulkUnreleaseEvents: (ids: number[], _can: unknown, _actor: number, _cid: number, announced: unknown) => {
     const kept = state.bulk.includes('publish')
     if (kept) state.done.push(`bulk-unrelease:${ids.length}`)
+    state.announced = announced
     return Promise.resolve({
       unreleased: kept ? ids : [],
       refused: kept ? [] : ids,
       notFound: [],
       failed: [],
       heldSchedules: 0,
+      withdrawnSchedules: kept ? ids.length : 0,
+      wholeEvents: 0,
     })
   },
 }))
@@ -622,5 +640,47 @@ describe('the bulk routes ask their own right', () => {
     await post(action, url, { ids: [40, 41] })
     expect(state.done).toEqual([])
     expect(state.flashed[0]).toMatch(ERROR_FLASH)
+  })
+
+  // The list's confirmation (D42): what it announced reaches the service, and the toast speaks of schedules.
+  it('hands the service what the confirmation announced, and says how many schedules published', async () => {
+    state.bulk = ['publish']
+    state.done = []
+    state.flashed = []
+    await post(bulkRelease.action as Action, '/programs/bulk-release', {
+      ids: [40, 41],
+      announced: { scheduleIds: [7, 8], wholeIds: [] },
+    })
+    expect(state.announced).toEqual({ scheduleIds: new Set([7, 8]), wholeIds: new Set() })
+    expect(state.flashed).toEqual([`success:${m.programs_bulk_schedules_published({ count: 2 })}`])
+
+    state.flashed = []
+    await post(bulkUnrelease.action as Action, '/programs/bulk-unrelease', {
+      ids: [40],
+      announced: { scheduleIds: [7], wholeIds: [] },
+    })
+    expect(state.announced).toEqual({ scheduleIds: new Set([7]), wholeIds: new Set() })
+    expect(state.flashed).toEqual([`success:${m.programs_bulk_schedules_withdrawn({ count: 1 })}`])
+  })
+
+  // The drafts left to others may be ones the reader cannot see (D45): the dialog named those they see, the toast
+  // counts none. Without an announcement it says how many, as before.
+  it('never counts the drafts left to others after the confirmation, which named those the reader sees', async () => {
+    state.bulk = ['publish']
+    state.held = 1
+    try {
+      state.flashed = []
+      await post(bulkRelease.action as Action, '/programs/bulk-release', {
+        ids: [40],
+        announced: { scheduleIds: [7], wholeIds: [] },
+      })
+      expect(state.flashed).toEqual([`success:${m.programs_bulk_schedules_published({ count: 1 })}`])
+
+      state.flashed = []
+      await post(bulkRelease.action as Action, '/programs/bulk-release', { ids: [40] })
+      expect(state.flashed).toContainEqual(`error:${m.programs_schedules_skipped({ count: 1 })}`)
+    } finally {
+      state.held = 0
+    }
   })
 })

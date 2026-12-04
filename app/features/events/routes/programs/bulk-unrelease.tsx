@@ -1,6 +1,6 @@
 import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
-import { bulkEventIdsSchema } from '~/features/events/schemas/bulk-event-ids.schema'
+import { announcedOf, bulkEventIdsSchema } from '~/features/events/schemas/bulk-event-ids.schema'
 import { bulkUnreleaseEvents } from '~/features/events/server/event-status-bulk.server'
 import { eventViewerOf, seenEventIds } from '~/features/events/server/event-visibility.server'
 import { mayPublishInBulk } from '~/features/events/server/schedule-rights.server'
@@ -44,12 +44,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   // Phase 2: per-event scoped unrelease. See bulk-release.tsx for the
   // partial-progress rationale.
-  const { unreleased, refused, notFound, failed, heldSchedules } = await bulkUnreleaseEvents(
-    seen,
-    can,
-    currentUser.id,
-    congregationId,
-  )
+  const { unreleased, refused, notFound, failed, heldSchedules, withdrawnSchedules, wholeEvents } =
+    await bulkUnreleaseEvents(seen, can, currentUser.id, congregationId, announcedOf(payload.data.announced))
   const missing = notFound.length + ids.length - seen.length
   logger.info(
     `Bulk unreleased ${unreleased.length} events; ${refused.length} refused; ${missing} not found; ${failed.length} failed; ${heldSchedules} schedules left to others.`,
@@ -62,9 +58,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 
   // See bulk-release.tsx for the flash-aggregation rationale.
-  if (unreleased.length > 0) {
-    session.flash('success', m.programs_unrelease_success_bulk({ count: unreleased.length }))
-  }
+  const successMessage = withdrawnMessage(withdrawnSchedules, wholeEvents, unreleased.length)
+  if (successMessage) session.flash('success', successMessage)
   const errorMessage = joinMessages([
     failed.length > 0 && m.programs_unrelease_failed_bulk({ count: failed.length }),
     missing > 0 && m.programs_bulk_not_found({ count: missing }),
@@ -75,5 +70,15 @@ export async function action({ request, context }: Route.ActionArgs) {
   return data(
     { ok: true, unreleased: unreleased.length, notFound: missing, failed: failed.length },
     { headers: { 'Set-Cookie': await commitSession(session) } },
+  )
+}
+
+/** What it withdrew: schedules, and events holding none withdrawn as a whole (D46); events with nothing new, as before. */
+function withdrawnMessage(schedules: number, wholeEvents: number, unreleased: number): string | null {
+  return (
+    joinMessages([
+      schedules > 0 && m.programs_bulk_schedules_withdrawn({ count: schedules }),
+      wholeEvents > 0 && m.programs_unrelease_success_bulk({ count: wholeEvents }),
+    ]) ?? (unreleased > 0 ? m.programs_unrelease_success_bulk({ count: unreleased }) : null)
   )
 }

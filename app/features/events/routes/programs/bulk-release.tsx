@@ -1,6 +1,6 @@
 import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
-import { bulkEventIdsSchema } from '~/features/events/schemas/bulk-event-ids.schema'
+import { announcedOf, bulkEventIdsSchema } from '~/features/events/schemas/bulk-event-ids.schema'
 import { bulkReleaseEvents } from '~/features/events/server/event-status-bulk.server'
 import { eventViewerOf, seenEventIds } from '~/features/events/server/event-visibility.server'
 import { mayPublishInBulk } from '~/features/events/server/schedule-rights.server'
@@ -52,8 +52,26 @@ export async function action({ request, context }: Route.ActionArgs) {
   // Phase 2: per-event scoped release. Each event opens its own withScope
   // inside bulkReleaseEvents so a slow/failing event only rolls back itself,
   // and partial progress is preserved on batch failure.
-  const { released, blocked, awaiting, refused, notFound, failed, heldSchedules, conflictedSchedules, emptySchedules } =
-    await bulkReleaseEvents(seen, can, currentUser.id, congregationId, { locale: cong.locale, timezone: cong.timezone })
+  const {
+    released,
+    blocked,
+    awaiting,
+    refused,
+    notFound,
+    failed,
+    heldSchedules,
+    conflictedSchedules,
+    emptySchedules,
+    publishedSchedules,
+    wholeEvents,
+  } = await bulkReleaseEvents(
+    seen,
+    can,
+    currentUser.id,
+    congregationId,
+    { locale: cong.locale, timezone: cong.timezone },
+    announcedOf(payload.data.announced),
+  )
   const missing = notFound.length + ids.length - seen.length
   logger.info(
     `Bulk released ${released.length} events; ${blocked.length} blocked; ${awaiting.length} awaiting a programme; ${refused.length} refused; ${missing} not found; ${failed.length} failed; ${heldSchedules} schedules left to others; ${emptySchedules} empty.`,
@@ -68,14 +86,18 @@ export async function action({ request, context }: Route.ActionArgs) {
   // session.flash stores one string per key, so multiple flash('error', ...)
   // calls silently overwrite each other. Aggregate the buckets into a single
   // toast per severity to preserve every non-empty message.
-  if (released.length > 0) session.flash('success', m.programs_release_success_bulk({ count: released.length }))
+  const successMessage = publishedMessage(publishedSchedules, wholeEvents, released.length)
+  if (successMessage) session.flash('success', successMessage)
+  // After the list's confirmation, the drafts left to others go unsaid: they may be ones the reader cannot see (D45),
+  // and the dialog named those they see.
+  const held = payload.data.announced == null ? heldSchedules : 0
   const errorMessage = joinMessages([
     blocked.length > 0 && m.programs_release_blocked_bulk({ count: blocked.length }),
     awaiting.length > 0 && m.programs_release_awaiting_bulk({ count: awaiting.length }),
     failed.length > 0 && m.programs_release_failed_bulk({ count: failed.length }),
     missing > 0 && m.programs_bulk_not_found({ count: missing }),
     refused.length > 0 && m.programs_bulk_skipped({ count: refused.length }),
-    heldSchedules > 0 && m.programs_schedules_skipped({ count: heldSchedules }),
+    held > 0 && m.programs_schedules_skipped({ count: held }),
     conflictedSchedules > 0 && m.programs_schedules_conflicted({ count: conflictedSchedules }),
     emptySchedules > 0 && m.programs_schedules_empty({ count: emptySchedules }),
   ])
@@ -83,5 +105,15 @@ export async function action({ request, context }: Route.ActionArgs) {
   return data(
     { ok: true, released: released.length, blocked, notFound: missing, failed: failed.length },
     { headers: { 'Set-Cookie': await commitSession(session) } },
+  )
+}
+
+/** What it published: schedules, and events holding none published as a whole (D46); events with nothing new, as before. */
+function publishedMessage(schedules: number, wholeEvents: number, released: number): string | null {
+  return (
+    joinMessages([
+      schedules > 0 && m.programs_bulk_schedules_published({ count: schedules }),
+      wholeEvents > 0 && m.programs_release_success_bulk({ count: wholeEvents }),
+    ]) ?? (released > 0 ? m.programs_release_success_bulk({ count: released }) : null)
   )
 }

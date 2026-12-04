@@ -17,6 +17,8 @@ export interface ScheduleChip {
   absent: number
   /** Its one slot's holder, when it has exactly one and someone holds it. */
   holder: ScheduleHolder | null
+  /** The reader may publish and withdraw it (D8): the bulk bar counts and acts on these only. */
+  mayPublish: boolean
 }
 
 /** One event as the events list shows it: what it is, its schedules, and what the reader may do. */

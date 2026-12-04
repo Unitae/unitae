@@ -1867,19 +1867,6 @@
     "programs_week_create": "Créer",
     "programs_week_create_aria": "Créer un évènement la semaine du {date}",
     "programs_none_in_period_description": "Les prochains n’ont pas encore été créés.",
-    "programs_selection": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} sélectionné",
-                "countPlural=*": "{count} sélectionnés"
-            }
-        }
-    ],
     "programs_selection_toolbar": "Actions sur la sélection",
     "programs_selection_clear": "Vider la sélection",
     "programs_bulk_preview_title_all": [
@@ -2000,36 +1987,6 @@
             "match": {
                 "countPlural=one": "Publier {count} planning",
                 "countPlural=*": "Publier {count} plannings"
-            }
-        }
-    ],
-    "programs_bulk_release_all": "Publier",
-    "programs_bulk_release_some_one": "Publier le brouillon",
-    "programs_bulk_release_some_other": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Publier le {count} brouillon",
-                "countPlural=*": "Publier les {count} brouillons"
-            }
-        }
-    ],
-    "programs_bulk_unrelease_all": "Repasser en brouillon",
-    "programs_bulk_unrelease_some_one": "Repasser l’évènement publié en brouillon",
-    "programs_bulk_unrelease_some_other": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Repasser le {count} publié en brouillon",
-                "countPlural=*": "Repasser les {count} publiés en brouillon"
             }
         }
     ],
@@ -8435,5 +8392,127 @@
             }
         }
     ],
-    "programs_list_add_schedule_aria": "Ajouter un planning à {name}, {date}"
+    "programs_list_add_schedule_aria": "Ajouter un planning à {name}, {date}",
+    "programs_bulk_publish_button": "Publier…",
+    "programs_bulk_withdraw_button": "Retirer…",
+    "programs_bulk_withdraw_body": "Ils ne sont plus visibles que de ceux qui les préparent. Personne n’est prévenu.",
+    "programs_bulk_drafts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} planning en brouillon",
+                "countPlural=*": "{count} plannings en brouillon"
+            }
+        }
+    ],
+    "programs_bulk_drafts_none": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} planning en brouillon, que vous ne pouvez pas publier",
+                "countPlural=*": "{count} plannings en brouillon, dont aucun que vous puissiez publier"
+            }
+        }
+    ],
+    "programs_bulk_drafts_some": [
+        {
+            "declarations": [
+                "input count",
+                "input yours",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} planning en brouillon, dont {yours} que vous pouvez publier",
+                "countPlural=*": "{count} plannings en brouillon, dont {yours} que vous pouvez publier"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_title": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Repasser {count} planning en brouillon ?",
+                "countPlural=*": "Repasser {count} plannings en brouillon ?"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_group": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "repassera en brouillon",
+                "countPlural=*": "repasseront en brouillon"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_not_yours": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "restera publié : pas le vôtre",
+                "countPlural=*": "resteront publiés : pas les vôtres"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_submit": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Repasser {count} planning en brouillon",
+                "countPlural=*": "Repasser {count} plannings en brouillon"
+            }
+        }
+    ],
+    "programs_bulk_schedules_published": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} planning publié.",
+                "countPlural=*": "{count} plannings publiés."
+            }
+        }
+    ],
+    "programs_bulk_schedules_withdrawn": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} planning repassé en brouillon.",
+                "countPlural=*": "{count} plannings repassés en brouillon."
+            }
+        }
+    ],
+    "programs_bulk_withdraw_not_yours_hint": "Seul le responsable d’un planning le retire, ou une personne qui peut publier tous les évènements."
 }
