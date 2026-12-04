@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { PartPresetKey } from '../../features/events/model/part-preset.type'
 import { type BoardSection, boardDocuments } from './board'
 import { generateAttributions, generatePioneers, generateReports } from './history'
+import { cleaningGroup, planNewKinds, WITNESSING_POINTS, witnessingHolders } from './kinds'
 import {
   classifyParts,
   generateAbsences,
@@ -20,6 +21,7 @@ import { assignRoleHolders, demoRolePersons } from './roles'
 import { loginEmail } from './write'
 
 const NOW = new Date(2026, 10, 10, 12)
+const AT_HOME = /^Chez la famille (.+)$/
 const DAY = 24 * 60 * 60 * 1000
 const YEAR = 365.25 * DAY
 const ordinal = (date: Date) => date.getFullYear() * 12 + date.getMonth()
@@ -603,5 +605,65 @@ describe('the demo roles, whatever the day it is seeded', () => {
       }
     }
     expect(clashes).toEqual([])
+  })
+})
+
+// The kinds round B brought (spec D26, plan 7f): field service meetings with their conductors, one by group on Sunday
+// for its group only, cleaning weeks and public witnessing by group.
+describe('the demo new kinds', () => {
+  const plan = planNewKinds(new Random(SEED), demo)
+  const brother = (key: number) => {
+    const person = demo.people[key]
+    return person != null && person.isMale && person.leftAt == null && !person.goesInactive && !person.anonymized
+  }
+
+  it('gives each field service meeting a brother as conductor, appointed or leading its group', () => {
+    const weekly = plan.fieldService.filter(rule => rule.group == null)
+    expect(weekly).toHaveLength(8)
+    expect(new Set(weekly.map(rule => `${rule.weekDay} ${rule.start}`)).size).toBe(8)
+    for (const rule of weekly) {
+      expect(brother(rule.conductor)).toBe(true)
+      expect(demo.people[rule.conductor]?.isHelder || demo.people[rule.conductor]?.isServant).toBe(true)
+    }
+  })
+
+  it('holds one Sunday meeting per group, for that group, conducted by its overseer or assistant', () => {
+    const byGroup = plan.fieldService.filter(rule => rule.group != null)
+    expect(byGroup.map(rule => rule.group).sort()).toEqual(demo.groups.map((_, index) => index))
+    for (const rule of byGroup) {
+      const group = demo.groups[rule.group as number]
+      expect(rule.weekDay).toBe(0)
+      expect([group?.responsible, group?.deputy]).toContain(rule.conductor)
+      expect(brother(rule.conductor)).toBe(true)
+    }
+  })
+
+  it('meets at a family of the congregation still in it, at the hall, or online', () => {
+    for (const rule of plan.fieldService) {
+      const family = AT_HOME.exec(rule.place)?.[1]
+      if (family == null) expect(['Salle du Royaume', 'Zoom']).toContain(rule.place)
+      else expect(active.some(person => person.lastname.toUpperCase() === family)).toBe(true)
+    }
+  })
+
+  it('gives each week’s cleaning to the next group, every group in turn', () => {
+    const weeks = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07']
+    const groups = weeks.map(day => cleaningGroup(day, demo.groups.length))
+    expect(new Set(groups.slice(0, demo.groups.length)).size).toBe(demo.groups.length)
+    expect(cleaningGroup('2026-11-02', demo.groups.length)).toBe(cleaningGroup('2026-11-02', demo.groups.length))
+  })
+
+  it('gives each witnessing point a different group, or the neighbouring congregation', () => {
+    for (const day of ['2026-11-07', '2026-11-14', '2026-11-21', '2026-11-28']) {
+      const holders = witnessingHolders(day, demo.groups.length, 'Montreuil')
+      expect(holders).toHaveLength(WITNESSING_POINTS.length)
+      const groups = holders.flatMap(holder => ('group' in holder ? [holder.group] : []))
+      expect(new Set(groups).size).toBe(groups.length)
+      for (const holder of holders) if ('text' in holder) expect(holder.text).toBe('Assemblée de Montreuil')
+    }
+    const texts = ['2026-11-07', '2026-11-14', '2026-11-21', '2026-11-28'].flatMap(day =>
+      witnessingHolders(day, demo.groups.length, 'Montreuil').filter(holder => 'text' in holder),
+    )
+    expect(texts.length).toBeGreaterThan(0)
   })
 })
