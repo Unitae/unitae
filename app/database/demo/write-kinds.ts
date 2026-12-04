@@ -15,6 +15,7 @@ import {
   addKindScheduleTemplate,
   setKindScheduleTemplateInForm,
 } from '../../features/events/server/kind-schedule-templates.server'
+import { createProgrammeOnDay } from '../../features/events/server/programme-creation.server'
 import { extendRecurringEvents } from '../../features/events/server/recurring-events.server'
 import { createRepetition } from '../../features/events/server/repetition-writes.server'
 import { setEventSchedulesStatus } from '../../features/events/server/schedules.server'
@@ -22,7 +23,7 @@ import { upsertTemplateServicePart } from '../../features/events/server/template
 import { templateKey } from '../../features/settings/model/template-key'
 import { createEventTemplate } from '../../features/settings/server/event-template.server'
 import type { TransactionClient } from '../../shared/infra/db.server'
-import { dayOf } from '../../shared/utils/calendar-day'
+import { addDays, dayOf } from '../../shared/utils/calendar-day'
 import type { PrismaClient } from '../generated/client'
 import {
   CLEANING,
@@ -72,7 +73,7 @@ export interface NewKinds {
   witnessingSchedule: number
 }
 
-/** Writes the three kinds, their recurrences and their events; answers the kinds and how many events the job created. */
+/** Writes the three kinds, their recurrences and their events; answers the kinds and how many events it created. */
 export async function writeNewKinds(
   prisma: PrismaClient,
   plan: DemoKindsPlan,
@@ -167,6 +168,17 @@ export async function writeNewKinds(
     { timeout: 120_000 },
   )
 
+  // The week under way, which the job never creates (it plans from today): made by hand, as « Créer un nouvel évènement »
+  // would, so that the cleaning sheet opens on this week.
+  const monday = addDays(today, -((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7))
+  const thisWeek =
+    monday < today
+      ? await createProgrammeOnDay(
+          db,
+          { templateId: cleaning, day: monday },
+          { congregationId, timezone: ctx.timeZone, actorId },
+        )
+      : null
   await giveGroups(
     prisma,
     cleaning,
@@ -189,7 +201,7 @@ export async function writeNewKinds(
       cleaningSchedule: cleaningSchedule.id,
       witnessingSchedule: witnessingSchedule.id,
     },
-    created,
+    created: created + (thisWeek == null ? 0 : 1),
   }
 }
 

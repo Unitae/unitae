@@ -530,6 +530,15 @@ async function writeBoard(
         showServices: false,
       },
       { title: 'Pionniers', dynamicType: 'pioneers', sectionId: preaching, order: 10, showServices: false },
+      {
+        title: 'Groupes de prédication',
+        dynamicType: 'publisher-groups',
+        sectionId: life,
+        order: 10,
+        showServices: false,
+      },
+      { title: 'Organigramme', dynamicType: 'organigram', sectionId: life, order: 11, showServices: false },
+      // Last, so that the documents before them keep the ids the captures open them by.
       // The kinds round B brought (D26): the field service meetings with where and how they meet, each one by group
       // read by its group alone (D80); the witnessing points and the cleaning weeks with the group holding them.
       {
@@ -548,14 +557,6 @@ async function writeBoard(
         order: 12,
         showServices: true,
       },
-      {
-        title: 'Groupes de prédication',
-        dynamicType: 'publisher-groups',
-        sectionId: life,
-        order: 10,
-        showServices: false,
-      },
-      { title: 'Organigramme', dynamicType: 'organigram', sectionId: life, order: 11, showServices: false },
       {
         title: 'Nettoyage de la salle',
         dynamicType: 'programme',
