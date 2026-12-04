@@ -6,7 +6,8 @@ import { PrismaClient } from '~/database/generated/client'
 
 // 20261217090000_untouched_events records when a person first changed what an event holds (spec §5.1a, plan T13):
 // "Event"."contentChangedAt", set on the events that already hold items or answers, then kept by a trigger on the six
-// tables that hold an event's content. What is not a person's change leaves it unset: a conflict flag or a timestamp
+// tables that hold an event's content (its audience and its own « restricted » mark joined later, 20261218090000:
+// event-audiences.integration.test.ts runs them, the lists here cover them). What is not a person's change leaves it unset: a conflict flag or a timestamp
 // touched, a cascade or a SET NULL from deleting a row elsewhere, and the system's own writes (`app.system_content`).
 // The file runs whole, in a transaction rolled back, against DB_URL (the schema owner); CI has applied it already.
 const testDb = new PrismaClient({
@@ -21,6 +22,8 @@ class Rollback extends Error {}
 const UPDATE_OF = /UPDATE OF (.+?) ON /
 /** A row trigger after every write: insert, delete and the watched updates. */
 const EVERY_WRITE = /AFTER INSERT OR DELETE OR UPDATE OF .+ FOR EACH ROW/
+/** The event's own mark: only when it changes. */
+const OWN_MARK = /AFTER UPDATE OF restricted .+ FOR EACH ROW WHEN .*old\.restricted IS DISTINCT FROM new\.restricted/
 
 afterAll(async () => {
   await testDb.$disconnect()
@@ -98,6 +101,8 @@ describe('untouched_events', () => {
       JOIN pg_proc p ON p."oid" = t."tgfoid"
       WHERE p."proname" = 'event_content_changed' AND NOT t."tgisinternal" ORDER BY c."relname"`
     expect(triggers.map(row => row.table)).toEqual([
+      'Event',
+      'EventAudience',
       'EventFieldValue',
       'Item',
       'ItemAllowedRole',
@@ -109,8 +114,10 @@ describe('untouched_events', () => {
 
   // The trigger watches the columns a person changes: an allow-list, so a column added later would go unwatched, the
   // unsafe way. Every column is either watched or named here as not a person's change; one added fails until decided.
-  it('watches every column of the six tables a person changes, and names the others', async () => {
+  // « Event » is watched for its own « restricted » alone: its other columns are not what it holds.
+  it('watches every column of the seven tables a person changes, and names the others', async () => {
     const UNWATCHED: Record<string, string[]> = {
+      EventAudience: ['congregationId', 'createdAt', 'eventKindId', 'id', 'recurrenceRuleId'],
       EventFieldValue: ['congregationId', 'createdAt', 'eventId', 'id', 'updatedAt'],
       Item: [
         'congregationId',
@@ -131,7 +138,8 @@ describe('untouched_events', () => {
     }
     const columns = await testDb.$queryRaw<{ table: string; column: string }[]>`
       SELECT "table_name" AS "table", "column_name" AS "column" FROM information_schema.columns
-      WHERE "table_name" IN ('Item', 'ItemRoom', 'ItemAllowedRole', 'Schedule', 'ScheduleRoom', 'EventFieldValue')`
+      WHERE "table_name" IN ('Item', 'ItemRoom', 'ItemAllowedRole', 'Schedule', 'ScheduleRoom', 'EventFieldValue',
+        'EventAudience')`
     const triggers = await testDb.$queryRaw<{ table: string; definition: string }[]>`
       SELECT c."relname" AS "table", pg_get_triggerdef(t."oid") AS "definition"
       FROM pg_trigger t JOIN pg_class c ON c."oid" = t."tgrelid" JOIN pg_proc p ON p."oid" = t."tgfoid"
@@ -150,7 +158,10 @@ describe('untouched_events', () => {
       .map(({ table, column }) => `${table}.${column}`)
     expect({ undecided, both }).toEqual({ undecided: [], both: [] })
     // Rows added and removed mark it too: a trigger re-created without them would pass the column check above.
-    for (const { table, definition } of triggers) expect(definition, table).toMatch(EVERY_WRITE)
+    for (const { table, definition } of triggers) {
+      if (table === 'Event') expect(definition).toMatch(OWN_MARK)
+      else expect(definition, table).toMatch(EVERY_WRITE)
+    }
   })
 
   describe('the backfill', () => {
@@ -490,13 +501,20 @@ describe('untouched_events', () => {
         JOIN information_schema.referential_constraints rc ON rc."constraint_name" = tc."constraint_name"
         JOIN information_schema.key_column_usage kcu ON kcu."constraint_name" = tc."constraint_name"
         WHERE tc."constraint_type" = 'FOREIGN KEY' AND rc."delete_rule" IN ('CASCADE', 'SET NULL')
-          AND tc."table_name" IN ('Item', 'ItemRoom', 'ItemAllowedRole', 'Schedule', 'ScheduleRoom', 'EventFieldValue')
+          AND tc."table_name" IN ('Item', 'ItemRoom', 'ItemAllowedRole', 'Schedule', 'ScheduleRoom', 'EventFieldValue',
+            'EventAudience')
           AND kcu."column_name" <> 'congregationId'
         ORDER BY 1`
       // How each is handled — gone: told apart by the row it followed being gone; lookup: its event, or the schedule or
       // item it reaches its event through, goes with it, so no event is found; unwatched: not a column the trigger
       // watches; marked: the schedule or room it follows is a person's own deletion, which marks the event already.
       expect(keys.map(row => row.key)).toEqual([
+        'EventAudience.eventId CASCADE', // lookup
+        'EventAudience.eventKindId CASCADE', // no event's: a kind's row
+        'EventAudience.groupId CASCADE', // gone
+        'EventAudience.memberId CASCADE', // gone
+        'EventAudience.recurrenceRuleId CASCADE', // no event's: a repetition's row
+        'EventAudience.roleId CASCADE', // gone
         'EventFieldValue.eventId CASCADE', // lookup
         'EventFieldValue.fieldId CASCADE', // gone
         'EventFieldValue.memberId CASCADE', // gone

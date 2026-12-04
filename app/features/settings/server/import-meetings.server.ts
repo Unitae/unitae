@@ -4,6 +4,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { importAbsences } from './import-absences.server'
 import { importAttendance } from './import-attendance.server'
+import { importAudiences } from './import-audiences.server'
 import { importDutyHolders } from './import-duty-holders.server'
 import {
   importEventTemplates,
@@ -75,6 +76,8 @@ export async function importMeetings(
   const withoutOrigin = await importEvents(zip, db, idMap, congregationId)
   // The archive's repetitions (2.34), once the seeded ones are gone, and each event's link to its occurrence.
   await importRecurrenceRules(zip, db, idMap, congregationId)
+  // Who each kind, repetition and event is for (2.36), once they are all in.
+  await importAudiences(zip, db, idMap, congregationId)
   await importAbsences(zip, db, idMap, congregationId)
   await importAttendance(zip, db, idMap, congregationId)
   await importEventFieldValues(zip, db, idMap, congregationId)

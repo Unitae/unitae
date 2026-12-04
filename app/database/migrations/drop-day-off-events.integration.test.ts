@@ -269,7 +269,7 @@ describe('20261121090000_drop_day_off_events', () => {
       JOIN information_schema.referential_constraints rc ON rc.constraint_name = tc.constraint_name
       JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name = tc.constraint_name
       WHERE tc.constraint_type = 'FOREIGN KEY' AND ccu.table_name = 'Event' AND rc.delete_rule = 'CASCADE'
-        AND tc.table_name NOT IN ('Event', 'Schedule', 'Item', 'EventFieldValue')`
+        AND tc.table_name NOT IN ('Event', 'Schedule', 'Item', 'EventFieldValue', 'EventAudience')`
     const sql = STATEMENTS.join(';')
 
     expect(cascading.length).toBeGreaterThan(0)

@@ -154,6 +154,7 @@ model Congregation {
   eventKindFields                 EventKindField[]
   recurrenceRules                 RecurrenceRule[]
   eventFieldValues                EventFieldValue[]
+  eventAudiences                  EventAudience[]
   schedules                       Schedule[]
   templatePartAllowedRoles        TemplatePartAllowedRole[]
   eventPartAllowedRoles           EventPartAllowedRole[]
@@ -287,6 +288,8 @@ model Member {
   absences         Absence[]
   // The events naming them in a « person » question (D60): a name, no assignment.
   eventFieldValues EventFieldValue[]
+  // The events, repetitions and kinds it is one of the chosen people of (spec D62).
+  audienceOf       EventAudience[]
 
   @@unique([id, congregationId])
   @@index([congregationId, leftAt])
@@ -419,6 +422,7 @@ model Role {
   templateResponsibilities         TemplateResponsible[]            @relation("templateResponsible")
   scheduleTemplateResponsibilities ScheduleTemplate[]               @relation("scheduleTemplateResponsible")
   eventKindResponsibilities        EventTemplate[]                  @relation("eventKindResponsible")
+  audienceOf                       EventAudience[]
 
   // Organigram: reporting structure, and nothing else.
   //
@@ -950,16 +954,17 @@ model Setting {
 }
 
 model PublisherGroup {
-  id            Int      @id @default(autoincrement())
+  id            Int             @id @default(autoincrement())
   name          String
   adress        String
-  members       Member[] @relation("group")
-  responsible   Member   @relation("groupResponsible", fields: [responsibleId], references: [id])
-  responsibleId Int      @unique
-  deputy        Member?  @relation("groupDeputy", fields: [deputyId], references: [id])
-  deputyId      Int?     @unique
+  members       Member[]        @relation("group")
+  responsible   Member          @relation("groupResponsible", fields: [responsibleId], references: [id])
+  responsibleId Int             @unique
+  deputy        Member?         @relation("groupDeputy", fields: [deputyId], references: [id])
+  deputyId      Int?            @unique
   // The duties it holds (spec D13).
-  assignedItems Item[]   @relation("itemAssigneeGroup")
+  assignedItems Item[]          @relation("itemAssigneeGroup")
+  audienceOf    EventAudience[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1059,6 +1064,9 @@ model Event {
   // zone, and no hours show. Copied from its kind at creation (D53); a single event may run longer than its kind.
   allDay      Boolean  @default(false)
   status      String   @default("draft")
+  // For its `audience` only (and whoever prepares it or is assigned on it), not for the whole congregation. Apart from
+  // the rows: an audience whose groups, roles and people are all gone stays private.
+  restricted  Boolean  @default(false)
 
   template   EventTemplate? @relation("templateEvents", fields: [templateId], references: [id])
   templateId Int?
@@ -1072,6 +1080,8 @@ model Event {
   attendance        Attendance?
   // Its answers to its kind's questions (spec D15).
   fieldValues       EventFieldValue[]
+  // Who it is for when « restricted » (spec D35, D62).
+  audience          EventAudience[]
 
   // Who prepared it: null for a meeting the job created that nobody has prepared yet, a restored event whose author did
   // not come, or once its author's account is deleted. `origin` says who created it, so losing the author changes
@@ -1136,6 +1146,11 @@ model EventTemplate {
   // How far recurring events exist for this template: a local day `YYYY-MM-DD`, inclusive. A string like every other
   // day in the events model, never a timestamp read through the zone helpers.
   generatedUntil String?
+
+  // The audience its new events and repetitions start with (spec D62), `restricted` apart from the rows as on an event.
+  // Never on a midweek or weekend kind (EventTemplate_restricted_check).
+  restricted Boolean         @default(false)
+  audience   EventAudience[]
 
   // Who answers for the kind (spec D54): decides the kind, creates and changes its events. Never a right on their
   // schedules, which stay with each schedule template's responsible. None: « Gérer les programmes » alone.
@@ -2232,8 +2247,11 @@ model RecurrenceRule {
   // How far its events exist or were deliberately left out, like the kind's own mark, which the job keeps raising
   // beside it while an older worker may still read it (spec §7).
   generatedUntil String?
+  // The audience copied onto each event it creates (spec D55, D62), `restricted` apart from the rows as on an event.
+  restricted     Boolean @default(false)
 
-  events Event[]
+  audience EventAudience[]
+  events   Event[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
   congregationId Int
@@ -2243,4 +2261,44 @@ model RecurrenceRule {
 
   @@unique([id, congregationId])
   @@index([eventKindId])
+}
+
+// One group, role or person an event is for, or a repetition's events, or a kind's new events (spec D35, D62): exactly
+// one holder (EventAudience_holder_check) and one of the three (EventAudience_audience_check). A role is read at the time
+// of reading. It goes with its group, role or person; the holder stays `restricted`.
+model EventAudience {
+  id Int @id @default(autoincrement())
+
+  event            Event?          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId          Int?
+  recurrenceRule   RecurrenceRule? @relation(fields: [recurrenceRuleId], references: [id], onDelete: Cascade)
+  recurrenceRuleId Int?
+  eventKind        EventTemplate?  @relation(fields: [eventKindId], references: [id], onDelete: Cascade)
+  eventKindId      Int?
+
+  group    PublisherGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId  Int?
+  role     Role?           @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  roleId   Int?
+  member   Member?         @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  memberId Int?
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, groupId])
+  @@unique([eventId, roleId])
+  @@unique([eventId, memberId])
+  @@unique([recurrenceRuleId, groupId])
+  @@unique([recurrenceRuleId, roleId])
+  @@unique([recurrenceRuleId, memberId])
+  @@unique([eventKindId, groupId])
+  @@unique([eventKindId, roleId])
+  @@unique([eventKindId, memberId])
+  @@unique([id, congregationId])
+  @@index([groupId])
+  @@index([roleId])
+  @@index([memberId])
 }

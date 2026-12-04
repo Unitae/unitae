@@ -41,6 +41,8 @@ vi.mock('./import-kind-fields.server', () => ({
 }))
 vi.mock('./import-duty-holders.server', () => ({ importDutyHolders: step('duty holders') }))
 vi.mock('./import-recurrence-rules.server', () => ({ importRecurrenceRules: step('archived repetitions') }))
+// Once the kinds, the repetitions and the events are in.
+vi.mock('./import-audiences.server', () => ({ importAudiences: step('audiences') }))
 // Each recurring kind's repetition, in the congregation's own zone.
 const zones: string[] = []
 vi.mock('~/features/events/index.server', () => ({
@@ -73,7 +75,7 @@ describe('importMeetings', () => {
         'template services ·',
         'template service roles ·',
         'template responsibles ·',
-        'events archived repetitions absences attendance field values ·',
+        'events archived repetitions audiences absences attendance field values ·',
         'schedules ·',
         'event parts ·',
         'event part roles ·',

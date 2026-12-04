@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.35'
+export const ARCHIVE_VERSION = '2.36'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -129,6 +129,11 @@ export const ARCHIVE_VERSION = '2.35'
 // answer by question id (`{ value, memberId }`), its `assignees` each in-form duty's member by the duty's template
 // service id, as the archive names template duties. A restore re-points them through the restored questions, services
 // and members, leaving out (and logging) one that did not come back. A 2.34 archive's are empty: none was ever set.
+// v2.36 carries who an event is for (spec D35, D62): `event-audiences.ndjson` holds a line for each event, repetition and
+// kind that is not for everyone, with its groups, roles and members, none left included. A restore re-points them, leaving
+// out (and logging) those that did not come back; the event, repetition or kind stays private. A kind counted midweek or
+// weekend comes back for everyone. An existing kind without a line keeps its default, so that a restore opens nothing. A
+// 2.35 or older archive has no such file: its events are for everyone.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
@@ -167,6 +172,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.33',
   '2.34',
   '2.35',
+  '2.36',
 ] as const
 
 export interface ManifestJson {
@@ -239,6 +245,7 @@ export const ENTITY_FILES = [
   'programme-template-responsibles',
   'recurrence-rules',
   'events',
+  'event-audiences',
   'absences',
   'attendance',
   'event-field-values',

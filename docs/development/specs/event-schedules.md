@@ -94,7 +94,7 @@ to filter out.
 | D32 | **« Arrêter la répétition »** (from its panel, D78): the rule ends the day before; the events after it are deleted with their schedules after a warning dialog (D67); events changed on their own and ones with counts stay. |
 | D33 | Generalised by D59. **Conductors are duties**, shown inline: a field service meeting's duty schedule « Conducteurs » holds one or two duties, and the event form shows it as « Conducteur(s) », so conductors keep notices, absence checks and their feed. |
 | D34 | **A rule can carry its own name**: a rule named « Prédication par groupe », with no place and no conductor, creates events of that name, and « Semaine type » prints the name in its cell. No separate note. |
-| D35 | Refined by D62 (roles, a default on the kind). **An event can have an audience**: everyone (default), or one or more publisher groups and/or chosen people. It is a **restriction**: only the audience, the event's assignees and the people who prepare programmes ever see it. Per-group meetings are one rule per group in the same slot (a rule's audience is copied onto its events). On the board a signed-in reader sees their own group's event in its cell; paper and other readers see one collapsed cell « Par groupe » (§5.3a). |
+| D35 | Refined by D62 (roles, a default on the kind). **An event can have an audience**: everyone (default), or one or more publisher groups and/or chosen people. It is a **restriction**: only the audience, the event's assignees and the people who prepare programmes ever see it. Per-group meetings are one rule per group in the same slot (a rule's audience is copied onto its events). On the board a signed-in reader sees their own group's event; paper and other readers see nothing of it (D80), the collapsed cell « Par groupe » coming with « Semaine type » (§5.3a). |
 | D36 | **Parts and duties are one kind of item** (decided 2026-11-21): one item table for templates, one for events, each with its allowed roles per slot. Duties get a type (preset) like parts, so a share message, slot labels and allowed-role defaults reach them too. The schedule's kind decides which fields an item shows: sections, tracks and durations in a programme; group and text assignees (D13) in a duty schedule. |
 | D37 | **A schedule's responsible** shows as the role, then its titulaire, then its adjoints (design round A). |
 | D38 | **Two forms stay**: a schedule's structure (rare, many options) on its own « Modifier le planning » page; the day-to-day assigning in the event view. Merging them would need another design. |
@@ -128,7 +128,7 @@ Canvas page « plannings », Tour B rows; the user's answers are on its notes `t
 | D59 | **The kind shapes the event form.** Its duration (a moment in the day, or whole days with a default number a single event may extend), its fields, and its schedule templates, each flagged « Dans le formulaire » or not. An in-form schedule's duties are filled in the event form like a field (conductors; the group of a cleaning week; the points of a witnessing weekend); the others open from the event page. |
 | D60 | **Field types**: short text, long text, choice, link, date, person. A « person » field is a name, with no assignment and no notice; a task given to someone is a duty of an in-form schedule. |
 | D61 | **Group and text assignees are allowed part by part**, like allowed roles today: the preset gives the default, the template item copies it, the event item too. A group assigned is told through its overseer and assistant (e-mail); its members see it on the dashboard and in their feed. Free text prints as written, unmarked. The picker lists groups before people. |
-| D62 | **Audience** (refines D35): publisher groups, roles (« Pionniers permanents », read at the time of reading) and chosen people, combined. The kind gives a default, the repetition carries it, an event may change it for itself. |
+| D62 | **Audience** (refines D35): publisher groups, roles (« Pionniers permanents », read at the time of reading) and chosen people, combined. The kind gives a default, the repetition carries it, an event may change it for itself. Refined by D80. |
 | D63 | **« Évènement » in generic UI**, never « réunion »: Unitae stores any time-based data, and some events are not meetings. |
 | D64 | **An event has no status**; only schedules do. Quick views read schedules (« À préparer »: a schedule in draft or with an open slot). |
 | D65 | **Every event created gets its kind's schedules**, the repetition job included (revises §5.1a, where recurring events stayed empty). An event without schedules exists only when they were removed on purpose, or for a kind that starts with none; only there does the list offer « Ajouter un planning ». |
@@ -146,6 +146,7 @@ Canvas page « plannings », Tour B rows; the user's answers are on its notes `t
 | D77 | **A kind has no day and no hours** (decided 2026-12-02, revising D58): Réglages shows neither, only which repetitions the kind has (« jeudi · 19:00 – 20:45 », « 8 récurrences », « Ponctuel ») and the way to them. A new event or repetition of a kind starts from its **latest repetition's** hours: the one in force that started last, else one to come, else the last that ended; **19:00 – 21:00** for a kind that never came back, the Memorial included. « Habituellement le … » shows when all its repetitions in force share a weekday. « Déplacer les N évènements à venir » goes: a repetition moves its own events (D57). **Reviewed 2026-12-03:** a copy of a kind takes its repetitions in force or to come, made by a programme manager (it has no responsible: nobody else could see or stop them), from that day on, with their rhythm, name, end and answers but not their people, whom naming would publish and tell at once; a kind of more than 7 days may have repetitions, its events then overlapping (revising 2026-11-30). The kind's stored weekday and hours stay until the contract step, read only to give a kind that never had a repetition its first. |
 | D78 | **How a repetition stops** (decided 2026-12-03, refining D32, D67): « Arrêter… » in its panel, « Changer la fin… » once it has an end, and nowhere else (its form has no « Jusqu'au » once it exists). One dialog: « Dernier jour », what goes, what stays, how many people are told. (1) After the last day its events go with their schedules, prepared ones too; those changed on their own, with counts or already begun stay. (2) The change to come its row shows ends with it, or never takes place; one none of whose days comes is deleted, announced no more, and the job never gives its kind another. Another that takes over on a row of its own stays, and the dialog says so. (3) A later day, or « Sans fin », brings the weeks after its former end back, made by the next night's run; a week deleted by hand before the stop comes back too, since nothing records it any more. (4) **One « Attributions annulées » e-mail per person**, listing the dates of their published assignments that go, whom the repetition names among them; nothing is said of the repetition itself, and nobody is told when its end is moved or removed (revised 2026-12-03). Someone not told of an assignment yet is not told it is cancelled. (5) « Arrêter… » opens with no day chosen. |
 | D79 | **Deleting a kind deletes everything of it** (decided 2026-12-03, refining D67): its events, past ones and those changed on their own included, with their schedules, its repetitions, and the schedule templates only it uses. Only attendance counts keep it (a count emptied again does not). The dialog says how many events to come and past, that who did what on past days is lost, how many repetitions stop and how many people are told: one « Attributions annulées » e-mail each, as when a repetition stops (D78). |
+| D80 | **An audience never opens by itself** (decided 2026-12-03, refining D35, D62): (1) one whose groups, roles and people are all gone **stays private**: only who prepares the event and its assignees see it, and « Pour qui » shows nobody is left; « restricted » is therefore stored apart from the rows. (2) On the programme document and « Liste d'évènements », on screen and on paper, someone outside sees **nothing** of it; « Par groupe » comes with « Semaine type ». (3) A kind counted « Semaine » or « Week-end » is for the whole congregation (its counts feed the averages and the S-88); one « Comptée à part » may have an audience. Moving a private event to a kind counted « Semaine » or « Week-end », or counting so a kind that has an audience, is refused with the reason. (4) The attendance page hides nothing: an audience is not applied there, nor in its exports and the dashboard's entry card; « Prochaine réunion » and « Assistance la semaine passée » apply it. |
 
 ## 4. Current implementation (verified)
 
@@ -257,15 +258,18 @@ model EventKindScheduleTemplate {   // which schedule templates an event kind st
   inForm Boolean @default(false)    // D59 — its duties are filled in the event form
 }
 
-model EventAudience {               // D35 — empty for an event for everyone
-  eventId? | recurrenceRuleId?      // exactly one: the event's audience, or the rule's (copied on create)
+model EventAudience {               // D35 — none for an event for everyone
+  eventId? | recurrenceRuleId? | eventKindId?
+                                    // exactly one: the event's audience, the rule's (copied on create), or the
+                                    // kind's default
   groupId? | roleId? | memberId?    // exactly one: a publisher group, a role (D62), or a person
   congregationId                    // + RLS, like every tenant table
 }
 
 model Event {                       // anything on the calendar, one day or several (D14)
   id, name, description, startDate, endDate, eventKindId?, createdById?, congregationId
-  audience     EventAudience[]      // D35 — none = everyone
+  restricted   Boolean              // D80 — false = everyone; true = its audience only, even when all gone
+  audience     EventAudience[]      // D35
   origin       String               // 'job' | 'manual' | 'import' — who created it; the untouched-event
                                     // test (§5.1a) reads this, never a null author
   recurrenceRuleId Int?             // SetNull: a deleted rule leaves its events
@@ -373,12 +377,15 @@ leaves it and points to it (« Voir cet évènement »), never a duplicate.
 - One rule applies everywhere: a single `visibleTo(viewer)` condition on events, used by every reader,
   exactly like « has a published schedule ». A person's groups are read at the time of reading, so
   moving to another group moves the meetings they see.
-- Board and printed sheets: a document shows a reader the events they may see. Where a slot holds
-  only events the reader may not see, and at least one of them is for a group, the cell reads
-  « Par groupe » — never a place, a name or a conductor. Events for chosen people only are left out.
-  Paper and readers without an account get the collapsed form.
-- Attendance and the S-88 are unaffected: counted kinds are meetings for everyone; an audience on a
-  counted kind is refused.
+- Board and printed sheets: a document shows a reader the events they may see, and nothing of the others (D80).
+  Paper and readers without an account get the events for everyone only. « Semaine type » alone has a cell for
+  them: where a slot holds only events the reader may not see, and at least one of them is for a group, it reads
+  « Par groupe » — never a place, a name or a conductor.
+- Attendance and the S-88 are unaffected (D80): the attendance page shows every counted event. « Semaine » and
+  « Week-end » kinds are for everyone; an audience on one of them, or on an event of one, is refused. A « Comptée à
+  part » one may have an audience.
+- Private stays private (D80): nothing but « Pour qui » itself opens an event, not its group, role or last person
+  going, not a restore, not a change of kind.
 
 - Who may publish a schedule: holders of « Publier les programmes » (every schedule, D3), or holders of
   its template's responsible role (that template's schedules only, D8) — today's
@@ -578,8 +585,7 @@ Each PR is followed by a deploy before the next one's migration ships.
   attendance kind (D23).
 - **Audience:** an event for a group is invisible to a member of another group in every reader
   (list, calendar, dashboard, feed, board, search, event page) and visible to its members, the holders
-  of its roles, its assignees, its kind's responsible and the people who prepare programmes; the board collapses the slot to « Par groupe »
-  on paper; a person moved to another group sees the other group's meetings at once.
+  of its roles, its assignees, its kind's responsible and the people who prepare programmes; paper shows nothing of it (D80); a person moved to another group sees the other group's meetings at once.
 - **Occurrences:** two rules of one kind on the same weekday each create their events; the unique
   index refuses a second event for an occurrence; a split never deletes another rule's meeting.
 - **Rules:** validity respected (no event before `validFrom` or after `validUntil`); a change from a

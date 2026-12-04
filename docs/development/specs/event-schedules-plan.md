@@ -152,7 +152,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 6c | Board configuration per kind — shipped (#715–#717, archive 2.25) | bump | yes |
 | — | Design round B (rules, fields, audiences, list, calendar) | — | canvas |
 | 7-0 | The event kind's responsible: field, rights replacing D28/D50, Réglages for one's own kind (D54, D69, D70) — shipped (#722, #723, archive 2.26) | bump | yes |
-| 7a | Group and text assignees allowed part by part (D61) — 7a-1 (schema, server, archive 2.33) shipped (#729); 7a-2 in three, so `main` stays deployable: 7a-2a every reader takes a group or a text for a holder (in review), 7a-2b the notices and the group's members (in review), 7a-2c the picker and Réglages, which make it reachable (in review) | bump | yes |
+| 7a | Group and text assignees allowed part by part (D61) — 7a-1 (schema, server, archive 2.33) shipped (#729); 7a-2 in three, so `main` stays deployable: 7a-2a every reader takes a group or a text for a holder — shipped (#757), 7a-2b the notices and the group's members — shipped (#758), 7a-2c the picker and Réglages, which make it reachable — shipped (#759) | bump | yes |
 | 7b | Fields of every type and the event form shaped by its kind, in-form schedules (D59, D60) — 7b-1 (questions and answers) shipped (#727, archive 2.27); 7b-2 (in-form schedules, archive 2.30) shipped (#730; follow-ups #732, #733) | bump | yes |
 | 7c | Multi-day kinds; a single event may run longer — shipped (#728, archive 2.32; follow-ups #731, #737) | bump | yes |
 | 7d-1a | Repetitions, expand: rule records, events linked to their occurrence, the job creating events within a rule (T11); no schedules given yet; the backfill is the job's first run, not the migration — shipped (#738) | — | none |
@@ -168,7 +168,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7d-3b-1 | « Arrêter… » and « Changer la fin… »: a repetition's last day, after a dialog saying what goes and who is told (D32, D67, D78) — shipped (#754) | — | yes |
 | 7d-3b-2 | Deleting a kind with its events, past ones included, after a warning; counts still block it (D67, D79) — shipped (#755) | — | yes |
 | 7d-3b-3 | Defaults reviewed (2026-12-03): a copied kind takes the repetitions, a kind of more than 7 days may have one, « Créer » on a past week opens on its day — shipped (#756) | — | yes |
-| 7e | Audiences: groups, roles, people; kind default (D62) | bump | yes |
+| 7e | Audiences: groups, roles, people; kind default (D62, D80), in three so nothing can be private before every reader hides it: 7e-1 the storage and the archive (2.36) (in review), 7e-2 the visibility rule in every reader, 7e-3 « Pour qui » on kinds, repetitions and events, which makes it reachable | bump | yes |
 | 7f | Demo seed with the new kinds | — | none |
 | 8a | Redesigned list | — | yes |
 | 8b | Weekly calendar | — | yes |
@@ -649,7 +649,7 @@ touches (D63) and re-reads the help articles of its screens.
   exclusive CHECK; `allowsGroup` / `allowsText` on presets, template items and items, copied like
   allowed roles; the picker lists groups first; notices to the overseer and assistant; dashboard and
   feed for members. Archive (bump). **7a-1** (schema, server, archive 2.33) shipped in #729; **7a-2**
-  in three: **7a-2a** the readers (in review), **7a-2b** the notices to the overseer and the assistant, the members'
+  in three, all shipped (#757–#759): **7a-2a** the readers, **7a-2b** the notices to the overseer and the assistant, the members'
   home page and feed, **7a-2c** the picker, the part types' and templates' switches, the help. A repetition's people
   stay persons. **As built:** duties have no type in the app, so the template's duty and the event's carry the two
   boxes and no part type gives a default yet (D61's preset columns stay, off); the picker shows a group's overseer and
@@ -803,8 +803,8 @@ CHECKs.
 
 ## 13b. PR 7e — Event audiences
 
-- Migration `add_event_audience`: `EventAudience` (spec §5), joining the untouched-event trigger (T13: an audience a person changes on one event changes what it holds; it needs its own way to its event in `event_content_changed`, which refuses a table it has none for, rows on a rule left out, « gone » checks for its group, role and person keys, and the three lists of the migration test), CHECKs keeping « event or rule » and
-  « group, role or person » exclusive (D62), `congregationId`, RLS, `TENANT_MODELS`; refused on a counted kind.
+- Migration `add_event_audience`: `EventAudience` (spec §5), joining the untouched-event trigger (T13: an audience a person changes on one event changes what it holds; it needs its own way to its event in `event_content_changed`, which refuses a table it has none for, rows on a rule left out, « gone » checks for its group, role and person keys, and the three lists of the migration test; `Event.restricted` joins it too, the only thing to change on an audience all gone), CHECKs keeping « event or rule » and
+  « group, role or person » exclusive (D62), `congregationId`, RLS, `TENANT_MODELS`; `restricted` apart from the rows on events, rules and kinds (D80); refused on a kind counted « Semaine » or « Week-end ».
 - **One visibility rule** (TDD): `events/server/event-visibility.server.ts` exports the condition
   « for everyone, or the viewer is in its audience (a group, a role held at reading time, or the person),
   or assigned on it, or responsible for its kind (D54), or prepares programmes » and
@@ -813,12 +813,13 @@ CHECKs.
   (an assignee is always in), cadence and facts, board builders, search — in one commit per feature.
 - Rules carry an audience copied onto the events they create; changing it on the repetition from a
   date applies to the moved events, changing it on one event to that event only (D57).
-- Board: the builders return, per slot, the reader's visible events and a collapsed marker when the
-  slot holds only hidden group events; `ProgrammeView`, the documents' views and PDFs render
-  « Par groupe ». PDFs are always rendered as for a reader without an account.
+- Board: the builders return the reader's visible events and nothing of the others (D80); a restricted one shows on
+  the reader's screen and never prints. PDFs are always rendered as for a reader without an account. « Par groupe »
+  comes with Doc 3.
 - UI from design round B: a « Pour qui » field (Toute l’assemblée · groupes · rôles · personnes) on the
-  kind (default, refused on a counted kind), the repetition and the event forms; a marker on restricted events in lists.
-- **Archive (bump):** `event-audiences.ndjson`, groups and members remapped.
+  kind (default, refused on one counted « Semaine » or « Week-end », D80), the repetition and the event forms; a marker on restricted events in lists.
+- **Archive (2.36):** `event-audiences.ndjson`, a line per event, rule or kind that is not for everyone; groups, roles and
+  members remapped, whatever did not come back leaving it private (D80).
 - **Tests:** the audience rows of spec §9 against every reader (a test helper lists the readers so a
   new one without the condition fails), the board collapse on screen and in the PDF, the CHECKs.
 
