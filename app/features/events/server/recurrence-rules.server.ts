@@ -15,8 +15,8 @@ import { dayOf, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
 
 const logger = createLogger('recurrence-rules')
 
-/** A kind as the job reads it: what its repetition follows while it carries a weekday and hours, and its length. */
-export interface SyncedKind extends KindRecurrence, EventKindDays {
+/** A kind as the job reads it: its length; never its own weekday, hours or mark (8a-3a, T9). */
+export interface SyncedKind extends Pick<EventKindDays, 'wholeDays' | 'durationDays'> {
   id: number
 }
 
@@ -52,51 +52,61 @@ const RULE_SELECT = {
 } as const
 
 /**
- * Gives a recurring kind that never had a repetition its first one (planKindRule, the backfill of spec §7: it starts on
- * the kind's earliest past event and carries its mark), then links the kind's unlinked events to their occurrence of
- * each repetition in force (planOccurrenceLinks: only an event at a repetition's exact hours; one at other hours is an
- * event of its own): an older worker's, or one made by hand there. A kind's repetitions are otherwise their own (plan
- * 7d-2d): Réglages' day and hours no longer reach them.
+ * Gives a kind restored from an archive with no repetitions its first one, at the archive's weekday and hours
+ * (`archived`; planKindRule, the backfill of spec §7: it starts on the kind's earliest past event and carries the
+ * archive's mark), then links the kind's unlinked events to their occurrence of each repetition in force
+ * (planOccurrenceLinks: only an event at a repetition's exact hours; one at other hours is an event of its own): an older
+ * worker's, or one made by hand there. The kind's own weekday, hours and mark are never read (8a-3a, T9): a kind whose
+ * repetitions were all removed stays without, and its repetitions are their own (plan 7d-2d).
  *
- * Run by the recurring-events job and after a restore, with the kind's row locked. A kind it cannot read (unreadableKind,
- * asked while it holds one at most) is skipped and named, and so is a repetition whose hours cannot be read
+ * Run by the recurring-events job and after a restore, with the kind's row locked. An archive's kind it cannot read
+ * (unreadableKind, asked while it holds one at most) is skipped and named, and so is a repetition whose hours cannot be read
  * (unreadableRule), before anything is linked: neither fails the congregation's other kinds. Writes no audit entry: it
  * only mirrors a kind whose changes are audited where a person makes them.
  */
-export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx: SyncContext): Promise<SyncedRules> {
+export async function syncKindRule(
+  db: TransactionClient,
+  kind: SyncedKind,
+  ctx: SyncContext,
+  /** What an archive with no repetitions (2.33 or older) said of the kind: its first repetition's day and hours. */
+  archived?: KindRecurrence,
+): Promise<SyncedRules> {
   const { congregationId } = ctx
   const rules = await db.recurrenceRule.findMany({
     where: { eventKindId: kind.id, congregationId },
     select: RULE_SELECT,
     orderBy: { id: 'asc' },
   })
-  // The kind's own weekday and hours are read for the backfill alone: once it holds a repetition, what they say is moot.
-  const unreadable = rules.length > 0 ? null : unreadableKind(kind)
-  if (unreadable != null) {
+  // The archive's weekday and hours are read for the backfill alone: once the kind holds a repetition, they are moot.
+  const unreadable = rules.length > 0 || archived == null ? null : unreadableKind({ ...archived, ...kind })
+  if (unreadable != null && archived != null) {
     logger.error('Recurring kind skipped: its weekday or hours cannot be read', {
       congregationId,
       kindId: kind.id,
       reason: unreadable,
-      weekDay: kind.weekDay,
-      startTime: kind.startTime,
-      endTime: kind.endTime,
+      weekDay: archived.weekDay,
+      startTime: archived.startTime,
+      endTime: archived.endTime,
     })
     return { rules: [], inForce: 0, total: 0 }
   }
   const first =
-    rules.length === 0
+    rules.length === 0 && archived != null
       ? await db.event.findFirst({
           where: { templateId: kind.id, congregationId },
           orderBy: { startDate: 'asc' },
           select: { startDate: true },
         })
       : null
-  const change = planKindRule({
-    kind,
-    rules,
-    today: ctx.today,
-    firstEventDay: first ? dayOf(first.startDate, ctx.timeZone) : null,
-  })
+  const change =
+    archived == null
+      ? null
+      : planKindRule({
+          kind: archived,
+          rules,
+          today: ctx.today,
+          firstEventDay: first ? dayOf(first.startDate, ctx.timeZone) : null,
+        })
 
   if (change != null) {
     const rule = await db.recurrenceRule.create({ data: { ...change.rule, eventKindId: kind.id, congregationId } })

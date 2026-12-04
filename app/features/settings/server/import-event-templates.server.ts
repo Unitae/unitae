@@ -1,4 +1,5 @@
 import type JsZip from 'jszip'
+import type { KindRecurrence } from '~/features/events'
 import {
   type AttendanceKind,
   defaultAttendanceKind,
@@ -46,12 +47,18 @@ function hours(record: { startTime?: string; endTime?: string }) {
   }
 }
 
+/**
+ * Restores the archive's event types, and answers what it said of each one's recurrence, by restored kind id: the
+ * weekday and hours an archive with no repetitions (2.33 or older) gives a recurring kind's first one (syncRecurringKinds),
+ * never read back from the kind's own columns (8a-3a).
+ */
 export async function importEventTemplates(
   zip: JsZip,
   db: TransactionClient,
   idMap: EntityIdMap,
   congregationId: number,
-): Promise<void> {
+): Promise<Map<number, KindRecurrence>> {
+  const archivedRecurrence = new Map<number, KindRecurrence>()
   const records = await readNdjsonFile<{
     id: number
     name: string
@@ -93,7 +100,7 @@ export async function importEventTemplates(
       existing,
     )
     if (existing) {
-      await db.eventTemplate.update({
+      const updated = await db.eventTemplate.update({
         where: { id_congregationId: { id: existing.id, congregationId } },
         data: {
           name: record.name,
@@ -110,6 +117,7 @@ export async function importEventTemplates(
         },
       })
       idMap.set('programme-templates', record.id, existing.id)
+      archivedRecurrence.set(existing.id, recurrenceOf(record, updated))
     } else {
       const created = await db.eventTemplate.create({
         data: {
@@ -128,8 +136,18 @@ export async function importEventTemplates(
         },
       })
       idMap.set('programme-templates', record.id, created.id)
+      archivedRecurrence.set(created.id, recurrenceOf(record, created))
     }
   }
+  return archivedRecurrence
+}
+
+/** What the archive said of a kind's recurrence: its weekday, and its hours, an older archive's being the kind's kept. */
+function recurrenceOf(
+  record: { weekDay: number | null },
+  kept: { startTime: string; endTime: string },
+): KindRecurrence {
+  return { weekDay: record.weekDay, startTime: kept.startTime, endTime: kept.endTime, generatedUntil: null }
 }
 
 export async function importTemplateParts(

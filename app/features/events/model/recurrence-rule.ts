@@ -106,7 +106,8 @@ export interface EventToLink {
 export function planOccurrenceLinks(input: {
   events: EventToLink[]
   rule: Omit<RuleTerms, 'id'>
-  kind: EventKindDays
+  /** Its length: its hours are the repetition's. */
+  kind: Pick<EventKindDays, 'wholeDays' | 'durationDays'>
   timeZone: string
   held: ReadonlySet<string>
 }): { id: number; occurrenceDay: string }[] {

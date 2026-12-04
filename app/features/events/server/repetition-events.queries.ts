@@ -85,16 +85,12 @@ export async function repetitionComing(
       validFrom: true,
       validUntil: true,
       generatedUntil: true,
-      // biome-ignore lint/style/useNamingConvention: the relation count key of Prisma
-      eventKind: { select: { generatedUntil: true, _count: { select: { rules: true } } } },
     },
   })
   if (rule == null) return { events: [], taken: [], deleted: [] }
   const { events, taken } = await comingEvents(db, rule.eventKindId, ruleId, from, ctx)
-  // The kind's only repetition ever shares its mark (extendTemplate).
-  const shared = rule.eventKind._count.rules === 1 ? rule.eventKind.generatedUntil : null
-  const marks = [rule.generatedUntil, shared].filter(mark => mark != null).sort()
-  const made = marks.at(-1)
+  // Its own mark: the kind's is never read (8a-3a), every job since PR 7 raising both.
+  const made = rule.generatedUntil
   const first = from < rule.validFrom ? rule.validFrom : from
   const last = made == null ? null : rule.validUntil != null && rule.validUntil < made ? rule.validUntil : made
   const weeks = await weeksStood(db, { id: ruleId, ...rule }, first, ctx.congregationId)

@@ -27,6 +27,7 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => {
 const testDb = stoppableDb()
 const { changeRepetition } = await import('./change-repetition.server')
 const { endRepetition } = await import('./end-repetition.server')
+const { createRepetition } = await import('./repetition-writes.server')
 const { extendRecurringEvents } = await import('./recurring-events.server')
 
 // Two months and a half later, every week of the horizon gone by.
@@ -253,16 +254,22 @@ describe('endRepetition, on a last day', () => {
       const own = await f.event('2027-01-13')
       await tx.event.update({ where: { id: own.id }, data: { changedOnce: true } })
       await end(tx, f, '2026-11-30')
-      await tx.recurrenceRule.create({
-        data: {
-          eventKindId: f.kind,
+      // The next one, as « Nouvelle récurrence » creates it: its own mark says nothing of it is made yet (8a-3a).
+      await createRepetition(
+        tx,
+        f.kind,
+        {
           weekDay: 2,
           startTime: '18:00',
           endTime: '19:00',
           validFrom: '2026-12-08',
-          congregationId,
+          validUntil: null,
+          name: null,
+          fieldValues: {},
+          assignees: {},
         },
-      })
+        { congregationId, actorId: f.actorId },
+      )
       await job(tx, f, NOW)
       return (await daysOf(tx, f)).slice(0, 3)
     })

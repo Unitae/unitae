@@ -227,8 +227,18 @@ describe('giveKindSchedules', () => {
 describe('the recurring-events job', () => {
   it('gives the meetings it creates their kind’s schedules, and those a stopped kind still holds', async () => {
     const outcome = await withScope(congregationId, async tx => {
-      await tx.eventTemplate.update({ where: { id: kindId }, data: { weekDay: 4 } })
-      // A kind with no weekday any more, holding a meeting the job made before: not one the job extends.
+      // Its repetition on Thursdays, as seeding gives it (8a-3a): the job reads repetitions, never a kind's weekday.
+      await tx.recurrenceRule.create({
+        data: {
+          eventKindId: kindId,
+          weekDay: 4,
+          startTime: '19:00',
+          endTime: '20:45',
+          validFrom: today,
+          congregationId,
+        },
+      })
+      // A kind with no repetition, holding a meeting the job made before: not one the job extends.
       const stoppedKind = (
         await tx.eventTemplate.create({
           data: {

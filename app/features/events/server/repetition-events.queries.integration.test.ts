@@ -106,7 +106,8 @@ describe('repetitionComing', () => {
     ])
   })
 
-  it('names the days deleted, up to its mark, or its kind’s when it is the only one, and to its end', async () => {
+  // Its own mark, never its kind's (8a-3a): every job since PR 7 raises both.
+  it('names the days deleted, up to its own mark and to its end, never its kind’s mark', async () => {
     const read = (marks: Marks, second = false) =>
       inCongregation(async (tx, congregationId) => {
         const f = await fixture(tx, congregationId, marks)
@@ -126,8 +127,8 @@ describe('repetitionComing', () => {
         return (await f.coming()).deleted
       })
     expect(await read({ rule: '2026-12-17' })).toEqual(['2026-12-02', '2026-12-16'])
-    expect(await read({ kind: '2026-12-17' })).toEqual(['2026-12-02', '2026-12-16'])
-    expect(await read({ kind: '2026-12-17' }, true)).toEqual([])
+    expect(await read({ kind: '2026-12-17' })).toEqual([])
+    expect(await read({ rule: '2026-12-17' }, true)).toEqual(['2026-12-02', '2026-12-16'])
     expect(await read({ rule: '2026-12-17', validUntil: '2026-12-10' })).toEqual(['2026-12-02'])
     expect(await read({})).toEqual([])
   })

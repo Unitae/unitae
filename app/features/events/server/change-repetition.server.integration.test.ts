@@ -398,14 +398,15 @@ describe('changeRepetition, then the job', () => {
     expect(days).toContain('2026-12-24')
   })
 
-  it('reads the kind’s mark for its only repetition, which shares it', async () => {
+  // Its own mark, which every job since PR 7 raises with the kind's: the kind's is never read (8a-3a), even ahead.
+  it('reads its own mark, never its kind’s', async () => {
     // Its last two Thursdays were deleted: read as never made, they would come back as Mondays.
     const days = await weeks(
-      { weekDay: 4, generatedUntil: null },
+      { weekDay: 4, generatedUntil: '2027-01-26' },
       ['2027-01-14', '2027-01-21'],
       1,
       '2026-12-07',
-      '2027-01-26',
+      '2027-03-01',
     )
     expect(days.slice(-2)).toEqual(['2027-01-04', '2027-01-25'])
   })

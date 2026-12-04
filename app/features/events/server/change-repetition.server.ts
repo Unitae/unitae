@@ -99,7 +99,7 @@ export async function changeRepetition(
     select: {
       ...RULE_SELECT,
       eventKind: {
-        select: { name: true, wholeDays: true, durationDays: true, generatedUntil: true, attendanceKind: true },
+        select: { name: true, wholeDays: true, durationDays: true, attendanceKind: true },
       },
     },
   })
@@ -284,7 +284,6 @@ type StoredRule = {
   validFrom: string
   validUntil: string | null
   generatedUntil: string | null
-  eventKind: { generatedUntil: string | null }
 }
 
 /** The repetition changed in place, or ended the day before `from` and another started on it; answers the one in force. */
@@ -304,9 +303,10 @@ async function writeRule(
 ): Promise<number> {
   const { from, inPlace, congregationId } = ctx
   const key = { id_congregationId: { id: rule.id, congregationId } }
-  // The kind's only repetition ever shares its mark (extendTemplate): the later of the two says what was made.
+  // Its own mark says what was made: the kind's is never read (8a-3a), every job since PR 7 raising both. The kind's only
+  // repetition still keeps the kind's in step, for the job before.
   const only = (await db.recurrenceRule.count({ where: { eventKindId: rule.eventKindId, congregationId } })) === 1
-  const made = only ? later(rule.generatedUntil, rule.eventKind.generatedUntil) : rule.generatedUntil
+  const made = rule.generatedUntil
   // A mark before its first day is of nothing it made: no week of it is done.
   const generatedUntil = made != null && made < rule.validFrom ? made : weeksDone(made, rule.weekDay)
   if (inPlace) {
@@ -340,5 +340,3 @@ async function writeRule(
 }
 
 type RepetitionJson = Awaited<ReturnType<typeof keptValues>>['fieldValues']
-
-const later = (a: string | null, b: string | null) => (a == null ? b : b == null ? a : a > b ? a : b)

@@ -19,6 +19,11 @@ export async function readNdjsonFile<T>(zip: JsZip, name: string): Promise<T[]> 
     .map(line => JSON.parse(line) as T)
 }
 
+/** Whether the archive holds the file at all: since it writes every one, even empty, its absence names an older archive. */
+export function hasNdjsonFile(zip: JsZip, name: string): boolean {
+  return zip.file(`data/${name}.ndjson`) != null
+}
+
 export function writeNdjsonFile(zip: JsZip, name: string, records: object[]): void {
   if (records.length === 0) {
     zip.file(`data/${name}.ndjson`, '')

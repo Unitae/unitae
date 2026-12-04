@@ -22,7 +22,7 @@ Decisions D1–D77 are in the spec; the plan adds no product decision of its own
 | T5 | **`applyTemplateToEvent` splits in two** (PR 5): « Ajouter un planning » (from a schedule template, appended as a new schedule) and « Changer le type » (the event's kind, an event edit). | Today one action re-points `templateId` — which changes who is responsible — and appends parts and services. |
 | T6 | **Rules get their own expand step** (PR 7), after schedules are switched, instead of being backfilled with schedules. The kind-level weekday, hours and `generatedUntil` are written until PR 8 and dropped in PR 10; the lock stays on the kind's row. | Keeps PR 3 to one concern; the recurring job changes in one PR. |
 | T7 | **Every expand PR's successor re-runs its backfill** for rows the previous image wrote during the rollout (absences in PR 2, the whole schedules backfill in PR 4), keyed so a re-run attaches to what exists, before anything reads or drops the old shape. | The old image keeps writing the old shape until the new one replaces it. |
-| T9 | **A contract is two releases**: one image stops reading and writing the old shape, the next release's migration drops it. `Event.status` stops being written in PR 5, `TemplateResponsible` and the template items' `templateId` in PR 6, the kind-level weekday/hours/mark in PR 8, `Absence.legacyEventId` in PR 2. The items keep their `eventId`, held equal to their schedule's by a composite foreign key. | The migration runs while the previous image still serves. |
+| T9 | **A contract is two releases**: one image stops reading and writing the old shape, the next release's migration drops it. `Event.status` stops being written in PR 5, `TemplateResponsible` and the template items' `templateId` in PR 6, the kind-level weekday/hours/mark stop being read in 8a-3a and written in 8a-3b, `Absence.legacyEventId` in PR 2. The items keep their `eventId`, held equal to their schedule's by a composite foreign key. | The migration runs while the previous image still serves. |
 | T10 | **`Event.origin`** (`job` / `manual` / `import`) replaces « null author » as the sign of a job-made meeting (PR 0). | Clearing an author (account deletion) must never turn a hand-made event into one a template move may delete. |
 | T11 | **One event per occurrence, by constraint**: `Event.occurrenceDay` and a unique index on (`recurrenceRuleId`, `occurrenceDay`) (PR 7). The job inserts with `ON CONFLICT DO NOTHING`; dedupe and moves key on the rule, never on the kind and the day. | Eight rules of one kind share weekdays; a day-keyed check would skip one rule's events and let a split delete another rule's meeting. |
 | T8 | **One archive bump per PR that changes the format**, numbered in merge order from 2.16. Each previous version joins `SUPPORTED_ARCHIVE_VERSIONS` and has an import mapping, tested by importing an archive of that version kept as a fixture. | Same rule as every bump so far. |
@@ -826,7 +826,9 @@ CHECKs.
 
 ## 14. PR 8 — Redesigned list and weekly calendar
 
-The image stops writing the kind-level weekday, hours and mark (PR 7's image reads rules; T9).
+The image stops writing the kind-level weekday, hours and mark (PR 7's image reads rules; T9), in two releases
+(user, 2026-12-04). PR 7's image still gives a kind with no rule its first one from its weekday, which is why removing a
+kind's last rule nulls its weekday: an image that stopped that write would let a rollback bring removed rules back.
 
 - `programs/list.tsx` (169) and `ProgrammeList`, `ProgrammeRow`, `ProgrammeWeekTable`,
   `ProgrammeBulkActions` rebuilt from design round B (spec §6.1, D64, D66; boards `TourB-Liste`,
@@ -849,7 +851,17 @@ The image stops writing the kind-level weekday, hours and mark (PR 7's image rea
   sees. When they see more than they may publish, the dialog says why. « Publier… » and « Retirer… »
   show only when there is something to publish or withdraw. Confirming sends the schedules
   announced (D42).
-- **8a-3, the kind-level writes stop** (the first line of this section).
+- **8a-3a, nothing reads the kind-level weekday, hours and mark.**
+  - The job picks kinds by their rules in force, plans from each rule's own mark, and never gives a kind a rule from its
+    weekday.
+  - A restore of an archive with no rules file (2.33 or older) gives each kind its first rule from what the archive
+    said of it.
+  - `seedDefaultTemplates` gives the midweek and weekend meetings their rule from today. The demo moves that rule to
+    its days and hours, starting it on its first meeting.
+  - The columns are still written, for the previous image. Production on 2026-12-04 had 32 kinds with a weekday, all of
+    them with a rule.
+- **8a-3b, the writes stop** once 8a-3a runs: the seed, the demo, the import, the job's kind mark, ending and changing a
+  rule, the type's creation and copy. The reference snapshots then lose the kind's weekday and hours.
 
 ## 15. PR 9 — Schedules, contract
 

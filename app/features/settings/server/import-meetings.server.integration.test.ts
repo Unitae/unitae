@@ -117,9 +117,10 @@ beforeAll(async () => {
       })
     }
   })
-  // The target as on its first day: the seeded kind meets on Thursdays, and the job already ran.
+  // The target as on its first day: the seeded kind meets on Thursdays, its seeded repetition with it (8a-3a), and the
+  // job already ran.
   await withScope(targetId, async tx => {
-    await tx.eventTemplate.create({
+    const seeded = await tx.eventTemplate.create({
       data: {
         name: 'Réunion de semaine',
         key: KEY,
@@ -129,10 +130,22 @@ beforeAll(async () => {
         congregationId: targetId,
       },
     })
+    await tx.recurrenceRule.create({
+      data: {
+        eventKindId: seeded.id,
+        weekDay: 4,
+        startTime: '19:00',
+        endTime: '20:45',
+        validFrom: dayOf(new Date(), PARIS),
+        congregationId: targetId,
+      },
+    })
     await extendRecurringEvents(tx, { congregationId: targetId, timeZone: PARIS, now: new Date() })
   })
 
   const zip = await exportZip(sourceId)
+  // An archive from before repetitions (2.33) has no such file at all: its kinds' weekday and hours say it all.
+  zip.remove('data/recurrence-rules.ndjson')
   await withScope(targetId, tx => importMeetings(zip, tx, new EntityIdMap(), targetId, async () => undefined))
   const created = await withScope(targetId, async tx => {
     const before = new Set((await tx.event.findMany({ select: { id: true } })).map(event => event.id))
@@ -183,6 +196,34 @@ describe('a restore into a congregation the job already ran for', () => {
     expect(outcome.created[0]! >= today && outcome.created[0]! <= addDays(today, 6)).toBe(true)
     for (const [index, day] of outcome.created.entries()) {
       if (index > 0) expect(day).toBe(addDays(outcome.created[index - 1]!, 7))
+    }
+  })
+})
+
+// The archive-wide sign (8a-3a): one carrying the repetitions file, even empty, says what its kinds repeat; their
+// weekday never gives one back, as a kind whose repetitions were all removed keeps none.
+describe('a restore of an archive carrying its repetitions, none for this kind', () => {
+  it('gives the kind no repetition from its weekday', async () => {
+    const other = (
+      await testDb.congregation.create({
+        data: { name: `Restore rules 2.34 ${ts}`, slug: `restore-rules-234-${ts}`, active: true, timezone: PARIS },
+      })
+    ).id
+    try {
+      const zip = await exportZip(sourceId)
+      const rules = await withScope(other, async tx => {
+        await importMeetings(zip, tx, new EntityIdMap(), other, async () => undefined)
+        return tx.recurrenceRule.count()
+      })
+      expect(rules).toBe(0)
+    } finally {
+      await withScope(other, async tx => {
+        await tx.auditLog.deleteMany({})
+        await tx.event.deleteMany({})
+        await tx.recurrenceRule.deleteMany({})
+        await tx.eventTemplate.deleteMany({})
+      })
+      await testDb.congregation.deleteMany({ where: { id: other } })
     }
   })
 })

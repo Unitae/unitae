@@ -15,7 +15,7 @@ import { revertToRepetition } from './event-own-values.server'
 import { updateTemplate } from './event-templates.server'
 import { createFreeformProgramme } from './freeform-programme.server'
 import { createProgrammeOnDay } from './programme-creation.server'
-import { extendRecurringEvents } from './recurring-events.server'
+import { extendRecurringEvents, syncRecurringKinds } from './recurring-events.server'
 import { createRepetition } from './repetition-writes.server'
 
 // Where an audience goes by itself (spec D55, D57, D62, D80): a kind's default onto what is created of it, a repetition's
@@ -109,7 +109,8 @@ describe('the recurring-events job', () => {
     for (const event of made.events) expect(event.audience).toEqual(made.nobody)
   })
 
-  it('gives the repetition it makes of an older kind that kind’s default', async () => {
+  // Only a restore of an older archive gives a kind its first repetition now (8a-3a): it copies the kind's default.
+  it('gives the repetition a restore of an older archive makes that kind’s default', async () => {
     const made = await inAudienceCongregation(async f => {
       const kind = await f.db.eventTemplate.create({
         data: {
@@ -123,6 +124,11 @@ describe('the recurring-events job', () => {
         },
       })
       await setKindAudience(f.db, kind.id, anciens(f), ctxOf(f))
+      await syncRecurringKinds(
+        f.db,
+        { congregationId: f.congregationId, timeZone: ZONE, now: NOW },
+        new Map([[kind.id, { weekDay: 2, startTime: '19:00', endTime: '20:00', generatedUntil: null }]]),
+      )
       await runJob(f)
       return { events: await events(f, kind.id), anciens: anciens(f) }
     })

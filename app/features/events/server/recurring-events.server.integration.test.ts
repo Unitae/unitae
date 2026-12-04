@@ -52,6 +52,17 @@ beforeAll(async () => {
         },
       })
     ).id
+    // Its repetition, as seeding gives it (8a-3a): the job reads repetitions, never a kind's own weekday.
+    await tx.recurrenceRule.create({
+      data: {
+        eventKindId: templateId,
+        weekDay: 4,
+        startTime: '19:00',
+        endTime: '20:45',
+        validFrom: '2026-01-01',
+        congregationId,
+      },
+    })
     await tx.eventTemplate.create({ data: { name: 'Mémorial', key: `memorial-${ts}`, weekDay: null, congregationId } })
   })
 })
@@ -61,6 +72,7 @@ afterAll(async () => {
     await withScope(congregationId, async tx => {
       await tx.auditLog.deleteMany({})
       await tx.event.deleteMany({})
+      await tx.recurrenceRule.deleteMany({})
       await tx.eventTemplate.deleteMany({})
     })
     await testDb.congregation.deleteMany({ where: { id: congregationId } })
@@ -80,7 +92,7 @@ const events = () =>
   )
 
 describe('extendRecurringEvents', () => {
-  it('creates two months of author-less draft meetings, and none for a template without a weekday', async () => {
+  it('creates two months of author-less draft meetings, and none for a template without a repetition', async () => {
     expect(await run()).toBe(9)
 
     const created = await events()
