@@ -1,10 +1,13 @@
-import type { AttendanceKind } from '~/features/events/model/attendance-kind.type'
+import { type AttendanceKind, countsInAverages } from '~/features/events/model/attendance-kind.type'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
-import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
+import { kindHasPrivate } from '~/features/events/server/event-audience.server'
+import { lockTemplates, TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
 import { syncTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
+import * as m from '~/i18n/paraglide/messages'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
+import { ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
@@ -84,6 +87,7 @@ export async function updateTemplate(
     ),
   ) as typeof scoped
   if (Object.keys(changed).length === 0) return null
+  await refuseCountingPrivate(db, templateId, changed.attendanceKind, congregationId)
 
   const updated = await db.eventTemplate.update({
     where: {
@@ -107,6 +111,27 @@ export async function updateTemplate(
     metadata: { fields: Object.keys(changed) },
   })
   return updated
+}
+
+/**
+ * Refuses to count for the averages a kind something of which is private (D80): its counts are the whole congregation's.
+ * Its row is locked, so an audience set at the same moment is seen.
+ */
+async function refuseCountingPrivate(
+  db: TransactionClient,
+  templateId: number,
+  attendanceKind: AttendanceKind | undefined,
+  congregationId: number,
+) {
+  if (attendanceKind == null || !countsInAverages(attendanceKind)) return
+  await lockTemplates(db, [templateId], congregationId)
+  const { timezone } = await db.congregation.findFirstOrThrow({
+    where: { id: congregationId },
+    select: { timezone: true },
+  })
+  if (await kindHasPrivate(db, templateId, { congregationId, now: new Date(), timeZone: timezone })) {
+    throw new ValidationError('attendanceKind', m.settings_template_counted_private())
+  }
 }
 
 /**

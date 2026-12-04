@@ -1,5 +1,6 @@
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { readRuleAnswers } from '~/features/events/model/rule-values'
+import { copyAudience } from '~/features/events/server/event-audience.server'
 import * as m from '~/i18n/paraglide/messages'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -49,9 +50,12 @@ export async function duplicateTemplate(
       // Its length (D14): a copy of a cleaning week lasts its week.
       wholeDays: source.wholeDays,
       durationDays: source.durationDays,
+      // Its default audience (D62), for the same people.
+      restricted: source.restricted,
       congregationId,
     },
   })
+  await copyAudience(db, { eventKindId: source.id }, { eventKindId: duplicated.id }, congregationId)
   if (source.scheduleTemplates.length > 0) {
     await db.eventKindScheduleTemplate.createMany({
       data: source.scheduleTemplates.map(link => ({
@@ -93,7 +97,7 @@ export async function duplicateTemplate(
 }
 
 /**
- * Copies a kind's repetitions in force or to come: their rhythm, name, end and answers, from today on, as ones the job
+ * Copies a kind's repetitions in force or to come: their rhythm, name, end, answers and audience, from today on, as ones the job
  * has made no event of yet. Not their people: naming them would publish their events and tell them at once (D68, D72).
  */
 async function copyRepetitions(
@@ -106,6 +110,7 @@ async function copyRepetitions(
     // All copied from today: in the order they started, which the copies' ids keep.
     orderBy: [{ validFrom: 'asc' }, { id: 'asc' }],
     select: {
+      id: true,
       weekDay: true,
       startTime: true,
       endTime: true,
@@ -113,18 +118,23 @@ async function copyRepetitions(
       validFrom: true,
       validUntil: true,
       fieldValues: true,
+      restricted: true,
     },
   })
-  if (rules.length === 0) return 0
-  await db.recurrenceRule.createMany({
-    data: rules.map(rule => ({
-      ...rule,
-      validFrom: rule.validFrom < today ? today : rule.validFrom,
-      fieldValues: answersOf(rule.fieldValues, copy.fieldIds),
-      eventKindId: copy.to,
-      congregationId,
-    })),
-  })
+  // One by one, each with its audience.
+  for (const { id, ...rule } of rules) {
+    const copied = await db.recurrenceRule.create({
+      data: {
+        ...rule,
+        validFrom: rule.validFrom < today ? today : rule.validFrom,
+        fieldValues: answersOf(rule.fieldValues, copy.fieldIds),
+        eventKindId: copy.to,
+        congregationId,
+      },
+      select: { id: true },
+    })
+    await copyAudience(db, { recurrenceRuleId: id }, { recurrenceRuleId: copied.id }, congregationId)
+  }
   return rules.length
 }
 

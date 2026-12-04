@@ -8,6 +8,7 @@ import {
   unreadableKind,
   unreadableRule,
 } from '~/features/events/model/recurrence-rule'
+import { copyAudience } from '~/features/events/server/event-audience.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { dayOf, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
@@ -97,7 +98,11 @@ export async function syncKindRule(db: TransactionClient, kind: SyncedKind, ctx:
     firstEventDay: first ? dayOf(first.startDate, ctx.timeZone) : null,
   })
 
-  if (change != null) await db.recurrenceRule.create({ data: { ...change.rule, eventKindId: kind.id, congregationId } })
+  if (change != null) {
+    const rule = await db.recurrenceRule.create({ data: { ...change.rule, eventKindId: kind.id, congregationId } })
+    // For whom its kind's are, by default (D62): its events are made in this same transaction.
+    await copyAudience(db, { eventKindId: kind.id }, { recurrenceRuleId: rule.id }, congregationId)
+  }
 
   const held = await db.recurrenceRule.findMany({
     where: { eventKindId: kind.id, congregationId },

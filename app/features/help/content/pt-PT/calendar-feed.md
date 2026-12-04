@@ -5,12 +5,14 @@ title: Como vejo as minhas designações e ausências no calendário?
 summary: Uma ligação privada para adicionar ao Apple Calendar, Google Calendar ou Outlook.
 module: account
 permission: none
-keywords: calendário, agenda, iCal, ics, Google Calendar, Apple Calendar, Outlook, subscrição, partes, serviços, ausências, ligação
+keywords: calendário, agenda, iCal, ics, Google Calendar, Apple Calendar, Outlook, subscrição, partes, serviços, ausências, ligação, evento, grupo, função, para quem
 related: absences
 order: 3
 ---
 
 As partes e os serviços publicados, bem como as suas ausências, podem aparecer no calendário e manter-se atualizados. Basta adicionar-lhe a ligação do calendário.
+
+Mostra também os eventos que não são para toda a congregação e de que faz parte: os do seu grupo de serviço de campo, de uma função que tem, ou que o indicam. Cada um com o nome, o horário e as informações mostradas nos documentos do quadro.
 
 ## Criar a ligação
 
@@ -27,7 +29,7 @@ Por baixo da ligação, **Consultado pelo calendário**, seguido da hora, indica
 
 ## Alterar ou eliminar a ligação
 
-Mantenha a ligação privada: qualquer pessoa que a tenha consegue ver as suas designações. O menu **…**, junto a **Copiar**, permite alterá-la ou eliminá-la.
+Mantenha a ligação privada: qualquer pessoa que a tenha consegue ver as suas designações e estes eventos. O menu **…**, junto a **Copiar**, permite alterá-la ou eliminá-la.
 
 - **Alterar ligação…** e depois **Alterar ligação**: a ligação antiga deixa de funcionar. Adicione a nova ao calendário.
 - **Eliminar ligação…** e depois **Eliminar ligação**: o calendário deixa de receber atualizações. Pode criar outra ligação mais tarde.

@@ -1,8 +1,10 @@
 import { AttendanceKind, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
+import type { Audience } from '~/features/events/model/audience'
 import { eventDatesOf, MAX_KIND_DAYS } from '~/features/events/model/event-days'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { type KindHabit, kindHabit } from '~/features/events/model/kind-habit'
 import { lastDayRefusal } from '~/features/events/schemas/program-edit.schema'
+import { audienceRefusalMessage, newAudience, writeAudience } from '~/features/events/server/event-audience.server'
 import {
   giveProgramme,
   kindTemplate,
@@ -48,6 +50,8 @@ export interface CreationTiming {
   startTime?: string
   endTime?: string
   lastDay?: string
+  /** « Pour qui »; its kind's default when the form says nothing of it. */
+  audience?: Audience
 }
 
 const HOURS = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -67,6 +71,8 @@ export async function createProgrammeOnDay(
   input: { templateId: number; day: string } & CreationTiming,
   ctx: CreationContext,
 ): Promise<CreatedProgramme> {
+  // Read once its row is held: counted for the averages meanwhile, it is seen counted (D80).
+  await lockTemplates(db, [input.templateId], ctx.congregationId)
   const loaded = await db.eventTemplate.findFirst({
     where: { id: input.templateId, congregationId: ctx.congregationId, key: NOT_A_SYSTEM_TEMPLATE },
     include: TEMPLATE_INCLUDE,
@@ -76,8 +82,13 @@ export async function createProgrammeOnDay(
   const today = dayOf(new Date(), ctx.timezone)
   const habit = (await kindHabits(db, [template.id], { congregationId: ctx.congregationId, today })).get(template.id)
   const dates = datesOf(template, habit ?? kindHabit([], today), loaded.attendanceKind, input, ctx.timezone)
-
-  await lockTemplates(db, [template.id], ctx.congregationId)
+  const audience = await newAudience(
+    db,
+    input.audience,
+    { id: template.id, attendanceKind: loaded.attendanceKind },
+    ctx.congregationId,
+  )
+  if ('refused' in audience) throw new ValidationError('audience', audienceRefusalMessage(audience.refused))
   const sameDay = await db.event.findMany({
     where: {
       congregationId: ctx.congregationId,
@@ -90,7 +101,7 @@ export async function createProgrammeOnDay(
   // The one holding a programme first, else the first: that is where the person is sent.
   const existing = sameDay.find(event => (event._count?.items ?? 0) > 0) ?? sameDay[0]
   if (existing) throw new ProgrammeExistsError(existing.id)
-  return createProgramme(db, template, input.day, dates, ctx)
+  return createProgramme(db, template, input.day, { ...dates, audience: audience.audience }, ctx)
 }
 
 /** The event's dates from its kind and what the form gives beyond it; refused with the field named. */
@@ -125,7 +136,7 @@ async function createProgramme(
   db: TransactionClient,
   template: TemplateWithRelations,
   day: string,
-  dates: { startDate: Date; endDate: Date; allDay: boolean },
+  { audience, ...dates }: { startDate: Date; endDate: Date; allDay: boolean; audience: Audience },
   ctx: CreationContext,
 ): Promise<CreatedProgramme> {
   const event = await db.event.create({
@@ -134,8 +145,11 @@ async function createProgramme(
       ...dates,
       templateId: template.id,
       createdById: ctx.actorId,
+      // Private from the start; who it is for is written next, in the same transaction.
+      restricted: audience.restricted,
       congregationId: ctx.congregationId,
     },
   })
+  await writeAudience(db, { eventId: event.id }, audience, ctx.congregationId)
   return giveProgramme(db, template, event.id, day, ctx)
 }
