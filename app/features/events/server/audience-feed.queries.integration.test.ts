@@ -88,6 +88,68 @@ describe('getPersonalAssignments, the events one is in the audience of', () => {
     })
   })
 
+  it('writes answers as the board does, its kind’s only, gives whole days their days, and nothing to who has left', async () => {
+    const outcome = await inAudienceCongregation(async f => {
+      const cid = f.congregationId
+      const account = await f.db.userAccount.create({
+        data: { email: `n-${cid}@test.com`, password: 'x', memberId: f.members[2], congregationId: cid },
+      })
+      const field = (eventKindId: number, name: string, type: string, order: number) =>
+        f.db.eventKindField.create({ data: { eventKindId, name, type, order, congregationId: cid } })
+      const other = await f.db.eventTemplate.create({
+        data: { name: 'Autre', key: `autre-${cid}`, congregationId: cid },
+      })
+      const [chez, jusquau, consignes, ailleurs] = [
+        await field(f.kindId, 'Chez', 'person', 1),
+        await field(f.kindId, 'Jusqu’au', 'date', 2),
+        await field(f.kindId, 'Consignes', 'longText', 3),
+        await field(other.id, 'Ailleurs', 'text', 1),
+      ]
+      const event = await f.db.event.create({
+        data: {
+          name: 'Nettoyage',
+          startDate: new Date('2027-01-04T00:00:00+01:00'),
+          endDate: new Date('2027-01-10T23:59:00+01:00'),
+          allDay: true,
+          templateId: f.kindId,
+          status: 'released',
+          congregationId: cid,
+        },
+      })
+      await writeAudience(f.db, { eventId: event.id }, f.some({ members: [f.members[2]] }), cid)
+      await f.db.member.update({ where: { id: f.members[0] }, data: { anonymizedAt: new Date('2026-06-01') } })
+      await f.db.eventFieldValue.createMany({
+        data: [
+          { eventId: event.id, fieldId: chez.id, value: '', memberId: f.members[0], congregationId: cid },
+          { eventId: event.id, fieldId: jusquau.id, value: '2027-01-10', congregationId: cid },
+          { eventId: event.id, fieldId: consignes.id, value: 'Vitres\nEntrée', congregationId: cid },
+          { eventId: event.id, fieldId: ailleurs.id, value: 'Annexe', congregationId: cid },
+        ],
+      })
+      // Its own last change long ago: the entry is dated by its answers.
+      const old = new Date('2026-01-01T00:00:00Z')
+      await f.db.event.update({ where: { id: event.id }, data: { updatedAt: old } })
+      const answered = (await f.db.eventFieldValue.findFirstOrThrow({ where: { fieldId: consignes.id } })).updatedAt
+      const held = await getPersonalAssignments(f.db, account.id, cid, SINCE)
+      await f.db.member.update({ where: { id: f.members[2] }, data: { leftAt: new Date('2026-12-02') } })
+      const afterLeaving = await getPersonalAssignments(f.db, account.id, cid, SINCE)
+      return { held: held.filter(item => item.kind === 'audience-event'), afterLeaving, answered }
+    })
+    expect(outcome.held).toHaveLength(1)
+    expect(outcome.held[0]?.updatedAt).toEqual(outcome.answered)
+    expect(outcome.held[0]).toMatchObject({
+      allDay: true,
+      start: new Date('2027-01-04T00:00:00Z'),
+      end: new Date('2027-01-11T00:00:00Z'),
+    })
+    expect(outcome.held[0]?.description.split('\n')).toEqual([
+      'Chez : Utilisateur anonymisé',
+      'Jusqu’au : dimanche 10 janvier 2027',
+      'Consignes : Vitres / Entrée',
+    ])
+    expect(outcome.afterLeaving.filter(item => item.kind === 'audience-event')).toEqual([])
+  })
+
   it('holds nothing for an account without a record or a role', async () => {
     const items = await inAudienceCongregation(async f => {
       await writeAudience(f.db, { eventId: f.eventId }, f.some({ groups: [f.groups[0]] }), f.congregationId)

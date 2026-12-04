@@ -14,7 +14,7 @@ export interface AudienceEvent {
     label: string
     type: string
     value: string
-    member: { firstname: string | null; lastname: string | null } | null
+    member: { firstname: string | null; lastname: string | null; anonymizedAt: Date | null } | null
   }[]
 }
 
@@ -54,23 +54,28 @@ export async function audienceEventsOf(
         where: { field: { showOnDocuments: true } },
         select: {
           value: true,
+          updatedAt: true,
           field: { select: { id: true, name: true, type: true, order: true, eventKindId: true } },
-          member: { select: { firstname: true, lastname: true } },
+          member: { select: { firstname: true, lastname: true, anonymizedAt: true } },
         },
       },
     },
   })
-  return rows.map(({ templateId, fieldValues, ...event }) => ({
-    ...event,
+  return rows.map(({ templateId, fieldValues, ...event }) => {
     // Answers to another kind's questions stay stored after « Changer le type »: only this kind's are shown.
-    answers: fieldValues
-      .filter(answer => answer.field.eventKindId === templateId)
-      .sort((a, b) => a.field.order - b.field.order || a.field.id - b.field.id)
-      .map(answer => ({
-        label: answer.field.name,
-        type: answer.field.type,
-        value: answer.value,
-        member: answer.member,
-      })),
-  }))
+    const shown = fieldValues.filter(answer => answer.field.eventKindId === templateId)
+    return {
+      ...event,
+      // Its last change, its answers' included, as the board dates a document: a calendar then takes a changed answer.
+      updatedAt: new Date(Math.max(event.updatedAt.getTime(), ...shown.map(answer => answer.updatedAt.getTime()))),
+      answers: shown
+        .sort((a, b) => a.field.order - b.field.order || a.field.id - b.field.id)
+        .map(answer => ({
+          label: answer.field.name,
+          type: answer.field.type,
+          value: answer.value,
+          member: answer.member,
+        })),
+    }
+  })
 }

@@ -30,7 +30,10 @@ export async function findUserByCalendarFeedToken(
     include: { user: { include: { member: { select: { firstname: true, lastname: true } } } } },
   })
 
-  return record ? { tokenId: record.id, user: record.user } : null
+  // A deactivated or anonymized account's link finds nobody, as its sign-in does: the feed holds its assignments and the
+  // private events of its audiences (D81).
+  if (record == null || !record.user.active || record.user.anonymizedAt != null) return null
+  return { tokenId: record.id, user: record.user }
 }
 
 export function touchCalendarFeedToken(tokenId: number): void {
