@@ -30,20 +30,14 @@ export function useRememberedTypes(kindIds: readonly number[], memoryKey: string
     if (navigationType === 'REPLACE') {
       if (!changed) return
       try {
-        localStorage.setItem(key, JSON.stringify(hiddenTypes(kindIds, shown)))
+        localStorage.setItem(key, JSON.stringify(hiddenTypes(kindIds, shown, readMemory(key))))
       } catch {
         // No storage: nothing is remembered.
       }
       return
     }
     if (shown.length > 0) return
-    let remembered: unknown = null
-    try {
-      remembered = JSON.parse(localStorage.getItem(key) ?? 'null')
-    } catch {
-      return
-    }
-    const types = shownTypes(kindIds, remembered)
+    const types = shownTypes(kindIds, readMemory(key))
     if (types == null) return
     setParams(
       prev => {
@@ -54,4 +48,13 @@ export function useRememberedTypes(kindIds: readonly number[], memoryKey: string
       { replace: true, preventScrollReset: true },
     )
   }, [location.key])
+}
+
+/** The remembered types, or null without storage or when what is stored does not read. */
+function readMemory(key: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null')
+  } catch {
+    return null
+  }
 }

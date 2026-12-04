@@ -30,10 +30,16 @@ export function chipStatus(chip: ScheduleChip): { tone: Tone; state: ChipState }
   return { tone: 'warning', state: chip.filled < chip.total ? 'count' : 'to-publish' }
 }
 
-/** The types to remember as hidden, from the ones the address shows (none: every type). */
-export function hiddenTypes(kindIds: readonly number[], shown: readonly string[]): number[] {
+/**
+ * The types to remember as hidden, from the ones the address shows (none: every type, nothing hidden). A type
+ * remembered as hidden that is not offered right now — a private type whose events are not in these weeks — stays so.
+ */
+export function hiddenTypes(kindIds: readonly number[], shown: readonly string[], remembered: unknown): number[] {
   if (shown.length === 0) return []
-  return kindIds.filter(id => !shown.includes(String(id)))
+  const kept = Array.isArray(remembered)
+    ? remembered.filter((id): id is number => typeof id === 'number' && !kindIds.includes(id))
+    : []
+  return [...kept, ...kindIds.filter(id => !shown.includes(String(id)))]
 }
 
 /**

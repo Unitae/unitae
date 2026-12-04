@@ -28,6 +28,8 @@ interface ProgrammeListProps {
   memoryKey: string
   /** Whether the reader would see any event at all, in any period. */
   hasAnyProgramme: boolean
+  /** May fill or publish some schedule: « À préparer » shows. */
+  canPrepare: boolean
   canCreate: boolean
   timeZone: string
   now: Date
@@ -45,6 +47,7 @@ export function ProgrammeList({
   kinds,
   memoryKey,
   hasAnyProgramme,
+  canPrepare,
   canCreate,
   timeZone,
   now,
@@ -107,9 +110,9 @@ export function ProgrammeList({
         <QuickViews
           label={m.programs_filter_label()}
           views={[
-            { value: 'upcoming', label: m.programs_list_view_upcoming() },
-            { value: 'prepare', label: m.programs_list_view_prepare() },
-            { value: 'past', label: m.programs_list_view_past() },
+            { value: 'upcoming' as const, label: m.programs_list_view_upcoming() },
+            ...(canPrepare ? [{ value: 'prepare' as const, label: m.programs_list_view_prepare() }] : []),
+            { value: 'past' as const, label: m.programs_list_view_past() },
           ]}
           value={window.view}
           onChoose={choose}

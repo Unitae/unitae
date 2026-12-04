@@ -79,6 +79,8 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const publishable = await publishableScheduleIds(db, can, currentUser.id, ids, congregationId)
     // « Gérer », or a schedule template's responsible: may act on some draft, and add a schedule to an event (D39).
     const actsOnSchedules = canManage || (await answersForASchedule(db, currentUser.id, congregationId))
+    // « À préparer » for who may fill or publish some schedule; the others read « À venir » (the same weeks).
+    const canPrepare = actsOnSchedules || canPublish || canAssign
 
     // Only what the page shows: the row's own fields (its kind by id, for « Types »), the schedules the reader sees, the
     // absences for who may reassign them.
@@ -115,7 +117,8 @@ export function loader({ request, context }: Route.LoaderArgs) {
 
     return {
       programmes,
-      window,
+      window: canPrepare || window.view !== 'prepare' ? window : { ...window, view: 'upcoming' as const },
+      canPrepare,
       kinds: await listKindChoices(
         db,
         congregationId,

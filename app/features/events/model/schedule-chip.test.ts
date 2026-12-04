@@ -46,9 +46,15 @@ describe('the remembered « Types »', () => {
   const kinds = [1, 2, 3, 4]
 
   it('remembers the types hidden, so a type created later shows', () => {
-    expect(hiddenTypes(kinds, ['1', '3'])).toEqual([2, 4])
-    expect(hiddenTypes(kinds, [])).toEqual([])
+    expect(hiddenTypes(kinds, ['1', '3'], [])).toEqual([2, 4])
+    expect(hiddenTypes(kinds, [], [2])).toEqual([])
     expect(shownTypes([...kinds, 5], [2, 4])).toEqual(['1', '3', '5'])
+  })
+
+  // A private type offered only while its events are shown (listKindChoices) stays hidden when it is not offered.
+  it('keeps hidden a type remembered as such that is not offered right now', () => {
+    expect(hiddenTypes(kinds, ['1'], [9, 2])).toEqual([9, 2, 3, 4])
+    expect(hiddenTypes(kinds, ['1'], 'nonsense')).toEqual([2, 3, 4])
   })
 
   it('filters nothing when nothing, or everything, was hidden, or when the memory does not read', () => {

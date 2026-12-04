@@ -436,6 +436,16 @@ describe('/programs — what the list receives', () => {
     }
   })
 
+  // « À préparer » only for who can prepare something: filling or publishing some schedule.
+  it('offers « À préparer » only to who can prepare something, and reads « À venir » for the others', async () => {
+    const reader = await load([], {}, '?view=prepare')
+    expect({ view: reader.window.view, canPrepare: reader.canPrepare }).toEqual({ view: 'upcoming', canPrepare: false })
+    expect((await load([], { kinds: [4] })).canPrepare).toBe(false)
+    expect((await load([Permission.CanAssignProgramParts])).canPrepare).toBe(true)
+    expect((await load([Permission.CanPublishPrograms])).canPrepare).toBe(true)
+    expect((await load([], { service: [5] }, '?view=prepare')).window.view).toBe('prepare')
+  })
+
   // The days are the congregation's: from its midnight today to its last instant on the eighth Sunday.
   it('asks for the window in the congregation’s zone', async () => {
     await load([])

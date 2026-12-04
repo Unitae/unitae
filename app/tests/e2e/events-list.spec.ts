@@ -18,6 +18,10 @@ test.describe('Events list', () => {
     const loggedIn = await login(page, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD)
     if (!loggedIn) test.skip()
     await page.setViewportSize({ width: 1440, height: 1000 })
+    // A congregation with no event yet shows the empty page, with no views nor filters.
+    await page.goto('/programs')
+    await page.waitForLoadState('networkidle')
+    if ((await page.getByRole('searchbox').count()) === 0) test.skip(true, 'No event in this congregation yet')
   })
 
   test('reads the weeks ahead, what to prepare, and the weeks past', async ({ page }) => {
