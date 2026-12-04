@@ -219,6 +219,24 @@ export async function repeatedEventIds(
   return new Set(repeated.map(event => event.id))
 }
 
+/**
+ * The groups each listed event is for, when it is for groups only (D62): the calendar draws those at the same hours as
+ * one block (§6.1). An event for everyone, or for a role or a person too, is left out, as one whose groups are all gone
+ * (private still, D81). Given events the reader was shown already.
+ */
+export async function groupAudiences(
+  db: TransactionClient,
+  eventIds: readonly number[],
+  congregationId: number,
+): Promise<Map<number, string[]>> {
+  if (eventIds.length === 0) return new Map()
+  const events = await db.event.findMany({
+    where: { id: { in: [...eventIds] }, congregationId, audience: { some: {}, every: { groupId: { not: null } } } },
+    select: { id: true, audience: { select: { group: { select: { name: true } } }, orderBy: { id: 'asc' } } },
+  })
+  return new Map(events.map(event => [event.id, event.audience.flatMap(row => (row.group ? [row.group.name] : []))]))
+}
+
 /** Whether a programme the reader may see exists at all, drafts counted only for a reader who may see them: the empty list says which. */
 export async function congregationHasProgrammes(
   db: TransactionClient,

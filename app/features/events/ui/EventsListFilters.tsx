@@ -23,18 +23,27 @@ function typesField(kinds: Kinds): FilterField {
   }
 }
 
+/**
+ * The dates filter, null while off; left out where the page has none (the calendar steps from week to week).
+ */
+type DatesProp = { dates?: ListPeriod | null }
+
 /** « Filtres » on the events list: the types shown (remembered, use-remembered-types) and dates in place of the weeks. */
-export function EventsListFilters({ kinds, dates }: { kinds: Kinds; dates: ListPeriod | null }) {
+export function EventsListFilters({ kinds, dates }: { kinds: Kinds } & DatesProp) {
   return (
     <FiltersPopover
       fields={[typesField(kinds)]}
-      extra={{ content: <DatesFilter dates={dates} />, params: DATE_PARAMS, active: dates != null }}
+      extra={
+        dates === undefined
+          ? undefined
+          : { content: <DatesFilter dates={dates} />, params: DATE_PARAMS, active: dates != null }
+      }
     />
   )
 }
 
 /** The filters on, under the toolbar: « Types : … » and « Dates : 1 déc. – 31 janv. 2027 ». */
-export function EventsListFilterChips({ kinds, dates }: { kinds: Kinds; dates: ListPeriod | null }) {
+export function EventsListFilterChips({ kinds, dates }: { kinds: Kinds } & DatesProp) {
   const [params] = useSearchParams()
   const chips: FilterChip[] = [
     ...activeFilterChips([typesField(kinds)], params),
@@ -42,7 +51,7 @@ export function EventsListFilterChips({ kinds, dates }: { kinds: Kinds; dates: L
       ? []
       : [{ key: 'from', params: DATE_PARAMS, label: m.programs_filter_dates(), value: formatDays(dates) }]),
   ]
-  return <FilterChipBar chips={chips} clearParams={[TYPE_PARAM, ...DATE_PARAMS]} />
+  return <FilterChipBar chips={chips} clearParams={dates === undefined ? [TYPE_PARAM] : [TYPE_PARAM, ...DATE_PARAMS]} />
 }
 
 /**

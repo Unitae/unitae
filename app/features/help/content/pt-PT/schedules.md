@@ -5,7 +5,7 @@ title: Como preparar e publicar os planeamentos de uma reunião?
 summary: Publicar cada planeamento ao seu ritmo, adicionar um, renomeá-lo, eliminá-lo, alterar o tipo da reunião.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: planeamento, planeamentos, lista de eventos, próximos, por preparar, passados, tipos, filtros, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável, duração, vários dias, dias inteiros, grupo, texto livre
+keywords: planeamento, planeamentos, lista de eventos, calendário, semana, próximos, por preparar, passados, tipos, filtros, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável, duração, vários dias, dias inteiros, grupo, texto livre
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -33,6 +33,10 @@ Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa 
 Em **Reuniões › Eventos**, cada evento ocupa uma linha: o dia, a hora, o nome, o sinal de repetição quando vem de uma recorrência, e uma etiqueta por cada planeamento que pode ver, com o seu estado: **vazio**, **por preencher**, **5 de 7**, **por publicar**, **publicado**, ou quem ocupa o seu único lugar. A etiqueta diz também quantas pessoas estão ausentes no dia da sua parte, a quem as pode substituir: a laranja enquanto o planeamento é um rascunho, a vermelho depois de publicado. Um evento futuro sem planeamento propõe **Adicionar um planeamento**; enquanto não for publicado, fica marcado como **Rascunho**.
 
 **Próximos** mostra as próximas oito semanas, **Passados** as últimas oito, e **Mostrar mais 8 semanas**, por baixo da lista, vai mais longe. **Por preparar** só mantém o que pode preparar: um planeamento por publicar, um lugar por preencher, uma pessoa ausente por substituir, um evento sem planeamento por publicar. **Filtros** escolhe os **Tipos** mostrados, que a lista memoriza para si neste dispositivo, e **Datas** em vez das semanas. A pesquisa lê as semanas mostradas.
+
+## O calendário
+
+**Calendário**, ao lado de **Lista** no topo da página, mostra uma semana de cada vez: cada evento no seu dia e à sua hora, com a cor do seu tipo, e os eventos de vários dias numa faixa por baixo dos dias. Um contorno tracejado indica que um planeamento que pode ver ainda é um rascunho; um fundo cinzento, que não vê nenhum. Os eventos para grupos à mesma hora, como a pregação por grupo, ficam num só bloco, que propõe o evento de cada grupo. **Hoje** e as setas mudam de semana, e **Filtros** escolhe os **Tipos**, os mesmos da lista. A lista continua a ser o sítio onde se prepara e publica.
 
 ## Eventos de vários dias
 

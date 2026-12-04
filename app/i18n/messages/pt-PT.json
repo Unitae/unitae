@@ -8514,5 +8514,18 @@
             }
         }
     ],
-    "programs_bulk_withdraw_not_yours_hint": "Só o responsável de um planeamento o retira, ou alguém que pode publicar todos os eventos."
+    "programs_bulk_withdraw_not_yours_hint": "Só o responsável de um planeamento o retira, ou alguém que pode publicar todos os eventos.",
+    "programs_display_label": "Vista",
+    "programs_display_list": "Lista",
+    "programs_display_calendar": "Calendário",
+    "programs_calendar_meta_title": "Calendário de eventos - Unitae",
+    "programs_calendar_previous_week": "Semana anterior",
+    "programs_calendar_next_week": "Semana seguinte",
+    "programs_calendar_today": "Hoje",
+    "programs_calendar_whole_days": "Dias",
+    "programs_calendar_draft": "Rascunho",
+    "programs_calendar_no_schedule": "Sem planeamento",
+    "programs_calendar_legend_marks": "Contorno tracejado: pelo menos um planeamento em rascunho · fundo cinzento: sem planeamento",
+    "programs_calendar_empty": "Sem eventos esta semana",
+    "programs_calendar_groups": "{count} grupos: {names}"
 }

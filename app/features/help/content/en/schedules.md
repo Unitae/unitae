@@ -5,7 +5,7 @@ title: How do I prepare and publish a meeting’s schedules?
 summary: Publish each schedule at its own pace, add one, rename it, delete it, change the meeting’s kind.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: schedule, schedules, events list, upcoming, to prepare, past, types, filters, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge, length, several days, whole days, group, free text
+keywords: schedule, schedules, events list, calendar, week, upcoming, to prepare, past, types, filters, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge, length, several days, whole days, group, free text
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -33,6 +33,10 @@ A schedule a meeting does not need can be deleted afterwards from that meeting. 
 In **Meetings › Events**, each event fits on one line: its day, its time, its name, the repeat sign when a recurrence made it, and a tag for each schedule you can see, with its state: **empty**, **unfilled**, **5 of 7**, **to publish**, **published**, or who holds its only slot. The tag also says how many people are away on the day of their part, to those who can replace them: orange while the schedule is a draft, red once it is published. An upcoming event without a schedule offers **Add a schedule**; until it is published, it is marked **Draft**.
 
 **Upcoming** shows the next eight weeks, **Past** the last eight, and **Show 8 more weeks**, under the list, goes further. **To prepare** keeps only what you can prepare: a schedule to publish, a slot to fill, someone away to replace, an event without a schedule to publish. **Filters** chooses the **Types** shown, which the list remembers for you on this device, and **Dates** in place of the weeks. The search reads the weeks shown.
+
+## The calendar
+
+**Calendar**, beside **List** at the top of the page, shows one week at a time: each event on its day and at its time, in its type’s colour, and events of several days as a band under the days. A dashed border says a schedule you can see is still a draft; a grey background, that you can see none. Events for groups at the same time, such as field service by group, share one block, which offers each group’s event. **Today** and the arrows change the week, and **Filters** chooses the **Types**, the same as in the list. The list stays the place to prepare and publish.
 
 ## Events lasting several days
 

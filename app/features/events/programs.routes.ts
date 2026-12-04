@@ -4,6 +4,7 @@ export const programsRoutes = [
   ...prefix('programs', [
     index('features/events/routes/programs/list.tsx'),
     route('new', 'features/events/routes/programs/new.tsx'),
+    route('calendar', 'features/events/routes/programs/calendar.tsx'),
     route('bulk-delete', 'features/events/routes/programs/bulk-delete.tsx'),
     route('bulk-release', 'features/events/routes/programs/bulk-release.tsx'),
     route('bulk-release-preview', 'features/events/routes/programs/bulk-release-preview.tsx'),

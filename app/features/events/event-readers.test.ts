@@ -131,7 +131,7 @@ const WITH: Record<string, number> = {
   'app/features/events/server/list-user-cadence.server.ts': 3,
   'app/features/events/server/list-user-service-cadence.server.ts': 3,
   'app/features/events/server/member-engagement.queries.ts': 4,
-  'app/features/events/server/programme-list.queries.ts': 4,
+  'app/features/events/server/programme-list.queries.ts': 5,
   'app/features/events/server/slot-candidate-facts.server.ts': 6,
 }
 

@@ -1,10 +1,10 @@
-import { Plus } from 'lucide-react'
-import { Link, redirect, type ShouldRevalidateFunctionArgs } from 'react-router'
+import { redirect, type ShouldRevalidateFunctionArgs } from 'react-router'
 
 import { listWindow, WINDOW_PARAMS } from '~/features/events/model/list-window'
 import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { eventsListRows } from '~/features/events/server/events-list-rows.server'
 import { congregationHasProgrammes, listKindChoices } from '~/features/events/server/programme-list.queries'
+import { EventsPageHeader } from '~/features/events/ui/EventsPageHeader'
 import { ProgrammeList } from '~/features/events/ui/ProgrammeList'
 import * as m from '~/i18n/paraglide/messages'
 import {
@@ -15,8 +15,6 @@ import {
 } from '~/shared/auth/route-context.server'
 import logger from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
-import { Button } from '~/shared/ui/button'
-import { PageHeader } from '~/shared/ui/PageHeader'
 import { dayOf, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
 
 import type { Route } from './+types/list'
@@ -105,23 +103,9 @@ export function shouldRevalidate({
 }
 
 export default function ProgramListPage({ loaderData }: Route.ComponentProps) {
-  const { canCreate } = loaderData
   return (
     <div className="flex max-w-6xl flex-col gap-4">
-      <PageHeader
-        title={m.programs_page_title()}
-        breadcrumbs={[{ label: m.sidebar_programs() }]}
-        actions={
-          canCreate && (
-            <Button asChild size="sm">
-              <Link to="/programs/new">
-                <Plus aria-hidden="true" />
-                {m.programs_new_button()}
-              </Link>
-            </Button>
-          )
-        }
-      />
+      <EventsPageHeader display="list" canCreate={loaderData.canCreate} />
       <ProgrammeList {...loaderData} now={new Date(loaderData.now)} />
     </div>
   )

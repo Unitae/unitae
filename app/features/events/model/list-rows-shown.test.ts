@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { rowsShown } from './list-rows-shown'
+import { rowsOfTypes, rowsShown } from './list-rows-shown'
 import type { ProgrammeRowData } from './programme-list.type'
 
 const row = (id: number, overrides: Partial<ProgrammeRowData>): ProgrammeRowData => ({
@@ -56,5 +56,16 @@ describe('the rows the events list shows', () => {
     expect(ids(rowsShown(ROWS, { view: 'upcoming', types: [], query: 'REPAS', kinds: KINDS }))).toEqual([4])
     expect(ids(rowsShown(ROWS, { view: 'upcoming', types: [], query: 'autre evenement', kinds: KINDS }))).toEqual([4])
     expect(ids(rowsShown(ROWS, { view: 'upcoming', types: [], query: 'zzz', kinds: KINDS }))).toEqual([])
+  })
+})
+
+describe('the rows of the types chosen, as the calendar reads them', () => {
+  it('keeps every view, the types chosen and an event without a type', () => {
+    expect(ids(rowsOfTypes(ROWS, ['7'], KINDS))).toEqual([3, 5])
+    expect(ids(rowsOfTypes(ROWS, [], KINDS))).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('filters nothing on a type it does not offer', () => {
+    expect(ids(rowsOfTypes(ROWS, ['99'], KINDS))).toEqual([1, 2, 3, 4, 5])
   })
 })

@@ -171,7 +171,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7e | Audiences — shipped: groups, roles, people; kind default (D62, D80), in steps so nothing can be private before every reader hides it: 7e-1 the storage and the archive (2.36) (#760), 7e-2 the visibility rule in every reader (#761), 7e-3a setting it, its copies and refusals, no screen (#764), 7e-3b « Pour qui » on kinds, repetitions and events, which makes it reachable (#767), 7e-3c the calendar feed (#766) | bump | yes |
 | 7f | Demo seed with the new kinds: field service meetings (eight recurrences, one by group on Sunday for that group), cleaning weeks and public witnessing by group, their board documents (in review) | — | none |
 | 8a | Redesigned list | — | yes |
-| 8b | Weekly calendar | — | yes |
+| 8b | Weekly calendar, in two PRs: 8b-1 the week grid on a wide screen, per-group events merged (in review); 8b-2 the phone layout | — | yes |
 | 9 | Schedules — contract | — | none |
 | 10 | Rule contract | — | none |
 | Doc 1 | Event documents: Liste d’évènements — shipped (#736) | — | yes |
@@ -862,6 +862,19 @@ kind's last rule nulls its weekday: an image that stopped that write would let a
     one, and a kind's only rule with no mark the kind's.
 - **8a-3b, the writes stop** once 8a-3a runs: the seed, the demo, the import, the job's kind mark, ending and changing a
   rule, the type's creation and copy. The reference snapshots then lose the kind's weekday and hours.
+
+8b ships in two PRs (user, 2026-12-04):
+
+- **8b-1, the week grid.** Route `programs/calendar` (`?week=`, any day of it), the list's own rows (one server path for
+  both, `eventsListRows`), the list's remembered « Types » and no dates (the arrows and « Aujourd’hui » step weeks). The
+  switch is not remembered: « Évènements » opens the list. 8:00 to 22:00, widened to the week's events; an event of
+  hours stays in its day, drawn to midnight when it goes past it; events of whole days in the band. A block says its
+  hours, then its state in words; dashed while a schedule the reader sees is a draft, grey while they see none, so a
+  hidden draft shows nothing. Events of one type, name and hours, each for groups only, make one block
+  (« 2 groupes : NORD, SUD ») that opens a menu of the groups; an event for groups shown alone names none (D81). On a
+  narrow screen the grid scrolls within its frame. E2E: `events-calendar.spec.ts`.
+- **8b-2, the phone.** Below a tablet's width, the week's days one under the other: each day's events of whole days,
+  then its blocks with their hours, the same marks and the same arrows.
 
 ## 15. PR 9 — Schedules, contract
 
