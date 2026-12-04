@@ -168,9 +168,8 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7d-3b-1 | « Arrêter… » and « Changer la fin… »: a repetition's last day, after a dialog saying what goes and who is told (D32, D67, D78) — shipped (#754) | — | yes |
 | 7d-3b-2 | Deleting a kind with its events, past ones included, after a warning; counts still block it (D67, D79) — shipped (#755) | — | yes |
 | 7d-3b-3 | Defaults reviewed (2026-12-03): a copied kind takes the repetitions, a kind of more than 7 days may have one, « Créer » on a past week opens on its day — shipped (#756) | — | yes |
-| 7e | Audiences: groups, roles, people; kind default (D62, D80), in steps so nothing can be private before every reader hides it: 7e-1 the storage and the archive (2.36) (#760), 7e-2 the visibility rule in every reader (#761), 7e-3a setting it, its copies and refusals, no screen (in review), 7e-3b « Pour qui » on kinds, repetitions and events, which makes it reachable (in review), 7e-3c the calendar feed (#766) | bump | yes |
+| 7e | Audiences: groups, roles, people; kind default (D62, D80), in steps so nothing can be private before every reader hides it: 7e-1 the storage and the archive (2.36) (#760), 7e-2 the visibility rule in every reader (#761), 7e-3a setting it, its copies and refusals, no screen (#764), 7e-3b « Pour qui » on kinds, repetitions and events, which makes it reachable (in review), 7e-3c the calendar feed (#766) | bump | yes |
 ||||||| e2df57d8
-| 7e | Audiences: groups, roles, people; kind default (D62, D80), in steps so nothing can be private before every reader hides it: 7e-1 the storage and the archive (2.36) (#760), 7e-2 the visibility rule in every reader (#761), 7e-3a setting it, its copies and refusals, no screen (in review), 7e-3b « Pour qui » on kinds, repetitions and events, which makes it reachable, 7e-3c the calendar feed (#766) | bump | yes |
 | 7f | Demo seed with the new kinds | — | none |
 | 8a | Redesigned list | — | yes |
 | 8b | Weekly calendar | — | yes |
