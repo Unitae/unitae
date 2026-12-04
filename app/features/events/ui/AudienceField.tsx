@@ -16,6 +16,11 @@ interface AudienceFieldProps {
   defaultValue: Audience
   /** Its kind is counted for the averages: « Certains seulement » is not offered, with the reason (D80). */
   counted?: boolean
+  /**
+   * Something new, created as it is shown: the value is always sent. An edit form sends it only once changed, so that a
+   * page opened before someone else changed it never puts the old value back, opening what was made private meanwhile.
+   */
+  sendAlways?: boolean
   errors?: string[]
 }
 
@@ -27,7 +32,13 @@ const isPrivate = (audience: Audience) => audience.restricted || !namesNobody(au
  * « Pour qui » (spec D81): the whole congregation, or some only, then the groups, roles and people chosen, which add up.
  * Sent as one field (`audience`), so that it is one change. Nothing marks it anywhere else.
  */
-export function AudienceField({ choices, defaultValue, counted = false, errors }: AudienceFieldProps) {
+export function AudienceField({
+  choices,
+  defaultValue,
+  counted = false,
+  sendAlways = false,
+  errors,
+}: AudienceFieldProps) {
   const id = useId()
   const [restricted, setRestricted] = useState(isPrivate(defaultValue))
   const [lists, setLists] = useState<Lists>({
@@ -36,6 +47,7 @@ export function AudienceField({ choices, defaultValue, counted = false, errors }
     members: [...defaultValue.members],
   })
   const value = restricted ? audienceFieldValue({ restricted: true, ...lists }) : audienceFieldValue(FOR_EVERYONE)
+  const shown = audienceFieldValue(isPrivate(defaultValue) ? { ...defaultValue, restricted: true } : FOR_EVERYONE)
   // Saved private to nobody, as it is still: said, never cleared by the page (D80).
   const nobodyLeft =
     restricted && namesNobody({ restricted, ...lists }) && isPrivate(defaultValue) && namesNobody(defaultValue)
@@ -43,7 +55,7 @@ export function AudienceField({ choices, defaultValue, counted = false, errors }
   const set = (list: keyof Lists) => (next: number[]) => setLists(current => ({ ...current, [list]: next }))
   return (
     <div className="flex flex-col gap-3">
-      <input type="hidden" name={AUDIENCE_FIELD} value={value} />
+      {(sendAlways || value !== shown) && <input type="hidden" name={AUDIENCE_FIELD} value={value} />}
       <RadioGroup
         value={restricted ? 'some' : 'everyone'}
         onValueChange={next => setRestricted(next === 'some')}

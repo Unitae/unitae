@@ -187,6 +187,7 @@ export function CreationSingleSections(props: SectionsProps) {
               key={freeform ? FREEFORM : template?.id}
               choices={audienceChoices}
               defaultValue={freeform ? FOR_EVERYONE : (template?.audience ?? FOR_EVERYONE)}
+              sendAlways
               errors={errors.audience ?? undefined}
             />
           </div>

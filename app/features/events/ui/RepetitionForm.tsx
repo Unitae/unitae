@@ -100,6 +100,7 @@ export function RepetitionValueFields({
             <AudienceField
               choices={form.audience.choices}
               defaultValue={form.audience.value}
+              sendAlways={form.rule == null}
               errors={errors.audience}
             />
           </div>
