@@ -63,7 +63,7 @@ export function EventsCalendar({ events, groups, monday, today, kinds, memoryKey
         <EventsListFilters kinds={kinds} />
         <span className="flex-1" />
         <div className="flex items-center gap-1">
-          <Button asChild variant="ghost" size="sm">
+          <Button asChild variant="ghost">
             <Link to={weekHref(null)} aria-current={monday === calendarWeek(null, today) ? 'date' : undefined}>
               {m.programs_calendar_today()}
             </Link>

@@ -23,7 +23,7 @@ test.describe('Events calendar', () => {
     await expect(page).toHaveURL(CALENDAR_URL_RE)
     await expect(page.getByRole('link', { name: 'Semaine suivante' })).toBeVisible()
     const label = page.locator('[aria-live="polite"]').first()
-    const thisWeek = await label.innerText()
+    const thisWeek = (await label.textContent()) ?? ''
 
     await page.getByRole('link', { name: 'Semaine suivante' }).click()
     await expect(page).toHaveURL(WEEK_URL_RE)
@@ -51,13 +51,16 @@ test.describe('Events calendar', () => {
     await page.getByRole('link', { name: 'Semaine suivante' }).click()
     await expect(page).toHaveURL(TYPE_URL_RE)
 
-    // The list finds the same types, remembered for this person (D66), and clears them for both.
+    // The list finds the same types, remembered for this person (D66), even showing no event.
     await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Liste' }).click()
-    await expect(page).toHaveURL(TYPE_URL_RE)
+    await expect(page).toHaveURL(url => url.pathname === '/programs' && TYPE_URL_RE.test(url.search))
+    // Back on the calendar, whose chips always show, clearing them clears them for both.
+    await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Calendrier' }).click()
+    await expect(page).toHaveURL(url => url.pathname === '/programs/calendar' && TYPE_URL_RE.test(url.search))
     await page.getByRole('link', { name: 'Tout effacer' }).click()
     await expect(page).not.toHaveURL(TYPE_URL_RE)
-    await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Calendrier' }).click()
-    await expect(page).toHaveURL(CALENDAR_URL_RE)
+    await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Liste' }).click()
+    await expect(page).toHaveURL(url => url.pathname === '/programs')
     await expect(page).not.toHaveURL(TYPE_URL_RE)
   })
 
