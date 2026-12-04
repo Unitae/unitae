@@ -277,12 +277,13 @@ it('names the groups of an event for groups only, and of no other', async () => 
       const south = await group('Sud', other)
       const role = (await tx.role.create({ data: { key: `role-${stamp}`, name: 'Pionniers', congregationId } })).id
       const day = new Date('2027-03-14T08:30:00Z')
-      const event = async (name: string, audience: { groupId?: number; roleId?: number; memberId?: number }[]) => {
-        const id = (
-          await tx.event.create({
-            data: { name, startDate: day, endDate: day, restricted: audience.length > 0, congregationId },
-          })
-        ).id
+      const event = async (
+        name: string,
+        audience: { groupId?: number; roleId?: number; memberId?: number }[],
+        restricted = audience.length > 0,
+      ) => {
+        const id = (await tx.event.create({ data: { name, startDate: day, endDate: day, restricted, congregationId } }))
+          .id
         for (const holder of audience)
           await tx.eventAudience.create({ data: { eventId: id, ...holder, congregationId } })
         return id
@@ -293,7 +294,19 @@ it('names the groups of an event for groups only, and of no other', async () => 
         withRole: await event('Nord et pionniers', [{ groupId: north }, { roleId: role }]),
         person: await event('Paul', [{ memberId: other }]),
         everyone: await event('Tous', []),
+        // Rows without their mark still restrict (seenBy): for groups all the same.
+        unmarked: await event('Sud sans marque', [{ groupId: south }], false),
+        gone: await event('Ouest', [
+          {
+            groupId: await group(
+              'Ouest',
+              (await tx.member.create({ data: { firstname: 'Luc', lastname: 'O', congregationId } })).id,
+            ),
+          },
+        ]),
       }
+      // A group deleted takes its audience rows: the event stays private, for no group anyone can name.
+      await tx.publisherGroup.deleteMany({ where: { name: 'Ouest', congregationId } })
       const groups = await groupAudiences(tx as unknown as TransactionClient, Object.values(ids), congregationId)
       read = Object.fromEntries(Object.entries(ids).map(([which, id]) => [which, groups.get(id) ?? null]))
       throw new Rollback()
@@ -301,5 +314,13 @@ it('names the groups of an event for groups only, and of no other', async () => 
   } catch (error) {
     if (!(error instanceof Rollback)) throw error
   }
-  expect(read).toEqual({ north: ['Nord'], both: ['Nord', 'Sud'], withRole: null, person: null, everyone: null })
+  expect(read).toEqual({
+    north: ['Nord'],
+    both: ['Nord', 'Sud'],
+    withRole: null,
+    person: null,
+    everyone: null,
+    unmarked: ['Sud'],
+    gone: null,
+  })
 })

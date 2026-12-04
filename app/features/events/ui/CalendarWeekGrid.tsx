@@ -36,6 +36,8 @@ export function CalendarWeekGrid({
   const { days, band, lanes, timed, hours } = week
   const height = (hours.to - hours.from) * HOUR_HEIGHT
   const offset = (minutes: number) => (minutes - hours.from * 60) * MINUTE_HEIGHT
+  const blockHeight = (block: { start: number; end: number }) =>
+    Math.max(block.end - block.start, SHORTEST_BLOCK_MINUTES) * MINUTE_HEIGHT
   const hourMarks = Array.from({ length: hours.to - hours.from }, (_, index) => hours.from + index)
 
   return (
@@ -83,10 +85,11 @@ export function CalendarWeekGrid({
           ))}
         </div>
         {days.map((day, index) => (
-          <section
+          // Each day a list of its events, named by the day.
+          <ul
             key={day}
             aria-label={dayLabel(day, { weekday: 'long', day: 'numeric', month: 'long' })}
-            className={cn('border-border relative border-l', day === today && 'bg-subtle')}
+            className={cn('border-border relative m-0 list-none border-l p-0', day === today && 'bg-subtle')}
             style={{
               height,
               backgroundImage: 'linear-gradient(var(--color-border) 1px, transparent 1px)',
@@ -94,15 +97,17 @@ export function CalendarWeekGrid({
             }}
           >
             {(timed[index] ?? []).map(block => (
-              <TimedBlockView
-                key={block.row.id}
-                block={block}
-                top={offset(block.start) + 1}
-                height={Math.max(block.end - block.start, SHORTEST_BLOCK_MINUTES) * MINUTE_HEIGHT - 2}
-                timeZone={timeZone}
-              />
+              <li key={block.row.id}>
+                <TimedBlockView
+                  block={block}
+                  // A short block near midnight is drawn up from the grid's end rather than past it.
+                  top={Math.min(offset(block.start) + 1, height - blockHeight(block))}
+                  height={blockHeight(block) - 2}
+                  timeZone={timeZone}
+                />
+              </li>
             ))}
-          </section>
+          </ul>
         ))}
       </div>
     </div>

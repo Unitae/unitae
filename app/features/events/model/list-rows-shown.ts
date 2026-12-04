@@ -32,8 +32,10 @@ export function rowsOfTypes<T extends Pick<ProgrammeRowData, 'kind'>>(
   return rows.filter(row => chosen.length === 0 || row.kind == null || chosen.includes(String(row.kind.id)))
 }
 
-/** The loaded rows the events list shows: those of the view and of the types chosen, whose name or type's name holds the search. */
-
+/**
+ * The loaded rows the events list shows: those of the view and of the types chosen, whose name or type's name holds the
+ * search.
+ */
 export function rowsShown(
   rows: readonly ProgrammeRowData[],
   {

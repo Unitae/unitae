@@ -19,7 +19,7 @@ interface EventsCalendarProps {
   /** The week's events as the list reads them, for this reader. */
   events: ProgrammeRowData[]
   /** The groups of each event for groups only, as `[event id, names]`. */
-  groups: [number, string[]][]
+  groups: [number, readonly string[]][]
   /** The week shown, by its Monday. */
   monday: string
   today: string
@@ -47,7 +47,8 @@ export function EventsCalendar({ events, groups, monday, today, kinds, memoryKey
     kinds.map(kind => String(kind.id)),
   )
   const week = weekCalendar(shown, monday, timeZone, new Map(groups))
-  const legend = kinds.filter(kind => shown.some(row => row.kind?.id === kind.id))
+  // What the grid draws: an event begun the Sunday before is loaded, never drawn.
+  const legend = kinds.filter(kind => week.drawn.some(row => row.kind?.id === kind.id))
   // The other weeks keep the types shown in the address.
   const weekHref = (day: string | null) => {
     const next = new URLSearchParams(params)
@@ -87,7 +88,7 @@ export function EventsCalendar({ events, groups, monday, today, kinds, memoryKey
         ))}
         <li className="text-faint">{m.programs_calendar_legend_marks()}</li>
       </ul>
-      {shown.length === 0 && <p className="text-muted-foreground m-0 text-sm">{m.programs_calendar_empty()}</p>}
+      {week.drawn.length === 0 && <p className="text-muted-foreground m-0 text-sm">{m.programs_calendar_empty()}</p>}
       <CalendarWeekGrid week={week} today={today} timeZone={timeZone} />
     </div>
   )

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 
-import { calendarWeek, marksOf, weekCalendar } from './week-calendar'
+import { calendarWeek, marksOf, mergedGroups, weekCalendar } from './week-calendar'
 
 const PARIS = 'Europe/Paris'
 const MONDAY = '2026-11-30'
@@ -266,5 +266,57 @@ describe('weekCalendar', () => {
       groups.set(alsoBare.id, ['Sud'])
       expect(weekCalendar([bare, alsoBare], MONDAY, PARIS, groups).timed[6]?.[0]?.marks.noSchedule).toBe(true)
     })
+  })
+
+  describe('what the week draws', () => {
+    it('draws an event ending as it starts as a short block, never to midnight', () => {
+      const instant = timed('2026-12-02', '19:00', '19:00')
+      const { timed: days, hours } = weekCalendar([instant], MONDAY, PARIS)
+      expect(days[2]?.map(({ start, end }) => [start, end])).toEqual([[19 * 60, 19 * 60]])
+      expect(hours).toEqual({ from: 8, to: 22 })
+    })
+
+    it('widens the hours to a short event’s drawn end', () => {
+      const late = timed(MONDAY, '21:45', '22:00')
+      expect(weekCalendar([late], MONDAY, PARIS).hours).toEqual({ from: 8, to: 23 })
+    })
+
+    it('lists the events it draws, not one begun the Sunday before that ends on Monday', () => {
+      const overnight = row({
+        startDate: combineLocalDateTime('2026-11-29', '23:00', PARIS),
+        endDate: combineLocalDateTime(MONDAY, '00:45', PARIS),
+      })
+      const cleaning = wholeDays('2026-11-27', '2026-12-02')
+      const meeting = timed('2026-12-03', '19:00', '20:45')
+      const { drawn } = weekCalendar([overnight, cleaning, meeting], MONDAY, PARIS)
+      expect(drawn.map(each => each.id)).toEqual([cleaning.id, meeting.id])
+    })
+  })
+})
+
+describe('mergedGroups', () => {
+  it('keeps the groups of the events that merge, and of no event shown alone', () => {
+    const north = timed('2026-12-06', '09:30', '11:00')
+    const south = timed('2026-12-06', '09:30', '11:00')
+    const alone = timed('2026-12-06', '14:00', '15:00')
+    const groups = new Map([
+      [north.id, ['Nord']],
+      [south.id, ['Sud']],
+      [alone.id, ['Est']],
+    ])
+    expect([...mergedGroups([north, south, alone], groups)]).toEqual([
+      [north.id, ['Nord']],
+      [south.id, ['Sud']],
+    ])
+  })
+
+  it('names no group when the events at those hours are of other types or names', () => {
+    const north = timed('2026-12-06', '09:30', '11:00')
+    const other = timed('2026-12-06', '09:30', '11:00', PARIS, { kind: { id: 9 } })
+    const groups = new Map([
+      [north.id, ['Nord']],
+      [other.id, ['Sud']],
+    ])
+    expect(mergedGroups([north, other], groups).size).toBe(0)
   })
 })

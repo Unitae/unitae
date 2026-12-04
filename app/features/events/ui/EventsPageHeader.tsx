@@ -38,7 +38,10 @@ export function EventsPageHeader({ display, canCreate }: { display: EventsDispla
         <SegmentedControl
           aria-label={m.programs_display_label()}
           value={display}
-          onValueChange={next => navigate(PATHS[next])}
+          // The library calls this on the pressed choice too: staying put keeps the page's view, weeks and search.
+          onValueChange={next => {
+            if (next !== display) navigate(PATHS[next])
+          }}
           options={[
             { value: 'list', label: m.programs_display_list() },
             { value: 'calendar', label: m.programs_display_calendar() },

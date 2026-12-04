@@ -41,7 +41,7 @@ function byGroupName(together: Together<ProgrammeRowData>): Together<ProgrammeRo
 
 /** What a block says beside its name: its hours when it has some, the groups it merges (« 2 groupes : NORD, SUD »), its state. */
 function details(block: { together: Together<ProgrammeRowData>; marks: CalendarMarks }, hours?: string): string[] {
-  const groups = groupNames(block.together.flatMap(each => each.groups))
+  const groups = groupNames([...new Set(block.together.flatMap(each => each.groups))])
   return [
     ...(hours == null ? [] : [hours]),
     ...(groups.length > 0 ? [m.programs_calendar_groups({ count: groups.length, names: groups.join(', ') })] : []),

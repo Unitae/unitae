@@ -1,11 +1,12 @@
 import { redirect, type ShouldRevalidateFunctionArgs } from 'react-router'
 
-import { calendarWeek } from '~/features/events/model/week-calendar'
+import { calendarWeek, mergedGroups } from '~/features/events/model/week-calendar'
 import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { eventsListRows } from '~/features/events/server/events-list-rows.server'
 import { groupAudiences, listKindChoices } from '~/features/events/server/programme-list.queries'
 import { EventsCalendar } from '~/features/events/ui/EventsCalendar'
 import { EventsPageHeader } from '~/features/events/ui/EventsPageHeader'
+import { onlyHelpPanelChanged } from '~/features/help'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -52,16 +53,15 @@ export function loader({ request, context }: Route.LoaderArgs) {
       to: endOfDay(addDays(monday, 6), timezone),
       now,
     })
+    const audiences = await groupAudiences(
+      db,
+      rows.map(row => row.id),
+      congregationId,
+    )
     return {
       events: rows,
-      // Events for groups only, by their groups: those at the same hours make one block (§6.1).
-      groups: [
-        ...(await groupAudiences(
-          db,
-          rows.map(row => row.id),
-          congregationId,
-        )),
-      ],
+      // The groups of the events for groups that merge into one block (§6.1), and of no event shown alone (D81).
+      groups: [...mergedGroups(rows, audiences)],
       monday,
       today,
       kinds: await listKindChoices(db, congregationId, viewer),
@@ -74,12 +74,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
 }
 
 // The types narrow the loaded week in the page: only another week reads the database again.
-export function shouldRevalidate({
-  currentUrl,
-  nextUrl,
-  formMethod,
-  defaultShouldRevalidate,
-}: ShouldRevalidateFunctionArgs) {
+export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
+  if (onlyHelpPanelChanged(args)) return false
+  const { currentUrl, nextUrl, formMethod, defaultShouldRevalidate } = args
   if (formMethod != null || currentUrl.pathname !== nextUrl.pathname) return defaultShouldRevalidate
   return currentUrl.searchParams.get('week') !== nextUrl.searchParams.get('week')
 }

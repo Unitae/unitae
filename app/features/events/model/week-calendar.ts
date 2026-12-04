@@ -88,12 +88,38 @@ export interface WeekCalendar<T> {
   timed: TimedBlock<T>[][]
   /** The hours the grid shows: 8 to 22, widened to the earliest start and the latest end of the week. */
   hours: { from: number; to: number }
+  /** The events it draws, those merged included: the legend and « no event this week » read these. */
+  drawn: T[]
 }
 
 /** Minutes after midnight on the congregation's clock. */
 function minutesOf(date: Date | string, timeZone: string): number {
   const { hour, minute } = parseTimeString(formatTimeForInput(date, timeZone))
   return (hour % 24) * 60 + minute
+}
+
+/** What events for groups must share to make one block: their type, name, start and end. */
+function mergeKey(row: Pick<CalendarRow, 'kind' | 'name' | 'startDate' | 'endDate'>): string {
+  return [row.kind?.id, row.name, new Date(row.startDate).getTime(), new Date(row.endDate).getTime()].join('|')
+}
+
+/**
+ * The groups of the events that merge into one block, and of no other: the page is sent only the groups it names, so
+ * an event for groups shown alone tells no reader whom it is for (D81). The type is in the key, so filtering by type
+ * never splits a block.
+ */
+export function mergedGroups(
+  rows: readonly Pick<CalendarRow, 'id' | 'kind' | 'name' | 'startDate' | 'endDate'>[],
+  groupsOf: ReadonlyMap<number, readonly string[]>,
+): Map<number, readonly string[]> {
+  const forGroups = rows.filter(row => (groupsOf.get(row.id) ?? []).length > 0)
+  const count = new Map<string, number>()
+  for (const row of forGroups) count.set(mergeKey(row), (count.get(mergeKey(row)) ?? 0) + 1)
+  return new Map(
+    forGroups.flatMap(row =>
+      (count.get(mergeKey(row)) ?? 0) > 1 ? [[row.id, groupsOf.get(row.id) ?? []] as const] : [],
+    ),
+  )
 }
 
 /**
@@ -109,7 +135,7 @@ function blocksOf<T extends CalendarRow>(rows: readonly T[], groupsOf: ReadonlyM
       blocks.push([{ row, groups }])
       continue
     }
-    const key = [row.kind?.id, row.name, new Date(row.startDate).getTime(), new Date(row.endDate).getTime()].join('|')
+    const key = mergeKey(row)
     const block = byKey.get(key)
     if (block != null) block.push({ row, groups })
     else {
@@ -183,7 +209,8 @@ export function weekCalendar<T extends CalendarRow>(
     const column = days.indexOf(dayOf(row.startDate, timeZone))
     if (column < 0) continue
     const start = minutesOf(row.startDate, timeZone)
-    const sameDay = dayOf(row.endDate, timeZone) === days[column] && new Date(row.endDate) > new Date(row.startDate)
+    // An end equal to its start is a short block; one before it, or on a later day, goes past midnight.
+    const sameDay = dayOf(row.endDate, timeZone) === days[column] && new Date(row.endDate) >= new Date(row.startDate)
     const end = sameDay ? minutesOf(row.endDate, timeZone) : DAY_MINUTES
     timed[column]?.push({ row, together, start, end, column: 0, columns: 1, marks: blockMarks(together) })
   }
@@ -191,8 +218,21 @@ export function weekCalendar<T extends CalendarRow>(
 
   const placed = timed.flat()
   const earliest = Math.min(FIRST_HOUR, ...placed.map(block => Math.floor(block.start / 60)))
-  const latest = Math.max(LAST_HOUR, ...placed.map(block => Math.ceil(block.end / 60)))
-  return { days, band, lanes: laneEnds.length, timed, hours: { from: earliest, to: latest } } satisfies WeekCalendar<T>
+  const latest = Math.max(LAST_HOUR, ...placed.map(block => Math.ceil(Math.min(drawnEnd(block), DAY_MINUTES) / 60)))
+  const drawn = [...band, ...placed].flatMap(block => block.together.map(each => each.row))
+  return {
+    days,
+    band,
+    lanes: laneEnds.length,
+    timed,
+    hours: { from: earliest, to: latest },
+    drawn,
+  } satisfies WeekCalendar<T>
+}
+
+/** Where a block's drawing ends: half an hour after its start at the least. */
+function drawnEnd<T>(block: TimedBlock<T>): number {
+  return Math.max(block.end, block.start + SHORTEST_BLOCK_MINUTES)
 }
 
 /**
@@ -202,7 +242,6 @@ export function weekCalendar<T extends CalendarRow>(
  */
 function placeSideBySide<T>(blocks: TimedBlock<T>[]) {
   blocks.sort((a, b) => a.start - b.start || b.end - a.end)
-  const drawnEnd = (block: TimedBlock<T>) => Math.max(block.end, block.start + SHORTEST_BLOCK_MINUTES)
   let run: TimedBlock<T>[] = []
   let columnEnds: number[] = []
   let runEnd = -1

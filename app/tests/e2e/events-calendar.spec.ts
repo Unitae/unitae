@@ -9,6 +9,7 @@ const WEEK_URL_RE = /[?&]week=\d{4}-\d{2}-\d{2}/
 const TYPE_URL_RE = /[?&]type=\d+/
 const EVENT_URL_RE = /\/programs\/events\/\d+/
 const FILTERS_RE = /^Filtres/
+const GROUPS_RE = /\d+ groupes : /
 
 test.describe('Events calendar', () => {
   test.beforeEach(async ({ page }) => {
@@ -67,15 +68,34 @@ test.describe('Events calendar', () => {
   test('opens an event from its block', async ({ page }) => {
     await page.goto('/programs/calendar')
     // The first week of the next eight holding an event of hours.
-    let block = page.locator('section a[href^="/programs/events/"]').first()
+    let block = page.locator('ul[aria-label] a[href^="/programs/events/"]').first()
     for (let step = 0; step < 8 && (await block.count()) === 0; step++) {
       await page.getByRole('link', { name: 'Semaine suivante' }).click()
       await page.waitForLoadState('networkidle')
-      block = page.locator('section a[href^="/programs/events/"]').first()
+      block = page.locator('ul[aria-label] a[href^="/programs/events/"]').first()
     }
     if ((await block.count()) === 0) test.skip(true, 'No event of hours in the next eight weeks')
 
     await block.click()
+    await expect(page).toHaveURL(EVENT_URL_RE)
+  })
+
+  test('opens the events merged in one block from its menu of groups', async ({ page }) => {
+    await page.goto('/programs/calendar')
+    // Events for groups at the same hours (field service by group, for instance), in the next eight weeks.
+    let merged = page.locator('ul[aria-label] button').first()
+    for (let step = 0; step < 8 && (await merged.count()) === 0; step++) {
+      await page.getByRole('link', { name: 'Semaine suivante' }).click()
+      await page.waitForLoadState('networkidle')
+      merged = page.locator('ul[aria-label] button').first()
+    }
+    if ((await merged.count()) === 0) test.skip(true, 'No events for groups at the same hours in the next eight weeks')
+
+    await expect(merged).toHaveAccessibleName(GROUPS_RE)
+    await merged.click()
+    const lines = page.getByRole('menuitem')
+    expect(await lines.count()).toBeGreaterThan(1)
+    await lines.first().click()
     await expect(page).toHaveURL(EVENT_URL_RE)
   })
 })
