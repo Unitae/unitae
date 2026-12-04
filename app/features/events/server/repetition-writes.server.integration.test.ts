@@ -25,6 +25,7 @@ type Tx = Parameters<Parameters<typeof testDb.$transaction>[0]>[0]
 class Rollback extends Error {}
 
 const { createRepetition } = await import('./repetition-writes.server')
+const { addDays } = await import('~/shared/utils/calendar-day')
 
 afterAll(async () => {
   await testDb.$disconnect()
@@ -168,5 +169,21 @@ describe('createRepetition', () => {
       return tx.recurrenceRule.count({ where: { eventKindId: f.kind } })
     })
     expect(outcome).toBe(1)
+  })
+
+  // Never no mark at all (8a-3a): the job reads a repetition's own mark only, and a first run would start after the
+  // kind's last event, one left ahead among them. Nothing of it is made before its first day.
+  it('marks nothing made before its first day', async () => {
+    const rule = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const created = await createRepetition(
+        tx,
+        f.kind,
+        { ...RHYTHM, name: null, fieldValues: {}, assignees: {} },
+        { congregationId, actorId: f.actorId },
+      )
+      return tx.recurrenceRule.findFirstOrThrow({ where: { id: created != null && 'id' in created ? created.id : 0 } })
+    })
+    expect(rule.generatedUntil).toBe(addDays(RHYTHM.validFrom, -1))
   })
 })
