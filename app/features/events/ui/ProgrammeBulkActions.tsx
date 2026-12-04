@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import type { BulkPublishPreview } from '~/features/events/model/bulk-publish-preview.type'
 import { bulkPublishSummary } from '~/features/events/model/bulk-publish-summary'
+import { bulkSelection } from '~/features/events/model/bulk-selection'
 import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -22,6 +23,7 @@ import {
 import { Button } from '~/shared/ui/button'
 import { formatEventDate } from '~/shared/utils/event-time'
 import { BulkPublishDialog } from './BulkPublishDialog'
+import { BulkWithdrawDialog } from './BulkWithdrawDialog'
 
 type BulkResult = { ok: boolean; error?: 'invalid_payload' }
 type PreviewResult = { ok: true; preview: BulkPublishPreview } | { ok: false; error: 'invalid_payload' }
@@ -64,8 +66,8 @@ export function ProgrammeBulkActions({ selected, onClear, timeZone }: ProgrammeB
   }, [previewFetcher.state, previewFetcher.data])
   // By the reader's schedules, not the event's status: one that reads published may hold a draft of theirs (D52). A
   // meeting with no programme yet has nothing to publish.
-  const toRelease = selected.filter(row => row.canRelease && !row.awaitingProgramme)
-  const toUnrelease = selected.filter(row => row.canUnrelease)
+  const selection = bulkSelection(selected)
+  const [withdrawing, setWithdrawing] = useState(false)
   const toDelete = selected.filter(row => row.canDelete)
   const busy = statusFetcher.state !== 'idle' || deleteFetcher.state !== 'idle' || previewFetcher.state !== 'idle'
   const submit = (fetcher: typeof statusFetcher, rows: ProgrammeRowData[], action: string) =>
@@ -77,18 +79,24 @@ export function ProgrammeBulkActions({ selected, onClear, timeZone }: ProgrammeB
     <>
       <SelectionBar
         aria-label={m.programs_selection_toolbar()}
-        label={m.programs_selection({ count: selected.length })}
+        label={
+          <>
+            {m.programs_count({ count: selected.length })}
+            {selection.drafts > 0 && (
+              <span className="font-normal text-muted-foreground"> · {draftsSeen(selection)}</span>
+            )}
+          </>
+        }
         clearLabel={m.programs_selection_clear()}
         onClear={onClear}
         className="max-md:hidden"
       >
-        {toRelease.length > 0 && (
+        {selection.mayPublish && (
           <Button
             variant="ghost"
             size="sm"
             disabled={busy}
             onClick={() => {
-              // The whole selection: the dialog also says why a meeting with nothing to publish stays as it is.
               setPreviewSelected(selected.length)
               submit(previewFetcher, selected, '/programs/bulk-release-preview')
             }}
@@ -98,26 +106,13 @@ export function ProgrammeBulkActions({ selected, onClear, timeZone }: ProgrammeB
             ) : (
               <Send />
             )}
-            {toRelease.length === selected.length
-              ? m.programs_bulk_release_all()
-              : toRelease.length > 1
-                ? m.programs_bulk_release_some_other({ count: toRelease.length })
-                : m.programs_bulk_release_some_one({ count: toRelease.length })}
+            {m.programs_bulk_publish_button()}
           </Button>
         )}
-        {toUnrelease.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={busy}
-            onClick={() => submit(statusFetcher, toUnrelease, '/programs/bulk-unrelease')}
-          >
+        {selection.mayWithdraw && (
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => setWithdrawing(true)}>
             <Undo2 />
-            {toUnrelease.length === selected.length
-              ? m.programs_bulk_unrelease_all()
-              : toUnrelease.length > 1
-                ? m.programs_bulk_unrelease_some_other({ count: toUnrelease.length })
-                : m.programs_bulk_unrelease_some_one({ count: toUnrelease.length })}
+            {m.programs_bulk_withdraw_button()}
           </Button>
         )}
         {toDelete.length > 0 && (
@@ -142,14 +137,35 @@ export function ProgrammeBulkActions({ selected, onClear, timeZone }: ProgrammeB
         onCancel={() => setPreviewed(null)}
         onConfirm={() => {
           if (previewed == null) return
-          // Only the meetings the dialog listed something to publish for: what publishes is what it announced.
+          // The meetings the dialog listed something to publish for, and only what it announced (D42): a schedule
+          // turned draft since stays as it is.
+          const announced = {
+            scheduleIds: previewed.publish.map(schedule => schedule.id),
+            wholeIds: previewed.events.publish.map(event => event.id),
+          }
           statusFetcher.submit(
-            { ids: bulkPublishSummary(previewed).eventIds },
+            { ids: bulkPublishSummary(previewed).eventIds, announced },
             { method: 'POST', action: '/programs/bulk-release', encType: 'application/json' },
           )
           setPreviewed(null)
         }}
       />
+      {withdrawing && (
+        <BulkWithdrawDialog
+          withdraw={selection.withdraw}
+          timeZone={timeZone}
+          busy={busy}
+          onCancel={() => setWithdrawing(false)}
+          onConfirm={() => {
+            statusFetcher.submit(selection.withdraw.payload, {
+              method: 'POST',
+              action: '/programs/bulk-unrelease',
+              encType: 'application/json',
+            })
+            setWithdrawing(false)
+          }}
+        />
+      )}
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
@@ -184,4 +200,11 @@ export function ProgrammeBulkActions({ selected, onClear, timeZone }: ProgrammeB
       </AlertDialog>
     </>
   )
+}
+
+/** « 3 plannings en brouillon », and how many the reader may publish when not all of them. */
+function draftsSeen({ drafts, yours }: { drafts: number; yours: number }): string {
+  if (yours === drafts) return m.programs_bulk_drafts({ count: drafts })
+  if (yours === 0) return m.programs_bulk_drafts_none({ count: drafts })
+  return m.programs_bulk_drafts_some({ count: drafts, yours: String(yours) })
 }

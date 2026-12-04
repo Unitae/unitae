@@ -12,6 +12,7 @@ const chip = (overrides: Partial<ScheduleChip>): ScheduleChip => ({
   filled: 0,
   absent: 0,
   holder: null,
+  mayPublish: false,
   ...overrides,
 })
 

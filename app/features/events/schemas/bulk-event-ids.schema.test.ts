@@ -49,4 +49,15 @@ describe('bulkEventIdsSchema', () => {
     expect(bulkEventIdsSchema.safeParse({ ids: [0] }).success).toBe(false)
     expect(bulkEventIdsSchema.safeParse({ ids: [-1] }).success).toBe(false)
   })
+
+  // The list's confirmation (D42): the schedules it named and the events publishing as a whole.
+  it('takes what the confirmation announced, or nothing', () => {
+    const announced = { scheduleIds: [10, 11], wholeIds: [2] }
+    const parsed = bulkEventIdsSchema.safeParse({ ids: [1, 2], announced })
+    expect(parsed.success && parsed.data.announced).toEqual(announced)
+    expect(bulkEventIdsSchema.safeParse({ ids: [1], announced: { scheduleIds: [0], wholeIds: [] } }).success).toBe(
+      false,
+    )
+    expect(bulkEventIdsSchema.safeParse({ ids: [1], announced: { scheduleIds: [1] } }).success).toBe(false)
+  })
 })

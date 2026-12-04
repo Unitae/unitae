@@ -64,6 +64,8 @@ As pessoas desse planeamento são avisadas e, num serviço confiado a um grupo, 
 
 No topo da página, **Publicar tudo** publica de uma vez todos os planeamentos em rascunho que pode publicar, e diz o que fica em rascunho, e porquê. Se publica os planeamentos de que é responsável, o botão chama-se **Publicar o seu planeamento** ou **Publicar os seus planeamentos**.
 
+Na lista de eventos, marque vários eventos: a barra em baixo diz quantos planeamentos em rascunho lá vê, e quantos pode publicar. **Publicar…** mostra o que será publicado e o que fica em rascunho, e porquê, antes de publicar exatamente isso. **Retirar…** mostra os planeamentos publicados que voltam ao rascunho, e os que continuam publicados por não serem seus; ninguém é avisado. Cada botão só aparece se tiver algo para publicar ou retirar.
+
 Um planeamento não é publicado:
 
 - enquanto alguém designado estiver ausente nesse dia: o seu bloco indica-o, e em que parte; designe outra pessoa, ou retire-a. Os outros planeamentos da reunião não ficam retidos;

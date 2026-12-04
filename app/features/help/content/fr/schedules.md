@@ -64,6 +64,8 @@ Les personnes de ce planning sont averties, et pour un service confié à un gro
 
 En haut de la page, **Tout publier** publie d’un coup tous les plannings en brouillon que vous pouvez publier, et dit ce qui reste en brouillon, et pourquoi. Si vous publiez les plannings dont vous êtes responsable, ce bouton s’appelle **Publier votre planning** ou **Publier vos plannings**.
 
+Dans la liste des évènements, cochez plusieurs évènements : la barre du bas dit combien de plannings en brouillon vous y voyez, et combien vous pouvez publier. **Publier…** montre ce qui sera publié et ce qui reste en brouillon, et pourquoi, avant de publier exactement cela. **Retirer…** montre les plannings publiés qui repasseront en brouillon, et ceux qui restent publiés parce qu’ils ne sont pas à vous ; personne n’est prévenu. Chaque bouton n’apparaît que si vous avez quelque chose à publier ou à retirer.
+
 Un planning ne se publie pas :
 
 - tant qu’une personne attribuée est absente ce jour-là : son bloc le dit, et sur quelle partie ; attribuez quelqu’un d’autre, ou retirez-la. Les autres plannings de la réunion ne sont pas retenus pour autant ;

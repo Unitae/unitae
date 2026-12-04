@@ -195,6 +195,22 @@ describe('an events list row', () => {
     expect(row(NONE, [draftServices], { mayAddSchedule: true })).toMatchObject({ schedules: [], canAddSchedule: false })
   })
 
+  // The list's bulk bar counts the drafts a reader sees, and those they may publish (user, 2026-12-04).
+  it('tells which schedules the reader may publish or withdraw', () => {
+    const schedules = [schedule(PROGRAMME, { status: 'draft' }), schedule(CLEANING, { status: 'draft' })]
+    const mayPublish = (built: ReturnType<typeof listRow>) => built?.schedules.map(chip => [chip.id, chip.mayPublish])
+
+    expect(mayPublish(row(MANAGER, schedules))).toEqual([
+      [PROGRAMME, true],
+      [CLEANING, true],
+    ])
+    expect(mayPublish(row(CLEANING_RESPONSIBLE, schedules, { publishable: [CLEANING] }))).toEqual([[CLEANING, true]])
+    expect(mayPublish(row(ASSIGNER, schedules))).toEqual([
+      [PROGRAMME, false],
+      [CLEANING, false],
+    ])
+  })
+
   it('names the holder of a schedule with one slot held, and of no other', () => {
     const group = { group: 'Sud' }
     const holderOf = (slots: ListedSchedule['slots']) =>
@@ -226,6 +242,7 @@ describe('an events list row', () => {
           filled: 3,
           absent: 0,
           holder: null,
+          mayPublish: true,
         },
       ],
       canAddSchedule: false,

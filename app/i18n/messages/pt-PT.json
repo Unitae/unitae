@@ -1862,19 +1862,6 @@
     "programs_week_create": "Criar",
     "programs_week_create_aria": "Criar um evento na semana de {date}",
     "programs_none_in_period_description": "Os próximos eventos ainda não foram criados.",
-    "programs_selection": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} selecionado",
-                "countPlural=*": "{count} selecionados"
-            }
-        }
-    ],
     "programs_selection_toolbar": "Ações para a seleção",
     "programs_selection_clear": "Limpar a seleção",
     "programs_bulk_preview_title_all": [
@@ -1995,36 +1982,6 @@
             "match": {
                 "countPlural=one": "Publicar {count} planeamento",
                 "countPlural=*": "Publicar {count} planeamentos"
-            }
-        }
-    ],
-    "programs_bulk_release_all": "Publicar",
-    "programs_bulk_release_some_one": "Publicar o rascunho",
-    "programs_bulk_release_some_other": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Publicar {count} rascunho",
-                "countPlural=*": "Publicar {count} rascunhos"
-            }
-        }
-    ],
-    "programs_bulk_unrelease_all": "Voltar ao rascunho",
-    "programs_bulk_unrelease_some_one": "Repor o evento publicado como rascunho",
-    "programs_bulk_unrelease_some_other": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Repor {count} evento publicado como rascunho",
-                "countPlural=*": "Repor {count} eventos publicados como rascunho"
             }
         }
     ],
@@ -8435,5 +8392,126 @@
             }
         }
     ],
-    "programs_list_add_schedule_aria": "Adicionar um planeamento a {name}, {date}"
+    "programs_list_add_schedule_aria": "Adicionar um planeamento a {name}, {date}",
+    "programs_bulk_publish_button": "Publicar…",
+    "programs_bulk_withdraw_button": "Retirar…",
+    "programs_bulk_withdraw_body": "Passam a ser vistos só por quem os prepara. Ninguém é avisado.",
+    "programs_bulk_drafts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} planeamento em rascunho",
+                "countPlural=*": "{count} planeamentos em rascunho"
+            }
+        }
+    ],
+    "programs_bulk_drafts_none": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} planeamento em rascunho, que não pode publicar",
+                "countPlural=*": "{count} planeamentos em rascunho, nenhum que possa publicar"
+            }
+        }
+    ],
+    "programs_bulk_drafts_some": [
+        {
+            "declarations": [
+                "input count",
+                "input yours",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} planeamento em rascunho, dos quais {yours} pode publicar",
+                "countPlural=*": "{count} planeamentos em rascunho, dos quais {yours} pode publicar"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_title": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Voltar {count} planeamento ao rascunho?",
+                "countPlural=*": "Voltar {count} planeamentos ao rascunho?"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_group": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "volta ao rascunho",
+                "countPlural=*": "voltam ao rascunho"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_not_yours": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "continua publicado: não é seu",
+                "countPlural=*": "continuam publicados: não são seus"
+            }
+        }
+    ],
+    "programs_bulk_withdraw_submit": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Voltar {count} planeamento ao rascunho",
+                "countPlural=*": "Voltar {count} planeamentos ao rascunho"
+            }
+        }
+    ],
+    "programs_bulk_schedules_published": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} planeamento publicado.",
+                "countPlural=*": "{count} planeamentos publicados."
+            }
+        }
+    ],
+    "programs_bulk_schedules_withdrawn": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} planeamento voltou ao rascunho.",
+                "countPlural=*": "{count} planeamentos voltaram ao rascunho."
+            }
+        }
+    ]
 }

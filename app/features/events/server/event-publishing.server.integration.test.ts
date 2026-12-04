@@ -224,6 +224,61 @@ describe('publishEvent, « Tout publier »', () => {
   })
 })
 
+// The list's bulk « Publier » confirms what it announced (D42): only those schedules publish, a schedule turned draft
+// since, or an event left out, stays as it is.
+describe('publishEvent and unpublishEvent, limited to what was announced', () => {
+  it('publishes only the schedules announced', async () => {
+    await withMeeting(async ({ db, congregationId, actorId, meetingId, duties, statuses }) => {
+      const result = await publishEvent(db, publishes, actorId, meetingId, congregationId, {
+        schedules: new Set([duties.id]),
+        whole: false,
+      })
+
+      expect(result).toMatchObject({ changed: true, published: [{ id: duties.id }], skipped: 0 })
+      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published', event: 'released' })
+    })
+  })
+
+  it('withdraws only the schedules announced', async () => {
+    await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, statuses }) => {
+      await publishEvent(db, publishes, actorId, meetingId, congregationId)
+
+      const result = await unpublishEvent(db, publishes, actorId, meetingId, congregationId, {
+        schedules: new Set([programme.id]),
+        whole: false,
+      })
+
+      expect(result).toMatchObject({ changed: true, withdrawn: [{ id: programme.id }], skipped: 0 })
+      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published', event: 'released' })
+    })
+  })
+
+  it('publishes and withdraws an event holding no schedule only when it was announced as a whole', async () => {
+    await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
+      // An « Autre évènement »: no kind, so no programme to wait for, and no schedule.
+      await db.schedule.deleteMany({ where: { eventId: meetingId } })
+      await db.event.update({ where: { id: meetingId }, data: { templateId: null } })
+      const status = async () => (await db.event.findFirstOrThrow({ where: { id: meetingId } })).status
+      const none = { schedules: new Set<number>(), whole: false }
+      const whole = { schedules: new Set<number>(), whole: true }
+
+      expect(await publishEvent(db, publishes, actorId, meetingId, congregationId, none)).toMatchObject({
+        changed: false,
+      })
+      expect(await status()).toBe('draft')
+      await publishEvent(db, publishes, actorId, meetingId, congregationId, whole)
+      expect(await status()).toBe('released')
+
+      expect(await unpublishEvent(db, publishes, actorId, meetingId, congregationId, none)).toMatchObject({
+        changed: false,
+      })
+      expect(await status()).toBe('released')
+      await unpublishEvent(db, publishes, actorId, meetingId, congregationId, whole)
+      expect(await status()).toBe('draft')
+    })
+  })
+})
+
 describe('unpublishEvent, « Tout retirer »', () => {
   it('withdraws a responsible’s own schedule, counts the other, and the event stays published while it is', async () => {
     await withMeeting(async ({ db, congregationId, actorId, dutyLead, meetingId, statuses }) => {

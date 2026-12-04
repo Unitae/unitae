@@ -1,11 +1,12 @@
-// Bulk orchestrators for release / unrelease: « Tout publier » and « Tout retirer » (D43) on each selected event,
-// each in its own withScope so a slow or failing event does not eat the batch tx budget; per-event failures land in a
-// `failed` bucket instead of aborting the loop.
+// Bulk orchestrators for release / unrelease: « Tout publier » and « Tout retirer » (D43) on each selected event, or
+// only what the list's confirmation announced (D42), each in its own withScope so a slow or failing event does not eat
+// the batch tx budget; per-event failures land in a `failed` bucket instead of aborting the loop.
 
 import { withScope } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { Permission } from '~/shared/types/permission'
 import {
+  type Announced,
   type PublishEventResult,
   publishEvent,
   type UnpublishEventResult,
@@ -14,6 +15,19 @@ import {
 import { fireReleaseNotifications, type ReleaseNotificationContext } from './event-status.server'
 
 const logger = createLogger('event-status')
+
+/**
+ * What the list's confirmation announced (D42): the schedules it named, and the events holding none that publish or
+ * withdraw as a whole. Without it, each event acts as « Tout publier » / « Tout retirer ».
+ */
+export interface BulkAnnounced {
+  scheduleIds: ReadonlySet<number>
+  wholeIds: ReadonlySet<number>
+}
+
+function announcedOn(announced: BulkAnnounced | undefined, eventId: number): Announced | undefined {
+  return announced && { schedules: announced.scheduleIds, whole: announced.wholeIds.has(eventId) }
+}
 
 export type BulkReleaseResult = {
   /** Events published by this call, or with nothing of theirs left to publish. */
@@ -31,6 +45,10 @@ export type BulkReleaseResult = {
   conflictedSchedules: number
   /** Empty schedules left drafts, never published empty, whether the rest of their event was published or not. */
   emptySchedules: number
+  /** Schedules this call published. */
+  publishedSchedules: number
+  /** Events holding no schedule this call published as a whole (D46). */
+  wholeEvents: number
 }
 
 // Notifications fire outside each event's tx to keep it pure and rollback-safe; a Prisma error inside one (pool
@@ -41,6 +59,7 @@ export async function bulkReleaseEvents(
   actorId: number,
   congregationId: number,
   ctx: ReleaseNotificationContext,
+  announced?: BulkAnnounced,
 ): Promise<BulkReleaseResult> {
   const out: BulkReleaseResult = {
     released: [],
@@ -52,12 +71,16 @@ export async function bulkReleaseEvents(
     heldSchedules: 0,
     conflictedSchedules: 0,
     emptySchedules: 0,
+    publishedSchedules: 0,
+    wholeEvents: 0,
   }
 
   for (const id of eventIds) {
     let result: PublishEventResult | null
     try {
-      result = await withScope(congregationId, tx => publishEvent(tx, can, actorId, id, congregationId))
+      result = await withScope(congregationId, tx =>
+        publishEvent(tx, can, actorId, id, congregationId, announcedOn(announced, id)),
+      )
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
       logger.error('bulk release: per-event transaction failed', { eventId: id, congregationId, actorId, err })
@@ -83,6 +106,8 @@ export async function bulkReleaseEvents(
       continue
     }
     out.released.push(id)
+    out.publishedSchedules += result.published.length
+    if (result.changed && result.published.length === 0) out.wholeEvents += 1
     // Published in part: what stayed a draft is said, a programme still to give with the meetings awaiting one, the
     // empty schedules counted above.
     out.conflictedSchedules += result.blocked.filter(blocked => blocked.reason === 'conflicts').length
@@ -102,6 +127,10 @@ export type BulkUnreleaseResult = {
   failed: { id: number; error: string }[]
   /** Published schedules of the withdrawn events left to someone else. */
   heldSchedules: number
+  /** Schedules this call withdrew. */
+  withdrawnSchedules: number
+  /** Events holding no schedule this call withdrew as a whole (D46). */
+  wholeEvents: number
 }
 
 export async function bulkUnreleaseEvents(
@@ -109,13 +138,24 @@ export async function bulkUnreleaseEvents(
   can: (permission: Permission) => boolean,
   actorId: number,
   congregationId: number,
+  announced?: BulkAnnounced,
 ): Promise<BulkUnreleaseResult> {
-  const out: BulkUnreleaseResult = { unreleased: [], refused: [], notFound: [], failed: [], heldSchedules: 0 }
+  const out: BulkUnreleaseResult = {
+    unreleased: [],
+    refused: [],
+    notFound: [],
+    failed: [],
+    heldSchedules: 0,
+    withdrawnSchedules: 0,
+    wholeEvents: 0,
+  }
 
   for (const id of eventIds) {
     let result: UnpublishEventResult | null
     try {
-      result = await withScope(congregationId, tx => unpublishEvent(tx, can, actorId, id, congregationId))
+      result = await withScope(congregationId, tx =>
+        unpublishEvent(tx, can, actorId, id, congregationId, announcedOn(announced, id)),
+      )
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
       logger.error('bulk unrelease: per-event transaction failed', { eventId: id, congregationId, actorId, err })
@@ -127,6 +167,8 @@ export async function bulkUnreleaseEvents(
     else {
       out.unreleased.push(id)
       out.heldSchedules += result.skipped
+      out.withdrawnSchedules += result.withdrawn.length
+      if (result.changed && result.withdrawn.length === 0) out.wholeEvents += 1
     }
   }
 
