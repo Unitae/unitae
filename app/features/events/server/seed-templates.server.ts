@@ -1,5 +1,6 @@
 import { getDefaultTemplates, type Locale } from '~/features/events/model/seed-templates.data'
 import { syncTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
+import { dayOf } from '~/shared/utils/calendar-day'
 import { seedDefaultPartPresets } from './seed-part-presets.server'
 
 // biome-ignore lint/suspicious/noExplicitAny: accepts both PrismaClient and unscoped db
@@ -14,6 +15,13 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
     select: { id: true, key: true },
   })
   const presetIdByKey = new Map(presets.map(preset => [preset.key, preset.id]))
+  // A recurring meeting repeats from today, in the congregation's own zone.
+  const congregation: { timezone: string } | null = await db.congregation.findFirst({
+    where: { id: congregationId },
+    select: { timezone: true },
+  })
+  // The column's own default, should the congregation not read (never in a scope of its own).
+  const today = dayOf(new Date(), congregation?.timezone ?? 'Europe/Paris')
 
   for (const tpl of getDefaultTemplates(locale)) {
     const existing = await db.eventTemplate.findFirst({
@@ -57,5 +65,18 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
       },
     })
     await syncTemplateScheduleTemplates(db, created.id, congregationId)
+    // Its repetition from the first day (8a-3a): the job no longer reads a kind's own weekday to give it one.
+    if (tpl.isRecurring && tpl.weekDay != null) {
+      await db.recurrenceRule.create({
+        data: {
+          eventKindId: created.id,
+          weekDay: tpl.weekDay,
+          startTime: tpl.startTime,
+          endTime: tpl.endTime,
+          validFrom: today,
+          congregationId,
+        },
+      })
+    }
   }
 }

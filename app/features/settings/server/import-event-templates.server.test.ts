@@ -14,11 +14,14 @@ vi.mock('~/shared/domain/roles.server', () => ({
 const { importEventTemplates } = await import('./import-event-templates.server')
 const { EntityIdMap } = await import('./data-transfer.type')
 
+// The kind as written: what the archive said of its recurrence is read from it (8a-3a).
+const WRITTEN = { startTime: '19:00', endTime: '20:45' }
+
 const db = {
   eventTemplate: {
     findFirst: vi.fn(),
-    update: vi.fn(),
-    create: vi.fn().mockResolvedValue({ id: 900 }),
+    update: vi.fn().mockResolvedValue(WRITTEN),
+    create: vi.fn().mockResolvedValue({ id: 900, ...WRITTEN }),
   },
 }
 
@@ -35,7 +38,8 @@ const template = (overrides: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
-  db.eventTemplate.create.mockResolvedValue({ id: 900 })
+  db.eventTemplate.update.mockResolvedValue(WRITTEN)
+  db.eventTemplate.create.mockResolvedValue({ id: 900, ...WRITTEN })
 })
 
 describe('importEventTemplates — day-off', () => {

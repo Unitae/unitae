@@ -28,6 +28,9 @@ function makeDb() {
       findFirst: vi.fn(),
       create: vi.fn(),
     },
+    // The meetings' repetitions (8a-3a): their integration test reads them.
+    congregation: { findFirst: vi.fn().mockResolvedValue({ timezone: 'Europe/Paris' } as never) },
+    recurrenceRule: { create: vi.fn().mockResolvedValue({} as never) },
     // seedDefaultTemplates seeds the part presets first, then looks them up to
     // link each template part to its kind.
     partPreset: {

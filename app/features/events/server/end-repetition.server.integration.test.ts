@@ -27,6 +27,7 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => {
 const testDb = stoppableDb()
 const { changeRepetition } = await import('./change-repetition.server')
 const { endRepetition } = await import('./end-repetition.server')
+const { createRepetition } = await import('./repetition-writes.server')
 const { extendRecurringEvents } = await import('./recurring-events.server')
 
 // Two months and a half later, every week of the horizon gone by.
@@ -197,10 +198,16 @@ describe('endRepetition, on a last day', () => {
       const f = await fixture(tx, congregationId, { validFrom: '2027-01-06', generatedUntil: null })
       await f.event('2027-01-06')
       const result = await end(tx, f, '2026-11-30')
+      const kind = await tx.eventTemplate.findFirstOrThrow({
+        where: { id: f.kind },
+        select: { weekDay: true, generatedUntil: true },
+      })
       const made = [await job(tx, f, NOW), await job(tx, f, LATER)]
-      return { f, result, made, rules: await rulesOf(tx, f), days: await daysOf(tx, f) }
+      return { f, result, kind, made, rules: await rulesOf(tx, f), days: await daysOf(tx, f) }
     })
     expect(o.result).toEqual({ id: null, done: 'removed', deleted: 1 })
+    // Kept for the job before 8a-3a (T9), which would give a kind still holding a weekday a repetition back.
+    expect(o.kind).toEqual({ weekDay: null, generatedUntil: '2026-11-29' })
     expect(o.made).toEqual([0, 0])
     expect(o.rules).toEqual([])
     expect(o.days).toEqual([])
@@ -253,16 +260,22 @@ describe('endRepetition, on a last day', () => {
       const own = await f.event('2027-01-13')
       await tx.event.update({ where: { id: own.id }, data: { changedOnce: true } })
       await end(tx, f, '2026-11-30')
-      await tx.recurrenceRule.create({
-        data: {
-          eventKindId: f.kind,
+      // The next one, as « Nouvelle récurrence » creates it: its own mark says nothing of it is made yet (8a-3a).
+      await createRepetition(
+        tx,
+        f.kind,
+        {
           weekDay: 2,
           startTime: '18:00',
           endTime: '19:00',
           validFrom: '2026-12-08',
-          congregationId,
+          validUntil: null,
+          name: null,
+          fieldValues: {},
+          assignees: {},
         },
-      })
+        { congregationId, actorId: f.actorId },
+      )
       await job(tx, f, NOW)
       return (await daysOf(tx, f)).slice(0, 3)
     })
@@ -407,10 +420,22 @@ describe('endRepetition, on a later day or none', () => {
       // The job has passed the weeks after its end meanwhile.
       await job(tx, f, NOW)
       const result = await end(tx, f, null)
+      const marks = {
+        kind: (await tx.eventTemplate.findFirstOrThrow({ where: { id: f.kind } })).generatedUntil,
+        rule: (await tx.recurrenceRule.findFirstOrThrow({ where: { id: f.rule } })).generatedUntil,
+      }
       await job(tx, f, NOW)
-      return { f, result, days: await daysOf(tx, f), rules: (await rulesOf(tx, f)).map(rule => rule.validUntil) }
+      return {
+        f,
+        result,
+        marks,
+        days: await daysOf(tx, f),
+        rules: (await rulesOf(tx, f)).map(rule => rule.validUntil),
+      }
     })
     expect(o.result).toEqual({ id: o.f.rule, done: 'lengthened', deleted: 0 })
+    // Both marks put back to its former end, the kind's kept in step for the job before 8a-3a (T9).
+    expect(o.marks).toEqual({ kind: '2026-12-08', rule: '2026-12-08' })
     expect(o.rules).toEqual([null])
     expect(o.days).toEqual([
       '2026-12-02',

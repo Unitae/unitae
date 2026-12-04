@@ -162,10 +162,12 @@ async function deleteEvents(
 }
 
 /**
- * Deletes repetitions that never take place. A kind's mark says what was made for all it ever had, and is read with that
- * of its only repetition, the later of the two: with one left or none, it goes back to yesterday, or the weeks made for
+ * Deletes repetitions that never take place. A kind's mark says what was made for all it ever had, and the job before
+ * 8a-3a read it with that of its only repetition, the later of the two: with one left or none, it goes back to
+ * yesterday, or the weeks made for
  * the one that goes would pass for left out on purpose. Never to no mark at all: a first run would start after the kind's
- * last event, one that stayed among them. With none left the kind loses its weekday too, or the job would give it one.
+ * last event, one that stayed among them. With none left the kind loses its weekday too, or the job before 8a-3a, which
+ * still read it, would give it one (T9: kept until the writes stop).
  */
 async function removeRules(
   db: TransactionClient,
@@ -203,7 +205,7 @@ async function lengthen(
     where: { id: rule.eventKindId, congregationId },
     select: { generatedUntil: true, _count: { select: { rules: true } } },
   })
-  // The kind's only repetition ever shares its mark (extendTemplate).
+  // The kind's only repetition ever keeps the kind's mark in step, for the job before 8a-3a (T9).
   if (kind?._count.rules === 1) {
     await db.eventTemplate.update({
       where: { id_congregationId: { id: rule.eventKindId, congregationId } },

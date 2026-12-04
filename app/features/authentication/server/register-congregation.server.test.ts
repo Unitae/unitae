@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const scopedDb = {
   eventKind: { upsert: vi.fn() },
   eventTemplate: { findFirst: vi.fn(), create: vi.fn() },
+  // The meetings' repetitions start today in the congregation's zone (8a-3a).
+  congregation: { findFirst: vi.fn(async () => ({ timezone: 'Europe/Paris' })) },
+  recurrenceRule: { create: vi.fn() },
   // Seeding the default templates also seeds the part presets they link to.
   partPreset: { findFirst: vi.fn(), create: vi.fn(), findMany: vi.fn() },
   // count + findMany: provisioning also lays down the default chart (placeDefaultOrganigram).

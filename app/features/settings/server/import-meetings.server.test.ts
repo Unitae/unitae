@@ -62,7 +62,8 @@ describe('importMeetings', () => {
       calls.push('·')
     })
 
-    await importMeetings({} as never, db as never, {} as never, 1, progress)
+    // An archive carrying its repetitions: the restore gives none from the kinds' weekdays (8a-3a).
+    await importMeetings({ file: () => ({}) } as never, db as never, {} as never, 1, progress)
 
     expect(calls.join(' ')).toBe(
       [

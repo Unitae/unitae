@@ -23,6 +23,7 @@ import { syncBuiltInRoleAssignments } from '../../shared/domain/built-in-roles.s
 import { CONSENT_VERSION, ConsentPurpose } from '../../shared/domain/consent.server'
 import { ensureAdminRole, placeDefaultOrganigram, seedBuiltInRoles } from '../../shared/domain/setup.server'
 import { uploadFile } from '../../shared/infra/file-storage.server'
+import { dayOf } from '../../shared/utils/calendar-day'
 import type { PrismaClient } from '../generated/client'
 import { type BoardSection, boardDocuments } from './board'
 import { boardPdf } from './board-pdf'
@@ -252,6 +253,11 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
       where: { id: template.id },
       data: { weekDay: config.weekDay, startTime: config.start, endTime: config.end },
     })
+    // Its seeded repetition meets as the congregation does (8a-3a: the job no longer reads the kind's own weekday).
+    await prisma.recurrenceRule.updateMany({
+      where: { eventKindId: template.id, congregationId },
+      data: { weekDay: config.weekDay, startTime: config.start, endTime: config.end },
+    })
     // A song needs nobody: the congregation's own templates leave them out, so the programme shows only parts to fill.
     await prisma.templatePart.deleteMany({ where: { templateId: template.id, presetId: null, section: '' } })
     await prisma.templatePart.create({
@@ -331,6 +337,30 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
     })
   }
   return { specs, templateIds }
+}
+
+/**
+ * Each meeting's repetition starts on its first meeting, as the backfill of spec §7 started it, so the job links the
+ * past meetings to their occurrences: seeding started it today.
+ */
+async function anchorMeetingRepetitions(prisma: PrismaClient, congregationId: number, kindIds: number[]) {
+  const { timezone } = await prisma.congregation.findUniqueOrThrow({
+    where: { id: congregationId },
+    select: { timezone: true },
+  })
+  for (const kindId of kindIds) {
+    const first = await prisma.event.findFirst({
+      where: { templateId: kindId, congregationId },
+      orderBy: { startDate: 'asc' },
+      select: { startDate: true },
+    })
+    if (first == null) continue
+    const day = dayOf(first.startDate, timezone)
+    await prisma.recurrenceRule.updateMany({
+      where: { eventKindId: kindId, congregationId, validFrom: { gt: day } },
+      data: { validFrom: day },
+    })
+  }
 }
 
 async function writeMeetings(
@@ -714,6 +744,7 @@ export async function seedDemoCongregation(
     adminAccount,
   )
   const meetingCount = eventIds.length
+  await anchorMeetingRepetitions(prisma, congregationId, Object.values(templateIds))
   // Every past meeting counted, entered by the administrator; the publishers still here set the size.
   const activePublishers = people.people.filter(person => person.leftAt == null && !person.goesInactive).length
   const attendance = generateAttendance(meetings, now, activePublishers)

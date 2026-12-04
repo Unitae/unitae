@@ -1,7 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { planRecurringEvents } from '~/features/events/model/recurring-events'
 import { addDays, dayOf, startOfDay } from '~/shared/utils/calendar-day'
 
 vi.mock('~/shared/domain/audit.server', async importOriginal => ({
@@ -33,7 +32,7 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
   )
 }
 
-const { createEmptyMeetings, extendRecurringEvents } = await import('./recurring-events.server')
+const { extendRecurringEvents } = await import('./recurring-events.server')
 const { giveKindSchedules } = await import('./give-kind-schedules.server')
 const { createProgrammeOnDay, ProgrammeExistsError } = await import('./programme-creation.server')
 
@@ -67,6 +66,13 @@ afterAll(async () => {
   await testDb.$disconnect()
 })
 
+/** A kind's repetition, as seeding or « Nouvelle récurrence » gives it: the job reads repetitions only (8a-3a). */
+function repetition(tx: Tx, eventKindId: number, weekDay: number) {
+  return tx.recurrenceRule.create({
+    data: { eventKindId, weekDay, startTime: '19:00', endTime: '20:45', validFrom: '2026-01-01', congregationId },
+  })
+}
+
 describe('the recurring-events job and a person creating an event, at the same moment', () => {
   it('never creates a day twice', async () => {
     const today = dayOf(new Date(), PARIS)
@@ -85,6 +91,7 @@ describe('the recurring-events job and a person creating an event, at the same m
             congregationId,
           },
         })
+        await repetition(tx, template.id, weekDay)
         return template.id
       })
       // Its next day, which the job is creating too.
@@ -114,145 +121,28 @@ describe('the recurring-events job and a person creating an event, at the same m
   })
 })
 
-/**
- * The previous image's job, as it still runs while the new image rolls out (spec §7): it knows only the kind, locks its
- * row, reads the kind's mark, creates unlinked empty meetings on the kind's weekday and raises the kind's mark.
- */
-async function previousImageJob(tx: Tx, templateId: number, now: Date) {
-  await tx.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${templateId} AND "congregationId" = ${congregationId} FOR UPDATE`
-  const kind = await tx.eventTemplate.findFirstOrThrow({ where: { id: templateId } })
-  if (kind.weekDay == null) return
-  const today = dayOf(now, PARIS)
-  const upcoming = await tx.event.findMany({
-    where: { templateId, startDate: { gte: startOfDay(today, PARIS) } },
-    select: { startDate: true },
-  })
-  const plan = planRecurringEvents({
-    weekDay: kind.weekDay,
-    generatedUntil: kind.generatedUntil,
-    lastEventDay: null,
-    today,
-    existingDays: new Set(upcoming.map(event => dayOf(event.startDate, PARIS))),
-  })
-  await createEmptyMeetings(tx, kind, plan.days, { congregationId, timeZone: PARIS, restricted: false })
-  await tx.eventTemplate.update({ where: { id: templateId }, data: { generatedUntil: plan.generatedUntil } })
-}
+// The previous image's job of PR 7's rollout (spec §7) read only the kind's weekday and mark. Every job since raises a
+// repetition's mark with its kind's, and the job no longer reads the kind's (8a-3a): the races between the two are past.
 
-describe('the previous image’s job and the new one, at the same moment (spec §7)', () => {
-  it('never creates a day twice, and the new one links what the previous one made', async () => {
-    for (let round = 0; round < 3; round++) {
-      const templateId = await withScope(congregationId, async tx => {
-        const template = await tx.eventTemplate.create({
-          data: {
-            name: 'Réunion pour la prédication',
-            key: `field-service-${ts}-${round}`,
-            weekDay: (round + 4) % 7,
-            startTime: '09:30',
-            endTime: '10:00',
-            congregationId,
-          },
-        })
-        return template.id
-      })
-      const now = new Date()
-      await Promise.all([
-        withScope(congregationId, tx => previousImageJob(tx, templateId, now)),
-        withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now })),
-      ])
-      const read = () =>
-        withScope(congregationId, tx =>
-          tx.event.findMany({
-            where: { templateId },
-            select: { startDate: true, recurrenceRuleId: true, occurrenceDay: true },
-          }),
-        )
-      const days = (await read()).map(event => dayOf(event.startDate, PARIS))
-      expect(days.length).toBeGreaterThan(7)
-      expect(new Set(days).size).toBe(days.length)
-
-      // The new job's next run creates nothing more and links every one of them to its occurrence.
-      expect(
-        await withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now })),
-      ).toBe(0)
-      const after = await read()
-      expect(after).toHaveLength(days.length)
-      expect(
-        after.every(event => event.recurrenceRuleId != null && event.occurrenceDay === dayOf(event.startDate, PARIS)),
-      ).toBe(true)
-    }
-  })
-})
-
-// What the two marks protect (spec §7): a day passed and then left empty is never refilled, whichever job runs next.
-describe('a meeting deleted between the previous image’s job and the new one', () => {
-  function kindWithMeetings(name: string, weekDay: number) {
-    return withScope(congregationId, async tx => {
-      const kind = await tx.eventTemplate.create({
-        data: { name, key: `${name}-${ts}`, weekDay, startTime: '09:30', endTime: '10:00', congregationId },
-      })
-      return kind.id
-    })
-  }
-  const days = (templateId: number) =>
-    withScope(congregationId, async tx =>
-      (await tx.event.findMany({ where: { templateId }, select: { startDate: true } })).map(event =>
-        dayOf(event.startDate, PARIS),
-      ),
-    )
-  function deleteLast(templateId: number) {
-    return withScope(congregationId, async tx => {
-      const last = await tx.event.findFirstOrThrow({ where: { templateId }, orderBy: { startDate: 'desc' } })
-      await tx.event.delete({ where: { id: last.id } })
-      return dayOf(last.startDate, PARIS)
-    })
-  }
-
-  it('is not refilled by the previous image’s job after the new one passed it', async () => {
-    const now = new Date()
-    const templateId = await kindWithMeetings('new-then-old', 1)
-    await withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now }))
-    const deleted = await deleteLast(templateId)
-    await withScope(congregationId, tx => previousImageJob(tx, templateId, now))
-    expect(await days(templateId)).not.toContain(deleted)
-  })
-
-  it('is not refilled by the new job after the previous image’s passed it', async () => {
-    const now = new Date()
-    const weekLater = new Date(now.getTime() + 7 * 86_400_000)
-    const templateId = await kindWithMeetings('old-then-new', 3)
-    // The new job gives the kind its repetition; a week later the previous image's job passes one more week, raising
-    // only the kind's mark, and that week's meeting is deleted.
-    await withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now }))
-    await withScope(congregationId, tx => previousImageJob(tx, templateId, weekLater))
-    const deleted = await deleteLast(templateId)
-    await withScope(congregationId, tx =>
-      extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now: weekLater }),
-    )
-    expect(await days(templateId)).not.toContain(deleted)
-  })
-})
-
-// The job gives its meetings their kind's schedules (D65, D71), as the system: once each, whichever writer runs beside
-// it. A kind with a part, so there is something to give.
 describe('the job giving its meetings their kind’s schedules, beside other writers', () => {
   function kindWithPart(name: string, weekDay: number | null) {
-    return withScope(
-      congregationId,
-      async tx =>
-        (
-          await tx.eventTemplate.create({
-            data: {
-              name,
-              key: `${name}-${ts}`,
-              weekDay,
-              startTime: '19:00',
-              endTime: '20:45',
-              congregationId,
-              parts: { create: [{ name: 'Discours', order: 1, congregationId }] },
-            },
-          })
-        ).id,
-    )
+    return withScope(congregationId, async tx => {
+      const id = (
+        await tx.eventTemplate.create({
+          data: {
+            name,
+            key: `${name}-${ts}`,
+            weekDay,
+            startTime: '19:00',
+            endTime: '20:45',
+            congregationId,
+            parts: { create: [{ name: 'Discours', order: 1, congregationId }] },
+          },
+        })
+      ).id
+      if (weekDay != null) await repetition(tx, id, weekDay)
+      return id
+    })
   }
   /** A meeting the job made before, bare: waiting for its kind's schedules. */
   function bareJobMeeting(templateId: number, day: string) {
@@ -289,11 +179,15 @@ describe('the job giving its meetings their kind’s schedules, beside other wri
   const job = (now = new Date()) =>
     withScope(congregationId, tx => extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now }))
 
-  // One after the other: the kind's lock serialises them anyway, and each order is then run for certain.
-  it('gives what the previous image’s job made on the new job’s next run, each meeting once, untouched', async () => {
+  // Meetings an older job made bare, waiting for their kind's schedules.
+  it('gives what an older job made on its next run, each meeting once, untouched', async () => {
     const templateId = await kindWithPart('given-after-previous', 2)
     const now = new Date()
-    await withScope(congregationId, tx => previousImageJob(tx, templateId, now))
+    const today = dayOf(now, PARIS)
+    for (const offset of [1, 2, 3, 4, 5, 6, 7]) {
+      const day = addDays(today, offset)
+      if (new Date(`${day}T12:00:00Z`).getUTCDay() === 2) await bareJobMeeting(templateId, day)
+    }
     await job(now)
 
     const events = await held(templateId)
@@ -302,19 +196,6 @@ describe('the job giving its meetings their kind’s schedules, beside other wri
       expect(event).toMatchObject({ contentChangedAt: null, _count: { items: 1, schedules: 1 } })
       expect(event.schedulesGivenAt).toBeInstanceOf(Date)
     }
-  })
-
-  it('leaves the previous image’s job nothing to make after the new one, and gives nothing twice', async () => {
-    const templateId = await kindWithPart('previous-after-new', 6)
-    const now = new Date()
-    await job(now)
-    const first = (await held(templateId)).length
-    await withScope(congregationId, tx => previousImageJob(tx, templateId, now))
-    await job(now)
-
-    const events = await held(templateId)
-    expect(events.length).toBe(first)
-    for (const event of events) expect(event._count).toEqual({ items: 1, schedules: 1 })
   })
 
   it('gives a stopped kind’s waiting meetings once when two givings meet', async () => {
@@ -449,6 +330,7 @@ describe('the job and a kind change, at the same moment', () => {
       // The lower id first: the stopped kind, with a meeting the job made before, waiting for its schedules.
       const stopped = await make('stopped-kind', null)
       const recurring = await make('recurring-kind', 4)
+      await repetition(tx, recurring, 4)
       const day = addDays(dayOf(new Date(), PARIS), 10)
       const start = startOfDay(day, PARIS)
       await tx.event.create({

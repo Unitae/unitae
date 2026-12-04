@@ -29,6 +29,7 @@ import { importPartPresets } from './import-part-presets.server'
 import { importRecurrenceRules } from './import-recurrence-rules.server'
 import { importEventSchedules, importScheduleTemplates, settleImportedSchedules } from './import-schedules.server'
 import { importTemplateRooms } from './import-template-rooms.server'
+import { hasNdjsonFile } from './ndjson-archive'
 
 /**
  * The meeting steps of runImport, in their order: part presets, templates and their items and responsibles, events with
@@ -46,7 +47,7 @@ export async function importMeetings(
   await importPartPresets(zip, db, idMap, congregationId)
   await progress()
 
-  await importEventTemplates(zip, db, idMap, congregationId)
+  const archivedRecurrence = await importEventTemplates(zip, db, idMap, congregationId)
   // Its questions (2.27): before the events' answers, which name them.
   await importKindFields(zip, db, idMap, congregationId)
   await progress()
@@ -115,6 +116,13 @@ export async function importMeetings(
     where: { id: congregationId },
     select: { timezone: true },
   })
-  await syncRecurringKinds(db, { congregationId, timeZone: timezone, now: new Date() })
+  // An archive with no repetitions at all (2.33 or older) gives each recurring kind its first one from what it said of
+  // the kind, never from the kind's own columns (8a-3a); a 2.34 one's are in already.
+  const older = !hasNdjsonFile(zip, 'recurrence-rules')
+  await syncRecurringKinds(
+    db,
+    { congregationId, timeZone: timezone, now: new Date() },
+    older ? archivedRecurrence : undefined,
+  )
   await progress()
 }

@@ -18,39 +18,36 @@ const mockDb = {
   recurrenceRule: { update: vi.fn() },
   $queryRaw: vi.fn(),
 }
-// The kind's repetition, kept in step with it (its own tests: recurrence-rules.server.integration.test.ts): its day and
-// hours, in force since long ago, with its own mark. None for a kind no longer recurring.
+// The kind's repetition (its own tests: recurrence-rules.server.integration.test.ts): Thursday at 19:00, in force since
+// long ago, with its own mark. The kind's own weekday and hours are never read (8a-3a).
 let ruleMark: string | null = null
-const synced: { id: number; weekDay: number | null }[] = []
+const synced: number[] = []
 // A repetition's answers and people are rule-values' integration test.
 vi.mock('./rule-values.server', () => ({ giveRuleAnswers: vi.fn(), giveRuleAssignees: vi.fn() }))
 vi.mock('./recurrence-rules.server', () => ({
-  syncKindRule: vi.fn(
-    (_db: unknown, kind: { id: number; weekDay: number | null; startTime: string; endTime: string }) => {
-      synced.push({ id: kind.id, weekDay: kind.weekDay })
-      if (kind.weekDay == null) return Promise.resolve({ rules: [], inForce: 0, total: 0 })
-      const { weekDay, startTime, endTime } = kind
-      return Promise.resolve({
-        inForce: 1,
-        total: 1,
-        rules: [
-          {
-            id: 70 + kind.id,
-            weekDay,
-            startTime,
-            endTime,
-            validFrom: '2026-01-01',
-            validUntil: null,
-            generatedUntil: ruleMark,
-            name: null,
-          },
-        ],
-      })
-    },
-  ),
+  syncKindRule: vi.fn((_db: unknown, kind: { id: number }) => {
+    synced.push(kind.id)
+    return Promise.resolve({
+      inForce: 1,
+      total: 1,
+      rules: [
+        {
+          id: 70 + kind.id,
+          weekDay: 4,
+          startTime: '19:00',
+          endTime: '20:45',
+          validFrom: '2026-01-01',
+          validUntil: null,
+          generatedUntil: ruleMark,
+          name: null,
+        },
+      ],
+    })
+  }),
 }))
 
-const { extendRecurringEvents, reanchorEmptyMeetings, syncRecurringKinds } = await import('./recurring-events.server')
+const { extendRecurringEvents, syncRecurringKinds } = await import('./recurring-events.server')
+const { reanchorEmptyMeetings } = await import('./reanchor-meetings.server')
 
 const PARIS = 'Europe/Paris'
 // Monday 16 November 2026, 02:00 in Paris.
@@ -68,7 +65,8 @@ beforeEach(() => {
     Promise.resolve({ ...rows.get(where.id), generatedUntil: mark }),
   )
   mark = '2026-12-31'
-  ruleMark = null
+  // Every job since PR 7 keeps the kind's mark and its only repetition's in step.
+  ruleMark = '2026-12-31'
   synced.length = 0
   mockDb.event.findFirst.mockResolvedValue(null)
   mockDb.event.findMany.mockResolvedValue([])
@@ -77,18 +75,14 @@ beforeEach(() => {
 })
 
 describe('extendRecurringEvents', () => {
-  it('looks only at templates with a weekday, never at the system ones', async () => {
+  it('looks only at kinds holding a repetition in force today, never at the system ones nor a kind’s weekday', async () => {
     await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
 
     const [[{ where, orderBy }]] = mockDb.eventTemplate.findMany.mock.calls
-    // A kind that lost its weekday is read while a repetition of it is in force today, so it ends.
     expect(where).toEqual({
       congregationId: 1,
       key: { notIn: ['freeform'] },
-      OR: [
-        { weekDay: { not: null } },
-        { rules: { some: { OR: [{ validUntil: null }, { validUntil: { gte: '2026-11-16' } }] } } },
-      ],
+      OR: [{ rules: { some: { OR: [{ validUntil: null }, { validUntil: { gte: '2026-11-16' } }] } } }],
     })
     // In id order, like a kind change, so the two never wait on each other in a cycle.
     expect(orderBy).toEqual({ id: 'asc' })
@@ -160,6 +154,7 @@ describe('extendRecurringEvents', () => {
 
   it('starts after the last event on the first run', async () => {
     mark = null
+    ruleMark = null
     mockDb.event.findFirst.mockResolvedValue({ startDate: new Date('2027-01-07T18:00:00Z') })
 
     await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
@@ -177,14 +172,6 @@ describe('extendRecurringEvents', () => {
     expect(data).toHaveLength(1)
   })
 
-  // An edit committed while the job waited on the lock wins: the job uses the row it reads after the lock.
-  it('creates on the weekday the template has after the lock, and nothing for a template that lost it', async () => {
-    rows = new Map<number, object>([[6, { ...thursday, weekDay: null }]])
-
-    expect(await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })).toBe(0)
-    expect(mockDb.event.createMany).not.toHaveBeenCalled()
-  })
-
   it('records one system entry per template that got events, and none otherwise', async () => {
     await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
     expect(audit).toHaveBeenCalledWith(
@@ -200,6 +187,7 @@ describe('extendRecurringEvents', () => {
 
     audit.mockClear()
     mark = '2027-01-16'
+    ruleMark = '2027-01-16'
     await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
     expect(audit).not.toHaveBeenCalled()
     expect(mockDb.event.createMany).toHaveBeenCalledTimes(1)
@@ -215,15 +203,16 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
       (event: { occurrenceDay: string }) => event.occurrenceDay,
     )
 
-  it('keeps the repetition in step with the kind read after the lock, and ends it for a kind no longer recurring', async () => {
+  // A kind's own weekday is never read (8a-3a): one Réglages cleared still plans the repetition it holds.
+  it('keeps planning the repetition of a kind read after the lock, whatever the kind’s own weekday', async () => {
     rows = new Map<number, object>([[6, { ...thursday, weekDay: null }]])
     await run()
-    expect(synced).toEqual([{ id: 6, weekDay: null }])
-    expect(mockDb.event.createMany).not.toHaveBeenCalled()
+    expect(synced).toEqual([6])
+    expect(mockDb.event.createMany).toHaveBeenCalled()
   })
 
-  it('starts after the later of the two marks, and raises each to the horizon', async () => {
-    // The repetition passed 7 January; the kind's mark, the older worker's, is behind.
+  it('starts after the repetition’s own mark, and raises both to the horizon', async () => {
+    // The repetition passed 7 January; the kind's mark is behind, never read.
     ruleMark = '2027-01-07'
     await run()
     expect(createdDays()).toEqual(['2027-01-14'])
@@ -237,14 +226,15 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
     })
   })
 
-  it('never takes a mark back', async () => {
-    // A series of an earlier version ran the kind past the horizon: the repetition catches up, the kind keeps its own.
+  // Only a job before PR 7 raised the kind's mark alone; every one since raises both, so the kind's is never read
+  // (8a-3a). A kind's mark ahead of its repetition's is not followed, and never taken back.
+  it('plans from the repetition’s own mark, never the kind’s, and takes no mark back', async () => {
     mark = '2027-03-04'
     await run()
-    expect(mockDb.event.createMany).not.toHaveBeenCalled()
+    expect(createdDays()).toEqual(['2027-01-07', '2027-01-14'])
     expect(mockDb.eventTemplate.update).not.toHaveBeenCalled()
     expect(mockDb.recurrenceRule.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { generatedUntil: '2027-03-04' } }),
+      expect.objectContaining({ data: { generatedUntil: '2027-01-16' } }),
     )
   })
 
@@ -292,7 +282,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
           endTime: '20:45',
           validFrom: '2026-01-01',
           validUntil: '2027-01-10',
-          generatedUntil: null,
+          generatedUntil: '2026-12-31',
           name: null,
         },
       ],
@@ -330,7 +320,7 @@ describe('syncRecurringKinds', () => {
     })
     await syncRecurringKinds(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
     expect(order).toEqual(['lock', 'read'])
-    expect(synced).toEqual([{ id: 6, weekDay: 4 }])
+    expect(synced).toEqual([6])
     expect(mockDb.event.createMany).not.toHaveBeenCalled()
     expect(mockDb.eventTemplate.update).not.toHaveBeenCalled()
   })
@@ -349,6 +339,24 @@ describe('extendRecurringEvents, a kind lasting whole days (D14)', () => {
     }
     rows = new Map<number, object>([[8, cleaning]])
     mockDb.eventTemplate.findMany.mockResolvedValue([cleaning])
+    // Its repetition on Mondays: whole days have no hours to read.
+    const { syncKindRule } = await import('./recurrence-rules.server')
+    vi.mocked(syncKindRule).mockResolvedValueOnce({
+      inForce: 1,
+      total: 1,
+      rules: [
+        {
+          id: 78,
+          weekDay: 1,
+          startTime: '19:00',
+          endTime: '21:00',
+          validFrom: '2026-01-01',
+          validUntil: null,
+          generatedUntil: '2026-12-31',
+          name: null,
+        },
+      ],
+    })
 
     await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
 
@@ -362,11 +370,18 @@ describe('extendRecurringEvents, a kind lasting whole days (D14)', () => {
 })
 
 describe('reanchorEmptyMeetings', () => {
-  it('moves the untouched events created ahead to the same local day and hours in the new zone', async () => {
+  // One no repetition holds keeps its own local hours: its kind's are never read (8a-3a).
+  it('moves the untouched events created ahead to the same local day and their own hours in the new zone', async () => {
     // Created at 19:00 Paris on Thursday 19 November; the congregation is in fact in Réunion (UTC+4).
     mockDb.event.findMany
       .mockResolvedValueOnce([
-        { id: 40, startDate: new Date('2026-11-19T18:00:00Z'), template: { startTime: '19:00', endTime: '20:45' } },
+        {
+          id: 40,
+          startDate: new Date('2026-11-19T18:00:00Z'),
+          endDate: new Date('2026-11-19T19:45:00Z'),
+          template: { wholeDays: false, durationDays: 1 },
+          recurrenceRule: null,
+        },
       ])
       // No other event of whole days ahead.
       .mockResolvedValueOnce([])

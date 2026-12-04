@@ -12,6 +12,7 @@ import { newAudience, writeAudience } from '~/features/events/server/event-audie
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { addDays } from '~/shared/utils/calendar-day'
 
 /** What the repetition form saves besides its rhythm (spec D55): its events' name, its answers and in-form people. */
 export interface RepetitionValues {
@@ -62,6 +63,9 @@ export async function createRepetition(
       endTime: draft.endTime,
       validFrom: draft.validFrom,
       validUntil: draft.validUntil,
+      // Nothing of it made before its first day: the job reads its own mark only (8a-3a), and with none it would start
+      // after its kind's last event, one left ahead among them.
+      generatedUntil: addDays(draft.validFrom, -1),
       ...values,
       restricted: audience.audience.restricted,
       congregationId: ctx.congregationId,

@@ -77,6 +77,7 @@ export {
   type ProgrammeTrackGroup,
   sectionDurationMin,
 } from './model/programme-grouping'
+export type { KindRecurrence } from './model/recurrence-rule'
 export {
   findResponsible,
   RESPONSIBILITY_SCOPES,
