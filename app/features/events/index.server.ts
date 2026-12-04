@@ -98,7 +98,8 @@ export { createPartPreset, deletePartPreset, updatePartPreset } from './server/p
 export { clearPartPeopleOnItems } from './server/part-room-writes.server'
 export { cancelNoticesOfGroup } from './server/pending-notices.server'
 export { answersForProgrammesOf, responsibilitiesOf } from './server/programme-responsibilities-of.server'
-export { extendRecurringEvents, reanchorEmptyMeetings, syncRecurringKinds } from './server/recurring-events.server'
+export { reanchorEmptyMeetings } from './server/reanchor-meetings.server'
+export { extendRecurringEvents, syncRecurringKinds } from './server/recurring-events.server'
 export { reorderTemplateServices } from './server/reorder-services.server'
 export {
   answersForASchedule,

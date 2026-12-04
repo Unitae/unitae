@@ -85,6 +85,7 @@ const WITHOUT: Record<string, string> = {
   'app/features/events/server/programme-creation.server.ts': KIND,
   'app/features/events/server/programme-event.queries.ts': ADDRESS,
   'app/features/events/server/published-assignments.queries.ts': TOLD,
+  'app/features/events/server/reanchor-meetings.server.ts': WRITES,
   'app/features/events/server/recurrence-rules.server.ts': WRITES,
   'app/features/events/server/recurring-events.server.ts': WRITES,
   'app/features/events/server/refresh-conflict-flags.server.ts': WRITES,

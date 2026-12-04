@@ -29,7 +29,7 @@ export interface SyncedRules {
   rules: SyncedRule[]
   /** How many are in force, the skipped ones included. 0 when the kind itself is skipped. */
   inForce: number
-  /** How many the kind holds, ended ones included: one means the kind's only repetition, which shares its mark. */
+  /** How many the kind holds, ended ones included: one means the kind's only repetition ever. */
   total: number
 }
 
@@ -53,8 +53,8 @@ const RULE_SELECT = {
 
 /**
  * Gives a kind restored from an archive with no repetitions its first one, at the archive's weekday and hours
- * (`archived`; planKindRule, the backfill of spec §7: it starts on the kind's earliest past event and carries the
- * archive's mark), then links the kind's unlinked events to their occurrence of each repetition in force
+ * (`archived`; planKindRule, the backfill of spec §7: it starts on the kind's earliest past event, with no mark, none
+ * being restored), then links the kind's unlinked events to their occurrence of each repetition in force
  * (planOccurrenceLinks: only an event at a repetition's exact hours; one at other hours is an event of its own): an older
  * worker's, or one made by hand there. The kind's own weekday, hours and mark are never read (8a-3a, T9): a kind whose
  * repetitions were all removed stays without, and its repetitions are their own (plan 7d-2d).

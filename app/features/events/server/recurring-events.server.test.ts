@@ -46,7 +46,8 @@ vi.mock('./recurrence-rules.server', () => ({
   }),
 }))
 
-const { extendRecurringEvents, reanchorEmptyMeetings, syncRecurringKinds } = await import('./recurring-events.server')
+const { extendRecurringEvents, syncRecurringKinds } = await import('./recurring-events.server')
+const { reanchorEmptyMeetings } = await import('./reanchor-meetings.server')
 
 const PARIS = 'Europe/Paris'
 // Monday 16 November 2026, 02:00 in Paris.
@@ -171,7 +172,6 @@ describe('extendRecurringEvents', () => {
     expect(data).toHaveLength(1)
   })
 
-  // An edit committed while the job waited on the lock wins: the job uses the row it reads after the lock.
   it('records one system entry per template that got events, and none otherwise', async () => {
     await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
     expect(audit).toHaveBeenCalledWith(
@@ -370,11 +370,18 @@ describe('extendRecurringEvents, a kind lasting whole days (D14)', () => {
 })
 
 describe('reanchorEmptyMeetings', () => {
-  it('moves the untouched events created ahead to the same local day and hours in the new zone', async () => {
+  // One no repetition holds keeps its own local hours: its kind's are never read (8a-3a).
+  it('moves the untouched events created ahead to the same local day and their own hours in the new zone', async () => {
     // Created at 19:00 Paris on Thursday 19 November; the congregation is in fact in Réunion (UTC+4).
     mockDb.event.findMany
       .mockResolvedValueOnce([
-        { id: 40, startDate: new Date('2026-11-19T18:00:00Z'), template: { startTime: '19:00', endTime: '20:45' } },
+        {
+          id: 40,
+          startDate: new Date('2026-11-19T18:00:00Z'),
+          endDate: new Date('2026-11-19T19:45:00Z'),
+          template: { wholeDays: false, durationDays: 1 },
+          recurrenceRule: null,
+        },
       ])
       // No other event of whole days ahead.
       .mockResolvedValueOnce([])

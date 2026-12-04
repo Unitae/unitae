@@ -15,7 +15,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { reanchorEmptyMeetings } = await import('./recurring-events.server')
+const { reanchorEmptyMeetings } = await import('./reanchor-meetings.server')
 
 class Rollback extends Error {}
 

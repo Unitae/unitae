@@ -205,7 +205,7 @@ async function lengthen(
     where: { id: rule.eventKindId, congregationId },
     select: { generatedUntil: true, _count: { select: { rules: true } } },
   })
-  // The kind's only repetition ever shares its mark (extendTemplate).
+  // The kind's only repetition ever keeps the kind's mark in step, for the job before 8a-3a (T9).
   if (kind?._count.rules === 1) {
     await db.eventTemplate.update({
       where: { id_congregationId: { id: rule.eventKindId, congregationId } },
