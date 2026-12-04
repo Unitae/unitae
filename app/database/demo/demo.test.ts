@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { PartPresetKey } from '../../features/events/model/part-preset.type'
 import { type BoardSection, boardDocuments } from './board'
 import { generateAttributions, generatePioneers, generateReports } from './history'
+import { cleaningGroup, NEW_KINDS_SEED, planNewKinds, WITNESSING_POINTS, witnessingHolders } from './kinds'
 import {
   classifyParts,
   generateAbsences,
@@ -20,6 +21,7 @@ import { assignRoleHolders, demoRolePersons } from './roles'
 import { loginEmail } from './write'
 
 const NOW = new Date(2026, 10, 10, 12)
+const AT_HOME = /^Chez la famille (.+)$/
 const DAY = 24 * 60 * 60 * 1000
 const YEAR = 365.25 * DAY
 const ordinal = (date: Date) => date.getFullYear() * 12 + date.getMonth()
@@ -603,5 +605,83 @@ describe('the demo roles, whatever the day it is seeded', () => {
       }
     }
     expect(clashes).toEqual([])
+  })
+})
+
+// The kinds round B brought (spec D26, plan 7f): field service meetings with their conductors, one by group on Sunday
+// for its group only, cleaning weeks and public witnessing by group.
+describe('the demo new kinds', () => {
+  // The demo's own congregation and the seed's own source for these kinds: what the seed writes.
+  const seeded = build(SEED)
+  const plan = planNewKinds(new Random(NEW_KINDS_SEED), seeded)
+  const brother = (key: number) => {
+    const person = seeded.people[key]
+    return (
+      person != null &&
+      person.isMale &&
+      person.baptismDate != null &&
+      person.leftAt == null &&
+      !person.goesInactive &&
+      !person.anonymized
+    )
+  }
+
+  it('gives each field service meeting a brother as conductor, appointed or leading its group', () => {
+    const weekly = plan.fieldService.filter(rule => rule.group == null)
+    expect(weekly).toHaveLength(8)
+    expect(new Set(weekly.map(rule => `${rule.weekDay} ${rule.start}`)).size).toBe(8)
+    for (const rule of weekly) {
+      expect(brother(rule.conductor)).toBe(true)
+      expect(seeded.people[rule.conductor]?.isHelder || seeded.people[rule.conductor]?.isServant).toBe(true)
+    }
+  })
+
+  it('holds one Sunday meeting per group, for that group, conducted by its overseer or assistant', () => {
+    const byGroup = plan.fieldService.filter(rule => rule.group != null)
+    expect(byGroup.map(rule => rule.group).sort()).toEqual(seeded.groups.map((_, index) => index))
+    for (const rule of byGroup) {
+      const group = seeded.groups[rule.group as number]
+      expect(rule.weekDay).toBe(0)
+      expect([group?.responsible, group?.deputy]).toContain(rule.conductor)
+      expect(brother(rule.conductor)).toBe(true)
+    }
+  })
+
+  it('meets at a family of the congregation still in it, at the hall, or online', () => {
+    for (const rule of plan.fieldService) {
+      const family = AT_HOME.exec(rule.place)?.[1]
+      if (family == null) expect(['Salle du Royaume', 'Zoom']).toContain(rule.place)
+      else {
+        expect(seeded.people.some(person => person.leftAt == null && person.lastname.toUpperCase() === family)).toBe(
+          true,
+        )
+      }
+    }
+  })
+
+  it('gives each week’s cleaning to the next group, every group in turn', () => {
+    const count = 5
+    const mondays = Array.from({ length: 2 * count }, (_, week) => new Date(Date.UTC(2026, 10, 2 + 7 * week)))
+    const groups = mondays.map(day => cleaningGroup(day.toISOString().slice(0, 10), count))
+    expect(new Set(groups.slice(0, count)).size).toBe(count)
+    for (const [week, group] of groups.entries())
+      if (week > 0) expect(group).toBe(((groups[week - 1] as number) + 1) % count)
+    // The whole week is its Monday's: its Sunday reads the same group.
+    expect(cleaningGroup('2026-11-08', count)).toBe(groups[0])
+  })
+
+  it('gives each witnessing point a different group, or the neighbouring congregation', () => {
+    const count = 5
+    const saturdays = Array.from({ length: 8 }, (_, week) => new Date(Date.UTC(2026, 10, 7 + 7 * week)))
+    const weekends = saturdays.map(day => witnessingHolders(day.toISOString().slice(0, 10), count, 'Montreuil'))
+    for (const holders of weekends) {
+      expect(holders).toHaveLength(WITNESSING_POINTS.length)
+      const groups = holders.flatMap(holder => ('group' in holder ? [holder.group] : []))
+      expect(new Set(groups).size).toBe(groups.length)
+      for (const holder of holders) if ('text' in holder) expect(holder.text).toBe('Assemblée de Montreuil')
+    }
+    // One weekend in four goes partly to the neighbours, and each point moves on to another group.
+    expect(weekends.filter(holders => holders.some(holder => 'text' in holder))).toHaveLength(2)
+    expect(weekends[1]?.[0]).not.toEqual(weekends[0]?.[0])
   })
 })

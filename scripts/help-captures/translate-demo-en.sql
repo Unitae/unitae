@@ -30,3 +30,16 @@ UPDATE "BuildingEntrance" SET notes = 'Mailboxes in the hall. The caretaker is t
 
 -- The demo accounts read the app in English.
 UPDATE "UserAccount" SET locale = 'en' WHERE email LIKE '%@demo.unitae.app';
+-- The kinds round B brought (plan 7f): their names, schedules, duties, questions and answers.
+UPDATE "EventTemplate" t SET "name" = v.tr FROM (VALUES ('Réunion pour la prédication', 'Meeting for field service'), ('Semaine de nettoyage', 'Cleaning week'), ('Témoignage public', 'Public witnessing')) AS v(fr, tr) WHERE t."name" = v.fr;
+UPDATE "Event" t SET "name" = v.tr FROM (VALUES ('Réunion pour la prédication', 'Meeting for field service'), ('Semaine de nettoyage', 'Cleaning week'), ('Témoignage public', 'Public witnessing'), ('Prédication par groupe', 'Field service by group')) AS v(fr, tr) WHERE t."name" = v.fr;
+UPDATE "RecurrenceRule" t SET "name" = v.tr FROM (VALUES ('Prédication par groupe', 'Field service by group')) AS v(fr, tr) WHERE t."name" = v.fr;
+UPDATE "BoardDynamicDocumentSettings" t SET "title" = v.tr FROM (VALUES ('Réunions pour la prédication', 'Meetings for field service'), ('Témoignage public', 'Public witnessing'), ('Nettoyage de la salle', 'Kingdom Hall cleaning')) AS v(fr, tr) WHERE t."title" = v.fr;
+UPDATE "ScheduleTemplate" t SET "name" = v.tr FROM (VALUES ('Conducteurs', 'Conductors'), ('Nettoyage', 'Cleaning'), ('Points de témoignage', 'Witnessing locations')) AS v(fr, tr) WHERE t."name" = v.fr;
+UPDATE "Schedule" t SET "name" = v.tr FROM (VALUES ('Conducteurs', 'Conductors'), ('Nettoyage', 'Cleaning'), ('Points de témoignage', 'Witnessing locations')) AS v(fr, tr) WHERE t."name" = v.fr;
+UPDATE "TemplateItem" t SET "name" = v.tr FROM (VALUES ('Conducteur', 'Conductor'), ('Groupe chargé', 'Group'), ('Marché couvert', 'Covered market'), ('Gare', 'Station'), ('Parvis de la mairie', 'Town hall square')) AS v(fr, tr) WHERE t."name" = v.fr;
+UPDATE "Item" t SET "name" = v.tr FROM (VALUES ('Conducteur', 'Conductor'), ('Groupe chargé', 'Group'), ('Marché couvert', 'Covered market'), ('Gare', 'Station'), ('Parvis de la mairie', 'Town hall square')) AS v(fr, tr) WHERE t."name" = v.fr;
+UPDATE "EventKindField" t SET "name" = v.tr FROM (VALUES ('Lieu', 'Place'), ('Format', 'Format'), ('Note pour les conducteurs', 'Note for conductors'), ('Consignes de la semaine', 'This week’s instructions')) AS v(fr, tr) WHERE t."name" = v.fr;
+UPDATE "EventFieldValue" t SET "value" = v.tr FROM (VALUES ('Salle du Royaume', 'Kingdom Hall'), ('Sur place', 'In person'), ('Hybride', 'Hybrid'), ('Visioconférence', 'Videoconference'), ('Ouvrir la salle 15 minutes avant.', 'Open the hall 15 minutes before.'), ('Salle principale, toilettes et entrée. Les clés sont chez le coordinateur du nettoyage.', 'Main hall, restrooms and entrance. The keys are with the cleaning coordinator.')) AS v(fr, tr) WHERE t."value" = v.fr;
+UPDATE "EventFieldValue" SET "value" = regexp_replace("value", '^Chez la famille (.+)$', '\1 family') WHERE "value" LIKE 'Chez la famille %';
+UPDATE "Item" SET "assigneeText" = regexp_replace("assigneeText", '^Assemblée de (.+)$', '\1 Congregation') WHERE "assigneeText" LIKE 'Assemblée de %';

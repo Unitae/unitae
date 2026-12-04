@@ -28,6 +28,7 @@ import { type BoardSection, boardDocuments } from './board'
 import { boardPdf } from './board-pdf'
 import { rankDemoPublishers } from './demo-publisher'
 import { generateAttributions, generatePioneers, generateReports } from './history'
+import { NEW_KINDS_SEED, planNewKinds } from './kinds'
 import {
   classifyParts,
   generateAbsences,
@@ -46,6 +47,7 @@ import { Random } from './random'
 import { assignRoleHolders, demoRolePersons } from './roles'
 import { giveStudentPart } from './student-part'
 import { loginEmail, writeArea, writeAttributions, writeHistory, writePeople } from './write'
+import { type NewKinds, writeNewKinds } from './write-kinds'
 
 // Hand-mirrors app/shared/auth/crypto.server.ts so seeded demo logins verify through the shared
 // `compare`: current scrypt parameters (N=2^17), raised maxmem, self-describing storage format.
@@ -138,7 +140,8 @@ async function writeGroups(
   congregationId: number,
   congregation: Congregation,
   members: number[],
-) {
+): Promise<number[]> {
+  const ids: number[] = []
   for (const [index, group] of congregation.groups.entries()) {
     const row = await prisma.publisherGroup.create({
       data: {
@@ -153,7 +156,9 @@ async function writeGroups(
       .filter(person => person.group === index)
       .map(person => members[person.key] as number)
     await prisma.member.updateMany({ where: { id: { in: inGroup } }, data: { publisherGroupId: row.id } })
+    ids.push(row.id)
   }
+  return ids
 }
 
 /** The custom roles under the organigram's built-in ones, their permissions, then who holds what. */
@@ -437,7 +442,7 @@ async function writeMeetings(
 async function writeBoard(
   prisma: PrismaClient,
   congregationId: number,
-  templateIds: Record<MeetingKind, number>,
+  templateIds: Record<MeetingKind, number> & NewKinds,
   board: { sections: BoardSection[]; congregation: string; uploadedById: number; now: Date; sharedFiles?: boolean },
 ) {
   const sections: number[] = []
@@ -493,6 +498,10 @@ async function writeBoard(
     templates: ids.map(templateId => ({ templateId, parts: true, services: true })),
     groupBy: 'date',
   })
+  // A type and the one schedule it shows, as « Documents dynamiques » saves it since 6c.
+  const duties = (kindId: number, scheduleTemplateId: number) => ({
+    kinds: [{ kindId, scheduleTemplateIds: [scheduleTemplateId], scheduleNames: [], scheduleKeys: [] }],
+  })
   const [, programmes, preaching, , , life] = sections as [number, number, number, number, number, number]
   await prisma.boardDynamicDocumentSettings.createMany({
     data: [
@@ -529,6 +538,33 @@ async function writeBoard(
         showServices: false,
       },
       { title: 'Organigramme', dynamicType: 'organigram', sectionId: life, order: 11, showServices: false },
+      // Last, so that the documents before them keep the ids the captures open them by.
+      // The kinds round B brought (D26): the field service meetings with where and how they meet, each one by group
+      // read by its group alone (D80); the witnessing points and the cleaning weeks with the group holding them.
+      {
+        title: 'Réunions pour la prédication',
+        dynamicType: 'events-list',
+        dynamicConfig: { kinds: [templateIds.fieldService], horizon: 3, showHours: true, text: '' },
+        sectionId: preaching,
+        order: 11,
+        showServices: false,
+      },
+      {
+        title: 'Témoignage public',
+        dynamicType: 'programme',
+        dynamicConfig: duties(templateIds.witnessing, templateIds.witnessingSchedule),
+        sectionId: preaching,
+        order: 12,
+        showServices: true,
+      },
+      {
+        title: 'Nettoyage de la salle',
+        dynamicType: 'programme',
+        dynamicConfig: duties(templateIds.cleaning, templateIds.cleaningSchedule),
+        sectionId: life,
+        order: 12,
+        showServices: true,
+      },
     ].map(document => ({ ...document, isHighlighted: false, congregationId })),
   })
   return documents
@@ -603,7 +639,7 @@ export async function seedDemoCongregation(
   await writeHistory(prisma, congregationId, members, stints, reports)
   // The identity roles (publisher, baptized, pioneer…) follow from each member's flags and enrolments.
   for (const id of members) await syncBuiltInRoleAssignments(prisma, id, congregationId, null)
-  await writeGroups(prisma, congregationId, people, members)
+  const groupIds = await writeGroups(prisma, congregationId, people, members)
   log(
     `  ✓ ${members.length} people (${accounts.size} logins), ${people.groups.length} groups, ${reports.length} reports`,
   )
@@ -711,6 +747,23 @@ export async function seedDemoCongregation(
   })
   log(`  ✓ ${meetingCount} meetings, ${absences.length} absences, ${speakerRows.length} visiting speakers`)
 
+  // The kinds round B brought, their recurrences and the events the job creates ahead (D26). Drawn from a source of
+  // their own: the rest of the congregation keeps its draws.
+  const { timezone } = await prisma.congregation.findUniqueOrThrow({
+    where: { id: congregationId },
+    select: { timezone: true },
+  })
+  const { kinds: newKinds, created } = await writeNewKinds(prisma, planNewKinds(new Random(NEW_KINDS_SEED), people), {
+    congregationId,
+    actorId: adminAccount,
+    timeZone: timezone,
+    now,
+    members,
+    groupIds,
+    neighbour: speakerSeeds[0]?.congregationName ?? 'Montreuil',
+  })
+  log(`  ✓ field service, cleaning and public witnessing kinds, ${created} events created ahead`)
+
   // The public talks sheet lists the coming talks as the weekend programme gives them.
   const publicTalks = new Set(
     specs.flatMap(spec => spec.parts.filter(part => part.kind === 'public-talk').map(part => part.id)),
@@ -732,13 +785,18 @@ export async function seedDemoCongregation(
     .sort((a, b) => a.date.getTime() - b.date.getTime())
   const host = people.people[people.groups[0]?.responsible ?? people.admin]?.lastname ?? ''
   const sections = boardDocuments(now, { host, talks })
-  const documents = await writeBoard(prisma, congregationId, templateIds, {
-    sections,
-    congregation: congregation.name,
-    uploadedById: adminAccount,
-    now,
-    sharedFiles: options.sharedBoardFiles,
-  })
+  const documents = await writeBoard(
+    prisma,
+    congregationId,
+    { ...templateIds, ...newKinds },
+    {
+      sections,
+      congregation: congregation.name,
+      uploadedById: adminAccount,
+      now,
+      sharedFiles: options.sharedBoardFiles,
+    },
+  )
   log(`  ✓ ${sections.length} board sections, ${documents} documents with their PDF`)
 
   if (options.demoLogins) {
