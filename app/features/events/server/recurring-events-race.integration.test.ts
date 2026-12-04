@@ -134,7 +134,7 @@ async function previousImageJob(tx: Tx, templateId: number, now: Date) {
     today,
     existingDays: new Set(upcoming.map(event => dayOf(event.startDate, PARIS))),
   })
-  await createEmptyMeetings(tx, kind, plan.days, { congregationId, timeZone: PARIS })
+  await createEmptyMeetings(tx, kind, plan.days, { congregationId, timeZone: PARIS, restricted: false })
   await tx.eventTemplate.update({ where: { id: templateId }, data: { generatedUntil: plan.generatedUntil } })
 }
 

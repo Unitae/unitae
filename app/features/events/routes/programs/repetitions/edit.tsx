@@ -3,6 +3,7 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { repetitionChangeSchema } from '~/features/events/schemas/repetition.schema'
 import { changeRepetition } from '~/features/events/server/change-repetition.server'
+import { audienceRefusalMessage } from '~/features/events/server/event-audience.server'
 import { repetitionComing } from '~/features/events/server/repetition-events.queries'
 import { repetitionFormData } from '~/features/events/server/repetition-form.queries'
 import { canChangeEventsOfKind } from '~/features/events/server/schedule-rights.server'
@@ -84,7 +85,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   if (result == null) throw redirect(BACK)
   if ('refused' in result) {
     if (result.refused === 'ended') throw redirect(BACK)
-    return data({ errors: { from: [m.repetitions_error_from()] } as Record<string, string[]> }, { status: 400 })
+    const errors: Record<string, string[]> =
+      result.refused === 'from'
+        ? { from: [m.repetitions_error_from()] }
+        : { audience: [audienceRefusalMessage(result.refused)] }
+    return data({ errors }, { status: 400 })
   }
   const session = await getSession(request.headers.get('Cookie'))
   session.flash('success', savedMessage(result))

@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // « Dupliquer » on a meeting type: another type using the same schedule templates (user, 2026-11-27); the items stay in
 // them, the integration test reads what its meetings get.
 
+// Everyone, for a kind and its repetitions: who they are for has its own tests (audience-copies.integration.test.ts).
+vi.mock('~/features/events/server/event-audience.server', () => ({
+  copyAudience: () => Promise.resolve(),
+}))
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
     eventTemplate: { findFirst: vi.fn(), create: vi.fn() },

@@ -1,3 +1,4 @@
+import { type Audience, type AudienceRefusal, FOR_EVERYONE, sameAudience } from '~/features/events/model/audience'
 import {
   type ChangeOutcome,
   changeStart,
@@ -6,6 +7,12 @@ import {
   weeksDone,
 } from '~/features/events/model/repetition-change'
 import { readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
+import {
+  audienceOf,
+  audienceRefusal,
+  followAudience,
+  writeAudience,
+} from '~/features/events/server/event-audience.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { localeOf, tellChangedHands } from '~/features/events/server/publication-notices.server'
 import { assignmentsOfEvents } from '~/features/events/server/published-assignments.queries'
@@ -43,8 +50,8 @@ export interface RepetitionChange extends RepetitionValues {
 export type RepetitionChangeResult =
   /** The repetition in force from `from` (null when nothing changed), and what became of its coming events. */
   | { id: number; from: string | null; moved: number; left: number; dropped: number }
-  /** A date gone by or after its end; a repetition that has ended. */
-  | { refused: 'from' | 'ended' }
+  /** A date gone by or after its end; a repetition that has ended; an audience that cannot be. */
+  | { refused: 'from' | 'ended' | AudienceRefusal }
 
 interface ChangeContext extends RepetitionWriteContext {
   timeZone: string
@@ -91,13 +98,20 @@ export async function changeRepetition(
     where,
     select: {
       ...RULE_SELECT,
-      eventKind: { select: { name: true, wholeDays: true, durationDays: true, generatedUntil: true } },
+      eventKind: {
+        select: { name: true, wholeDays: true, durationDays: true, generatedUntil: true, attendanceKind: true },
+      },
     },
   })
   if (rule == null) return null
   const today = dayOf(now, timeZone)
   if (rule.validUntil != null && rule.validUntil < today) return { refused: 'ended' }
   if (input.from < today) return { refused: 'from' }
+
+  const audience = (await audienceOf(db, { recurrenceRuleId: rule.id }, congregationId)) ?? FOR_EVERYONE
+  const asked = input.audience ?? audience
+  const unfit = await audienceRefusal(db, asked, audience, rule.eventKind.attendanceKind, congregationId)
+  if (unfit != null) return { refused: unfit }
 
   const values = await keptValues(db, rule.eventKindId, input, congregationId, rule)
   // A kind of whole days has no hours: its repetition keeps its own, unread.
@@ -106,7 +120,7 @@ export async function changeRepetition(
     : { weekDay: input.weekDay, startTime: input.startTime, endTime: input.endTime }
   const rhythmChanges =
     after.weekDay !== rule.weekDay || after.startTime !== rule.startTime || after.endTime !== rule.endTime
-  const fields = changedFields(rule, values)
+  const fields = [...changedFields(rule, values), ...(sameAudience(audience, asked) ? [] : ['audience'])]
   if (!rhythmChanges && fields.length === 0) return { id: rule.id, from: null, moved: 0, left: 0, dropped: 0 }
 
   const { from, inPlace } = changeStart(rule, input.from, after.weekDay)
@@ -127,7 +141,7 @@ export async function changeRepetition(
 
   const touchedIds = planned.map(event => event.id)
   const before = await assignmentsOfEvents(db, touchedIds, congregationId)
-  const targetId = await writeRule(db, rule, { ...after, ...values }, { from, inPlace, congregationId })
+  const targetId = await writeRule(db, rule, { ...after, ...values }, asked, { from, inPlace, congregationId })
   const follows = planned.filter(event => event.outcome === 'follows')
   await writeEvents(db, planned, {
     ruleId: targetId,
@@ -150,6 +164,13 @@ export async function changeRepetition(
       answers: { before: readRuleAnswers(rule.fieldValues), after: readRuleAnswers(values.fieldValues) },
       assignees: { before: readRuleAssignees(rule.assignees), after: readRuleAssignees(values.assignees) },
     },
+    congregationId,
+  )
+
+  await followAudience(
+    db,
+    follows.map(event => event.id),
+    { before: audience, after: asked },
     congregationId,
   )
 
@@ -278,6 +299,7 @@ async function writeRule(
     fieldValues: RepetitionJson
     assignees: RepetitionJson
   },
+  audience: Audience,
   ctx: { from: string; inPlace: boolean; congregationId: number },
 ): Promise<number> {
   const { from, inPlace, congregationId } = ctx
@@ -289,6 +311,7 @@ async function writeRule(
   const generatedUntil = made != null && made < rule.validFrom ? made : weeksDone(made, rule.weekDay)
   if (inPlace) {
     await db.recurrenceRule.update({ where: key, data: { ...values, generatedUntil } })
+    await writeAudience(db, { recurrenceRuleId: rule.id }, audience, congregationId)
     // Still its kind's only repetition, whose mark the job would read past it: both say the same weeks.
     if (only) {
       await db.eventTemplate.update({
@@ -306,10 +329,13 @@ async function writeRule(
       validFrom: from,
       validUntil: rule.validUntil,
       generatedUntil,
+      // The one that takes over is for the same people, unless the form says otherwise.
+      restricted: audience.restricted,
       congregationId,
     },
     select: { id: true },
   })
+  await writeAudience(db, { recurrenceRuleId: next.id }, audience, congregationId)
   return next.id
 }
 

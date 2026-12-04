@@ -1,3 +1,4 @@
+import { countsInAverages, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import {
   type KindChangeOption,
@@ -5,6 +6,7 @@ import {
   ScheduleKind,
   ScheduleStatus,
 } from '~/features/events/model/schedule.type'
+import { audienceOf } from '~/features/events/server/event-audience.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -40,7 +42,7 @@ export interface KindChange {
  * (`kind-held`); a template the kind does not suggest, or that brings nothing of its kind (`not-suggested`); or a
  * meeting that changed since the dialog listed its schedules (`stale`).
  */
-export type KindChangeRefusal = 'counted' | 'kind-held' | 'not-suggested' | 'stale'
+export type KindChangeRefusal = 'counted' | 'restricted' | 'kind-held' | 'not-suggested' | 'stale'
 
 const TEMPLATE_COUNTS = { parts: true, serviceParts: true } as const
 
@@ -172,7 +174,11 @@ export async function changeEventKind(
   const reason =
     kind.attendanceKind !== 'none' && spansSeveralDays(event)
       ? 'counted'
-      : refusalOf(event.schedules, asked, kept, added)
+      : // One counted for the averages is for everyone: opening a private event by its kind is refused (D80).
+        countsInAverages(parseAttendanceKind(kind.attendanceKind)) &&
+          (await audienceOf(db, { eventId }, congregationId))?.restricted === true
+        ? 'restricted'
+        : refusalOf(event.schedules, asked, kept, added)
   if (reason != null) {
     logger.info('kind change refused', { reason, eventId, kindId: kind.id, userId, congregationId })
     return { reason }
@@ -229,19 +235,19 @@ export async function changeEventKind(
  * the event after, so a schedule added while it waited is seen. Null when either is not the congregation's.
  */
 async function lockForChange(db: TransactionClient, eventId: number, kindId: number, congregationId: number) {
-  const [current, kind] = await Promise.all([
-    db.event.findFirst({ where: { id: eventId, congregationId }, select: { templateId: true } }),
-    db.eventTemplate.findFirst({
-      where: { id: kindId, congregationId },
-      select: { id: true, name: true, attendanceKind: true },
-    }),
-  ])
-  if (current == null || kind == null) return null
-  const kindIds = [...new Set([current.templateId, kind.id].filter((id): id is number => id != null))].sort(
+  const current = await db.event.findFirst({ where: { id: eventId, congregationId }, select: { templateId: true } })
+  if (current == null) return null
+  const kindIds = [...new Set([current.templateId, kindId].filter((id): id is number => id != null))].sort(
     (a, b) => a - b,
   )
   await db.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ANY(${kindIds}) AND "congregationId" = ${congregationId} ORDER BY "id" FOR UPDATE`
   await db.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} AND "congregationId" = ${congregationId} FOR UPDATE`
+  // Read once its row is held: counted for the averages meanwhile, it is seen counted (D80).
+  const kind = await db.eventTemplate.findFirst({
+    where: { id: kindId, congregationId },
+    select: { id: true, name: true, attendanceKind: true },
+  })
+  if (kind == null) return null
   const event = await db.event.findFirstOrThrow({
     where: { id: eventId, congregationId },
     select: {

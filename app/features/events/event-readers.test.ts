@@ -55,6 +55,7 @@ const WITHOUT: Record<string, string> = {
   'app/features/events/server/duplicate-template.server.ts': WRITES,
   'app/features/events/server/duty-holder-kinds.server.ts': WRITES,
   'app/features/events/server/end-repetition.server.ts': KIND,
+  'app/features/events/server/event-audience.server.ts': WRITES,
   'app/features/events/server/event-field-values.server.ts': WRITES,
   'app/features/events/server/event-kind-change.server.ts': ADDRESS,
   'app/features/events/server/event-own-values.queries.ts': ADDRESS,
@@ -135,13 +136,14 @@ const WITH: Record<string, number> = {
 const READS =
   /\b(?:db|tx|unscopedDb|scoped)\.(?:event|item|itemRoom|schedule|eventFieldValue|attendance|recurrenceRule|eventPart|eventServicePart)\.(?:find\w+|count|aggregate|groupBy)\(/g
 const SOURCE = /\.tsx?$/
+const TESTS = /\.test[.-]/
 const RULE = /\b(?:seenBy|visibleTo)\(/
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name)
     if (entry.isDirectory()) return ['database', 'tests', 'paraglide'].includes(entry.name) ? [] : sources(path)
-    return SOURCE.test(entry.name) && !entry.name.includes('.test.') ? [path] : []
+    return SOURCE.test(entry.name) && !TESTS.test(entry.name) ? [path] : []
   })
 }
 

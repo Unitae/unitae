@@ -85,6 +85,7 @@ describe('repetitionOriginOf', () => {
       endDate: new Date('2026-12-09T10:00:00Z'),
       answers: [{ fieldId: outcome?.ids.place, value: 'Salle du Royaume', memberId: null }],
       assignees: { 7: 40 },
+      audience: { restricted: false, groups: [], roles: [], members: [] },
     })
     expect(outcome?.left).toBe(true)
     expect(outcome?.none).toBeNull()

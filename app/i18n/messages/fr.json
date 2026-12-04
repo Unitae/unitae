@@ -2297,6 +2297,11 @@
     "programs_kind_change_none": "Ce type n’utilise aucun planning.",
     "programs_kind_change_done": "Type de la réunion changé.",
     "programs_kind_change_counted": "Une réunion de plusieurs jours ne passe pas à un type compté dans l’assistance : ramenez-la d’abord à un jour dans « Modifier la réunion ».",
+    "settings_template_counted_private": "Des évènements de ce type ne sont pas pour toute l’assemblée : changez d’abord « Pour qui ».",
+    "programs_kind_change_restricted": "Cet évènement n’est pas pour toute l’assemblée, et l’assistance de ce type compte dans les moyennes : changez d’abord « Pour qui ».",
+    "audience_refused_unknown": "Un groupe, un rôle ou une personne choisis n’existe plus : vérifiez la liste.",
+    "audience_refused_empty": "Choisissez au moins un groupe, un rôle ou une personne.",
+    "audience_refused_counted": "L’assistance des évènements de ce type compte dans les moyennes : ils sont pour toute l’assemblée.",
     "programs_kind_change_kind_held": "Une réunion n’a qu’un planning spirituel, et chaque modèle une fois : décochez l’ancien avant d’ajouter le nouveau.",
     "programs_kind_change_not_suggested": "Ce type n’utilise plus l’un de ces plannings : rouvrez la boîte de dialogue.",
     "programs_kind_change_assignments": [

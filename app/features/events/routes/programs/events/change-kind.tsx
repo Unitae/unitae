@@ -18,6 +18,7 @@ import type { Route } from './+types/change-kind'
 
 const REFUSALS: Record<KindChangeRefusal, () => string> = {
   counted: () => m.programs_kind_change_counted(),
+  restricted: () => m.programs_kind_change_restricted(),
   'kind-held': () => m.programs_kind_change_kind_held(),
   'not-suggested': () => m.programs_kind_change_not_suggested(),
   stale: () => m.programs_kind_change_stale(),

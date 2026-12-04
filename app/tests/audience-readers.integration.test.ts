@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { getNextMeeting } from '~/features/dashboard/server/dashboard.server'
+import { getUpcomingAssignments } from '~/features/dashboard/server/get-upcoming-assignments.server'
 import { listBoardItems } from '~/features/display-board/server/board-reading.queries'
 import {
   getContentVersion,
@@ -11,7 +12,7 @@ import {
 import { programmeScheduleChoices } from '~/features/display-board/server/programme-schedule-choices.queries'
 import { listLastWeekAttendance, listServiceYearAttendance } from '~/features/events/server/attendance.queries'
 import { listCongregationAbsences } from '~/features/events/server/days-off.queries'
-import { type EventViewer, NO_ACCOUNT } from '~/features/events/server/event-visibility.server'
+import { type EventViewer, eventViewer, NO_ACCOUNT, seesEvent } from '~/features/events/server/event-visibility.server'
 import {
   getSpeakerVisits,
   listExternalSpeakerOptions,
@@ -25,6 +26,7 @@ import {
   findLastAssignmentsForMembers,
   findUpcomingAssignmentsForMember,
 } from '~/features/events/server/member-engagement.queries'
+import { getPersonalAssignments } from '~/features/events/server/personal-assignments.server'
 import { congregationHasProgrammes, listProgrammes } from '~/features/events/server/programme-list.queries'
 import { listSlotCandidateFacts } from '~/features/events/server/slot-candidate-facts.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -525,6 +527,29 @@ describe('an event for a group', () => {
   ]
   it.each(MEMBERS)('stays out of %s while a draft, for whoever reads', async (_label, reader) => {
     expect(await shown(reader)).toEqual({ outside: false, nobody: false, group: false, prepares: false })
+  })
+})
+
+// User, 2026-12-03: « Mes prochaines attributions » shows what one holds on a private event, as on any other, and so does
+// the calendar feed: whoever holds it sees the event.
+describe('what one holds on an event for a group one is not in', () => {
+  it('shows on the home page, in the calendar feed, and opens the event', async () => {
+    const holds: Reader = async (db, asked) => {
+      const { congregationId, holderId } = asked
+      const account = await db.userAccount.create({
+        data: { email: `holder-${asked.coming.id}@test.com`, password: 'x', memberId: holderId, congregationId },
+      })
+      const viewer = await eventViewer(db, {
+        can: () => false,
+        account: { id: account.id, memberId: holderId, congregationId },
+      })
+      const upcoming = await getUpcomingAssignments(db, holderId, congregationId, NOW)
+      const feed = await getPersonalAssignments(db, account.id, congregationId, NOW)
+      const opens = await seesEvent(db, viewer, asked.coming.id, congregationId)
+      const shows = (event: { startDate: Date }) => upcoming.some(each => same(each.eventStartDate, event))
+      return shows(asked.coming) && !shows(asked.draft) && feed.some(item => same(item.start, asked.coming)) && opens
+    }
+    expect(await ask(holds, 'outside')).toBe(true)
   })
 })
 

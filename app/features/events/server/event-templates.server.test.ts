@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 
 // Schedules are written beside the items (the schedules' expand step); their own tests cover them.
+// Everyone, for a kind and its repetitions: who they are for has its own tests (audience-copies.integration.test.ts).
+vi.mock('~/features/events/server/event-audience.server', () => ({
+  kindHasPrivate: () => Promise.resolve(false),
+}))
 vi.mock('~/features/events/server/schedules.server', () => ({
   attachEventItems: vi.fn(),
   deleteEventSchedules: vi.fn(),
@@ -17,6 +21,8 @@ vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
     eventTemplate: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn(), create: vi.fn(), delete: vi.fn() },
     event: { count: vi.fn() },
+    congregation: { findFirstOrThrow: vi.fn(() => Promise.resolve({ timezone: 'Europe/Paris' })) },
+    $queryRaw: vi.fn(() => Promise.resolve([])),
     templatePart: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
     templateServicePart: { aggregate: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
     templateResponsible: { upsert: vi.fn(), deleteMany: vi.fn() },

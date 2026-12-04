@@ -2,6 +2,7 @@ import { parseWithZod } from '@conform-to/zod/v4'
 import { data, Link, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { repetitionCreationSchema } from '~/features/events/schemas/repetition.schema'
+import { audienceRefusalMessage } from '~/features/events/server/event-audience.server'
 import { canManageAnyProgram, listApplicableTemplates } from '~/features/events/server/events-auth.server'
 import { repetitionFormData } from '~/features/events/server/repetition-form.queries'
 import { createRepetition } from '~/features/events/server/repetition-writes.server'
@@ -82,6 +83,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       { congregationId, actorId: userId },
     )
     if (created == null) throw redirect(BACK)
+    if ('refused' in created) return { errors: { audience: [audienceRefusalMessage(created.refused)] } }
     return { created: created.id }
   })
   if ('errors' in outcome) return data({ errors: outcome.errors as Record<string, string[]> }, { status: 400 })
