@@ -858,8 +858,8 @@ kind's last rule nulls its weekday: an image that stopped that write would let a
     said of it.
   - `seedDefaultTemplates` gives the midweek and weekend meetings their rule from today. The demo moves that rule to
     its days and hours, starting it on its first meeting.
-  - The columns are still written, for the previous image. Production on 2026-12-04 had 32 kinds with a weekday, all of
-    them with a rule.
+  - The columns are still written, for the previous image. A migration gives a recurring kind holding no rule its first
+    one, and a kind's only rule with no mark the kind's.
 - **8a-3b, the writes stop** once 8a-3a runs: the seed, the demo, the import, the job's kind mark, ending and changing a
   rule, the type's creation and copy. The reference snapshots then lose the kind's weekday and hours.
 
