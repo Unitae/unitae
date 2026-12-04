@@ -5,7 +5,8 @@ import { cn } from '~/shared/utils/utils'
 export interface QuickView<V extends string> {
   value: V
   label: string
-  count: number
+  /** How many it holds; left out where the list cannot count it (a view read week by week). */
+  count?: number
 }
 
 interface QuickViewsProps<V extends string> {
@@ -40,7 +41,7 @@ export function QuickViews<V extends string>(props: QuickViewsProps<V>) {
           label: (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               {view.label}
-              <Count value={view.count} />
+              {view.count != null && <Count value={view.count} />}
             </span>
           ),
         }))}
@@ -66,7 +67,7 @@ export function QuickViews<V extends string>(props: QuickViewsProps<V>) {
               )}
             >
               {view.label}
-              <Count value={view.count} />
+              {view.count != null && <Count value={view.count} />}
             </button>
           )
         })}

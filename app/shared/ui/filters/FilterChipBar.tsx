@@ -6,6 +6,8 @@ import * as m from '~/i18n/paraglide/messages'
 export interface FilterChip {
   /** URL query parameter the chip's X clears. */
   key: string
+  /** Every parameter its X clears, when it is more than `key` (a period's two ends). */
+  params?: readonly string[]
   label: string
   value: string
 }
@@ -50,7 +52,7 @@ export function FilterChipBar({ chips, clearParams }: FilterChipBarProps) {
           <span className="text-muted-foreground">{chip.label} :</span>
           <span className="block max-w-[16ch] truncate sm:max-w-[24ch]">{chip.value}</span>
           <Link
-            to={without(location.pathname, params, [chip.key])}
+            to={without(location.pathname, params, chip.params ?? [chip.key])}
             replace
             preventScrollReset
             aria-label={m.filters_chip_remove({ label: chip.label, value: chip.value })}
