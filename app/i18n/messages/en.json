@@ -301,6 +301,7 @@
     "calendar_feed_part_description": "{role} — {section}",
     "calendar_feed_part_topic": "Topic: {topic}",
     "calendar_feed_part_note": "Note: {note}",
+    "calendar_feed_answer": "{label}: {value}",
     "notification_category_board": "Information board",
     "notification_category_territory": "Building survey",
     "notification_category_programme": "Programs",

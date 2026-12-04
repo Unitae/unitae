@@ -122,6 +122,7 @@ const WITH: Record<string, number> = {
   'app/features/display-board/server/events-list-document.server.ts': 5,
   'app/features/display-board/server/programme-schedule-choices.queries.ts': 2,
   'app/features/events/server/attendance.queries.ts': 6,
+  'app/features/events/server/audience-feed.queries.ts': 1,
   'app/features/events/server/days-off.queries.ts': 2,
   'app/features/events/server/event-visibility.server.ts': 2,
   'app/features/events/server/external-speakers.queries.ts': 2,

@@ -5,12 +5,14 @@ title: Comment voir mes parties et mes absences dans mon agenda ?
 summary: Un lien privé à ajouter à Apple Calendar, Google Agenda ou Outlook.
 module: account
 permission: none
-keywords: agenda, calendrier, iCal, ics, Google Agenda, Apple Calendar, Outlook, abonnement, parties, services, absences, lien
+keywords: agenda, calendrier, iCal, ics, Google Agenda, Apple Calendar, Outlook, abonnement, parties, services, absences, lien, évènement, groupe, rôle, pour qui
 related: absences
 order: 3
 ---
 
 Vos parties et vos services publiés, et vos absences, peuvent s’afficher dans votre agenda et s’y mettre à jour seuls. Il suffit d’y ajouter votre lien d’agenda.
+
+Il montre aussi les évènements qui ne sont pas pour toute l’assemblée et dont vous faites partie : ceux de votre groupe de prédication, d’un rôle que vous avez, ou qui vous nomment. Chacun avec son nom, ses horaires et les informations affichées sur les documents du tableau.
 
 ## Créer votre lien
 
@@ -27,7 +29,7 @@ Sous le lien, **Lu par votre agenda**, suivi du moment, montre que votre agenda 
 
 ## Changer ou supprimer le lien
 
-Gardez le lien pour vous : qui l’a voit vos parties attribuées. Le menu **…**, à côté de **Copier**, le change ou le supprime.
+Gardez le lien pour vous : qui l’a voit vos parties attribuées et ces évènements. Le menu **…**, à côté de **Copier**, le change ou le supprime.
 
 - **Changer de lien…**, puis **Changer de lien** : l’ancien cesse de fonctionner. Ajoutez le nouveau à votre agenda.
 - **Supprimer le lien…**, puis **Supprimer le lien** : votre agenda ne reçoit plus rien. Vous pourrez créer un autre lien plus tard.

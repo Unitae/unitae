@@ -3,6 +3,8 @@ import { DUTY_HELD_FOR, DUTY_HOLDER_SELECT } from '~/features/events/model/duty-
 import { heldBy } from '~/features/events/model/part-rooms'
 import { VISIBLE_ITEM } from '~/features/events/model/visibility'
 import { absencesOf } from '~/features/events/server/absences.queries'
+import { type AudienceEvent, audienceEventsOf } from '~/features/events/server/audience-feed.queries'
+import { eventViewer } from '~/features/events/server/event-visibility.server'
 import {
   asEventPart,
   asEventServicePart,
@@ -13,13 +15,15 @@ import {
 } from '~/features/events/server/item-projection.server'
 import { ITEM_ROOMS, PART_HELD_BY } from '~/features/events/server/item-rooms.queries'
 import * as m from '~/i18n/paraglide/messages'
+import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { formatDateForInput } from '~/shared/utils/event-time'
+import { formatDateForInput, formatEventDate } from '~/shared/utils/event-time'
 import { formatGroupName } from '~/shared/utils/format-group-name'
+import { formatPersonName } from '~/shared/utils/format-person-name'
 
 export type PersonalCalendarItem = {
   uid: string
-  kind: 'programme-part' | 'programme-part-assistant' | 'programme-service-role' | 'day-off'
+  kind: 'programme-part' | 'programme-part-assistant' | 'programme-service-role' | 'day-off' | 'audience-event'
   summary: string
   description: string
   start: Date
@@ -28,12 +32,15 @@ export type PersonalCalendarItem = {
   updatedAt: Date
 }
 
+/** A day as a « date » question stores it. */
+const LOCAL_DAY = /^\d{4}-\d{2}-\d{2}$/
+
 type PartWithEvent = EventPart & { event: Event }
 /** `group`: the reader's, when the duty is the group's. */
 type ServicePartWithEvent = EventServicePart & { event: Event; group: string | null }
 
 /**
- * `userId` is a UserAccount id. Event parts and service roles are member-bound (assigneeId/assistantId), and so are
+ * A person's assignments, days off and the private events they are in the audience of (D81). `userId` is a UserAccount id. Event parts and service roles are member-bound (assigneeId/assistantId), and so are
  * absences when the account has a record (by the account otherwise), so we resolve the linked member id internally.
  */
 export async function getPersonalAssignments(
@@ -51,7 +58,9 @@ export async function getPersonalAssignments(
   const congregation = await db.congregation.findUnique({ where: { id: congregationId }, select: { timezone: true } })
   const when = eventSpan(congregation?.timezone ?? 'Europe/Paris')
 
-  const [parts, serviceParts, daysOff] = await Promise.all([
+  // Read as anyone, whatever their rights: their own audiences, not every private event.
+  const viewer = await eventViewer(db, { can: () => false, account: { id: userId, memberId, congregationId } })
+  const [parts, serviceParts, daysOff, audienceEvents] = await Promise.all([
     memberId != null
       ? db.item.findMany({
           where: {
@@ -84,6 +93,7 @@ export async function getPersonalAssignments(
       where: { congregationId, ...absencesOf({ accountId: userId, memberId }), startDate: { gte: since } },
       orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
     }),
+    viewer.prepares ? Promise.resolve([]) : audienceEventsOf(db, viewer, congregationId, since),
   ])
 
   return [
@@ -92,7 +102,44 @@ export async function getPersonalAssignments(
       servicePartAssignmentToItem({ ...asEventServicePart(s), group: s.assigneeGroup?.name ?? null }, when),
     ),
     ...daysOff.map(dayOffToItem),
+    ...audienceEvents.map(event => audienceEventToItem(event, when)),
   ]
+}
+
+/** A private event of the reader's audiences: its name, its hours, and the answers its documents show (D81). */
+function audienceEventToItem(event: AudienceEvent, when: EventSpan): PersonalCalendarItem {
+  return {
+    uid: `audience-event-${event.id}`,
+    kind: 'audience-event',
+    summary: event.name,
+    description: event.answers
+      .flatMap(answer => answerText(answer).map(value => m.calendar_feed_answer({ label: answer.label, value })))
+      .join('\n'),
+    ...when(event),
+    updatedAt: event.updatedAt,
+  }
+}
+
+/** An answer as text: a person by name, a day in words, anything else as typed, its lines on one. */
+function answerText(answer: AudienceEvent['answers'][number]): string[] {
+  if (answer.type === 'person') return answer.member == null ? [] : [formatPersonName(answer.member)]
+  const value = answer.value.trim()
+  if (answer.type === 'date' && LOCAL_DAY.test(value)) {
+    // Noon UTC names the same day in every zone.
+    const noon = new Date(`${value}T12:00:00Z`)
+    return [
+      formatEventDate(noon, 'UTC', getLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    ]
+  }
+  return value === ''
+    ? []
+    : [
+        value
+          .split('\n')
+          .map(line => line.trim())
+          .filter(Boolean)
+          .join(' / '),
+      ]
 }
 
 function partAssignmentToItem(assignment: PartWithEvent, userId: number, when: EventSpan): PersonalCalendarItem {
@@ -133,7 +180,9 @@ function servicePartAssignmentToItem(assignment: ServicePartWithEvent, when: Eve
   }
 }
 
-type EventSpan = (event: Event) => Pick<PersonalCalendarItem, 'start' | 'end' | 'allDay'>
+type EventSpan = (
+  event: Pick<Event, 'startDate' | 'endDate' | 'allDay'>,
+) => Pick<PersonalCalendarItem, 'start' | 'end' | 'allDay'>
 
 /**
  * An assignment's span in the calendar: its event's hours, or for an event of whole days (D14) its days, all day. The

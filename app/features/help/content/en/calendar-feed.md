@@ -5,12 +5,14 @@ title: How do I see my parts and absences in my calendar?
 summary: A private link to add to Apple Calendar, Google Calendar or Outlook.
 module: account
 permission: none
-keywords: calendar, agenda, iCal, ics, Google Calendar, Apple Calendar, Outlook, subscription, subscribe, parts, services, absences, link
+keywords: calendar, agenda, iCal, ics, Google Calendar, Apple Calendar, Outlook, subscription, subscribe, parts, services, absences, link, event, group, role, who for
 related: absences
 order: 3
 ---
 
 Your published parts and services, and your absences, can show in your calendar and stay up to date there. You only need to add your calendar link to it.
+
+It also shows the events that are not for the whole congregation and that you are part of: those of your field service group, of a role you hold, or that name you. Each with its name, its times and the information shown on board documents.
 
 ## Create your link
 
@@ -27,7 +29,7 @@ Under the link, **Read by your calendar**, followed by when, shows that your cal
 
 ## Change or delete the link
 
-Keep the link to yourself: anyone who has it sees your assignments. The **…** menu, beside **Copy**, changes or deletes it.
+Keep the link to yourself: anyone who has it sees your assignments and these events. The **…** menu, beside **Copy**, changes or deletes it.
 
 - **Change link…**, then **Change link**: the old one stops working. Add the new one to your calendar.
 - **Delete link…**, then **Delete link**: your calendar receives nothing more. You can create another link later.

@@ -303,6 +303,7 @@
     "calendar_feed_part_description": "{role} — {section}",
     "calendar_feed_part_topic": "Sujet : {topic}",
     "calendar_feed_part_note": "Note : {note}",
+    "calendar_feed_answer": "{label} : {value}",
     "notification_category_board": "Tableau d’affichage",
     "notification_category_territory": "Prospection",
     "notification_category_programme": "Programmes",
