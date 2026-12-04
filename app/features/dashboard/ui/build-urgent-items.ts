@@ -151,7 +151,7 @@ export function urgentResponsibleConflictItems(summary: ResponsibleConflictsSumm
     {
       key: 'responsible-conflicts',
       label,
-      to: '/programs?view=review',
+      to: '/programs?view=prepare',
       icon: AlertTriangle,
       tone: 'warning',
       // One tier below the user's own dayoff conflict — a manager scheduled

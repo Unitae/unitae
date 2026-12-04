@@ -1,5 +1,6 @@
 import { SegmentedControl } from '@unitae/ui'
 import { ListFilter } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 
 import * as m from '~/i18n/paraglide/messages'
@@ -22,9 +23,16 @@ const SEGMENTED_MAX = 3
  * once; « Effacer » drops them all and keeps the rest (search, view, order). The active ones show as chips under the
  * toolbar (`FilterChipBar` with `clearParams`).
  */
-export function FiltersPopover({ fields }: { fields: FilterField[] }) {
+export function FiltersPopover({
+  fields,
+  extra,
+}: {
+  fields: FilterField[]
+  /** A filter of the list's own below the fields (a period): its parameters, which « Effacer » drops, and whether it is on. */
+  extra?: { content: ReactNode; params: readonly string[]; active: boolean }
+}) {
   const [params, setParams] = useSearchParams()
-  const active = activeFilterCount(fields, params)
+  const active = activeFilterCount(fields, params) + (extra?.active ? 1 : 0)
 
   const set = (param: string, value: string) =>
     setParams(
@@ -51,12 +59,13 @@ export function FiltersPopover({ fields }: { fields: FilterField[] }) {
     setParams(
       prev => {
         for (const field of fields) prev.delete(field.param)
+        for (const param of extra?.params ?? []) prev.delete(param)
         return prev
       },
       { replace: true, preventScrollReset: true },
     )
 
-  if (fields.length === 0) return null
+  if (fields.length === 0 && extra == null) return null
 
   return (
     <Popover>
@@ -82,6 +91,7 @@ export function FiltersPopover({ fields }: { fields: FilterField[] }) {
             <FieldControl key={field.param} field={field} value={params.get(field.param)} onChange={set} />
           ),
         )}
+        {extra?.content}
         <div className="flex items-center justify-between border-border border-t pt-2.5">
           <Button type="button" variant="ghost" size="sm" onClick={clear} disabled={active === 0} className="-ml-2">
             {m.filters_clear()}

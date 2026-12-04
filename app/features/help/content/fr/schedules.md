@@ -5,7 +5,7 @@ title: Comment préparer et publier les plannings d’une réunion ?
 summary: Publier chaque planning à son rythme, en ajouter un, le renommer, le supprimer, changer le type de la réunion.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: planning, plannings, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable, durée, plusieurs jours, jours entiers, groupe, texte libre
+keywords: planning, plannings, liste des évènements, à venir, à préparer, passés, types, filtres, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable, durée, plusieurs jours, jours entiers, groupe, texte libre
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -27,6 +27,12 @@ Un planning de services peut aussi se remplir dans le formulaire de l’évènem
 Dans **Réunions › Évènements**, **Nouveau** ouvre **Créer un nouvel évènement** : choisissez un type et un jour. Les horaires de la dernière récurrence du type sont déjà remplis, ou son dernier jour s’il dure des jours entiers : changez-les si cet évènement en a d’autres. L’évènement arrive avec les plannings qu’utilise son type, que la page montre avant la création, et s’ouvre ensuite pour le compléter. Les réunions régulières, elles, se créent d’elles-mêmes, deux mois à l’avance. Si le type a déjà un évènement ce jour-là, la page propose **Voir cet évènement** au lieu d’en créer un second.
 
 Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services (une visioconférence, un nettoyage…) s’ajoute avec **Ajouter un planning**.
+
+## La liste des évènements
+
+Dans **Réunions › Évènements**, chaque évènement tient sur une ligne : son jour, son heure, son nom, le signe de répétition quand il vient d’une récurrence, et une étiquette par planning que vous pouvez voir, avec son état : **vide**, **à pourvoir**, **5 sur 7**, **à publier**, **publié**, ou qui tient sa seule place. L’étiquette dit aussi combien de personnes sont absentes le jour de leur partie, à ceux qui peuvent les remplacer : en orange tant que le planning est un brouillon, en rouge une fois publié. Un évènement à venir sans planning propose **Ajouter un planning** ; tant qu’il n’est pas publié, il est marqué **Brouillon**.
+
+**À venir** montre les huit prochaines semaines, **Passés** les huit dernières, et **Afficher 8 semaines de plus**, sous la liste, va plus loin. **À préparer** ne garde que ce que vous pouvez préparer : un planning à publier, une place à pourvoir, une personne absente à remplacer, un évènement sans planning à publier. **Filtres** choisit les **Types** affichés, que la liste retient pour vous sur cet appareil, et des **Dates** à la place des semaines. La recherche lit les semaines affichées.
 
 ## Les évènements de plusieurs jours
 

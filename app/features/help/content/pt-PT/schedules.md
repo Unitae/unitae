@@ -5,7 +5,7 @@ title: Como preparar e publicar os planeamentos de uma reunião?
 summary: Publicar cada planeamento ao seu ritmo, adicionar um, renomeá-lo, eliminá-lo, alterar o tipo da reunião.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: planeamento, planeamentos, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável, duração, vários dias, dias inteiros, grupo, texto livre
+keywords: planeamento, planeamentos, lista de eventos, próximos, por preparar, passados, tipos, filtros, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável, duração, vários dias, dias inteiros, grupo, texto livre
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -27,6 +27,12 @@ Um planeamento de serviços também pode ser preenchido no formulário do evento
 Em **Reuniões › Eventos**, **Novo** abre **Criar um novo evento**: escolha um tipo e um dia. Os horários da última recorrência do tipo já estão preenchidos, ou o seu último dia se durar dias inteiros: altere-os se este evento tiver outros. O evento vem com os planeamentos que o seu tipo utiliza, que a página mostra antes da criação, e depois abre-se para o completar. As reuniões regulares criam-se sozinhas, dois meses antes. Se o tipo já tiver um evento nesse dia, a página propõe **Ver este evento** em vez de criar um segundo.
 
 Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa reunião. Uma reunião tem um planeamento espiritual e tantos planeamentos de serviços quantos precisar: outro modelo de serviços (uma videoconferência, uma limpeza…) adiciona-se com **Adicionar um planeamento**.
+
+## A lista de eventos
+
+Em **Reuniões › Eventos**, cada evento ocupa uma linha: o dia, a hora, o nome, o sinal de repetição quando vem de uma recorrência, e uma etiqueta por cada planeamento que pode ver, com o seu estado: **vazio**, **por preencher**, **5 de 7**, **por publicar**, **publicado**, ou quem ocupa o seu único lugar. A etiqueta diz também quantas pessoas estão ausentes no dia da sua parte, a quem as pode substituir: a laranja enquanto o planeamento é um rascunho, a vermelho depois de publicado. Um evento futuro sem planeamento propõe **Adicionar um planeamento**; enquanto não for publicado, fica marcado como **Rascunho**.
+
+**Próximos** mostra as próximas oito semanas, **Passados** as últimas oito, e **Mostrar mais 8 semanas**, por baixo da lista, vai mais longe. **Por preparar** só mantém o que pode preparar: um planeamento por publicar, um lugar por preencher, uma pessoa ausente por substituir, um evento sem planeamento por publicar. **Filtros** escolhe os **Tipos** mostrados, que a lista memoriza para si neste dispositivo, e **Datas** em vez das semanas. A pesquisa lê as semanas mostradas.
 
 ## Eventos de vários dias
 

@@ -1,62 +1,67 @@
-import { Panel, Status } from '@unitae/ui'
 import { CalendarDays, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
-import { EventStatus } from '~/features/events/model/event-status.type'
-import type { ListPeriod, PeriodPreset } from '~/features/events/model/list-period'
+import { offeredTypes, rowsShown } from '~/features/events/model/list-rows-shown'
+import { type ListView, type ListWindow, moreWeeks, WEEKS_STEP } from '~/features/events/model/list-window'
 import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { EmptyState } from '~/shared/ui/EmptyState'
 import { QuickViews } from '~/shared/ui/QuickViews'
+import { SearchInput } from '~/shared/ui/SearchInput'
 
+import { EventsListFilterChips, EventsListFilters } from './EventsListFilters'
 import { formatDay } from './PeriodMenu'
 import { ProgrammeBulkActions } from './ProgrammeBulkActions'
 import { ProgrammeWeekTable } from './ProgrammeWeekTable'
 import { periodWeeks, weekOf } from './period-weeks'
+import { TYPE_PARAM, useRememberedTypes } from './use-remembered-types'
 import { WeeksHint } from './WeeksHint'
-
-type View = 'all' | 'drafts' | 'review'
 
 interface ProgrammeListProps {
   programmes: ProgrammeRowData[]
-  period: ListPeriod
-  preset: PeriodPreset | null
-  /** Whether the reader would see any programme at all, in any period. */
+  window: ListWindow
+  /** The congregation's event types, for « Types ». */
+  kinds: { id: number; name: string; color: string }[]
+  /** Whose filter this browser remembers. */
+  memoryKey: string
+  /** Whether the reader would see any event at all, in any period. */
   hasAnyProgramme: boolean
+  /** May fill or publish some schedule: « À préparer » shows. */
+  canPrepare: boolean
   canCreate: boolean
   timeZone: string
   now: Date
 }
 
-/** « À revoir » keeps the old address the home page used to link to (`?hasConflicts=true`). */
-function viewOf(params: URLSearchParams): View {
-  const view = params.get('view')
-  if (view === 'drafts' || view === 'review') return view
-  return params.get('hasConflicts') === 'true' ? 'review' : 'all'
-}
-
 /**
- * The programmes of the period, week by week: « Tous », « Brouillons » and « À revoir » narrow the list in the page,
- * rows the reader may act on can be selected on a wide screen, and each empty list says why it is empty.
+ * The events, week by week (D64, D66; TourB-Liste): « À venir », « À préparer » and « Passés » over eight weeks with
+ * « Afficher plus », or over the dates « Filtres » sets; every type unless the reader's remembered « Types » says
+ * otherwise; the search narrows the weeks shown, and says how far they go. Rows the reader may act on can be selected
+ * on a wide screen.
  */
 export function ProgrammeList({
   programmes,
-  period,
-  preset,
+  window,
+  kinds,
+  memoryKey,
   hasAnyProgramme,
+  canPrepare,
   canCreate,
   timeZone,
   now,
 }: ProgrammeListProps) {
   const [params, setParams] = useSearchParams()
   const [picked, setPicked] = useState<Set<number>>(new Set())
-  const view = viewOf(params)
-  const drafts = programmes.filter(row => row.status === EventStatus.Draft && !row.awaitingProgramme)
-  const toReview = programmes.filter(row => row.review > 0)
-  const shown = view === 'drafts' ? drafts : view === 'review' ? toReview : programmes
-  // A selection outlives a filter only for the rows still shown.
+  useRememberedTypes(
+    kinds.map(kind => kind.id),
+    memoryKey,
+  )
+  const query = params.get('q') ?? ''
+  const types = params.getAll(TYPE_PARAM)
+  const offered = kinds.map(kind => String(kind.id))
+  const shown = rowsShown(programmes, { view: window.view, types, query, kinds: offered })
   const selected = shown.filter(row => picked.has(row.id))
 
   if (!hasAnyProgramme) {
@@ -70,12 +75,13 @@ export function ProgrammeList({
     )
   }
 
-  const choose = (value: View) =>
+  const choose = (view: ListView) =>
     setParams(
       prev => {
         prev.delete('hasConflicts')
-        if (value === 'all') prev.delete('view')
-        else prev.set('view', value)
+        prev.delete('weeks')
+        if (view === 'upcoming') prev.delete('view')
+        else prev.set('view', view)
         return prev
       },
       { replace: true, preventScrollReset: true },
@@ -89,26 +95,36 @@ export function ProgrammeList({
       }
       return next
     })
+  const weeks = periodWeeks(shown, window.period, timeZone)
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <ViewFilters
-          view={view}
-          counts={{ all: programmes.length, drafts: drafts.length, review: toReview.length }}
+        <div className="w-60 max-md:w-full">
+          <SearchInput label={m.programs_list_search_label()} placeholder={m.programs_list_search_placeholder()} />
+        </div>
+        <QuickViews
+          label={m.programs_filter_label()}
+          views={[
+            { value: 'upcoming' as const, label: m.programs_list_view_upcoming() },
+            ...(canPrepare ? [{ value: 'prepare' as const, label: m.programs_list_view_prepare() }] : []),
+            { value: 'past' as const, label: m.programs_list_view_past() },
+          ]}
+          value={window.view}
           onChoose={choose}
         />
+        <EventsListFilters kinds={kinds} dates={window.dates} />
         <span className="flex-1" />
         <WeeksHint />
       </div>
-      {programmes.length === 0 ? (
-        <NoneInPeriod period={period} preset={preset} canCreate={canCreate} />
-      ) : shown.length === 0 ? (
-        <NothingShown view={view} />
+      <EventsListFilterChips kinds={kinds} dates={window.dates} />
+      {shown.length === 0 ? (
+        <NothingShown view={window.view} query={query} canCreate={canCreate && window.view === 'upcoming'} />
       ) : (
         <ProgrammeWeekTable
-          weeks={periodWeeks(shown, period, timeZone)}
-          showEmptyWeeks={view === 'all'}
+          // « Passés » reads back from today: the latest week first.
+          weeks={window.view === 'past' ? weeks.reverse() : weeks}
+          showEmptyWeeks={window.view === 'upcoming' && query === '' && offeredTypes(types, offered).length === 0}
           canCreate={canCreate}
           selected={picked}
           onToggle={id => toggle([id], !picked.has(id))}
@@ -118,6 +134,7 @@ export function ProgrammeList({
           now={now}
         />
       )}
+      {window.dates == null && <MoreWeeks window={window} />}
       {selected.length > 0 && (
         <ProgrammeBulkActions selected={selected} onClear={() => setPicked(new Set())} timeZone={timeZone} />
       )}
@@ -136,73 +153,55 @@ function CreateButton() {
   )
 }
 
-function ViewFilters({
-  view,
-  counts,
-  onChoose,
-}: {
-  view: View
-  counts: Record<View, number>
-  onChoose: (view: View) => void
-}) {
-  const views: { value: View; label: string }[] = [
-    { value: 'all', label: m.programs_filter_all() },
-    { value: 'drafts', label: m.programs_filter_drafts() },
-    { value: 'review', label: m.programs_filter_review() },
-  ]
+/** How far the weeks shown go, and eight more: the search and the views read those weeks only. */
+function MoreWeeks({ window }: { window: ListWindow }) {
+  const [, setParams] = useSearchParams()
+  const next = moreWeeks(window.weeks)
+  const reach =
+    window.view === 'past'
+      ? m.programs_list_shown_since({ date: formatDay(window.period.from) })
+      : m.programs_list_shown_until({ date: formatDay(window.period.to) })
   return (
-    <QuickViews
-      label={m.programs_filter_label()}
-      views={views.map(option => ({ ...option, count: counts[option.value] }))}
-      value={view}
-      onChoose={onChoose}
-    />
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-faint text-sm">
+      <span>{reach}</span>
+      {next != null && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            setParams(
+              prev => {
+                prev.set('weeks', String(next))
+                return prev
+              },
+              { replace: true, preventScrollReset: true },
+            )
+          }
+        >
+          {m.programs_list_more_weeks({ count: WEEKS_STEP })}
+        </Button>
+      )}
+    </div>
   )
 }
 
-/** Nothing in the period: the next programmes are not created yet, or they lie further ahead. */
-function NoneInPeriod({
-  period,
-  preset,
-  canCreate,
-}: {
-  period: ListPeriod
-  preset: PeriodPreset | null
-  canCreate: boolean
-}) {
+/** The weeks shown hold nothing for this view, type or search: says which, and offers to create while ahead. */
+function NothingShown({ view, query, canCreate }: { view: ListView; query: string; canCreate: boolean }) {
+  const title =
+    query.trim() !== ''
+      ? m.programs_list_no_match({ query: query.trim() })
+      : view === 'prepare'
+        ? m.programs_list_nothing_to_prepare()
+        : view === 'past'
+          ? m.programs_list_nothing_past()
+          : m.programs_list_nothing_upcoming()
   return (
     <EmptyState
       icon={CalendarDays}
-      title={m.programs_none_in_period_title({ from: formatDay(period.from), to: formatDay(period.to) })}
-      description={m.programs_none_in_period_description()}
-      action={
-        <div className="flex flex-wrap justify-center gap-2">
-          {canCreate && <CreateButton />}
-          {preset !== '3-months' && (
-            <Button asChild variant="outline" size="sm">
-              <Link to="?period=3-months" preventScrollReset>
-                {m.list_period_show_3_months()}
-              </Link>
-            </Button>
-          )}
-        </div>
-      }
+      title={title}
+      description={view === 'upcoming' && query.trim() === '' ? m.programs_none_in_period_description() : undefined}
+      action={canCreate ? <CreateButton /> : undefined}
     />
-  )
-}
-
-/** A filter that leaves nothing: no draft, or nothing to review. */
-function NothingShown({ view }: { view: View }) {
-  return (
-    <Panel padded>
-      <div className="flex flex-col items-start gap-1.5 py-2">
-        <Status tone="success">
-          {view === 'drafts' ? m.programs_no_drafts_title() : m.programs_nothing_to_review_title()}
-        </Status>
-        <p className="text-muted-foreground text-sm">
-          {view === 'drafts' ? m.programs_no_drafts_description() : m.programs_nothing_to_review_description()}
-        </p>
-      </div>
-    </Panel>
   )
 }

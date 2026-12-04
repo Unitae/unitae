@@ -1,3 +1,4 @@
+import { foldText } from '~/features/events/model/list-rows-shown'
 import { addDays, dayOf, mondayOf } from '~/shared/utils/calendar-day'
 
 /** The Monday, as `YYYY-MM-DD`, of the week an instant falls in, in the congregation's zone. */
@@ -57,15 +58,8 @@ export function conflictsInWeek<T extends { eventDate: Date | string }>(
   return conflicts.filter(conflict => weekOf(conflict.eventDate, timeZone) === monday)
 }
 
-const MARKS = /\p{M}/gu
-
-/** Folds case and accents, so « elodie » finds « Élodie ». */
-function fold(text: string): string {
-  return text.normalize('NFD').replace(MARKS, '').toLowerCase()
-}
-
 /** Whether a name holds what was typed; an empty search matches everyone. */
 export function matchesName(name: string, query: string): boolean {
-  const wanted = fold(query.trim())
-  return wanted === '' || fold(name).includes(wanted)
+  const wanted = foldText(query.trim())
+  return wanted === '' || foldText(name).includes(wanted)
 }

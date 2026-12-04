@@ -12,8 +12,9 @@ const ALLOWED_SPEAKER_RE = /Rôles autorisés comme orateur/i
 const ADD_ROLE_RE = /Ajouter un rôle/i
 const ORATEUR_RE = /Orateur/i
 const SAVE_BUTTON_RE = /Enregistrer|Save/i
-const EVENT_LINK_RE = /Réunion|Memorial|Mémorial/i
-const PARTS_FILLED_RE = /\d+\/\d+/
+const EVENT_LINK_RE = /Réunion (de semaine|du week-end)|Memorial|Mémorial/i
+// A schedule chip with slots: « 5 sur 7 », or published, or ready to publish; never « vide ».
+const PARTS_FILLED_RE = /\d+ sur \d+|· publié|· à publier/
 
 // A programme template opens in « Modèles de planning »'s panel, its parts editable at the panel's second level.
 async function openFirstTemplatePage(page: Page): Promise<boolean> {
@@ -117,7 +118,7 @@ test.describe('Role-gated assignees — UI surface', () => {
     await page.goto('/programs')
     await page.waitForLoadState('networkidle')
 
-    // A meeting with a programme: the empty meetings created ahead have no parts, so no table (« — » in the row).
+    // A meeting with a programme: the empty meetings created ahead have none, so no table (« vide » on its chip).
     const firstEvent = page
       .getByRole('row')
       .filter({ hasText: PARTS_FILLED_RE })
