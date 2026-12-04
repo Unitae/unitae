@@ -2,17 +2,9 @@ import { Plus } from 'lucide-react'
 import { Link, redirect, type ShouldRevalidateFunctionArgs } from 'react-router'
 
 import { listWindow, WINDOW_PARAMS } from '~/features/events/model/list-window'
-import { listRow } from '~/features/events/model/programme-list-row'
-import { publishActionsFor, publishableScheduleIds } from '~/features/events/server/event-publishing.server'
 import { eventViewerOf } from '~/features/events/server/event-visibility.server'
-import {
-  congregationHasProgrammes,
-  listKindChoices,
-  listProgrammes,
-  repeatedEventIds,
-  scheduleSlotCounts,
-} from '~/features/events/server/programme-list.queries'
-import { answersForASchedule, scheduleRightsFor } from '~/features/events/server/schedule-rights.server'
+import { eventsListRows } from '~/features/events/server/events-list-rows.server'
+import { congregationHasProgrammes, listKindChoices } from '~/features/events/server/programme-list.queries'
 import { ProgrammeList } from '~/features/events/ui/ProgrammeList'
 import * as m from '~/i18n/paraglide/messages'
 import {
@@ -55,56 +47,21 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const { congregationId } = currentUser
     // Only the events the reader may see (D35): one that is not for them is not listed, nor counted.
     const viewer = await eventViewerOf(context, db)
-    const items = await listProgrammes(db, {
+    const {
+      rows: programmes,
+      actsOnSchedules,
+      kindIds,
+    } = await eventsListRows(db, {
+      can,
+      userId: currentUser.id,
       congregationId,
       viewer,
       from: startOfDay(window.period.from, timezone),
       to: endOfDay(window.period.to, timezone),
+      now,
     })
-    const ids = items.map(item => item.id)
-    // Each event by its schedules' rules, as its own page and routes decide (plan §10); `kindIds`, the kinds whose own
-    // responsible the reader is (D54), also says who may create.
-    const { rightsOf, kindIds } = await scheduleRightsFor(db, can, currentUser.id, items, congregationId)
-    // « Tout publier » / « Tout retirer » by the reader's schedules (D43, D52); a bare event by its own rule (D46).
-    const actionsOf = await publishActionsFor(
-      db,
-      can,
-      currentUser.id,
-      items,
-      congregationId,
-      id => rightsOf.get(id)?.canPublish === true,
-    )
-    const slotsOf = await scheduleSlotCounts(db, ids, congregationId)
-    const repeated = await repeatedEventIds(db, ids, congregationId)
-    const publishable = await publishableScheduleIds(db, can, currentUser.id, ids, congregationId)
-    // « Gérer », or a schedule template's responsible: may act on some draft, and add a schedule to an event (D39).
-    const actsOnSchedules = canManage || (await answersForASchedule(db, currentUser.id, congregationId))
     // « À préparer » for who may fill or publish some schedule; the others read « À venir » (the same weeks).
     const canPrepare = actsOnSchedules || canPublish || canAssign
-
-    // Only what the page shows: the row's own fields (its kind by id, for « Types »), the schedules the reader sees, the
-    // absences for who may reassign them.
-    const programmes = items.flatMap(item => {
-      const rights = rightsOf.get(item.id)
-      if (rights == null) throw new Error(`No rights for programme ${item.id}`)
-      const row = listRow({
-        event: {
-          ...item,
-          kind: item.kind && item.templateId != null ? { id: item.templateId, ...item.kind } : null,
-          repeated: repeated.has(item.id),
-        },
-        schedules: slotsOf.get(item.id) ?? [],
-        rights,
-        publishable,
-        mayAddSchedule: actsOnSchedules,
-        actions: {
-          canRelease: actionsOf.get(item.id)?.canRelease === true,
-          canUnrelease: actionsOf.get(item.id)?.canUnrelease === true,
-        },
-        now,
-      })
-      return row == null ? [] : [row]
-    })
 
     // Rows the reader may act on are never hidden behind « no event yet ».
     const hasAnyProgramme =
