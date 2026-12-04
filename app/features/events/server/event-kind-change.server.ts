@@ -235,19 +235,19 @@ export async function changeEventKind(
  * the event after, so a schedule added while it waited is seen. Null when either is not the congregation's.
  */
 async function lockForChange(db: TransactionClient, eventId: number, kindId: number, congregationId: number) {
-  const [current, kind] = await Promise.all([
-    db.event.findFirst({ where: { id: eventId, congregationId }, select: { templateId: true } }),
-    db.eventTemplate.findFirst({
-      where: { id: kindId, congregationId },
-      select: { id: true, name: true, attendanceKind: true },
-    }),
-  ])
-  if (current == null || kind == null) return null
-  const kindIds = [...new Set([current.templateId, kind.id].filter((id): id is number => id != null))].sort(
+  const current = await db.event.findFirst({ where: { id: eventId, congregationId }, select: { templateId: true } })
+  if (current == null) return null
+  const kindIds = [...new Set([current.templateId, kindId].filter((id): id is number => id != null))].sort(
     (a, b) => a - b,
   )
   await db.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ANY(${kindIds}) AND "congregationId" = ${congregationId} ORDER BY "id" FOR UPDATE`
   await db.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} AND "congregationId" = ${congregationId} FOR UPDATE`
+  // Read once its row is held: counted for the averages meanwhile, it is seen counted (D80).
+  const kind = await db.eventTemplate.findFirst({
+    where: { id: kindId, congregationId },
+    select: { id: true, name: true, attendanceKind: true },
+  })
+  if (kind == null) return null
   const event = await db.event.findFirstOrThrow({
     where: { id: eventId, congregationId },
     select: {

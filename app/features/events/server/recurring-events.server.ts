@@ -25,7 +25,7 @@ interface MeetingTemplate extends EventKindDays {
  * Creates empty meetings of a template on the given local days: the kind's name, and its hours in the congregation's zone
  * or its whole days (D14), draft, no author, origin « job » — a meeting nobody has prepared yet. The job's `ruleId` links
  * each to its occurrence. Bare when made: the job gives them their kind's schedules (giveKindSchedules) in the same run.
- * An occurrence already held is skipped rather than failing the run (plan T11). Returns how many it created.
+ * An occurrence held is skipped, not failing the run (T11). Returns how many it made. Private or not is asked (D80).
  */
 export async function createEmptyMeetings(
   db: TransactionClient,
@@ -35,8 +35,8 @@ export async function createEmptyMeetings(
     congregationId,
     timeZone,
     ruleId,
-    restricted = false,
-  }: { congregationId: number; timeZone: string; ruleId?: number; restricted?: boolean },
+    restricted,
+  }: { congregationId: number; timeZone: string; ruleId?: number; restricted: boolean },
 ): Promise<number> {
   if (days.length === 0) return 0
   const { count } = await db.event.createMany({

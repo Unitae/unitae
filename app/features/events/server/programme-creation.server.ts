@@ -71,6 +71,8 @@ export async function createProgrammeOnDay(
   input: { templateId: number; day: string } & CreationTiming,
   ctx: CreationContext,
 ): Promise<CreatedProgramme> {
+  // Read once its row is held: counted for the averages meanwhile, it is seen counted (D80).
+  await lockTemplates(db, [input.templateId], ctx.congregationId)
   const loaded = await db.eventTemplate.findFirst({
     where: { id: input.templateId, congregationId: ctx.congregationId, key: NOT_A_SYSTEM_TEMPLATE },
     include: TEMPLATE_INCLUDE,
@@ -80,8 +82,6 @@ export async function createProgrammeOnDay(
   const today = dayOf(new Date(), ctx.timezone)
   const habit = (await kindHabits(db, [template.id], { congregationId: ctx.congregationId, today })).get(template.id)
   const dates = datesOf(template, habit ?? kindHabit([], today), loaded.attendanceKind, input, ctx.timezone)
-
-  await lockTemplates(db, [template.id], ctx.congregationId)
   const audience = await newAudience(
     db,
     input.audience,
