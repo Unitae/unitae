@@ -7,7 +7,7 @@ vi.mock('~/shared/infra/db.server', () => ({
     userAccount: { findFirst: vi.fn() },
     item: { findMany: vi.fn(), findFirst: vi.fn() },
     // Nobody was about to be told they no longer have it.
-    notificationEvent: { findFirst: vi.fn(() => Promise.resolve(null)), updateMany: vi.fn() },
+    notificationEvent: { findMany: vi.fn(() => Promise.resolve([])), updateMany: vi.fn() },
   },
 }))
 

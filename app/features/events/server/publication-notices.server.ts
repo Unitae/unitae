@@ -45,7 +45,7 @@ export async function tellPublishedByJob(
 }
 
 /** The congregation's language: what a notice's date is written in, as when a person publishes. */
-async function localeOf(db: TransactionClient, congregationId: number): Promise<string> {
+export async function localeOf(db: TransactionClient, congregationId: number): Promise<string> {
   const { locale } = await db.congregation.findFirstOrThrow({
     where: { id: congregationId },
     select: { locale: true },

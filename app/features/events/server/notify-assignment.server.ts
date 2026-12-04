@@ -248,7 +248,10 @@ export async function notifyAssignment(
     return
   }
 
-  if (change.type === PROGRAMME_ASSIGNMENT_TYPE.assigned && (await takesBack(db, { ...ctx, recipientId: account.id })))
+  if (
+    change.type === PROGRAMME_ASSIGNMENT_TYPE.assigned &&
+    (await takesBack(db, { ...ctx, recipientId: account.id, role: change.role }))
+  )
     return
 
   const eventDate =

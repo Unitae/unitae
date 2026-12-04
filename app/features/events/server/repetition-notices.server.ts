@@ -70,7 +70,7 @@ export async function tellMoved(
   })
   if (rule == null) return
   const byPerson = await movedAssignments(db, moved, ctx)
-  for (const [memberId, moves] of byPerson) {
+  for (const [memberId, entries] of byPerson) {
     const account = await db.userAccount.findFirst({
       where: { memberId, congregationId: ctx.congregationId, ...notificationRecipientFilter },
       select: { id: true },
@@ -90,6 +90,9 @@ export async function tellMoved(
       where: { ...address, status: 'pending' },
       select: { id: true, payload: true },
     })
+    // Not heard of yet: their first notice still waits, and leaves with the new date instead.
+    const unheard = await redateUnheard(db, account.id, entries, ctx)
+    const moves = entries.filter(entry => !unheard.has(entry)).map(entry => entry.move)
     const told = withWaiting(moves, readMovedPayload(waiting?.payload))
     if (told.length === 0) {
       // Back where its reader knows it: nothing to tell any more.
@@ -114,12 +117,63 @@ export async function tellMoved(
   }
 }
 
+/** One moved assignment, and when its event now starts. */
+interface MovedEntry {
+  move: MovedAssignment
+  startDate: Date
+}
+
+/**
+ * The moved assignments whose first notice still waits: it is rewritten with the new date, and no move is told of them.
+ * Matched by item, person and role, as the notice was written.
+ */
+async function redateUnheard(
+  db: TransactionClient,
+  recipientId: number,
+  entries: MovedEntry[],
+  ctx: { congregationId: number; timeZone: string },
+): Promise<Set<MovedEntry>> {
+  const waiting = await db.notificationEvent.findMany({
+    where: {
+      congregationId: ctx.congregationId,
+      type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
+      entityType: 'Item',
+      entityId: { in: entries.map(entry => entry.move.itemId) },
+      recipientId,
+      status: 'pending',
+    },
+    select: { id: true, entityId: true, payload: true },
+  })
+  const unheard = new Set<MovedEntry>()
+  for (const notice of waiting) {
+    const payload = JSON.parse(String(notice.payload)) as { role?: string; room?: { name: string | null } | null }
+    const entry = entries.find(
+      each =>
+        each.move.itemId === notice.entityId &&
+        each.move.role === payload.role &&
+        (each.move.room?.name ?? null) === (payload.room?.name ?? null),
+    )
+    if (entry == null) continue
+    unheard.add(entry)
+    const eventDate = formatEventDate(entry.startDate, ctx.timeZone, getLocale(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    })
+    await db.notificationEvent.updateMany({
+      where: { id: notice.id, congregationId: ctx.congregationId, status: 'pending' },
+      data: { payload: JSON.stringify({ ...payload, eventDate, startsAt: entry.startDate.toISOString() }) },
+    })
+  }
+  return unheard
+}
+
 /** Each person's moved assignments in published schedules, in their events' order, but those they are just told they have. */
 async function movedAssignments(
   db: TransactionClient,
   moved: MovedEvent[],
   ctx: { congregationId: number; timeZone: string; newly: ReadonlySet<string> },
-): Promise<Map<number, MovedAssignment[]>> {
+): Promise<Map<number, MovedEntry[]>> {
   const before = new Map(moved.map(event => [event.id, event]))
   const events = await db.event.findMany({
     where: { id: { in: [...before.keys()] }, congregationId: ctx.congregationId },
@@ -138,7 +192,7 @@ async function movedAssignments(
       },
     },
   })
-  const byPerson = new Map<number, MovedAssignment[]>()
+  const byPerson = new Map<number, MovedEntry[]>()
   for (const event of events) {
     const was = before.get(event.id)
     if (was == null) continue
@@ -150,13 +204,16 @@ async function movedAssignments(
         byPerson.set(target.memberId, [
           ...(byPerson.get(target.memberId) ?? []),
           {
-            itemId: target.entityId,
-            assignmentName: target.assignmentName,
-            ...(target.room != null && { room: target.room }),
-            role: target.role,
-            ...(target.group != null && { group: target.group }),
-            before: momentOf(was, ctx.timeZone),
-            after: momentOf(event, ctx.timeZone),
+            startDate: event.startDate,
+            move: {
+              itemId: target.entityId,
+              assignmentName: target.assignmentName,
+              ...(target.room != null && { room: target.room }),
+              role: target.role,
+              ...(target.group != null && { group: target.group }),
+              before: momentOf(was, ctx.timeZone),
+              after: momentOf(event, ctx.timeZone),
+            },
           },
         ])
       }

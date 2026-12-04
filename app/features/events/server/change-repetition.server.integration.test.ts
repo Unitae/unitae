@@ -744,6 +744,22 @@ describe('changeRepetition, who is told', () => {
     ])
   })
 
+  // Their first notice still waits: it leaves with the new date, and no move is told.
+  it('tells who was just given an assignment its new date when it moves meanwhile, once', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      await f.event('2026-12-09')
+      const given = await change(tx, f, { from: '2026-12-07', assignees: { [f.conductor]: f.julien.member } })
+      const id = given != null && 'id' in given ? given.id : 0
+      await change(tx, f, { from: '2026-12-07', weekDay: 1, assignees: { [f.conductor]: f.julien.member } }, id)
+      return { f, notices: await notices(tx) }
+    })
+    expect(o.notices.map(notice => [notice.type, notice.recipientId, notice.payload.eventDate])).toEqual([
+      ['programme.assignment.unassigned', o.f.alain.account, 'mercredi 9 décembre'],
+      ['programme.assignment.assigned', o.f.julien.account, 'lundi 7 décembre'],
+    ])
+  })
+
   // Its week's new day already has an event of the kind: the one it made goes, with what its person held.
   it('tells the person of an event it drops', async () => {
     const o = await inCongregation(async (tx, congregationId) => {

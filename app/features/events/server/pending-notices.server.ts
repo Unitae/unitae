@@ -140,7 +140,7 @@ function isGroupNotice(payload: unknown): boolean {
 
 /**
  * Whether the person was about to be told they no longer have the very assignment they are given again, at the same
- * moment: that notice goes, and there is nothing to tell. At another moment it goes too, and they are told the new one.
+ * moment and in the same slot: that notice goes, and there is nothing to tell. At another moment it goes too, and they are told the new one.
  * Only a batch's « annulée » waits; a single one has left.
  */
 export async function takesBack(
@@ -150,10 +150,11 @@ export async function takesBack(
     entityType: string
     entityId: number
     recipientId: number
+    role: string
     event: { startDate: Date }
   },
 ) {
-  const waiting = await db.notificationEvent.findFirst({
+  const candidates = await db.notificationEvent.findMany({
     where: {
       congregationId: ctx.congregationId,
       type: PROGRAMME_ASSIGNMENT_TYPE.unassigned,
@@ -164,12 +165,23 @@ export async function takesBack(
     },
     select: { id: true, payload: true },
   })
+  // The same slot: a reader made speaker is told of it, though they were about to hear they are reader no more.
+  const waiting = candidates.find(notice => roleOf(notice.payload) === ctx.role)
   if (waiting == null) return false
   await db.notificationEvent.updateMany({
     where: { id: waiting.id, congregationId: ctx.congregationId, status: 'pending' },
     data: { status: 'cancelled', processedAt: new Date() },
   })
   return startOf(waiting.payload) === ctx.event.startDate.toISOString()
+}
+
+function roleOf(payload: unknown): string | null {
+  try {
+    const read: unknown = typeof payload === 'string' ? JSON.parse(payload) : payload
+    return typeof read === 'object' && read != null && 'role' in read ? String(read.role) : null
+  } catch {
+    return null
+  }
 }
 
 function startOf(payload: unknown): string | null {

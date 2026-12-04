@@ -7,7 +7,7 @@ import {
 } from '~/features/events/model/repetition-change'
 import { readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
-import { tellChangedHands } from '~/features/events/server/publication-notices.server'
+import { localeOf, tellChangedHands } from '~/features/events/server/publication-notices.server'
 import { assignmentsOfEvents } from '~/features/events/server/published-assignments.queries'
 import { comingEvents } from '~/features/events/server/repetition-events.queries'
 import { tellMoved } from '~/features/events/server/repetition-notices.server'
@@ -18,11 +18,14 @@ import {
   type RepetitionWriteContext,
 } from '~/features/events/server/repetition-writes.server'
 import { giveChangedValues } from '~/features/events/server/rule-values.server'
+import { isLocale } from '~/i18n/paraglide/runtime'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { inSavepoint, SavepointLostError } from '~/shared/infra/savepoint.server'
 import { addDays, dayOf } from '~/shared/utils/calendar-day'
+import { DEFAULT_LOCALE } from '~/shared/utils/language'
+import { runWithLocale } from '~/shared/utils/locale-scope.server'
 
 const logger = createLogger('change-repetition')
 
@@ -186,15 +189,23 @@ export async function changeRepetition(
   const places = new Map(events.map(event => [event.id, event]))
   await tell(ctx, 'moved', () =>
     inSavepoint(db, () =>
-      tellMoved(
-        db,
-        targetId,
-        moved.flatMap(event => places.get(event.id) ?? []),
-        { ...ctx, timeZone, newly },
+      inLanguageOf(db, congregationId, () =>
+        tellMoved(
+          db,
+          targetId,
+          moved.flatMap(event => places.get(event.id) ?? []),
+          { ...ctx, timeZone, newly },
+        ),
       ),
     ),
   )
   return result
+}
+
+/** Runs `fn` in the congregation's language: what a notice writes out, as when a person publishes. */
+async function inLanguageOf<T>(db: TransactionClient, congregationId: number, fn: () => Promise<T>): Promise<T> {
+  const locale = await localeOf(db, congregationId)
+  return runWithLocale(isLocale(locale) ? locale : DEFAULT_LOCALE, fn)
 }
 
 /** A notice that fails is logged and undoes only itself, never the change it follows. */

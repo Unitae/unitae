@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupEvents, type NotificationEventRow } from './flush-settled.server'
+import { groupEvents, type NotificationEventRow, settledRows } from './flush-settled.server'
 
 function row(overrides: Partial<NotificationEventRow>): NotificationEventRow {
   return {
@@ -100,5 +100,29 @@ describe('groupEvents', () => {
   it('keeps user-based and role-based recipients in separate groups', () => {
     const result = groupEvents([row({ id: 1, recipientId: 10 }), row({ id: 2, recipientRole: 'board-validator' })])
     expect(result.size).toBe(2)
+  })
+})
+
+describe('settledRows', () => {
+  const page = (from: number, count: number) => Array.from({ length: count }, (_, index) => row({ id: from + index }))
+
+  it('reads on while pages are full, never twice the same', async () => {
+    const pages = [page(1, 500), page(501, 500), page(1001, 3)]
+    const taken: number[][] = []
+    const tx = {
+      $queryRaw: (_strings: TemplateStringsArray, ...values: unknown[]) => {
+        taken.push(values.find(Array.isArray) as number[])
+        return Promise.resolve(pages.shift() ?? [])
+      },
+    }
+    const rows = await settledRows(tx as never, new Date())
+    expect(rows).toHaveLength(1003)
+    expect(taken.map(ids => ids.length)).toEqual([0, 500, 1000])
+  })
+
+  it('stops after its last page, leaving the rest to the next pass', async () => {
+    const tx = { $queryRaw: () => Promise.resolve(page(1, 500)) }
+    const rows = await settledRows(tx as never, new Date())
+    expect(rows).toHaveLength(500 * 20)
   })
 })
