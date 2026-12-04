@@ -114,3 +114,34 @@ describe('repetitionFormData', () => {
     expect(none).toBeNull()
   })
 })
+
+// « Pour qui » on the repetition form (D81): a new one starts from its kind's default, one that exists shows its own,
+// and a kind counted for the averages offers none (D80).
+const { inAudienceCongregation } = await import('./audience.test-fixture')
+const { writeAudience } = await import('./event-audience.server')
+
+describe('repetitionFormData, who it is for', () => {
+  const today = '2026-12-04'
+
+  it('starts a new one from its kind’s default, and shows a repetition’s own', async () => {
+    const outcome = await inAudienceCongregation(async f => {
+      await writeAudience(f.db, { eventKindId: f.kindId }, f.some({ roles: [f.roles[0]] }), f.congregationId)
+      await writeAudience(f.db, { recurrenceRuleId: f.ruleId }, f.some({ groups: [f.groups[1]] }), f.congregationId)
+      const fresh = await repetitionFormData(f.db, { kindId: f.kindId, ruleId: null }, f.congregationId, today)
+      const held = await repetitionFormData(f.db, { kindId: null, ruleId: f.ruleId }, f.congregationId, today)
+      return { f, fresh: fresh?.audience?.value, held: held?.audience?.value, groups: held?.audience?.choices.groups }
+    })
+    const { f } = outcome
+    expect(outcome.fresh).toEqual(f.some({ roles: [f.roles[0]] }))
+    expect(outcome.held).toEqual(f.some({ groups: [f.groups[1]] }))
+    expect(outcome.groups?.map(group => group.id).sort()).toEqual([...f.groups].sort())
+  })
+
+  it.each(['midweek', 'weekend'])('offers none on a kind counted « %s »', async attendanceKind => {
+    const audience = await inAudienceCongregation(async f => {
+      await f.db.eventTemplate.update({ where: { id: f.kindId }, data: { attendanceKind } })
+      return (await repetitionFormData(f.db, { kindId: f.kindId, ruleId: null }, f.congregationId, today))?.audience
+    })
+    expect(audience).toBeNull()
+  })
+})

@@ -19,6 +19,8 @@ vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
 }))
 vi.mock('~/features/events/index.server', () => ({
   kindFieldsOf: vi.fn(async () => []),
+  audienceOf: vi.fn(async () => null),
+  audienceChoices: vi.fn(async () => ({ groups: [], roles: [], people: [] })),
   getTemplates: vi.fn(async () => {
     calls.push('getTemplates')
     return []

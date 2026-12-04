@@ -5,7 +5,7 @@ title: Où voir les réunions qui reviennent chaque semaine ?
 summary: La page Évènements récurrents liste ce qui revient chaque semaine, type par type, avec les évènements à venir de chaque récurrence.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: récurrence, récurrences, évènement récurrent, évènements récurrents, chaque semaine, répétition, régulier, réunion régulière, jour, horaires, à partir du, terminée, arrêter, supprimer, dernier jour
+keywords: récurrence, récurrences, évènement récurrent, évènements récurrents, chaque semaine, répétition, régulier, réunion régulière, jour, horaires, à partir du, terminée, arrêter, supprimer, dernier jour, pour qui, public, réservé, privé, groupe, rôle
 related: schedules
 order: 3
 ---
@@ -29,6 +29,12 @@ Cliquez sur une ligne : la récurrence s’ouvre à côté de la liste sur un gr
 **Nouvelle règle de récurrence**, en haut de la page, demande d’abord son type, puis son rythme : le jour de la semaine, les horaires (aucun pour un type de jours entiers), à partir de quand et, si elle s’arrête, jusqu’à quand. Donnez-lui un nom si ses évènements ne prennent pas celui du type, répondez aux questions du type et choisissez les personnes de ses services remplis dans le formulaire, comme les conducteurs. Ses évènements se créent dans la nuit, deux mois à l’avance, chacun avec ces réponses et ces personnes ; un planning qu’elles remplissent entièrement est publié d’emblée.
 
 Une personne choisie est prévenue quand son planning est publié, comme pour tout évènement : un seul e-mail pour les évènements créés la même nuit, avec leurs dates. Un planning resté en brouillon ne prévient personne avant que quelqu’un ne le publie.
+
+## Choisir pour qui
+
+**Pour qui** dit qui voit les évènements de la récurrence : **Toute l’assemblée**, ou **Certains seulement** : des groupes de prédication (leurs membres, leurs responsables et adjoints), des rôles (ceux qui les ont le jour venu, comme les anciens) et des personnes, qui s’ajoutent. Une nouvelle récurrence part de ce que son type a choisi. Les autres ne voient ses évènements nulle part, sauf sur la page **Assistance** pour ceux qui y ont accès ; ceux qui y sont attribués et ceux qui préparent les programmes les voient toujours. Modifié, **Pour qui** vaut pour ses évènements à partir de la date choisie. Un type dont l’assistance compte dans les moyennes n’a pas de **Pour qui** : ses récurrences sont pour toute l’assemblée.
+
+Si les groupes, les rôles et les personnes choisis n’existent plus, ses évènements restent réservés : seuls ceux qui y sont attribués et ceux qui préparent les programmes les voient, jusqu’à ce que vous choisissiez à nouveau.
 
 ## Modifier une récurrence
 

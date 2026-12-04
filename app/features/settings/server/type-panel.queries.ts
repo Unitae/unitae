@@ -1,5 +1,5 @@
-import { isSystemTemplate, ScheduleKind } from '~/features/events'
-import { kindFieldsOf } from '~/features/events/index.server'
+import { FOR_EVERYONE, isSystemTemplate, ScheduleKind } from '~/features/events'
+import { audienceChoices, audienceOf, kindFieldsOf } from '~/features/events/index.server'
 import { kindTag, scheduleTemplateView } from '~/features/settings/model/schedule-template-view'
 import { getTemplatePage } from '~/features/settings/server/template-page.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -67,7 +67,15 @@ export async function getTypePanel(db: TransactionClient, templateId: number, co
     candidates,
     // Its questions (D15, D59, D60); a built-in type takes none.
     fields: builtIn ? [] : await kindFieldsOf(db, templateId, congregationId),
+    // Who its new events are for by default (D81); a built-in type has none.
+    audience: builtIn ? null : await defaultAudience(db, templateId, congregationId),
   }
+}
+
+/** What « Pour qui » holds for the type's new events, everyone when nothing is set, and what it offers. */
+async function defaultAudience(db: TransactionClient, templateId: number, congregationId: number) {
+  const value = (await audienceOf(db, { eventKindId: templateId }, congregationId)) ?? FOR_EVERYONE
+  return { value, choices: await audienceChoices(db, congregationId, value) }
 }
 
 export type TypePanelData = NonNullable<Awaited<ReturnType<typeof getTypePanel>>>

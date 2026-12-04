@@ -17,6 +17,8 @@ export {
   isAttendanceKind,
   parseAttendanceKind,
 } from './model/attendance-kind.type'
+export { type Audience, FOR_EVERYONE } from './model/audience'
+export { type AudienceChoices, readAudienceField } from './model/audience-form'
 export { dayLabel, dayLabelShort, dayNameInSentence } from './model/day-label'
 export {
   DUTY_HELD_FOR,
@@ -95,6 +97,7 @@ export { COUNTED_EVENT, COUNTED_KIND, eventIsVisible, VISIBLE_EVENT, VISIBLE_ITE
 export { dutyHoldersFields, readDutyHolders } from './schemas/duty-holders.schema'
 export { type PartPresetFormValues, partPresetSchema } from './schemas/part-preset.schema'
 export { AttendanceEntryCard } from './ui/AttendanceEntryCard'
+export { AudienceField } from './ui/AudienceField'
 export { dutyHolderTags } from './ui/duty-holder-tags'
 export {
   EventProgrammePanel,

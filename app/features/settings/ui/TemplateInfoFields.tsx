@@ -1,6 +1,13 @@
 import { type ReactNode, type Ref, useState } from 'react'
 import type { useFetcher } from 'react-router'
-import { MAX_KIND_DAYS, parseAttendanceKind } from '~/features/events'
+import {
+  type Audience,
+  type AudienceChoices,
+  AudienceField,
+  countsInAverages,
+  MAX_KIND_DAYS,
+  parseAttendanceKind,
+} from '~/features/events'
 import { AttendanceKindField } from '~/features/settings/ui/AttendanceKindField'
 import * as m from '~/i18n/paraglide/messages'
 import { ColorSwatches } from '~/shared/ui/ColorSwatches'
@@ -37,6 +44,8 @@ interface TemplateInfoFieldsProps {
   storedRole?: { id: number; label: string } | null
   /** Under its length: when it takes place, which its repetitions say (D77). */
   afterLength?: ReactNode
+  /** Who its new events are for by default (D81); none on a built-in type. */
+  audience?: { value: Audience; choices: AudienceChoices } | null
 }
 
 /**
@@ -55,6 +64,7 @@ export function TemplateInfoFields({
   roles,
   storedRole,
   afterLength,
+  audience,
 }: TemplateInfoFieldsProps & {
   formId: string
   formRef: Ref<HTMLFormElement>
@@ -64,6 +74,8 @@ export function TemplateInfoFields({
   const [wholeDays, setWholeDays] = useState(template.wholeDays)
   // A counted type lasts one day (D23), so a single event of it can't be extended either.
   const [counted, setCounted] = useState(parseAttendanceKind(template.attendanceKind) !== 'none')
+  // Counted for the averages, its events are for everyone (D80): « Certains seulement » is not offered.
+  const [averaged, setAveraged] = useState(countsInAverages(parseAttendanceKind(template.attendanceKind)))
   return (
     <fetcher.Form id={formId} ref={formRef} method="post" className="@container flex flex-col gap-4">
       <input type="hidden" name="intent" value="update-template" />
@@ -103,12 +115,22 @@ export function TemplateInfoFields({
         <div className="grid gap-3 @md:grid-cols-2">
           <AttendanceKindField
             value={parseAttendanceKind(template.attendanceKind)}
-            onValueChange={kind => setCounted(kind !== 'none')}
+            onValueChange={kind => {
+              setCounted(kind !== 'none')
+              setAveraged(countsInAverages(kind))
+            }}
           />
         </div>
       )}
       {manager && !builtIn && (
         <TypeResponsibleField template={template} roles={roles} storedRole={storedRole ?? null} />
+      )}
+      {!builtIn && audience != null && (
+        <div className="flex flex-col gap-1.5 border-t pt-4">
+          <span className="font-medium text-sm">{m.audience_title()}</span>
+          <p className="m-0 text-faint text-xs">{m.audience_kind_hint()}</p>
+          <AudienceField choices={audience.choices} defaultValue={audience.value} counted={averaged} />
+        </div>
       )}
     </fetcher.Form>
   )
