@@ -89,12 +89,24 @@ describe('getCalendarFeedToken', () => {
 
 describe('findUserByCalendarFeedToken', () => {
   it('returns user and tokenId for a known token', async () => {
-    const user = { id: 7, email: 'a@b.c', congregationId: 1 }
+    const user = { id: 7, email: 'a@b.c', congregationId: 1, active: true, anonymizedAt: null }
     vi.mocked(db.calendarFeedToken.findUnique).mockResolvedValue({ id: 99, user } as never)
 
     const result = await findUserByCalendarFeedToken('tok')
 
     expect(result).toEqual({ tokenId: 99, user })
+  })
+
+  // The feed holds a person's assignments and the private events of their audiences (D81): a deactivated or
+  // anonymized account's link finds nobody, as its sign-in does.
+  it('finds nobody behind the link of a deactivated or anonymized account', async () => {
+    for (const user of [
+      { id: 7, email: 'a@b.c', congregationId: 1, active: false, anonymizedAt: null },
+      { id: 8, email: 'x@y.z', congregationId: 1, active: true, anonymizedAt: new Date('2026-11-01') },
+    ]) {
+      vi.mocked(db.calendarFeedToken.findUnique).mockResolvedValueOnce({ id: 99, user } as never)
+      expect(await findUserByCalendarFeedToken('tok')).toBeNull()
+    }
   })
 
   it('returns null for an unknown token', async () => {
