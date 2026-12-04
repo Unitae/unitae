@@ -32,9 +32,9 @@ A person chosen is told when their schedule is published, as for any event: one 
 
 ## Choosing who it is for
 
-**Who for** says who sees the recurring event’s events: **The whole congregation**, or **Some only**: field service groups (their members, overseers and assistants), roles (whoever holds them on the day, such as the elders) and people, which add up. A new recurring event starts from what its type chose. Others see its events nowhere, except on the **Attendance** page for those who can open it; those assigned on them and those who prepare programs always see them. Once changed, **Who for** applies to its events from the date chosen; an event with its own keeps it. A type whose attendance counts in the averages has no **Who for**: its recurring events are for the whole congregation.
+**Who for** says who sees the recurring event’s events: **The whole congregation**, or **Some only**: field service groups (their members, overseers and assistants), roles (whoever holds them on the day, such as the elders) and people, which add up. A new recurring event starts from what its type chose. Others see its events nowhere, except on the **Attendance** page for those who can open it; those assigned on them and those who prepare them always see them. Once changed, **Who for** applies to its events from the date chosen; an event with its own keeps it. A type whose attendance counts in the averages has no **Who for**: its recurring events are for the whole congregation.
 
-If the groups, roles and people chosen are all gone, its events stay restricted: only those assigned on them and those who prepare programs see them, until you choose again.
+If the groups, roles and people chosen are all gone, its events stay restricted: only those assigned on them and those who prepare them see them, until you choose again.
 
 ## Editing a recurring event
 

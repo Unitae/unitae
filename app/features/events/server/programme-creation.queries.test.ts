@@ -9,7 +9,12 @@ vi.mock('~/shared/infra/db.server', () => ({
 }))
 
 const CHOICES = { groups: [{ id: 2, name: 'Nord' }], roles: [], people: [] }
-vi.mock('./audience-choices.queries', () => ({ audienceChoices: vi.fn(async () => CHOICES) }))
+// The people offered are those still with the congregation, and whoever an audience names: here, those named.
+vi.mock('./audience-choices.queries', () => ({ audienceChoices: vi.fn() }))
+const choicesFor = async (_db: unknown, _congregationId: number, current?: { members: readonly number[] }) => ({
+  ...CHOICES,
+  people: (current?.members ?? []).map(id => ({ id, firstname: null, lastname: null })),
+})
 
 const { getProgrammeCreationData } = await import('./programme-creation.queries')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
@@ -54,7 +59,7 @@ const { audienceChoices } = await import('./audience-choices.queries')
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([])
-  vi.mocked(audienceChoices).mockResolvedValue(CHOICES)
+  vi.mocked(audienceChoices).mockImplementation(choicesFor)
 })
 
 describe('getProgrammeCreationData', () => {
@@ -132,7 +137,7 @@ describe('getProgrammeCreationData', () => {
       today: TODAY,
     })
 
-    expect(result).toEqual({ templates: [], people: [], audienceChoices: CHOICES })
+    expect(result).toEqual({ templates: [], people: [], audienceChoices: { ...CHOICES, people: [] } })
     expect(db.event.findMany).not.toHaveBeenCalled()
   })
 
@@ -157,7 +162,7 @@ describe('getProgrammeCreationData', () => {
     expect(audience(280)).toBeNull()
     expect(audience(281)).toEqual({ restricted: true, groups: [2], roles: [], members: [9] })
     expect(audience(282)).toEqual({ restricted: false, groups: [], roles: [], members: [] })
-    expect(data.audienceChoices).toEqual(CHOICES)
-    expect(vi.mocked(audienceChoices).mock.calls[0]?.[2]).toMatchObject({ members: [9] })
+    expect(data.audienceChoices.groups).toEqual(CHOICES.groups)
+    expect(data.audienceChoices.people.map(person => person.id)).toEqual([9])
   })
 })

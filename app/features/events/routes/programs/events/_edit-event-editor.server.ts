@@ -1,6 +1,6 @@
 import { redirect } from 'react-router'
 import { countsInAverages, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
-import { FOR_EVERYONE } from '~/features/events/model/audience'
+import { type Audience, FOR_EVERYONE } from '~/features/events/model/audience'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import {
   getPartAssignmentAllowedRoleIdsForParts,
@@ -70,7 +70,7 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
     // Who it is for (D81), on the meeting's own form; none on a kind counted for the averages (D80).
     const audienceForm =
       focused == null && !countsInAverages(parseAttendanceKind(whole.template?.attendanceKind ?? ''))
-        ? await audienceFormOf(db, eventId, congregationId)
+        ? await audienceFormOf(db, eventId, congregationId, origin?.audience)
         : null
 
     const [allRoles, partRoles, serviceRoles, presets] = await Promise.all([
@@ -229,8 +229,12 @@ async function editedPart(
   return focused
 }
 
-/** What « Pour qui » holds on the event and what it offers, someone it names who has left included. */
-async function audienceFormOf(db: TransactionClient, eventId: number, congregationId: number) {
+/**
+ * What « Pour qui » holds on the event and what it offers, someone it or its repetition names who has left included:
+ * « revenir à … » names them too.
+ */
+async function audienceFormOf(db: TransactionClient, eventId: number, congregationId: number, origin?: Audience) {
   const value = (await audienceOf(db, { eventId }, congregationId)) ?? FOR_EVERYONE
-  return { value, choices: await audienceChoices(db, congregationId, value) }
+  const named = { ...value, members: [...value.members, ...(origin?.members ?? [])] }
+  return { value, choices: await audienceChoices(db, congregationId, named) }
 }

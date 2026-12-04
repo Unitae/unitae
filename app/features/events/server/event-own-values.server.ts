@@ -1,4 +1,4 @@
-import { FOR_EVERYONE, sameAudience } from '~/features/events/model/audience'
+import { type AudienceRefusal, FOR_EVERYONE, sameAudience } from '~/features/events/model/audience'
 import { audienceOf, setEventAudience } from '~/features/events/server/event-audience.server'
 import { repetitionOriginOf } from '~/features/events/server/event-own-values.queries'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
@@ -11,14 +11,15 @@ export type RevertTarget = 'name' | 'when' | 'audience' | { fieldId: number }
  * « revenir à … » (spec D55, §5.6): puts one of an event's values back to its repetition's — its name, its day and hours
  * on the day it stands for, who it is for, or its answer to a question (none when the repetition has none). The event stays changed on
  * its own (D21) while anything else still differs from its repetition, and no longer once nothing does. Returns false for
- * an event no repetition holds, and for an audience its kind cannot have (D80).
+ * an event no repetition holds, and why an audience is refused: its kind is counted for the averages (D80). The
+ * repetition's audience goes back as the repetition holds it, someone who has left meanwhile or nobody left included.
  */
 export async function revertToRepetition(
   db: TransactionClient,
   eventId: number,
   target: RevertTarget,
   ctx: { congregationId: number; actorId: number; timeZone: string },
-): Promise<boolean> {
+): Promise<boolean | { refused: AudienceRefusal }> {
   const { congregationId } = ctx
   const origin = await repetitionOriginOf(db, eventId, congregationId, ctx.timeZone)
   if (origin == null) return false
@@ -27,8 +28,9 @@ export async function revertToRepetition(
   else if (target === 'when') {
     await db.event.update({ where, data: { startDate: origin.startDate, endDate: origin.endDate } })
   } else if (target === 'audience') {
-    const set = await setEventAudience(db, eventId, origin.audience, ctx)
-    if (set == null || 'refused' in set) return false
+    const set = await setEventAudience(db, eventId, origin.audience, { ...ctx, held: origin.audience })
+    if (set == null) return false
+    if ('refused' in set) return set
   } else {
     const answer = origin.answers.find(each => each.fieldId === target.fieldId)
     await db.eventFieldValue.deleteMany({ where: { eventId, fieldId: target.fieldId, congregationId } })

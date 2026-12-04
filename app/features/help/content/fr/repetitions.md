@@ -32,9 +32,9 @@ Une personne choisie est prévenue quand son planning est publié, comme pour to
 
 ## Choisir pour qui
 
-**Pour qui** dit qui voit les évènements de la récurrence : **Toute l’assemblée**, ou **Certains seulement** : des groupes de prédication (leurs membres, leurs responsables et adjoints), des rôles (ceux qui les ont le jour venu, comme les anciens) et des personnes, qui s’ajoutent. Une nouvelle récurrence part de ce que son type a choisi. Les autres ne voient ses évènements nulle part, sauf sur la page **Assistance** pour ceux qui y ont accès ; ceux qui y sont attribués et ceux qui préparent les programmes les voient toujours. Modifié, **Pour qui** vaut pour ses évènements à partir de la date choisie ; un évènement qui a le sien le garde. Un type dont l’assistance compte dans les moyennes n’a pas de **Pour qui** : ses récurrences sont pour toute l’assemblée.
+**Pour qui** dit qui voit les évènements de la récurrence : **Toute l’assemblée**, ou **Certains seulement** : des groupes de prédication (leurs membres, leurs responsables et adjoints), des rôles (ceux qui les ont le jour venu, comme les anciens) et des personnes, qui s’ajoutent. Une nouvelle récurrence part de ce que son type a choisi. Les autres ne voient ses évènements nulle part, sauf sur la page **Assistance** pour ceux qui y ont accès ; ceux qui y sont attribués et ceux qui les préparent les voient toujours. Modifié, **Pour qui** vaut pour ses évènements à partir de la date choisie ; un évènement qui a le sien le garde. Un type dont l’assistance compte dans les moyennes n’a pas de **Pour qui** : ses récurrences sont pour toute l’assemblée.
 
-Si les groupes, les rôles et les personnes choisis n’existent plus, ses évènements restent réservés : seuls ceux qui y sont attribués et ceux qui préparent les programmes les voient, jusqu’à ce que vous choisissiez à nouveau.
+Si les groupes, les rôles et les personnes choisis n’existent plus, ses évènements restent réservés : seuls ceux qui y sont attribués et ceux qui les préparent les voient, jusqu’à ce que vous choisissiez à nouveau.
 
 ## Modifier une récurrence
 

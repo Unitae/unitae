@@ -39,6 +39,7 @@ export function AudienceField({ choices, defaultValue, counted = false, errors }
   // Saved private to nobody, as it is still: said, never cleared by the page (D80).
   const nobodyLeft =
     restricted && namesNobody({ restricted, ...lists }) && isPrivate(defaultValue) && namesNobody(defaultValue)
+  // An id no longer offered (none in normal use) stays in the field as it is, never dropped by a save.
   const set = (list: keyof Lists) => (next: number[]) => setLists(current => ({ ...current, [list]: next }))
   return (
     <div className="flex flex-col gap-3">
@@ -59,12 +60,18 @@ export function AudienceField({ choices, defaultValue, counted = false, errors }
           id={`${id}-some`}
           value="some"
           label={m.audience_some()}
-          hint={counted && !restricted ? m.audience_refused_counted() : m.audience_some_hint()}
+          hint={counted ? m.audience_refused_counted() : m.audience_some_hint()}
           disabled={counted && !restricted}
         />
       </RadioGroup>
       {restricted && (
-        <div className="flex flex-col gap-4 pl-7">
+        // biome-ignore lint/a11y/useSemanticElements: a fieldset would need a legend; the radio above names the lists
+        <div
+          role="group"
+          aria-label={m.audience_some()}
+          aria-describedby={nobodyLeft ? `${id}-nobody` : undefined}
+          className="flex flex-col gap-4 pl-7"
+        >
           <AudienceList
             id={`${id}-groups`}
             label={m.audience_groups()}
@@ -83,7 +90,11 @@ export function AudienceField({ choices, defaultValue, counted = false, errors }
             id={`${id}-roles`}
             label={m.audience_roles()}
             hint={m.audience_roles_hint()}
-            options={choices.roles.map(role => ({ id: role.id, label: getRoleDisplayName(role) }))}
+            options={choices.roles.map(role => ({
+              id: role.id,
+              label: getRoleDisplayName(role),
+              builtIn: role.isBuiltIn,
+            }))}
             chosen={lists.roles}
             onChange={set('roles')}
             labels={{
@@ -106,7 +117,11 @@ export function AudienceField({ choices, defaultValue, counted = false, errors }
               noMatch: m.audience_no_person(),
             }}
           />
-          {nobodyLeft && <p className="m-0 text-muted-foreground text-sm">{m.audience_nobody_left()}</p>}
+          {nobodyLeft && (
+            <p id={`${id}-nobody`} className="m-0 text-muted-foreground text-sm">
+              {m.audience_nobody_left()}
+            </p>
+          )}
         </div>
       )}
       <FieldError messages={errors} />
