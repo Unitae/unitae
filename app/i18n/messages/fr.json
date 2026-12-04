@@ -2322,6 +2322,7 @@
     "audience_nobody_left": "Ses groupes, ses rôles et ses personnes n’existent plus : seuls ceux qui y sont attribués et ceux qui préparent les programmes le voient.",
     "audience_kind_hint": "Par défaut, pour ses nouveaux évènements, récurrents ou non ; chacun peut ensuite avoir le sien.",
     "audience_repetition_hint": "Ceux qui voient ses évènements, sur le tableau, dans les programmes et dans leur agenda ; un évènement peut avoir le sien.",
+    "audience_event_hint": "Ceux qui voient l’évènement, sur le tableau, dans les programmes et dans leur agenda.",
     "programs_kind_change_kind_held": "Une réunion n’a qu’un planning spirituel, et chaque modèle une fois : décochez l’ancien avant d’ajouter le nouveau.",
     "programs_kind_change_not_suggested": "Ce type n’utilise plus l’un de ces plannings : rouvrez la boîte de dialogue.",
     "programs_kind_change_assignments": [

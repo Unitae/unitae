@@ -89,6 +89,8 @@ Le menu **…** de son bloc propose :
 
 **Modifier la réunion**, en haut de la page, change son nom, sa date, ses horaires et les réponses aux questions de son type, et attribue les services des plannings remplis dans le formulaire.
 
+**Pour qui**, dans **Modifier la réunion** comme dans **Créer un nouvel évènement**, dit qui voit l’évènement : **Toute l’assemblée**, ou **Certains seulement** : des groupes de prédication, des rôles et des personnes. Un nouvel évènement part de celui de son type ; un évènement d’une récurrence a celui de la récurrence. Changé, il devient propre à l’évènement, et **revenir à …** remet celui de la récurrence. Un évènement dont le type compte dans les moyennes est pour toute l’assemblée.
+
 ## Changer le type d’une réunion
 
 Une réunion change de nature, le Mémorial à la place de la réunion de semaine par exemple ? Choisissez **Changer le type** dans le menu **…** en haut de la page.

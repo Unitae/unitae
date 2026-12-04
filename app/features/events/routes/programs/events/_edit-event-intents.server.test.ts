@@ -44,7 +44,8 @@ const {
   updateServicePartAssignment,
 } = await import('~/features/events/server/event-parts.server')
 
-const db = {} as Parameters<typeof handleEditIntent>[2]
+// The savepoint « Modifier la réunion » saves its answers and audience in.
+const db = { $executeRawUnsafe: async () => undefined } as unknown as Parameters<typeof handleEditIntent>[2]
 const EVENT_ID = 31
 const CONGREGATION_ID = 4242
 const USER_ID = 7777

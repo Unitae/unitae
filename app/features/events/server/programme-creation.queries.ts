@@ -1,8 +1,12 @@
+import { countsInAverages, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
+import type { AudienceChoices } from '~/features/events/model/audience-form'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import type { KindFieldType } from '~/features/events/model/kind-field.type'
 import { kindHabit } from '~/features/events/model/kind-habit'
 import type { CreationTemplate } from '~/features/events/model/programme-creation'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
+import { audienceChoices } from '~/features/events/server/audience-choices.queries'
+import { audienceFrom } from '~/features/events/server/event-audience.server'
 import { kindHabits } from '~/features/events/server/kind-habit.queries'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -11,6 +15,8 @@ export interface ProgrammeCreationData {
   templates: CreationTemplate[]
   /** Whom a « person » question may name (D60): the congregation's people, when a kind asks for one. */
   people: { id: number; firstname: string | null; lastname: string | null }[]
+  /** What « Pour qui » offers (D81), whoever a kind's default names who has left included. */
+  audienceChoices: AudienceChoices
 }
 
 /**
@@ -34,6 +40,9 @@ export async function getProgrammeCreationData(
       color: true,
       wholeDays: true,
       durationDays: true,
+      attendanceKind: true,
+      restricted: true,
+      audience: { select: { groupId: true, roleId: true, memberId: true }, orderBy: { id: 'asc' } },
       // Its rows not placed in a schedule template yet: a new meeting copies them too (kindTemplate).
       // biome-ignore lint/style/useNamingConvention: Prisma's relation count key
       _count: {
@@ -58,7 +67,9 @@ export async function getProgrammeCreationData(
       },
     },
   })
-  if (rows.length === 0) return { templates: [], people: [] }
+  if (rows.length === 0) {
+    return { templates: [], people: [], audienceChoices: await audienceChoices(db, congregationId) }
+  }
   const habits = await kindHabits(
     db,
     rows.map(row => row.id),
@@ -78,6 +89,8 @@ export async function getProgrammeCreationData(
       // each), and the kind's rows not placed.
       ...copiedBy(row),
       fields: row.fields.map(field => ({ ...field, type: field.type as KindFieldType })),
+      // Who its new events are for (D81); a kind counted for the averages is for everyone, and asks nothing (D80).
+      audience: countsInAverages(parseAttendanceKind(row.attendanceKind)) ? null : audienceFrom(row),
     }))
     .sort(byWeekThenName)
   const asksPerson = templates.some(template => template.fields.some(field => field.type === 'person'))
@@ -88,7 +101,9 @@ export async function getProgrammeCreationData(
         orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
       })
     : []
-  return { templates, people }
+  const named = templates.flatMap(template => template.audience?.members ?? [])
+  const choices = await audienceChoices(db, congregationId, { restricted: true, groups: [], roles: [], members: named })
+  return { templates, people, audienceChoices: choices }
 }
 
 /** Monday first, as the weeks of the programmes list; templates without a day of their own last. */

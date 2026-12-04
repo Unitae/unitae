@@ -32,7 +32,7 @@ Uma pessoa escolhida é avisada quando o seu planeamento é publicado, como em q
 
 ## Escolher para quem
 
-**Para quem** diz quem vê os eventos da recorrência: **Toda a congregação**, ou **Apenas alguns**: grupos de serviço de campo (os seus membros, superintendentes e ajudantes), funções (quem as tiver no dia, como os anciãos) e pessoas, que se somam. Uma nova recorrência parte do que o seu tipo escolheu. Os outros não veem os seus eventos em lado nenhum, exceto na página **Assistência** para quem lhe tem acesso; quem tem designações neles e quem prepara os programas vê-os sempre. Depois de alterado, **Para quem** vale para os seus eventos a partir da data escolhida. Um tipo cuja assistência conta nas médias não tem **Para quem**: as suas recorrências são para toda a congregação.
+**Para quem** diz quem vê os eventos da recorrência: **Toda a congregação**, ou **Apenas alguns**: grupos de serviço de campo (os seus membros, superintendentes e ajudantes), funções (quem as tiver no dia, como os anciãos) e pessoas, que se somam. Uma nova recorrência parte do que o seu tipo escolheu. Os outros não veem os seus eventos em lado nenhum, exceto na página **Assistência** para quem lhe tem acesso; quem tem designações neles e quem prepara os programas vê-os sempre. Depois de alterado, **Para quem** vale para os seus eventos a partir da data escolhida; um evento que tem o seu mantém-no. Um tipo cuja assistência conta nas médias não tem **Para quem**: as suas recorrências são para toda a congregação.
 
 Se os grupos, as funções e as pessoas escolhidos já não existirem, os seus eventos continuam reservados: só quem tem designações neles e quem prepara os programas os vê, até voltar a escolher.
 

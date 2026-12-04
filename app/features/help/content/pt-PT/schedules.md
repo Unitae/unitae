@@ -89,6 +89,8 @@ O menu **…** do seu bloco propõe:
 
 **Editar a reunião**, no topo da página, altera o nome, a data, o horário e as respostas às perguntas do seu tipo, e designa os serviços dos planeamentos preenchidos no formulário.
 
+**Para quem**, em **Editar a reunião** como em **Criar um novo evento**, diz quem vê o evento: **Toda a congregação**, ou **Apenas alguns**: grupos de serviço de campo, funções e pessoas. Um novo evento parte do do seu tipo; um evento de uma recorrência tem o da recorrência. Depois de alterado, passa a ser próprio do evento, e **voltar a …** repõe o da recorrência. Um evento cujo tipo conta nas médias é para toda a congregação.
+
 ## Alterar o tipo de uma reunião
 
 Uma reunião muda de natureza, o Memorial em vez da reunião de semana por exemplo? Escolha **Alterar o tipo** no menu **…** no topo da página.

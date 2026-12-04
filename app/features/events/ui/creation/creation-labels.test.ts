@@ -21,6 +21,7 @@ const line = (rules: ReturnType<typeof rule>[], of: Partial<CreationTemplate> = 
     durationDays: 1,
     schedules: [],
     fields: [],
+    audience: null,
     ...of,
   })
 

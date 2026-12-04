@@ -2317,6 +2317,7 @@
     "audience_nobody_left": "Os seus grupos, funções e pessoas já não existem: só quem tem designações nele e quem prepara os programas o vê.",
     "audience_kind_hint": "Por omissão, para os seus novos eventos, recorrentes ou não; cada um pode depois ter o seu.",
     "audience_repetition_hint": "Quem vê os seus eventos, no quadro, nos programas e no seu calendário; um evento pode ter o seu.",
+    "audience_event_hint": "Quem vê o evento, no quadro, nos programas e no seu calendário.",
     "programs_kind_change_kind_held": "Uma reunião só tem um planeamento espiritual, e cada modelo uma vez: desmarque o antigo antes de adicionar o novo.",
     "programs_kind_change_not_suggested": "Este tipo já não utiliza um destes planeamentos: abra novamente a caixa de diálogo.",
     "programs_kind_change_assignments": [

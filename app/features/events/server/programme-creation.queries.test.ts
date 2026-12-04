@@ -8,6 +8,9 @@ vi.mock('~/shared/infra/db.server', () => ({
   },
 }))
 
+const CHOICES = { groups: [{ id: 2, name: 'Nord' }], roles: [], people: [] }
+vi.mock('./audience-choices.queries', () => ({ audienceChoices: vi.fn(async () => CHOICES) }))
+
 const { getProgrammeCreationData } = await import('./programme-creation.queries')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
@@ -33,6 +36,9 @@ function template(id: number, name: string) {
     color: '#3b82f6',
     wholeDays: false,
     durationDays: 1,
+    attendanceKind: 'none',
+    restricted: false,
+    audience: [],
     // None of its rows left outside a schedule template.
     _count: { parts: 0, serviceParts: 0 },
     fields: [],
@@ -43,9 +49,12 @@ function template(id: number, name: string) {
   }
 }
 
+const { audienceChoices } = await import('./audience-choices.queries')
+
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([])
+  vi.mocked(audienceChoices).mockResolvedValue(CHOICES)
 })
 
 describe('getProgrammeCreationData', () => {
@@ -83,6 +92,8 @@ describe('getProgrammeCreationData', () => {
       ],
       // Its questions (D15), asked of a meeting created on its own.
       fields: [],
+      // A kind counted for the averages asks nothing of who it is for (D80); this one counts nowhere.
+      audience: { restricted: false, groups: [], roles: [], members: [] },
     })
   })
 
@@ -121,7 +132,32 @@ describe('getProgrammeCreationData', () => {
       today: TODAY,
     })
 
-    expect(result).toEqual({ templates: [], people: [] })
+    expect(result).toEqual({ templates: [], people: [], audienceChoices: CHOICES })
     expect(db.event.findMany).not.toHaveBeenCalled()
+  })
+
+  // « Pour qui » (D81): each kind's default for its new events, none on a kind counted for the averages (D80), and what
+  // the field offers, someone a default names who has left included.
+  it('gives each kind its default audience, none to a counted one, and what « Pour qui » offers', async () => {
+    vi.mocked(db.eventTemplate.findMany).mockResolvedValue([
+      { ...template(280, 'Semaine'), attendanceKind: 'midweek', restricted: false, audience: [] },
+      {
+        ...template(281, 'Prédication'),
+        attendanceKind: 'none',
+        restricted: true,
+        audience: [
+          { groupId: 2, roleId: null, memberId: null },
+          { groupId: null, roleId: null, memberId: 9 },
+        ],
+      },
+      { ...template(282, 'Nettoyage'), attendanceKind: 'separate', restricted: false, audience: [] },
+    ] as never)
+    const data = await getProgrammeCreationData(db, { congregationId: 7, templateIds: null, today: TODAY })
+    const audience = (id: number) => data.templates.find(row => row.id === id)?.audience
+    expect(audience(280)).toBeNull()
+    expect(audience(281)).toEqual({ restricted: true, groups: [2], roles: [], members: [9] })
+    expect(audience(282)).toEqual({ restricted: false, groups: [], roles: [], members: [] })
+    expect(data.audienceChoices).toEqual(CHOICES)
+    expect(vi.mocked(audienceChoices).mock.calls[0]?.[2]).toMatchObject({ members: [9] })
   })
 })

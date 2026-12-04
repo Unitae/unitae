@@ -35,7 +35,10 @@ interface Stored {
 }
 
 /** As stored: rows without their mark still restrict, private by mistake rather than public by mistake. */
-function audienceFrom(stored: Stored): Audience {
+export function audienceFrom(stored: {
+  restricted: boolean
+  audience: Pick<Stored['audience'][number], 'groupId' | 'roleId' | 'memberId'>[]
+}): Audience {
   if (!stored.restricted && stored.audience.length === 0) return FOR_EVERYONE
   return {
     restricted: true,

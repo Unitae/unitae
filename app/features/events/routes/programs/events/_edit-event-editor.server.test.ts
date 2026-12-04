@@ -115,6 +115,13 @@ vi.mock('~/features/events/server/kind-fields.queries', () => ({ eventFieldForm:
 vi.mock('~/features/events/server/event-own-values.queries', () => ({
   repetitionOriginOf: () => Promise.resolve(null),
 }))
+// Who it is for (D81): the services' own tests own the rules; the meeting's form carries it.
+const AUDIENCE = { restricted: true, groups: [2], roles: [], members: [] }
+const CHOICES = { groups: [{ id: 2, name: 'Nord' }], roles: [], people: [] }
+vi.mock('~/features/events/server/event-audience.server', () => ({ audienceOf: () => Promise.resolve(AUDIENCE) }))
+vi.mock('~/features/events/server/audience-choices.queries', () => ({
+  audienceChoices: () => Promise.resolve(CHOICES),
+}))
 // The schedules its kind fills in the form (D59) that the reader fills: the query's own test owns the rule.
 vi.mock('~/features/events/server/in-form-schedules.queries', () => ({
   inFormSchedules: () => Promise.resolve(state.inForm),
@@ -158,6 +165,17 @@ describe('the event editor', () => {
     expect(data.event.schedules).toEqual([])
     expect(data).not.toHaveProperty('meetingRooms')
     expect(data).toMatchObject({ canFillParts: false, canFillServices: false, fieldForm: FIELD_FORM })
+  })
+
+  // « Pour qui » (D81) on the meeting's own form, never on « Modifier le planning ».
+  it('sends who it is for on « Modifier la réunion » alone', async () => {
+    expect(await load(null)).toMatchObject({ audienceForm: { value: AUDIENCE, choices: CHOICES } })
+    state.changeable = [3]
+    try {
+      expect(await load(3)).not.toHaveProperty('audienceForm')
+    } finally {
+      state.changeable = []
+    }
   })
 
   // D59: an in-form schedule's duties are filled in place, its own and nothing of the others'.

@@ -89,6 +89,8 @@ The **…** menu of its block offers:
 
 **Edit the meeting**, at the top of the page, changes its name, its date, its times and the answers to its type’s questions, and assigns the services of schedules filled in the form.
 
+**Who for**, in **Edit the meeting** as in **Create a new event**, says who sees the event: **The whole congregation**, or **Some only**: field service groups, roles and people. A new event starts from its type’s; an event of a recurring event has the recurring event’s. Once changed, it is the event’s own, and **back to …** puts the recurring event’s back. An event whose type counts in the averages is for the whole congregation.
+
 ## Change a meeting’s kind
 
 A meeting changes its nature, the Memorial instead of the midweek meeting for example? Choose **Change the kind** in the **…** menu at the top of the page.

@@ -1,6 +1,7 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
+import { readAudienceField } from '~/features/events/model/audience-form'
 import { dayInSameWeek } from '~/features/events/model/empty-meetings'
 import { type ProgrammeCreationInput, programmeCreationSchema } from '~/features/events/schemas/program-new.schema'
 import { canManageAnyProgram } from '~/features/events/server/events-auth.server'
@@ -54,10 +55,15 @@ export function loader({ context, request }: Route.LoaderArgs) {
     // The kinds whose own responsible the caller is (D54).
     const templateIds = canManage ? null : await responsibleKindIds(db, accountId, congregationId)
     if (templateIds?.length === 0) throw redirect('/programs')
-    const { templates, people } = await getProgrammeCreationData(db, { congregationId, templateIds, today })
+    const { templates, people, audienceChoices } = await getProgrammeCreationData(db, {
+      congregationId,
+      templateIds,
+      today,
+    })
     return {
       templates,
       people,
+      audienceChoices,
       today,
       canManage,
       day: isCalendarDay(day) ? openingDay(day, today) : null,
@@ -110,8 +116,8 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (error instanceof FieldAnswerRefused) {
       return data({ result: submission.reply({ fieldErrors: fieldRefusalErrors(error.refusal) }) }, { status: 400 })
     }
-    // Hours or a last day refused: under its field, the creation undone.
-    if (error instanceof ValidationError && TIMING_FIELDS.has(error.field)) {
+    // Hours, a last day or who it is for refused: under its field, the creation undone.
+    if (error instanceof ValidationError && (TIMING_FIELDS.has(error.field) || error.field === 'audience')) {
       return data({ result: submission.reply({ fieldErrors: { [error.field]: [error.message] } }) }, { status: 400 })
     }
     if (error instanceof ProgrammeExistsError) {
@@ -160,19 +166,21 @@ async function create(
   session: Session,
   formData: FormData,
 ): Promise<string> {
+  // Who it is for (D81), where the form asks: its kind's default when it does not.
+  const audience = readAudienceField(formData)
   const id =
     input.mode === 'single'
       ? (
           await createProgrammeOnDay(
             db,
-            { templateId: input.templateId, day: input.day, ...kindTiming(input, formData) },
+            { templateId: input.templateId, day: input.day, ...kindTiming(input, formData), audience },
             ctx,
           )
         ).id
       : (
           await createFreeformProgramme(
             db,
-            { name: input.name, day: input.day, ...freeformTiming(input) },
+            { name: input.name, day: input.day, ...freeformTiming(input), audience },
             { congregationId: ctx.congregationId, timezone: ctx.timezone, actorId: ctx.actorId },
           )
         ).id

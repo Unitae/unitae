@@ -2317,6 +2317,7 @@
     "audience_nobody_left": "Its groups, roles and people are all gone: only those assigned on it and those who prepare programs see it.",
     "audience_kind_hint": "By default, for its new events, recurring or not; each may then have its own.",
     "audience_repetition_hint": "Those who see its events, on the board, in the programs and in their calendar; an event may have its own.",
+    "audience_event_hint": "Those who see the event, on the board, in the programs and in their calendar.",
     "programs_kind_change_kind_held": "A meeting has only one spiritual schedule, and each template once: untick the old one before adding the new one.",
     "programs_kind_change_not_suggested": "This kind no longer uses one of these schedules: open the dialog again.",
     "programs_kind_change_assignments": [
