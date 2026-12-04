@@ -838,6 +838,19 @@ The image stops writing the kind-level weekday, hours and mark (PR 7's image rea
   schedules; per-group events in one slot merged into one block; opens the event.
 - E2E: `programme-creation.spec.ts` and a calendar walk.
 
+8a ships in three PRs (user, 2026-12-04):
+
+- **8a-1, the list.** Rows, chips, views, « Filtres » and the help article. The absent assignees
+  (« À revoir ») go in the chip, and such an event counts in « À préparer ». « À venir » and
+  « Passés » show eight weeks, with « Afficher plus ». The period menu becomes « Filtres › Dates ». A
+  type filter is remembered per person in the browser, as the types hidden. Bulk publishing still
+  works by event. E2E: `events-list.spec.ts`.
+- **8a-2, bulk by schedule.** The selection bar and its dialogs speak of the schedules the reader
+  sees. When they see more than they may publish, the dialog says why. « Publier… » and « Retirer… »
+  show only when there is something to publish or withdraw. Confirming sends the schedules
+  announced (D42).
+- **8a-3, the kind-level writes stop** (the first line of this section).
+
 ## 15. PR 9 — Schedules, contract
 
 Once PR 8's image runs, and nothing reads or writes them any more (T9): drop `Event.status` (unwritten
