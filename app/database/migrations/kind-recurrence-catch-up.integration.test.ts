@@ -31,7 +31,7 @@ interface RuleRead {
   audience: { memberId: number | null }[]
 }
 
-let outcome: { rules: RuleRead[]; again: number; first: number; member: number; today: string }
+let outcome: { rules: RuleRead[]; again: number; first: number; member: number; today: string; unknownZone: string[] }
 
 beforeAll(async () => {
   try {
@@ -98,7 +98,27 @@ beforeAll(async () => {
           data: { name: 'Autre', key: 'freeform', weekDay: 2, congregationId },
         })
 
+        // A zone Postgres does not know, which a restored archive or a hand edit could carry: the file must still run.
+        const lost = (
+          await tx.congregation.create({
+            data: { name: `${stamp}-lost`, slug: `${stamp}-lost`, active: true, timezone: 'Mars/Olympus' },
+          })
+        ).id
+        await tx.eventTemplate.create({
+          data: {
+            name: 'lost',
+            key: `${stamp}-lost`,
+            weekDay: 3,
+            startTime: '19:00',
+            endTime: '20:45',
+            congregationId: lost,
+          },
+        })
+
         await tx.$executeRawUnsafe(SQL)
+        const unknownZone = (
+          await tx.recurrenceRule.findMany({ where: { congregationId: lost }, select: { validFrom: true } })
+        ).map(rule => rule.validFrom)
         const read = () =>
           tx.recurrenceRule.findMany({
             where: { congregationId },
@@ -120,7 +140,14 @@ beforeAll(async () => {
           ...row,
         }))
         await tx.$executeRawUnsafe(SQL)
-        outcome = { rules, first: rules.length, again: (await read()).length, member, today: dayOf(new Date(), ZONE) }
+        outcome = {
+          rules,
+          first: rules.length,
+          again: (await read()).length,
+          member,
+          today: dayOf(new Date(), ZONE),
+          unknownZone,
+        }
         throw new Rollback()
       },
       { timeout: 30_000 },
@@ -170,6 +197,11 @@ describe('kind_recurrence_catch_up', () => {
     expect(ruleOf('single').map(rule => rule.generatedUntil)).toEqual(['2027-02-01'])
     expect(ruleOf('several').map(rule => rule.generatedUntil)).toEqual([null, null])
     expect(ruleOf('ended').map(rule => rule.generatedUntil)).toEqual(['2026-06-25'])
+  })
+
+  // The column's own default: a congregation whose zone Postgres does not know never stops the migration.
+  it('reads today in Paris for a congregation whose zone Postgres does not know', () => {
+    expect(outcome.unknownZone).toEqual([dayOf(new Date(), 'Europe/Paris')])
   })
 
   it('changes nothing when run again', () => {

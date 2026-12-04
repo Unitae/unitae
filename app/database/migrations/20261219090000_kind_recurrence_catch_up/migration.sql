@@ -40,9 +40,15 @@ BEGIN
       CURRENT_TIMESTAMP
     FROM "EventTemplate" k
     JOIN "Congregation" c ON c."id" = k."congregationId"
-    CROSS JOIN LATERAL (SELECT to_char((now() AT TIME ZONE c."timezone")::date, 'YYYY-MM-DD') AS "today") t
+    -- A zone Postgres does not know (a restored archive, a hand edit) reads as the column's default: it must not stop
+    -- the migration.
     CROSS JOIN LATERAL (
-      SELECT to_char((min(e."startDate") AT TIME ZONE 'UTC' AT TIME ZONE c."timezone")::date, 'YYYY-MM-DD') AS "firstDay"
+      SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_timezone_names n WHERE n."name" = c."timezone")
+        THEN c."timezone" ELSE 'Europe/Paris' END AS "zone"
+    ) z
+    CROSS JOIN LATERAL (SELECT to_char((now() AT TIME ZONE z."zone")::date, 'YYYY-MM-DD') AS "today") t
+    CROSS JOIN LATERAL (
+      SELECT to_char((min(e."startDate") AT TIME ZONE 'UTC' AT TIME ZONE z."zone")::date, 'YYYY-MM-DD') AS "firstDay"
       FROM "Event" e
       WHERE e."templateId" = k."id"
     ) f
