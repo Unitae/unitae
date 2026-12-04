@@ -39,16 +39,23 @@ const row = (id: number, schedules: ScheduleChip[], overrides: Partial<Programme
 describe('what a selection of the events list holds', () => {
   it('counts the drafts the reader sees, and those they may publish', () => {
     const selection = bulkSelection([
-      row(1, [chip(11, false, true), chip(12, false, false)]),
-      row(2, [chip(21, false, true), chip(22, true, true)]),
+      row(1, [chip(11, false, true), chip(12, false, false)], { canRelease: true }),
+      row(2, [chip(21, false, true), chip(22, true, true)], { canRelease: true }),
     ])
 
     expect({ drafts: selection.drafts, yours: selection.yours }).toEqual({ drafts: 3, yours: 2 })
     expect(selection.mayPublish).toBe(true)
   })
 
-  it('offers « Publier… » only with something the reader may publish: a draft of theirs, or an event as a whole', () => {
+  // As the event page offers « Tout publier » (publishActionsFor): never for an empty schedule, nor a programme still
+  // to give, which publishing would refuse.
+  it('offers « Publier… » only with something publishing would take: a draft of theirs, or an event as a whole', () => {
     expect(bulkSelection([row(1, [chip(11, false, false), chip(12, true, true)])]).mayPublish).toBe(false)
+    const empty = { ...chip(13, false, true), total: 0, filled: 0 }
+    expect(bulkSelection([row(1, [empty], { canRelease: false })])).toMatchObject({ mayPublish: false, yours: 0 })
+    expect(
+      bulkSelection([row(1, [chip(11, false, true)], { canRelease: true, awaitingProgramme: true })]).mayPublish,
+    ).toBe(false)
     const bare = row(2, [], { unpublished: true, canRelease: true })
     expect(bulkSelection([bare]).mayPublish).toBe(true)
     // A meeting waiting for its programme has nothing to publish yet.

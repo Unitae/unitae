@@ -61,7 +61,7 @@ export function BulkWithdrawDialog({
           <Group
             lines={others}
             label={m.programs_bulk_withdraw_not_yours({ count: others.length })}
-            hint={m.programs_bulk_preview_not_yours_hint()}
+            hint={m.programs_bulk_withdraw_not_yours_hint()}
             day={day}
           />
         </div>

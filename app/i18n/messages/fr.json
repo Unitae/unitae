@@ -8395,7 +8395,7 @@
     "programs_list_add_schedule_aria": "Ajouter un planning à {name}, {date}",
     "programs_bulk_publish_button": "Publier…",
     "programs_bulk_withdraw_button": "Retirer…",
-    "programs_bulk_withdraw_body": "Ils ne se voient plus que de ceux qui les préparent. Personne n’est prévenu.",
+    "programs_bulk_withdraw_body": "Ils ne sont plus visibles que de ceux qui les préparent. Personne n’est prévenu.",
     "programs_bulk_drafts": [
         {
             "declarations": [
@@ -8418,7 +8418,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} planning en brouillon, que vous ne pouvez pas publier",
-                "countPlural=*": "{count} plannings en brouillon, aucun que vous pouvez publier"
+                "countPlural=*": "{count} plannings en brouillon, dont aucun que vous puissiez publier"
             }
         }
     ],
@@ -8513,5 +8513,6 @@
                 "countPlural=*": "{count} plannings repassés en brouillon."
             }
         }
-    ]
+    ],
+    "programs_bulk_withdraw_not_yours_hint": "Seul le responsable d’un planning le retire, ou une personne qui peut publier tous les évènements."
 }

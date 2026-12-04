@@ -8513,5 +8513,6 @@
                 "countPlural=*": "{count} planeamentos voltaram ao rascunho."
             }
         }
-    ]
+    ],
+    "programs_bulk_withdraw_not_yours_hint": "Só o responsável de um planeamento o retira, ou alguém que pode publicar todos os eventos."
 }

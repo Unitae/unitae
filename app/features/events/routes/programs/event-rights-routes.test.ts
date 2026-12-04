@@ -29,6 +29,8 @@ const { state } = vi.hoisted(() => ({
     flashed: [] as string[],
     /** What a bulk route handed the bulk service as announced (D42). */
     announced: undefined as unknown,
+    /** The drafts the bulk service says it left to others. */
+    held: 0,
   },
 }))
 
@@ -206,7 +208,7 @@ vi.mock('~/features/events/server/event-status-bulk.server', () => ({
       refused: kept ? [] : ids,
       notFound: [],
       failed: [],
-      heldSchedules: 0,
+      heldSchedules: state.held,
       conflictedSchedules: 0,
       publishedSchedules: kept ? ids.length : 0,
       wholeEvents: 0,
@@ -659,5 +661,26 @@ describe('the bulk routes ask their own right', () => {
     })
     expect(state.announced).toEqual({ scheduleIds: new Set([7]), wholeIds: new Set() })
     expect(state.flashed).toEqual([`success:${m.programs_bulk_schedules_withdrawn({ count: 1 })}`])
+  })
+
+  // The drafts left to others may be ones the reader cannot see (D45): the dialog named those they see, the toast
+  // counts none. Without an announcement it says how many, as before.
+  it('never counts the drafts left to others after the confirmation, which named those the reader sees', async () => {
+    state.bulk = ['publish']
+    state.held = 1
+    try {
+      state.flashed = []
+      await post(bulkRelease.action as Action, '/programs/bulk-release', {
+        ids: [40],
+        announced: { scheduleIds: [7], wholeIds: [] },
+      })
+      expect(state.flashed).toEqual([`success:${m.programs_bulk_schedules_published({ count: 1 })}`])
+
+      state.flashed = []
+      await post(bulkRelease.action as Action, '/programs/bulk-release', { ids: [40] })
+      expect(state.flashed).toContainEqual(`error:${m.programs_schedules_skipped({ count: 1 })}`)
+    } finally {
+      state.held = 0
+    }
   })
 })

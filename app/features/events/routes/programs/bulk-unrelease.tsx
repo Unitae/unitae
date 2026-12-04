@@ -58,12 +58,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 
   // See bulk-release.tsx for the flash-aggregation rationale.
-  // What it withdrew: schedules, and events holding none withdrawn as a whole (D46).
-  const successMessage =
-    joinMessages([
-      withdrawnSchedules > 0 && m.programs_bulk_schedules_withdrawn({ count: withdrawnSchedules }),
-      wholeEvents > 0 && m.programs_unrelease_success_bulk({ count: wholeEvents }),
-    ]) ?? (unreleased.length > 0 ? m.programs_unrelease_success_bulk({ count: unreleased.length }) : null)
+  const successMessage = withdrawnMessage(withdrawnSchedules, wholeEvents, unreleased.length)
   if (successMessage) session.flash('success', successMessage)
   const errorMessage = joinMessages([
     failed.length > 0 && m.programs_unrelease_failed_bulk({ count: failed.length }),
@@ -75,5 +70,15 @@ export async function action({ request, context }: Route.ActionArgs) {
   return data(
     { ok: true, unreleased: unreleased.length, notFound: missing, failed: failed.length },
     { headers: { 'Set-Cookie': await commitSession(session) } },
+  )
+}
+
+/** What it withdrew: schedules, and events holding none withdrawn as a whole (D46); events with nothing new, as before. */
+function withdrawnMessage(schedules: number, wholeEvents: number, unreleased: number): string | null {
+  return (
+    joinMessages([
+      schedules > 0 && m.programs_bulk_schedules_withdrawn({ count: schedules }),
+      wholeEvents > 0 && m.programs_unrelease_success_bulk({ count: wholeEvents }),
+    ]) ?? (unreleased > 0 ? m.programs_unrelease_success_bulk({ count: unreleased }) : null)
   )
 }
