@@ -26,9 +26,9 @@ Click a row: the recurring event opens beside the list on a large screen, over i
 
 ## Creating a recurring event
 
-**New recurrence rule**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions and choose the people of its services filled in the form, such as the conductors. Its events are created overnight, two months ahead, each with those answers and people; a schedule they fill entirely is published at once, telling no one else.
+**New recurrence rule**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions and choose the people of its services filled in the form, such as the conductors. Its events are created overnight, two months ahead, each with those answers and people; a schedule they fill entirely is published at once.
 
-Each person chosen is told once, by e-mail, when you save the recurring event.
+A person chosen is told when their schedule is published, as for any event: one e-mail for the events created the same night, with their dates. A schedule left as a draft tells no one until someone publishes it.
 
 ## Editing a recurring event
 
@@ -43,7 +43,7 @@ Beside the form, **Coming events** says what each event will do:
 
 What an event holds of its own, such as an answer or a person, it keeps; the rest follows the recurring event.
 
-The people of a published schedule that changes date get a single e-mail, with all their assignments, their old date and the new one. A person the recurring event names is told once, about the recurring event. A change to come shows on the recurring event’s row; **Edit this change**, in its panel, takes it up again.
+The people of a published schedule that changes date get a single e-mail, with all their assignments, their old date and the new one. If you replace someone, the person who no longer has these assignments and the one who receives them each get an e-mail, with their dates. A change to come shows on the recurring event’s row; **Edit this change**, in its panel, takes it up again.
 
 An event renamed or moved on its own page becomes its own: the recurring event no longer changes it.
 

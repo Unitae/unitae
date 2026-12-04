@@ -853,3 +853,105 @@ describe('handleDigestEmail — notificationEventIds bookkeeping', () => {
     expect(unscopedDb.notificationEvent.updateMany).not.toHaveBeenCalled()
   })
 })
+
+describe('handleDigestEmail — several notices in one e-mail', () => {
+  const payload = (overrides: Record<string, unknown> = {}) =>
+    JSON.stringify({
+      eventId: 1,
+      eventName: 'Field service',
+      eventDate: 'Wednesday, 16 December',
+      assignmentName: 'Conductor',
+      role: 'servant',
+      batch: 'recurrence:7',
+      link: '/board/dynamic/3/viewer?eventId=1',
+      ...overrides,
+    })
+  const event = (type: string, overrides: Record<string, unknown> = {}) => ({
+    type: `programme.assignment.${type}`,
+    entityType: 'Item',
+    entityId: 1,
+    payload: payload(overrides),
+  })
+  const digest = (events: ReturnType<typeof event>[], recipientId = 7) =>
+    handleDigestEmail({
+      type: 'notification-digest',
+      congregationId: 42,
+      recipientId,
+      events,
+      notificationEventIds: events.map((_event, index) => 100 + index),
+    })
+  const sent = () =>
+    vi.mocked(sendEmail).mock.calls.map(([mail]) => ({
+      subject: mail.subject,
+      props: (mail.react as ReactElement<{ assignments?: { date: string }[]; eventDate?: string; link: string }>).props,
+    }))
+
+  beforeEach(() => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue({
+      id: 7,
+      email: 'user@test.org',
+      firstname: 'A',
+      locale: null,
+      member: null,
+    } as never)
+  })
+
+  it('tells a batch’s assignments in one, the document they are all in its link', async () => {
+    await digest([
+      event('assigned'),
+      event('assigned', { eventDate: 'Wednesday, 23 December', link: '/board/dynamic/3/viewer?eventId=2' }),
+    ])
+    expect(sent()).toHaveLength(1)
+    expect(sent()[0]?.props.assignments?.map(each => each.date)).toEqual([
+      'Wednesday, 16 December',
+      'Wednesday, 23 December',
+    ])
+    expect(sent()[0]?.props.link).toBe('/board/dynamic/3/viewer')
+  })
+
+  it('leads to the board when they are in several documents', async () => {
+    await digest([event('assigned'), event('assigned', { link: '/board' })])
+    expect(sent()[0]?.props.link).toBe('/board')
+  })
+
+  it('names each event when they are of several', async () => {
+    await digest([event('assigned'), event('assigned', { eventName: 'Other', eventDate: 'Friday, 18 December' })])
+    expect(sent()).toHaveLength(1)
+    expect(sent()[0]?.props.assignments?.map(each => each.date)).toEqual([
+      'Wednesday, 16 December · Field service',
+      'Friday, 18 December · Other',
+    ])
+  })
+
+  it('tells apart those given and those taken away, another batch and what has no batch', async () => {
+    await digest([
+      event('assigned'),
+      event('unassigned'),
+      event('assigned', { batch: 'recurrence:8' }),
+      event('assigned', { batch: undefined }),
+      event('assigned', { batch: undefined }),
+    ])
+    expect(sent()).toHaveLength(5)
+  })
+
+  it('tells one alone under its batch as any single assignment', async () => {
+    await digest([event('assigned')])
+    expect(sent()[0]?.props.assignments).toBeUndefined()
+    expect(sent()[0]?.props.eventDate).toBe('Wednesday, 16 December')
+  })
+
+  it('marks every notice of a batch failed when its e-mail does not leave, and only those', async () => {
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error('mailer down'))
+    await digest([event('assigned'), event('unassigned'), event('assigned')])
+    expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledTimes(1)
+    const call = vi.mocked(unscopedDb.notificationEvent.updateMany).mock.calls[0][0]
+    expect(call?.where).toEqual({ id: { in: [100, 102] } })
+  })
+
+  it('sends a damaged one alone, where it fails by itself', async () => {
+    await digest([event('assigned'), { ...event('assigned'), payload: '{' }, event('assigned')])
+    expect(sent()).toHaveLength(1)
+    const call = vi.mocked(unscopedDb.notificationEvent.updateMany).mock.calls[0][0]
+    expect(call?.where).toEqual({ id: { in: [101] } })
+  })
+})

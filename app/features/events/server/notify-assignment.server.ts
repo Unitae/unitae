@@ -11,7 +11,7 @@ import { formatEventDate } from '~/shared/utils/event-time'
 import { type AssignmentDiff, partAssignmentDiffs, servicePartAssignmentDiffs } from '../model/assignment-diffs'
 import type { ProgrammeRole } from '../model/template-role'
 import { type AssignmentChangeType, PROGRAMME_ASSIGNMENT_TYPE } from './notifications.server'
-import { cancelPendingGroupNotices } from './pending-notices.server'
+import { cancelPendingGroupNotices, takesBack } from './pending-notices.server'
 
 const logger = createLogger('notify-assignment')
 
@@ -31,9 +31,20 @@ export interface AssignmentNotificationContext {
   entityType: 'Item'
   entityId: number
   congregationId: number
-  actorId: number
+  /** Null for what the app does itself: the recurring-events job publishing a schedule. */
+  actorId: number | null
   locale: string
   timezone: string
+  /** Told in one e-mail with the others of the batch, which leave at the same moment. */
+  together?: NoticeBatch
+  /** The date its reader knows, already written out, when it is not the event's. */
+  knownDate?: string
+}
+
+/** Notices told in one e-mail: the same key, leaving at the same moment. */
+export interface NoticeBatch {
+  key: string
+  leavesAt: Date
 }
 
 export type { AssignmentChangeType, AssignmentDiff, ProgrammeRole }
@@ -49,9 +60,11 @@ export function buildAssignmentContext(args: {
   entityType: 'Item'
   entityId: number
   congregationId: number
-  actorId: number
+  actorId: number | null
   locale: string
   timezone: string
+  together?: NoticeBatch
+  knownDate?: string
 }): AssignmentNotificationContext {
   return {
     event: {
@@ -68,6 +81,8 @@ export function buildAssignmentContext(args: {
     actorId: args.actorId,
     locale: args.locale,
     timezone: args.timezone,
+    ...(args.together != null && { together: args.together }),
+    ...(args.knownDate != null && { knownDate: args.knownDate }),
   }
 }
 
@@ -233,11 +248,19 @@ export async function notifyAssignment(
     return
   }
 
-  const eventDate = formatEventDate(ctx.event.startDate, ctx.timezone, ctx.locale, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  })
+  if (
+    change.type === PROGRAMME_ASSIGNMENT_TYPE.assigned &&
+    (await takesBack(db, { ...ctx, recipientId: account.id, role: change.role }))
+  )
+    return
+
+  const eventDate =
+    ctx.knownDate ??
+    formatEventDate(ctx.event.startDate, ctx.timezone, ctx.locale, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    })
 
   // Resolve at notify() time — freezes the URL against the current board
   // configuration. If an admin later moves or removes the programme tile,
@@ -256,7 +279,8 @@ export async function notifyAssignment(
     entityId: ctx.entityId,
     congregationId: ctx.congregationId,
     recipientId: account.id,
-    actorId: ctx.actorId,
+    ...(ctx.actorId != null && { actorId: ctx.actorId }),
+    ...(ctx.together != null && { leavesAt: ctx.together.leavesAt }),
     payload: {
       eventId: ctx.event.id,
       eventName: ctx.event.name,
@@ -265,6 +289,10 @@ export async function notifyAssignment(
       ...(ctx.room != null && { room: ctx.room }),
       role: change.role,
       ...(change.group != null && { group: change.group }),
+      ...(ctx.together != null && {
+        batch: ctx.together.key,
+        startsAt: ctx.event.startDate.toISOString(),
+      }),
       link,
     },
   })

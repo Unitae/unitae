@@ -56,12 +56,16 @@ export async function waitingKindIds(db: TransactionClient, ctx: GivingContext):
  *
  * Each kind's row is locked before it is read (the job took them all already, in id order with the kinds it extends),
  * then its meetings, read again under their lock: one a person gave a schedule or changed meanwhile is left alone.
- * Returns how many meetings received them.
+ * Returns how many meetings received them, and the schedules published as they were given.
  */
-export async function giveKindSchedules(db: TransactionClient, ctx: GivingContext): Promise<number> {
+export async function giveKindSchedules(
+  db: TransactionClient,
+  ctx: GivingContext,
+): Promise<{ given: number; published: number[] }> {
   const { congregationId } = ctx
   const waiting = waitingFor(ctx)
   let given = 0
+  const published: number[] = []
   for (const kindId of await waitingKindIds(db, ctx)) {
     await lockTemplates(db, [kindId], congregationId)
     const loaded = await db.eventTemplate.findFirst({
@@ -83,11 +87,11 @@ export async function giveKindSchedules(db: TransactionClient, ctx: GivingContex
       for (const meeting of meetings) {
         await writeKindSchedules(db, kind, meeting.id, congregationId)
         // Its repetition's people in its in-form duties, a schedule they fill entirely published (D55, D68, D72).
-        await giveRuleAssignees(db, meeting.id, congregationId)
+        published.push(...(await giveRuleAssignees(db, meeting.id, congregationId)))
       }
     })
     given += meetings.length
   }
   if (given > 0) logger.info('Meetings given their kind’s schedules', { congregationId, given })
-  return given
+  return { given, published }
 }

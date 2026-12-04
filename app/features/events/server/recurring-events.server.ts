@@ -6,6 +6,7 @@ import { withinValidity } from '~/features/events/model/recurrence-rule'
 import { planRecurringEvents } from '~/features/events/model/recurring-events'
 import { giveKindSchedules, waitingKindIds } from '~/features/events/server/give-kind-schedules.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
+import { type PublishedSchedule, publishedSchedules } from '~/features/events/server/published-assignments.queries'
 import { type SyncedRule, syncKindRule } from '~/features/events/server/recurrence-rules.server'
 import { giveRuleAnswers } from '~/features/events/server/rule-values.server'
 import { UNTOUCHED_EVENT } from '~/features/events/server/untouched-event-filter'
@@ -234,17 +235,25 @@ function laterMark(a: string | null, b: string | null): string | null {
   return a > b ? a : b
 }
 
+interface ExtendContext {
+  congregationId: number
+  timeZone: string
+  now: Date
+  onPublished?: (published: PublishedSchedule[]) => void
+}
+
 /**
  * Creates the events every recurring kind of a congregation still needs, two months ahead: draft events with no author.
  * Then every meeting of the job still waiting for its kind's schedules, these and earlier ones, is given them as the
  * system when its kind has some (giveKindSchedules, D65, D71), for the people who prepare programmes to fill in. A
  * kind is recurring when it has a weekday, or holds a repetition in force (the system kinds never are): one that lost
  * its weekday and holds a single repetition sees it end, one holding several has them planned. Run daily by the
- * recurring-events job and once when a congregation is created.
+ * recurring-events job and once when a congregation is created. `onPublished` is told of the schedules published as
+ * they were given (D68), for their people to be told in the same transaction.
  */
 export async function extendRecurringEvents(
   db: TransactionClient,
-  { congregationId, timeZone, now }: { congregationId: number; timeZone: string; now: Date },
+  { congregationId, timeZone, now, onPublished }: ExtendContext,
 ): Promise<number> {
   const today = dayOf(now, timeZone)
   let created = 0
@@ -258,7 +267,8 @@ export async function extendRecurringEvents(
     created += await extendTemplate(db, id, { congregationId, timeZone, today })
   }
   // Every meeting of the job still waiting for them, those just made and those made before (D71), whatever its kind.
-  await giveKindSchedules(db, { congregationId, timeZone, today })
+  const { published } = await giveKindSchedules(db, { congregationId, timeZone, today })
+  if (published.length > 0) onPublished?.(await publishedSchedules(db, published, congregationId))
   return created
 }
 

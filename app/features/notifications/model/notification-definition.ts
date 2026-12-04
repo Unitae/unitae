@@ -58,6 +58,14 @@ export interface NotificationTypeDefinition<T = unknown> {
   // React Email element for the outgoing message. Returning null skips delivery.
   renderEmail: (ctx: NotificationRenderContext<T>) => ReactNode
 
+  // Notices of this type told in one e-mail: those of one recipient leaving together whose `key` is the same. A payload
+  // with no key (null), or alone under its key, is sent by `renderEmail` as any other.
+  batch?: {
+    key: (payload: T) => string | null
+    subject: (payloads: T[]) => string
+    renderEmail: (ctx: Omit<NotificationRenderContext<T>, 'payload'> & { payloads: T[] }) => ReactNode
+  }
+
   // A payload example that MUST satisfy `payload.safeParse`. The renderer
   // contract test uses this to prove each definition ships a working render.
   // Colocating the example with the schema/renderer avoids fixture drift.

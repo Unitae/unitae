@@ -97,7 +97,7 @@ async function fixture(tx: Tx, congregationId: number, day: string) {
   const move = async (from: string, to: string) => {
     const was = { id: event.id, startDate: at(from), endDate: at(from, '11:00'), allDay: false }
     await tx.event.update({ where: { id: event.id }, data: { startDate: at(to), endDate: at(to, '11:00') } })
-    await tellMoved(tx, rule.id, [was], { congregationId, actorId, timeZone: PARIS, namedTold: true })
+    await tellMoved(tx, rule.id, [was], { congregationId, actorId, timeZone: PARIS, newly: new Set() })
   }
   const pending = async () =>
     (await tx.notificationEvent.findMany({ where: { status: 'pending' }, orderBy: { id: 'asc' } })).map(notice => ({

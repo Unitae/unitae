@@ -6,7 +6,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
  * Cancels the assignment notices still waiting for these items: they are going, or going back to a draft, and nobody
- * should be told about them. Returns how many were cancelled. A notice the previous image wrote during the rollout
+ * should be told about them. Not those telling someone they no longer have one (a batch's): they had it, and do not.
+ * Returns how many were cancelled. A notice the previous image wrote during the rollout
  * names the old row (plan T12), so it is found through the items' legacy keys. Never runs an empty `in: []`, which a
  * refactor could turn into every pending notice of the congregation.
  */
@@ -26,6 +27,7 @@ export async function cancelPendingAssignmentNotices(
     where: {
       congregationId,
       status: 'pending',
+      type: { not: PROGRAMME_ASSIGNMENT_TYPE.unassigned },
       OR: [
         { entityType: 'Item', entityId: { in: itemIds } },
         ...(partIds.length > 0 ? [{ entityType: 'EventPart', entityId: { in: partIds } }] : []),
@@ -133,5 +135,60 @@ function isGroupNotice(payload: unknown): boolean {
     return typeof read === 'object' && read != null && 'group' in read && typeof read.group === 'string'
   } catch {
     return false
+  }
+}
+
+/**
+ * Whether the person was about to be told they no longer have the very assignment they are given again, at the same
+ * moment and in the same slot: that notice goes, and there is nothing to tell. At another moment it goes too, and they are told the new one.
+ * Only a batch's « annulée » waits; a single one has left.
+ */
+export async function takesBack(
+  db: TransactionClient,
+  ctx: {
+    congregationId: number
+    entityType: string
+    entityId: number
+    recipientId: number
+    role: string
+    event: { startDate: Date }
+  },
+) {
+  const candidates = await db.notificationEvent.findMany({
+    where: {
+      congregationId: ctx.congregationId,
+      type: PROGRAMME_ASSIGNMENT_TYPE.unassigned,
+      entityType: ctx.entityType,
+      entityId: ctx.entityId,
+      recipientId: ctx.recipientId,
+      status: 'pending',
+    },
+    select: { id: true, payload: true },
+  })
+  // The same slot: a reader made speaker is told of it, though they were about to hear they are reader no more.
+  const waiting = candidates.find(notice => roleOf(notice.payload) === ctx.role)
+  if (waiting == null) return false
+  await db.notificationEvent.updateMany({
+    where: { id: waiting.id, congregationId: ctx.congregationId, status: 'pending' },
+    data: { status: 'cancelled', processedAt: new Date() },
+  })
+  return startOf(waiting.payload) === ctx.event.startDate.toISOString()
+}
+
+function roleOf(payload: unknown): string | null {
+  try {
+    const read: unknown = typeof payload === 'string' ? JSON.parse(payload) : payload
+    return typeof read === 'object' && read != null && 'role' in read ? String(read.role) : null
+  } catch {
+    return null
+  }
+}
+
+function startOf(payload: unknown): string | null {
+  try {
+    const read: unknown = typeof payload === 'string' ? JSON.parse(payload) : payload
+    return typeof read === 'object' && read != null && 'startsAt' in read ? String(read.startsAt) : null
+  } catch {
+    return null
   }
 }

@@ -20,15 +20,7 @@ export async function flushSettledNotifications(): Promise<FlushResult> {
 
   // Use a transaction with raw SQL FOR UPDATE SKIP LOCKED to prevent concurrent processing
   await unscopedDb.$transaction(async tx => {
-    const settledEvents = await tx.$queryRaw<NotificationEventRow[]>`
-      SELECT * FROM "NotificationEvent"
-      WHERE "status" = 'pending'
-        AND "debounceUntil" IS NOT NULL
-        AND "debounceUntil" <= ${now}
-      ORDER BY "congregationId", "createdAt"
-      LIMIT 500
-      FOR UPDATE SKIP LOCKED
-    `
+    const settledEvents = await settledRows(tx, now)
 
     if (settledEvents.length === 0) return
 
@@ -69,6 +61,36 @@ export async function flushSettledNotifications(): Promise<FlushResult> {
   }
 
   return { eventsProcessed, emailsEnqueued }
+}
+
+const PAGE = 500
+/** At most this many pages a pass: the rest waits for the next minute. */
+const PAGES = 20
+
+type Tx = Parameters<Parameters<typeof unscopedDb.$transaction>[0]>[0]
+
+/**
+ * The settled notices, a page at a time until a page is short: those leaving at one moment (a night's, told in one
+ * e-mail each, D82) are never split between two passes by a page's end, but at the last page's. Locked for this pass.
+ */
+export async function settledRows(tx: Pick<Tx, '$queryRaw'>, now: Date): Promise<NotificationEventRow[]> {
+  const rows: NotificationEventRow[] = []
+  for (let page = 0; page < PAGES; page++) {
+    const taken = rows.map(row => row.id)
+    const next = await tx.$queryRaw<NotificationEventRow[]>`
+      SELECT * FROM "NotificationEvent"
+      WHERE "status" = 'pending'
+        AND "debounceUntil" IS NOT NULL
+        AND "debounceUntil" <= ${now}
+        AND NOT ("id" = ANY(${taken}))
+      ORDER BY "congregationId", "createdAt"
+      LIMIT ${PAGE}
+      FOR UPDATE SKIP LOCKED
+    `
+    rows.push(...next)
+    if (next.length < PAGE) break
+  }
+  return rows
 }
 
 // Groups events by congregation + recipient + type family (e.g., 'board', 'attribution')

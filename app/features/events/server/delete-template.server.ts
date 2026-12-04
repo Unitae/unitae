@@ -53,8 +53,7 @@ export async function deleteTemplate(
   const assignments = await assignmentsGoing(db, templateId, ctx)
   const gone = await deleteEvents(db, templateId, ctx)
   // Loaded when it runs: the feature's barrel exports this, and the registry notify reads is built from that barrel.
-  const { forgetAnnounced, tellCancelled } = await import('~/features/events/server/cancelled-notices.server')
-  await forgetAnnounced(db, rules.ids, congregationId)
+  const { tellCancelled } = await import('~/features/events/server/cancelled-notices.server')
   await inSavepoint(db, () =>
     tellCancelled(
       db,

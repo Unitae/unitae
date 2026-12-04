@@ -147,19 +147,6 @@ describe('deleteTemplate, on a kind with events', () => {
     expect(o.cancelled.map(notice => notice.type)).toEqual(['programme.assignment.assigned'])
   })
 
-  it('announces its repetitions no more, one in force among them', async () => {
-    const o = await inCongregation(async (tx, congregationId) => {
-      const f = await stoppable(tx, congregationId)
-      await waitingAssigned(tx, congregationId, { type: 'RecurrenceRule', id: f.rule }, f.alain.account)
-      const seen = await preview(tx, f)
-      await remove(tx, f)
-      return { seen, notices: await noticesOf(tx), cancelled: await noticesOf(tx, 'cancelled') }
-    })
-    expect(o.seen).toMatchObject({ repetitions: 1, told: 0 })
-    expect(o.notices).toEqual([])
-    expect(o.cancelled.map(notice => notice.type)).toEqual(['programme.assignment.assigned'])
-  })
-
   it('says it all in one notice to someone about to be told of one of its repetitions', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId)

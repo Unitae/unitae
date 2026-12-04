@@ -142,7 +142,7 @@ describe('a duty a group holds tells its overseer and its assistant', () => {
       })
       const event = await tx.event.findUniqueOrThrow({ where: { id: f.eventId } })
       const was = { id: event.id, startDate: new Date('2027-03-05T08:30:00Z'), endDate: event.endDate, allDay: false }
-      await tellMoved(db, rule.id, [was], { congregationId, actorId, timeZone: 'Europe/Paris', namedTold: false })
+      await tellMoved(db, rule.id, [was], { congregationId, actorId, timeZone: 'Europe/Paris', newly: new Set() })
       return { f, notices: await noticesOf(tx) }
     })
     const lines = (accountId: number) =>

@@ -31,6 +31,8 @@ describe('cancelPendingAssignmentNotices', () => {
       where: {
         congregationId: 42,
         status: 'pending',
+        // Someone told they no longer have one still is.
+        type: { not: 'programme.assignment.unassigned' },
         OR: [
           { entityType: 'Item', entityId: { in: [1001] } },
           { entityType: 'EventPart', entityId: { in: [100] } },

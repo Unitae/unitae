@@ -1,6 +1,6 @@
 import { planChainEnd, planEndedEvents } from '~/features/events/model/repetition-end'
 import { cancelledAssignments } from '~/features/events/server/cancelled-assignments.queries'
-import { forgetAnnounced, tellCancelled } from '~/features/events/server/cancelled-notices.server'
+import { tellCancelled } from '~/features/events/server/cancelled-notices.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { cancelPendingAssignmentNotices } from '~/features/events/server/pending-notices.server'
 import { chainEvents, chainRules } from '~/features/events/server/repetition-end.queries'
@@ -97,7 +97,6 @@ async function stop(
   for (const { id, validUntil } of plan.ended) {
     await db.recurrenceRule.update({ where: { id_congregationId: { id, congregationId } }, data: { validUntil } })
   }
-  await forgetAnnounced(db, plan.removed, congregationId)
   await removeRules(db, chain, plan.removed, { congregationId, yesterday: addDays(dayOf(now, timeZone), -1) })
 
   const [rule] = chain

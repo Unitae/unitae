@@ -26,9 +26,9 @@ Cliquez sur une ligne : la récurrence s’ouvre à côté de la liste sur un gr
 
 ## Créer une récurrence
 
-**Nouvelle règle de récurrence**, en haut de la page, demande d’abord son type, puis son rythme : le jour de la semaine, les horaires (aucun pour un type de jours entiers), à partir de quand et, si elle s’arrête, jusqu’à quand. Donnez-lui un nom si ses évènements ne prennent pas celui du type, répondez aux questions du type et choisissez les personnes de ses services remplis dans le formulaire, comme les conducteurs. Ses évènements se créent dans la nuit, deux mois à l’avance, chacun avec ces réponses et ces personnes ; un planning qu’elles remplissent entièrement est publié d’emblée, sans prévenir personne d’autre.
+**Nouvelle règle de récurrence**, en haut de la page, demande d’abord son type, puis son rythme : le jour de la semaine, les horaires (aucun pour un type de jours entiers), à partir de quand et, si elle s’arrête, jusqu’à quand. Donnez-lui un nom si ses évènements ne prennent pas celui du type, répondez aux questions du type et choisissez les personnes de ses services remplis dans le formulaire, comme les conducteurs. Ses évènements se créent dans la nuit, deux mois à l’avance, chacun avec ces réponses et ces personnes ; un planning qu’elles remplissent entièrement est publié d’emblée.
 
-Chaque personne choisie est prévenue une fois, par e-mail, quand vous enregistrez la récurrence.
+Une personne choisie est prévenue quand son planning est publié, comme pour tout évènement : un seul e-mail pour les évènements créés la même nuit, avec leurs dates. Un planning resté en brouillon ne prévient personne avant que quelqu’un ne le publie.
 
 ## Modifier une récurrence
 
@@ -43,7 +43,7 @@ Dans le panneau d’une récurrence, **Modifier** change son jour, ses horaires,
 
 Ce qu’un évènement a de propre, comme une réponse ou une personne, il le garde ; le reste suit la récurrence.
 
-Les personnes d’un planning publié qui change de date reçoivent un seul e-mail, avec toutes leurs attributions, leur ancienne date et la nouvelle. Une personne que la récurrence nomme est prévenue une fois pour la récurrence. Un changement à venir se voit sur la ligne de la récurrence ; **Modifier ce changement**, dans son panneau, le reprend.
+Les personnes d’un planning publié qui change de date reçoivent un seul e-mail, avec toutes leurs attributions, leur ancienne date et la nouvelle. Si vous remplacez une personne, celle qui n’a plus ces attributions et celle qui les reçoit reçoivent chacune un e-mail, avec leurs dates. Un changement à venir se voit sur la ligne de la récurrence ; **Modifier ce changement**, dans son panneau, le reprend.
 
 Un évènement qu’on renomme ou qu’on déplace sur sa propre page devient propre à lui-même : la récurrence ne le change plus.
 

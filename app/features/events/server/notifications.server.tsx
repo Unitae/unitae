@@ -7,6 +7,7 @@ import ProgrammeAssignmentAssigned from '../emails/event-part-assigned'
 import ProgrammeAssignmentMoved from '../emails/event-part-moved'
 import ProgrammeAssignmentUnassigned from '../emails/event-part-unassigned'
 import ProgrammeAssignmentsCancelled from '../emails/event-parts-cancelled'
+import ProgrammeAssignmentsList from '../emails/event-parts-list'
 import { PROGRAMME_ROLES } from '../model/template-role'
 
 const PROGRAMME_CATEGORY = { key: 'programme', label: () => m.notification_category_programme() }
@@ -21,6 +22,9 @@ export const PROGRAMME_ASSIGNMENT_TYPE = {
   moved: 'programme.assignment.moved',
   cancelled: 'programme.assignment.cancelled',
 } as const
+
+/** How long an assignment's notice waits, for a mistake to be put right before it leaves. */
+export const ASSIGNMENT_DELAY_MINUTES = 30
 
 /** A change to one assignment; the two others list several, told on their own (tellMoved, tellCancelled). */
 export type AssignmentChangeType = Exclude<
@@ -45,10 +49,42 @@ const ASSIGNMENT_PAYLOAD = z.object({
   role: z.enum(PROGRAMME_ROLES),
   // The group its reader leads, when the duty is the group's (D24). Absent for a person's, and from notices queued before it.
   group: z.string().nullish(),
+  // Told in one e-mail with the others of the same recipient and batch leaving with it: those the recurring-events job
+  // publishes in a night, or a repetition's change gives or takes away. Absent from what a person does to one event, and
+  // from notices queued before it.
+  batch: z.string().nullish(),
+  // When the event starts, of a batch's « annulée »: given back before it leaves, at the same moment, it is told nobody.
+  startsAt: z.string().nullish(),
   // Pre-resolved public URL (Board dynamic viewer or /board fallback). Baked
   // into the payload at notify() time — see resolveProgrammeLink.
   link: z.string(),
 })
+
+type AssignmentPayload = z.infer<typeof ASSIGNMENT_PAYLOAD>
+
+const batchKey = (payload: AssignmentPayload) => payload.batch ?? null
+
+/** Where a list leads: the document its assignments are all in, its own event put aside; the board otherwise. */
+function listLink(payloads: AssignmentPayload[]): string {
+  const [first, ...others] = payloads.map(payload => payload.link.split('?')[0])
+  return first != null && others.every(link => link === first) ? first : '/board'
+}
+
+/** The event they are all of, which the e-mail names once; null when they are of several, each line naming its own. */
+function listEvent(payloads: AssignmentPayload[]): string | null {
+  const [first, ...others] = payloads.map(payload => payload.eventName)
+  return first != null && others.every(name => name === first) ? first : null
+}
+
+const listLines = (payloads: AssignmentPayload[]) =>
+  payloads.map((payload, index) => ({
+    id: String(index),
+    assignment: lineName(payload),
+    date:
+      listEvent(payloads) == null
+        ? m.email_programme_list_line({ eventName: payload.eventName, date: payload.eventDate })
+        : payload.eventDate,
+  }))
 
 // A publisher (or their linked UserAccount) gets a new part or service-role
 // assignment. Debounced 30 min — a safety net that lets a manager cancel an
@@ -61,7 +97,7 @@ const programmeAssignmentAssigned = defineNotificationType({
   description: () => m.notification_programme_assignment_assigned_description(),
   // Only an account linked to a publisher record can be given a part or a service.
   audience: { member: true },
-  routing: { debounceMinutes: 30, recipientStrategy: 'entity-user' },
+  routing: { debounceMinutes: ASSIGNMENT_DELAY_MINUTES, recipientStrategy: 'entity-user' },
   payload: ASSIGNMENT_PAYLOAD,
   subject: payload =>
     payload.group != null ? m.email_programme_group_assigned_subject() : m.email_programme_assigned_subject(),
@@ -79,6 +115,22 @@ const programmeAssignmentAssigned = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
+  batch: {
+    key: batchKey,
+    subject: () => m.email_programme_list_assigned_subject(),
+    renderEmail: ({ payloads, recipient, congregation }) => (
+      <ProgrammeAssignmentsList
+        kind="assigned"
+        email={recipient.email}
+        firstname={recipient.firstname ?? undefined}
+        eventName={listEvent(payloads)}
+        assignments={listLines(payloads)}
+        link={listLink(payloads)}
+        baseUrl={congregation.baseUrl}
+        platformName={congregation.displayName}
+      />
+    ),
+  },
   example: {
     eventId: 1,
     eventName: 'Sample meeting',
@@ -119,6 +171,22 @@ const programmeAssignmentUnassigned = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
+  batch: {
+    key: batchKey,
+    subject: () => m.email_programme_list_unassigned_subject(),
+    renderEmail: ({ payloads, recipient, congregation }) => (
+      <ProgrammeAssignmentsList
+        kind="unassigned"
+        email={recipient.email}
+        firstname={recipient.firstname ?? undefined}
+        eventName={listEvent(payloads)}
+        assignments={listLines(payloads)}
+        link={listLink(payloads)}
+        baseUrl={congregation.baseUrl}
+        platformName={congregation.displayName}
+      />
+    ),
+  },
   example: {
     eventId: 1,
     eventName: 'Sample meeting',

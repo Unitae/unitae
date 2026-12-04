@@ -158,24 +158,33 @@ describe('tellCancelled, when a repetition stops', () => {
     expect(o.after).toEqual(o.before)
   })
 
-  it('nothing of one that never takes place, announced no more', async () => {
+  // Replaced on it just before it stops: their own notice still waits, and is theirs all the same.
+  it('someone replaced meanwhile is still told they no longer have it', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
-      const f = await fixture(tx, congregationId, { validFrom: '2026-11-30', generatedUntil: null })
-      await waitingAssigned(tx, congregationId, { type: 'RecurrenceRule', id: f.rule }, f.alain.account)
-      await end(tx, f, '2026-12-01')
-      return { notices: await noticesOf(tx), cancelled: await noticesOf(tx, 'cancelled') }
+      const f = await fixture(tx, congregationId)
+      await f.event('2026-12-16')
+      await changeRepetition(
+        tx,
+        f.rule,
+        {
+          weekDay: 3,
+          startTime: '09:30',
+          endTime: '11:00',
+          name: null,
+          fieldValues: {},
+          assignees: { [f.conductor]: f.julien.member },
+          from: '2026-12-09',
+          movePrepared: false,
+        },
+        { congregationId, actorId: f.actorId, timeZone: PARIS, now: NOW },
+      )
+      const rule = await tx.recurrenceRule.findFirstOrThrow({ where: { eventKindId: f.kind }, orderBy: { id: 'desc' } })
+      await end(tx, { ...f, rule: rule.id } as typeof f, '2026-12-10')
+      return { f, notices: await noticesOf(tx) }
     })
-    expect(o.notices).toEqual([])
-    expect(o.cancelled.map(notice => notice.type)).toEqual(['programme.assignment.assigned'])
-  })
-
-  it('that someone is named in it all the same, when it takes place until then', async () => {
-    const notices = await inCongregation(async (tx, congregationId) => {
-      const f = await fixture(tx, congregationId, { validFrom: '2026-11-30', generatedUntil: null })
-      await waitingAssigned(tx, congregationId, { type: 'RecurrenceRule', id: f.rule }, f.alain.account)
-      await end(tx, f, '2026-12-31')
-      return noticesOf(tx)
-    })
-    expect(notices.map(notice => notice.type)).toEqual(['programme.assignment.assigned'])
+    // Julien had not heard of it yet: nothing to tell.
+    expect(o.notices.map(notice => [notice.type, notice.recipientId])).toEqual([
+      ['programme.assignment.unassigned', o.f.alain.account],
+    ])
   })
 })

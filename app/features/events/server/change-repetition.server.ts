@@ -7,8 +7,10 @@ import {
 } from '~/features/events/model/repetition-change'
 import { readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
+import { localeOf, tellChangedHands } from '~/features/events/server/publication-notices.server'
+import { assignmentsOfEvents } from '~/features/events/server/published-assignments.queries'
 import { comingEvents } from '~/features/events/server/repetition-events.queries'
-import { tellMoved, tellNamed } from '~/features/events/server/repetition-notices.server'
+import { tellMoved } from '~/features/events/server/repetition-notices.server'
 import {
   changedFields,
   keptValues,
@@ -16,11 +18,14 @@ import {
   type RepetitionWriteContext,
 } from '~/features/events/server/repetition-writes.server'
 import { giveChangedValues } from '~/features/events/server/rule-values.server'
+import { isLocale } from '~/i18n/paraglide/runtime'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { inSavepoint, SavepointLostError } from '~/shared/infra/savepoint.server'
 import { addDays, dayOf } from '~/shared/utils/calendar-day'
+import { DEFAULT_LOCALE } from '~/shared/utils/language'
+import { runWithLocale } from '~/shared/utils/locale-scope.server'
 
 const logger = createLogger('change-repetition')
 
@@ -68,8 +73,8 @@ const RULE_SELECT = {
  * takes over, changed on its own from then on when it was not; one its new day already has is dropped.
  *
  * Its kind's row is locked first, then its events, like the recurring-events job and creation. The people of published
- * schedules it moves are told (D67), and those it names when they are new to it or its rhythm changes (D72). A save that
- * changes nothing writes nothing. Null for a repetition that is not the congregation's.
+ * schedules it moves are told (D67), and so are those it gives a published assignment or takes one from, by the rule of a
+ * single event (tellChangedHands). A save that changes nothing writes nothing. Null for a repetition that is not the congregation's.
  */
 export async function changeRepetition(
   db: TransactionClient,
@@ -120,6 +125,8 @@ export async function changeRepetition(
     now,
   })
 
+  const touchedIds = planned.map(event => event.id)
+  const before = await assignmentsOfEvents(db, touchedIds, congregationId)
   const targetId = await writeRule(db, rule, { ...after, ...values }, { from, inPlace, congregationId })
   const follows = planned.filter(event => event.outcome === 'follows')
   await writeEvents(db, planned, {
@@ -165,27 +172,44 @@ export async function changeRepetition(
       ...(targetId === rule.id ? {} : { replacedBy: targetId }),
     },
   })
-  await tell(ctx, 'named', () =>
-    // Someone it already named is told again when the day or hours they were told change.
-    inSavepoint(db, () => tellNamed(db, targetId, rhythmChanges ? {} : readRuleAssignees(rule.assignees), ctx)),
+  // The assignments it gave or took away, by single events' rule, then those that only moved.
+  const newly = new Set<string>()
+  await tell(ctx, 'changed hands', () =>
+    inSavepoint(db, async () => {
+      const told = await tellChangedHands(db, before, {
+        ruleId: targetId,
+        eventIds: touchedIds,
+        congregationId,
+        actorId: ctx.actorId,
+        timeZone,
+      })
+      for (const key of told) newly.add(key)
+    }),
   )
   const places = new Map(events.map(event => [event.id, event]))
   await tell(ctx, 'moved', () =>
     inSavepoint(db, () =>
-      tellMoved(
-        db,
-        targetId,
-        moved.flatMap(event => places.get(event.id) ?? []),
-        // Told about the repetition when its rhythm changes, and then only.
-        { ...ctx, timeZone, namedTold: rhythmChanges },
+      inLanguageOf(db, congregationId, () =>
+        tellMoved(
+          db,
+          targetId,
+          moved.flatMap(event => places.get(event.id) ?? []),
+          { ...ctx, timeZone, newly },
+        ),
       ),
     ),
   )
   return result
 }
 
+/** Runs `fn` in the congregation's language: what a notice writes out, as when a person publishes. */
+async function inLanguageOf<T>(db: TransactionClient, congregationId: number, fn: () => Promise<T>): Promise<T> {
+  const locale = await localeOf(db, congregationId)
+  return runWithLocale(isLocale(locale) ? locale : DEFAULT_LOCALE, fn)
+}
+
 /** A notice that fails is logged and undoes only itself, never the change it follows. */
-async function tell(ctx: ChangeContext, notice: 'named' | 'moved', send: () => Promise<void>) {
+async function tell(ctx: ChangeContext, notice: 'changed hands' | 'moved', send: () => Promise<void>) {
   await send().catch(err => {
     if (err instanceof SavepointLostError) throw err
     logger.error('repetition notice failed', { err, notice, congregationId: ctx.congregationId })
