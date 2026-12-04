@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
 import { Permission } from '~/shared/types/permission'
 
-// What the programmes list receives: drafts only for whoever may act on them, each programme's actions by the rights
-// that route checks, the assignments to review only for whoever may reassign them and only before the programme, and
-// no template ids.
+// What the events list receives: drafts only for whoever may act on them, each event's actions by the rights that route
+// checks, its schedules only those the reader sees, the absences only for whoever may reassign them and only before the
+// event, and no template ids.
 
 const currentAccountContext = Symbol('currentAccountContext')
 const permissionsContext = Symbol('permissionsContext')
@@ -52,6 +53,8 @@ const extraDraft = vi.hoisted(() => ({ events: [] as number[] }))
 // What « has the congregation any programme » was asked (withDrafts), and whether the period holds any programme.
 const period = vi.hoisted(() => ({ empty: false, withDrafts: [] as boolean[] }))
 const dutiesOf = (eventId: number) => eventId * 10 + 2
+/** Each listed meeting's kind, as `programme` below makes them. */
+const KIND_OF: Record<number, number | null> = { 30: 4, 31: 4, 32: 5, 33: null, 34: 4 }
 vi.mock('~/features/events/server/programme-list.queries', () => ({
   congregationHasProgrammes: (
     _db: unknown,
@@ -71,16 +74,41 @@ vi.mock('~/features/events/server/programme-list.queries', () => ({
           return [
             id,
             [
-              { id: id * 10 + 1, kind: 'programme', status, slots: { total: 7, filled: 5, flagged: flagged[0] } },
-              { id: dutiesOf(id), kind: 'duty', status, slots: { total: 4, filled: 3, flagged: flagged[1] } },
+              {
+                id: id * 10 + 1,
+                name: null,
+                kind: 'programme',
+                status,
+                slots: { total: 7, filled: 5, flagged: flagged[0] },
+                holder: null,
+              },
+              {
+                id: dutiesOf(id),
+                name: null,
+                kind: 'duty',
+                status,
+                slots: { total: 4, filled: 3, flagged: flagged[1] },
+                holder: null,
+              },
               ...(extraDraft.events.includes(id)
-                ? [{ id: id * 10 + 3, kind: 'duty', status: 'draft', slots: { total: 2, filled: 0, flagged: 0 } }]
+                ? [
+                    {
+                      id: id * 10 + 3,
+                      name: 'Nettoyage',
+                      kind: 'duty',
+                      status: 'draft',
+                      slots: { total: 2, filled: 0, flagged: 0 },
+                      holder: null,
+                    },
+                  ]
                 : []),
             ],
           ]
         }),
       ),
     ),
+  repeatedEventIds: (_db: unknown, ids: number[]) => Promise.resolve(new Set(ids.filter(id => id !== 33))),
+  listKindChoices: () => Promise.resolve([{ id: 4, name: 'Modèle 4', color: '#3b82f6' }]),
   // Read as the reader: an event that is not for them is not listed (listProgrammes' own test).
   listProgrammes: (_db: unknown, { viewer }: { viewer: unknown }) =>
     Promise.resolve(
@@ -151,6 +179,20 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
 // What « Tout publier » / « Tout retirer » offer is publishActionsFor's integration test: faked here from the event's
 // status and the publish right the page hands it.
 vi.mock('~/features/events/server/event-publishing.server', () => ({
+  // The schedules the reader may publish (D8): every one with « Publier », otherwise those of the kinds whose programme
+  // and duties are both theirs, as scheduleRightsFor's fake publishes.
+  publishableScheduleIds: (_db: unknown, can: (permission: string) => boolean, _userId: number, ids: number[]) =>
+    Promise.resolve(
+      new Set(
+        ids
+          .filter(
+            id =>
+              can('can-publish-programs') ||
+              [responsibleFor.programme, responsibleFor.service].every(kinds => kinds.includes(KIND_OF[id] ?? -1)),
+          )
+          .flatMap(id => [id * 10 + 1, dutiesOf(id), id * 10 + 3]),
+      ),
+    ),
   publishActionsFor: (
     _db: unknown,
     _can: unknown,
@@ -202,8 +244,22 @@ async function load(
 const rows = (data: Awaited<ReturnType<typeof load>>) =>
   data.programmes.map(row => [
     row.id,
-    { edit: row.canEdit, delete: row.canDelete, publish: row.canRelease || row.canUnrelease, review: row.review },
+    {
+      edit: row.canEdit,
+      delete: row.canDelete,
+      publish: row.canRelease || row.canUnrelease,
+      review: row.schedules.reduce((total, chip) => total + chip.absent, 0),
+    },
   ])
+
+/** The slots of the schedules of a kind the reader sees on a row. */
+const slotsSeen = (row: ProgrammeRowData | undefined, kind: 'programme' | 'duty') =>
+  (row?.schedules ?? [])
+    .filter(chip => chip.kind === kind)
+    .reduce((sum, chip) => ({ total: sum.total + chip.total, filled: sum.filled + chip.filled }), {
+      total: 0,
+      filled: 0,
+    })
 
 describe('/programs — what the list receives', () => {
   it('shows a reader of programmes the published ones only, with nothing to act on', async () => {
@@ -222,7 +278,11 @@ describe('/programs — what the list receives', () => {
     try {
       const reader = await load([])
       const manager = await load([Permission.CanManagePrograms])
-      const services = (data: typeof reader) => data.programmes.find(row => row.id === 31)?.services
+      const services = (data: typeof reader) =>
+        slotsSeen(
+          data.programmes.find(row => row.id === 31),
+          'duty',
+        )
       expect(services(reader)).toEqual({ total: 4, filled: 3 })
       expect(services(manager)).toEqual({ total: 6, filled: 3 })
     } finally {
@@ -274,14 +334,15 @@ describe('/programs — what the list receives', () => {
     expect(data.canCreate).toBe(true)
   })
 
-  // A meeting holding two duties schedules: the responsible of one opens its draft, under preparation, from the list.
-  it('lists a draft to the responsible of one of its duties schedules, with nothing of the others to review', async () => {
+  // A meeting holding two duties schedules: the responsible of one opens its draft, under preparation, from the list,
+  // with the absences on the schedule they fill (2), none on the programme they cannot reassign (1).
+  it('lists a draft to the responsible of one of its duties schedules, with only their own absences', async () => {
     const data = await load([], { someDuties: [5] })
 
     expect(rows(data)).toEqual([
       [30, { edit: false, delete: false, publish: false, review: 0 }],
       [31, { edit: false, delete: false, publish: false, review: 0 }],
-      [32, { edit: false, delete: false, publish: false, review: 0 }],
+      [32, { edit: false, delete: false, publish: false, review: 2 }],
     ])
   })
 
@@ -289,7 +350,7 @@ describe('/programs — what the list receives', () => {
   it('counts a duties schedule’s responsible its services on a draft, and none of the programme they cannot see', async () => {
     const data = await load([], { someDuties: [5] })
     const row = data.programmes.find(each => each.id === 32)
-    expect({ parts: row?.parts, services: row?.services }).toEqual({
+    expect({ parts: slotsSeen(row, 'programme'), services: slotsSeen(row, 'duty') }).toEqual({
       parts: { total: 0, filled: 0 },
       services: { total: 4, filled: 3 },
     })
@@ -313,15 +374,32 @@ describe('/programs — what the list receives', () => {
 
     expect(JSON.stringify(data)).not.toContain('templateId')
     expect(data.programmes[0]).toMatchObject({
-      kind: { name: 'Modèle 4', color: '#3b82f6' },
-      parts: { total: 7, filled: 5 },
+      kind: { id: 4, name: 'Modèle 4', color: '#3b82f6' },
+      repeated: true,
+      schedules: [{ kind: 'programme', total: 7, filled: 5 }, { kind: 'duty' }],
     })
   })
 
-  it('runs from today to the end of next month by default', async () => {
+  it('reads « À venir » from today to the end of the eighth week by default', async () => {
     const data = await load([])
 
-    expect(data.period).toEqual({ from: '2026-11-09', to: '2026-12-31' })
+    expect(data.window).toMatchObject({ view: 'upcoming', period: { from: '2026-11-09', to: '2027-01-03' } })
+    expect(data.kinds).toEqual([{ id: 4, name: 'Modèle 4', color: '#3b82f6' }])
+  })
+
+  // « À préparer » holds what this reader can prepare (D64): the drafts and open slots of their schedules, ahead.
+  it('marks what each reader may prepare, and nothing over', async () => {
+    const prepared = (data: Awaited<ReturnType<typeof load>>) =>
+      data.programmes.filter(row => row.toPrepare).map(row => row.id)
+
+    expect(prepared(await load([Permission.CanManagePrograms, Permission.CanPublishPrograms]))).toEqual([
+      31, 32, 33, 34,
+    ])
+    expect(prepared(await load([]))).toEqual([])
+    expect((await load([])).programmes.map(row => [row.id, row.over])).toEqual([
+      [30, true],
+      [31, false],
+    ])
   })
 
   // Asked only for an empty period: whether the congregation has any programme, counting drafts for whoever may act on

@@ -3,7 +3,6 @@ import { ChevronRight } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { Link } from 'react-router'
 
-import { EventStatus } from '~/features/events/model/event-status.type'
 import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -31,8 +30,8 @@ interface ProgrammeWeekTableProps {
 }
 
 /**
- * The programmes in one table, a section of rows per week from Monday to Sunday; a week folds away, and one without a
- * programme says so, with the way to create it. The header box selects the rows shown that the reader may act on.
+ * The events in one table, a section of rows per week from Monday to Sunday; a week folds away, and one without an
+ * event says so, with the way to create it. The header box selects the rows shown that the reader may act on.
  */
 export function ProgrammeWeekTable({
   weeks,
@@ -53,7 +52,7 @@ export function ProgrammeWeekTable({
   const selectionColumn = selectable.length > 0
   const allSelected = selectionColumn && selectable.every(row => selected.has(row.id))
   const someSelected = !allSelected && selectable.some(row => selected.has(row.id))
-  const columns = selectionColumn ? 6 : 5
+  const columns = selectionColumn ? 3 : 2
   const thisYear = dayOf(now, timeZone).slice(0, 4)
 
   return (
@@ -76,10 +75,7 @@ export function ProgrammeWeekTable({
               </th>
             )}
             <th className={HEAD}>{m.programs_table_programme()}</th>
-            <th className={cn(HEAD, 'text-right')}>{m.programs_table_parts()}</th>
-            <th className={cn(HEAD, 'text-right')}>{m.programs_table_services()}</th>
-            <th className={HEAD}>{m.programs_table_status()}</th>
-            <th className={HEAD}>{m.programs_table_review()}</th>
+            <th className={cn(HEAD, 'text-right')}>{m.programs_table_schedules()}</th>
           </tr>
         </thead>
         <tbody>
@@ -106,9 +102,10 @@ export function ProgrammeWeekTable({
 
             const open = !folded[week.monday]
             const rows = week.items.map(row => row.item)
-            const review = rows.reduce((total, row) => total + row.review, 0)
-            // Red as soon as one published programme of the week has someone away on the day of their part.
-            const urgent = rows.some(row => row.review > 0 && row.status !== EventStatus.Draft)
+            const chips = rows.flatMap(row => row.schedules)
+            const review = chips.reduce((total, chip) => total + chip.absent, 0)
+            // Red as soon as one published schedule of the week has someone away on the day of their part.
+            const urgent = chips.some(chip => chip.absent > 0 && chip.published)
             return (
               <Fragment key={week.monday}>
                 <tr>
@@ -127,12 +124,16 @@ export function ProgrammeWeekTable({
                             open && 'rotate-90',
                           )}
                         />
-                        <span className="font-semibold">{label}</span>
+                        <span className="whitespace-nowrap font-semibold">{label}</span>
                       </button>
                       {week.monday === currentWeek && (
-                        <span className="font-medium text-brand-text text-xs">{m.programs_this_week()}</span>
+                        <span className="whitespace-nowrap font-medium text-brand-text text-xs max-md:hidden">
+                          {m.programs_this_week()}
+                        </span>
                       )}
-                      <span className="text-faint tabular-nums">{weekCount(rows)}</span>
+                      <span className="text-faint tabular-nums max-md:hidden">
+                        {m.programs_count({ count: rows.length })}
+                      </span>
                       <span className="flex-1" />
                       {review > 0 && (
                         <Status tone={urgent ? 'danger' : 'warning'}>
@@ -197,12 +198,4 @@ function EmptyWeek({
       </td>
     </tr>
   )
-}
-
-/** « 2 évènements », « 2 évènements · 1 sans programme »: those waiting for their programme are among them. */
-function weekCount(rows: ProgrammeRowData[]): string {
-  const awaiting = rows.filter(row => row.awaitingProgramme).length
-  return [m.programs_count({ count: rows.length }), awaiting > 0 && m.programs_awaiting_count({ count: awaiting })]
-    .filter(Boolean)
-    .join(' · ')
 }

@@ -1,5 +1,6 @@
 import { isDutyHeld } from '~/features/events/model/duty-holder'
 import { isAwaitingProgramme, programmeTemplate } from '~/features/events/model/empty-meetings'
+import type { ScheduleHolder } from '~/features/events/model/programme-list.type'
 import { VISIBLE_EVENT } from '~/features/events/model/visibility'
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
@@ -100,17 +101,36 @@ export async function listProgrammes(
   })
 }
 
-/** A schedule of a listed meeting with its own slots, for the page to count only what the reader sees. */
+/** A schedule of a listed meeting with its own slots, for the page to show only what the reader sees. */
 export interface ScheduleSlots {
   id: number
+  name: string | null
   kind: string
   status: string
   slots: SlotCounts
+  /** Who holds its first slot, when held: its chip names the holder of a schedule with one slot. */
+  holder: ScheduleHolder | null
+}
+
+const NAMED = { select: { firstname: true, lastname: true } } as const
+
+/** A slot's holder: a person (or an external speaker, by name), a group or a text (D13). */
+function holderOf(item: {
+  assignee: { firstname: string; lastname: string } | null
+  assigneeGroup: { name: string } | null
+  assigneeText: string | null
+  externalSpeaker: { name: string } | null
+}): ScheduleHolder | null {
+  if (item.assignee != null) return { person: item.assignee }
+  if (item.assigneeGroup != null) return { group: item.assigneeGroup.name }
+  if (item.assigneeText != null) return { text: item.assigneeText }
+  return item.externalSpeaker == null ? null : { text: item.externalSpeaker.name }
 }
 
 /**
- * Each meeting's schedules with their own slots, by event id (user, 2026-11-27: a draft schedule the reader cannot see
- * is not counted). Slots count as listProgrammes counts them: a part held in several rooms is a slot in each.
+ * Each meeting's schedules with their own slots and the holder of their first, by event id (user, 2026-11-27: a draft
+ * schedule the reader cannot see is not counted). Slots count as listProgrammes counts them: a part held in several
+ * rooms is a slot in each.
  */
 export async function scheduleSlotCounts(
   db: TransactionClient,
@@ -122,6 +142,7 @@ export async function scheduleSlotCounts(
     select: {
       id: true,
       eventId: true,
+      name: true,
       kind: true,
       status: true,
       items: {
@@ -131,8 +152,12 @@ export async function scheduleSlotCounts(
           assigneeText: true,
           externalSpeakerId: true,
           hasConflict: true,
+          assignee: NAMED,
+          assigneeGroup: { select: { name: true } },
+          externalSpeaker: { select: { name: true } },
           rooms: { select: { assigneeId: true, externalSpeakerId: true, hasConflict: true } },
         },
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
       },
     },
     orderBy: [{ order: 'asc' }, { id: 'asc' }],
@@ -148,9 +173,34 @@ export async function scheduleSlotCounts(
           }))
         : [{ filled: isDutyHeld(item) || item.externalSpeakerId != null, hasConflict: item.hasConflict }],
     )
-    byEvent.set(eventId, [...(byEvent.get(eventId) ?? []), { ...schedule, slots: counts(slots) }])
+    const first = items[0]
+    const holder = first == null ? null : holderOf(first)
+    byEvent.set(eventId, [...(byEvent.get(eventId) ?? []), { ...schedule, slots: counts(slots), holder }])
   }
   return byEvent
+}
+
+/** The congregation's event types, for the list's « Types » filter: every one, so a type with no event yet is there. */
+export function listKindChoices(db: TransactionClient, congregationId: number) {
+  return db.eventTemplate.findMany({
+    where: { congregationId },
+    select: { id: true, name: true, color: true },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+  })
+}
+
+/** The listed events a repetition made: the list's repeat marker. Given events the reader was shown already. */
+export async function repeatedEventIds(
+  db: TransactionClient,
+  eventIds: readonly number[],
+  congregationId: number,
+): Promise<Set<number>> {
+  if (eventIds.length === 0) return new Set()
+  const repeated = await db.event.findMany({
+    where: { id: { in: [...eventIds] }, congregationId, recurrenceRuleId: { not: null } },
+    select: { id: true },
+  })
+  return new Set(repeated.map(event => event.id))
 }
 
 /** Whether a programme the reader may see exists at all, drafts counted only for a reader who may see them: the empty list says which. */

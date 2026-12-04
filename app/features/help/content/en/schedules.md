@@ -5,7 +5,7 @@ title: How do I prepare and publish a meeting’s schedules?
 summary: Publish each schedule at its own pace, add one, rename it, delete it, change the meeting’s kind.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: schedule, schedules, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge, length, several days, whole days, group, free text
+keywords: schedule, schedules, events list, upcoming, to prepare, past, types, filters, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge, length, several days, whole days, group, free text
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -27,6 +27,12 @@ A services schedule can also be filled in the event form, like the conductors of
 In **Meetings › Events**, **New** opens **Create a new event**: pick a type and a day. The times of the type’s latest recurring event are filled in already, or its last day when it lasts whole days: change them if this event has others. The event comes with the schedules its type uses, shown on the page before you create it, and then opens so you can complete it. Regular meetings create themselves, two months ahead. If the type already has an event that day, the page offers **See this event** instead of creating a second one.
 
 A schedule a meeting does not need can be deleted afterwards from that meeting. A meeting has one spiritual schedule, and as many services schedules as needed: another services template (a videoconference, a cleaning…) is added with **Add a schedule**.
+
+## The events list
+
+In **Meetings › Events**, each event fits on one line: its day, its time, its name, the repeat sign when a recurrence made it, and a tag for each schedule you can see, with its state: **empty**, **unfilled**, **5 of 7**, **to publish**, **published**, or who holds its only slot. The tag also says how many people are away on the day of their part, to those who can replace them: orange while the schedule is a draft, red once it is published. An event without a schedule offers **Add a schedule**.
+
+**Upcoming** shows the next eight weeks, **Past** the last eight, and **Show 8 more weeks**, under the list, goes further. **To prepare** keeps only what you can prepare: a schedule to publish, a slot to fill, someone away to replace. **Filters** chooses the **Types** shown, which the list remembers for you on this device, and **Dates** in place of the weeks. The search reads the weeks shown.
 
 ## Events lasting several days
 

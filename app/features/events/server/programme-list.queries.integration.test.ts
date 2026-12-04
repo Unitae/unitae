@@ -15,7 +15,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { scheduleSlotCounts } = await import('./programme-list.queries')
+const { repeatedEventIds, scheduleSlotCounts } = await import('./programme-list.queries')
 
 class Rollback extends Error {}
 
@@ -60,8 +60,115 @@ it('counts each schedule’s own slots, with its status', async () => {
     if (!(error instanceof Rollback)) throw error
   }
   expect(read).toEqual([
-    { which: 'programme', kind: 'programme', status: 'published', slots: { total: 1, filled: 1, flagged: 0 } },
-    { which: 'visio', kind: 'duty', status: 'published', slots: { total: 1, filled: 1, flagged: 0 } },
-    { which: 'cleaning', kind: 'duty', status: 'draft', slots: { total: 2, filled: 1, flagged: 1 } },
+    {
+      which: 'programme',
+      name: 'Programme',
+      kind: 'programme',
+      status: 'published',
+      slots: { total: 1, filled: 1, flagged: 0 },
+      holder: { person: { firstname: 'Paul', lastname: 'L' } },
+    },
+    {
+      which: 'visio',
+      name: 'Visio',
+      kind: 'duty',
+      status: 'published',
+      slots: { total: 1, filled: 1, flagged: 0 },
+      holder: { person: { firstname: 'Paul', lastname: 'L' } },
+    },
+    {
+      which: 'cleaning',
+      name: 'Nettoyage',
+      kind: 'duty',
+      status: 'draft',
+      slots: { total: 2, filled: 1, flagged: 1 },
+      holder: { person: { firstname: 'Paul', lastname: 'L' } },
+    },
   ])
+})
+
+// The chip of a schedule with one slot names who holds it (TourB-Liste): a group, a text, or nobody yet.
+it('names the holder of each schedule’s first slot: a group, a text, or nobody', async () => {
+  let read: unknown
+  try {
+    await testDb.$transaction(async tx => {
+      const stamp = `list-holders-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+      const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+      await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+      const leader = (await tx.member.create({ data: { firstname: 'Rémi', lastname: 'R', congregationId } })).id
+      const group = (
+        await tx.publisherGroup.create({ data: { name: 'Sud', adress: '', responsibleId: leader, congregationId } })
+      ).id
+      const day = new Date('2027-03-08T00:00:00Z')
+      const eventId = (
+        await tx.event.create({ data: { name: 'Nettoyage', startDate: day, endDate: day, congregationId } })
+      ).id
+      const holders = [{ assigneeGroupId: group }, { assigneeText: 'Assemblée de Blois' }, {}]
+      const names = ['Groupe', 'Texte', 'Personne']
+      for (const [order, holder] of holders.entries()) {
+        const scheduleId = (
+          await tx.schedule.create({
+            data: { eventId, kind: 'duty', order, status: 'draft', name: names[order], congregationId },
+          })
+        ).id
+        await tx.item.create({ data: { eventId, scheduleId, ...holder, congregationId } })
+      }
+      const counts = await scheduleSlotCounts(tx as unknown as TransactionClient, [eventId], congregationId)
+      read = (counts.get(eventId) ?? []).map(schedule => [schedule.name, schedule.holder])
+      throw new Rollback()
+    })
+  } catch (error) {
+    if (!(error instanceof Rollback)) throw error
+  }
+  expect(read).toEqual([
+    ['Groupe', { group: 'Sud' }],
+    ['Texte', { text: 'Assemblée de Blois' }],
+    ['Personne', null],
+  ])
+})
+
+// The repeat marker: an event a repetition made, and none other.
+it('tells the events a repetition made', async () => {
+  let read: unknown
+  try {
+    await testDb.$transaction(async tx => {
+      const stamp = `list-repeated-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+      const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+      await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+      const kind = await tx.eventTemplate.create({ data: { name: 'Prédication', key: stamp, congregationId } })
+      const rule = await tx.recurrenceRule.create({
+        data: {
+          eventKindId: kind.id,
+          weekDay: 6,
+          startTime: '09:30',
+          endTime: '10:00',
+          validFrom: '2027-01-01',
+          congregationId,
+        },
+      })
+      const day = new Date('2027-03-06T08:30:00Z')
+      const event = (recurrenceRuleId: number | null) =>
+        tx.event
+          .create({
+            data: {
+              name: 'Prédication',
+              startDate: day,
+              endDate: day,
+              templateId: kind.id,
+              recurrenceRuleId,
+              ...(recurrenceRuleId == null ? {} : { occurrenceDay: '2027-03-06' }),
+              congregationId,
+            },
+          })
+          .then(row => row.id)
+      const repeated = await event(rule.id)
+      const once = await event(null)
+      const found = await repeatedEventIds(tx as unknown as TransactionClient, [repeated, once], congregationId)
+      read = { repeated: found.has(repeated), once: found.has(once) }
+      throw new Rollback()
+    })
+  } catch (error) {
+    if (!(error instanceof Rollback)) throw error
+  }
+  expect(read).toEqual({ repeated: true, once: false })
 })

@@ -1845,32 +1845,6 @@
             }
         }
     ],
-    "programs_awaiting_count": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} sem programa",
-                "countPlural=*": "{count} sem programa"
-            }
-        }
-    ],
-    "programs_drafts_count": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} rascunho",
-                "countPlural=*": "{count} rascunhos"
-            }
-        }
-    ],
     "programs_new_button": "Novo",
     "programs_panel_previous_part": "Parte anterior",
     "programs_panel_next_part": "Parte seguinte",
@@ -1878,15 +1852,8 @@
     "programs_panel_next_service": "Serviço seguinte",
     "programs_weeks_hint": "As semanas decorrem de segunda-feira a domingo",
     "programs_filter_label": "Quais eventos",
-    "programs_filter_all": "Todos",
-    "programs_filter_drafts": "Rascunhos",
-    "programs_filter_review": "A verificar",
     "programs_table_label": "Eventos, semana a semana",
     "programs_table_programme": "Evento",
-    "programs_table_parts": "Partes",
-    "programs_table_services": "Serviços",
-    "programs_table_status": "Estado",
-    "programs_table_review": "A verificar",
     "programs_select_all": "Selecionar os eventos apresentados",
     "programs_select_one": "Selecionar {name} em {date}",
     "programs_week_of": "Semana de {date}",
@@ -1894,51 +1861,7 @@
     "programs_week_empty": "sem eventos",
     "programs_week_create": "Criar",
     "programs_week_create_aria": "Criar um evento na semana de {date}",
-    "programs_absent": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} pessoa ausente",
-                "countPlural=*": "{count} pessoas ausentes"
-            }
-        }
-    ],
-    "programs_parts_short": [
-        {
-            "declarations": [
-                "input total",
-                "local totalPlural = total: plural"
-            ],
-            "selectors": ["totalPlural"],
-            "match": {
-                "totalPlural=one": "{filled}/{total} parte",
-                "totalPlural=*": "{filled}/{total} partes"
-            }
-        }
-    ],
-    "programs_services_short": [
-        {
-            "declarations": [
-                "input total",
-                "local totalPlural = total: plural"
-            ],
-            "selectors": ["totalPlural"],
-            "match": {
-                "totalPlural=one": "{filled}/{total} serviço",
-                "totalPlural=*": "{filled}/{total} serviços"
-            }
-        }
-    ],
-    "programs_none_in_period_title": "Não há eventos de {from} a {to}",
     "programs_none_in_period_description": "Os próximos eventos ainda não foram criados.",
-    "programs_no_drafts_title": "Não há rascunhos",
-    "programs_no_drafts_description": "Todos os eventos do período estão publicados.",
-    "programs_nothing_to_review_title": "Nada a verificar",
-    "programs_nothing_to_review_description": "Ninguém está ausente num dia em que tenha uma designação ou tarefa nestas semanas.",
     "programs_selection": [
         {
             "declarations": [
@@ -8471,6 +8394,44 @@
             "match": {
                 "countPlural=one": "{count} recorrência copiada, sem as suas pessoas.",
                 "countPlural=*": "{count} recorrências copiadas, sem as suas pessoas."
+            }
+        }
+    ],
+    "programs_list_view_upcoming": "Próximos",
+    "programs_list_view_prepare": "Por preparar",
+    "programs_list_view_past": "Passados",
+    "programs_list_search_label": "Pesquisar eventos",
+    "programs_list_search_placeholder": "Pesquisar…",
+    "programs_list_shown_until": "Até {date}",
+    "programs_list_shown_since": "Desde {date}",
+    "programs_list_more_weeks": "Mostrar mais {count} semanas",
+    "programs_list_nothing_upcoming": "Não há eventos próximos nestas semanas",
+    "programs_list_nothing_to_prepare": "Nada por preparar nestas semanas",
+    "programs_list_nothing_past": "Não há eventos passados nestas semanas",
+    "programs_list_no_match": "Nenhum evento corresponde a «{query}» nestas semanas",
+    "programs_filter_types": "Tipos",
+    "programs_filter_types_all": "Todos os tipos",
+    "programs_filter_dates": "Datas",
+    "programs_filter_dates_from": "De",
+    "programs_filter_dates_to": "Até",
+    "programs_table_schedules": "Planeamentos",
+    "programs_repeated": "Evento recorrente",
+    "programs_chip_published": "publicado",
+    "programs_chip_published_count": "publicado · {filled} de {total}",
+    "programs_chip_count": "{filled} de {total}",
+    "programs_chip_empty": "vazio",
+    "programs_chip_open": "por preencher",
+    "programs_chip_to_publish": "por publicar",
+    "programs_chip_absent": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} ausente",
+                "countPlural=*": "{count} ausentes"
             }
         }
     ]
