@@ -20,6 +20,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatDateForInput, formatEventDate } from '~/shared/utils/event-time'
 import { formatGroupName } from '~/shared/utils/format-group-name'
 import { formatPersonName } from '~/shared/utils/format-person-name'
+import { sanitizeText } from '~/shared/utils/sanitize-text'
 
 export type PersonalCalendarItem = {
   uid: string
@@ -58,8 +59,6 @@ export async function getPersonalAssignments(
   const congregation = await db.congregation.findUnique({ where: { id: congregationId }, select: { timezone: true } })
   const when = eventSpan(congregation?.timezone ?? 'Europe/Paris')
 
-  // Read as anyone, whatever their rights: their own audiences, not every private event.
-  const viewer = await eventViewer(db, { can: () => false, account: { id: userId, memberId, congregationId } })
   const [parts, serviceParts, daysOff, audienceEvents] = await Promise.all([
     memberId != null
       ? db.item.findMany({
@@ -93,7 +92,7 @@ export async function getPersonalAssignments(
       where: { congregationId, ...absencesOf({ accountId: userId, memberId }), startDate: { gte: since } },
       orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
     }),
-    viewer.prepares ? Promise.resolve([]) : audienceEventsOf(db, viewer, congregationId, since),
+    ownAudienceEvents(db, { id: userId, memberId, congregationId }, since),
   ])
 
   return [
@@ -106,12 +105,22 @@ export async function getPersonalAssignments(
   ]
 }
 
+/** The private events of the reader's audiences, read as anyone whatever their rights: their own, not every one (D81). */
+async function ownAudienceEvents(
+  db: TransactionClient,
+  account: { id: number; memberId: number | null; congregationId: number },
+  since: Date,
+): Promise<AudienceEvent[]> {
+  const viewer = await eventViewer(db, { can: () => false, account })
+  return viewer.prepares ? [] : audienceEventsOf(db, viewer, account.congregationId, since)
+}
+
 /** A private event of the reader's audiences: its name, its hours, and the answers its documents show (D81). */
 function audienceEventToItem(event: AudienceEvent, when: EventSpan): PersonalCalendarItem {
   return {
     uid: `audience-event-${event.id}`,
     kind: 'audience-event',
-    summary: event.name,
+    summary: sanitizeText(event.name),
     description: event.answers
       .flatMap(answer => answerText(answer).map(value => m.calendar_feed_answer({ label: answer.label, value })))
       .join('\n'),
@@ -120,9 +129,14 @@ function audienceEventToItem(event: AudienceEvent, when: EventSpan): PersonalCal
   }
 }
 
-/** An answer as text: a person by name, a day in words, anything else as typed, its lines on one. */
+/** An answer as the board writes it: a person by name, a day in words, anything else as typed, its lines on one. */
 function answerText(answer: AudienceEvent['answers'][number]): string[] {
-  if (answer.type === 'person') return answer.member == null ? [] : [formatPersonName(answer.member)]
+  if (answer.type === 'person') {
+    if (answer.member == null) return []
+    return [
+      answer.member.anonymizedAt != null ? m.board_read_status_anonymized_user() : formatPersonName(answer.member),
+    ]
+  }
   const value = answer.value.trim()
   if (answer.type === 'date' && LOCAL_DAY.test(value)) {
     // Noon UTC names the same day in every zone.
@@ -136,7 +150,7 @@ function answerText(answer: AudienceEvent['answers'][number]): string[] {
     : [
         value
           .split('\n')
-          .map(line => line.trim())
+          .map(line => sanitizeText(line.trim()))
           .filter(Boolean)
           .join(' / '),
       ]

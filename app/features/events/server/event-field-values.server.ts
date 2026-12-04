@@ -119,6 +119,8 @@ export async function setEventFieldValues(
       })
     }
   }
+  // Its last change moves with its answers: a calendar showing them takes them again (the feed, D81).
+  await db.event.updateMany({ where: { id: eventId, congregationId }, data: { updatedAt: new Date() } })
   await auditInTransaction(db, {
     action: AuditAction.EventFieldValuesChanged,
     congregationId,

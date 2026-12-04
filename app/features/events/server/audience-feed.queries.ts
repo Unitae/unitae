@@ -14,7 +14,7 @@ export interface AudienceEvent {
     label: string
     type: string
     value: string
-    member: { firstname: string | null; lastname: string | null } | null
+    member: { firstname: string | null; lastname: string | null; anonymizedAt: Date | null } | null
   }[]
 }
 
@@ -55,7 +55,7 @@ export async function audienceEventsOf(
         select: {
           value: true,
           field: { select: { id: true, name: true, type: true, order: true, eventKindId: true } },
-          member: { select: { firstname: true, lastname: true } },
+          member: { select: { firstname: true, lastname: true, anonymizedAt: true } },
         },
       },
     },

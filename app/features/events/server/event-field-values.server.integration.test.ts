@@ -84,6 +84,34 @@ describe('an event’s answers', () => {
     })
   })
 
+  // A calendar keeps an entry whose last change did not move (D81, the feed shows the answers documents show): a saved
+  // or cleared answer moves its event's, an answer saved as it was does not.
+  it('moves its event’s last change when an answer is saved or cleared, never when nothing changes', async () => {
+    let changes = { saved: 0, same: 0, cleared: 0, old: 0 }
+    await inCongregation(async fixture => {
+      const { db, congregationId, actorId, eventId } = fixture
+      const q = await questions(fixture)
+      const old = new Date('2026-01-01T00:00:00Z')
+      const lastChange = async () =>
+        (await db.event.findFirstOrThrow({ where: { id: eventId }, select: { updatedAt: true } })).updatedAt.getTime()
+      const reset = () => db.event.update({ where: { id: eventId }, data: { updatedAt: old } })
+      const save = (value: string) =>
+        setEventFieldValues(db, eventId, [{ fieldId: q.Lieu, value }], congregationId, actorId)
+      await reset()
+      await save('Annexe')
+      const saved = await lastChange()
+      await reset()
+      await save('Annexe')
+      const same = await lastChange()
+      await reset()
+      await save('')
+      changes = { saved, same, cleared: await lastChange(), old: old.getTime() }
+    })
+    expect(changes.saved).toBeGreaterThan(changes.old)
+    expect(changes.same).toBe(changes.old)
+    expect(changes.cleared).toBeGreaterThan(changes.old)
+  })
+
   it('refuses an answer its question cannot take, saving none of the batch', async () => {
     await inCongregation(async fixture => {
       const { db, congregationId, actorId, eventId, otherKindId } = fixture
