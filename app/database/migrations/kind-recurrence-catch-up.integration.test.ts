@@ -1,0 +1,179 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { PrismaClient } from '~/database/generated/client'
+import { dayOf } from '~/shared/utils/calendar-day'
+
+// 20261219090000_kind_recurrence_catch_up does once what the previous image's job still did from a kind's own weekday,
+// hours and mark (plan 8a-3a): a recurring kind holding no repetition gets its first, as planKindRule makes it, and a
+// kind's only repetition with no mark takes the kind's. The file runs whole, twice, in a transaction rolled back, against
+// DB_URL (the schema owner); CI has applied it already.
+const testDb = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 3, connectionTimeoutMillis: 5000 }),
+})
+
+const SQL = readFileSync(join(import.meta.dirname, '20261219090000_kind_recurrence_catch_up', 'migration.sql'), 'utf8')
+// A zone far from UTC: a day there is not UTC's.
+const ZONE = 'Pacific/Auckland'
+
+class Rollback extends Error {}
+
+interface RuleRead {
+  kind: string
+  weekDay: number
+  startTime: string
+  endTime: string
+  validFrom: string
+  validUntil: string | null
+  generatedUntil: string | null
+  restricted: boolean
+  audience: { memberId: number | null }[]
+}
+
+let outcome: { rules: RuleRead[]; again: number; first: number; member: number; today: string }
+
+beforeAll(async () => {
+  try {
+    await testDb.$transaction(
+      async tx => {
+        const stamp = `catch-up-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+        const congregationId = (
+          await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true, timezone: ZONE } })
+        ).id
+        const member = (await tx.member.create({ data: { firstname: 'Marie', lastname: 'M', congregationId } })).id
+        const kind = (key: string, data: Record<string, unknown> = {}) =>
+          tx.eventTemplate
+            .create({
+              data: {
+                name: key,
+                key: `${stamp}-${key}`,
+                startTime: '19:00',
+                endTime: '20:45',
+                congregationId,
+                ...data,
+              },
+            })
+            .then(row => row.id)
+        const rule = (eventKindId: number, data: Record<string, unknown> = {}) =>
+          tx.recurrenceRule.create({
+            data: {
+              eventKindId,
+              weekDay: 4,
+              startTime: '19:00',
+              endTime: '20:45',
+              validFrom: '2026-01-01',
+              congregationId,
+              ...data,
+            },
+          })
+
+        // Its first event on 2 June in Auckland (1 June in UTC), private to one person, a mark of its own.
+        const past = await kind('past', { weekDay: 2, generatedUntil: '2027-01-05', restricted: true })
+        await tx.eventAudience.create({ data: { eventKindId: past, memberId: member, congregationId } })
+        for (const startDate of ['2026-06-01T15:00:00Z', '2027-03-02T06:00:00Z']) {
+          await tx.event.create({
+            data: {
+              name: 'past',
+              startDate: new Date(startDate),
+              endDate: new Date(startDate),
+              templateId: past,
+              congregationId,
+            },
+          })
+        }
+        await kind('fresh', { weekDay: 6, startTime: '10:00', endTime: '11:45' })
+        await kind('days', { weekDay: 1, wholeDays: true, durationDays: 7, startTime: '', endTime: '' })
+        await kind('none', { weekDay: null })
+        await kind('bad-day', { weekDay: 9 })
+        await kind('bad-hours', { weekDay: 3, startTime: '7h', endTime: '9h' })
+        const ended = await kind('ended', { weekDay: 4 })
+        await rule(ended, { validUntil: '2026-06-30', generatedUntil: '2026-06-25' })
+        const single = await kind('single', { weekDay: 4, generatedUntil: '2027-02-01' })
+        await rule(single)
+        const several = await kind('several', { weekDay: 4, generatedUntil: '2027-02-01' })
+        await rule(several)
+        await rule(several, { weekDay: 5 })
+        await tx.eventTemplate.create({
+          data: { name: 'Autre', key: 'freeform', weekDay: 2, congregationId },
+        })
+
+        await tx.$executeRawUnsafe(SQL)
+        const read = () =>
+          tx.recurrenceRule.findMany({
+            where: { congregationId },
+            orderBy: [{ eventKind: { key: 'asc' } }, { weekDay: 'asc' }],
+            select: {
+              eventKind: { select: { key: true } },
+              weekDay: true,
+              startTime: true,
+              endTime: true,
+              validFrom: true,
+              validUntil: true,
+              generatedUntil: true,
+              restricted: true,
+              audience: { select: { memberId: true } },
+            },
+          })
+        const rules = (await read()).map(({ eventKind, ...row }) => ({
+          kind: eventKind.key.replace(`${stamp}-`, ''),
+          ...row,
+        }))
+        await tx.$executeRawUnsafe(SQL)
+        outcome = { rules, first: rules.length, again: (await read()).length, member, today: dayOf(new Date(), ZONE) }
+        throw new Rollback()
+      },
+      { timeout: 30_000 },
+    )
+  } catch (caught) {
+    if (!(caught instanceof Rollback)) throw caught
+  }
+})
+
+afterAll(async () => {
+  await testDb.$disconnect()
+})
+
+describe('kind_recurrence_catch_up', () => {
+  const ruleOf = (kind: string) => outcome.rules.filter(rule => rule.kind === kind)
+
+  it('gives a recurring kind its first repetition from its first event, in its zone, with its mark and its audience', () => {
+    expect(ruleOf('past')).toEqual([
+      {
+        kind: 'past',
+        weekDay: 2,
+        startTime: '19:00',
+        endTime: '20:45',
+        validFrom: '2026-06-02',
+        validUntil: null,
+        generatedUntil: '2027-01-05',
+        restricted: true,
+        audience: [{ memberId: outcome.member }],
+      },
+    ])
+  })
+
+  it('starts one with no event today, in its zone, and one of whole days without hours to read', () => {
+    expect(ruleOf('fresh')).toMatchObject([
+      { weekDay: 6, startTime: '10:00', validFrom: outcome.today, restricted: false },
+    ])
+    expect(ruleOf('days')).toMatchObject([{ weekDay: 1, validFrom: outcome.today }])
+  })
+
+  it('gives none to a kind with no weekday, one it cannot read, one holding a repetition, or the system kind', () => {
+    for (const kind of ['none', 'bad-day', 'bad-hours']) expect(ruleOf(kind)).toEqual([])
+    expect(ruleOf('ended')).toHaveLength(1)
+    expect(outcome.rules.filter(rule => rule.kind === 'freeform')).toEqual([])
+  })
+
+  it('gives a kind’s only repetition with no mark the kind’s, and leaves one among several as it is', () => {
+    expect(ruleOf('single').map(rule => rule.generatedUntil)).toEqual(['2027-02-01'])
+    expect(ruleOf('several').map(rule => rule.generatedUntil)).toEqual([null, null])
+    expect(ruleOf('ended').map(rule => rule.generatedUntil)).toEqual(['2026-06-25'])
+  })
+
+  it('changes nothing when run again', () => {
+    expect(outcome.first).toBe(7)
+    expect(outcome.again).toBe(outcome.first)
+  })
+})
