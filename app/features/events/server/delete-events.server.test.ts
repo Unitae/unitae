@@ -171,6 +171,7 @@ describe('bulkDeleteEvents', () => {
       where: {
         congregationId: 42,
         status: 'pending',
+        type: { not: 'programme.assignment.unassigned' },
         OR: [
           { entityType: 'Item', entityId: { in: [1001, 2001] } },
           { entityType: 'EventPart', entityId: { in: [100] } },

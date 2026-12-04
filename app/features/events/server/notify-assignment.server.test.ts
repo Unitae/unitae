@@ -6,7 +6,8 @@ vi.mock('~/shared/infra/db.server', () => ({
     $executeRawUnsafe: vi.fn(() => Promise.resolve(0)),
     userAccount: { findFirst: vi.fn() },
     item: { findMany: vi.fn(), findFirst: vi.fn() },
-    notificationEvent: { updateMany: vi.fn() },
+    // Nobody was about to be told they no longer have it.
+    notificationEvent: { findFirst: vi.fn(() => Promise.resolve(null)), updateMany: vi.fn() },
   },
 }))
 

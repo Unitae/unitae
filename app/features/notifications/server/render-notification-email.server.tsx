@@ -41,3 +41,38 @@ export function renderNotificationEmail(
     react: def.renderEmail({ payload: parsed.data, recipient, congregation }),
   }
 }
+
+/** What a notice shares with those told in the same e-mail (the definition's `batch`); null for one sent alone. */
+export function batchKeyOf(notificationType: string, payloadJson: string): string | null {
+  const def = NOTIFICATION_REGISTRY.get(notificationType)
+  if (def?.batch == null) return null
+  let payload: unknown
+  try {
+    payload = JSON.parse(payloadJson)
+  } catch {
+    // Sent alone: it fails there, and only itself.
+    return null
+  }
+  const parsed = def.payload.safeParse(payload)
+  return parsed.success ? def.batch.key(parsed.data) : null
+}
+
+/** Several notices of one type in one e-mail: batchKeyOf said they may. */
+export function renderBatchEmail(
+  notificationType: string,
+  payloads: unknown[],
+  recipient: Recipient,
+  congregation: CongregationInfo,
+): RenderedNotification {
+  const def = NOTIFICATION_REGISTRY.get(notificationType)
+  const parsed = payloads.map(payload => def?.payload.safeParse(payload))
+  const valid = parsed.flatMap(each => (each?.success ? [each.data] : []))
+  if (def?.batch == null || valid.length !== payloads.length) {
+    logger.warn('Notifications cannot be told together', { notificationType, count: payloads.length })
+    return { subject: '', react: null }
+  }
+  return {
+    subject: def.batch.subject(valid),
+    react: def.batch.renderEmail({ payloads: valid, recipient, congregation }),
+  }
+}

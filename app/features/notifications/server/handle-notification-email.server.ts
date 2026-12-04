@@ -7,8 +7,9 @@ import { sendEmail } from '~/shared/infra/mailer.server'
 import { displayFirstname } from '~/shared/utils/display-name'
 import { accountLocale, runWithLocale } from '~/shared/utils/locale-scope.server'
 import { runInWorkerContext } from '~/shared/utils/worker-locale.server'
+import { batchesOf, type DigestEvent } from './digest-batches.server'
 import { NOTIFICATION_TYPES } from './notification-types.server'
-import { renderNotificationEmail } from './render-notification-email.server'
+import { renderBatchEmail, renderNotificationEmail } from './render-notification-email.server'
 import { isNotificationDisabledForUser, type ResolvedRecipient, resolveRecipients } from './resolve-recipients.server'
 
 const logger = createLogger('notification-email')
@@ -65,30 +66,28 @@ export async function handleDigestEmail(data: Extract<EmailJobData, { type: 'not
   const failedEventIds: number[] = []
 
   await runInWorkerContext(congregation.locale, congregation.timezone, async () => {
-    for (let i = 0; i < data.events.length; i++) {
-      const event = data.events[i]
+    for (const batch of batchesOf(data)) {
+      const [event] = batch.events
       let result: EventSendResult
       try {
-        result = await sendEventEmail(event, data.recipientId, congregation, data.congregationId)
+        result = await sendEventsEmail(batch.events, data.recipientId, congregation, data.congregationId)
       } catch (error) {
         // Transient mailer failure. Do NOT re-throw — the retry would re-mail
-        // events earlier in this loop that already reached Resend. Mark this
-        // specific event `failed` so it stays queryable in ops until cleanup
-        // deletes it at 30 days.
+        // events earlier in this loop that already reached Resend. Mark these
+        // specific events `failed` so they stay queryable in ops until cleanup
+        // deletes them at 30 days.
         logger.error('Digest event failed transiently — marking failed', {
           notificationType: event.type,
           entityType: event.entityType,
           entityId: event.entityId,
+          together: batch.events.length,
           recipientId: data.recipientId,
           congregationId: data.congregationId,
           error,
         })
         result = 'permanent-failure'
       }
-      if (result === 'permanent-failure') {
-        const eventId = data.notificationEventIds[i]
-        if (typeof eventId === 'number') failedEventIds.push(eventId)
-      }
+      if (result === 'permanent-failure') failedEventIds.push(...batch.ids)
     }
   })
 
@@ -141,7 +140,7 @@ async function sendInstantToRole(
 
   for (const recipient of recipients) {
     try {
-      await sendNotificationToUser(data.notificationType, data.payload, recipient, congregation)
+      await sendNotificationToUser(data.notificationType, [data.payload], recipient, congregation)
     } catch (error) {
       logger.error('Instant notification failed transiently for recipient', {
         notificationType: data.notificationType,
@@ -192,18 +191,20 @@ async function sendInstantToUser(
 
   await sendNotificationToUser(
     data.notificationType,
-    data.payload,
+    [data.payload],
     { userId: user.id, email: user.email, firstname: displayFirstname(user), locale: user.locale },
     congregation,
   )
 }
 
-async function sendEventEmail(
-  event: { type: string; entityType: string; entityId: number; payload: string },
+async function sendEventsEmail(
+  events: [DigestEvent, ...DigestEvent[]],
   recipientId: number,
   congregation: CongregationInfo,
   congregationId: number,
 ): Promise<EventSendResult> {
+  // One type throughout: a batch's events share it.
+  const [event] = events
   if (recipientId === 0) {
     // recipientId=0 means resolve by role — role-based debounced notifications.
     const config = NOTIFICATION_TYPES[event.type]
@@ -219,7 +220,7 @@ async function sendEventEmail(
     let result: EventSendResult = 'delivered'
     for (const recipient of recipients) {
       try {
-        const status = await sendNotificationToUser(event.type, event.payload, recipient, congregation)
+        const status = await sendNotificationToUser(event.type, [event.payload], recipient, congregation)
         if (status === 'permanent-failure') result = 'permanent-failure'
       } catch (error) {
         // Per-recipient catch mirrors the instant role-fan-out. One recipient's
@@ -268,7 +269,7 @@ async function sendEventEmail(
 
   return await sendNotificationToUser(
     event.type,
-    event.payload,
+    events.map(each => each.payload),
     { userId: user.id, email: user.email, firstname: displayFirstname(user), locale: user.locale },
     congregation,
   )
@@ -278,18 +279,18 @@ async function sendEventEmail(
 // enclosing worker context keeps the congregation's timezone.
 function sendNotificationToUser(
   notificationType: string,
-  payloadJson: string,
+  payloadsJson: string[],
   recipient: ResolvedRecipient,
   congregation: CongregationInfo,
 ): Promise<EventSendResult> {
   return runWithLocale(accountLocale(recipient, congregation.locale), () =>
-    renderAndSend(notificationType, payloadJson, recipient, congregation),
+    renderAndSend(notificationType, payloadsJson, recipient, congregation),
   )
 }
 
 async function renderAndSend(
   notificationType: string,
-  payloadJson: string,
+  payloadsJson: string[],
   recipient: ResolvedRecipient,
   congregation: CongregationInfo,
 ): Promise<EventSendResult> {
@@ -298,9 +299,9 @@ async function renderAndSend(
   // event failed. A template callback throwing (`renderEmail: (ctx) => ...`
   // dereferencing a nullable field) is a programmer bug — it propagates to
   // BullMQ so the job goes red and the drift is visible.
-  let payload: unknown
+  let payloads: unknown[]
   try {
-    payload = JSON.parse(payloadJson)
+    payloads = payloadsJson.map(json => JSON.parse(json))
   } catch (error) {
     logger.error('Invalid JSON payload for notification', {
       notificationType,
@@ -310,7 +311,10 @@ async function renderAndSend(
     return 'permanent-failure'
   }
 
-  const { subject, react } = renderNotificationEmail(notificationType, payload, recipient, congregation)
+  const { subject, react } =
+    payloads.length === 1
+      ? renderNotificationEmail(notificationType, payloads[0], recipient, congregation)
+      : renderBatchEmail(notificationType, payloads, recipient, congregation)
   if (!react) {
     // Renderer returned null: either unregistered type or the payload failed
     // its Zod schema. Both mean drift between producer and definition.

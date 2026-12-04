@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { addDays, dayOf } from '~/shared/utils/calendar-day'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
+import { waitingAssigned } from '~/tests/fixtures/stoppable-repetition'
 
 const audited = vi.hoisted(() => [] as { action: string; entityId: number; metadata?: unknown }[])
 vi.mock('~/shared/domain/audit.server', async importOriginal => ({
@@ -651,62 +652,203 @@ describe('changeRepetition, who is told', () => {
     })
   })
 
-  it('tells a person the repetition names once about the repetition, when its day or hours change', async () => {
+  // A person is told of their published assignments, as a publication by hand tells them, never of being named (user,
+  // 2026-12-04).
+  it('tells the person it names of their published assignments it moves, as anybody else', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)
       await f.event('2026-12-09')
-      await f.event('2026-12-16')
+      await f.event('2026-12-16', { status: 'draft' })
       await change(tx, f, { from: '2026-12-07', weekDay: 1 })
       return { f, notices: await notices(tx) }
     })
-    expect(o.notices).toMatchObject([
-      {
-        type: 'programme.assignment.assigned',
-        entityType: 'RecurrenceRule',
-        recipientId: o.f.alain.account,
-        payload: { eventDate: 'chaque lundi à 09:30, à partir du 7 déc.' },
-      },
-    ])
+    // The second one’s schedule is filled by the repetition, untouched: published as it moves, so it is told as new.
+    const moved = o.notices.filter(notice => notice.type === 'programme.assignment.moved')
+    expect(moved.map(notice => notice.recipientId)).toEqual([o.f.alain.account])
+    expect(moved[0]?.payload.moves).toHaveLength(1)
   })
 
-  it('tells only the person newly named when people change, never the one replaced, and nobody for a name', async () => {
+  it('tells who is named in place of another of each published date, and that other, each in one batch', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const first = await f.event('2026-12-09')
+      const second = await f.event('2026-12-16')
+      // Prepared: its person is replaced, and its schedule stays a draft, which tells nobody.
+      const draft = await f.event('2026-12-23', { status: 'draft' })
+      await tx.item.update({ where: { id: draft.item }, data: { name: 'Conducteur et lecteur' } })
+      const renamed = await change(tx, f, { from: '2026-12-09', name: 'Visio' })
+      const afterName = await notices(tx)
+      const id = renamed != null && 'id' in renamed ? renamed.id : 0
+      const changed = await change(
+        tx,
+        f,
+        { from: '2026-12-09', name: 'Visio', assignees: { [f.conductor]: f.julien.member } },
+        id,
+      )
+      return {
+        f,
+        afterName,
+        items: [first.item, second.item],
+        rule: changed != null && 'id' in changed ? changed.id : 0,
+        notices: await notices(tx),
+        leaving: await tx.notificationEvent.findMany({ where: { status: 'pending' }, select: { debounceUntil: true } }),
+      }
+    })
+    expect(o.afterName).toEqual([])
+    const told = (type: string) =>
+      o.notices
+        .filter(notice => notice.type === type)
+        .map(notice => [notice.entityType, notice.entityId, notice.recipientId, notice.payload.batch])
+    expect(told('programme.assignment.assigned')).toEqual(
+      o.items.map(item => ['Item', item, o.f.julien.account, `recurrence:${o.rule}`]),
+    )
+    expect(told('programme.assignment.unassigned')).toEqual(
+      o.items.map(item => ['Item', item, o.f.alain.account, `recurrence:${o.rule}`]),
+    )
+    expect(o.notices).toHaveLength(4)
+    // They leave together: one e-mail each.
+    expect(new Set(o.leaving.map(notice => notice.debounceUntil?.getTime())).size).toBe(1)
+  })
+
+  it('tells nobody of a change put back within the half hour', async () => {
+    const told = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      await f.event('2026-12-09')
+      const to = (memberId: number, rule: number) =>
+        change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: memberId } }, rule)
+      const first = await to(f.julien.member, f.rule)
+      const id = first != null && 'id' in first ? first.id : 0
+      const between = (await notices(tx)).length
+      await to(f.alain.member, id)
+      return { between, after: await notices(tx) }
+    })
+    expect(told).toEqual({ between: 2, after: [] })
+  })
+
+  it('tells the new date to who is put back on an assignment moved meanwhile', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)
       await f.event('2026-12-09')
-      const renamed = await change(tx, f, { from: '2026-12-09', name: 'Visio' })
-      const afterName = await notices(tx)
+      const to = { from: '2026-12-07', weekDay: 1 }
+      const first = await change(tx, f, { ...to, assignees: { [f.conductor]: f.julien.member } })
       await change(
         tx,
         f,
-        { from: '2026-12-16', name: 'Visio', assignees: { [f.conductor]: f.julien.member } },
-        renamed != null && 'id' in renamed ? renamed.id : 0,
+        { ...to, assignees: { [f.conductor]: f.alain.member } },
+        first && 'id' in first ? first.id : 0,
       )
-      return { f, afterName, notices: await notices(tx) }
+      return { f, notices: await notices(tx) }
     })
-    expect(o.afterName).toEqual([])
+    expect(o.notices.map(notice => [notice.type, notice.recipientId, notice.payload.eventDate])).toEqual([
+      ['programme.assignment.assigned', o.f.alain.account, 'lundi 7 décembre'],
+    ])
+  })
+
+  // Its week's new day already has an event of the kind: the one it made goes, with what its person held.
+  it('tells the person of an event it drops', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      await f.event('2026-12-09')
+      await tx.event.create({
+        data: {
+          name: 'Prédication',
+          templateId: f.kind,
+          origin: 'manual',
+          startDate: combineLocalDateTime('2026-12-07', '09:30', PARIS),
+          endDate: combineLocalDateTime('2026-12-07', '11:00', PARIS),
+          congregationId,
+        },
+      })
+      const changed = await change(tx, f, { from: '2026-12-07', weekDay: 1 })
+      return { f, changed, notices: await notices(tx) }
+    })
+    expect(o.changed).toMatchObject({ dropped: 1 })
+    expect(o.notices.map(notice => [notice.type, notice.recipientId, notice.payload.eventDate])).toEqual([
+      ['programme.assignment.unassigned', o.f.alain.account, 'mercredi 9 décembre'],
+    ])
+  })
+
+  it('does not tell a person replaced of an assignment they had not heard of yet', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const event = await f.event('2026-12-09')
+      await waitingAssigned(tx, congregationId, { type: 'Item', id: event.item }, f.alain.account)
+      await change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: f.julien.member } })
+      return { f, notices: await notices(tx) }
+    })
     expect(o.notices.map(notice => [notice.type, notice.recipientId])).toEqual([
       ['programme.assignment.assigned', o.f.julien.account],
     ])
   })
 
-  it('cancels what it was about to tell someone named by mistake, and tells one person once for all their duties', async () => {
+  it('moved and given to another: who had it is told of the old date, who has it of the new one, neither of a move', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
-      const f = await fixture(tx, congregationId, { validFrom: '2026-12-09' })
+      const f = await fixture(tx, congregationId)
+      await f.event('2026-12-09')
+      await change(tx, f, { from: '2026-12-07', weekDay: 1, assignees: { [f.conductor]: f.julien.member } })
+      return { f, notices: await notices(tx) }
+    })
+    expect(o.notices.map(notice => [notice.type, notice.recipientId, notice.payload.eventDate])).toEqual([
+      ['programme.assignment.unassigned', o.f.alain.account, 'mercredi 9 décembre'],
+      ['programme.assignment.assigned', o.f.julien.account, 'lundi 7 décembre'],
+    ])
+  })
+
+  it('tells who a schedule it now fills is published for', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      await tx.recurrenceRule.update({ where: { id: f.rule }, data: { assignees: {} } })
+      const open = await f.event('2026-12-09', { status: 'draft' })
+      await tx.item.updateMany({ where: { id: open.item }, data: { assigneeId: null } })
+      await tx.event.update({ where: { id: open.id }, data: { contentChangedAt: null } })
+      await change(tx, f, { from: '2026-12-09' })
+      return { f, notices: await notices(tx) }
+    })
+    expect(o.notices.map(notice => [notice.type, notice.recipientId, notice.payload.eventDate])).toEqual([
+      ['programme.assignment.assigned', o.f.alain.account, 'mercredi 9 décembre'],
+    ])
+  })
+
+  // As « Repasser en brouillon » does: what still waits goes, and nobody is told.
+  it('forgets what waits for a schedule that goes back to a draft, telling nobody', async () => {
+    const told = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const event = await f.event('2026-12-09')
       const second = await tx.templateItem.create({
         data: { name: 'Second conducteur', scheduleTemplateId: f.template, congregationId },
       })
-      await change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: f.julien.member } })
-      const named = (await notices(tx)).map(notice => notice.recipientId)
-      await change(tx, f, {
-        from: '2026-12-09',
-        assignees: { [f.conductor]: f.alain.member, [second.id]: f.alain.member },
+      await tx.recurrenceRule.update({
+        where: { id: f.rule },
+        data: { assignees: { [f.conductor]: f.alain.member, [second.id]: f.julien.member } },
       })
-      return { f, named, notices: await notices(tx) }
+      const other = await tx.item.create({
+        data: {
+          name: 'Second conducteur',
+          eventId: event.id,
+          scheduleId: event.schedule,
+          templateItemId: second.id,
+          assigneeId: f.julien.member,
+          congregationId,
+        },
+      })
+      await tx.event.update({ where: { id: event.id }, data: { contentChangedAt: null } })
+      await waitingAssigned(tx, congregationId, { type: 'Item', id: event.item }, f.alain.account)
+      await waitingAssigned(tx, congregationId, { type: 'Item', id: other.id }, f.julien.account)
+      // The second conductor is no longer named: the schedule is open again.
+      await change(tx, f, { from: '2026-12-09' })
+      const schedule = await tx.schedule.findFirstOrThrow({ where: { id: event.schedule } })
+      return { status: schedule.status, notices: await notices(tx) }
     })
-    expect(o.named).toEqual([o.f.julien.account])
-    expect(o.notices.map(notice => [notice.recipientId, notice.payload.assignmentName])).toEqual([
-      [o.f.alain.account, 'Conducteur, Second conducteur'],
-    ])
+    expect(told).toEqual({ status: 'draft', notices: [] })
+  })
+
+  it('tells nobody who is named while no event of theirs is published', async () => {
+    const told = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validFrom: '2026-12-09' })
+      await change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: f.julien.member } })
+      return notices(tx)
+    })
+    expect(told).toEqual([])
   })
 
   // Prepared at other hours than its repetition's: putting it back moves it, though the rhythm does not change.

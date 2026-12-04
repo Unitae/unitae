@@ -339,8 +339,8 @@ describe('the job giving its meetings their kind’s schedules, beside other wri
     })
     const holder = await holderReady
     const givings = Promise.all([
-      withScope(congregationId, tx => giveKindSchedules(tx, ctx)),
-      withScope(congregationId, tx => giveKindSchedules(tx, ctx)),
+      withScope(congregationId, async tx => (await giveKindSchedules(tx, ctx)).given),
+      withScope(congregationId, async tx => (await giveKindSchedules(tx, ctx)).given),
     ])
     try {
       // One waits on the person's meetings, the other behind it: both started before either could finish.

@@ -6,11 +6,13 @@ vi.mock('~/shared/infra/db.server', () => ({
   withScope: vi.fn(),
 }))
 vi.mock('~/features/events/server/recurring-events.server', () => ({ extendRecurringEvents: vi.fn() }))
+vi.mock('~/features/events/server/publication-notices.server', () => ({ tellPublishedByJob: vi.fn() }))
 
 // The namespace, not a destructured copy: the override is installed when the handler's modules load.
 const runtime = await import('~/i18n/paraglide/runtime')
 const { unscopedDb, withScope } = await import('~/shared/infra/db.server')
 const { extendRecurringEvents } = await import('~/features/events/server/recurring-events.server')
+const { tellPublishedByJob } = await import('~/features/events/server/publication-notices.server')
 const { handleRecurringEventsWork } = await import('./handle-recurring-events-work.server')
 
 const job = { id: 'j1', data: { triggeredAt: '2026-11-17T01:00:00Z' } } as Job<{ triggeredAt: string }>
@@ -24,6 +26,39 @@ beforeEach(() => {
 })
 
 describe('handleRecurringEventsWork', () => {
+  it('tells who it published something for in the same transaction: both stand or fall together', async () => {
+    vi.mocked(unscopedDb.congregation.findMany).mockResolvedValue([
+      { id: 1, slug: 'lilas', timezone: 'Europe/Paris', locale: 'fr' },
+    ] as never)
+    const order: string[] = []
+    vi.mocked(withScope).mockImplementation((async (_id: number, fn: (tx: never) => unknown) => {
+      const made = await fn(db)
+      order.push('committed')
+      return made
+    }) as never)
+    const published = { event: { id: 5 } }
+    vi.mocked(extendRecurringEvents).mockImplementation(((
+      _db: unknown,
+      ctx: { onPublished: (s: unknown[]) => void },
+    ) => {
+      ctx.onPublished([published])
+      return Promise.resolve(1)
+    }) as never)
+    vi.mocked(tellPublishedByJob).mockImplementation((() => {
+      order.push('told')
+      return Promise.resolve()
+    }) as never)
+
+    await handleRecurringEventsWork(job)
+
+    expect(order).toEqual(['told', 'committed'])
+    expect(vi.mocked(tellPublishedByJob).mock.calls[0]).toEqual([
+      db,
+      [published],
+      { congregationId: 1, timeZone: 'Europe/Paris' },
+    ])
+  })
+
   it('extends every active, non-suspended congregation in its own time zone and scope', async () => {
     vi.mocked(unscopedDb.congregation.findMany).mockResolvedValue([
       { id: 1, slug: 'lilas', timezone: 'Europe/Paris' },

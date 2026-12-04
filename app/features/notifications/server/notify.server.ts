@@ -15,6 +15,11 @@ export interface NotifyParams {
   recipientRole?: string
   actorId?: number
   payload?: Record<string, unknown>
+  /**
+   * When it leaves, for notices written one after the other that must leave together (a definition's `batch`): in place of
+   * the type's own delay, and where it would leave at once.
+   */
+  leavesAt?: Date
 }
 
 export async function notify(db: TransactionClient, params: NotifyParams): Promise<void> {
@@ -79,7 +84,7 @@ async function handleCancellation(
   }
 
   // Nothing to cancel — send fallback notification
-  if (fallback.debounceMinutes > 0) {
+  if (fallback.debounceMinutes > 0 || params.leavesAt != null) {
     await queueDebounced(db, params, fallback.debounceMinutes)
   } else {
     await pushToEmailQueue(params)
@@ -102,7 +107,7 @@ async function queueDebounced(db: TransactionClient, params: NotifyParams, debou
     },
   })
 
-  const debounceUntil = new Date(Date.now() + debounceMinutes * 60 * 1000)
+  const debounceUntil = params.leavesAt ?? new Date(Date.now() + debounceMinutes * 60 * 1000)
 
   await db.notificationEvent.create({
     data: {

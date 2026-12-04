@@ -8,7 +8,6 @@ import {
 } from '~/features/events/model/rule-values'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
-import { tellNamed } from '~/features/events/server/repetition-notices.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -35,7 +34,8 @@ export interface RepetitionWriteContext {
 
 /**
  * Creates a repetition of a kind (spec D55, D56) with its rhythm and values, its kind's row locked as every writer of
- * its events does (lockTemplates). Only what its kind asks is kept (keptValues). The people it names are told (D72).
+ * its events does (lockTemplates). Only what its kind asks is kept (keptValues). The people it names are told when
+ * a schedule of theirs is published, as any assignee is.
  * Null for a kind that is not the congregation's, or a built-in one, which never recurs.
  */
 export async function createRepetition(
@@ -67,7 +67,6 @@ export async function createRepetition(
     entityId: rule.id,
     metadata: { eventKindId: kind.id },
   })
-  await tellNamed(db, rule.id, {}, ctx)
   return { id: rule.id }
 }
 

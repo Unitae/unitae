@@ -103,7 +103,7 @@ async function fixture(tx: Tx, congregationId: number) {
 const RHYTHM = { weekDay: 3, startTime: '09:30', endTime: '11:00', validFrom: '2026-12-09', validUntil: null }
 
 describe('createRepetition', () => {
-  it('writes its rhythm, name and what its kind asks, leaves out the rest, and tells the person it names', async () => {
+  it('writes its rhythm, name and what its kind asks, leaves out the rest, and tells nobody yet', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)
       const created = await createRepetition(
@@ -136,18 +136,8 @@ describe('createRepetition', () => {
       fieldValues: { [f.place]: { value: 'Salle du Royaume', memberId: null } },
       assignees: { [f.conductor]: f.alain },
     })
-    expect(notices).toHaveLength(1)
-    expect(notices[0]).toMatchObject({
-      type: 'programme.assignment.assigned',
-      entityType: 'RecurrenceRule',
-      payload: {
-        eventName: 'Salle du Royaume',
-        eventDate: 'chaque mercredi à 09:30, à partir du 9 déc.',
-        assignmentName: 'Conducteur',
-        role: 'servant',
-        link: '/board',
-      },
-    })
+    // Told when a schedule of theirs is published, as any assignee is (user, 2026-12-04).
+    expect(notices).toEqual([])
     expect(audited).toEqual([expect.objectContaining({ action: 'recurrence_rule.created', entityId: rule.id })])
   })
 

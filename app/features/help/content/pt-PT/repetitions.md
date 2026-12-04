@@ -26,9 +26,9 @@ Clique numa linha: a recorrência abre-se ao lado da lista num ecrã grande, por
 
 ## Criar uma recorrência
 
-**Nova regra de recorrência**, no topo da página, pede primeiro o tipo e depois o ritmo: o dia da semana, o horário (nenhum para um tipo de dias inteiros), a partir de quando e, se terminar, até quando. Dê-lhe um nome se os seus eventos não usarem o do tipo, responda às perguntas do tipo e escolha as pessoas dos serviços preenchidos no formulário, como os dirigentes. Os seus eventos são criados durante a noite, com dois meses de antecedência, cada um com essas respostas e pessoas; um planeamento que elas preencham por completo é publicado de imediato, sem avisar mais ninguém.
+**Nova regra de recorrência**, no topo da página, pede primeiro o tipo e depois o ritmo: o dia da semana, o horário (nenhum para um tipo de dias inteiros), a partir de quando e, se terminar, até quando. Dê-lhe um nome se os seus eventos não usarem o do tipo, responda às perguntas do tipo e escolha as pessoas dos serviços preenchidos no formulário, como os dirigentes. Os seus eventos são criados durante a noite, com dois meses de antecedência, cada um com essas respostas e pessoas; um planeamento que elas preencham por completo é publicado de imediato.
 
-Cada pessoa escolhida é avisada uma vez, por e-mail, quando grava a recorrência.
+Uma pessoa escolhida é avisada quando o seu planeamento é publicado, como em qualquer evento: um único e-mail para os eventos criados na mesma noite, com as suas datas. Um planeamento que fica em rascunho não avisa ninguém até alguém o publicar.
 
 ## Alterar uma recorrência
 
@@ -43,7 +43,7 @@ Ao lado, **Próximos eventos** diz o que cada evento fará:
 
 O que um evento tem de próprio, como uma resposta ou uma pessoa, mantém-se; o resto segue a recorrência.
 
-As pessoas de um planeamento publicado que muda de data recebem um único e-mail, com todas as suas designações, a data anterior e a nova. Uma pessoa que a recorrência indica é avisada uma vez, pela recorrência. Uma mudança futura vê-se na linha da recorrência; **Alterar esta mudança**, no seu painel, retoma-a.
+As pessoas de um planeamento publicado que muda de data recebem um único e-mail, com todas as suas designações, a data anterior e a nova. Se substituir alguém, a pessoa que deixa de ter essas designações e a que as recebe recebem cada uma um e-mail, com as suas datas. Uma mudança futura vê-se na linha da recorrência; **Alterar esta mudança**, no seu painel, retoma-a.
 
 Um evento que se renomeia ou desloca na sua própria página passa a ser próprio: a recorrência deixa de o alterar.
 

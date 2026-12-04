@@ -33,7 +33,7 @@ interface NoticeContext {
 
 type CancelledLine = CancelledNotice['assignments'][number]
 
-const keyOf = (line: { itemId: number; role: string; room?: { name: string | null } | null }) =>
+export const keyOf = (line: { itemId: number; role: string; room?: { name: string | null } | null }) =>
   `${line.itemId}:${line.role}:${line.room?.name ?? ''}`
 
 /**
@@ -132,7 +132,7 @@ async function tellOne(
  * Takes the assignments that go out of the « change de date » notices still waiting, and answers the date their reader
  * knows for each. One left with nothing to say is cancelled.
  */
-async function forgetMoves(
+export async function forgetMoves(
   db: TransactionClient,
   itemIds: number[],
   congregationId: number,
@@ -166,26 +166,6 @@ async function keepMoves(
     where: { id: notice.id, congregationId, status: 'pending' },
     data: { payload },
   })
-}
-
-/** Cancels the notices still waiting that name people in repetitions that go: they are announced no more. */
-export async function forgetAnnounced(db: TransactionClient, ruleIds: number[], congregationId: number): Promise<void> {
-  if (ruleIds.length === 0) return
-  const waiting = await db.notificationEvent.findMany({
-    where: {
-      congregationId,
-      type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
-      entityType: 'RecurrenceRule',
-      entityId: { in: ruleIds },
-      status: 'pending',
-    },
-    select: { id: true },
-  })
-  await cancelNotices(
-    db,
-    waiting.map(notice => notice.id),
-    congregationId,
-  )
 }
 
 async function cancelNotices(db: TransactionClient, ids: number[], congregationId: number) {

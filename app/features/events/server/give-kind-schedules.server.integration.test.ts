@@ -121,7 +121,7 @@ beforeAll(async () => {
 
   const ctx = { congregationId, timeZone: PARIS, today }
   ;[firstRun, markedAfterSystemBlock] = await withScope(congregationId, async tx => {
-    const given = await giveKindSchedules(tx, ctx)
+    const { given } = await giveKindSchedules(tx, ctx)
     await tx.item.create({ data: { name: 'Ajoutée', eventId: ids.bare, congregationId } as never })
     const marked = (await tx.event.findFirstOrThrow({ where: { id: ids.bare }, select: { contentChangedAt: true } }))
       .contentChangedAt
@@ -131,8 +131,8 @@ beforeAll(async () => {
     if (error.given == null) throw error
     return [error.given, error.marked ?? null] as const
   })
-  firstRun = await withScope(congregationId, tx => giveKindSchedules(tx, ctx))
-  secondRun = await withScope(congregationId, tx => giveKindSchedules(tx, ctx))
+  firstRun = await withScope(congregationId, async tx => (await giveKindSchedules(tx, ctx)).given)
+  secondRun = await withScope(congregationId, async tx => (await giveKindSchedules(tx, ctx)).given)
 
   after = await withScope(congregationId, async tx => {
     const untouched = new Set(
@@ -325,7 +325,9 @@ describe('a kind whose second room reads like its unnamed main room', () => {
         })
       ).id
       // The job writing in French, the congregation's language.
-      const given = await runWithLocale('fr', () => giveKindSchedules(tx, { congregationId, timeZone: PARIS, today }))
+      const { given } = await runWithLocale('fr', () =>
+        giveKindSchedules(tx, { congregationId, timeZone: PARIS, today }),
+      )
       const meeting = await tx.event.findFirstOrThrow({
         where: { id: meetingId },
         select: { contentChangedAt: true, _count: { select: { items: true } } },

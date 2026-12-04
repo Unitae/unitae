@@ -68,18 +68,22 @@ export async function giveRuleAnswers(
  * Gives an event's in-form duties the people its repetition names (spec D55, D59), as the system: each still-empty slot
  * made from a template item the repetition names, with a person still in the congregation. Their conflict marks are then
  * read again. A duties schedule every slot of which holds the repetition's person, none in conflict (an absence that
- * day), starts published (D68) and tells nobody (D72: a person is told when the repetition names them); any other stays
- * a draft. An event no repetition holds is left alone.
+ * day), starts published (D68), and its people are told as a publication tells them (the caller's, from the schedules
+ * answered); any other stays a draft. An event no repetition holds is left alone.
  */
-export async function giveRuleAssignees(db: TransactionClient, eventId: number, congregationId: number): Promise<void> {
+export async function giveRuleAssignees(
+  db: TransactionClient,
+  eventId: number,
+  congregationId: number,
+): Promise<number[]> {
   const event = await db.event.findFirst({
     where: { id: eventId, congregationId },
     select: { startDate: true, endDate: true, recurrenceRule: { select: { assignees: true } } },
   })
-  if (event?.recurrenceRule == null) return
+  if (event?.recurrenceRule == null) return []
   const assignees = readRuleAssignees(event.recurrenceRule.assignees)
   const named = Object.keys(assignees).map(Number)
-  if (named.length === 0) return
+  if (named.length === 0) return []
   const known = new Set(
     (
       await db.member.findMany({
@@ -97,7 +101,7 @@ export async function giveRuleAssignees(db: TransactionClient, eventId: number, 
     const memberId = slot.templateItemId == null ? undefined : assignees[slot.templateItemId]
     return memberId != null && known.has(memberId) ? [{ id: slot.id, memberId }] : []
   })
-  if (given.length === 0) return
+  if (given.length === 0) return []
   await asSystemContent(db, async () => {
     for (const slot of given) {
       await db.item.update({
@@ -109,16 +113,16 @@ export async function giveRuleAssignees(db: TransactionClient, eventId: number, 
       await refreshConflictFlags(db, memberId, event.startDate, event.endDate, congregationId)
     }
   })
-  await publishFilledSchedules(db, eventId, assignees, congregationId)
+  return publishFilledSchedules(db, eventId, assignees, congregationId)
 }
 
-/** Publishes, as the system and telling nobody, each draft duties schedule of the event its repetition fills entirely. */
+/** Publishes, as the system, each draft duties schedule of the event its repetition fills entirely; answers them. */
 async function publishFilledSchedules(
   db: TransactionClient,
   eventId: number,
   assignees: Record<number, number>,
   congregationId: number,
-) {
+): Promise<number[]> {
   const schedules = await db.schedule.findMany({
     where: { eventId, congregationId, status: ScheduleStatus.Draft, items: { some: {} } },
     select: {
@@ -135,7 +139,7 @@ async function publishFilledSchedules(
         !item.hasConflict,
     ),
   )
-  if (filled.length === 0) return
+  if (filled.length === 0) return []
   await asSystemContent(db, () =>
     db.schedule.updateMany({
       where: { id: { in: filled.map(schedule => schedule.id) }, congregationId },
@@ -143,6 +147,7 @@ async function publishFilledSchedules(
     }),
   )
   await settleEventStatus(db, [eventId], congregationId)
+  return filled.map(schedule => schedule.id)
 }
 
 /** An event following its repetition's change, at its new dates. */
