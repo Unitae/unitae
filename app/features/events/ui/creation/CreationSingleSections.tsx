@@ -1,7 +1,10 @@
 import { FormSection, SegmentedControl } from '@unitae/ui'
 import { Link } from 'react-router'
 
+import { FOR_EVERYONE } from '~/features/events/model/audience'
+import type { AudienceChoices } from '~/features/events/model/audience-form'
 import type { CreationTemplate } from '~/features/events/model/programme-creation'
+import { AudienceField } from '~/features/events/ui/AudienceField'
 import * as m from '~/i18n/paraglide/messages'
 import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
@@ -28,11 +31,13 @@ interface SectionsProps {
   existingId: number | undefined
   /** Whom a « person » question may name (D60). */
   people: PersonOption[]
+  /** What « Pour qui » offers (D81). */
+  audienceChoices: AudienceChoices
 }
 
 /** What to create and when: any kind's event, a regular meeting included, or another event with its own name and hours. */
 export function CreationSingleSections(props: SectionsProps) {
-  const { state, templates, errors, today, canFreeform, existingId, people } = props
+  const { state, templates, errors, today, canFreeform, existingId, people, audienceChoices } = props
   const { template } = state
   const freeform = state.choice === FREEFORM
   const weekDay = isCalendarDay(state.day) ? new Date(`${state.day}T12:00:00Z`).getUTCDay() : null
@@ -172,6 +177,20 @@ export function CreationSingleSections(props: SectionsProps) {
               {m.programs_new_moved_hint({ usual: weekdayName(usualDay) })}
             </p>
           )}
+        </FormSection>
+      )}
+      {/* Who it is for (D81): its kind's default, set again when the kind changes; none on a kind counted (D80). */}
+      {(freeform || template?.audience != null) && (
+        <FormSection title={m.audience_title()} description={m.audience_event_hint()}>
+          <div className="col-span-full">
+            <AudienceField
+              key={freeform ? FREEFORM : template?.id}
+              choices={audienceChoices}
+              defaultValue={freeform ? FOR_EVERYONE : (template?.audience ?? FOR_EVERYONE)}
+              sendAlways
+              errors={errors.audience ?? undefined}
+            />
+          </div>
         </FormSection>
       )}
       {/* Its kind's questions, for a meeting created on its own (D15, D60). */}

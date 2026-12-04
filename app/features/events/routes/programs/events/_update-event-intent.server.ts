@@ -1,9 +1,12 @@
 import { parseWithZod } from '@conform-to/zod/v4'
+import { readAudienceField } from '~/features/events/model/audience-form'
 import { eventDatesOf } from '~/features/events/model/event-days'
 import { updateEventRefusals, updateEventSchema } from '~/features/events/schemas/program-edit.schema'
+import { audienceRefusalMessage, setEventAudience } from '~/features/events/server/event-audience.server'
 import { type UpdateEventFields, updateEvent } from '~/features/events/server/event-parts.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { inSavepoint } from '~/shared/infra/savepoint.server'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 import type { IntentResult } from './_edit-event-intents.server'
 import { fieldRefusalErrors, saveEventFieldAnswers } from './_event-field-answers.server'
@@ -11,8 +14,16 @@ import { fieldRefusalErrors, saveEventFieldAnswers } from './_event-field-answer
 /** Whole days, whatever the kind: the form names the first and the last. */
 const WHOLE_DAYS = { wholeDays: true, durationDays: 1, startTime: '', endTime: '' }
 
+/** A part of the form refused: nothing of it is saved, the field named. */
+class FormRefused extends Error {
+  constructor(readonly fieldErrors: Record<string, string[]>) {
+    super('form refused')
+  }
+}
+
 /**
- * « Modifier la réunion » on the event itself: its name, and its day and hours or its first and last day (D14, D59).
+ * « Modifier la réunion » on the event itself: its name, its day and hours or its first and last day (D14, D59), its
+ * answers and who it is for (D81).
  */
 export async function handleUpdateEvent(
   formData: FormData,
@@ -29,9 +40,20 @@ export async function handleUpdateEvent(
   const fields = updateEventRefusals(submission.value, allDay, counted)
   if (fields != null) return { reply: () => submission.reply({ fieldErrors: fields }) }
 
-  // Its kind's questions first, all or none (D15, D60): a refused answer saves nothing of the form.
-  const refused = await saveEventFieldAnswers(db, eventId, formData, congregationId, actorId)
-  if (refused != null) return { reply: () => submission.reply({ fieldErrors: fieldRefusalErrors(refused) }) }
+  // Its kind's questions, all or none (D15, D60), and who it is for (D81): a refusal saves nothing of the form.
+  const audience = readAudienceField(formData)
+  try {
+    await inSavepoint(db, async () => {
+      const refused = await saveEventFieldAnswers(db, eventId, formData, congregationId, actorId)
+      if (refused != null) throw new FormRefused(fieldRefusalErrors(refused))
+      if (audience === undefined) return
+      const set = await setEventAudience(db, eventId, audience, { congregationId, actorId })
+      if (set != null && 'refused' in set) throw new FormRefused({ audience: [audienceRefusalMessage(set.refused)] })
+    })
+  } catch (error) {
+    if (error instanceof FormRefused) return { reply: () => submission.reply({ fieldErrors: error.fieldErrors }) }
+    throw error
+  }
   const { name, date: dateStr, startTime: startTimeStr, endTime: endTimeStr, lastDay } = submission.value
   const payload: UpdateEventFields = { name }
 

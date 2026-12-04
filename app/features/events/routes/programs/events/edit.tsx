@@ -82,6 +82,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       await notifyFreedRooms(db, notice, freed)
     }
     if (result?.message) session.flash('success', result.message)
+    if (result?.failure) session.flash('error', result.failure)
 
     return data({ ok: true }, { headers: { 'Set-Cookie': await commitSession(session) } })
   })

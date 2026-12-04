@@ -3,10 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // What a meeting type's side panel reads (6b-2b): its own fields, the templates it uses and those it may
 // come to use (one programme, any duties templates).
 
-vi.mock('~/features/events/index.server', () => ({ kindFieldsOf: vi.fn(async () => []) }))
+vi.mock('~/features/events/index.server', () => ({
+  kindFieldsOf: vi.fn(async () => []),
+  audienceOf: vi.fn(async () => null),
+  audienceChoices: vi.fn(async () => ({ groups: [], roles: [], people: [] })),
+}))
 vi.mock('~/features/settings/server/template-page.queries', () => ({ getTemplatePage: vi.fn() }))
 
-const { kindFieldsOf } = await import('~/features/events/index.server')
+const { kindFieldsOf, audienceOf } = await import('~/features/events/index.server')
 const { getTemplatePage } = await import('~/features/settings/server/template-page.queries')
 const { getTypePanel } = await import('./type-panel.queries')
 
@@ -145,5 +149,21 @@ describe('getTypePanel', () => {
       [9, 'none'],
       [7, true],
     ])
+  })
+
+  // « Pour qui » by default for its new events (D81): what it holds, or everyone; a built-in type has none.
+  it('reads who its new events are for, everyone when nothing is set, and nothing for the built-in type', async () => {
+    const some = { restricted: true, groups: [2], roles: [], members: [] }
+    vi.mocked(getTemplatePage).mockResolvedValue(page('custom-1', [], []) as never)
+    vi.mocked(audienceOf).mockResolvedValueOnce(some)
+    expect((await getTypePanel({} as never, 4, 1))?.audience?.value).toEqual(some)
+    expect((await getTypePanel({} as never, 4, 1))?.audience?.value).toEqual({
+      restricted: false,
+      groups: [],
+      roles: [],
+      members: [],
+    })
+    vi.mocked(getTemplatePage).mockResolvedValue(page('freeform', [], []) as never)
+    expect((await getTypePanel({} as never, 4, 1))?.audience).toBeNull()
   })
 })

@@ -35,7 +35,10 @@ interface Stored {
 }
 
 /** As stored: rows without their mark still restrict, private by mistake rather than public by mistake. */
-function audienceFrom(stored: Stored): Audience {
+export function audienceFrom(stored: {
+  restricted: boolean
+  audience: Pick<Stored['audience'][number], 'groupId' | 'roleId' | 'memberId'>[]
+}): Audience {
   if (!stored.restricted && stored.audience.length === 0) return FOR_EVERYONE
   return {
     restricted: true,
@@ -82,7 +85,8 @@ export async function audiencesOfEvents(
 /**
  * Why an audience asked in place of `current` is refused, or null. Going back to everyone, or staying as it is, never is.
  * One of a kind counted « Semaine » or « Week-end » is (D80); so are naming nobody, and a group, a role or a person who is
- * not the congregation's, or who has left, unless it names them already.
+ * not the congregation's, or who has left, unless it names them already. `held`: an audience the event takes as another
+ * holds it (its repetition's, « revenir à … »), accepted as it is but on a kind counted.
  */
 export async function audienceRefusal(
   db: TransactionClient,
@@ -90,9 +94,11 @@ export async function audienceRefusal(
   current: Audience,
   attendanceKind: string | null | undefined,
   congregationId: number,
+  held?: Audience,
 ): Promise<AudienceRefusal | null> {
   if (!asked.restricted || sameAudience(asked, current)) return null
   if (countsInAverages(parseAttendanceKind(attendanceKind ?? ''))) return 'counted'
+  if (held != null && sameAudience(asked, held)) return null
   if (namesNobody(asked)) return 'empty'
   const added = (list: 'groups' | 'roles' | 'members') => {
     const held = new Set(current[list])
@@ -163,7 +169,7 @@ export async function setEventAudience(
   db: TransactionClient,
   eventId: number,
   audience: Audience,
-  { congregationId, actorId }: AudienceWriteContext,
+  { congregationId, actorId, held }: AudienceWriteContext & { held?: Audience },
 ): Promise<SetAudienceResult> {
   const where = { id: eventId, congregationId }
   const found = await db.event.findFirst({ where, select: { templateId: true } })
@@ -172,7 +178,7 @@ export async function setEventAudience(
   const event = await db.event.findFirst({ where, select: { ...ROWS, template: { select: { attendanceKind: true } } } })
   if (event == null) return null
   const current = audienceFrom(event)
-  const refused = await audienceRefusal(db, audience, current, event.template?.attendanceKind, congregationId)
+  const refused = await audienceRefusal(db, audience, current, event.template?.attendanceKind, congregationId, held)
   if (refused != null) return { refused }
   if (sameAudience(audience, current)) return { changed: false }
   await writeAudience(db, { eventId }, audience, congregationId)

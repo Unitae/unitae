@@ -1,11 +1,15 @@
 import { redirect } from 'react-router'
+import { countsInAverages, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
+import { type Audience, FOR_EVERYONE } from '~/features/events/model/audience'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import {
   getPartAssignmentAllowedRoleIdsForParts,
   getServicePartAssignmentAllowedRoleIdsForParts,
 } from '~/features/events/server/allowed-roles.queries'
 import { buildAssignmentCandidates } from '~/features/events/server/assignment-candidates.server'
+import { audienceChoices } from '~/features/events/server/audience-choices.queries'
 import { dutyGroupsFor } from '~/features/events/server/duty-holder-kinds.server'
+import { audienceOf } from '~/features/events/server/event-audience.server'
 import { repetitionOriginOf } from '~/features/events/server/event-own-values.queries'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { meetingPartPlaces } from '~/features/events/server/event-part-rooms.queries'
@@ -21,6 +25,7 @@ import {
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
 import { listRoles } from '~/shared/domain/roles.server'
+import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { distinct } from '~/shared/utils/distinct'
@@ -61,6 +66,11 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
     const origin =
       focused == null
         ? await repetitionOriginOf(db, eventId, congregationId, context.get(congregationContext).timezone)
+        : null
+    // Who it is for (D81), on the meeting's own form; none on a kind counted for the averages (D80).
+    const audienceForm =
+      focused == null && !countsInAverages(parseAttendanceKind(whole.template?.attendanceKind ?? ''))
+        ? await audienceFormOf(db, eventId, congregationId, origin?.audience)
         : null
 
     const [allRoles, partRoles, serviceRoles, presets] = await Promise.all([
@@ -111,6 +121,7 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
       ...(fieldForm == null ? {} : { fieldForm }),
       ...(inForm == null ? {} : { inForm }),
       ...(origin == null ? {} : { origin }),
+      ...(audienceForm == null ? {} : { audienceForm }),
       // Changing a schedule's structure fills it too: its own section is the one shown and editable.
       canFillParts: isProgramme,
       canFillServices: focused != null && !isProgramme,
@@ -216,4 +227,14 @@ async function editedPart(
     throw redirect(`/programs/events/${event.id}`)
   }
   return focused
+}
+
+/**
+ * What « Pour qui » holds on the event and what it offers, someone it or its repetition names who has left included:
+ * « revenir à … » names them too.
+ */
+async function audienceFormOf(db: TransactionClient, eventId: number, congregationId: number, origin?: Audience) {
+  const value = (await audienceOf(db, { eventId }, congregationId)) ?? FOR_EVERYONE
+  const named = { ...value, members: [...value.members, ...(origin?.members ?? [])] }
+  return { value, choices: await audienceChoices(db, congregationId, named) }
 }

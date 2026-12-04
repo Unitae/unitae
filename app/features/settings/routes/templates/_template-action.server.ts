@@ -1,9 +1,10 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { data } from 'react-router'
-import { isSystemTemplate } from '~/features/events'
+import { isSystemTemplate, readAudienceField } from '~/features/events'
 import {
   type AddKindScheduleTemplateRefusal,
   addKindScheduleTemplate,
+  audienceRefusalMessage,
   deleteTemplate,
   duplicateTemplate,
   type KindDurationRefusal,
@@ -11,6 +12,7 @@ import {
   orderKindScheduleTemplates,
   removeKindScheduleTemplate,
   setEventKindResponsible,
+  setKindAudience,
   setKindDuration,
   setKindScheduleTemplateInForm,
   updateTemplate,
@@ -92,6 +94,8 @@ export async function handleTemplateAction(
     }
     // The type's own responsible (D54), the managers' call too; a role left unoffered (« ») changes nothing.
     const responsible = actor.isManager ? responsibleOf(formData.get('responsibleRoleId')) : undefined
+    // Who its new events are for (D81), as its other fields: none on the built-in type.
+    const audience = isSystemTemplate(template.key) ? undefined : readAudienceField(formData)
     // All or nothing: a refusal half way rolls back what was written before it, in its savepoint.
     try {
       await inSavepoint(db, async () => {
@@ -107,7 +111,15 @@ export async function handleTemplateAction(
           const named = await setEventKindResponsible(db, templateId, responsible, congregationId, actorId)
           if (named?.ok === false) throw new KindSaveRefused(m.settings_template_responsible_refused())
         }
+        const setAudience = async () => {
+          if (audience === undefined) return
+          const set = await setKindAudience(db, templateId, audience, { congregationId, actorId })
+          if (set != null && 'refused' in set) throw new KindSaveRefused(audienceRefusalMessage(set.refused))
+        }
+        // Opened before attendance may count it; made private only after, so that counting it refuses it (D80).
+        if (audience?.restricted === false) await setAudience()
         await updateTemplate(db, templateId, { name, color, ...counting }, congregationId, actorId)
+        if (audience?.restricted === true) await setAudience()
         if (!shortens) await setDuration()
       })
     } catch (error) {

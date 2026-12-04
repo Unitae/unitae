@@ -5,6 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // handleEditIntent (_edit-event-intents.server.test.ts).
 
 vi.mock('~/features/events/server/event-parts.server', () => ({ updateEvent: vi.fn() }))
+// Group 66 is not the congregation's: refused.
+const setEventAudience = vi.hoisted(() => vi.fn())
+vi.mock('~/features/events/server/event-audience.server', () => ({
+  setEventAudience,
+  audienceRefusalMessage: (refused: string) => `refused ${refused}`,
+}))
 const saveEventFieldAnswers = vi.hoisted(() => vi.fn())
 vi.mock('./_event-field-answers.server', () => ({
   saveEventFieldAnswers,
@@ -18,12 +24,16 @@ function update(fields: Record<string, string>, stored: { allDay: boolean; count
   const formData = new FormData()
   formData.set('intent', 'update-event')
   for (const [name, value] of Object.entries(fields)) formData.set(name, value)
-  return handleUpdateEvent(formData, {} as never, 40, 7, 3, 'Europe/Paris', stored)
+  // The savepoint the form's writes share: a refusal undoes what came before it.
+  return handleUpdateEvent(formData, { $executeRawUnsafe: vi.fn() } as never, 40, 7, 3, 'Europe/Paris', stored)
 }
 
 beforeEach(() => {
   vi.resetAllMocks()
   saveEventFieldAnswers.mockResolvedValue(null)
+  setEventAudience.mockImplementation(async (_db: unknown, _id: number, audience: { groups: number[] }) =>
+    audience.groups.includes(66) ? { refused: 'unknown' } : { changed: true },
+  )
 })
 
 describe('handleUpdateEvent', () => {
@@ -54,5 +64,36 @@ describe('handleUpdateEvent', () => {
     // Refused before its kind's questions are answered: nothing of the form is saved.
     expect(saveEventFieldAnswers).not.toHaveBeenCalled()
     expect(updateEvent).not.toHaveBeenCalled()
+  })
+
+  // « Pour qui » (D81): saved with the rest of the form, or nothing of it is; left alone when the form does not ask.
+  describe('who it is for', () => {
+    const moment = { name: 'Réunion', date: '2026-12-03', startTime: '19:00', endTime: '20:45' }
+    const stored = { allDay: false, counted: false }
+
+    it('saves it with the rest', async () => {
+      const result = await update(
+        { ...moment, audience: JSON.stringify({ groups: [5], roles: [], members: [] }) },
+        stored,
+      )
+      expect(result).toHaveProperty('message')
+      expect(setEventAudience.mock.calls[0]?.[2]).toEqual({ restricted: true, groups: [5], roles: [], members: [] })
+      expect(updateEvent).toHaveBeenCalled()
+    })
+
+    it('says why it is refused, under it, saving nothing else', async () => {
+      const result = await update(
+        { ...moment, audience: JSON.stringify({ groups: [66], roles: [], members: [] }) },
+        stored,
+      )
+      const reply = (result as { reply: () => { error?: Record<string, string[]> } }).reply()
+      expect(reply.error?.audience).toEqual(['refused unknown'])
+      expect(updateEvent).not.toHaveBeenCalled()
+    })
+
+    it('leaves it alone when the form does not carry it', async () => {
+      await update(moment, stored)
+      expect(setEventAudience).not.toHaveBeenCalled()
+    })
   })
 })

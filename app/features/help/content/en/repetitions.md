@@ -5,7 +5,7 @@ title: Where can I see the meetings that come back every week?
 summary: The Recurring events page lists what comes back every week, type by type, with the upcoming events of each one.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: recurring, recurring events, every week, repeat, regular, regular meeting, day, times, from, ended, stop, delete, last day
+keywords: recurring, recurring events, every week, repeat, regular, regular meeting, day, times, from, ended, stop, delete, last day, who for, audience, restricted, private, group, role
 related: schedules
 order: 3
 ---
@@ -29,6 +29,12 @@ Click a row: the recurring event opens beside the list on a large screen, over i
 **New recurrence rule**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions and choose the people of its services filled in the form, such as the conductors. Its events are created overnight, two months ahead, each with those answers and people; a schedule they fill entirely is published at once.
 
 A person chosen is told when their schedule is published, as for any event: one e-mail for the events created the same night, with their dates. A schedule left as a draft tells no one until someone publishes it.
+
+## Choosing who it is for
+
+**Who for** says who sees the recurring event’s events: **The whole congregation**, or **Some only**: field service groups (their members, overseers and assistants), roles (whoever holds them on the day, such as the elders) and people, which add up. A new recurring event starts from what its type chose. Others see its events nowhere, except on the **Attendance** page for those who can open it; those assigned on them and those who prepare them always see them. Once changed, **Who for** applies to its events from the date chosen; an event with its own keeps it. A type whose attendance counts in the averages has no **Who for**: its recurring events are for the whole congregation.
+
+If the groups, roles and people chosen are all gone, its events stay restricted: only those assigned on them and those who prepare them see them, until you choose again.
 
 ## Editing a recurring event
 

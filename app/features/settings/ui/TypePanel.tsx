@@ -44,7 +44,12 @@ interface TypePanelProps {
 export function TypePanel(props: TypePanelProps) {
   const [version, setVersion] = useState(0)
   // A new starting point after « Annuler », and once a save brings the saved values back.
-  const key = [props.type.id, version, JSON.stringify(props.type.template)].join('|')
+  const key = [
+    props.type.id,
+    version,
+    JSON.stringify(props.type.template),
+    JSON.stringify(props.type.audience?.value),
+  ].join('|')
   return <TypePanelContent key={key} {...props} onCancel={() => setVersion(current => current + 1)} />
 }
 
@@ -143,6 +148,7 @@ function TypePanelContent({
         fetcher={infoFetcher}
         roles={type.roles}
         storedRole={type.storedRole}
+        audience={type.audience}
         afterLength={
           !builtIn && <TypeRepetitions typeId={type.id} habit={habit} kind={template} seesThem={seesRepetitions} />
         }

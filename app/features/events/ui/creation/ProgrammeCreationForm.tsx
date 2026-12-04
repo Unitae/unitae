@@ -1,5 +1,6 @@
 import { Form, Link } from 'react-router'
 
+import type { AudienceChoices } from '~/features/events/model/audience-form'
 import type { CreationTemplate } from '~/features/events/model/programme-creation'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -16,6 +17,8 @@ interface ProgrammeCreationFormProps {
   templates: CreationTemplate[]
   /** Whom a « person » question may name (D60). */
   people: PersonOption[]
+  /** What « Pour qui » offers (D81). */
+  audienceChoices: AudienceChoices
   today: string
   /** Manages every programme: « Autre évènement ». */
   canManage: boolean
@@ -32,6 +35,7 @@ interface ProgrammeCreationFormProps {
 export function ProgrammeCreationForm({
   templates,
   people,
+  audienceChoices,
   today,
   canManage,
   day,
@@ -54,6 +58,7 @@ export function ProgrammeCreationForm({
             canFreeform={canManage}
             existingId={existingId}
             people={people}
+            audienceChoices={audienceChoices}
           />
           <FieldError messages={errors['']} />
         </div>

@@ -62,6 +62,12 @@ vi.mock('~/features/events/index.server', () => {
       writes.push(`responsible ${id} ${roleId}`)
       return roleId === 66 ? { ok: false, reason: 'role' } : { ok: true }
     }),
+    // Group 66 is not the congregation's: refused, the savepoint rolling back what came before it.
+    setKindAudience: vi.fn(async (_db: unknown, id: number, audience: { restricted: boolean; groups: number[] }) => {
+      writes.push(`audience ${id} ${audience.restricted ? `some ${audience.groups.join(',')}` : 'everyone'}`)
+      return audience.groups.includes(66) ? { refused: 'unknown' } : { changed: true }
+    }),
+    audienceRefusalMessage: vi.fn((refused: string) => `refused ${refused}`),
     deleteTemplate: vi.fn(async (_db: unknown, id: number) => {
       writes.push(`delete ${id}`)
       return { ok: true, name: 'Réunion' }
@@ -536,6 +542,55 @@ describe('handleTemplateAction', () => {
         MANAGER,
       )
       expect(statements).toEqual(['SAVEPOINT after 0', 'RELEASE SAVEPOINT after 2'])
+    })
+  })
+
+  // Who its new events are for (D81), the managers' and the kind's responsible's call, as its other fields are. Opened to
+  // everyone before attendance may count it; made private only after, so that counting it refuses it (D80).
+  describe('« Pour qui »', () => {
+    const some = JSON.stringify({ groups: [5], roles: [], members: [] })
+
+    it('saves it for a manager or the kind’s responsible, opened first and made private last', async () => {
+      for (const actor of [MANAGER, RESPONSIBLE]) {
+        writes.length = 0
+        const opened = await handleTemplateAction(
+          dbWith('custom'),
+          4,
+          form({ intent: 'update-template', name: 'Semaine', audience: 'everyone' }),
+          actor,
+        )
+        expect(opened?.kind).toBe('saved')
+        expect(writes).toEqual(['audience 4 everyone', 'update 4 Semaine'])
+        writes.length = 0
+        await handleTemplateAction(
+          dbWith('custom'),
+          4,
+          form({ intent: 'update-template', name: 'Semaine', audience: some }),
+          actor,
+        )
+        expect(writes).toEqual(['update 4 Semaine', 'audience 4 some 5'])
+      }
+    })
+
+    it('says why it is refused, and saves nothing else', async () => {
+      statements.length = 0
+      const refused = { groups: [66], roles: [], members: [] }
+      const result = await handleTemplateAction(
+        kindWith({ durationDays: 1, attendanceKind: 'none' }),
+        4,
+        form({ intent: 'update-template', name: 'Semaine', audience: JSON.stringify(refused) }),
+        MANAGER,
+      )
+      expect(result).toMatchObject({ kind: 'refused', response: { data: { error: { '': ['refused unknown'] } } } })
+      expect(statements.some(statement => statement.startsWith('ROLLBACK TO SAVEPOINT'))).toBe(true)
+    })
+
+    it('leaves it alone when the form does not carry it, and on the built-in type', async () => {
+      await handleTemplateAction(dbWith('custom'), 4, form({ intent: 'update-template', name: 'Semaine' }), MANAGER)
+      expect(writes).toEqual(['update 4 Semaine'])
+      writes.length = 0
+      await handleTemplateAction(dbWith('freeform'), 4, form({ intent: 'update-template', audience: some }), MANAGER)
+      expect(writes.filter(write => write.startsWith('audience'))).toEqual([])
     })
   })
 })

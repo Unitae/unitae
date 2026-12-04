@@ -17,7 +17,7 @@ import { DiscardChangesDialog, UnsavedChangesDialog } from '~/shared/ui/UnsavedC
 import { formatEventDate } from '~/shared/utils/event-time'
 import { cn } from '~/shared/utils/utils'
 import type { EventFieldFormData } from './EventFieldInputs'
-import { EventInfoPanel, type EventOrigin } from './EventInfoPanel'
+import { type AudienceForm, EventInfoPanel, type EventOrigin } from './EventInfoPanel'
 import { EventProgrammePanel, type PartAssignment, reorderPartIds } from './EventProgrammePanel'
 import { EventServicesPanel, type ServicePartAssignment } from './EventServicesPanel'
 import { type InFormData, InFormSchedules } from './InFormSchedules'
@@ -64,6 +64,8 @@ interface EventEditorProps {
   focus?: { id: number; kind: ScheduleKind; name: string | null }
   /** The kind's questions and the event's answers (D15, D60), on « Modifier la réunion ». */
   fieldForm?: EventFieldFormData
+  /** Who it is for and what « Pour qui » offers (D81), on « Modifier la réunion »; none for a kind counted (D80). */
+  audienceForm?: AudienceForm
   /**
    * Its kind's in-form schedules the reader fills (D59), on « Modifier la réunion »: each duty assigned in place. Only
    * the schedules the reader fills are sent, so canFillServices (false there, the event's items being none) never gates
@@ -88,6 +90,7 @@ export function EventEditor({
   canFillServices,
   focus,
   fieldForm,
+  audienceForm,
   inForm,
   origin,
 }: EventEditorProps) {
@@ -228,6 +231,7 @@ export function EventEditor({
               fetcher={infoFetcher}
               onDirtyChange={setInfoDirty}
               fieldForm={fieldForm}
+              audienceForm={audienceForm}
               origin={origin}
             />
           )}

@@ -1,9 +1,13 @@
 import { FormSection } from '@unitae/ui'
 import { useEffect, useState } from 'react'
 import { Link, type useFetcher } from 'react-router'
+import { type Audience, namesNobody, sameAudience } from '~/features/events/model/audience'
+import type { AudienceChoices } from '~/features/events/model/audience-form'
 import type { EventFieldValue, KindField } from '~/features/events/model/kind-field.type'
+import { AudienceField } from '~/features/events/ui/AudienceField'
 import { repetitionTitle } from '~/features/events/ui/repetition-labels'
 import * as m from '~/i18n/paraglide/messages'
+import { getRoleDisplayName } from '~/shared/types/role'
 import { Button } from '~/shared/ui/button'
 import { DateInput } from '~/shared/ui/DateInput'
 import { FormSaveBar } from '~/shared/ui/FormSaveBar'
@@ -13,6 +17,8 @@ import { Label } from '~/shared/ui/label'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { formatDateForInput, formatTimeForInput } from '~/shared/utils/event-time'
 import { formatDay } from '~/shared/utils/format-day'
+import { formatGroupName } from '~/shared/utils/format-group-name'
+import { formatPersonName } from '~/shared/utils/format-person-name'
 import { type EventFieldFormData, EventFieldInputs } from './EventFieldInputs'
 import { OwnValueMark } from './OwnValueMark'
 
@@ -30,6 +36,14 @@ export interface EventOrigin {
   startDate: Date | string
   endDate: Date | string
   answers: EventFieldValue[]
+  /** Who the repetition's events are for (D81). */
+  audience?: Audience
+}
+
+/** Who the event is for and what « Pour qui » offers (D81). */
+export interface AudienceForm {
+  value: Audience
+  choices: AudienceChoices
 }
 
 const FORM_ID = 'event-info-form'
@@ -45,6 +59,8 @@ interface EventInfoPanelProps {
   fieldForm?: EventFieldFormData
   /** What its repetition says of it: each value marked as the repetition's or its own (D55, §5.6). */
   origin?: EventOrigin
+  /** Who it is for (D81); none for a kind counted for the averages (D80). */
+  audienceForm?: AudienceForm
 }
 
 /**
@@ -56,7 +72,8 @@ export function EventInfoPanel(props: EventInfoPanelProps) {
   const { event } = props
   // A new starting point after « Annuler », and once a save brings the saved values back.
   const answers = JSON.stringify(props.fieldForm?.answers ?? [])
-  const key = `${version}|${event.name}|${String(event.startDate)}|${String(event.endDate)}|${answers}`
+  const audience = JSON.stringify(props.audienceForm?.value ?? null)
+  const key = `${version}|${event.name}|${String(event.startDate)}|${String(event.endDate)}|${answers}|${audience}`
   return <EventInfoForm key={key} {...props} onCancel={() => setVersion(current => current + 1)} />
 }
 
@@ -68,6 +85,7 @@ function EventInfoForm({
   onCancel,
   fieldForm,
   origin,
+  audienceForm,
 }: EventInfoPanelProps & { onCancel: () => void }) {
   const { ref, changes } = useFormChanges()
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
@@ -186,6 +204,24 @@ function EventInfoForm({
             markOf={origin == null ? undefined : answerMark(origin, fieldForm)}
           />
         )}
+        {audienceForm != null && (
+          <FormSection title={m.audience_title()} description={m.audience_event_hint()}>
+            <div className="col-span-full flex flex-col gap-1.5">
+              {origin?.audience != null && (
+                <OwnValueMark
+                  own={!sameAudience(audienceForm.value, origin.audience)}
+                  back={audienceLabel(origin.audience, audienceForm.choices)}
+                  target="audience"
+                />
+              )}
+              <AudienceField
+                choices={audienceForm.choices}
+                defaultValue={audienceForm.value}
+                errors={errors?.audience}
+              />
+            </div>
+          </FormSection>
+        )}
       </fetcher.Form>
       {changes > 0 && (
         <FormSaveBar changes={changes}>
@@ -267,4 +303,23 @@ function RepetitionBanner({ origin }: { origin: EventOrigin }) {
       )}
     </div>
   )
+}
+
+/** An audience in a few words, for « revenir à … »: everyone, or the groups, roles and people it names. */
+function audienceLabel(audience: Audience, choices: AudienceChoices): string {
+  if (!audience.restricted && namesNobody(audience)) return m.audience_everyone()
+  const names = [
+    ...namesOf(audience.groups, choices.groups, group => formatGroupName(group.name)),
+    ...namesOf(audience.roles, choices.roles, getRoleDisplayName),
+    ...namesOf(audience.members, choices.people, formatPersonName),
+  ]
+  return names.length === 0 ? m.audience_some() : names.join(', ')
+}
+
+/** The names of those `ids` the list holds, in their order; one no longer offered is left out. */
+function namesOf<T extends { id: number }>(ids: readonly number[], list: T[], name: (each: T) => string): string[] {
+  return ids.flatMap(id => {
+    const found = list.find(each => each.id === id)
+    return found == null ? [] : [name(found)]
+  })
 }

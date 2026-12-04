@@ -1,8 +1,13 @@
+import { countsInAverages, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
+import { type Audience, FOR_EVERYONE } from '~/features/events/model/audience'
+import type { AudienceChoices } from '~/features/events/model/audience-form'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import type { EventFieldValue, KindField } from '~/features/events/model/kind-field.type'
 import { type KindHabit, kindHabit } from '~/features/events/model/kind-habit'
 import { type RuleAssignees, readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
+import { audienceChoices } from '~/features/events/server/audience-choices.queries'
+import { audienceOf } from '~/features/events/server/event-audience.server'
 import { kindFieldsOf } from '~/features/events/server/kind-fields.queries'
 import { kindHabits } from '~/features/events/server/kind-habit.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -28,6 +33,8 @@ export interface RepetitionFormData {
   duties: RepetitionDuty[]
   /** Whom a « person » question or a duty may name: the congregation's people still with it. */
   people: { id: number; firstname: string | null; lastname: string | null }[]
+  /** « Pour qui » (D81): the repetition's, or its kind's default on a new one. None for a kind counted (D80). */
+  audience: { value: Audience; choices: AudienceChoices } | null
   rule: {
     id: number
     weekDay: number
@@ -79,6 +86,7 @@ export async function repetitionFormData(
       name: true,
       wholeDays: true,
       durationDays: true,
+      attendanceKind: true,
     },
   })
   if (kind == null) return null
@@ -128,5 +136,30 @@ export async function repetitionFormData(
           })),
           assignees: readRuleAssignees(stored.assignees),
         }
-  return { kind: { ...kind, habit: habits.get(kind.id) ?? kindHabit([], today) }, fields, duties, people, rule }
+  const { attendanceKind, ...shown } = kind
+  const audience = countsInAverages(parseAttendanceKind(attendanceKind))
+    ? null
+    : await audienceOfForm(
+        db,
+        stored == null ? { eventKindId: kind.id } : { recurrenceRuleId: stored.id },
+        congregationId,
+      )
+  return {
+    kind: { ...shown, habit: habits.get(kind.id) ?? kindHabit([], today) },
+    fields,
+    duties,
+    people,
+    audience,
+    rule,
+  }
+}
+
+/** What « Pour qui » holds and offers, someone it names who has left included. */
+async function audienceOfForm(
+  db: TransactionClient,
+  holder: { eventKindId: number } | { recurrenceRuleId: number },
+  congregationId: number,
+): Promise<{ value: Audience; choices: AudienceChoices }> {
+  const value = (await audienceOf(db, holder, congregationId)) ?? FOR_EVERYONE
+  return { value, choices: await audienceChoices(db, congregationId, value) }
 }

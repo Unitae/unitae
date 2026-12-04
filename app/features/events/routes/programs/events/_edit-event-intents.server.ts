@@ -23,7 +23,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { handleRevertOwn } from './_revert-own-intent.server'
 import { handleUpdateEvent } from './_update-event-intent.server'
 
-export type IntentResult = { message: string | null; freed?: FreedPart } | { reply: () => unknown }
+/** `failure`: why the intent was refused, flashed as an error. */
+export type IntentResult = { message: string | null; failure?: string; freed?: FreedPart } | { reply: () => unknown }
 
 type EditIntent =
   | 'update-event'

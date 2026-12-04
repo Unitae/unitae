@@ -5,7 +5,7 @@ title: Onde ver as reuniões que se repetem todas as semanas?
 summary: A página Eventos recorrentes lista o que se repete todas as semanas, tipo a tipo, com os eventos por vir de cada recorrência.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: recorrência, recorrências, evento recorrente, eventos recorrentes, todas as semanas, repetição, regular, reunião regular, dia, horário, a partir de, terminada, terminar, eliminar, último dia
+keywords: recorrência, recorrências, evento recorrente, eventos recorrentes, todas as semanas, repetição, regular, reunião regular, dia, horário, a partir de, terminada, terminar, eliminar, último dia, para quem, público, reservado, privado, grupo, função
 related: schedules
 order: 3
 ---
@@ -29,6 +29,12 @@ Clique numa linha: a recorrência abre-se ao lado da lista num ecrã grande, por
 **Nova regra de recorrência**, no topo da página, pede primeiro o tipo e depois o ritmo: o dia da semana, o horário (nenhum para um tipo de dias inteiros), a partir de quando e, se terminar, até quando. Dê-lhe um nome se os seus eventos não usarem o do tipo, responda às perguntas do tipo e escolha as pessoas dos serviços preenchidos no formulário, como os dirigentes. Os seus eventos são criados durante a noite, com dois meses de antecedência, cada um com essas respostas e pessoas; um planeamento que elas preencham por completo é publicado de imediato.
 
 Uma pessoa escolhida é avisada quando o seu planeamento é publicado, como em qualquer evento: um único e-mail para os eventos criados na mesma noite, com as suas datas. Um planeamento que fica em rascunho não avisa ninguém até alguém o publicar.
+
+## Escolher para quem
+
+**Para quem** diz quem vê os eventos da recorrência: **Toda a congregação**, ou **Apenas alguns**: grupos de serviço de campo (os seus membros, superintendentes e ajudantes), funções (quem as tiver no dia, como os anciãos) e pessoas, que se somam. Uma nova recorrência parte do que o seu tipo escolheu. Os outros não veem os seus eventos em lado nenhum, exceto na página **Assistência** para quem lhe tem acesso; quem tem designações neles e quem os prepara vê-os sempre. Depois de alterado, **Para quem** vale para os seus eventos a partir da data escolhida; um evento que tem o seu mantém-no. Um tipo cuja assistência conta nas médias não tem **Para quem**: as suas recorrências são para toda a congregação.
+
+Se os grupos, as funções e as pessoas escolhidos já não existirem, os seus eventos continuam reservados: só quem tem designações neles e quem os prepara os vê, até voltar a escolher.
 
 ## Alterar uma recorrência
 

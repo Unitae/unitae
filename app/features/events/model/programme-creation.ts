@@ -1,3 +1,4 @@
+import type { Audience } from '~/features/events/model/audience'
 import type { KindField } from '~/features/events/model/kind-field.type'
 import type { KindHabit } from '~/features/events/model/kind-habit'
 
@@ -25,4 +26,6 @@ export interface CreationTemplate {
   schedules: CreationSchedule[]
   /** Its questions (D15, D60), asked of a meeting created on its own. */
   fields: KindField[]
+  /** Who its new events are for (D81): its default; none for a kind counted for the averages (D80). */
+  audience: Audience | null
 }

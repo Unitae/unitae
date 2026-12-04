@@ -367,7 +367,27 @@ describe('« revenir à la récurrence »', () => {
       const done = await revertToRepetition(f.db, f.eventId, 'audience', { ...ctxOf(f), timeZone: ZONE })
       return { done, audience: await read(f, { eventId: f.eventId }) }
     })
-    expect(outcome).toEqual({ done: false, audience: FOR_EVERYONE })
+    expect(outcome).toEqual({ done: { refused: 'counted' }, audience: FOR_EVERYONE })
+  })
+
+  // What the repetition holds goes back as it holds it: someone it names who has left meanwhile, or nobody left at all.
+  it('puts back a repetition’s audience naming someone who has left, or nobody left', async () => {
+    const outcome = await inAudienceCongregation(async f => {
+      const left = f.some({ groups: [f.groups[0]], members: [f.members[2]] })
+      await writeAudience(f.db, { recurrenceRuleId: f.ruleId }, left, f.congregationId)
+      await f.db.member.updateMany({ where: { id: f.members[2] }, data: { leftAt: new Date('2026-06-01') } })
+      await setEventAudience(f.db, f.eventId, anciens(f), ctxOf(f))
+      const back = await revertToRepetition(f.db, f.eventId, 'audience', { ...ctxOf(f), timeZone: ZONE })
+      const leftAudience = await read(f, { eventId: f.eventId })
+      const nobody = f.some({})
+      await writeAudience(f.db, { recurrenceRuleId: f.ruleId }, nobody, f.congregationId)
+      const backToNobody = await revertToRepetition(f.db, f.eventId, 'audience', { ...ctxOf(f), timeZone: ZONE })
+      return { back, leftAudience, left, backToNobody, nobodyAudience: await read(f, { eventId: f.eventId }), nobody }
+    })
+    expect(outcome.back).toBe(true)
+    expect(outcome.leftAudience).toEqual(outcome.left)
+    expect(outcome.backToNobody).toBe(true)
+    expect(outcome.nobodyAudience).toEqual(outcome.nobody)
   })
 })
 

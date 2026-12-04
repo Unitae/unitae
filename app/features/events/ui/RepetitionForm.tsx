@@ -2,6 +2,7 @@ import { FormSection } from '@unitae/ui'
 import { useState } from 'react'
 import { Form, Link } from 'react-router'
 import type { RepetitionFormData } from '~/features/events/server/repetition-form.queries'
+import { AudienceField } from '~/features/events/ui/AudienceField'
 import { FieldError } from '~/features/events/ui/creation/creation-fields'
 import { EventFieldInputs } from '~/features/events/ui/EventFieldInputs'
 import { RepetitionRhythm } from '~/features/events/ui/RepetitionRhythm'
@@ -69,7 +70,7 @@ export function RepetitionForm({ form, today, errors = {} }: RepetitionFormProps
   )
 }
 
-/** Its events' name, its answers to its kind's questions and the people of its kind's in-form duties (D55, D59). */
+/** Its events' name, who they are for (D81), its answers to its kind's questions and its in-form people (D55, D59). */
 export function RepetitionValueFields({
   form,
   errors,
@@ -93,6 +94,18 @@ export function RepetitionValueFields({
           <FieldError messages={errors.name} />
         </div>
       </FormSection>
+      {form.audience != null && (
+        <FormSection title={m.audience_title()} description={m.audience_repetition_hint()}>
+          <div className="col-span-full">
+            <AudienceField
+              choices={form.audience.choices}
+              defaultValue={form.audience.value}
+              sendAlways={form.rule == null}
+              errors={errors.audience}
+            />
+          </div>
+        </FormSection>
+      )}
       <EventFieldInputs
         form={{ fields: form.fields, answers: rule?.answers ?? [], people: form.people }}
         errors={errors}
