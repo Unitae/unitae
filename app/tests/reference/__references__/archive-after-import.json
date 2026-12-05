@@ -720,20 +720,6 @@
         "roleId": "<role:elder>"
       }
     ],
-    "programme-template-responsibles": [
-      {
-        "id": "<id>",
-        "templateId": "<template:midweek>",
-        "roleId": "<role:elder>",
-        "scope": "programme"
-      },
-      {
-        "id": "<id>",
-        "templateId": "<template:weekend>",
-        "roleId": "<role:assistant-servant>",
-        "scope": "service"
-      }
-    ],
     "recurrence-rules": [
       {
         "id": "<id>",

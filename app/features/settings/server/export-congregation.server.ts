@@ -705,13 +705,6 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
-      name: 'programme-template-responsibles',
-      export: () =>
-        db.templateResponsible.findMany({
-          select: { id: true, templateId: true, roleId: true, scope: true },
-        }),
-    },
-    {
       // Each kind's repetitions, ended ones included (2.34, D55). Not their mark: a kind's is not carried either, and a
       // restore starts the job again from the restored events. Their assignees name each duty by its template service,
       // as the archive names template duties (2.35); their answers name questions and members, as events' answers do.

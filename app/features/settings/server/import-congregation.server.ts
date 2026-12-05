@@ -80,7 +80,6 @@ export {
   importEventTemplates,
   importTemplatePartAllowedRoles,
   importTemplateParts,
-  importTemplateResponsibles,
   importTemplateServicePartAllowedRoles,
   importTemplateServiceParts,
 } from './import-event-templates.server'
@@ -102,6 +101,7 @@ export {
   updateMemberPublisherGroups,
 } from './import-publishers.server'
 export { importMemberRoleAssignments, importUserRoleAssignments } from './import-role-assignments.server'
+export { importTemplateResponsibles } from './import-template-responsibles.server'
 export {
   importAttributions,
   importTerritories,

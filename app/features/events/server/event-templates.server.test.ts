@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 
 // Schedules are written beside the items (the schedules' expand step); their own tests cover them.
 // Everyone, for a kind and its repetitions: who they are for has its own tests (audience-copies.integration.test.ts).
@@ -50,8 +49,7 @@ vi.mock('~/shared/domain/audit.server', () => ({
   },
 }))
 
-const { getTemplates, getTemplateById, updateTemplate, setTemplateResponsible, removeTemplateResponsible } =
-  await import('./event-templates.server')
+const { getTemplates, getTemplateById, updateTemplate } = await import('./event-templates.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 const allowedRoles = await import('~/features/events/server/allowed-roles.server')
 const auditModule = await import('~/shared/domain/audit.server')
@@ -93,15 +91,14 @@ describe('getTemplateById', () => {
     expect(result).toBeNull()
   })
 
-  it("pulls the responsible's role so the view can render its name", async () => {
+  // A type holds no responsibles of its own besides D54's (plan 9a): its schedule templates carry theirs.
+  it('reads no old type-level responsibles', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(null as never)
 
     await getTemplateById(db, 1, 1)
 
     const args = vi.mocked(db.eventTemplate.findFirst).mock.calls[0][0]
-    expect(args?.include?.responsibles).toMatchObject({
-      include: { role: { select: { id: true, key: true, name: true } } },
-    })
+    expect(args?.include).not.toHaveProperty('responsibles')
   })
 })
 
@@ -203,58 +200,6 @@ describe('updateTemplate', () => {
       entityType: 'EventTemplate',
       entityId: 1,
       metadata: { fields: ['name', 'attendanceKind'] },
-    })
-  })
-})
-
-describe('setTemplateResponsible', () => {
-  it('upserts a responsible role for a template', async () => {
-    const responsible = { id: 1, templateId: 1, roleId: 5 }
-    vi.mocked(db.templateResponsible.upsert).mockResolvedValue(responsible as never)
-
-    const result = await setTemplateResponsible(db, 1, 5, 1)
-    expect(result).toEqual(responsible)
-  })
-
-  it('defaults to the whole-event delegation', async () => {
-    vi.mocked(db.templateResponsible.upsert).mockResolvedValue({} as never)
-
-    await setTemplateResponsible(db, 1, 5, 1)
-
-    const call = vi.mocked(db.templateResponsible.upsert).mock.calls[0][0]
-    expect(call.where.templateId_scope_congregationId).toEqual({ templateId: 1, scope: 'programme', congregationId: 1 })
-    expect(call.create).toMatchObject({ scope: 'programme' })
-  })
-
-  // The compound key is what keeps the two delegations independent: writing the
-  // service one must upsert its own row, not overwrite the programme role.
-  it('keys the upsert on the scope so each delegation owns its own row', async () => {
-    vi.mocked(db.templateResponsible.upsert).mockResolvedValue({} as never)
-
-    await setTemplateResponsible(db, 1, 9, 1, ResponsibilityScope.Service)
-
-    const call = vi.mocked(db.templateResponsible.upsert).mock.calls[0][0]
-    expect(call.where.templateId_scope_congregationId).toEqual({ templateId: 1, scope: 'service', congregationId: 1 })
-    expect(call.create).toMatchObject({ roleId: 9, scope: 'service' })
-  })
-})
-
-describe('removeTemplateResponsible', () => {
-  it('removes the responsible from a template', async () => {
-    vi.mocked(db.templateResponsible.deleteMany).mockResolvedValue({ count: 1 } as never)
-
-    const result = await removeTemplateResponsible(db, 1, 1)
-    expect(result).toEqual({ count: 1 })
-  })
-
-  // Clearing one picker on the settings form must not blank the other.
-  it('deletes only the named scope', async () => {
-    vi.mocked(db.templateResponsible.deleteMany).mockResolvedValue({ count: 1 } as never)
-
-    await removeTemplateResponsible(db, 1, 1, ResponsibilityScope.Service)
-
-    expect(db.templateResponsible.deleteMany).toHaveBeenCalledWith({
-      where: { templateId: 1, scope: 'service', congregationId: 1 },
     })
   })
 })

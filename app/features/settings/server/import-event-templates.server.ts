@@ -5,8 +5,6 @@ import {
   defaultAttendanceKind,
   EventTemplateKey,
   isAttendanceKind,
-  RESPONSIBILITY_SCOPES,
-  ResponsibilityScope,
   seededHours,
 } from '~/features/events'
 import { listDelegatableRoles } from '~/shared/domain/roles.server'
@@ -229,55 +227,6 @@ export async function importTemplateServiceParts(
       },
     })
     idMap.set('programme-template-service-roles', record.id, created.id)
-  }
-}
-
-export async function importTemplateResponsibles(
-  zip: JsZip,
-  db: TransactionClient,
-  idMap: EntityIdMap,
-  congregationId: number,
-): Promise<void> {
-  const records = await readNdjsonFile<{
-    id: number
-    templateId: number
-    roleId?: number
-    userId?: number
-    scope?: string
-  }>(zip, 'programme-template-responsibles')
-
-  // Pre-2.7 archives name a UserAccount instead of a role. There is no safe mapping back —
-  // picking a role that user happens to hold would silently widen the delegation to everyone
-  // else in it — so those rows are dropped and counted, the same way v2.5 preset-level
-  // eligibility was. The file is still read so its presence never fails the import.
-  let skippedLegacy = 0
-
-  for (const record of records) {
-    const templateId = idMap.getOptional('programme-templates', record.templateId)
-    if (!templateId) continue
-
-    if (record.roleId == null) {
-      skippedLegacy += 1
-      continue
-    }
-
-    const roleId = idMap.getOptional('roles', record.roleId)
-    if (!roleId) continue
-
-    // Pre-2.8 archives have no scope: their single row is the whole-event
-    // delegation, which is exactly what 'programme' means. An unrecognised value
-    // would fail the CHECK constraint mid-import, so it is normalised here.
-    const scope = RESPONSIBILITY_SCOPES.find(s => s === record.scope) ?? ResponsibilityScope.Programme
-
-    await db.templateResponsible.create({
-      data: { templateId, roleId, scope, congregationId },
-    })
-  }
-
-  if (skippedLegacy > 0) {
-    logger.info(
-      `Skipped ${skippedLegacy} pre-2.7 template responsible row(s): they name a user, not a role. Re-assign them in the template settings.`,
-    )
   }
 }
 

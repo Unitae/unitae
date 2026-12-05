@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { EntityIdMap } from './data-transfer.type'
+import type { KindResponsibles } from './import-template-responsibles.server'
 import { writeNdjsonFile } from './ndjson-archive'
 
 const adapter = new PrismaPg({
@@ -34,11 +35,14 @@ interface Restored {
   templateId: number
   releasedId: number
   emptyId: number
+  /** The archive's responsible rows, as importTemplateResponsibles hands them on (plan 9a): the programme one. */
+  responsibles: KindResponsibles
 }
 
 /**
- * A congregation as the earlier import steps leave it: a role, a template with a part, a service and its responsible,
- * a released event with a part and a service and an empty draft one, all written without schedules. Rolled back.
+ * A congregation as the earlier import steps leave it: a role, a template with a part and a service, its archived
+ * programme responsible handed on, a released event with a part and a service and an empty draft one, all written
+ * without schedules. Rolled back.
  */
 async function restored(fn: (state: Restored) => Promise<void>) {
   try {
@@ -52,7 +56,6 @@ async function restored(fn: (state: Restored) => Promise<void>) {
       await tx.templateServicePart.create({
         data: { name: 'Sono', key: `${stamp}-s`, templateId: template.id, congregationId },
       })
-      await tx.templateResponsible.create({ data: { templateId: template.id, roleId: role.id, congregationId } })
       const event = (status: string) =>
         tx.event.create({
           data: {
@@ -75,6 +78,7 @@ async function restored(fn: (state: Restored) => Promise<void>) {
         templateId: template.id,
         releasedId: released.id,
         emptyId: empty.id,
+        responsibles: new Map([[template.id, { programme: role.id, service: null }]]),
       })
       throw new Rollback()
     })
@@ -244,8 +248,8 @@ describe('importing the schedules of a 2.21 archive', () => {
 
 describe('settling the schedules of an archive that carries none (2.20 and older)', () => {
   it('gives the restored templates and events the schedules the migration gives live ones', async () => {
-    await restored(async ({ db, congregationId, roleId, releasedId }) => {
-      await settleImportedSchedules(new JsZip(), db, congregationId)
+    await restored(async ({ db, congregationId, roleId, releasedId, responsibles }) => {
+      await settleImportedSchedules(new JsZip(), db, congregationId, [], responsibles)
 
       expect(
         await db.scheduleTemplate.findMany({
@@ -268,42 +272,69 @@ describe('settling the schedules of an archive that carries none (2.20 and older
   })
 
   // An archive from before the duties had their own responsible: they inherited the programme's, which the restore
-  // writes once as the kind's services responsible, as the upgrade does on live data.
+  // gives its duties schedule template, as the upgrade did on live data; no type-level row is written (plan 9a).
   it('keeps the programme responsible on the duties of a kind naming only that one, past a later save', async () => {
-    await restored(async ({ db, congregationId, roleId, templateId }) => {
-      await settleImportedSchedules(new JsZip(), db, congregationId)
+    await restored(async ({ db, congregationId, roleId, templateId, responsibles }) => {
+      await settleImportedSchedules(new JsZip(), db, congregationId, [], responsibles)
       await syncTemplateScheduleTemplates(db, templateId, congregationId)
 
-      expect(
-        await db.templateResponsible.findMany({
-          where: { templateId },
-          select: { scope: true, roleId: true },
-          orderBy: { scope: 'asc' },
-        }),
-      ).toEqual([
-        { scope: 'programme', roleId },
-        { scope: 'service', roleId },
-      ])
+      expect(await db.templateResponsible.count({ where: { templateId } })).toBe(0)
       expect((await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'duty' } })).responsibleRoleId).toBe(roleId)
+    })
+  })
+
+  // The settle step gives responsibles to the kinds the archive restored, never to a kind of the congregation's own the
+  // archive does not carry: its schedule templates keep theirs (plan 9a).
+  it('leaves alone the responsibles of a kind the archive does not carry', async () => {
+    await restored(async ({ db, congregationId, roleId, responsibles }) => {
+      const own = (await db.eventTemplate.create({ data: { name: 'Nettoyage', key: `own-${roleId}`, congregationId } }))
+        .id
+      await db.templateServicePart.create({
+        data: { name: 'Salle', key: `own-s-${roleId}`, templateId: own, congregationId },
+      })
+      await syncTemplateScheduleTemplates(db, own, congregationId)
+      await db.scheduleTemplate.updateMany({
+        where: { eventKinds: { some: { eventKindId: own } } },
+        data: { responsibleRoleId: roleId },
+      })
+
+      await settleImportedSchedules(new JsZip(), db, congregationId, [], responsibles)
+
+      const kept = await db.scheduleTemplate.findFirstOrThrow({ where: { eventKinds: { some: { eventKindId: own } } } })
+      expect(kept.responsibleRoleId).toBe(roleId)
+    })
+  })
+
+  // A 2.20 kind naming its own services responsible gives its duties that one, never the programme's.
+  it('gives the duties the services responsible an archived kind names', async () => {
+    await restored(async ({ db, congregationId, roleId, templateId }) => {
+      const service = (await db.role.create({ data: { key: `svc-${templateId}`, name: 'S', congregationId } })).id
+      const responsibles = new Map([[templateId, { programme: roleId, service }]])
+
+      await settleImportedSchedules(new JsZip(), db, congregationId, [], responsibles)
+
+      expect(
+        await db.scheduleTemplate.findMany({ select: { kind: true, responsibleRoleId: true }, orderBy: { id: 'asc' } }),
+      ).toEqual([
+        { kind: 'programme', responsibleRoleId: roleId },
+        { kind: 'duty', responsibleRoleId: service },
+      ])
     })
   })
 
   // A kind merged into one the congregation had keeps that one's schedule templates, which the sync no longer gives a
   // responsible past their creation (6b-1b): the settle step writes the archive's onto them, as the sync did before.
   it('puts the archive’s responsibles on schedule templates the kind already had', async () => {
-    await restored(async ({ db, congregationId, roleId, templateId }) => {
-      const rows = await db.templateResponsible.findMany({ where: { templateId } })
-      await db.templateResponsible.deleteMany({ where: { templateId } })
+    await restored(async ({ db, congregationId, roleId, templateId, responsibles }) => {
       await syncTemplateScheduleTemplates(db, templateId, congregationId)
-      await db.templateResponsible.createMany({ data: rows.map(({ id: _, ...row }) => row) })
 
-      await settleImportedSchedules(new JsZip(), db, congregationId, [templateId])
+      await settleImportedSchedules(new JsZip(), db, congregationId, [templateId], responsibles)
 
       expect(
         await db.scheduleTemplate.findMany({ select: { kind: true, responsibleRoleId: true }, orderBy: { id: 'asc' } }),
       ).toEqual([
         { kind: 'programme', responsibleRoleId: roleId },
-        // As before 6b-1b: the inherited services row reads the duties template the kind has, which names none.
+        // As before 6b-1b: the inherited duties responsible reads the duties template the kind has, which names none.
         { kind: 'duty', responsibleRoleId: null },
       ])
     })
@@ -311,8 +342,8 @@ describe('settling the schedules of an archive that carries none (2.20 and older
 })
 
 describe('restoring a 2.21 archive exported before the duties had their own responsible', () => {
-  it('writes the role its duties schedule template holds as the kind’s services responsible', async () => {
-    await restored(async ({ db, congregationId, templateId }) => {
+  it('keeps the role its duties schedule template holds, past a later save, and writes no type-level row', async () => {
+    await restored(async ({ db, congregationId, templateId, responsibles }) => {
       const dutyRole = (await db.role.create({ data: { key: `duty-${templateId}`, name: 'D', congregationId } })).id
       const zip = new JsZip()
       writeNdjsonFile(zip, 'schedules', [])
@@ -330,13 +361,11 @@ describe('restoring a 2.21 archive exported before the duties had their own resp
 
       await importScheduleTemplates(zip, db, idMap, congregationId)
       await importKindScheduleTemplates(zip, db, idMap, congregationId)
-      await settleImportedSchedules(zip, db, congregationId)
-      // A later write of the kind re-derives its schedule templates from its responsibles.
+      await settleImportedSchedules(zip, db, congregationId, [], responsibles)
+      // A later write of the kind leaves its schedule templates' responsibles to « Modèles de planning ».
       await syncTemplateScheduleTemplates(db, templateId, congregationId)
 
-      expect(
-        await db.templateResponsible.findFirst({ where: { templateId, scope: 'service' }, select: { roleId: true } }),
-      ).toEqual({ roleId: dutyRole })
+      expect(await db.templateResponsible.count({ where: { templateId } })).toBe(0)
       expect((await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'duty' } })).responsibleRoleId).toBe(dutyRole)
     })
   })
@@ -348,7 +377,7 @@ describe('restoring a 2.21 archive exported before the duties had their own resp
     ['leaves the duties without one when the merged duties schedule template had none', false],
   ] as const) {
     it(label, async () => {
-      await restored(async ({ db, congregationId, templateId, roleId }) => {
+      await restored(async ({ db, congregationId, templateId, roleId, responsibles }) => {
         await syncTemplateScheduleTemplates(db, templateId, congregationId)
         const zip = new JsZip()
         writeNdjsonFile(zip, 'schedules', [])
@@ -366,23 +395,23 @@ describe('restoring a 2.21 archive exported before the duties had their own resp
 
         await importScheduleTemplates(zip, db, idMap, congregationId)
         const merged = await importKindScheduleTemplates(zip, db, idMap, congregationId)
-        await settleImportedSchedules(zip, db, congregationId, merged)
+        await settleImportedSchedules(zip, db, congregationId, merged, responsibles)
 
         expect(merged).toEqual([templateId])
         const duties = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'duty' } })
-        const services = await db.templateResponsible.findFirst({ where: { templateId, scope: 'service' } })
-        expect([duties.responsibleRoleId, services?.roleId ?? null]).toEqual(archived ? [roleId, roleId] : [null, null])
+        expect(duties.responsibleRoleId).toBe(archived ? roleId : null)
+        expect(await db.templateResponsible.count({ where: { templateId } })).toBe(0)
       })
     })
   }
 
   it('leaves a duties schedule template without a responsible as it is: after the upgrade that is a choice', async () => {
-    await restored(async ({ db, congregationId, templateId }) => {
+    await restored(async ({ db, congregationId, templateId, responsibles }) => {
       await syncTemplateScheduleTemplates(db, templateId, congregationId)
       const zip = new JsZip()
       writeNdjsonFile(zip, 'schedules', [])
 
-      await settleImportedSchedules(zip, db, congregationId)
+      await settleImportedSchedules(zip, db, congregationId, [], responsibles)
 
       expect(await db.templateResponsible.count({ where: { templateId, scope: 'service' } })).toBe(0)
       expect((await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'duty' } })).responsibleRoleId).toBeNull()
@@ -449,13 +478,10 @@ describe('restoring an archive whose schedule templates hold their responsibles'
     ['keeps none where the page removed it', 'removed'],
   ] as const) {
     it(`${label}, past the kind's stale row, into a kind the congregation has`, async () => {
-      await restored(async ({ db, congregationId, templateId }) => {
-        // The congregation's kind has its schedule templates, no responsible; the archive's stale row lands on it, as
-        // importTemplateResponsibles writes it before the settle step.
-        const rows = await db.templateResponsible.findMany({ where: { templateId } })
-        await db.templateResponsible.deleteMany({ where: { templateId } })
+      await restored(async ({ db, congregationId, templateId, responsibles }) => {
+        // The congregation's kind has its schedule templates, no responsible; the archive's stale row is handed on, as
+        // importTemplateResponsibles reads it before the settle step.
         await syncTemplateScheduleTemplates(db, templateId, congregationId)
-        await db.templateResponsible.createMany({ data: rows.map(({ id: _, ...row }) => row) })
         const page = (await db.role.create({ data: { key: `page-${templateId}`, name: 'P', congregationId } })).id
         const zip = new JsZip()
         writeNdjsonFile(zip, 'schedules', [])
@@ -475,7 +501,7 @@ describe('restoring an archive whose schedule templates hold their responsibles'
 
         await importScheduleTemplates(zip, db, idMap, congregationId)
         const merged = await importKindScheduleTemplates(zip, db, idMap, congregationId)
-        await settleImportedSchedules(zip, db, congregationId, merged)
+        await settleImportedSchedules(zip, db, congregationId, merged, responsibles)
 
         const programme = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'programme' } })
         expect(programme.responsibleRoleId).toBe(archived === 'changed' ? page : null)

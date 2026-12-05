@@ -95,8 +95,7 @@ export async function importKindScheduleTemplates(
     )
     if (own) {
       // Its name is Réglages' since 6a-1b, which the kind's derivation no longer writes: the archive's name wins. So does
-      // its responsible, which a pre-upgrade archive's duties held without a services row: writeInheritedServiceResponsibles
-      // reads it there (the congregation's own role says nothing about the archive).
+      // its responsible (the congregation's own role says nothing about the archive).
       const carried = {
         ...(archived?.name != null && { name: archived.name }),
         ...(archived?.responsibleRoleId != null && { responsibleRoleId: archived.responsibleRoleId }),

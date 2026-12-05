@@ -1,9 +1,9 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { removeTemplateResponsible, setTemplateResponsible } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
+import { setScheduleResponsible } from '~/tests/helpers/schedule-responsible'
 
 // The rights per schedule (plan §10, D3, D7, D31, D47, D49, D54), one `describe` per row of the plan's table.
 // A schedule's responsible is the role its template names (ScheduleTemplate.responsibleRoleId, synced from the
@@ -90,14 +90,14 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
           [programmeRole.id, 'programme'],
           [dutyRole.id, 'service'],
         ] as const) {
-          await setTemplateResponsible(db, midweekId, roleId, congregationId, scope as never)
+          await setScheduleResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
         await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const weekendId = (await tx.eventTemplate.findFirstOrThrow({ where: { key: 'weekend-meeting' } })).id
         const weekendRole = await tx.role.create({ data: { key: `w-${stamp}`, name: 'w', congregationId } })
         // The weekend's lead answers for both its schedules.
         for (const scope of ['programme', 'service'] as const) {
-          await setTemplateResponsible(db, weekendId, weekendRole.id, congregationId, scope as never)
+          await setScheduleResponsible(db, weekendId, weekendRole.id, congregationId, scope as never)
         }
         await syncTemplateScheduleTemplates(db, weekendId, congregationId)
         // The midweek kind's own responsible (D54): a role of its own, answering for none of its schedules.
@@ -235,7 +235,7 @@ describe('Fill a schedule (items, assignees): « Attribuer », « Gérer », or 
   it('leaves the duties of a kind naming a programme responsible alone to the managers', async () => {
     await inCongregation(async fixture => {
       const { db, congregationId, weekendLead, weekendId } = fixture
-      await removeTemplateResponsible(db, weekendId, congregationId, 'service' as never)
+      await setScheduleResponsible(db, weekendId, null, congregationId, 'service' as never)
       const event = await weekendMeeting(fixture)
 
       expect(await canFillSchedule(db, nothing, weekendLead, event, 'part', congregationId)).toBe(true)

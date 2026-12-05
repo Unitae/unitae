@@ -698,6 +698,8 @@ describe('Export/Import round-trip', () => {
     expect(entityCounts.events).toBe(1)
     expect(entityCounts.attendance).toBe(1)
     expect(entityCounts['event-kind-fields']).toBe(2)
+    // A type's old responsibles no longer travel (2.37, plan 9a), though the source still holds such rows.
+    expect(zip.file('data/programme-template-responsibles.ndjson')).toBeNull()
     expect(entityCounts['event-field-values']).toBe(2)
     // Written even with none: its presence tells a 2.19 archive's restore to take the absences from it.
     expect(entityCounts.absences).toBe(0)
@@ -943,16 +945,9 @@ describe('Export/Import round-trip', () => {
       ])
       const serviceParts = await tx.templateServicePart.findMany({})
       expect(serviceParts).toHaveLength(1)
-      const responsibles = await tx.templateResponsible.findMany({})
-      expect(responsibles).toHaveLength(2)
-      // Remapped onto the *target's* copy of the custom role, not the source id — the whole
-      // job of the id map. Asserting the source id here would pass only by coincidence.
-      const restoredCustomRole = await tx.role.findFirst({ where: { key: { startsWith: 'custom-' } } })
-      expect(restoredCustomRole).toBeDefined()
-      const restoredServiceRole = await tx.role.findFirst({ where: { key: { startsWith: 'service-resp-' } } })
-      expect(restoredServiceRole).toBeDefined()
-      expect(responsibles.find(r => r.scope === 'programme')?.roleId).toBe(restoredCustomRole?.id)
-      expect(responsibles.find(r => r.scope === 'service')?.roleId).toBe(restoredServiceRole?.id)
+      // A type holds no responsibles of its own besides D54's (plan 9a): a restore writes none, its schedule templates
+      // carrying theirs.
+      expect(await tx.templateResponsible.findMany({})).toEqual([])
 
       // Events + assignments
       const events = await tx.event.findMany({})
@@ -1592,7 +1587,7 @@ describe('AuditLog importer rewrites legacy entityType strings', () => {
 // gone and has to be re-picked, which is the same outcome the migration produced in place.
 describe('pre-2.7 template responsibles', () => {
   it('imports a legacy archive without failing, dropping the user-shaped rows', async () => {
-    const { importTemplateResponsibles } = await import('./import-event-templates.server')
+    const { importTemplateResponsibles } = await import('./import-template-responsibles.server')
     const cong = await testDb.congregation.create({
       data: { name: `Legacy Resp ${ts}`, slug: `legacy-resp-${ts}`, active: true },
     })
@@ -1612,10 +1607,10 @@ describe('pre-2.7 template responsibles', () => {
       // The 2.6 shape: `userId`, no `roleId`.
       dataDir.file('programme-template-responsibles.ndjson', `${JSON.stringify({ id: 1, templateId: 1, userId: 7 })}\n`)
 
-      await withScope(cong.id, tx => importTemplateResponsibles(zip, tx, idMap, cong.id))
+      const responsibles = await importTemplateResponsibles(zip, idMap)
 
-      const rows = await withScope(cong.id, tx => tx.templateResponsible.findMany({}))
-      expect(rows).toEqual([])
+      expect([...responsibles]).toEqual([])
+      expect(await withScope(cong.id, tx => tx.templateResponsible.count())).toBe(0)
     } finally {
       await withScope(cong.id, async tx => {
         await tx.templateResponsible.deleteMany({})
@@ -1626,7 +1621,7 @@ describe('pre-2.7 template responsibles', () => {
   })
 
   it('imports a 2.7 archive by remapping the roleId', async () => {
-    const { importTemplateResponsibles } = await import('./import-event-templates.server')
+    const { importTemplateResponsibles } = await import('./import-template-responsibles.server')
     const cong = await testDb.congregation.create({
       data: { name: `New Resp ${ts}`, slug: `new-resp-${ts}`, active: true },
     })
@@ -1651,15 +1646,12 @@ describe('pre-2.7 template responsibles', () => {
         `${JSON.stringify({ id: 1, templateId: 1, roleId: 42 })}\n`,
       )
 
-      await withScope(cong.id, tx => importTemplateResponsibles(zip, tx, idMap, cong.id))
+      const responsibles = await importTemplateResponsibles(zip, idMap)
 
-      const rows = await withScope(cong.id, tx => tx.templateResponsible.findMany({}))
-      expect(rows).toHaveLength(1)
-      expect(rows[0].roleId).toBe(role.id)
-      // No scope in the file: a pre-2.8 archive's single row IS the whole-event
-      // delegation, so it must land as 'programme' and not as an empty string
-      // that would fail the CHECK constraint.
-      expect(rows[0].scope).toBe(ResponsibilityScope.Programme)
+      // No scope in the file: a pre-2.8 archive's single row IS the whole-event delegation, handed on as the programme's
+      // (plan 9a: read, never written on the type).
+      expect([...responsibles]).toEqual([[template.id, { programme: role.id, service: null }]])
+      expect(await withScope(cong.id, tx => tx.templateResponsible.count())).toBe(0)
     } finally {
       await withScope(cong.id, async tx => {
         await tx.templateResponsible.deleteMany({})
@@ -1676,7 +1668,7 @@ describe('pre-2.7 template responsibles', () => {
 // constraint and abort the whole import over one delegation row.
 describe('template responsible scope on import', () => {
   it('normalises an unrecognised scope to the whole-event delegation', async () => {
-    const { importTemplateResponsibles } = await import('./import-event-templates.server')
+    const { importTemplateResponsibles } = await import('./import-template-responsibles.server')
     const cong = await testDb.congregation.create({
       data: { name: `Scope Resp ${ts}`, slug: `scope-resp-${ts}`, active: true },
     })
@@ -1701,11 +1693,9 @@ describe('template responsible scope on import', () => {
         `${JSON.stringify({ id: 1, templateId: 1, roleId: 42, scope: 'territories' })}\n`,
       )
 
-      await withScope(cong.id, tx => importTemplateResponsibles(zip, tx, idMap, cong.id))
+      const responsibles = await importTemplateResponsibles(zip, idMap)
 
-      const rows = await withScope(cong.id, tx => tx.templateResponsible.findMany({}))
-      expect(rows).toHaveLength(1)
-      expect(rows[0].scope).toBe(ResponsibilityScope.Programme)
+      expect([...responsibles]).toEqual([[template.id, { programme: role.id, service: null }]])
     } finally {
       await withScope(cong.id, async tx => {
         await tx.templateResponsible.deleteMany({})
@@ -1717,7 +1707,7 @@ describe('template responsible scope on import', () => {
   })
 
   it('keeps a service scope through the importer', async () => {
-    const { importTemplateResponsibles } = await import('./import-event-templates.server')
+    const { importTemplateResponsibles } = await import('./import-template-responsibles.server')
     const cong = await testDb.congregation.create({
       data: { name: `Svc Resp ${ts}`, slug: `svc-resp-${ts}`, active: true },
     })
@@ -1742,11 +1732,9 @@ describe('template responsible scope on import', () => {
         `${JSON.stringify({ id: 1, templateId: 1, roleId: 42, scope: 'service' })}\n`,
       )
 
-      await withScope(cong.id, tx => importTemplateResponsibles(zip, tx, idMap, cong.id))
+      const responsibles = await importTemplateResponsibles(zip, idMap)
 
-      const rows = await withScope(cong.id, tx => tx.templateResponsible.findMany({}))
-      expect(rows).toHaveLength(1)
-      expect(rows[0].scope).toBe(ResponsibilityScope.Service)
+      expect([...responsibles]).toEqual([[template.id, { programme: null, service: role.id }]])
     } finally {
       await withScope(cong.id, async tx => {
         await tx.templateResponsible.deleteMany({})

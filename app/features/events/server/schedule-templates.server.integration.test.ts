@@ -98,7 +98,8 @@ afterAll(async () => {
 })
 
 describe('syncTemplateScheduleTemplates', () => {
-  it('gives a template its programme, named after it, and its duties, each with its responsible, items inside', async () => {
+  // A type's old responsible rows give its schedule templates nothing (plan 9a): « Modèles de planning » sets theirs.
+  it('gives a template its programme, named after it, and its duties, items inside, no responsible of old', async () => {
     await inCongregation(async ({ db, congregationId, template, part, service, role, responsible, read }) => {
       const midweek = await template('Réunion de semaine')
       await part(midweek)
@@ -118,10 +119,10 @@ describe('syncTemplateScheduleTemplates', () => {
           kind: 'programme',
           name: 'Réunion de semaine',
           key: null,
-          responsibleRoleId: programmeRole,
+          responsibleRoleId: null,
           order: 0,
         },
-        { id: expect.any(Number), kind: 'duty', name: null, key: 'services', responsibleRoleId: serviceRole, order: 1 },
+        { id: expect.any(Number), kind: 'duty', name: null, key: 'services', responsibleRoleId: null, order: 1 },
       ])
       expect(parts).toEqual([scheduleTemplates[0].id, scheduleTemplates[0].id])
       expect(services).toEqual([scheduleTemplates[1].id])
@@ -179,28 +180,13 @@ describe('syncTemplateScheduleTemplates', () => {
 
       const after = await read(weekend)
       expect(after.scheduleTemplates).toMatchObject([
-        // Its name and responsible belong to Réglages › « Modèles de planning » (6a, 6b-1b): the kind gave them on
-        // creation, and what changes on the kind after leaves them.
-        { id: before[0].id, kind: 'programme', name: 'Réunion de week-end', responsibleRoleId: first },
+        // Its name and responsible belong to Réglages › « Modèles de planning » (6a, 6b-1b): the kind gives its name on
+        // creation, never a responsible of old (plan 9a), and what changes on the kind after leaves them.
+        { id: before[0].id, kind: 'programme', name: 'Réunion de week-end', responsibleRoleId: null },
         { kind: 'duty', responsibleRoleId: null },
       ])
       expect(after.parts).toEqual([before[0].id, before[0].id])
       expect(after.services).toEqual([after.scheduleTemplates[1].id])
-    })
-  })
-
-  it('keeps the schedule template’s responsible when the kind’s row goes', async () => {
-    await inCongregation(async ({ db, congregationId, template, part, role, responsible, read }) => {
-      const midweek = await template('Réunion de semaine')
-      await part(midweek)
-      const roleId = await role('programme')
-      await responsible(midweek, roleId, ResponsibilityScope.Programme)
-      await syncTemplateScheduleTemplates(db, midweek, congregationId)
-
-      await db.templateResponsible.deleteMany({ where: { templateId: midweek } })
-      await syncTemplateScheduleTemplates(db, midweek, congregationId)
-
-      expect((await read(midweek)).scheduleTemplates).toMatchObject([{ kind: 'programme', responsibleRoleId: roleId }])
     })
   })
 

@@ -10,7 +10,6 @@ import {
   importEventTemplates,
   importTemplatePartAllowedRoles,
   importTemplateParts,
-  importTemplateResponsibles,
   importTemplateServicePartAllowedRoles,
   importTemplateServiceParts,
 } from './import-event-templates.server'
@@ -28,6 +27,7 @@ import { importMeetingRooms } from './import-meeting-rooms.server'
 import { importPartPresets } from './import-part-presets.server'
 import { importRecurrenceRules } from './import-recurrence-rules.server'
 import { importEventSchedules, importScheduleTemplates, settleImportedSchedules } from './import-schedules.server'
+import { importTemplateResponsibles } from './import-template-responsibles.server'
 import { importTemplateRooms } from './import-template-rooms.server'
 import { hasNdjsonFile } from './ndjson-archive'
 
@@ -71,7 +71,7 @@ export async function importMeetings(
   await importTemplateServicePartAllowedRoles(zip, db, idMap, congregationId)
   await progress()
 
-  await importTemplateResponsibles(zip, db, idMap, congregationId)
+  const responsibles = await importTemplateResponsibles(zip, idMap)
   await progress()
 
   const withoutOrigin = await importEvents(zip, db, idMap, congregationId)
@@ -104,7 +104,7 @@ export async function importMeetings(
   await progress()
 
   // Last: it finds the items that came without a schedule, so every item must be in.
-  await settleImportedSchedules(zip, db, congregationId, mergedTemplateIds)
+  await settleImportedSchedules(zip, db, congregationId, mergedTemplateIds, responsibles)
   // Once every template part is in its schedule template; an older archive's copies merge, their meeting parts too.
   await importTemplateRooms(zip, db, idMap, congregationId)
   // Then each meeting's rooms and its parts' rows (2.24).

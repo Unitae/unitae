@@ -11,7 +11,14 @@ vi.mock('./import-event-templates.server', () => ({
   importTemplatePartAllowedRoles: step('template part roles'),
   importTemplateServiceParts: step('template services'),
   importTemplateServicePartAllowedRoles: step('template service roles'),
-  importTemplateResponsibles: step('template responsibles'),
+}))
+// What the archive said of its kinds' responsibles reaches the settle step in memory (plan 9a): nothing else carries it.
+const archivedResponsibles = new Map([[10, { programme: 70, service: null }]])
+vi.mock('./import-template-responsibles.server', () => ({
+  importTemplateResponsibles: vi.fn(async () => {
+    calls.push('template responsibles')
+    return archivedResponsibles
+  }),
 }))
 vi.mock('./import-events.server', () => ({
   importEvents: vi.fn(async () => {
@@ -86,5 +93,7 @@ describe('importMeetings', () => {
       ].join(' '),
     )
     expect(zones).toEqual(['America/Montreal'])
+    const { settleImportedSchedules } = await import('./import-schedules.server')
+    expect(vi.mocked(settleImportedSchedules).mock.calls[0]?.[4]).toBe(archivedResponsibles)
   })
 })

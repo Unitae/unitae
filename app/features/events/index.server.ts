@@ -20,8 +20,6 @@ export {
 export {
   getTemplateById,
   getTemplates,
-  removeTemplateResponsible,
-  setTemplateResponsible,
   updateTemplate,
 } from './server/event-templates.server'
 export {
@@ -112,7 +110,11 @@ export {
   type ScheduleTemplateSetting,
 } from './server/schedule-template-settings.queries'
 export { updateScheduleTemplate } from './server/schedule-template-settings.server'
-export { applyKindResponsibles, syncTemplateScheduleTemplates } from './server/schedule-templates.server'
+export {
+  applyKindResponsibles,
+  type KindResponsibleRoles,
+  syncTemplateScheduleTemplates,
+} from './server/schedule-templates.server'
 export { attachEventItems } from './server/schedules.server'
 export { PART_PRESET_COUNT, seedDefaultPartPresets } from './server/seed-part-presets.server'
 export { seedDefaultTemplates } from './server/seed-templates.server'
