@@ -6,7 +6,9 @@
 --
 -- 1. The old tables' owner checks go. Once the app deletes a schedule template's items directly, their old rows may
 --    remain, and the foreign key sets their schedule template to null: the check would then refuse the deletion of a
---    schedule template no kind uses, though it owns no item any more. An item has no owner check.
+--    schedule template no kind uses, though it owns no item any more. The rule moves to the items: each belongs to its
+--    kind or to its schedule template, so such a template still cannot be deleted from under its items (the app takes
+--    them first, deleteScheduleTemplate). Every item already does, mirroring an old row that did.
 -- 2. Template rooms get an item twin, TemplateItemRoom: same keys, cascades and tenant isolation as TemplatePartRoom,
 --    backfilled through TemplateItem.legacyPartId.
 -- 3. The mirrors follow changes, by the rule of 20261127100000 for events. An insert still creates its item. An update
@@ -27,6 +29,8 @@
 
 ALTER TABLE "TemplatePart" DROP CONSTRAINT IF EXISTS "TemplatePart_owner_check";
 ALTER TABLE "TemplateServicePart" DROP CONSTRAINT IF EXISTS "TemplateServicePart_owner_check";
+ALTER TABLE "TemplateItem" ADD CONSTRAINT "TemplateItem_owner_check"
+  CHECK ("templateId" IS NOT NULL OR "scheduleTemplateId" IS NOT NULL);
 
 CREATE TABLE "TemplateItemRoom" (
     "templateItemId" INTEGER NOT NULL,

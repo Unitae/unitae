@@ -48,6 +48,8 @@ interface Result {
   /** The duty schedule template goes once its item is deleted, its old row remaining. */
   deletedTemplate: boolean
   oldServiceRemains: number
+  /** An item of a schedule template no kind uses cannot lose it, and that template cannot go from under it. */
+  owner: { leaveRefused: boolean; deleteRefused: boolean }
   /** The room backfill: rows of TemplatePartRoom, and of TemplateItemRoom through the legacy key. */
   partRooms: string[]
   itemRooms: string[]
@@ -115,13 +117,22 @@ function scenarios(): Promise<Result> {
         const duty = (await tx.scheduleTemplate.create({ data: { name: `${stamp}-d`, kind: 'duty', congregationId } }))
           .id
         const role = (await tx.role.create({ data: { key: `r-${stamp}`, name: 'r', congregationId } })).id
+        // The kind the parts below belong to: one of its items may leave its schedule template, keeping the kind.
+        const kind = (await tx.eventTemplate.create({ data: { name: stamp, key: stamp, congregationId } })).id
         const event = await tx.event.create({
           data: { name: stamp, startDate: new Date(), endDate: new Date(), congregationId },
         })
 
         // A part written as the old code writes it: the mirror makes its item, the room trigger its room.
         const oldPart = await tx.templatePart.create({
-          data: { name: 'Lecture', section: 'Joyaux', order: 1, scheduleTemplateId: programme, congregationId },
+          data: {
+            name: 'Lecture',
+            section: 'Joyaux',
+            order: 1,
+            templateId: kind,
+            scheduleTemplateId: programme,
+            congregationId,
+          },
         })
         const itemOf = (legacyPartId: number) => tx.templateItem.findFirstOrThrow({ where: { legacyPartId } })
         const item = await itemOf(oldPart.id)
@@ -175,7 +186,8 @@ function scenarios(): Promise<Result> {
         const service = await tx.templateServicePart.create({
           data: { name: 'Accueil', key: `accueil-${stamp}`, order: 1, scheduleTemplateId: duty, congregationId },
         })
-        await tx.templateItem.deleteMany({ where: { legacyServiceId: service.id } })
+        // Deleted as the app deletes it (deleteScheduleTemplate): every item of the template first, F2's too.
+        await tx.templateItem.deleteMany({ where: { scheduleTemplateId: duty } })
         await tx.scheduleTemplate.delete({ where: { id: duty } })
         const deletedTemplate = (await tx.scheduleTemplate.findUnique({ where: { id: duty } })) === null
         const oldServiceRemains = await tx.templateServicePart.count({ where: { id: service.id } })
@@ -258,12 +270,13 @@ function scenarios(): Promise<Result> {
         // H. A directly written part: main room; a track room plus main; moved to another template: its main room;
         //    moved out: none.
         const plainItem = await tx.templateItem.create({
-          data: { name: 'Direct', order: 10, scheduleTemplateId: programme, congregationId },
+          data: { name: 'Direct', order: 10, templateId: kind, scheduleTemplateId: programme, congregationId },
         })
         const trackItem = await tx.templateItem.create({
           data: {
             name: 'Track',
             order: 11,
+            templateId: kind,
             track: 'Annexe 2',
             trackOrder: 2,
             scheduleTemplateId: programme,
@@ -377,7 +390,34 @@ function scenarios(): Promise<Result> {
           kept: mergedKept,
         }
 
+        // N. An item belongs to its kind or to its schedule template: one of a template no kind uses cannot leave it, and
+        //    the template cannot be deleted from under it (the app takes its items first).
+        const lone = await tx.scheduleTemplate.create({
+          data: { name: `${stamp}-l`, kind: 'programme', congregationId },
+        })
+        const own = await tx.templateItem.create({
+          data: { name: 'Seul', order: 1, scheduleTemplateId: lone.id, congregationId },
+        })
+        const refused = async (write: () => Promise<unknown>) => {
+          await tx.$executeRawUnsafe('SAVEPOINT owner_rule')
+          try {
+            await write()
+            return false
+          } catch {
+            return true
+          } finally {
+            await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT owner_rule')
+          }
+        }
+        const owner = {
+          leaveRefused: await refused(() =>
+            tx.templateItem.update({ where: { id: own.id }, data: { scheduleTemplateId: null } }),
+          ),
+          deleteRefused: await refused(() => tx.scheduleTemplate.delete({ where: { id: lone.id } })),
+        }
+
         result = {
+          owner,
           followed,
           kept,
           inserted,
@@ -523,5 +563,10 @@ describe('20261220090000_template_items_by_change', () => {
     expect(r.merged.copyGone).toBe(true)
     expect(r.merged.itemRepointed).toBe(true)
     expect(r.merged.kept).toEqual(['Deuxième école', 'main'])
+  })
+
+  it('keeps every item owned: one of a template no kind uses cannot leave it, nor the template go from under it', async () => {
+    const r = await scenarios()
+    expect(r.owner).toEqual({ leaveRefused: true, deleteRefused: true })
   })
 })
