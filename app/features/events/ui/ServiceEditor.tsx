@@ -53,7 +53,7 @@ export function ServiceEditor({ service, mode, fetcher, roles, formRef, classNam
   return (
     <fetcher.Form id={SERVICE_FORM_ID} ref={formRef} method="post" className={cn('flex flex-col gap-4', className)}>
       <input type="hidden" name="intent" value={intent} />
-      {mode === 'template' && service?.id && <input type="hidden" name="roleId" value={service.id} />}
+      {mode === 'template' && service?.id && <input type="hidden" name="templateItemId" value={service.id} />}
       {mode === 'event' && service?.id && <input type="hidden" name="serviceItemId" value={service.id} />}
       {mode === 'event' && service == null && scheduleId != null && (
         <input type="hidden" name="scheduleId" value={scheduleId} />

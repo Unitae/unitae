@@ -1,14 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A template's items, written from its page or from « Modèles de planning »: a part or a service of another template
-// is refused, and an intent that is not an item's is left to the caller. Writes land in an in-memory list.
+// is refused, and an intent that is not an item's is left to the caller. The form names an item by its id
+// (`templateItemId`) or by the old row's id of a previous image (`partId` / `roleId`), translated by templateOfItem to
+// the old row the writers take. Writes land in an in-memory list.
 
-const { writes, own } = vi.hoisted(() => ({ writes: [] as string[], own: new Set<string>() }))
+// Each item's id is far from its old row's id, so a test shows which one a form named.
+const { writes, own } = vi.hoisted(() => ({
+  writes: [] as string[],
+  own: new Map<string, { id: number; legacyId: number }>(),
+}))
 
 vi.mock('~/features/events/index.server', () => ({
-  templateItemBelongsToTemplate: vi.fn((_db: unknown, kind: string, id: number) =>
-    Promise.resolve(own.has(`${kind}:${id}`)),
-  ),
+  templateOfItem: vi.fn((_db: unknown, posted: { itemId?: number | null; legacyId?: number | null }, kind: string) => {
+    const key = posted.itemId != null ? `${kind}:item:${posted.itemId}` : `${kind}:legacy:${posted.legacyId}`
+    return Promise.resolve(own.get(key) ?? null)
+  }),
   upsertTemplatePart: vi.fn((_db: unknown, templateId: number, part: { id?: number; name: string }) => {
     writes.push(`upsert-part ${templateId} ${part.id ?? 'new'} ${part.name}`)
     return Promise.resolve()
@@ -40,14 +47,43 @@ const form = (fields: Record<string, string>) => {
   return formData
 }
 
+const OWNED = [
+  { kind: 'part', id: 111, legacyId: 11 },
+  { kind: 'service', id: 121, legacyId: 21 },
+]
+
 beforeEach(() => {
   writes.length = 0
   own.clear()
-  own.add('part:11')
-  own.add('service:21')
+  for (const { kind, id, legacyId } of OWNED) {
+    own.set(`${kind}:item:${id}`, { id, legacyId })
+    own.set(`${kind}:legacy:${legacyId}`, { id, legacyId })
+  }
 })
 
 describe('handleTemplateItemAction', () => {
+  it('names an edited part by its item id, and writes the old row it mirrors', async () => {
+    await handleTemplateItemAction(
+      {} as never,
+      4,
+      form({ intent: 'upsert-part', templateItemId: '111', partName: 'Discours' }),
+      ACTOR,
+    )
+    await handleTemplateItemAction({} as never, 4, form({ intent: 'delete-part', templateItemId: '111' }), ACTOR)
+    expect(writes).toEqual(['upsert-part 4 11 Discours', 'delete-part 11'])
+  })
+
+  it('refuses an item id of the template that is not one of its parts, the old row’s id being another item', async () => {
+    const refused = await handleTemplateItemAction(
+      {} as never,
+      4,
+      form({ intent: 'delete-part', templateItemId: '11' }),
+      ACTOR,
+    )
+    expect(refused?.kind).toBe('refused')
+    expect(writes).toEqual([])
+  })
+
   it('adds a part, and edits or deletes one of this template', async () => {
     await handleTemplateItemAction({} as never, 4, form({ intent: 'upsert-part', partName: 'Prière' }), ACTOR)
     await handleTemplateItemAction(

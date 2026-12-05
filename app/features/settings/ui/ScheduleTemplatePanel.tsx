@@ -295,7 +295,7 @@ export function ScheduleTemplatePanel({
     if (item?.id == null) return
     const formData = new FormData()
     formData.set('intent', item.kind === 'part' ? 'delete-part' : 'delete-service-role')
-    formData.set(item.kind === 'part' ? 'partId' : 'roleId', String(item.id))
+    formData.set('templateItemId', String(item.id))
     deleteFetcher.submit(formData, { method: 'post' })
     setDeletedMark(mark)
     setDeleting(false)

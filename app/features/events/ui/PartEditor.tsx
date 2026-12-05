@@ -209,7 +209,7 @@ export function PartEditor({
         }}
       />
       <input type="hidden" name="intent" value={intent} />
-      {mode === 'template' && part?.id && <input type="hidden" name="partId" value={part.id} />}
+      {mode === 'template' && part?.id && <input type="hidden" name="templateItemId" value={part.id} />}
       {mode === 'event' && part?.id && <input type="hidden" name="partItemId" value={part.id} />}
 
       <EditorGroup title={m.programs_edit_group_identity()}>

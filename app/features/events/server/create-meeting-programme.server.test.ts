@@ -77,7 +77,7 @@ describe('createMeetingProgramme', () => {
       expect.objectContaining({
         id: 270,
         dutiesTemplateIds: [],
-        parts: [expect.objectContaining({ id: 1, templateItemId: 901 })],
+        parts: [expect.objectContaining({ id: 901 })],
         serviceParts: [],
       }),
       55,

@@ -166,11 +166,19 @@ async function labelsOfImport(congregationId: number): Promise<Map<string, strin
       sections: await db.boardSection.findMany({ where: { congregationId: cid }, select: { id: true, name: true } }),
       templates: await db.eventTemplate.findMany({
         where: { congregationId: cid },
+        select: { id: true, key: true },
+      }),
+      // The readers hand out template items (plan 9c): a part or duty is labelled by its item, its template and its place.
+      templateItems: await db.templateItem.findMany({
+        where: { congregationId: cid },
         select: {
           id: true,
           key: true,
-          parts: { select: { id: true, order: true } },
-          serviceParts: { select: { id: true, key: true } },
+          order: true,
+          templateId: true,
+          scheduleTemplateId: true,
+          legacyPartId: true,
+          legacyServiceId: true,
         },
       }),
       events: await db.event.findMany({
@@ -254,28 +262,28 @@ async function labelsOfImport(congregationId: number): Promise<Map<string, strin
   )
   const eventKey = (row: (typeof source.events)[number]) => `${row.template?.key} ${row.startDate.toISOString()}`
   match('event', source.events, target.events, eventKey, eventKey)
-  const templatePartKey = (template: { key: string }, part: { order: number }) => `${template.key} ${part.order}`
+  // A placed item (one a schedule template holds) and a kind's own with the same place are told apart by « placed ».
+  const templateItemKey = (side: typeof source, item: (typeof source.templateItems)[number], place: string) =>
+    `${side.templates.find(t => t.id === item.templateId)?.key} ${place}${item.scheduleTemplateId == null ? '' : ' placed'}`
+  const partsOf = (side: typeof source) =>
+    side.templateItems
+      .filter(item => item.legacyPartId != null)
+      .map(item => ({ id: item.id, key: templateItemKey(side, item, String(item.order)) }))
+  const servicesOf = (side: typeof source) =>
+    side.templateItems
+      .filter(item => item.legacyServiceId != null)
+      .map(item => ({ id: item.id, key: templateItemKey(side, item, String(item.key)) }))
   match(
     'templatePart',
-    source.templates.flatMap(template =>
-      template.parts.map(part => ({ id: part.id, key: templatePartKey(template, part) })),
-    ),
-    target.templates.flatMap(template =>
-      template.parts.map(part => ({ id: part.id, key: templatePartKey(template, part) })),
-    ),
+    partsOf(source),
+    partsOf(target),
     row => row.key,
     row => row.key,
   )
-  const templateServiceKey = (template: { key: string }, service: { key: string | null }) =>
-    `${template.key} ${service.key}`
   match(
     'templateServicePart',
-    source.templates.flatMap(t =>
-      t.serviceParts.map(service => ({ id: service.id, key: templateServiceKey(t, service) })),
-    ),
-    target.templates.flatMap(t =>
-      t.serviceParts.map(service => ({ id: service.id, key: templateServiceKey(t, service) })),
-    ),
+    servicesOf(source),
+    servicesOf(target),
     row => row.key,
     row => row.key,
   )

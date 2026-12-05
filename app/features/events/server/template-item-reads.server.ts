@@ -3,16 +3,13 @@ import { programmeTemplate } from '~/features/events/model/empty-meetings'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { kindOfSlot, type PartRoleKind } from '~/features/events/server/allowed-roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { createLogger } from '~/shared/infra/logger.server'
 
 // The template side reads its items (plan 9b): a template part or duty is a TemplateItem, written beside the old
 // TemplatePart / TemplateServicePart rows its triggers mirror (`legacyPartId` / `legacyServiceId`). The readers hand out
-// the old ids, which the forms post back and the item projection and the archive carry, until the writers move (9c).
-// The template item's own id travels as `templateItemId`: what an item made from the template points at (plan T12), and
-// what a repetition's assignees are keyed by already (only the archive turns them into the old ids).
-// Rooms are read through the item twin (TemplateItemRoom, 9c): the rooms of a part's item, by its legacy id.
-
-const logger = createLogger('template-item-reads')
+// the item's own id as `id` (plan 9c, round 2): what the forms post back, what the item projection and an item made from
+// the template point at (plan T12), and what a repetition's assignees are keyed by. The old row's id is not handed out:
+// the action handlers translate a posted id to the old row through the item (templateOfItem) while the writers still
+// write old rows. Rooms are read through the item twin (TemplateItemRoom, 9c).
 
 export type TemplateItemKind = 'part' | 'service'
 
@@ -75,10 +72,9 @@ export const TEMPLATE_ITEM_SELECT = {
 
 export type TemplateItemRow = Prisma.TemplateItemGetPayload<{ select: typeof TEMPLATE_ITEM_SELECT }>
 
-/** A template part as the old TemplatePart reads: `id` is its legacy id, `templateItemId` the item's own. */
+/** A template part as the readers hand it out: `id` is the template item's id. */
 export interface TemplatePartRead {
   id: number
-  templateItemId: number
   name: string
   section: string
   track: string
@@ -94,10 +90,9 @@ export interface TemplatePartRead {
   allowedRoles: { roleId: number; asKind: PartRoleKind }[]
 }
 
-/** A duty as the old TemplateServicePart reads: `id` is its legacy id, `templateItemId` the item's own. */
+/** A duty as the readers hand it out: `id` is the template item's id. */
 export interface TemplateServiceRead {
   id: number
-  templateItemId: number
   name: string
   key: string
   order: number
@@ -109,26 +104,30 @@ export interface TemplateServiceRead {
   allowedRoles: { roleId: number }[]
 }
 
-/** The items of one kind among `items`, projected, in the old order: by `order`, then the legacy id. */
-function projectKind<K extends TemplateItemKind, R extends { id: number; order: number }>(
+/**
+ * The items of one kind among `items`, projected, in the order the old rows had: by `order`, then the old row's id, the
+ * items with none last, then the item's own id. Direct items (no old row) keep their place once the writers stop mirroring.
+ */
+function projectKind<R extends { id: number; order: number }>(
   items: TemplateItemRow[],
-  kind: K,
-  project: (item: TemplateItemRow, legacyId: number) => R,
+  kind: TemplateItemKind,
+  project: (item: TemplateItemRow) => R,
   legacyIdOf: (item: TemplateItemRow) => number | null,
 ): R[] {
-  const rows: R[] = []
-  for (const item of items) {
-    if (templateItemKind(item) !== kind) continue
-    const legacyId = legacyIdOf(item)
-    if (legacyId == null) {
-      // The triggers mirror every old row, so a kind's item without its legacy id is a bug: left out and logged, not
-      // thrown (a read the recurring job also makes).
-      logger.error('Template item without its legacy id', { templateItemId: item.id, kind })
-      continue
-    }
-    rows.push(project(item, legacyId))
-  }
-  return rows.sort((a, b) => a.order - b.order || a.id - b.id)
+  const rows = items
+    .filter(item => templateItemKind(item) === kind)
+    .map(item => ({ row: project(item), legacy: legacyIdOf(item) }))
+  return rows
+    .sort((a, b) => a.row.order - b.row.order || compareLegacy(a.legacy, b.legacy) || a.row.id - b.row.id)
+    .map(({ row }) => row)
+}
+
+/** Ascending, the items without an old row last. */
+function compareLegacy(a: number | null, b: number | null): number {
+  if (a === b) return 0
+  if (a == null) return 1
+  if (b == null) return -1
+  return a - b
 }
 
 /** A list of template items' parts, as the old TemplatePart rows read (without rooms), in the old order. */
@@ -136,9 +135,8 @@ export function templatePartsOf(items: TemplateItemRow[]): TemplatePartRead[] {
   return projectKind(
     items,
     'part',
-    (item, id) => ({
-      id,
-      templateItemId: item.id,
+    item => ({
+      id: item.id,
       name: item.name,
       section: item.section,
       track: item.track,
@@ -163,9 +161,8 @@ export function templateServicesOf(items: TemplateItemRow[]): TemplateServiceRea
   return projectKind(
     items,
     'service',
-    (item, id) => ({
-      id,
-      templateItemId: item.id,
+    item => ({
+      id: item.id,
       name: item.name,
       // A duty's key is never null: the mirror copies TemplateServicePart.key, which is NOT NULL.
       key: item.key ?? '',
@@ -188,8 +185,8 @@ export interface TemplatePartRoomRead {
 }
 
 /**
- * The rooms of these template parts, by the legacy id, for the parts' placement (give-programme's placesOf). Read from
- * the items' room twin, which an old row's room rows are mirrored onto (plan 9c).
+ * The rooms of these template parts, by their item ids, for the parts' placement (give-programme's placesOf). Read from the
+ * items' room twin (TemplateItemRoom), which an old row's room rows are mirrored onto (plan 9c).
  */
 export async function partRoomsOf(
   db: TransactionClient,
@@ -199,16 +196,10 @@ export async function partRoomsOf(
   const rooms = new Map<number, TemplatePartRoomRead[]>()
   if (partIds.length === 0) return rooms
   const items = await db.templateItem.findMany({
-    where: { legacyPartId: { in: partIds }, congregationId },
-    select: {
-      legacyPartId: true,
-      rooms: { select: { roomId: true, room: { select: { name: true, key: true, order: true } } } },
-    },
+    where: { id: { in: partIds }, congregationId },
+    select: { id: true, rooms: { select: { roomId: true, room: { select: { name: true, key: true, order: true } } } } },
   })
-  for (const item of items) {
-    if (item.legacyPartId === null) continue
-    rooms.set(item.legacyPartId, [...(rooms.get(item.legacyPartId) ?? []), ...item.rooms])
-  }
+  for (const item of items) rooms.set(item.id, item.rooms)
   return rooms
 }
 

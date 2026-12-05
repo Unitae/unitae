@@ -45,8 +45,7 @@ const TEMPLATE: TemplateWithRelations = {
   endTime: '20:45',
   parts: [
     {
-      id: 11,
-      templateItemId: 900,
+      id: 900,
       name: 'Discours',
       section: 'Joyaux',
       track: '',
@@ -68,8 +67,7 @@ const TEMPLATE: TemplateWithRelations = {
   // The duty's template item allows a group and not a text (D61).
   serviceParts: [
     {
-      id: 21,
-      templateItemId: 901,
+      id: 901,
       name: 'Accueil',
       key: 'reception',
       order: 20,

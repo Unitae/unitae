@@ -82,18 +82,18 @@ describe('useTemplateReorder', () => {
     render(false).controls?.top(2, 1, 'P4')
     render(false).controls?.group(3, 1, 0, 'P3')
     expect(fetcher.sent).toEqual([
-      [{ intent: 'reorder-parts', orderedIds: '[1,4,2,3]' }, { method: 'post' }],
-      [{ intent: 'reorder-parts', orderedIds: '[1,3,2,4]' }, { method: 'post' }],
+      [{ intent: 'reorder-parts', orderedItemIds: '[1,4,2,3]' }, { method: 'post' }],
+      [{ intent: 'reorder-parts', orderedItemIds: '[1,3,2,4]' }, { method: 'post' }],
     ])
   })
 
   it('builds a move made while the previous one saves on the order being saved, not the stored one', () => {
     const sending = new FormData()
-    sending.set('orderedIds', '[4,1,2,3]')
+    sending.set('orderedItemIds', '[4,1,2,3]')
     Object.assign(fetcher, { state: 'submitting', formData: sending })
     // P1 is now second at the top: moved first, after P4.
     render(true).controls?.top(1, 0, 'P1')
-    expect(fetcher.sent).toEqual([[{ intent: 'reorder-parts', orderedIds: '[1,4,2,3]' }, { method: 'post' }]])
+    expect(fetcher.sent).toEqual([[{ intent: 'reorder-parts', orderedItemIds: '[1,4,2,3]' }, { method: 'post' }]])
   })
 
   it('shows no refusal while a new order saves', () => {
@@ -130,7 +130,7 @@ describe('useTemplateReorder', () => {
 
   it('shows the order being saved, then a refusal in either shape', () => {
     const sending = new FormData()
-    sending.set('orderedIds', '[4,1,2,3]')
+    sending.set('orderedItemIds', '[4,1,2,3]')
     Object.assign(fetcher, { state: 'submitting', formData: sending })
     expect(render(true).parts.map(each => each.id)).toEqual([4, 1, 2, 3])
     answer({ error: { '': ['La liste a changé'] } }, true)
@@ -141,9 +141,9 @@ describe('useTemplateReorder', () => {
 
   it('moves a duties template’s services as a flat list, and shows their order while it saves', () => {
     render(true, true, 'services').controls?.top(2, 0, 'Sono')
-    expect(fetcher.sent).toEqual([[{ intent: 'reorder-services', orderedIds: '[23,21,22]' }, { method: 'post' }]])
+    expect(fetcher.sent).toEqual([[{ intent: 'reorder-services', orderedItemIds: '[23,21,22]' }, { method: 'post' }]])
     const sending = new FormData()
-    sending.set('orderedIds', '[23,21,22]')
+    sending.set('orderedItemIds', '[23,21,22]')
     Object.assign(fetcher, { state: 'submitting', formData: sending })
     expect(render(true, true, 'services').services.map(each => each.id)).toEqual([23, 21, 22])
   })

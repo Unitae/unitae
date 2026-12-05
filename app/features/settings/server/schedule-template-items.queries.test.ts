@@ -60,9 +60,9 @@ const PARTS = [
 ]
 
 const ROOMS_OF_ITEMS = [
-  { legacyPartId: 1, rooms: [{ roomId: 50, room: { name: null, key: 'main', order: 0 } }] },
+  { id: 101, rooms: [{ roomId: 50, room: { name: null, key: 'main', order: 0 } }] },
   {
-    legacyPartId: 2,
+    id: 102,
     rooms: [
       { roomId: 50, room: { name: null, key: 'main', order: 0 } },
       { roomId: 51, room: { name: 'Salle B', key: null, order: 1 } },
@@ -108,10 +108,9 @@ describe('getScheduleTemplateItems', () => {
       roles: [{ id: 5, key: 'elder', name: null, isBuiltIn: true }],
       presets: [{ id: 6 }],
     })
-    // The legacy id the page keys its forms by, and the item's own (templateItemId).
+    // The part is handed out by its item's id, the id the page keys its forms by.
     expect(read?.parts[0]).toMatchObject({
-      id: 1,
-      templateItemId: 101,
+      id: 101,
       allowedSpeakerRoleIds: [30],
       allowedReaderRoleIds: [31],
     })
@@ -129,8 +128,8 @@ describe('getScheduleTemplateItems', () => {
       { id: 51, name: 'Salle B', isMain: false, partCount: 1 },
     ])
     expect(read?.parts.map(part => [part.id, part.roomIds])).toEqual([
-      [1, [50]],
-      [2, [50, 51]],
+      [101, [50]],
+      [102, [50, 51]],
     ])
   })
 
@@ -152,8 +151,7 @@ describe('getScheduleTemplateItems', () => {
 
     expect(read?.services).toEqual([
       expect.objectContaining({
-        id: 7,
-        templateItemId: 107,
+        id: 107,
         allowedRoleIds: [40],
         allowsGroup: true,
         allowsText: false,
@@ -178,7 +176,7 @@ describe('getScheduleTemplateItems', () => {
 
     expect(await getScheduleTemplateItems(db as never, 40, 3)).toMatchObject({
       kindId: null,
-      services: [{ id: 7 }],
+      services: [{ id: 107 }],
     })
     expect(items).toHaveBeenCalledWith(
       expect.objectContaining({ where: { scheduleTemplateId: 40, congregationId: 3 } }),

@@ -55,17 +55,27 @@ describe('templateItemKind', () => {
 })
 
 describe('templatePartsOf', () => {
-  it('hands out the legacy id, keeps the item’s own, and orders by position then legacy id', () => {
+  it('hands out the item’s own id, and orders by position, then old row, then item', () => {
     const parts = templatePartsOf([
       item({ id: 30, legacyPartId: 7, order: 1 }),
       item({ id: 10, legacyPartId: 5, order: 1 }),
       item({ id: 20, legacyPartId: 2, order: 0 }),
     ])
-    expect(parts.map(part => [part.id, part.templateItemId, part.order])).toEqual([
-      [2, 20, 0],
-      [5, 10, 1],
-      [7, 30, 1],
+    expect(parts.map(part => [part.id, part.order])).toEqual([
+      [20, 0],
+      [10, 1],
+      [30, 1],
     ])
+  })
+
+  it('keeps an item with no old row, after the ones that have one at its position, then by item id', () => {
+    const parts = templatePartsOf([
+      item({ id: 9, scheduleTemplate: { kind: 'programme' }, order: 1 }),
+      item({ id: 4, legacyPartId: 6, order: 1 }),
+      item({ id: 3, scheduleTemplate: { kind: 'programme' }, order: 1 }),
+      item({ id: 8, legacyPartId: 2, order: 0 }),
+    ])
+    expect(parts.map(part => part.id)).toEqual([8, 4, 3, 9])
   })
 
   it('reads the slot back as the kind of the role: main is a speaker, second a reader', () => {
@@ -85,12 +95,9 @@ describe('templatePartsOf', () => {
     ])
   })
 
-  it('leaves out a duty, and a part without its legacy id, logging the latter', () => {
-    const parts = templatePartsOf([
-      item({ id: 1, legacyServiceId: 3 }),
-      item({ id: 2, scheduleTemplate: { kind: 'programme' } }),
-    ])
-    expect(parts).toEqual([])
+  it('leaves out a duty', () => {
+    const parts = templatePartsOf([item({ id: 1, legacyServiceId: 3 }), item({ id: 2, legacyPartId: 4 })])
+    expect(parts.map(part => part.id)).toEqual([2])
   })
 })
 
@@ -108,8 +115,7 @@ describe('templateServicesOf', () => {
       }),
     ])
     expect(service).toEqual({
-      id: 8,
-      templateItemId: 40,
+      id: 40,
       name: 'Item',
       key: 'reader-duty',
       order: 2,
@@ -154,7 +160,7 @@ describe('withPartsAndDuties', () => {
       name: 'Semaine',
       items: [item({ id: 1, legacyPartId: 4 }), item({ id: 2, legacyServiceId: 6 })],
     })
-    expect(row).toMatchObject({ id: 3, name: 'Semaine', parts: [{ id: 4 }], serviceParts: [{ id: 6 }] })
+    expect(row).toMatchObject({ id: 3, name: 'Semaine', parts: [{ id: 1 }], serviceParts: [{ id: 2 }] })
     expect(row).not.toHaveProperty('items')
   })
 })

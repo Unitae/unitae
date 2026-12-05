@@ -5,8 +5,9 @@
 // reader that drops its kind filter fails here, and so does a reader still looking an item up by its legacy key. Mocked rows
 // carry no `schedule`: itemKind and splitItems cannot run on them. A fixture's id is the item's (5i-b: the public id is
 // the item's own; as Prisma, a select without `id` gets none); its legacy key is another number, far from any fixture's
-// id, so a reader handing out the old row's id instead shows. Its template part's id stays its template item's legacy
-// key, which readers still hand out as `partId`. The legacy keys come whatever the select names. Writers are tested
+// id, so a reader handing out the old row's id instead shows. A fixture's `partId` / `servicePartId` is the id of the
+// template item it copies (plan 9c), which the mock hands on as the item's `templateItemId`. The legacy keys come whatever
+// the select names. Writers are tested
 // against a `db.item` mock of their own, never through this.
 
 type Args =
@@ -76,13 +77,13 @@ function asItem(row: unknown, kind: 'part' | 'service', selectsId: boolean, read
     ? {
         legacyPartId: legacyId,
         legacyServiceId: null,
-        templateItem: { legacyPartId: item.partId ?? null, legacyServiceId: null },
+        templateItemId: item.partId ?? null,
         ...item,
       }
     : {
         legacyPartId: null,
         legacyServiceId: legacyId,
-        templateItem: { legacyPartId: null, legacyServiceId: item.servicePartId ?? null },
+        templateItemId: item.servicePartId ?? null,
         ...item,
       }
 }

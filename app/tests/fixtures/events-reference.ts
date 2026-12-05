@@ -406,17 +406,26 @@ async function labelSeededRows(db: TransactionClient, congregationId: number, la
     [EventTemplateKey.Memorial, 'memorial'],
     [EventTemplateKey.Freeform, 'freeform'],
   ])
-  const all = await db.eventTemplate.findMany({
+  const all = await db.eventTemplate.findMany({ where: { congregationId }, select: { id: true, key: true } })
+  // The readers hand out template items' ids (plan 9c, round 2), so the parts are labelled by their items.
+  const items = await db.templateItem.findMany({
     where: { congregationId },
-    include: { parts: { select: { id: true, order: true } }, serviceParts: { select: { id: true, key: true } } },
+    select: { id: true, key: true, order: true, templateId: true, legacyPartId: true, legacyServiceId: true },
   })
+  const nameOf = new Map<number, string>()
   for (const template of all) {
     const name = byKey.get(template.key)
     if (!name) throw new Error(`the reference fixture does not know the seeded template « ${template.key} »`)
+    nameOf.set(template.id, name)
     label('template', template.id, name)
-    for (const part of template.parts) label('templatePart', part.id, `${name}/part-${part.order}`)
-    for (const service of template.serviceParts)
-      label('templateServicePart', service.id, `${name}/service-${service.key}`)
+  }
+  // Every item mirroring an old row is labelled by its template and place: a kind's own and the ones a schedule template
+  // holds alike, so the events' parts (copied from either) read the same label.
+  for (const item of items) {
+    const name = item.templateId == null ? undefined : nameOf.get(item.templateId)
+    if (name == null) continue
+    if (item.legacyPartId != null) label('templatePart', item.id, `${name}/part-${item.order}`)
+    if (item.legacyServiceId != null) label('templateServicePart', item.id, `${name}/service-${item.key}`)
   }
 }
 

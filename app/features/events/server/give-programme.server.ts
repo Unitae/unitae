@@ -29,7 +29,7 @@ export interface TemplateWithRelations {
   /** Its events last whole days, this many by default (D14). */
   wholeDays: boolean
   durationDays: number
-  /** The parts, each with the template item it copies (its `templateItemId`); `id` is the legacy id (template-item-reads). */
+  /** The parts, each with the template item it copies: its `id` (template-item-reads). */
   parts: TemplatePartRead[]
   serviceParts: TemplateServiceRead[]
   /** Every duties template the kind uses, in its order, empty ones included (kindTemplate). */
@@ -217,7 +217,7 @@ export async function writeTemplateItems(
       data: {
         eventId: eventId,
         scheduleId: programmeId,
-        templateItemId: part.templateItemId,
+        templateItemId: part.id,
         name: part.name,
         section: part.section,
         track: place.track,
@@ -255,7 +255,7 @@ export async function writeTemplateItems(
       data: {
         eventId: eventId,
         scheduleId: dutiesId,
-        templateItemId: service.templateItemId,
+        templateItemId: service.id,
         name: service.name,
         order: service.order,
         allowsGroup: service.allowsGroup,

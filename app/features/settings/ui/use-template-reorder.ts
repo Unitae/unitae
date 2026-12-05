@@ -47,7 +47,7 @@ export function useTemplateReorder<P extends ListedPart, S extends { id: number 
   const say = (text: string) => setAnnouncement(current => ({ text, count: current.count + 1 }))
   // A move is said once it is saved; refused, the refusal is said instead.
   const pendingSaid = useRef('')
-  const pending = readIds(fetcher.formData?.get('orderedIds'))
+  const pending = readIds(fetcher.formData?.get('orderedItemIds'))
   const inPendingOrder = <T extends { id: number }>(list: T[]) =>
     pending == null
       ? list
@@ -77,7 +77,7 @@ export function useTemplateReorder<P extends ListedPart, S extends { id: number 
   const save = (ids: number[] | null, said: string) => {
     if (ids == null) return
     pendingSaid.current = said
-    fetcher.submit({ intent: `reorder-${of}`, orderedIds: JSON.stringify(ids) }, { method: 'post' })
+    fetcher.submit({ intent: `reorder-${of}`, orderedItemIds: JSON.stringify(ids) }, { method: 'post' })
   }
   // A part or a section is feminine in French, a service masculine: each says its own move.
   const told = (from: number, to: number, name: string) => {

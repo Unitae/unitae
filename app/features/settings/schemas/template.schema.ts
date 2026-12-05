@@ -75,8 +75,11 @@ const partPresetField = z.preprocess(
   z.coerce.number().int().positive().nullable(),
 )
 
+// The template item's id (`templateItemId`, plan 9c) names the part; `partId` is the old row's id, which a page of the
+// previous image still posts during a rollout (translated by templateOfItem).
 export const upsertPartSchema = z.object({
   intent: z.literal('upsert-part'),
+  templateItemId: z.coerce.number().optional(),
   partId: z.coerce.number().optional(),
   partName: z.string().min(1),
   partSection: z.string().optional().default(''),
@@ -108,12 +111,14 @@ export const upsertPartSchema = z.object({
 
 export const deletePartSchema = z.object({
   intent: z.literal('delete-part'),
-  partId: z.coerce.number(),
+  templateItemId: z.coerce.number().optional(),
+  partId: z.coerce.number().optional(),
 })
 
 export const upsertServicePartSchema = z
   .object({
     intent: z.literal('upsert-service-role'),
+    templateItemId: z.coerce.number().optional(),
     roleId: z.coerce.number().optional(),
     roleName: z.string().min(1),
     roleKey: z.string().optional().default(''),
@@ -124,7 +129,8 @@ export const upsertServicePartSchema = z
 
 export const deleteServicePartSchema = z.object({
   intent: z.literal('delete-service-role'),
-  roleId: z.coerce.number(),
+  templateItemId: z.coerce.number().optional(),
+  roleId: z.coerce.number().optional(),
 })
 
 export type CreateTemplateInput = z.infer<typeof createTemplateSchema>

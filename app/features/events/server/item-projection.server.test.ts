@@ -37,7 +37,7 @@ const part = {
   ...base,
   legacyPartId: 40,
   legacyServiceId: null,
-  templateItem: { legacyPartId: 4, legacyServiceId: null },
+  templateItem: null,
   schedule: { kind: 'programme' },
 }
 const service = {
@@ -83,18 +83,18 @@ describe('item projection', () => {
 
   it("reads a part as today's EventPart: the item's id and its template part's", () => {
     const { legacyPartId, legacyServiceId, templateItem, templateItemId, schedule, ...columns } = part
-    expect(asEventPart(part)).toEqual({ ...columns, id: 900, partId: 4 })
+    expect(asEventPart(part)).toEqual({ ...columns, id: 900, partId: 500 })
   })
 
   it('reads an item the app made, which mirrors no old row, as one with its own id', () => {
-    expect(asEventPart({ ...part, legacyPartId: null })).toMatchObject({ id: 900, partId: 4 })
+    expect(asEventPart({ ...part, legacyPartId: null })).toMatchObject({ id: 900, partId: 500 })
     expect(asEventServicePart({ ...service, legacyServiceId: null })).toMatchObject({ id: 900 })
   })
 
   it("reads a duty as today's EventServicePart, without the programme's columns", () => {
     expect(asEventServicePart(service)).toEqual({
       id: 900,
-      servicePartId: null,
+      servicePartId: 500,
       name: 'Sono',
       order: 2,
       note: '',
