@@ -1,13 +1,7 @@
 import type { Job } from 'bullmq'
 import JsZip from 'jszip'
 import { asItsMainRoom, readRuleAssignees, roomLabel } from '~/features/events'
-import {
-  kindOfSlot,
-  PART_ITEMS,
-  SERVICE_ITEMS,
-  TEMPLATE_PART_ITEMS,
-  TEMPLATE_SERVICE_ITEMS,
-} from '~/features/events/index.server'
+import { kindOfSlot, PART_ITEMS, SERVICE_ITEMS } from '~/features/events/index.server'
 import { EXPORT_PROGRESS_CAP } from '~/shared/constants/limits'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { type TransactionClient, withScope } from '~/shared/infra/db.server'
@@ -632,11 +626,12 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
-      // The template items mirroring the parts, by their legacy ids (2.22's file shape; plan 9b).
+      // The template items mirroring the parts, by their legacy ids (2.22's file shape; plan 9b). Chosen by that key
+      // alone, as the old table held every part whatever schedule template it sat in; 9c gives the archive their own ids.
       name: 'programme-template-parts',
       export: async () => {
         const items = await db.templateItem.findMany({
-          where: { AND: [TEMPLATE_PART_ITEMS, { legacyPartId: { not: null } }] },
+          where: { legacyPartId: { not: null } },
           select: {
             legacyPartId: true,
             name: true,
@@ -677,7 +672,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
       name: 'programme-template-part-allowed-roles',
       export: async () => {
         const rows = await db.templateItemAllowedRole.findMany({
-          where: { item: { AND: [TEMPLATE_PART_ITEMS, { legacyPartId: { not: null } }] } },
+          where: { item: { legacyPartId: { not: null } } },
           select: { item: { select: { legacyPartId: true } }, roleId: true, slot: true },
         })
         return rows.map(row => ({ partId: row.item.legacyPartId, roleId: row.roleId, asKind: kindOfSlot(row.slot) }))
@@ -689,7 +684,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         // In order: an import creates them in file order, so services sharing an order keep theirs. Whether each may go
         // to a group or to free text is its template item's (2.33).
         const items = await db.templateItem.findMany({
-          where: { AND: [TEMPLATE_SERVICE_ITEMS, { legacyServiceId: { not: null } }] },
+          where: { legacyServiceId: { not: null } },
           select: {
             legacyServiceId: true,
             name: true,
@@ -710,7 +705,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
       name: 'programme-template-service-role-allowed-roles',
       export: async () => {
         const rows = await db.templateItemAllowedRole.findMany({
-          where: { item: { AND: [TEMPLATE_SERVICE_ITEMS, { legacyServiceId: { not: null } }] } },
+          where: { item: { legacyServiceId: { not: null } } },
           select: { item: { select: { legacyServiceId: true } }, roleId: true },
         })
         return rows.map(row => ({ servicePartId: row.item.legacyServiceId, roleId: row.roleId }))
