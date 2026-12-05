@@ -861,7 +861,13 @@ kind's last rule nulls its weekday: an image that stopped that write would let a
   - The columns are still written, for the previous image. A migration gives a recurring kind holding no rule its first
     one, and a kind's only rule with no mark the kind's.
 - **8a-3b, the writes stop** once 8a-3a runs: the seed, the demo, the import, the job's kind mark, ending and changing a
-  rule, the type's creation and copy. The reference snapshots then lose the kind's weekday and hours.
+  rule, the type's creation and copy. The reference snapshots lose the kind's weekday, hours, flag and mark (user,
+  2026-12-05). A restore of a 2.33 or older archive reads each kind's recurrence from the archive alone, one older
+  than 2.16 (no hours) giving 19:00–21:00. An archive since 2.34 always carries its repetitions file, empty included, so
+  a kind's leftover weekday never brings a removed recurrence back. The platform's own copy of the seed stops too, in
+  its repository, before PR 10. Once 8a-3b runs, a kind's weekday no longer says it repeats: PR 10's precondition is
+  that nothing reads the five columns, not that they agree with the rules, and an image older than 8a-3a must not be
+  run again.
 
 8b ships in two PRs (user, 2026-12-04):
 

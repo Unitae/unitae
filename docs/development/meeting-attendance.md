@@ -96,8 +96,8 @@ their first run when they are created.
 - A template **comes back** when it holds a repetition in force. Its own `weekDay`, hours and mark,
   which no screen sets any more (spec D77), are never read (plan 8a-3a): a new congregation's two
   meetings get their repetition when seeded, « Nouvelle récurrence » makes the others, and a restore of
-  a 2.33 or older archive gives each kind its first from what the archive said of it. They are still
-  written, for the image before, until 8a-3b.
+  a 2.33 or older archive gives each kind its first from what the archive said of it. Nothing writes
+  them either (plan 8a-3b): they hold whatever an older image left, and go in PR 10.
 - Its events are kept created `RECURRING_HORIZON_MONTHS` (2) calendar months ahead, by each of its
   repetitions in force (`RecurrenceRule`, several per kind, plan 7d-2a): the repetition's weekday, hours
   and name (the kind's when it has none), `status: draft`, `createdById: null`, each linked to its
@@ -108,8 +108,7 @@ their first run when they are created.
 - **High-water mark.** `RecurrenceRule.generatedUntil` (a local day `YYYY-MM-DD`) means « this
   repetition's events exist, or were left out on purpose, up to here ». The job only ever creates after
   it, so a deleted or passed week never comes back. Each repetition plans from its own mark; the kind's,
-  `EventTemplate.generatedUntil`, is still raised to the latest for the image before (until 8a-3b), except
-  in a run that skipped one whose hours cannot be read: that one's days are not marked as made. A new
+  `EventTemplate.generatedUntil`, is neither read nor written (8a-3a, 8a-3b). A new
   repetition starts marked the day before its first day. Creating one event by hand (D74) raises no mark;
   a kind's only repetition with no mark yet (a restored one) starts after the last event there is.
 - **Locks.** An occurrence is keyed (`@@unique` on the repetition and its day), but nothing keys an
