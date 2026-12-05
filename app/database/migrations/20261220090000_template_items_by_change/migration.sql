@@ -256,8 +256,8 @@ BEGIN
 END
 $$;
 
--- 5. A directly written template part: its rooms, by the rule of template_part_room, for items with no legacy key. A
---    duty (legacyServiceId) never gets rooms, as its old row never did.
+-- 5. A part written on its item, mirrored or not: its rooms, by the rule of template_part_room (see the header). A duty
+--    (legacyServiceId) never gets rooms, as its old row never did.
 CREATE OR REPLACE FUNCTION "template_item_room"() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE room_id int;
 BEGIN
