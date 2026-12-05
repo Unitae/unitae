@@ -911,8 +911,10 @@ schedule-template sync, the restore and the export. So PR 9 ships in steps, each
   import, the seeds and the template rooms.
 - **9c, every writer at once.** Réglages, the schedule-template sync, the seeds, the demo, the import and the restore,
   the event side included, write items; the template rooms move to an item twin; the old part and duty ids give way
-  to the items' own (a migration re-keys the repetitions' assignees; a page of the previous image may still post an
-  old id, read once more). All in one PR: the triggers copy an old row onto its item, so no writer of the old rows may
+  to the items' own in the forms, the item projection and a new archive version (nothing stored is keyed by them: a
+  repetition's assignees name template items already, only the archive turns them into the old ids, and an older
+  archive's ids still map through the legacy keys; a page of the previous image may still post an old id, read once
+  more). All in one PR: the triggers copy an old row onto its item, so no writer of the old rows may
   remain once one writes an item directly.
 - **9d, events have no status (D64), an event holding no schedule following D46** (user, 2026-12-05): it has no
   publication of its own and shows wherever a surface takes its kind, filtered by its audience; no « Brouillon » nor
