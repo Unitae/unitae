@@ -12,6 +12,7 @@ const adapter = new PrismaPg({
 const testDb = new PrismaClient({ adapter })
 
 const { deleteTemplateScheduleTemplates, syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
+const { dutiesWhere, partsWhere } = await import('./template-owner')
 
 class Rollback extends Error {}
 
@@ -70,8 +71,9 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
             include: { scheduleTemplate: true },
             orderBy: { order: 'asc' },
           })
-          const parts = await tx.templatePart.findMany({ where: { templateId }, orderBy: { id: 'asc' } })
-          const services = await tx.templateServicePart.findMany({ where: { templateId }, orderBy: { id: 'asc' } })
+          // The items, by their sort: the old rows are no longer written by the sync (plan 9c, round 3).
+          const parts = await tx.templateItem.findMany({ where: partsWhere(templateId), orderBy: { id: 'asc' } })
+          const services = await tx.templateItem.findMany({ where: dutiesWhere(templateId), orderBy: { id: 'asc' } })
           return {
             scheduleTemplates: links.map(link => ({
               id: link.scheduleTemplateId,
@@ -276,6 +278,70 @@ describe('deleteTemplateScheduleTemplates', () => {
       await deleteTemplateScheduleTemplates(db, midweek, congregationId)
 
       expect(await db.scheduleTemplate.count({ where: { id: shared.scheduleTemplateId } })).toBe(1)
+    })
+  })
+})
+
+// Items written directly (plan 9c, round 3): the sync files them, and the deletion takes or keeps them, with no old row.
+describe('template items written directly', () => {
+  it('files a kind’s direct item in its first programme template, named after the kind, and a duty in an unnamed one', async () => {
+    await inCongregation(async ({ db, congregationId, template }) => {
+      const midweek = await template('Réunion de semaine')
+      // Written as an old row's writer does (the previous image): the mirror makes the item, the sync files it.
+      const lecture = await db.templatePart.create({
+        data: { name: 'Discours', order: 1, templateId: midweek, congregationId },
+      })
+      const sono = await db.templateServicePart.create({
+        data: { name: 'Sono', key: 'sono', order: 2, templateId: midweek, congregationId },
+      })
+
+      await syncTemplateScheduleTemplates(db, midweek, congregationId)
+      await syncTemplateScheduleTemplates(db, midweek, congregationId)
+
+      const programme = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'programme' } })
+      const duty = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'duty' } })
+      expect(programme.name).toBe('Réunion de semaine')
+      expect(duty.name).toBeNull()
+      const lectureItem = await db.templateItem.findFirstOrThrow({ where: { legacyPartId: lecture.id } })
+      const sonoItem = await db.templateItem.findFirstOrThrow({ where: { legacyServiceId: sono.id } })
+      expect(lectureItem.scheduleTemplateId).toBe(programme.id)
+      expect(sonoItem.scheduleTemplateId).toBe(duty.id)
+      expect(await db.scheduleTemplate.count()).toBe(2)
+    })
+  })
+
+  it('keeps a kind’s direct item in a template another kind uses, and takes the ones of its own with it', async () => {
+    await inCongregation(async ({ db, congregationId, template }) => {
+      const midweek = await template('Réunion de semaine')
+      const other = await template('Réunion spéciale')
+      // Its own duties template, which only this kind suggests: the deletion takes it with its item. The programme one
+      // (made from the direct part below) is the shared one.
+      await db.templatePart.create({ data: { name: 'Partie', order: 0, templateId: midweek, congregationId } })
+      const own = await db.templateServicePart.create({
+        data: { name: 'Sono', key: 'sono', order: 1, templateId: midweek, congregationId },
+      })
+      await syncTemplateScheduleTemplates(db, midweek, congregationId)
+      const shared = await db.eventKindScheduleTemplate.findFirstOrThrow({
+        where: { eventKindId: midweek, scheduleTemplate: { kind: 'programme' } },
+      })
+      await db.eventKindScheduleTemplate.create({
+        data: { eventKindId: other, scheduleTemplateId: shared.scheduleTemplateId, order: 0, congregationId },
+      })
+      const kept = await db.templateItem.create({
+        data: {
+          name: 'Partagée',
+          order: 2,
+          templateId: midweek,
+          scheduleTemplateId: shared.scheduleTemplateId,
+          congregationId,
+        },
+      })
+
+      await deleteTemplateScheduleTemplates(db, midweek, congregationId)
+
+      expect(await db.templateItem.findFirst({ where: { legacyServiceId: own.id } })).toBeNull()
+      const survivor = await db.templateItem.findUniqueOrThrow({ where: { id: kept.id } })
+      expect(survivor).toMatchObject({ templateId: null, scheduleTemplateId: shared.scheduleTemplateId })
     })
   })
 })
