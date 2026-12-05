@@ -632,7 +632,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
-      // The template items mirroring the parts, by their legacy ids (2.22's file shape; plan 9b-1).
+      // The template items mirroring the parts, by their legacy ids (2.22's file shape; plan 9b).
       name: 'programme-template-parts',
       export: async () => {
         const items = await db.templateItem.findMany({

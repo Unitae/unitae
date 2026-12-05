@@ -69,7 +69,7 @@ export async function findSoleReservations(
   })
   const soleKinds = soleSlotKeys(kindCounts, (row: { kindId: number }) => row.kindId)
 
-  // Template items, read by their kind (plan 9b-1): a part's slots by slot, a duty's by its one list.
+  // Template items, read by their kind (plan 9b): a part's slots by slot, a duty's by its one list.
   const partRows = await db.templateItemAllowedRole.findMany({
     where: { roleId, congregationId, item: TEMPLATE_PART_ITEMS },
     select: { itemId: true, slot: true, item: { select: { name: true, ...FILED_UNDER } } },

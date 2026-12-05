@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   asEventPart,
   asEventServicePart,
@@ -6,7 +6,6 @@ import {
   itemKind,
   publicItemId,
   splitItems,
-  templateItemsOf,
 } from './item-projection.server'
 
 const base = {
@@ -148,28 +147,5 @@ describe('itemIdFromRequest', () => {
   it('answers nothing for a missing or malformed id', async () => {
     expect(await itemIdFromRequest(db([]), { itemId: null, legacyId: null }, 'part', 1)).toBeNull()
     expect(await itemIdFromRequest(db([]), { itemId: 'x', legacyId: null }, 'part', 1)).toBeNull()
-  })
-})
-
-describe('templateItemsOf', () => {
-  const db = (rows: { id: number; legacyPartId: number | null; legacyServiceId: number | null }[]) => ({
-    templateItem: { findMany: async () => rows },
-  })
-
-  it('maps each template part and service to the template item mirroring it', async () => {
-    const rows = [
-      { id: 501, legacyPartId: 4, legacyServiceId: null },
-      { id: 502, legacyPartId: null, legacyServiceId: 4 },
-    ]
-    const { parts, services } = await templateItemsOf(db(rows), { partIds: [4], serviceIds: [4] }, 1)
-    expect(parts.get(4)).toBe(501)
-    expect(services.get(4)).toBe(502)
-  })
-
-  it('reads nothing for a template without items', async () => {
-    const findMany = vi.fn()
-    const result = await templateItemsOf({ templateItem: { findMany } }, { partIds: [], serviceIds: [] }, 1)
-    expect(result.parts.size + result.services.size).toBe(0)
-    expect(findMany).not.toHaveBeenCalled()
   })
 })

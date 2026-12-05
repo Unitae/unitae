@@ -5,10 +5,11 @@ import { kindOfSlot, type PartRoleKind } from '~/features/events/server/allowed-
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 
-// The template side reads its items (plan 9b-1): a template part or duty is a TemplateItem, written beside the old
+// The template side reads its items (plan 9b): a template part or duty is a TemplateItem, written beside the old
 // TemplatePart / TemplateServicePart rows its triggers mirror (`legacyPartId` / `legacyServiceId`). The readers hand out
-// the old ids, so forms, projections and RecurrenceRule.assignees keep their keys until the re-keying of 9b-2. The
-// template item's own id travels as `templateItemId`: what an item made from the template points at (plan T12).
+// the old ids, which the forms post back and the item projection and the archive carry, until the writers move (9c).
+// The template item's own id travels as `templateItemId`: what an item made from the template points at (plan T12), and
+// what a repetition's assignees are keyed by already (only the archive turns them into the old ids).
 // Rooms have no item twin yet (TemplatePartRoom), so their one read stays on the old table, here (partRoomsOf).
 
 const logger = createLogger('template-item-reads')
@@ -23,7 +24,7 @@ export interface TemplateItemKindFields {
 }
 
 /**
- * An item's kind (plan 9b-1): a programme's items are parts, a duty schedule's duties. An item no schedule template
+ * An item's kind (plan 9b): a programme's items are parts, a duty schedule's duties. An item no schedule template
  * holds (`scheduleTemplateId` null, still owned by its kind) is a part when it mirrors a part and a duty when it mirrors
  * a duty. Null for an item of neither: a reader leaves it out and logs it.
  */
@@ -188,7 +189,7 @@ export interface TemplatePartRoomRead {
 
 /**
  * The rooms of these template parts, by the legacy id, for the parts' placement (give-programme's placesOf). The one read
- * the template side keeps on the old table: TemplatePartRoom has no item twin until the rooms move (plan 9b-1).
+ * the template side keeps on the old table: TemplatePartRoom has no item twin until the rooms move (plan 9b).
  */
 export async function partRoomsOf(
   db: TransactionClient,
@@ -209,7 +210,7 @@ export async function partRoomsOf(
 
 /**
  * The old counts of a schedule template holding `items` items: all of them parts in a programme, all duties in a duty
- * schedule (its items share its kind), none of the other (plan 9b-1).
+ * schedule (its items share its kind), none of the other (plan 9b).
  */
 export function templateCountsOf(kind: string, items: number): TemplateItemCounts {
   return {
@@ -245,7 +246,7 @@ export interface TemplateItemCounts {
 /**
  * The counts programmeTemplate reads (empty-meetings.ts), from a kind selected with the items and their counts: its own
  * items not placed in a schedule template, counted by kind, and each schedule template's items, which all share its
- * kind. The old `_count` names stay, so the model and the lists keep their shape (plan 9b-1). `_count` of the row
+ * kind. The old `_count` names stay, so the model and the lists keep their shape (plan 9b). `_count` of the row
  * (its events, on the list) is kept beside them.
  */
 export type ProgrammeCounted<T> = Omit<T, 'items' | 'scheduleTemplates' | '_count'> & {

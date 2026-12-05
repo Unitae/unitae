@@ -110,7 +110,7 @@ export async function templateItemBelongsToTemplate(
 ): Promise<boolean> {
   if (!Number.isInteger(id)) return false
 
-  // The id the editor posts is the old row's (its legacy key, plan 9b-1): the template item mirroring it is found by that.
+  // The id the editor posts is the old row's (its legacy key, plan 9b): the template item mirroring it is found by that.
   const legacy = kind === 'service' ? { legacyServiceId: id } : { legacyPartId: id }
   const where = { ...legacy, ...ownerWhere(owner), congregationId }
   const row = await db.templateItem.findFirst({ where, select: { id: true } })

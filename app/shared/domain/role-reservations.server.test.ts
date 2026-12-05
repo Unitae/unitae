@@ -95,7 +95,7 @@ function db(tables: Partial<Record<string, Slot[]>>) {
     territoryKindAllowedRole: allowedTable(tables.kinds ?? [], 'kindId', id => ({
       kind: { key: `kind-${id}`, name: id === 1 ? null : `Kind ${id}` },
     })),
-    // The template items (plan 9b-1): a part's slots by slot, a duty's by its one list. From 50 on, the items of a
+    // The template items (plan 9b): a part's slots by slot, a duty's by its one list. From 50 on, the items of a
     // schedule template no kind uses (6a-1c-2): named, or a duties one left unnamed.
     templateItemAllowedRole: templateItemRoles(tables),
     // A programme's parts and duties are items (plan T12): a speaker is the main slot, a reader the second, a duty's

@@ -1,14 +1,11 @@
 import { type EventPart, type EventServicePart, type Item, Prisma } from '~/database/generated/client'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
-import { createLogger } from '~/shared/infra/logger.server'
 
 // Parts and duties are items (plan T12). Readers read `Item` and hand out its own id, projected into today's EventPart and
-// EventServicePart shapes (`partId` / `servicePartId` being the template item's legacy key while the template side stays
-// on its tables, see templateItemsOf). An item's kind is its schedule's: a programme holds parts, a duty schedule
+// EventServicePart shapes (`partId` / `servicePartId` being the template item's legacy key while the template side's writers
+// stay on its tables, plan 9b). An item's kind is its schedule's: a programme holds parts, a duty schedule
 // duties. The item's own legacy keys serve only to break ties in the old rows' order (PART_TIE_BREAK), to cancel notices
 // the previous image wrote, and to translate the ids a page of that image posts (itemIdFromRequest).
-
-const logger = createLogger('item-projection')
 
 interface ItemOrigin {
   legacyPartId: number | null
@@ -26,10 +23,6 @@ export type ItemKind = 'part' | 'service'
 export const SCHEDULE_KIND_OF: Readonly<Record<ItemKind, ScheduleKind>> = {
   part: ScheduleKind.Programme,
   service: ScheduleKind.Duty,
-}
-
-interface WithTemplateItemIds extends ItemOrigin {
-  id: number
 }
 
 interface WithScheduleKind {
@@ -218,36 +211,6 @@ export function asEventServicePart<T extends WithTemplateItem>(
     },
     EVENT_SERVICE_PART_COLUMNS,
   )
-}
-
-/**
- * The template items that mirror these template parts and services (the template side stays on its tables until PR 6;
- * triggers copy them), by the old row's id: what an item made from a template points at.
- */
-export async function templateItemsOf(
-  db: { templateItem: { findMany: (args: Prisma.TemplateItemFindManyArgs) => Promise<WithTemplateItemIds[]> } },
-  { partIds, serviceIds }: { partIds: number[]; serviceIds: number[] },
-  congregationId: number,
-): Promise<{ parts: Map<number, number>; services: Map<number, number> }> {
-  const parts = new Map<number, number>()
-  const services = new Map<number, number>()
-  if (partIds.length === 0 && serviceIds.length === 0) return { parts, services }
-  const rows = await db.templateItem.findMany({
-    where: { congregationId, OR: [{ legacyPartId: { in: partIds } }, { legacyServiceId: { in: serviceIds } }] },
-    select: { id: true, legacyPartId: true, legacyServiceId: true },
-  })
-  for (const row of rows) {
-    if (row.legacyPartId != null) parts.set(row.legacyPartId, row.id)
-    if (row.legacyServiceId != null) services.set(row.legacyServiceId, row.id)
-  }
-  // The triggers mirror every template row, so a miss is a bug: the item is still made, without its template item,
-  // rather than fail a programme (the meetings job makes them too), and the miss is logged.
-  const missingParts = partIds.filter(id => !parts.has(id))
-  const missingServices = serviceIds.filter(id => !services.has(id))
-  if (missingParts.length > 0 || missingServices.length > 0) {
-    logger.error('Template rows without a template item', { congregationId, missingParts, missingServices })
-  }
-  return { parts, services }
 }
 
 /**
