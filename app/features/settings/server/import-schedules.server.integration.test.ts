@@ -265,8 +265,8 @@ describe('settling the schedules of an archive that carries none (2.20 and older
         { eventId: releasedId, kind: 'duty', status: 'published', _count: { parts: 0, serviceParts: 1 } },
       ])
       expect(
-        (await db.templatePart.count({ where: { scheduleTemplateId: null } })) +
-          (await db.templateServicePart.count({ where: { scheduleTemplateId: null } })),
+        (await db.templateItem.count({ where: { scheduleTemplateId: null } })) +
+          (await db.templateItem.count({ where: { scheduleTemplateId: null } })),
       ).toBe(0)
     })
   })
@@ -463,7 +463,7 @@ describe('restoring a 2.21 archive into templates that already have schedule tem
         },
       ])
       await importTemplateParts(zip, db, idMap, congregationId)
-      expect(await db.templatePart.findFirst({ where: { order: 99 }, select: { scheduleTemplateId: true } })).toEqual({
+      expect(await db.templateItem.findFirst({ where: { order: 99 }, select: { scheduleTemplateId: true } })).toEqual({
         scheduleTemplateId: seeded.find(row => row.kind === 'programme')?.id,
       })
     })

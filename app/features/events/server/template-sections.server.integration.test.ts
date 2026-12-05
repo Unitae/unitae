@@ -64,7 +64,7 @@ async function inTemplate(fn: (fixture: Fixture) => Promise<void>) {
       await part(templateId, 'Étude', 'Vie chrétienne', 25)
       await part(otherId, 'Ailleurs', 'Joyaux', 0)
       const parts = () =>
-        tx.templatePart.findMany({
+        tx.templateItem.findMany({
           where: { templateId },
           select: { name: true, section: true, track: true, trackOrder: true, order: true },
           orderBy: [{ order: 'asc' }, { id: 'asc' }],
@@ -98,7 +98,7 @@ describe('renameTemplateSection', () => {
         'Discours',
         'Lecture',
       ])
-      expect((await db.templatePart.findFirstOrThrow({ where: { templateId: otherId } })).section).toBe('Joyaux')
+      expect((await db.templateItem.findFirstOrThrow({ where: { templateId: otherId } })).section).toBe('Joyaux')
       const audited = await db.auditLog.findFirst({ where: { congregationId, entityId: SCHEDULE_TEMPLATE_ID } })
       expect([audited?.action, audited?.entityType]).toEqual(['schedule_template.updated', 'ScheduleTemplate'])
       expect(JSON.parse(audited?.metadata ?? '{}')).toEqual({ section: { from: 'Joyaux', to: 'Joyaux de la Parole' } })
@@ -138,7 +138,7 @@ describe('makeRoomAtTemplateOrder', () => {
 
   it('moves exactly the parts at and after that order, by one, in this template only (orders one apart)', async () => {
     await inTemplate(async ({ db, congregationId, templateId, otherId, parts }) => {
-      await db.templatePart.updateMany({ where: { templateId }, data: { order: { increment: 100 } } })
+      await db.templateItem.updateMany({ where: { templateId }, data: { order: { increment: 100 } } })
       for (const [name, order] of [
         ['Un', 1],
         ['Deux', 2],
@@ -147,14 +147,14 @@ describe('makeRoomAtTemplateOrder', () => {
       ] as const) {
         await db.templatePart.create({ data: { name, section: 'Suite', track: '', order, templateId, congregationId } })
       }
-      await db.templatePart.updateMany({ where: { templateId: otherId }, data: { order: 3 } })
+      await db.templateItem.updateMany({ where: { templateId: otherId }, data: { order: 3 } })
 
       await makeRoomAtTemplateOrder(db, templateId, 3, congregationId)
 
       const orders = Object.fromEntries((await parts()).map(each => [each.name, each.order]))
       expect([orders.Un, orders.Deux, orders.Trois, orders.Quatre]).toEqual([1, 2, 4, 5])
       expect(orders.Cantique).toBe(101)
-      expect((await db.templatePart.findFirstOrThrow({ where: { templateId: otherId } })).order).toBe(3)
+      expect((await db.templateItem.findFirstOrThrow({ where: { templateId: otherId } })).order).toBe(3)
     })
   })
 })
@@ -162,8 +162,8 @@ describe('makeRoomAtTemplateOrder', () => {
 describe('templatePartPlace', () => {
   it('reads a part’s section and order, null for a part of another template or not there', async () => {
     await inTemplate(async ({ db, congregationId, templateId, otherId }) => {
-      const own = await db.templatePart.findFirstOrThrow({ where: { templateId, name: 'Conversation B' } })
-      const other = await db.templatePart.findFirstOrThrow({ where: { templateId: otherId } })
+      const own = await db.templateItem.findFirstOrThrow({ where: { templateId, name: 'Conversation B' } })
+      const other = await db.templateItem.findFirstOrThrow({ where: { templateId: otherId } })
       expect(await templatePartPlace(db, templateId, own.id, congregationId)).toEqual({
         section: 'Ministère',
         order: 20,
@@ -177,7 +177,7 @@ describe('templatePartPlace', () => {
 describe('orderAtEndOf', () => {
   it('is after the last part of the section the part goes to, not counting the part itself', async () => {
     await inTemplate(async ({ db, congregationId, templateId }) => {
-      const moving = await db.templatePart.findFirstOrThrow({ where: { templateId, name: 'Étude' } })
+      const moving = await db.templateItem.findFirstOrThrow({ where: { templateId, name: 'Étude' } })
       expect(await orderAtEndOf(db, templateId, 'Joyaux', moving.id, congregationId)).toBe(11)
       expect(await orderAtEndOf(db, templateId, 'Ministère', moving.id, congregationId)).toBe(21)
       // Alone in its section: it stays at the end of the template, after the others.
@@ -187,14 +187,14 @@ describe('orderAtEndOf', () => {
 
   it('puts a part out of any section at the end of the template, not after the last part outside a section', async () => {
     await inTemplate(async ({ db, congregationId, templateId }) => {
-      const moving = await db.templatePart.findFirstOrThrow({ where: { templateId, name: 'Discours' } })
+      const moving = await db.templateItem.findFirstOrThrow({ where: { templateId, name: 'Discours' } })
       expect(await orderAtEndOf(db, templateId, '', moving.id, congregationId)).toBe(26)
     })
   })
 
   it('never reads another template’s parts', async () => {
     await inTemplate(async ({ db, congregationId, templateId, otherId }) => {
-      await db.templatePart.updateMany({ where: { templateId: otherId }, data: { order: 500 } })
+      await db.templateItem.updateMany({ where: { templateId: otherId }, data: { order: 500 } })
       expect(await orderAtEndOf(db, templateId, 'Joyaux', null, congregationId)).toBe(11)
     })
   })
@@ -203,7 +203,7 @@ describe('orderAtEndOf', () => {
 describe('placeExists', () => {
   it('knows a section another part carries, and no section at all', async () => {
     await inTemplate(async ({ db, congregationId, templateId }) => {
-      const part = await db.templatePart.findFirstOrThrow({ where: { templateId, name: 'Étude' } })
+      const part = await db.templateItem.findFirstOrThrow({ where: { templateId, name: 'Étude' } })
       expect(await placeExists(db, templateId, '', part.id, congregationId)).toBe(true)
       expect(await placeExists(db, templateId, 'Joyaux', part.id, congregationId)).toBe(true)
     })
@@ -211,7 +211,7 @@ describe('placeExists', () => {
 
   it('refuses a section no other part carries (renamed or emptied elsewhere)', async () => {
     await inTemplate(async ({ db, congregationId, templateId }) => {
-      const part = await db.templatePart.findFirstOrThrow({ where: { templateId, name: 'Étude' } })
+      const part = await db.templateItem.findFirstOrThrow({ where: { templateId, name: 'Étude' } })
       expect(await placeExists(db, templateId, 'Vie chrétienne', part.id, congregationId)).toBe(false)
       expect(await placeExists(db, templateId, 'Renommée', part.id, congregationId)).toBe(false)
     })

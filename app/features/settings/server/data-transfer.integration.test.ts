@@ -490,7 +490,7 @@ beforeAll(async () => {
     await settleFixtureSchedules(tx as never, sourceId)
 
     // The part in two rooms of its schedule template, the main one named (2.22).
-    const placed = await tx.templatePart.findUniqueOrThrow({ where: { id: part.id } })
+    const placed = await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: part.id } })
     if (placed.scheduleTemplateId == null) throw new Error('the fixture part is in no schedule template')
     await tx.scheduleTemplateRoom.updateMany({
       where: { scheduleTemplateId: placed.scheduleTemplateId, key: 'main' },
@@ -930,20 +930,20 @@ describe('Export/Import round-trip', () => {
       expect(templates).toHaveLength(1)
       // colour survived the round-trip
       expect(templates[0].color).toBe('#ff0000')
-      const templateParts = await tx.templatePart.findMany({})
+      const templateParts = await tx.templateItem.findMany({ where: { scheduleTemplate: { kind: 'programme' } } })
       expect(templateParts).toHaveLength(1)
       expect(templateParts[0].templateId).toBe(templates[0].id)
       expect(templateParts[0].trackOrder).toBe(1)
       // Its rooms survived too, the main room's name with them.
-      const partRooms = await tx.templatePartRoom.findMany({
-        where: { templatePartId: templateParts[0].id },
+      const partRooms = await tx.templateItemRoom.findMany({
+        where: { templateItemId: templateParts[0].id },
         select: { room: { select: { key: true, name: true } } },
       })
       expect(partRooms.map(row => `${row.room.key ?? '-'}:${row.room.name}`).sort()).toEqual([
         '-:Annexe',
         'main:Auditorium',
       ])
-      const serviceParts = await tx.templateServicePart.findMany({})
+      const serviceParts = await tx.templateItem.findMany({ where: { scheduleTemplate: { kind: 'duty' } } })
       expect(serviceParts).toHaveLength(1)
       // A type holds no responsibles of its own besides D54's (plan 9a): a restore writes none, its schedule templates
       // carrying theirs.
@@ -1073,15 +1073,13 @@ describe('Export/Import round-trip', () => {
 
       // Allowed-role join rows — anchor onto the elder built-in role on target.
       const elderOnTarget = roles.find(r => r.key === 'elder')!
-      const partAllowed = await tx.templatePartAllowedRole.findMany({})
+      const partAllowed = await tx.templateItemAllowedRole.findMany({ where: { itemId: templateParts[0].id } })
       expect(partAllowed).toHaveLength(1)
-      expect(partAllowed[0].partId).toBe(templateParts[0].id)
       expect(partAllowed[0].roleId).toBe(elderOnTarget.id)
-      expect(partAllowed[0].asKind).toBe('speaker')
+      expect(partAllowed[0].slot).toBe('main')
 
-      const servicePartAllowed = await tx.templateServicePartAllowedRole.findMany({})
+      const servicePartAllowed = await tx.templateItemAllowedRole.findMany({ where: { itemId: serviceParts[0].id } })
       expect(servicePartAllowed).toHaveLength(1)
-      expect(servicePartAllowed[0].servicePartId).toBe(serviceParts[0].id)
 
       const partAssignmentAllowed = await tx.eventPartAllowedRole.findMany({})
       expect(partAssignmentAllowed).toHaveLength(1)
@@ -1782,7 +1780,7 @@ describe('the order of services on import', () => {
 
         const byOrder = { orderBy: [{ order: 'asc' as const }, { id: 'asc' as const }], select: { name: true } }
         return {
-          template: (await tx.templateServicePart.findMany(byOrder)).map(row => row.name),
+          template: (await tx.templateItem.findMany(byOrder)).map(row => row.name),
           event: (await tx.eventServicePart.findMany(byOrder)).map(row => row.name),
         }
       })
@@ -1846,7 +1844,7 @@ describe('the order of services on import', () => {
             [service(9, 'Estrade'), service(4, 'Sono')].map(r => `${JSON.stringify(r.template)}\n`).join(''),
           )
         await importTemplateServiceParts(zip, tx, idMap, cong.id)
-        const rows = await tx.templateServicePart.findMany({
+        const rows = await tx.templateItem.findMany({
           orderBy: { order: 'asc' },
           select: { name: true, order: true },
         })

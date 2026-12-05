@@ -214,7 +214,7 @@ describe('addSchedule, beside what the event holds', () => {
   it('writes a programme template’s parts, in their order', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme }) => {
       const programmeTemplate = await templateOf(db, programme.id)
-      const parts = await db.templatePart.findMany({
+      const parts = await db.templateItem.findMany({
         where: { scheduleTemplateId: programmeTemplate },
         orderBy: { order: 'asc' },
         select: { name: true },
@@ -233,7 +233,7 @@ describe('addSchedule, beside what the event holds', () => {
   it('writes a part held in several rooms once, with a row per room in the template’s order (R4)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme }) => {
       const programmeTemplate = await templateOf(db, programme.id)
-      const first = await db.templatePart.findFirstOrThrow({
+      const first = await db.templateItem.findFirstOrThrow({
         where: { scheduleTemplateId: programmeTemplate },
         orderBy: { order: 'asc' },
       })
@@ -275,7 +275,7 @@ describe('addSchedule, beside what the event holds', () => {
   it('gives a duplicated meeting type the same template, its rooms with it', async () => {
     await withMeeting(async ({ db, congregationId, actorId, programme }) => {
       const programmeTemplate = await templateOf(db, programme.id)
-      const first = await db.templatePart.findFirstOrThrow({
+      const first = await db.templateItem.findFirstOrThrow({
         where: { scheduleTemplateId: programmeTemplate },
         orderBy: { order: 'asc' },
         select: { id: true, order: true, templateId: true },

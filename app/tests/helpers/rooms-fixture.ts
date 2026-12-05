@@ -22,8 +22,9 @@ export async function seedMeetingsInRooms(
   ctx: { congregationId: number; actorId: number; timezone?: string },
 ) {
   const { congregationId, actorId } = ctx
-  const first = await db.templatePart.findFirstOrThrow({
-    where: { templateId: input.kindId, congregationId, scheduleTemplateId: { not: null } },
+  // The kind's first programme part, as its template item (the rooms are the item's own, plan 9c).
+  const first = await db.templateItem.findFirstOrThrow({
+    where: { templateId: input.kindId, congregationId, scheduleTemplate: { kind: 'programme' } },
     orderBy: { order: 'asc' },
   })
   const scheduleTemplateId = first.scheduleTemplateId as number

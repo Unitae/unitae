@@ -68,7 +68,7 @@ async function restore(fill: (zip: JsZip) => void) {
       const label = (room: { key: string | null; name: string | null }) =>
         room.key === 'main' ? `main:${room.name ?? '-'}` : (room.name ?? '?')
       const rooms = await tx.scheduleTemplateRoom.findMany({ where: { scheduleTemplateId }, orderBy: { order: 'asc' } })
-      const parts = await tx.templatePart.findMany({
+      const parts = await tx.templateItem.findMany({
         where: { scheduleTemplateId },
         include: { rooms: { include: { room: true } } },
         orderBy: [{ order: 'asc' }, { id: 'asc' }],

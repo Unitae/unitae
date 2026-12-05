@@ -82,13 +82,14 @@ beforeAll(async () => {
     ).id
     templateParts = []
     for (const [order, name] of ['Cantique', 'Discours', 'Lecture'].entries()) {
-      templateParts.push((await tx.templatePart.create({ data: { name, order, templateId, congregationId } })).id)
+      // Written as old rows; the writers take the items they mirror (plan 9c).
+      const old = await tx.templatePart.create({ data: { name, order, templateId, congregationId } })
+      templateParts.push((await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: old.id } })).id)
     }
-    otherTemplatePart = (
-      await tx.templatePart.create({
-        data: { name: 'Elsewhere', order: 0, templateId: otherTemplateId, congregationId },
-      })
-    ).id
+    const elsewhere = await tx.templatePart.create({
+      data: { name: 'Elsewhere', order: 0, templateId: otherTemplateId, congregationId },
+    })
+    otherTemplatePart = (await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: elsewhere.id } })).id
   })
 })
 
@@ -112,7 +113,11 @@ const eventOrder = () =>
   )
 const templateOrder = () =>
   withScope(congregationId, tx =>
-    tx.templatePart.findMany({ where: { congregationId }, orderBy: { id: 'asc' }, select: { id: true, order: true } }),
+    tx.templateItem.findMany({
+      where: { congregationId, legacyPartId: { not: null } },
+      orderBy: { id: 'asc' },
+      select: { id: true, order: true },
+    }),
   )
 
 // The routes authorise the caller on one event or template; the ids come from the request. A part of another event

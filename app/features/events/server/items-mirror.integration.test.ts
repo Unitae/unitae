@@ -45,7 +45,11 @@ interface Fixture {
   roleId: number
 }
 
-/** The rows a trigger made: every new row with a legacy key. The writers' own rows have none. */
+/**
+ * The rows a trigger made: every new row with a legacy key. The writers' own rows have none. A template item's schedule
+ * template is left out of the comparison: since plan 9c round 3 the schedule template sync files the items itself, on the
+ * new table only, so the old rows lag behind on that column (by change, as the header of 20261220090000 says).
+ */
 function mirroredRowsOnly(tables: ItemTables): ItemTables {
   const legacy = (rows: Record<string, unknown>[]) => rows.filter(row => row.k !== null)
   return {
@@ -53,6 +57,14 @@ function mirroredRowsOnly(tables: ItemTables): ItemTables {
     templateItemRoles: legacy(tables.templateItemRoles),
     items: legacy(tables.items),
     itemRoles: legacy(tables.itemRoles),
+  }
+}
+
+/** The tables without a template item's schedule template (see mirroredRowsOnly). */
+function withoutFiling(tables: ItemTables): ItemTables {
+  return {
+    ...tables,
+    templateItems: tables.templateItems.map(({ scheduleTemplateId: _filed, ...row }) => row),
   }
 }
 
@@ -92,7 +104,7 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
           actorId,
           inStep: async () => {
             const [old, mirrored] = [await readOldItems(tx, congregationId), await readNewItems(tx, congregationId)]
-            expect(mirroredRowsOnly(mirrored)).toEqual(old)
+            expect(withoutFiling(mirroredRowsOnly(mirrored))).toEqual(withoutFiling(old))
           },
           templateId: async key => (await tx.eventTemplate.findFirstOrThrow({ where: { key } })).id,
           roleId: role.id,
@@ -246,8 +258,9 @@ describe('old item tables mirrored into the new ones', () => {
       })
 
       // The template and the programme's old rows: the triggers mirror both.
-      await setTemplatePartAllowedRoles(db, templatePart.id, 'reader', [], congregationId)
-      await inStep()
+      const templateItem = await db.templateItem.findFirstOrThrow({ where: { legacyPartId: templatePart.id } })
+      // The writer edits the item alone (plan 9c): the old row keeps its reader, so the tables are not in step here.
+      await setTemplatePartAllowedRoles(db, templateItem.id, 'reader', [], congregationId)
       const slots = async (where: object) =>
         (await db.templateItemAllowedRole.findMany({ where, select: { slot: true } })).map(row => row.slot)
       expect(await slots({ item: { legacyPartId: templatePart.id }, roleId })).toEqual(['main'])

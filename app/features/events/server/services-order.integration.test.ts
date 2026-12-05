@@ -26,6 +26,7 @@ const { addServicePartAssignment } = await import('./event-parts.server')
 const { fillFromKind } = await import('~/tests/helpers/fill-from-kind')
 const { getTemplateById } = await import('./event-templates.server')
 const { upsertTemplateServicePart } = await import('./template-items.server')
+const { TEMPLATE_SERVICE_ITEMS } = await import('./template-item-reads.server')
 const { getEventProgramme } = await import('./event-part-assignments.server')
 const { duplicateTemplate } = await import('./duplicate-template.server')
 const { kindTemplate, TEMPLATE_INCLUDE } = await import('./give-programme.server')
@@ -91,8 +92,8 @@ function eventServices(tx: Tx, eventId: number) {
 }
 
 function templateServices(tx: Tx, templateId: number) {
-  return tx.templateServicePart
-    .findMany({ where: { templateId }, ...BY_ORDER })
+  return tx.templateItem
+    .findMany({ where: { templateId, AND: [TEMPLATE_SERVICE_ITEMS] }, ...BY_ORDER })
     .then(rows => rows.map(row => `${row.order} ${row.name}`))
 }
 
@@ -144,9 +145,10 @@ describe('the order of services', () => {
         data: { name: 'Week-end', key: `weekend-${ts}`, congregationId: ids.cong },
       })
       // Already there, at 10: a new service goes after it, not at 0 before it.
-      const sono = await tx.templateServicePart.create({
+      const oldSono = await tx.templateServicePart.create({
         data: { name: 'Sono', key: 'sono', order: 10, templateId: template.id, congregationId: ids.cong },
       })
+      const sono = await tx.templateItem.findFirstOrThrow({ where: { legacyServiceId: oldSono.id } })
       await upsertTemplateServicePart(
         tx,
         template.id,
@@ -249,8 +251,8 @@ describe('the order of services', () => {
     const orders = await withScope(ids.seededCong, async tx => {
       await seedDefaultTemplates(tx, ids.seededCong, 'fr')
       const template = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-      const rows = await tx.templateServicePart.findMany({
-        where: { templateId: template.id },
+      const rows = await tx.templateItem.findMany({
+        where: { templateId: template.id, AND: [TEMPLATE_SERVICE_ITEMS] },
         orderBy: { id: 'asc' },
         select: { key: true, order: true },
       })

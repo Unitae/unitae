@@ -308,7 +308,7 @@ describe('a kind whose second room reads like its unnamed main room', () => {
         })
       ).id
       await syncTemplateScheduleTemplates(tx, roomsKind, congregationId)
-      const programme = await tx.templatePart.findFirstOrThrow({
+      const programme = await tx.templateItem.findFirstOrThrow({
         where: { scheduleTemplate: { eventKinds: { some: { eventKindId: roomsKind } } } },
         select: { id: true, scheduleTemplateId: true },
       })

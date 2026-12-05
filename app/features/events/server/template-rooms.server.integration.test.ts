@@ -52,18 +52,18 @@ async function inTemplate(fn: (fixture: Fixture) => Promise<void>) {
         await tx.scheduleTemplate.create({ data: { name: `${stamp}-o`, kind: 'programme', congregationId } })
       ).id
       const kindId = (await tx.eventTemplate.create({ data: { name: stamp, key: `${stamp}-k`, congregationId } })).id
-      const partId = (
-        await tx.templatePart.create({
-          data: {
-            name: 'Lecture',
-            section: 'Joyaux',
-            order: 1,
-            templateId: kindId,
-            scheduleTemplateId,
-            congregationId,
-          },
-        })
-      ).id
+      // Written as an old row (the previous image's writer); the room writers take its item's id (plan 9c).
+      const oldPart = await tx.templatePart.create({
+        data: {
+          name: 'Lecture',
+          section: 'Joyaux',
+          order: 1,
+          templateId: kindId,
+          scheduleTemplateId,
+          congregationId,
+        },
+      })
+      const partId = (await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: oldPart.id } })).id
       const main = await tx.scheduleTemplateRoom.findFirstOrThrow({ where: { scheduleTemplateId, key: 'main' } })
       const label = (room: { key: string | null; name: string | null }) => (room.key === 'main' ? 'main' : room.name)
       const rooms = async () =>
@@ -71,7 +71,7 @@ async function inTemplate(fn: (fixture: Fixture) => Promise<void>) {
           room => `${label(room)}@${room.order}`,
         )
       const partRooms = async (id: number) =>
-        (await tx.templatePartRoom.findMany({ where: { templatePartId: id }, include: { room: true } }))
+        (await tx.templateItemRoom.findMany({ where: { templateItemId: id }, include: { room: true } }))
           .map(row => label(row.room) ?? '?')
           .sort()
       await fn({
@@ -282,7 +282,7 @@ describe('upsertTemplatePart, with « Où »', () => {
     await inTemplate(async ({ db, congregationId, actorId, scheduleTemplateId, partId, partRooms }) => {
       const b = await addTemplateRoom(db, scheduleTemplateId, 'Salle B', congregationId, actorId)
       const bId = b.outcome === 'added' ? b.id : 0
-      const kindId = (await db.templatePart.findFirstOrThrow({ where: { id: partId } })).templateId
+      const kindId = (await db.templateItem.findFirstOrThrow({ where: { id: partId } })).templateId
       if (kindId == null) throw new Error('a kind’s part')
       // The kind uses the template, so the part stays in it when the kind's templates are synced.
       await db.eventKindScheduleTemplate.create({ data: { scheduleTemplateId, eventKindId: kindId, congregationId } })

@@ -180,14 +180,15 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
     const weekend = template('weekend')
 
     // Allowed roles: the midweek talk to elders, the weekend sound to elders and servants.
-    const talk = await db.templatePart.findFirstOrThrow({
-      where: { templateId: midweek, congregationId, allowExternalSpeaker: true },
+    // The writers take the template items (plan 9c): the talk's item, and the sound's.
+    const talk = await db.templateItem.findFirstOrThrow({
+      where: { templateId: midweek, congregationId, allowExternalSpeaker: true, legacyPartId: { not: null } },
       orderBy: { order: 'asc' },
       select: { id: true },
     })
     const talkRoles = await setTemplatePartAllowedRoles(db, talk.id, 'speaker', [role('elder')], congregationId)
     if (talkRoles.added.length !== 1) throw new Error('the fixture could not restrict the midweek talk to elders')
-    const sound = await db.templateServicePart.findFirstOrThrow({
+    const sound = await db.templateItem.findFirstOrThrow({
       where: { templateId: weekend, key: 'sono', congregationId },
       select: { id: true },
     })
