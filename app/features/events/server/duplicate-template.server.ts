@@ -44,8 +44,6 @@ export async function duplicateTemplate(
       name: m.events_template_copy_name({ name: source.name }),
       key: `${source.key}-copy-${Date.now()}`,
       description: source.description,
-      // Not the day an older one left on it, which the job would make a repetition of: its own are copied below.
-      isRecurring: false,
       attendanceKind: source.attendanceKind,
       // Its length (D14): a copy of a cleaning week lasts its week.
       wholeDays: source.wholeDays,

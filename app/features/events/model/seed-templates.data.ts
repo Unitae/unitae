@@ -265,3 +265,12 @@ export function getDefaultTemplates(locale: Locale): TemplateDefinition[] {
     },
   ]
 }
+
+/**
+ * The hours the seed gives a built-in type, the same in every language; null for any other key. A restore of an archive
+ * that carries no hours (older than 2.16) gives a seeded meeting's recurrence these, as the kind it lands on held them.
+ */
+export function seededHours(key: string): { startTime: string; endTime: string } | null {
+  const definition = getDefaultTemplates('fr').find(template => template.key === key)
+  return definition == null ? null : { startTime: definition.startTime, endTime: definition.endTime }
+}

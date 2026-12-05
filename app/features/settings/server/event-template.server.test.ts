@@ -33,7 +33,7 @@ describe('createEventTemplate', () => {
 
     expect(result).toEqual(expected)
     expect(mockDb.eventTemplate.create).toHaveBeenCalledWith({
-      data: { name: 'Special', key: 'special', isRecurring: false, congregationId: 10 },
+      data: { name: 'Special', key: 'special', congregationId: 10 },
     })
   })
 

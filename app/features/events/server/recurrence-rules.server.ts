@@ -23,12 +23,10 @@ export interface SyncedKind extends Pick<EventKindDays, 'wholeDays' | 'durationD
 /** A repetition in force after syncKindRule, with its mark and its events' name (the kind's when unset). */
 export type SyncedRule = RuleTerms & { generatedUntil: string | null; name: string | null }
 
-/** What a kind's repetitions are after syncKindRule: the ones the job plans, and how many are in force in all. */
+/** What a kind's repetitions are after syncKindRule: the ones the job plans, and how many the kind holds. */
 export interface SyncedRules {
   /** In force and readable, in id order: each plans its own days. */
   rules: SyncedRule[]
-  /** How many are in force, the skipped ones included. 0 when the kind itself is skipped. */
-  inForce: number
   /** How many the kind holds, ended ones included: one means the kind's only repetition ever. */
   total: number
 }
@@ -88,7 +86,7 @@ export async function syncKindRule(
       startTime: archived.startTime,
       endTime: archived.endTime,
     })
-    return { rules: [], inForce: 0, total: 0 }
+    return { rules: [], total: 0 }
   }
   const first =
     rules.length === 0 && archived != null
@@ -138,7 +136,7 @@ export async function syncKindRule(
     // The unlinked events at its exact hours are its occurrences: one at other hours is an event of its own.
     await linkOccurrences(db, kind, rule, ctx)
   }
-  return { rules: readable, inForce: current.length, total: held.length }
+  return { rules: readable, total: held.length }
 }
 
 /** Links the kind's unlinked events within the repetition's validity to their occurrence: one event per occurrence. */

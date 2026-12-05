@@ -137,7 +137,8 @@ describe('an event created by hand, then the job', () => {
     })
     // Creating by hand says nothing of the weeks before it.
     expect(outcome.before).toEqual({ kind: '2026-11-15', rule: '2026-11-15' })
-    expect(outcome.after).toEqual({ kind: HORIZON, rule: HORIZON })
+    // The repetition's mark reaches the horizon; the kind's is written by nothing (8a-3b).
+    expect(outcome.after).toEqual({ kind: '2026-11-15', rule: HORIZON })
     const on = (day: string) => outcome.events.filter(event => event.day === day).map(event => [event.time, event.rule])
     expect(on('2026-11-26')).toEqual([['19:00', outcome.ruleId]])
     expect(on('2026-12-03')).toEqual([
@@ -156,6 +157,8 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
         { weekDay: 1, startTime: '17:45', endTime: '18:45' },
         { weekDay: 3, startTime: '09:30', endTime: '11:00', name: 'Salle du Royaume' },
       ])
+      // A mark an older job left on the kind: it stays as it is.
+      await tx.eventTemplate.update({ where: { id: kindId }, data: { generatedUntil: '2026-10-31' } })
       const created = await run(tx, congregationId)
       const rules = await tx.recurrenceRule.findMany({ orderBy: { id: 'asc' }, select: { generatedUntil: true } })
       const kind = await tx.eventTemplate.findFirstOrThrow({ where: { id: kindId }, select: { generatedUntil: true } })
@@ -189,7 +192,8 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
     expect(outcome.events.every(event => event.occurrenceDay === event.day)).toBe(true)
     expect(outcome.created).toBe(18)
     expect(outcome.rules).toEqual([{ generatedUntil: HORIZON }, { generatedUntil: HORIZON }])
-    expect(outcome.kind.generatedUntil).toBe(HORIZON)
+    // Each repetition carries its own mark; the kind's is no longer written (8a-3b).
+    expect(outcome.kind.generatedUntil).toBe('2026-10-31')
     // « N réunions créées »: one entry for the kind, however many repetitions made them.
     expect(outcome.journal.map(entry => ({ ...entry, metadata: JSON.parse(String(entry.metadata)) }))).toEqual([
       { entityId: outcome.kindId, metadata: { count: 18 } },
@@ -308,7 +312,7 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
     expect(outcome.events.filter(event => event.rule === outcome.ruleIds[0])).toHaveLength(9)
     expect(outcome.events.filter(event => event.rule === outcome.ruleIds[1])).toEqual([])
     expect(outcome.others).toHaveLength(9)
-    // The kind's mark speaks for every repetition: it is not raised past one that was skipped.
+    // The kind's mark is no longer written (8a-3b).
     expect(outcome.kind.generatedUntil).toBeNull()
   })
 

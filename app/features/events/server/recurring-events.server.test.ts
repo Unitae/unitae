@@ -28,7 +28,6 @@ vi.mock('./recurrence-rules.server', () => ({
   syncKindRule: vi.fn((_db: unknown, kind: { id: number }) => {
     synced.push(kind.id)
     return Promise.resolve({
-      inForce: 1,
       total: 1,
       rules: [
         {
@@ -65,7 +64,7 @@ beforeEach(() => {
     Promise.resolve({ ...rows.get(where.id), generatedUntil: mark }),
   )
   mark = '2026-12-31'
-  // Every job since PR 7 keeps the kind's mark and its only repetition's in step.
+  // A kind's mark an older job left, never read (8a-3a) nor written (8a-3b) any more.
   ruleMark = '2026-12-31'
   synced.length = 0
   mockDb.event.findFirst.mockResolvedValue(null)
@@ -143,13 +142,11 @@ describe('extendRecurringEvents', () => {
     expect(order.indexOf('mark')).toBeGreaterThan(0)
   })
 
-  it('raises the template’s mark to the horizon', async () => {
+  // Each repetition carries its own mark; the template's is written by nothing (8a-3b).
+  it('leaves the template’s own mark alone', async () => {
     await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
 
-    expect(mockDb.eventTemplate.update).toHaveBeenCalledWith({
-      where: { id_congregationId: { id: 6, congregationId: 1 } },
-      data: { generatedUntil: '2027-01-16' },
-    })
+    expect(mockDb.eventTemplate.update).not.toHaveBeenCalled()
   })
 
   it('starts after the last event on the first run', async () => {
@@ -194,8 +191,8 @@ describe('extendRecurringEvents', () => {
   })
 })
 
-// Its repetition (plan 7d-1): kept in step with the kind first, its validity bounding the days, and its mark read and
-// raised beside the kind's, which an older worker may still read (spec §7).
+// Its repetition (plan 7d-1): kept in step with the kind first, its validity bounding the days, and its own mark read
+// and raised, the kind's left alone (8a-3b).
 describe('extendRecurringEvents, from the kind’s repetition', () => {
   const run = () => extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
   const createdDays = () =>
@@ -211,23 +208,20 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
     expect(mockDb.event.createMany).toHaveBeenCalled()
   })
 
-  it('starts after the repetition’s own mark, and raises both to the horizon', async () => {
-    // The repetition passed 7 January; the kind's mark is behind, never read.
+  it('starts after the repetition’s own mark, and raises it to the horizon', async () => {
+    // The repetition passed 7 January; the kind's mark is behind, never read nor written (8a-3b).
     ruleMark = '2027-01-07'
     await run()
     expect(createdDays()).toEqual(['2027-01-14'])
-    expect(mockDb.eventTemplate.update).toHaveBeenCalledWith({
-      where: { id_congregationId: { id: 6, congregationId: 1 } },
-      data: { generatedUntil: '2027-01-16' },
-    })
+    expect(mockDb.eventTemplate.update).not.toHaveBeenCalled()
     expect(mockDb.recurrenceRule.update).toHaveBeenCalledWith({
       where: { id_congregationId: { id: 76, congregationId: 1 } },
       data: { generatedUntil: '2027-01-16' },
     })
   })
 
-  // Only a job before PR 7 raised the kind's mark alone; every one since raises both, so the kind's is never read
-  // (8a-3a). A kind's mark ahead of its repetition's is not followed, and never taken back.
+  // The kind's mark is never read (8a-3a): one an older job left ahead of the repetition's is not followed, and never
+  // taken back.
   it('plans from the repetition’s own mark, never the kind’s, and takes no mark back', async () => {
     mark = '2027-03-04'
     await run()
@@ -240,7 +234,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
 
   it('plans nothing, and moves no mark, for a kind with no repetition in force', async () => {
     const { syncKindRule } = await import('./recurrence-rules.server')
-    vi.mocked(syncKindRule).mockResolvedValueOnce({ rules: [], inForce: 0, total: 0 })
+    vi.mocked(syncKindRule).mockResolvedValueOnce({ rules: [], total: 0 })
     expect(await run()).toBe(0)
     expect(mockDb.event.createMany).not.toHaveBeenCalled()
     expect(mockDb.eventTemplate.update).not.toHaveBeenCalled()
@@ -250,7 +244,6 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
   it('creates nothing before a repetition that starts later', async () => {
     const { syncKindRule } = await import('./recurrence-rules.server')
     vi.mocked(syncKindRule).mockResolvedValueOnce({
-      inForce: 1,
       total: 1,
       rules: [
         {
@@ -272,7 +265,6 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
   it('creates nothing outside the repetition’s validity', async () => {
     const { syncKindRule } = await import('./recurrence-rules.server')
     vi.mocked(syncKindRule).mockResolvedValueOnce({
-      inForce: 1,
       total: 1,
       rules: [
         {
@@ -342,7 +334,6 @@ describe('extendRecurringEvents, a kind lasting whole days (D14)', () => {
     // Its repetition on Mondays: whole days have no hours to read.
     const { syncKindRule } = await import('./recurrence-rules.server')
     vi.mocked(syncKindRule).mockResolvedValueOnce({
-      inForce: 1,
       total: 1,
       rules: [
         {

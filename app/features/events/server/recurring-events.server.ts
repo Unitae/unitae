@@ -64,8 +64,8 @@ export async function createEmptyMeetings(
  * occurrence of the repetition, or by the day one of its events sits on (a meeting moved there), never by another
  * repetition's event. The kind's own weekday, hours and mark are never read (8a-3a): each repetition plans from its
  * own mark. The kind's row is locked first and read again after the lock, so this and an edit at the same moment cannot
- * create a day on a weekday that just changed. The kind's mark is still raised, the latest of its repetitions' unless
- * one was skipped, for the job before this one, which reads the later of the two (T9). Returns how many it created.
+ * create a day on a weekday that just changed. The kind's own mark is written by nothing either (8a-3b). Returns how
+ * many it created.
  */
 async function extendTemplate(
   db: TransactionClient,
@@ -74,14 +74,13 @@ async function extendTemplate(
 ): Promise<number> {
   const template = await lockedKind(db, templateId, congregationId)
   if (template == null) return 0
-  const { rules, inForce, total } = await syncKindRule(db, template, { congregationId, timeZone, today })
+  const { rules, total } = await syncKindRule(db, template, { congregationId, timeZone, today })
   // None in force, or none readable (syncKindRule names them): nothing is planned.
   if (rules.length === 0) return 0
   // The kind's only repetition ever, with no mark yet, starts after the kind's last event; one among others after its
   // own (plan 7d-2d: one taking over from another would take its first weeks for left out on purpose).
   const single = total === 1
   let created = 0
-  let kindMark = template.generatedUntil
   for (const rule of rules) {
     const plan = await planRule(db, template, rule, { congregationId, timeZone, today, single })
     const audience = (await audienceOf(db, { recurrenceRuleId: rule.id }, congregationId)) ?? FOR_EVERYONE
@@ -107,7 +106,6 @@ async function extendTemplate(
         data: { generatedUntil: laterMark(rule.generatedUntil, plan.generatedUntil) },
       })
     }
-    kindMark = laterMark(kindMark, plan.generatedUntil)
   }
   if (created > 0) {
     // In the transaction: the entry stands or falls with the events it counts. One per kind, however many repetitions.
@@ -119,13 +117,7 @@ async function extendTemplate(
       metadata: { count: created },
     })
   }
-  // Each mark only forward. Not past a repetition that was skipped: its days would be taken for left out on purpose.
-  if (inForce === rules.length && kindMark !== template.generatedUntil) {
-    await db.eventTemplate.update({
-      where: { id_congregationId: { id: templateId, congregationId } },
-      data: { generatedUntil: kindMark },
-    })
-  }
+  // Each repetition carries its own mark; the kind's is written by nothing (8a-3b) and read by nothing (8a-3a).
   return created
 }
 
@@ -185,13 +177,13 @@ async function planRule(
   return { ...planned, days: planned.days.filter(day => withinValidity(rule, day)) }
 }
 
-/** Locks a kind's row for the rest of the transaction, then reads its name, its length and its mark (kept in step). */
+/** Locks a kind's row for the rest of the transaction, then reads its name and its length. */
 async function lockedKind(db: TransactionClient, templateId: number, congregationId: number) {
   await db.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${templateId} AND "congregationId" = ${congregationId} FOR UPDATE`
   return db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
-    // Never its own weekday nor hours (8a-3a); its mark is kept in step for the job before, which still reads it.
-    select: { id: true, name: true, wholeDays: true, durationDays: true, generatedUntil: true },
+    // Never its own weekday, hours nor mark (8a-3a): its repetitions hold them.
+    select: { id: true, name: true, wholeDays: true, durationDays: true },
   })
 }
 

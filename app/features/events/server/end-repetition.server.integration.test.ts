@@ -206,8 +206,8 @@ describe('endRepetition, on a last day', () => {
       return { f, result, kind, made, rules: await rulesOf(tx, f), days: await daysOf(tx, f) }
     })
     expect(o.result).toEqual({ id: null, done: 'removed', deleted: 1 })
-    // Kept for the job before 8a-3a (T9), which would give a kind still holding a weekday a repetition back.
-    expect(o.kind).toEqual({ weekDay: null, generatedUntil: '2026-11-29' })
+    // Nothing writes the kind's own weekday or mark any more (8a-3b): no job since 8a-3a reads them.
+    expect(o.kind).toEqual({ weekDay: 3, generatedUntil: '2027-01-30' })
     expect(o.made).toEqual([0, 0])
     expect(o.rules).toEqual([])
     expect(o.days).toEqual([])
@@ -434,8 +434,8 @@ describe('endRepetition, on a later day or none', () => {
       }
     })
     expect(o.result).toEqual({ id: o.f.rule, done: 'lengthened', deleted: 0 })
-    // Both marks put back to its former end, the kind's kept in step for the job before 8a-3a (T9).
-    expect(o.marks).toEqual({ kind: '2026-12-08', rule: '2026-12-08' })
+    // Its mark put back to its former end; the kind's is left as it was (8a-3b).
+    expect(o.marks).toEqual({ kind: '2027-01-30', rule: '2026-12-08' })
     expect(o.rules).toEqual([null])
     expect(o.days).toEqual([
       '2026-12-02',

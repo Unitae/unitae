@@ -7,6 +7,7 @@ import {
   isAttendanceKind,
   RESPONSIBILITY_SCOPES,
   ResponsibilityScope,
+  seededHours,
 } from '~/features/events'
 import { listDelegatableRoles } from '~/shared/domain/roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -39,14 +40,6 @@ function restoredName(record: { key: string; name: string }): string {
   return record.key === EventTemplateKey.Freeform && record.name === 'Autre événement' ? 'Autre évènement' : record.name
 }
 
-/** The template's hours when the archive carries them; an older archive leaves them as they are. */
-function hours(record: { startTime?: string; endTime?: string }) {
-  return {
-    ...(record.startTime != null ? { startTime: record.startTime } : {}),
-    ...(record.endTime != null ? { endTime: record.endTime } : {}),
-  }
-}
-
 /**
  * Restores the archive's event types, and answers what it said of each one's recurrence, by restored kind id: the
  * weekday and hours an archive with no repetitions (2.33 or older) gives a recurring kind's first one (syncRecurringKinds),
@@ -69,7 +62,7 @@ export async function importEventTemplates(
     color?: string
     /** From archive 2.15 on. */
     attendanceKind?: string
-    /** From archive 2.16 on. An older archive has none: an existing template keeps its hours, a new one the default. */
+    /** From archive 2.16 on, for its recurrence only (recurrenceOf): never written on the kind (8a-3b). */
     startTime?: string
     endTime?: string
     /** From archive 2.26 on: the type's own responsible (D54). An older archive leaves an existing type's alone. */
@@ -100,15 +93,12 @@ export async function importEventTemplates(
       existing,
     )
     if (existing) {
-      const updated = await db.eventTemplate.update({
+      await db.eventTemplate.update({
         where: { id_congregationId: { id: existing.id, congregationId } },
         data: {
           name: record.name,
           description: record.description,
-          weekDay: record.weekDay,
-          isRecurring: record.isRecurring,
           ...(record.color != null ? { color: record.color } : {}),
-          ...hours(record),
           // An archive from before attendance says nothing: the template keeps how it counts here.
           ...(kind != null ? { attendanceKind: kind } : {}),
           ...restoredRestriction(kind, existing),
@@ -117,17 +107,14 @@ export async function importEventTemplates(
         },
       })
       idMap.set('programme-templates', record.id, existing.id)
-      archivedRecurrence.set(existing.id, recurrenceOf(record, updated))
+      archivedRecurrence.set(existing.id, recurrenceOf(record))
     } else {
       const created = await db.eventTemplate.create({
         data: {
           name: record.name,
           key: record.key,
           description: record.description,
-          weekDay: record.weekDay,
-          isRecurring: record.isRecurring,
           ...(record.color != null ? { color: record.color } : {}),
-          ...hours(record),
           // Same default as the migration gave existing templates.
           attendanceKind: kind ?? defaultAttendanceKind(record.key),
           ...responsible,
@@ -136,18 +123,33 @@ export async function importEventTemplates(
         },
       })
       idMap.set('programme-templates', record.id, created.id)
-      archivedRecurrence.set(created.id, recurrenceOf(record, created))
+      archivedRecurrence.set(created.id, recurrenceOf(record))
     }
   }
   return archivedRecurrence
 }
 
-/** What the archive said of a kind's recurrence: its weekday, and its hours, an older archive's being the kind's kept. */
-function recurrenceOf(
-  record: { weekDay: number | null },
-  kept: { startTime: string; endTime: string },
-): KindRecurrence {
-  return { weekDay: record.weekDay, startTime: kept.startTime, endTime: kept.endTime, generatedUntil: null }
+/** A type's hours in an archive older than 2.16, which carries none, for a type the seed does not make. */
+const UNSAID_HOURS = { startTime: '19:00', endTime: '21:00' }
+
+/**
+ * What the archive said of a kind's recurrence, read from the archive and the seed alone (8a-3b: the kind's own columns
+ * are neither written nor read): its weekday and hours. An archive older than 2.16 carries no hours: a seeded meeting
+ * takes the seed's, as the kind it lands on held them, any other type the hours a new type had.
+ */
+function recurrenceOf(record: {
+  key: string
+  weekDay: number | null
+  startTime?: string
+  endTime?: string
+}): KindRecurrence {
+  const unsaid = seededHours(record.key) ?? UNSAID_HOURS
+  return {
+    weekDay: record.weekDay,
+    startTime: record.startTime ?? unsaid.startTime,
+    endTime: record.endTime ?? unsaid.endTime,
+    generatedUntil: null,
+  }
 }
 
 export async function importTemplateParts(

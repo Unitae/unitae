@@ -59,8 +59,8 @@ export const ARCHIVE_VERSION = '2.36'
 // draft), `programme-templates.ndjson` gains `startTime` and `endTime`, and `board-dynamic-document-settings.ndjson`
 // gains `dynamicConfig` (which templates a programme document shows, read through the imported templates). Every board
 // document is now created rather than matched on its type and ref, which folded the programme documents into one.
-// Pre-2.16 events import as drafts, templates keep their hours (a new one gets the defaults) and documents have no
-// configuration, as before.
+// Pre-2.16 events import as drafts and documents have no configuration, as before; a type's hours are not restored
+// since 8a-3b, a recurrence rebuilt from such an archive taking the seed's for a seeded meeting, 19:00–21:00 otherwise.
 // v2.17 gives services an order: `programme-template-service-roles.ndjson` and
 // `programme-service-role-assignments.ndjson` gain `order`. Pre-2.17 services are numbered by their id in the archive
 // (the order they were created in, the migration's rule), each template and each event from 0 in steps of 5.

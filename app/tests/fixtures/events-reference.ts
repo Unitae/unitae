@@ -3,6 +3,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
 import { daysOnWeekday } from '~/features/events/model/programme-dates'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
+import { getDefaultTemplates } from '~/features/events/model/seed-templates.data'
 import {
   setTemplatePartAllowedRoles,
   setTemplateServicePartAllowedRoles,
@@ -221,21 +222,27 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
 
   const ctx = { congregationId, timezone: REFERENCE_TIMEZONE, actorId: adminId }
   await withScope(congregationId, async db => {
-    // A kind has no hours of its own (D77) and none has a repetition yet: the ones seeded, given as a person would.
-    const hoursOf = (id: number) =>
-      db.eventTemplate.findFirstOrThrow({
-        where: { id, congregationId },
-        select: { weekDay: true, startTime: true, endTime: true },
-      })
+    // A kind has no hours of its own (D77): the weekday and hours the seed gives, as a person would. Read from what the
+    // seed says, never from the kind's own columns, which nothing writes (8a-3b).
+    const seeded = (key: string) => {
+      const definition = getDefaultTemplates('fr').find(each => each.key === key)
+      if (definition == null) throw new Error(`the fixture expected the seed to define ${key}`)
+      return { weekDay: definition.weekDay, startTime: definition.startTime, endTime: definition.endTime }
+    }
+    const keyOf = {
+      midweek: EventTemplateKey.MidweekMeeting,
+      weekend: EventTemplateKey.WeekendMeeting,
+      memorial: EventTemplateKey.Memorial,
+    }
     // Three weeks of programmes, from Monday 8 March, made one at a time: each regular meeting on its weekday.
     for (const name of ['midweek', 'weekend'] as const) {
-      const { weekDay, ...hours } = await hoursOf(templates(name))
+      const { weekDay, ...hours } = seeded(keyOf[name])
       if (weekDay == null) throw new Error(`the fixture expected ${name} to have a weekday`)
       for (const day of daysOnWeekday(weekDay, '2027-03-08', '2027-03-28')) {
         await createProgrammeOnDay(db, { templateId: templates(name), day, ...hours }, ctx)
       }
     }
-    const { weekDay: _none, ...memorial } = await hoursOf(templates('memorial'))
+    const { weekDay: _none, ...memorial } = seeded(keyOf.memorial)
     await createProgrammeOnDay(db, { templateId: templates('memorial'), day: '2027-03-22', ...memorial }, ctx)
     // The meetings created ahead by the daily job, two months past today, each given its kind's schedules.
     const created = await extendRecurringEvents(db, {

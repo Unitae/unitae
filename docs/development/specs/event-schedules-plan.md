@@ -861,7 +861,13 @@ kind's last rule nulls its weekday: an image that stopped that write would let a
   - The columns are still written, for the previous image. A migration gives a recurring kind holding no rule its first
     one, and a kind's only rule with no mark the kind's.
 - **8a-3b, the writes stop** once 8a-3a runs: the seed, the demo, the import, the job's kind mark, ending and changing a
-  rule, the type's creation and copy. The reference snapshots then lose the kind's weekday and hours.
+  rule, the type's creation and copy. The reference snapshots lose the kind's weekday, hours, flag and mark (user,
+  2026-12-05). A restore of a 2.33 or older archive reads each kind's recurrence from the archive alone; one older
+  than 2.16 carries no hours, and a seeded meeting then takes the seed's (as the kind it lands on held them), any other
+  type 19:00–21:00. An archive since 2.34 always carries its repetitions file, empty included, so
+  a kind's leftover weekday never brings a removed recurrence back. Once 8a-3b runs, a kind's weekday no longer says it
+  repeats: PR 10's precondition is that nothing reads the five columns, not that they agree with the rules, and an
+  image older than 8a-3a must not be run again.
 
 8b ships in two PRs (user, 2026-12-04):
 
@@ -894,7 +900,10 @@ against the migrated schema first (the data-migration check).
 
 Once PR 9's image runs: drop the kind-level `weekDay`, `startTime`, `endTime`, `isRecurring` and
 `generatedUntil` (unwritten since PR 8; rules hold them, `defaultStartTime` / `defaultEndTime` prefill).
-No table is renamed (T2). Fold the steady state into `docs/` (`meeting-attendance.md` — kinds and
+No table is renamed (T2). Still naming them after 8a-3b, to go first: the export's `programme-templates` select (an
+archive bump; a restore already reads them only for an old archive's recurrence), `TemplateWithRelations` in
+`give-programme.server.ts`, the test fixtures that write them, one older migration test's raw SQL, and the schema's
+comments on them. Fold the steady state into `docs/` (`meeting-attendance.md` — kinds and
 rules —, a new `events.md`, `data-transfer.md`, `permissions-and-roles.md`) and archive both specs.
 
 ## 17. Event documents

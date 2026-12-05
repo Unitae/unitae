@@ -227,3 +227,61 @@ describe('a restore of an archive carrying its repetitions, none for this kind',
     }
   })
 })
+
+// An archive older than 2.16 carries no hours for its kinds (8a-3b reads a recurrence from the archive alone): a seeded
+// meeting's recurrence takes the hours the seed gives it, as the kind it was restored over used to hold, so its restored
+// meetings at those hours are its occurrences.
+describe('a restore of an archive older than 2.16, into a congregation as on its first day', () => {
+  it('gives the seeded meeting its seeded hours, every restored meeting linked', async () => {
+    const other = (
+      await testDb.congregation.create({
+        data: { name: `Restore rules 2.15 ${ts}`, slug: `restore-rules-215-${ts}`, active: true, timezone: PARIS },
+      })
+    ).id
+    try {
+      // As seeded since 8a-3b: no hours on the kind, its repetition holding them.
+      await withScope(other, async tx => {
+        const seeded = await tx.eventTemplate.create({
+          data: { name: 'Réunion de semaine', key: KEY, congregationId: other },
+        })
+        await tx.recurrenceRule.create({
+          data: {
+            eventKindId: seeded.id,
+            weekDay: 4,
+            startTime: '19:00',
+            endTime: '20:45',
+            validFrom: dayOf(new Date(), PARIS),
+            congregationId: other,
+          },
+        })
+      })
+      const zip = await exportZip(sourceId)
+      zip.remove('data/recurrence-rules.ndjson')
+      const kinds = (await zip.file('data/programme-templates.ndjson')?.async('string')) ?? ''
+      const older = kinds
+        .split('\n')
+        .filter(line => line !== '')
+        .map(line => {
+          const { startTime: _start, endTime: _end, ...kind } = JSON.parse(line) as Record<string, unknown>
+          return `${JSON.stringify(kind)}\n`
+        })
+      zip.file('data/programme-templates.ndjson', older.join(''))
+      const read = await withScope(other, async tx => {
+        await importMeetings(zip, tx, new EntityIdMap(), other, async () => undefined)
+        const rules = await tx.recurrenceRule.findMany({ select: { weekDay: true, startTime: true, endTime: true } })
+        const restored = await tx.event.findMany({ where: { origin: 'manual' }, select: { recurrenceRuleId: true } })
+        return { rules, linked: restored.map(event => event.recurrenceRuleId != null) }
+      })
+      expect(read.rules).toEqual([{ weekDay: 2, startTime: '19:00', endTime: '20:45' }])
+      expect(read.linked).toEqual(archived.map(() => true))
+    } finally {
+      await withScope(other, async tx => {
+        await tx.auditLog.deleteMany({})
+        await tx.event.deleteMany({})
+        await tx.recurrenceRule.deleteMany({})
+        await tx.eventTemplate.deleteMany({})
+      })
+      await testDb.congregation.deleteMany({ where: { id: other } })
+    }
+  })
+})
