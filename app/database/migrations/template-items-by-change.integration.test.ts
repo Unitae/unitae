@@ -1,0 +1,463 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { afterAll, describe, expect, it } from 'vitest'
+import { PrismaClient } from '~/database/generated/client'
+
+// 20261220090000_template_items_by_change: the template mirrors follow an old row's change, the old tables' owner checks
+// are gone, template items have a room twin, a directly written part is held in its rooms, and the item-level merge
+// of copies. CI applies the migration before the suite, so the triggers and functions are the shipped ones: the
+// scenarios write rows as the app (items) and as an old-image writer (old rows), inside one rolled-back transaction,
+// and only the backfill statement of the shipped file is replayed.
+
+// Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner.
+const db = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 3, connectionTimeoutMillis: 5000 }),
+})
+
+afterAll(async () => {
+  await db.$disconnect()
+})
+
+const SQL = readFileSync(join(import.meta.dirname, '20261220090000_template_items_by_change', 'migration.sql'), 'utf8')
+const BACKFILL_START = SQL.indexOf('\n-- Backfill:')
+const BACKFILL_END = SQL.indexOf('\n-- 3. The mirrors follow changes. A template')
+const BACKFILL = SQL.slice(BACKFILL_START, BACKFILL_END)
+  .split('\n')
+  .filter(line => !line.trimStart().startsWith('--'))
+  .join('\n')
+  .split(';')
+  .map(statement => statement.trim())
+  .filter(statement => statement.length > 0)
+
+const TEMPLATE_INSERT = /INSERT INTO "TemplateItem" \(([^)]*)\)/
+const TEMPLATE_UPDATE = /UPDATE "TemplateItem" AS ti SET([\s\S]*?)WHERE/
+const CASE_COLUMN = /"(\w+)" = CASE/g
+
+class Rollback extends Error {}
+
+interface Result {
+  /** Old-row update reaches an item still in step, and a column the app changed stays. */
+  followed: { name: string; durationMin: number | null }
+  kept: { name: string; order: number }
+  /** Insert still creates its item. */
+  inserted: { legacyPartId: number | null; name: string; scheduleTemplateId: number | null } | null
+  /** An item the app deleted is not brought back by its old row's SET NULL. */
+  resurrected: number
+  oldPresetAfterDelete: number | null
+  /** The duty schedule template goes once its item is deleted, its old row remaining. */
+  deletedTemplate: boolean
+  oldServiceRemains: number
+  /** The room backfill: rows of TemplatePartRoom, and of TemplateItemRoom through the legacy key. */
+  partRooms: string[]
+  itemRooms: string[]
+  backfill: { emptied: number; firstReplay: number; secondReplay: number }
+  /** The new table's tenant isolation, as every tenant table has it. */
+  rls: { forced: boolean; policies: number }
+  /** The duty side: an old row's change reaches an in-step item, an app change is kept. */
+  service: { followed: string; kept: string }
+  /** The room mirror: an old room row's insert and delete reach the item. */
+  roomAdded: string[]
+  roomRemoved: string[]
+  /** A directly written part: its rooms, then after moves. */
+  direct: {
+    plain: string[]
+    withTrack: string[]
+    moved: string[]
+    movedOut: string[]
+    movedRoomOf: number[]
+    other: number
+  }
+  /** Allowed roles: the app took a role off an item, the old row then changes slot: nothing is put back. */
+  roleNotPutBack: string[]
+  /** A room the track names merged into the main room by a part placed first in it: nobody loses a room. */
+  mergedRooms: { later: string[]; first: string[] }
+  /** The item-level merge. */
+  merged: { first: number; second: number; copyGone: boolean; itemRepointed: boolean; kept: string[] }
+}
+
+let memo: Promise<Result> | undefined
+
+/** Room rows of an item as `key` for the main room, else the room's name. */
+async function roomsOfItem(tx: PrismaClient, itemId: number): Promise<string[]> {
+  const rows = await tx.templateItemRoom.findMany({ where: { templateItemId: itemId }, include: { room: true } })
+  return rows.map(row => (row.room.key === 'main' ? 'main' : (row.room.name ?? '?'))).sort()
+}
+
+/** Fixture rows of one congregation, written and rolled back. */
+function scenarios(): Promise<Result> {
+  memo ??= (async () => {
+    let result: Result | undefined
+    try {
+      await db.$transaction(async t => {
+        const tx = t as unknown as PrismaClient
+        const stamp = `tibc-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+        const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+        const programme = (
+          await tx.scheduleTemplate.create({ data: { name: `${stamp}-p`, kind: 'programme', congregationId } })
+        ).id
+        const other = (
+          await tx.scheduleTemplate.create({ data: { name: `${stamp}-q`, kind: 'programme', congregationId } })
+        ).id
+        const duty = (await tx.scheduleTemplate.create({ data: { name: `${stamp}-d`, kind: 'duty', congregationId } }))
+          .id
+        const role = (await tx.role.create({ data: { key: `r-${stamp}`, name: 'r', congregationId } })).id
+        const event = await tx.event.create({
+          data: { name: stamp, startDate: new Date(), endDate: new Date(), congregationId },
+        })
+
+        // A part written as the old code writes it: the mirror makes its item, the room trigger its room.
+        const oldPart = await tx.templatePart.create({
+          data: { name: 'Lecture', section: 'Joyaux', order: 1, scheduleTemplateId: programme, congregationId },
+        })
+        const itemOf = (legacyPartId: number) => tx.templateItem.findFirstOrThrow({ where: { legacyPartId } })
+        const item = await itemOf(oldPart.id)
+
+        // A. The old row's change reaches an item in step with it.
+        await tx.templatePart.update({ where: { id: oldPart.id }, data: { name: 'Lecture 2', durationMin: 5 } })
+        const afterFollow = await tx.templateItem.findUniqueOrThrow({ where: { id: item.id } })
+        const followed = { name: afterFollow.name, durationMin: afterFollow.durationMin }
+
+        // B. An item the app changed keeps its value; the column it did not change follows the old row.
+        await tx.templateItem.update({ where: { id: item.id }, data: { name: 'Written by the app' } })
+        await tx.templatePart.update({ where: { id: oldPart.id }, data: { name: 'Old again', order: 7 } })
+        const afterKeep = await tx.templateItem.findUniqueOrThrow({ where: { id: item.id } })
+        const kept = { name: afterKeep.name, order: afterKeep.order }
+
+        // C. An insert still creates its item.
+        const newPart = await tx.templatePart.create({
+          data: { name: 'Discours', order: 2, scheduleTemplateId: programme, congregationId },
+        })
+        const made = await tx.templateItem.findFirst({ where: { legacyPartId: newPart.id } })
+        const inserted = made && {
+          legacyPartId: made.legacyPartId,
+          name: made.name,
+          scheduleTemplateId: made.scheduleTemplateId,
+        }
+
+        // D. An item the app deleted is not brought back by its old row's preset going (SET NULL on the old row).
+        const preset = await tx.partPreset.create({ data: { key: `p-${stamp}`, name: 'P', congregationId } })
+        const presetPart = await tx.templatePart.create({
+          data: { name: 'Preset', order: 3, scheduleTemplateId: programme, presetId: preset.id, congregationId },
+        })
+        await tx.templateItem.delete({ where: { id: (await itemOf(presetPart.id)).id } })
+        await tx.partPreset.delete({ where: { id: preset.id } })
+        const resurrected = await tx.templateItem.count({ where: { legacyPartId: presetPart.id } })
+        const oldPresetAfterDelete = (await tx.templatePart.findUniqueOrThrow({ where: { id: presetPart.id } }))
+          .presetId
+
+        // F2. The duty side follows its old row in step, and keeps what the app wrote.
+        const dutyPart = await tx.templateServicePart.create({
+          data: { name: 'Accueil', key: `accueil-${stamp}`, order: 1, scheduleTemplateId: duty, congregationId },
+        })
+        const dutyItem = await tx.templateItem.findFirstOrThrow({ where: { legacyServiceId: dutyPart.id } })
+        await tx.templateServicePart.update({ where: { id: dutyPart.id }, data: { name: 'Accueil 2' } })
+        const followedName = (await tx.templateItem.findUniqueOrThrow({ where: { id: dutyItem.id } })).name
+        await tx.templateItem.update({ where: { id: dutyItem.id }, data: { name: 'Written by the app' } })
+        await tx.templateServicePart.update({ where: { id: dutyPart.id }, data: { name: 'Old again' } })
+        const keptName = (await tx.templateItem.findUniqueOrThrow({ where: { id: dutyItem.id } })).name
+        const serviceState = { followed: followedName, kept: keptName }
+
+        // E. A schedule template no kind uses goes once its items were deleted, their old rows remaining.
+        const service = await tx.templateServicePart.create({
+          data: { name: 'Accueil', key: `accueil-${stamp}`, order: 1, scheduleTemplateId: duty, congregationId },
+        })
+        await tx.templateItem.deleteMany({ where: { legacyServiceId: service.id } })
+        await tx.scheduleTemplate.delete({ where: { id: duty } })
+        const deletedTemplate = (await tx.scheduleTemplate.findUnique({ where: { id: duty } })) === null
+        const oldServiceRemains = await tx.templateServicePart.count({ where: { id: service.id } })
+
+        // F. The room backfill equals TemplatePartRoom for every mirrored part, and replaying it changes nothing.
+        const roomRows = (sql: string) => tx.$queryRawUnsafe<{ k: string }[]>(sql, congregationId)
+        const partRooms = (
+          await roomRows(
+            `SELECT l."templatePartId" || ':' || l."roomId" AS k FROM "TemplatePartRoom" l
+             JOIN "TemplateItem" ti ON ti."legacyPartId" = l."templatePartId" WHERE l."congregationId" = $1`,
+          )
+        )
+          .map(row => row.k)
+          .sort()
+        const itemRoomKeys = `SELECT ti."legacyPartId" || ':' || r."roomId" AS k FROM "TemplateItemRoom" r
+          JOIN "TemplateItem" ti ON ti."id" = r."templateItemId" WHERE r."congregationId" = $1`
+        await tx.$executeRawUnsafe(
+          `DELETE FROM "TemplateItemRoom" WHERE "templateItemId" IN (
+             SELECT "id" FROM "TemplateItem" WHERE "congregationId" = $1 AND "legacyPartId" IS NOT NULL)`,
+          congregationId,
+        )
+        const emptied = (await roomRows(itemRoomKeys)).length
+        for (const statement of BACKFILL) await tx.$executeRawUnsafe(statement)
+        const firstReplay = (await roomRows(itemRoomKeys)).length
+        const itemRooms = (await roomRows(itemRoomKeys)).map(row => row.k).sort()
+        for (const statement of BACKFILL) await tx.$executeRawUnsafe(statement)
+        const secondReplay = (await roomRows(itemRoomKeys)).length
+        const backfill = { emptied, firstReplay, secondReplay }
+        const [rls] = await tx.$queryRaw<{ forced: boolean; policies: bigint }[]>`
+          SELECT c.relforcerowsecurity AS forced,
+            (SELECT COUNT(*) FROM pg_policies p WHERE p.tablename = c.relname AND p.policyname = 'tenant_isolation') AS policies
+          FROM pg_class c WHERE c.relname = 'TemplateItemRoom' AND c.relkind = 'r'`
+        const rlsState = { forced: rls.forced, policies: Number(rls.policies) }
+
+        // G. An old room row's insert and delete reach the item.
+        const annexe = await tx.scheduleTemplateRoom.create({
+          data: { name: 'Annexe', order: 1, scheduleTemplateId: programme, congregationId },
+        })
+        await tx.templatePartRoom.create({ data: { templatePartId: oldPart.id, roomId: annexe.id, congregationId } })
+        const roomAdded = await roomsOfItem(tx, item.id)
+        await tx.templatePartRoom.delete({
+          where: { templatePartId_roomId: { templatePartId: oldPart.id, roomId: annexe.id } },
+        })
+        const roomRemoved = await roomsOfItem(tx, item.id)
+
+        // H. A directly written part: main room; a track room plus main; moved to another template: its main room;
+        //    moved out: none.
+        const plainItem = await tx.templateItem.create({
+          data: { name: 'Direct', order: 10, scheduleTemplateId: programme, congregationId },
+        })
+        const trackItem = await tx.templateItem.create({
+          data: {
+            name: 'Track',
+            order: 11,
+            track: 'Annexe 2',
+            trackOrder: 2,
+            scheduleTemplateId: programme,
+            congregationId,
+          },
+        })
+        const plain = await roomsOfItem(tx, plainItem.id)
+        const withTrack = await roomsOfItem(tx, trackItem.id)
+        await tx.templateItem.update({ where: { id: trackItem.id }, data: { scheduleTemplateId: other } })
+        const moved = await roomsOfItem(tx, trackItem.id)
+        const movedRoomOf = (
+          await tx.templateItemRoom.findMany({ where: { templateItemId: trackItem.id }, include: { room: true } })
+        ).map(row => row.room.scheduleTemplateId)
+        await tx.templateItem.update({ where: { id: trackItem.id }, data: { scheduleTemplateId: null } })
+        const movedOut = await roomsOfItem(tx, trackItem.id)
+        const direct = { plain, withTrack, moved, movedOut, movedRoomOf, other }
+
+        // I. Allowed roles: the app takes a role off an item, the old row then changes its slot: nothing is put back.
+        await tx.templatePartAllowedRole.create({
+          data: { partId: oldPart.id, roleId: role, asKind: 'speaker', congregationId },
+        })
+        await tx.templateItemAllowedRole.delete({
+          where: { itemId_roleId_slot: { itemId: item.id, roleId: role, slot: 'main' } },
+        })
+        await tx.$executeRawUnsafe(
+          `UPDATE "TemplatePartAllowedRole" SET "asKind" = 'reader' WHERE "partId" = $1`,
+          oldPart.id,
+        )
+        const roleNotPutBack = (
+          await tx.templateItemAllowedRole.findMany({ where: { itemId: item.id }, select: { slot: true } })
+        ).map(row => row.slot)
+
+        // K. A room merged into the main room (a part placed first in its hall): both parts end in the main room.
+        const mergeTemplate = (
+          await tx.scheduleTemplate.create({ data: { name: `${stamp}-k`, kind: 'programme', congregationId } })
+        ).id
+        const laterItem = await tx.templateItem.create({
+          data: {
+            name: 'Second',
+            order: 20,
+            track: 'Salle B',
+            trackOrder: 2,
+            scheduleTemplateId: mergeTemplate,
+            congregationId,
+          },
+        })
+        const firstItem = await tx.templateItem.create({
+          data: {
+            name: 'First',
+            order: 21,
+            track: 'Salle B',
+            trackOrder: 1,
+            scheduleTemplateId: mergeTemplate,
+            congregationId,
+          },
+        })
+        const mergedRooms = {
+          later: await roomsOfItem(tx, laterItem.id),
+          first: await roomsOfItem(tx, firstItem.id),
+        }
+
+        // J. The item-level merge: a copy (« Deuxième école », its own room) of a part held in « Salle principale ».
+        const copyTemplate = (
+          await tx.scheduleTemplate.create({ data: { name: `${stamp}-m`, kind: 'programme', congregationId } })
+        ).id
+        const mainCopy = await tx.templateItem.create({
+          data: {
+            name: 'Lecture',
+            section: 'Joyaux',
+            track: 'Salle principale',
+            trackOrder: 1,
+            order: 1,
+            scheduleTemplateId: copyTemplate,
+            congregationId,
+          },
+        })
+        const copy = await tx.templateItem.create({
+          data: {
+            name: 'Lecture',
+            section: 'Joyaux',
+            track: 'Deuxième école',
+            trackOrder: 2,
+            order: 2,
+            scheduleTemplateId: copyTemplate,
+            congregationId,
+          },
+        })
+        const copyItem = await tx.item.create({
+          data: { name: 'Lecture', eventId: event.id, templateItemId: copy.id, congregationId },
+        })
+        const first = (
+          await tx.$queryRawUnsafe<{ merge_template_item_copies: number }[]>(
+            'SELECT "merge_template_item_copies"($1) AS merge_template_item_copies',
+            congregationId,
+          )
+        )[0].merge_template_item_copies
+        const second = (
+          await tx.$queryRawUnsafe<{ merge_template_item_copies: number }[]>(
+            'SELECT "merge_template_item_copies"($1) AS merge_template_item_copies',
+            congregationId,
+          )
+        )[0].merge_template_item_copies
+        const copyGone = (await tx.templateItem.findUnique({ where: { id: copy.id } })) === null
+        const repointed = await tx.item.findUniqueOrThrow({ where: { id: copyItem.id } })
+        const mergedKept = await roomsOfItem(tx, mainCopy.id)
+        const merged = {
+          first,
+          second,
+          copyGone,
+          itemRepointed: repointed.templateItemId === mainCopy.id,
+          kept: mergedKept,
+        }
+
+        result = {
+          followed,
+          kept,
+          inserted,
+          resurrected,
+          oldPresetAfterDelete,
+          deletedTemplate,
+          oldServiceRemains,
+          partRooms,
+          itemRooms,
+          backfill,
+          rls: rlsState,
+          service: serviceState,
+          roomAdded,
+          roomRemoved,
+          direct,
+          roleNotPutBack,
+          merged,
+          mergedRooms,
+        }
+        throw new Rollback()
+      })
+    } catch (error) {
+      if (!(error instanceof Rollback)) throw error
+    }
+    return result as Result
+  })()
+  return memo
+}
+
+describe('20261220090000_template_items_by_change', () => {
+  it('lets an old row update reach an item still in step with it', async () => {
+    const r = await scenarios()
+    expect(r.followed).toEqual({ name: 'Lecture 2', durationMin: 5 })
+  })
+
+  it('does not overwrite a column the app changed, and follows the others', async () => {
+    const r = await scenarios()
+    expect(r.kept).toEqual({ name: 'Written by the app', order: 7 })
+  })
+
+  it('still creates the item of an inserted old row', async () => {
+    const r = await scenarios()
+    expect(r.inserted).toEqual({
+      legacyPartId: expect.any(Number),
+      name: 'Discours',
+      scheduleTemplateId: expect.any(Number),
+    })
+  })
+
+  it('does not bring back an item the app deleted when its old row loses its preset', async () => {
+    const r = await scenarios()
+    expect(r.resurrected).toBe(0)
+    expect(r.oldPresetAfterDelete).toBeNull()
+  })
+
+  it('deletes a schedule template no kind uses after its items were deleted, the old rows remaining', async () => {
+    const r = await scenarios()
+    expect(r.deletedTemplate).toBe(true)
+    expect(r.oldServiceRemains).toBe(1)
+  })
+
+  it('backfills the item room twin: every mirrored part keeps its rooms, and a replay changes nothing', async () => {
+    const r = await scenarios()
+    expect(r.partRooms.length).toBeGreaterThan(0)
+    expect(r.backfill.emptied).toBe(0)
+    expect(r.backfill.firstReplay).toBe(r.partRooms.length)
+    expect(r.itemRooms).toEqual(r.partRooms)
+    expect(r.backfill.secondReplay).toBe(r.backfill.firstReplay)
+  })
+
+  it('isolates the item room twin by congregation, as every tenant table', async () => {
+    const r = await scenarios()
+    expect(r.rls).toEqual({ forced: true, policies: 1 })
+  })
+
+  it('follows a duty in step with its old row, and keeps a name the app wrote', async () => {
+    const r = await scenarios()
+    expect(r.service).toEqual({ followed: 'Accueil 2', kept: 'Written by the app' })
+  })
+
+  it('writes every mirror’s update over every column its insert creates, but the legacy key', () => {
+    const columnsOf = (fn: string) => {
+      const body = SQL.slice(SQL.indexOf(`FUNCTION "${fn}"()`))
+      const insert = body.match(TEMPLATE_INSERT)
+      const cased = body.match(TEMPLATE_UPDATE)
+      if (!insert || !cased) throw new Error(`no insert or update in ${fn}`)
+      const inserted = insert[1].split(',').map(column => column.trim().replace(/"/g, ''))
+      const updated = [...cased[1].matchAll(CASE_COLUMN)].map(match => match[1])
+      return { inserted: inserted.filter(column => !column.startsWith('legacy')).sort(), updated: updated.sort() }
+    }
+    for (const fn of ['mirror_template_part', 'mirror_template_service_part']) {
+      const { inserted, updated } = columnsOf(fn)
+      expect(updated).toEqual(inserted)
+    }
+  })
+
+  it('follows an old room row inserted and deleted', async () => {
+    const r = await scenarios()
+    expect(r.roomAdded).toEqual(['Annexe', 'main'])
+    expect(r.roomRemoved).toEqual(['main'])
+  })
+
+  it('holds a directly written part in its rooms, the track room with the main room, and moves them with it', async () => {
+    const r = await scenarios()
+    expect(r.direct.plain).toEqual(['main'])
+    expect(r.direct.withTrack).toEqual(['Annexe 2', 'main'])
+    expect(r.direct.moved).toEqual(['main'])
+    expect(r.direct.movedRoomOf).toEqual([r.direct.other])
+    expect(r.direct.movedOut).toEqual([])
+  })
+
+  it('does not put back a role the app took off an item when its old row changes slot', async () => {
+    const r = await scenarios()
+    expect(r.roleNotPutBack).toEqual([])
+  })
+
+  it('merges a room into the main room without losing a part from it', async () => {
+    const r = await scenarios()
+    expect(r.mergedRooms).toEqual({ later: ['main'], first: ['main'] })
+  })
+
+  it('merges item copies into one kept item, repoints what pointed at a copy, and is idempotent', async () => {
+    const r = await scenarios()
+    expect(r.merged.first).toBe(1)
+    expect(r.merged.second).toBe(0)
+    expect(r.merged.copyGone).toBe(true)
+    expect(r.merged.itemRepointed).toBe(true)
+    expect(r.merged.kept).toEqual(['Deuxième école', 'main'])
+  })
+})
