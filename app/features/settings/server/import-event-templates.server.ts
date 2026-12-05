@@ -9,6 +9,7 @@ import {
   ResponsibilityScope,
   seededHours,
 } from '~/features/events'
+import type { KindResponsibleRoles } from '~/features/events/index.server'
 import { listDelegatableRoles } from '~/shared/domain/roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -232,12 +233,16 @@ export async function importTemplateServiceParts(
   }
 }
 
-export async function importTemplateResponsibles(
-  zip: JsZip,
-  db: TransactionClient,
-  idMap: EntityIdMap,
-  congregationId: number,
-): Promise<void> {
+/** The archive's responsible of each scope, by restored kind id, as it held them on the kind (plan 9a). */
+export type KindResponsibles = Map<number, KindResponsibleRoles>
+
+/**
+ * Reads the archive's type-level responsibles, which a type no longer holds (plan 9a): handed on to the settle step,
+ * which gives them to the schedule templates of an archive carrying none (2.20 and older), as migrating live data did.
+ * Writes nothing.
+ */
+export async function importTemplateResponsibles(zip: JsZip, idMap: EntityIdMap): Promise<KindResponsibles> {
+  const responsibles: KindResponsibles = new Map()
   const records = await readNdjsonFile<{
     id: number
     templateId: number
@@ -268,9 +273,10 @@ export async function importTemplateResponsibles(
     // delegation, which is exactly what 'programme' means. An unrecognised value
     // would fail the CHECK constraint mid-import, so it is normalised here.
     const scope = RESPONSIBILITY_SCOPES.find(s => s === record.scope) ?? ResponsibilityScope.Programme
-
-    await db.templateResponsible.create({
-      data: { templateId, roleId, scope, congregationId },
+    const roles = responsibles.get(templateId) ?? { programme: null, service: null }
+    responsibles.set(templateId, {
+      ...roles,
+      [scope === ResponsibilityScope.Service ? 'service' : 'programme']: roleId,
     })
   }
 
@@ -279,6 +285,7 @@ export async function importTemplateResponsibles(
       `Skipped ${skippedLegacy} pre-2.7 template responsible row(s): they name a user, not a role. Re-assign them in the template settings.`,
     )
   }
+  return responsibles
 }
 
 export async function importTemplatePartAllowedRoles(

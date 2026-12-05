@@ -53,6 +53,7 @@ const {
   templateItemBelongsToTemplate,
 } = await import('./events-auth.server')
 const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
+const { setScheduleResponsible } = await import('~/tests/helpers/schedule-responsible')
 const { canChangeEventsOfKind, canFillSchedule } = await import('./schedule-rights.server')
 
 beforeAll(async () => {
@@ -209,6 +210,9 @@ beforeAll(async () => {
       data: { name: 'Sono', key: `sono-${ts}`, templateId: templateOwnedId, congregationId: primaryCongId },
     })
     await syncTemplateScheduleTemplates(tx, templateOwnedId, primaryCongId)
+    // Its schedule templates' responsibles, as « Modèles de planning » sets them: a type's old rows give none (plan 9a).
+    await setScheduleResponsible(tx, templateOwnedId, responsibleRoleId, primaryCongId, ResponsibilityScope.Programme)
+    await setScheduleResponsible(tx, templateOwnedId, serviceRoleId, primaryCongId, ResponsibilityScope.Service)
     // The writers hand out item ids: the mirrored item of each old row, in its event's schedule.
     await settleFixtureSchedules(tx, primaryCongId)
     ownedServicePartId = (await tx.item.findUniqueOrThrow({ where: { legacyServiceId: ownedServicePart.id } })).id
@@ -416,11 +420,12 @@ describe('handover through the role (integration)', () => {
       await tx.templateResponsible.create({
         data: { templateId: template.id, roleId: role.id, congregationId: primaryCongId },
       })
-      // As Réglages does: the template holds a part, so its programme schedule template takes the role.
+      // As Réglages does: the template holds a part, so it has a programme schedule template, which takes the role.
       await tx.templatePart.create({
         data: { name: 'Discours', order: 0, templateId: template.id, congregationId: primaryCongId },
       })
       await syncTemplateScheduleTemplates(tx, template.id, primaryCongId)
+      await setScheduleResponsible(tx, template.id, role.id, primaryCongId)
     })
 
     expect(
@@ -524,11 +529,12 @@ describe('deputies of the responsible role (integration)', () => {
       await tx.templateResponsible.create({
         data: { templateId: template.id, roleId: role.id, congregationId: primaryCongId },
       })
-      // As Réglages does: the template holds a part, so its programme schedule template takes the role.
+      // As Réglages does: the template holds a part, so it has a programme schedule template, which takes the role.
       await tx.templatePart.create({
         data: { name: 'Discours', order: 0, templateId: template.id, congregationId: primaryCongId },
       })
       await syncTemplateScheduleTemplates(tx, template.id, primaryCongId)
+      await setScheduleResponsible(tx, template.id, role.id, primaryCongId)
     })
 
     for (const person of [people.leader, people.accountDeputy, people.recordDeputy]) {

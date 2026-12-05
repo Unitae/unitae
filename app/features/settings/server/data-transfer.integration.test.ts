@@ -943,16 +943,9 @@ describe('Export/Import round-trip', () => {
       ])
       const serviceParts = await tx.templateServicePart.findMany({})
       expect(serviceParts).toHaveLength(1)
-      const responsibles = await tx.templateResponsible.findMany({})
-      expect(responsibles).toHaveLength(2)
-      // Remapped onto the *target's* copy of the custom role, not the source id — the whole
-      // job of the id map. Asserting the source id here would pass only by coincidence.
-      const restoredCustomRole = await tx.role.findFirst({ where: { key: { startsWith: 'custom-' } } })
-      expect(restoredCustomRole).toBeDefined()
-      const restoredServiceRole = await tx.role.findFirst({ where: { key: { startsWith: 'service-resp-' } } })
-      expect(restoredServiceRole).toBeDefined()
-      expect(responsibles.find(r => r.scope === 'programme')?.roleId).toBe(restoredCustomRole?.id)
-      expect(responsibles.find(r => r.scope === 'service')?.roleId).toBe(restoredServiceRole?.id)
+      // A type holds no responsibles of its own besides D54's (plan 9a): a restore writes none, its schedule templates
+      // carrying theirs.
+      expect(await tx.templateResponsible.findMany({})).toEqual([])
 
       // Events + assignments
       const events = await tx.event.findMany({})
@@ -1612,10 +1605,10 @@ describe('pre-2.7 template responsibles', () => {
       // The 2.6 shape: `userId`, no `roleId`.
       dataDir.file('programme-template-responsibles.ndjson', `${JSON.stringify({ id: 1, templateId: 1, userId: 7 })}\n`)
 
-      await withScope(cong.id, tx => importTemplateResponsibles(zip, tx, idMap, cong.id))
+      const responsibles = await importTemplateResponsibles(zip, idMap)
 
-      const rows = await withScope(cong.id, tx => tx.templateResponsible.findMany({}))
-      expect(rows).toEqual([])
+      expect([...responsibles]).toEqual([])
+      expect(await withScope(cong.id, tx => tx.templateResponsible.count())).toBe(0)
     } finally {
       await withScope(cong.id, async tx => {
         await tx.templateResponsible.deleteMany({})
@@ -1651,15 +1644,12 @@ describe('pre-2.7 template responsibles', () => {
         `${JSON.stringify({ id: 1, templateId: 1, roleId: 42 })}\n`,
       )
 
-      await withScope(cong.id, tx => importTemplateResponsibles(zip, tx, idMap, cong.id))
+      const responsibles = await importTemplateResponsibles(zip, idMap)
 
-      const rows = await withScope(cong.id, tx => tx.templateResponsible.findMany({}))
-      expect(rows).toHaveLength(1)
-      expect(rows[0].roleId).toBe(role.id)
-      // No scope in the file: a pre-2.8 archive's single row IS the whole-event
-      // delegation, so it must land as 'programme' and not as an empty string
-      // that would fail the CHECK constraint.
-      expect(rows[0].scope).toBe(ResponsibilityScope.Programme)
+      // No scope in the file: a pre-2.8 archive's single row IS the whole-event delegation, handed on as the programme's
+      // (plan 9a: read, never written on the type).
+      expect([...responsibles]).toEqual([[template.id, { programme: role.id, service: null }]])
+      expect(await withScope(cong.id, tx => tx.templateResponsible.count())).toBe(0)
     } finally {
       await withScope(cong.id, async tx => {
         await tx.templateResponsible.deleteMany({})
@@ -1701,11 +1691,9 @@ describe('template responsible scope on import', () => {
         `${JSON.stringify({ id: 1, templateId: 1, roleId: 42, scope: 'territories' })}\n`,
       )
 
-      await withScope(cong.id, tx => importTemplateResponsibles(zip, tx, idMap, cong.id))
+      const responsibles = await importTemplateResponsibles(zip, idMap)
 
-      const rows = await withScope(cong.id, tx => tx.templateResponsible.findMany({}))
-      expect(rows).toHaveLength(1)
-      expect(rows[0].scope).toBe(ResponsibilityScope.Programme)
+      expect([...responsibles]).toEqual([[template.id, { programme: role.id, service: null }]])
     } finally {
       await withScope(cong.id, async tx => {
         await tx.templateResponsible.deleteMany({})
@@ -1742,11 +1730,9 @@ describe('template responsible scope on import', () => {
         `${JSON.stringify({ id: 1, templateId: 1, roleId: 42, scope: 'service' })}\n`,
       )
 
-      await withScope(cong.id, tx => importTemplateResponsibles(zip, tx, idMap, cong.id))
+      const responsibles = await importTemplateResponsibles(zip, idMap)
 
-      const rows = await withScope(cong.id, tx => tx.templateResponsible.findMany({}))
-      expect(rows).toHaveLength(1)
-      expect(rows[0].scope).toBe(ResponsibilityScope.Service)
+      expect([...responsibles]).toEqual([[template.id, { programme: null, service: role.id }]])
     } finally {
       await withScope(cong.id, async tx => {
         await tx.templateResponsible.deleteMany({})

@@ -1,15 +1,10 @@
 import type JsZip from 'jszip'
-import {
-  isScheduleKind,
-  ResponsibilityScope,
-  ScheduleKind,
-  ScheduleStatus,
-  UNNAMED_SCHEDULE_KEY,
-} from '~/features/events'
+import { isScheduleKind, ScheduleKind, ScheduleStatus, UNNAMED_SCHEDULE_KEY } from '~/features/events'
 import { applyKindResponsibles, attachEventItems, syncTemplateScheduleTemplates } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
+import type { KindResponsibles } from './import-event-templates.server'
 import { readNdjsonFile } from './ndjson-archive'
 
 const logger = createLogger('import-schedules')
@@ -140,22 +135,23 @@ export function scheduleOfItem(
 }
 
 /**
- * An archive from before the duties had their own responsible (2026-11-24) restores as the upgrade migrates live data
+ * An archive from before the duties had their own responsible (2026-11-24) restores as the upgrade migrated live data
  * (20261128090000_duties_own_responsible): a kind naming a programme responsible and no services one, with services,
- * gets the role its duties inherited written once as its services responsible: its duties schedule template's role
- * (2.21 and later), or the programme's when it has none yet (2.20 and older). A duties schedule template without a
- * role is left alone: after the upgrade it is a choice, and no newer archive holds a role there without a services row.
+ * gives its duties the role they inherited: its duties schedule template's role when it already has one (a kind merged
+ * into the congregation's), or the programme's when it has none yet. Read from the archive, kept in memory: a type
+ * holds no responsibles of its own besides D54's (plan 9a).
  */
-async function writeInheritedServiceResponsibles(db: TransactionClient, congregationId: number) {
+async function withInheritedServiceResponsibles(
+  db: TransactionClient,
+  responsibles: KindResponsibles,
+  congregationId: number,
+): Promise<KindResponsibles> {
+  const inheriting = [...responsibles].filter(([, roles]) => roles.programme != null && roles.service == null)
+  if (inheriting.length === 0) return responsibles
   const kinds = await db.eventTemplate.findMany({
-    where: {
-      congregationId,
-      serviceParts: { some: {} },
-      responsibles: { some: { scope: ResponsibilityScope.Programme }, none: { scope: ResponsibilityScope.Service } },
-    },
+    where: { id: { in: inheriting.map(([id]) => id) }, congregationId, serviceParts: { some: {} } },
     select: {
       id: true,
-      responsibles: { where: { scope: ResponsibilityScope.Programme }, select: { roleId: true } },
       scheduleTemplates: {
         where: { scheduleTemplate: { kind: ScheduleKind.Duty } },
         orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
@@ -163,19 +159,14 @@ async function writeInheritedServiceResponsibles(db: TransactionClient, congrega
       },
     },
   })
-  let written = 0
+  const settled = new Map(responsibles)
   for (const kind of kinds) {
+    const roles = responsibles.get(kind.id)
+    if (roles == null) continue
     const duties = kind.scheduleTemplates[0]?.scheduleTemplate
-    const roleId = duties == null ? kind.responsibles[0]?.roleId : duties.responsibleRoleId
-    if (roleId == null) continue
-    await db.templateResponsible.create({
-      data: { templateId: kind.id, roleId, scope: ResponsibilityScope.Service, congregationId },
-    })
-    written++
+    settled.set(kind.id, { ...roles, service: duties == null ? roles.programme : duties.responsibleRoleId })
   }
-  if (written > 0) {
-    logger.info(`Wrote the inherited services responsible of ${written} restored template(s)`, { congregationId })
-  }
+  return settled
 }
 
 /**
@@ -193,9 +184,11 @@ export async function settleImportedSchedules(
   db: TransactionClient,
   congregationId: number,
   mergedTemplateIds: number[] = [],
+  /** The archive's type-level responsibles (importTemplateResponsibles). */
+  archivedResponsibles: KindResponsibles = new Map(),
 ) {
   const carriesSchedules = zip.file('data/schedules.ndjson') != null
-  await writeInheritedServiceResponsibles(db, congregationId)
+  const responsibles = await withInheritedServiceResponsibles(db, archivedResponsibles, congregationId)
   const withoutTemplate = { scheduleTemplateId: null }
   const templates = await db.eventTemplate.findMany({
     where: {
@@ -221,7 +214,10 @@ export async function settleImportedSchedules(
     // The sync gives a responsible on creation only (6b-1b). An archive without schedule templates (2.20 and older) holds
     // its responsibles in the kinds' rows alone, which go onto the schedule templates a kind already had. A newer one
     // carries them on its schedule templates, and its kinds' rows may be stale since 6b-1b: they are left to say nothing.
-    if (!carriesSchedules) await applyKindResponsibles(db, template.id, congregationId)
+    if (!carriesSchedules) {
+      const roles = responsibles.get(template.id) ?? { programme: null, service: null }
+      await applyKindResponsibles(db, template.id, congregationId, roles)
+    }
   }
 
   const withoutSchedule = carriesSchedules ? { scheduleId: null } : {}

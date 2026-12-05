@@ -43,7 +43,7 @@ import {
 } from './meetings'
 import { type Congregation, generateCongregation } from './people'
 import { generateArea } from './places'
-import { CUSTOM_ROLES, DEMO_RESPONSIBLES, MEETINGS, SEED, SERVICE_ROLES, SETTINGS } from './profile'
+import { CUSTOM_ROLES, MEETINGS, SEED, SERVICE_ROLES, SETTINGS } from './profile'
 import { Random } from './random'
 import { assignRoleHolders, demoRolePersons } from './roles'
 import { giveStudentPart } from './student-part'
@@ -307,24 +307,6 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
             : []),
         ]
       }),
-    })
-    // Who prepares each meeting's programme, and who its duties: as the congregation's organigram names them.
-    const responsibles = DEMO_RESPONSIBLES[kind]
-    await prisma.templateResponsible.createMany({
-      data: [
-        {
-          templateId: template.id,
-          roleId: roleIds.get(responsibles.programme) as number,
-          scope: 'programme',
-          congregationId,
-        },
-        {
-          templateId: template.id,
-          roleId: roleIds.get(responsibles.service) as number,
-          scope: 'service',
-          congregationId,
-        },
-      ],
     })
     await syncTemplateScheduleTemplates(prisma, template.id, congregationId)
     specs.push({
