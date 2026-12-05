@@ -15,7 +15,6 @@ interface ItemOrigin {
 interface WithTemplateItem extends ItemOrigin {
   id: number
   templateItemId: number | null
-  templateItem: ItemOrigin | null
 }
 
 export type ItemKind = 'part' | 'service'
@@ -29,11 +28,6 @@ export const SCHEDULE_KIND_OF: Readonly<Record<ItemKind, ScheduleKind>> = {
 interface WithScheduleKind {
   schedule: { kind: string } | null
 }
-
-/** What a reader includes to project an item: the row its template item mirrors (its own columns come anyway). */
-export const ITEM_ORIGIN_INCLUDE = {
-  templateItem: { select: { legacyPartId: true, legacyServiceId: true } },
-} satisfies Prisma.ItemInclude
 
 // The kinds go through `AND`, so that VISIBLE_ITEM (which sets `schedule`) spreads beside them without either losing.
 // A reader writes no top-level `AND` of its own beside them: one would replace the other.
@@ -109,7 +103,6 @@ export const SERVICE_ITEM_ORDER = [
 const ORIGIN_KEYS = [
   'legacyPartId',
   'legacyServiceId',
-  'templateItem',
   'templateItemId',
   'schedule',
   // A duty's group or text holder and whether it may take one (spec D13): the old rows never had them, so the old

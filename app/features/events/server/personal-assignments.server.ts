@@ -8,7 +8,6 @@ import { eventViewer } from '~/features/events/server/event-visibility.server'
 import {
   asEventPart,
   asEventServicePart,
-  ITEM_ORIGIN_INCLUDE,
   PART_ITEMS,
   PART_ITEMS_BY_DATE,
   SERVICE_ITEMS,
@@ -70,7 +69,7 @@ export async function getPersonalAssignments(
             ...PART_HELD_BY(memberId),
             event: { startDate: { gte: since } },
           },
-          include: { ...ITEM_ORIGIN_INCLUDE, ...ITEM_ROOMS, event: true },
+          include: { ...ITEM_ROOMS, event: true },
           // In the programme's order: two parts at the same time list as the programme lists them, not as the plan
           // happens to return them.
           orderBy: PART_ITEMS_BY_DATE,
@@ -85,7 +84,7 @@ export async function getPersonalAssignments(
             ...DUTY_HELD_FOR(memberId),
             event: { startDate: { gte: since } },
           },
-          include: { ...ITEM_ORIGIN_INCLUDE, event: true, assigneeGroup: DUTY_HOLDER_SELECT.assigneeGroup },
+          include: { event: true, assigneeGroup: DUTY_HOLDER_SELECT.assigneeGroup },
         })
       : Promise.resolve([]),
     db.absence.findMany({

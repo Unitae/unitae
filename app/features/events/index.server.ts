@@ -35,7 +35,6 @@ export {
   asEventPart,
   asEventServicePart,
   ITEM_KIND,
-  ITEM_ORIGIN_INCLUDE,
   MIXED_ITEM_ORDER,
   PART_ITEM_ORDER,
   PART_ITEMS,

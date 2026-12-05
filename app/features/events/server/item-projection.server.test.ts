@@ -37,7 +37,6 @@ const part = {
   ...base,
   legacyPartId: 40,
   legacyServiceId: null,
-  templateItem: null,
   schedule: { kind: 'programme' },
 }
 const service = {
@@ -50,7 +49,6 @@ const service = {
   assistantId: null,
   legacyPartId: null,
   legacyServiceId: 60,
-  templateItem: null,
   schedule: { kind: 'duty' },
 }
 
@@ -82,7 +80,7 @@ describe('item projection', () => {
   })
 
   it("reads a part as today's EventPart: the item's id and its template part's", () => {
-    const { legacyPartId, legacyServiceId, templateItem, templateItemId, schedule, ...columns } = part
+    const { legacyPartId, legacyServiceId, templateItemId, schedule, ...columns } = part
     expect(asEventPart(part)).toEqual({ ...columns, id: 900, partId: 500 })
   })
 
