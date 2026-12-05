@@ -2199,3 +2199,171 @@ describe('an existing account linked to a record by a restore', () => {
     }
   })
 })
+
+// A template's ids in the archive (plan 9c, round 2): from 2.38 the template parts, duties, rooms and allowed roles, the
+// events' parts and duties and a repetition's assignees are keyed by the template item's id; 2.37 and older keep the old
+// rows' ids. The same archive, in either shape, restores the same template and the same meetings.
+describe('a template archive keyed by template items (2.38)', () => {
+  /**
+   * Its own source congregation, with a programme template in a schedule template room, a duties template, roles and
+   * their allowed roles: the other tests of this file empty the shared source's templates as they go.
+   */
+  async function templateSource(): Promise<number> {
+    const cong = await testDb.congregation.create({
+      data: { name: `Ids source ${ts}`, slug: `ids-source-${ts}`, active: true },
+    })
+    await withScope(cong.id, async tx => {
+      const elder = await tx.role.create({ data: { key: `ids-elder-${ts}`, name: 'Ancien', congregationId: cong.id } })
+      const template = await tx.eventTemplate.create({
+        data: { name: 'Ids', key: `ids-${ts}`, isRecurring: true, attendanceKind: 'weekend', congregationId: cong.id },
+      })
+      const schedule = await tx.scheduleTemplate.create({
+        data: { name: 'Programme', kind: 'programme', congregationId: cong.id },
+      })
+      const room = await tx.scheduleTemplateRoom.create({
+        data: { name: 'Annexe', scheduleTemplateId: schedule.id, order: 1, congregationId: cong.id },
+      })
+      const part = await tx.templatePart.create({
+        data: { name: 'Discours', section: 'Joyaux', order: 1, templateId: template.id, congregationId: cong.id },
+      })
+      await tx.templatePartAllowedRole.create({
+        data: { partId: part.id, roleId: elder.id, asKind: 'speaker', congregationId: cong.id },
+      })
+      await tx.templatePartRoom.create({ data: { templatePartId: part.id, roomId: room.id, congregationId: cong.id } })
+      const service = await tx.templateServicePart.create({
+        data: { name: 'Sono', key: `sono-${ts}`, order: 2, templateId: template.id, congregationId: cong.id },
+      })
+      await tx.templateServicePartAllowedRole.create({
+        data: { servicePartId: service.id, roleId: elder.id, congregationId: cong.id },
+      })
+    })
+    return cong.id
+  }
+
+  /** A 2.38 archive turned back into the 2.37 shape, its template ids the old rows' (what an older version wrote). */
+  async function toOldShape(buffer: Buffer, fromId: number): Promise<Buffer> {
+    const zip = await JsZip.loadAsync(buffer)
+    const items = await testDb.templateItem.findMany({
+      where: { congregationId: fromId },
+      select: { id: true, legacyPartId: true, legacyServiceId: true },
+    })
+    const partOf = new Map(items.flatMap(i => (i.legacyPartId == null ? [] : [[i.id, i.legacyPartId]])))
+    const serviceOf = new Map(items.flatMap(i => (i.legacyServiceId == null ? [] : [[i.id, i.legacyServiceId]])))
+    const rewrite = async (name: string, field: string, from: Map<number, number>) => {
+      const file = zip.file(`data/${name}.ndjson`)
+      if (file == null) return
+      const lines = (await file.async('string')).split('\n').filter(line => line !== '')
+      const out = lines.map(line => {
+        const row = JSON.parse(line) as Record<string, unknown>
+        const legacy = from.get(row[field] as number)
+        if (legacy != null) row[field] = legacy
+        return JSON.stringify(row)
+      })
+      zip.file(`data/${name}.ndjson`, `${out.join('\n')}\n`)
+    }
+    await rewrite('programme-template-parts', 'id', partOf)
+    await rewrite('programme-template-part-rooms', 'templatePartId', partOf)
+    await rewrite('programme-template-part-allowed-roles', 'partId', partOf)
+    await rewrite('programme-part-assignments', 'partId', partOf)
+    await rewrite('programme-template-service-roles', 'id', serviceOf)
+    await rewrite('programme-template-service-role-allowed-roles', 'servicePartId', serviceOf)
+    await rewrite('programme-service-role-assignments', 'servicePartId', serviceOf)
+    const manifest = JSON.parse(await zip.file('manifest.json')!.async('string')) as ManifestJson
+    zip.file('manifest.json', JSON.stringify({ ...manifest, version: '2.37' }))
+    return zip.generateAsync({ type: 'nodebuffer' })
+  }
+
+  /** The template side and the meetings' parts and duties, by their names and places, not their ids. */
+  async function shapeOf(congregationId: number): Promise<string[]> {
+    return withScope(congregationId, async tx => {
+      const templates = new Map(
+        (await tx.eventTemplate.findMany({ where: { congregationId }, select: { id: true, key: true } })).map(t => [
+          t.id,
+          t.key,
+        ]),
+      )
+      const roles = new Map(
+        (await tx.role.findMany({ where: { congregationId }, select: { id: true, key: true } })).map(r => [
+          r.id,
+          r.key,
+        ]),
+      )
+      const items = await tx.templateItem.findMany({
+        where: { congregationId },
+        select: {
+          name: true,
+          section: true,
+          order: true,
+          key: true,
+          templateId: true,
+          scheduleTemplate: { select: { kind: true } },
+          allowedRoles: { select: { roleId: true, slot: true } },
+          rooms: { select: { room: { select: { name: true, key: true } } } },
+        },
+      })
+      const templateRows = items.map(item =>
+        JSON.stringify({
+          name: item.name,
+          section: item.section,
+          order: item.order,
+          key: item.key,
+          template: templates.get(item.templateId ?? -1) ?? null,
+          kind: item.scheduleTemplate?.kind ?? null,
+          roles: item.allowedRoles.map(role => `${role.slot}:${roles.get(role.roleId)}`).sort(),
+          rooms: item.rooms.map(row => row.room.key ?? row.room.name).sort(),
+        }),
+      )
+      const meetings = await tx.item.findMany({
+        where: { congregationId },
+        select: {
+          name: true,
+          order: true,
+          event: { select: { startDate: true } },
+          templateItem: { select: { name: true, order: true } },
+        },
+      })
+      const meetingRows = meetings.map(item =>
+        JSON.stringify({
+          name: item.name,
+          order: item.order,
+          day: item.event.startDate.toISOString(),
+          of: item.templateItem ? `${item.templateItem.name} ${item.templateItem.order}` : null,
+        }),
+      )
+      return [...templateRows.sort(), ...meetingRows.sort()]
+    })
+  }
+
+  it('restores a 2.38 archive and its 2.37 rewrite to the same template and meetings', async () => {
+    // Accounts' e-mails are unique across the instance, so the two targets get none (nothing here is about them).
+    const fromId = await templateSource()
+    const { buffer: full } = await exportToZip(fromId)
+    const zip = await JsZip.loadAsync(full)
+    zip.remove('data/user-accounts.ndjson')
+    zip.remove('data/user-role-assignments.ndjson')
+    const buffer = await zip.generateAsync({ type: 'nodebuffer' })
+    const oldBuffer = await toOldShape(buffer, fromId)
+    const targets = await Promise.all(
+      ['new', 'old'].map(name =>
+        testDb.congregation.create({ data: { name: `Ids ${name} ${ts}`, slug: `ids-${name}-${ts}`, active: true } }),
+      ),
+    )
+    const [newId, oldId] = targets.map(target => target.id)
+    try {
+      await importFromZip(buffer, newId)
+      await importFromZip(oldBuffer, oldId)
+      const shape = await shapeOf(newId)
+      expect(shape.length).toBeGreaterThan(0)
+      expect(await shapeOf(oldId)).toEqual(shape)
+      expect(shape.join('\n')).toContain('"section":"Joyaux"')
+    } finally {
+      // Best effort: a restored congregation holds rows a plain delete cannot order (its board, its accounts), and its name
+      // is unique to this run, so a leftover one stays out of the way. A failure here must not hide the assertions.
+      await flushPendingAuditWrites()
+      for (const id of [newId, oldId]) {
+        await testDb.auditLog.deleteMany({ where: { congregationId: id } }).catch(() => undefined)
+        await testDb.congregation.delete({ where: { id } }).catch(() => undefined)
+      }
+    }
+  })
+})

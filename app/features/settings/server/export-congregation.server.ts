@@ -1,7 +1,13 @@
 import type { Job } from 'bullmq'
 import JsZip from 'jszip'
 import { asItsMainRoom, readRuleAssignees, roomLabel } from '~/features/events'
-import { kindOfSlot, PART_ITEMS, SERVICE_ITEMS } from '~/features/events/index.server'
+import {
+  kindOfSlot,
+  PART_ITEMS,
+  SERVICE_ITEMS,
+  TEMPLATE_PART_ITEMS,
+  TEMPLATE_SERVICE_ITEMS,
+} from '~/features/events/index.server'
 import { EXPORT_PROGRESS_CAP } from '~/shared/constants/limits'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { type TransactionClient, withScope } from '~/shared/infra/db.server'
@@ -626,14 +632,14 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
-      // The template items mirroring the parts, by their legacy ids (2.22's file shape; plan 9b). Chosen by that key
-      // alone, as the old table held every part whatever schedule template it sat in; 9c gives the archive their own ids.
+      // The template parts, by their items' ids (2.38; 2.22's shape otherwise): every part item, in the order the old rows
+      // had, so that an import creates them as they were. An importer resolves the id through its id map, of any version.
       name: 'programme-template-parts',
       export: async () => {
         const items = await db.templateItem.findMany({
-          where: { legacyPartId: { not: null } },
+          where: TEMPLATE_PART_ITEMS,
           select: {
-            legacyPartId: true,
+            id: true,
             name: true,
             section: true,
             track: true,
@@ -645,9 +651,9 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             presetId: true,
             scheduleTemplateId: true,
           },
-          orderBy: { legacyPartId: 'asc' },
+          orderBy: [{ legacyPartId: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
         })
-        return items.map(({ legacyPartId, ...part }) => ({ id: legacyPartId, ...part }))
+        return items
       },
     },
     {
@@ -660,22 +666,24 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
-      // The rooms each template part is held in (2.22).
+      // The rooms each template part is held in (2.22), by the part's item id (2.38).
       name: 'programme-template-part-rooms',
-      export: () =>
-        db.templatePartRoom.findMany({
-          select: { templatePartId: true, roomId: true },
-          orderBy: [{ templatePartId: 'asc' }, { roomId: 'asc' }],
-        }),
+      export: async () => {
+        const rows = await db.templateItemRoom.findMany({
+          select: { templateItemId: true, roomId: true },
+          orderBy: [{ templateItemId: 'asc' }, { roomId: 'asc' }],
+        })
+        return rows.map(row => ({ templatePartId: row.templateItemId, roomId: row.roomId }))
+      },
     },
     {
       name: 'programme-template-part-allowed-roles',
       export: async () => {
         const rows = await db.templateItemAllowedRole.findMany({
-          where: { item: { legacyPartId: { not: null } } },
-          select: { item: { select: { legacyPartId: true } }, roleId: true, slot: true },
+          where: { item: TEMPLATE_PART_ITEMS },
+          select: { item: { select: { id: true } }, roleId: true, slot: true },
         })
-        return rows.map(row => ({ partId: row.item.legacyPartId, roleId: row.roleId, asKind: kindOfSlot(row.slot) }))
+        return rows.map(row => ({ partId: row.item.id, roleId: row.roleId, asKind: kindOfSlot(row.slot) }))
       },
     },
     {
@@ -684,9 +692,9 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         // In order: an import creates them in file order, so services sharing an order keep theirs. Whether each may go
         // to a group or to free text is its template item's (2.33).
         const items = await db.templateItem.findMany({
-          where: { legacyServiceId: { not: null } },
+          where: TEMPLATE_SERVICE_ITEMS,
           select: {
-            legacyServiceId: true,
+            id: true,
             name: true,
             key: true,
             order: true,
@@ -696,19 +704,24 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             allowsGroup: true,
             allowsText: true,
           },
-          orderBy: [{ templateId: 'asc' }, { order: 'asc' }, { legacyServiceId: 'asc' }],
+          orderBy: [
+            { templateId: 'asc' },
+            { order: 'asc' },
+            { legacyServiceId: { sort: 'asc', nulls: 'last' } },
+            { id: 'asc' },
+          ],
         })
-        return items.map(({ legacyServiceId, ...service }) => ({ id: legacyServiceId, ...service }))
+        return items
       },
     },
     {
       name: 'programme-template-service-role-allowed-roles',
       export: async () => {
         const rows = await db.templateItemAllowedRole.findMany({
-          where: { item: { legacyServiceId: { not: null } } },
-          select: { item: { select: { legacyServiceId: true } }, roleId: true },
+          where: { item: TEMPLATE_SERVICE_ITEMS },
+          select: { item: { select: { id: true } }, roleId: true },
         })
-        return rows.map(row => ({ servicePartId: row.item.legacyServiceId, roleId: row.roleId }))
+        return rows.map(row => ({ servicePartId: row.item.id, roleId: row.roleId }))
       },
     },
     {
@@ -732,23 +745,10 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
           },
           orderBy: { id: 'asc' },
         })
-        const named = rules.flatMap(rule => Object.keys(readRuleAssignees(rule.assignees)).map(Number))
-        const duties = new Map(
-          (
-            await db.templateItem.findMany({
-              where: { id: { in: named } },
-              select: { id: true, legacyServiceId: true },
-            })
-          ).map(item => [item.id, item.legacyServiceId]),
-        )
         return rules.map(rule => ({
           ...rule,
-          assignees: Object.fromEntries(
-            Object.entries(readRuleAssignees(rule.assignees)).flatMap(([itemId, memberId]) => {
-              const service = duties.get(Number(itemId))
-              return service == null ? [] : [[String(service), memberId]]
-            }),
-          ),
+          // Keyed by the duty's item (2.38), which the importer resolves through its id map, as it does every template id.
+          assignees: readRuleAssignees(rule.assignees),
         }))
       },
     },
@@ -878,7 +878,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             allowExternalSpeaker: true,
             externalSpeakerId: true,
             scheduleId: true,
-            templateItem: { select: { legacyPartId: true } },
+            templateItemId: true,
             rooms: {
               select: {
                 id: true,
@@ -895,12 +895,12 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         // In the file's own key order: `partId` after `eventId`, as the old rows' columns came. A part's people are its
         // main room's (parallel rooms R4 writes them on its rows alone), the file's shape unchanged; a part held in
         // several rooms is also a copy per other room, as older versions read it (2.24), under its row's id negated.
-        return mainCopiesFirst(items.flatMap(asCopies)).map(({ templateItem, eventId, presetId, ...item }) => {
+        return mainCopiesFirst(items.flatMap(asCopies)).map(({ templateItemId, eventId, presetId, ...item }) => {
           const { assigneeId, assistantId, allowExternalSpeaker, externalSpeakerId, scheduleId, ...head } = item
           return {
             ...head,
             eventId,
-            partId: templateItem?.legacyPartId ?? null,
+            partId: templateItemId ?? null,
             presetId,
             assigneeId,
             assistantId,
@@ -959,13 +959,13 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             allowsText: true,
             assigneeGroupId: true,
             assigneeText: true,
-            templateItem: { select: { legacyServiceId: true } },
+            templateItemId: true,
           },
           orderBy: [{ eventId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
         })
-        return items.map(({ templateItem, presetId, assigneeId, scheduleId, ...head }) => ({
+        return items.map(({ templateItemId, presetId, assigneeId, scheduleId, ...head }) => ({
           ...head,
-          servicePartId: templateItem?.legacyServiceId ?? null,
+          servicePartId: templateItemId ?? null,
           presetId,
           assigneeId,
           scheduleId,

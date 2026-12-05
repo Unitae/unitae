@@ -42,7 +42,6 @@ const LEFT: Record<string, number> = {
   'app/features/events/server/template-rooms.server.ts': 4,
   'app/features/events/server/template-sections.server.ts': 6,
   'app/features/settings/model/audit-entities.ts': 2,
-  'app/features/settings/server/export-congregation.server.ts': 1,
   'app/features/settings/server/import-audit-consent.server.ts': 3,
   'app/features/settings/server/import-event-templates.server.ts': 4,
   'app/features/settings/server/import-schedules.server.ts': 3,
