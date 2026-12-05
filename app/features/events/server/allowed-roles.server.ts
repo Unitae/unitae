@@ -11,7 +11,7 @@ export function kindOfSlot(slot: string): PartRoleKind {
   return slot === ITEM_SLOT.reader ? 'reader' : 'speaker'
 }
 /** A duty's single list of allowed roles is its main slot. */
-const DUTY_SLOT = 'main'
+export const DUTY_SLOT = 'main'
 
 /**
  * Resolve member ids eligible for an event part or service role with the given allowed

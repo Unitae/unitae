@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import JsZip from 'jszip'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
+import { templateItemKind } from '~/features/events/server/template-item-reads.server'
 import { EntityIdMap } from '~/features/settings/server/data-transfer.type'
 import {
   buildReferenceCongregation,
@@ -177,6 +178,7 @@ async function labelsOfImport(congregationId: number): Promise<Map<string, strin
           order: true,
           templateId: true,
           scheduleTemplateId: true,
+          scheduleTemplate: { select: { kind: true } },
           legacyPartId: true,
           legacyServiceId: true,
         },
@@ -267,11 +269,11 @@ async function labelsOfImport(congregationId: number): Promise<Map<string, strin
     `${side.templates.find(t => t.id === item.templateId)?.key} ${place}${item.scheduleTemplateId == null ? '' : ' placed'}`
   const partsOf = (side: typeof source) =>
     side.templateItems
-      .filter(item => item.legacyPartId != null)
+      .filter(item => templateItemKind(item) === 'part')
       .map(item => ({ id: item.id, key: templateItemKey(side, item, String(item.order)) }))
   const servicesOf = (side: typeof source) =>
     side.templateItems
-      .filter(item => item.legacyServiceId != null)
+      .filter(item => templateItemKind(item) === 'service')
       .map(item => ({ id: item.id, key: templateItemKey(side, item, String(item.key)) }))
   match(
     'templatePart',

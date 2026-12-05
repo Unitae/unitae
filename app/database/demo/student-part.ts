@@ -1,5 +1,6 @@
 import { PartPresetKey } from '../../features/events/model/part-preset.type'
 import { roomBeingAssigned } from '../../features/events/model/part-rooms'
+import { ScheduleKind } from '../../features/events/model/schedule.type'
 import type { TransactionClient } from '../../shared/infra/db.server'
 import { pickStudentPart } from './demo-publisher'
 
@@ -12,13 +13,16 @@ import { pickStudentPart } from './demo-publisher'
 export async function giveStudentPart(prisma: TransactionClient, congregationId: number, memberId: number, now: Date) {
   // The home page lists the next four weeks of released programmes; a copy lives a day at most once seeded.
   const soon = new Date(now.getTime() + 21 * 24 * 60 * 60 * 1000)
-  const coming = { event: { startDate: { gte: now, lte: soon }, status: 'released' } }
-  const already = await prisma.eventPart.count({
+  const coming = {
+    event: { startDate: { gte: now, lte: soon }, status: 'released' },
+    schedule: { kind: ScheduleKind.Programme },
+  }
+  const already = await prisma.item.count({
     where: { congregationId, ...coming, OR: [{ assigneeId: memberId }, { assistantId: memberId }] },
   })
   if (already > 0) return
   const [parts, absences] = await Promise.all([
-    prisma.eventPart.findMany({
+    prisma.item.findMany({
       where: {
         congregationId,
         ...coming,
@@ -35,14 +39,14 @@ export async function giveStudentPart(prisma: TransactionClient, congregationId:
     absences,
   )
   if (id == null) return
-  await prisma.eventPart.update({ where: { id }, data: { assigneeId: memberId } })
   // A part's people live on its room row (parallel rooms R5): its mirror reaches the item, never the row.
-  const item = await prisma.item.findFirst({
-    where: { legacyPartId: id, congregationId },
+  const item = await prisma.item.update({
+    where: { id },
+    data: { assigneeId: memberId, updatedAt: now },
     select: { id: true, rooms: { select: { id: true, roomId: true, room: { select: { key: true } } } } },
   })
-  const row = item == null ? undefined : roomBeingAssigned(item.rooms)
-  if (item == null || row == null) return
+  const row = roomBeingAssigned(item.rooms)
+  if (row == null) return
   await prisma.itemRoom.update({ where: { id: row.id }, data: { assigneeId: memberId } })
   await prisma.item.update({ where: { id: item.id }, data: { updatedAt: now } })
 }

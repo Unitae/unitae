@@ -18,7 +18,7 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { seedDefaultTemplates } = await import('./seed-templates.server')
+const { seedLegacyDefaultTemplates } = await import('~/tests/helpers/legacy-seed-templates')
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const { addPartAssignment, addServicePartAssignment } = await import('./event-parts.server')
 const { changeEventKind } = await import('./event-kind-change.server')
@@ -80,7 +80,7 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
           await tx.userAccount.create({ data: { email: `${stamp}@test.com`, password: 'x', congregationId } })
         ).id
         const db = tx as unknown as TransactionClient
-        await seedDefaultTemplates(db, congregationId, 'fr')
+        await seedLegacyDefaultTemplates(db, congregationId, 'fr')
         // The seed writes no allowed roles: one role in both slots of every part and on every duty, so the four
         // allowed-role tables have rows to mirror.
         const role = await tx.role.create({ data: { key: `brother-${stamp}`, name: 'brother', congregationId } })

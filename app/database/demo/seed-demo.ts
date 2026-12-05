@@ -13,11 +13,17 @@ import {
 import { generateThumbnail } from '../../features/display-board/server/thumbnail.server'
 import { EventTemplateKey } from '../../features/events/model/event-template.type'
 import { PartPresetKey } from '../../features/events/model/part-preset.type'
+import { ScheduleKind } from '../../features/events/model/schedule.type'
 import { normalizeCongregationName } from '../../features/events/model/speaker-congregation-name'
+import { DUTY_SLOT, ITEM_SLOT } from '../../features/events/server/allowed-roles.server'
 import { clearPartPeopleOnItems } from '../../features/events/server/part-room-writes.server'
-import { syncTemplateScheduleTemplates } from '../../features/events/server/schedule-templates.server'
-import { attachEventItems } from '../../features/events/server/schedules.server'
+import {
+  ensureKindScheduleTemplate,
+  syncTemplateScheduleTemplates,
+} from '../../features/events/server/schedule-templates.server'
+import { eventSchedulesOf } from '../../features/events/server/schedules.server'
 import { seedDefaultTemplates } from '../../features/events/server/seed-templates.server'
+import { dutiesWhere, partsWhere } from '../../features/events/server/template-owner'
 import { seedBuiltInTerritoryKinds } from '../../features/territories/server/territory-kinds.server'
 import { syncBuiltInRoleAssignments } from '../../shared/domain/built-in-roles.server'
 import { CONSENT_VERSION, ConsentPurpose } from '../../shared/domain/consent.server'
@@ -67,19 +73,12 @@ function hashPassword(password: string): Promise<string> {
 /** Everything the demo writes, children before parents; the built-in roles and territory kinds stay. */
 export async function cleanCongregationData(prisma: PrismaClient, congregationId: number) {
   const where = { congregationId }
-  await prisma.eventServicePartAllowedRole.deleteMany({ where })
-  await prisma.eventPartAllowedRole.deleteMany({ where })
-  await prisma.eventServicePart.deleteMany({ where })
-  await prisma.eventPart.deleteMany({ where })
+  // The schedules take their items with them (Cascade), the old rows of a previous image's copies with their events
+  // and types (the cascades of Event and EventTemplate; the demo writes items only).
   await prisma.schedule.deleteMany({ where })
-  await prisma.templateServicePartAllowedRole.deleteMany({ where })
-  await prisma.templatePartAllowedRole.deleteMany({ where })
   await prisma.templateResponsible.deleteMany({ where })
   // The items before their schedule templates: one no kind uses owns its items, which cannot be left with no owner.
-  // Written directly from Réglages (plan 9c, round 3), the items have no old row: their own table goes too.
   await prisma.templateItem.deleteMany({ where })
-  await prisma.templateServicePart.deleteMany({ where })
-  await prisma.templatePart.deleteMany({ where })
   await prisma.scheduleTemplate.deleteMany({ where })
   // Before the events and the accounts: an Absence row names its account (Restrict), not its event.
   await prisma.absence.deleteMany({ where })
@@ -258,54 +257,73 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
       data: { weekDay: config.weekDay, startTime: config.start, endTime: config.end },
     })
     // A song needs nobody: the congregation's own templates leave them out, so the programme shows only parts to fill.
-    await prisma.templatePart.deleteMany({ where: { templateId: template.id, presetId: null, section: '' } })
-    await prisma.templatePart.create({
+    await prisma.templateItem.deleteMany({
+      where: { ...partsWhere(template.id), presetId: null, section: '' },
+    })
+    await prisma.templateItem.create({
       data: {
         name: 'Présidence',
         section: '',
         order: 0,
         durationMin: 2,
         templateId: template.id,
+        scheduleTemplateId: await ensureKindScheduleTemplate(
+          prisma,
+          template.id,
+          congregationId,
+          ScheduleKind.Programme,
+        ),
         presetId: chairman?.id ?? null,
         congregationId,
       },
     })
-    await prisma.templateServicePart.deleteMany({ where: { templateId: template.id } })
-    const services = await prisma.templateServicePart.createManyAndReturn({
+    await prisma.templateItem.deleteMany({ where: dutiesWhere(template.id) })
+    const dutiesScheduleTemplate = await ensureKindScheduleTemplate(
+      prisma,
+      template.id,
+      congregationId,
+      ScheduleKind.Duty,
+    )
+    const services = await prisma.templateItem.createManyAndReturn({
       data: SERVICE_ROLES.map((service, index) => ({
         name: service.name,
         key: service.key,
         order: index * 5,
         templateId: template.id,
+        scheduleTemplateId: dutiesScheduleTemplate,
         congregationId,
       })),
       select: { id: true, key: true },
     })
     const serviceRole = new Map(SERVICE_ROLES.map(service => [service.key as string, service.role as string]))
-    await prisma.templateServicePartAllowedRole.createMany({
+    await prisma.templateItemAllowedRole.createMany({
       data: services.map(service => ({
-        servicePartId: service.id,
-        roleId: roleIds.get(serviceRole.get(service.key) ?? '') as number,
+        itemId: service.id,
+        roleId: roleIds.get(serviceRole.get(service.key ?? '') ?? '') as number,
+        slot: DUTY_SLOT,
         congregationId,
       })),
     })
 
-    const parts = await prisma.templatePart.findMany({ where: { templateId: template.id }, orderBy: { order: 'asc' } })
+    const parts = await prisma.templateItem.findMany({
+      where: { ...partsWhere(template.id) },
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
+    })
     const kinds = classifyParts(
       parts.map(part => ({
         preset: part.presetId ? (presetKey.get(part.presetId) ?? null) : null,
         section: part.section,
       })),
     )
-    await prisma.templatePartAllowedRole.createMany({
+    await prisma.templateItemAllowedRole.createMany({
       data: parts.flatMap((part, index) => {
         const { speaker, reader } = partRoles(kinds[index] as PartKind, kind)
         return [
           ...(speaker
-            ? [{ partId: part.id, roleId: roleIds.get(speaker) as number, asKind: 'speaker', congregationId }]
+            ? [{ itemId: part.id, roleId: roleIds.get(speaker) as number, slot: ITEM_SLOT.speaker, congregationId }]
             : []),
           ...(reader
-            ? [{ partId: part.id, roleId: roleIds.get(reader) as number, asKind: 'reader', congregationId }]
+            ? [{ itemId: part.id, roleId: roleIds.get(reader) as number, slot: ITEM_SLOT.reader, congregationId }]
             : []),
         ]
       }),
@@ -314,7 +332,7 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
     specs.push({
       kind,
       parts: parts.map((part, index) => ({ id: part.id, kind: kinds[index] as PartKind })),
-      services: services.map(service => ({ id: service.id, role: serviceRole.get(service.key) as string })),
+      services: services.map(service => ({ id: service.id, role: serviceRole.get(service.key ?? '') as string })),
     })
   }
   return { specs, templateIds }
@@ -353,14 +371,10 @@ async function writeMeetings(
   speakers: number[],
   createdById: number,
 ) {
-  const templateParts = new Map(
-    (await prisma.templatePart.findMany({ where: { congregationId } })).map(part => [part.id, part]),
+  const templateItems = new Map(
+    (await prisma.templateItem.findMany({ where: { congregationId } })).map(item => [item.id, item]),
   )
-  const partRoles = await prisma.templatePartAllowedRole.findMany({ where: { congregationId } })
-  const serviceParts = new Map(
-    (await prisma.templateServicePart.findMany({ where: { congregationId } })).map(part => [part.id, part]),
-  )
-  const serviceRoles = await prisma.templateServicePartAllowedRole.findMany({ where: { congregationId } })
+  const templateRoles = await prisma.templateItemAllowedRole.findMany({ where: { congregationId } })
   const presetIds = new Map(
     (await prisma.partPreset.findMany({ where: { congregationId }, select: { id: true, key: true } })).map(preset => [
       preset.key,
@@ -383,11 +397,26 @@ async function writeMeetings(
     select: { id: true },
   })
 
-  const parts = await prisma.eventPart.createManyAndReturn({
-    data: meetings.flatMap((meeting, index) =>
-      meeting.parts.map(part => {
-        const template = templateParts.get(part.templatePart)
-        if (!template) throw new Error(`Unknown template part ${part.templatePart}`)
+  // Each meeting's items go into its own schedules, made as the app makes them: the programme and the duties, each
+  // with its event's status. Each item carries the roles its template item allows, as its own copy (as when the app
+  // creates an event from its type), and its rooms come from the schedule's own triggers (Item_room).
+  const eventIds = events.map(event => event.id)
+  const schedules = new Map<number, Record<ScheduleKind, number | null>>()
+  for (const [index, meeting] of meetings.entries()) {
+    const eventId = events[index]?.id as number
+    const kinds = [
+      ...(meeting.parts.length > 0 ? [ScheduleKind.Programme] : []),
+      ...(meeting.services.length > 0 ? [ScheduleKind.Duty] : []),
+    ]
+    schedules.set(eventId, await eventSchedulesOf(prisma, eventId, kinds, congregationId))
+  }
+
+  const parts = await prisma.item.createManyAndReturn({
+    data: meetings.flatMap((meeting, index) => {
+      const eventId = events[index]?.id as number
+      return meeting.parts.map(part => {
+        const template = templateItems.get(part.templateItem)
+        if (!template) throw new Error(`Unknown template part ${part.templateItem}`)
         return {
           name: template.name,
           section: template.section,
@@ -398,51 +427,58 @@ async function writeMeetings(
           speakerLabel: template.speakerLabel,
           readerLabel: template.readerLabel,
           allowExternalSpeaker: template.allowExternalSpeaker,
-          partId: template.id,
+          allowsGroup: template.allowsGroup,
+          allowsText: template.allowsText,
+          templateItemId: template.id,
           // A student part's kind is the week's (the talk or a demonstration): the template leaves it open.
           presetId: part.preset ? (presetIds.get(part.preset) ?? template.presetId) : template.presetId,
-          eventId: events[index]?.id as number,
+          eventId,
+          scheduleId: schedules.get(eventId)?.[ScheduleKind.Programme] ?? null,
           assigneeId: memberId(part.assignee),
           assistantId: memberId(part.assistant),
           externalSpeakerId: part.externalSpeaker == null ? null : (speakers[part.externalSpeaker] as number),
           topic: part.topic,
           congregationId,
         }
-      }),
-    ),
-    select: { id: true, partId: true },
+      })
+    }),
+    select: { id: true, templateItemId: true },
   })
-  // Each event part carries its own copy of who may give it, as when the app creates an event from its template.
-  await prisma.eventPartAllowedRole.createMany({
+  await prisma.itemAllowedRole.createMany({
     data: parts.flatMap(part =>
-      partRoles
-        .filter(role => role.partId === part.partId)
-        .map(role => ({ eventPartId: part.id, roleId: role.roleId, asKind: role.asKind, congregationId })),
+      templateRoles
+        .filter(role => role.itemId === part.templateItemId)
+        .map(role => ({ itemId: part.id, roleId: role.roleId, slot: role.slot, congregationId })),
     ),
   })
 
-  const services = await prisma.eventServicePart.createManyAndReturn({
-    data: meetings.flatMap((meeting, index) =>
-      meeting.services.map((service, position) => ({
-        name: serviceParts.get(service.templateService)?.name ?? '',
-        servicePartId: service.templateService,
-        order: position * 5,
-        eventId: events[index]?.id as number,
-        assigneeId: memberId(service.assignee),
-        congregationId,
-      })),
-    ),
-    select: { id: true, servicePartId: true },
+  const services = await prisma.item.createManyAndReturn({
+    data: meetings.flatMap((meeting, index) => {
+      const eventId = events[index]?.id as number
+      return meeting.services.map((service, position) => {
+        const template = templateItems.get(service.templateService)
+        return {
+          name: template?.name ?? '',
+          allowsGroup: template?.allowsGroup ?? false,
+          allowsText: template?.allowsText ?? false,
+          order: position * 5,
+          templateItemId: service.templateService,
+          eventId,
+          scheduleId: schedules.get(eventId)?.[ScheduleKind.Duty] ?? null,
+          assigneeId: memberId(service.assignee),
+          congregationId,
+        }
+      })
+    }),
+    select: { id: true, templateItemId: true },
   })
-  await prisma.eventServicePartAllowedRole.createMany({
+  await prisma.itemAllowedRole.createMany({
     data: services.flatMap(service =>
-      serviceRoles
-        .filter(role => role.servicePartId === service.servicePartId)
-        .map(role => ({ eventServicePartId: service.id, roleId: role.roleId, congregationId })),
+      templateRoles
+        .filter(role => role.itemId === service.templateItemId)
+        .map(role => ({ itemId: service.id, roleId: role.roleId, slot: role.slot, congregationId })),
     ),
   })
-  const eventIds = events.map(event => event.id)
-  await attachEventItems(prisma, eventIds, congregationId)
   return eventIds
 }
 
@@ -784,7 +820,7 @@ export async function seedDemoCongregation(
     .filter(meeting => meeting.start >= now)
     .flatMap(meeting =>
       meeting.parts
-        .filter(part => publicTalks.has(part.templatePart))
+        .filter(part => publicTalks.has(part.templateItem))
         .flatMap(part => {
           const member = part.assignee == null ? null : people.people[part.assignee]
           const speaker =
@@ -856,9 +892,14 @@ async function busiestPublisher(
   const memberOf = (key: number) => demo.members[key] as number
   const ids = candidates.map(person => memberOf(person.key))
   const [parts, territories] = await Promise.all([
-    prisma.eventPart.groupBy({
+    prisma.item.groupBy({
       by: ['assigneeId'],
-      where: { congregationId, assigneeId: { in: ids }, event: { startDate: { gte: now } } },
+      where: {
+        congregationId,
+        assigneeId: { in: ids },
+        event: { startDate: { gte: now } },
+        schedule: { kind: ScheduleKind.Programme },
+      },
       _count: { _all: true },
     }),
     prisma.attribution.findMany({
