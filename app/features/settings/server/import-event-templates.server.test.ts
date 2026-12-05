@@ -141,14 +141,16 @@ describe('importEventTemplates — hours', () => {
     ])
   })
 
-  it('gives an archive without hours (before v2.16) the hours a new type always had, on an existing kind too', async () => {
+  // An archive older than 2.16 carries no hours: a seeded meeting takes the seed's, as the kind it lands on held them;
+  // any other type the hours a new type always had.
+  it('gives an archive without hours (before v2.16) a seeded meeting’s seeded hours, another type 19:00–21:00', async () => {
     db.eventTemplate.findFirst.mockResolvedValueOnce({ id: 30 }).mockResolvedValueOnce(null)
     readNdjsonFile.mockResolvedValue([template(), template({ id: 4, key: 'field-service' })])
 
     const archived = await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
 
     expect([archived.get(30), archived.get(900)]).toEqual([
-      { weekDay: 4, startTime: '19:00', endTime: '21:00', generatedUntil: null },
+      { weekDay: 4, startTime: '19:00', endTime: '20:45', generatedUntil: null },
       { weekDay: 4, startTime: '19:00', endTime: '21:00', generatedUntil: null },
     ])
   })

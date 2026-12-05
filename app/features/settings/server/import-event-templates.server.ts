@@ -7,6 +7,7 @@ import {
   isAttendanceKind,
   RESPONSIBILITY_SCOPES,
   ResponsibilityScope,
+  seededHours,
 } from '~/features/events'
 import { listDelegatableRoles } from '~/shared/domain/roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -61,7 +62,7 @@ export async function importEventTemplates(
     color?: string
     /** From archive 2.15 on. */
     attendanceKind?: string
-    /** From archive 2.16 on. An older archive has none: an existing template keeps its hours, a new one the default. */
+    /** From archive 2.16 on, for its recurrence only (recurrenceOf): never written on the kind (8a-3b). */
     startTime?: string
     endTime?: string
     /** From archive 2.26 on: the type's own responsible (D54). An older archive leaves an existing type's alone. */
@@ -128,18 +129,25 @@ export async function importEventTemplates(
   return archivedRecurrence
 }
 
-/** A type's hours in an archive older than 2.16, which carries none: the hours a new type always had. */
+/** A type's hours in an archive older than 2.16, which carries none, for a type the seed does not make. */
 const UNSAID_HOURS = { startTime: '19:00', endTime: '21:00' }
 
 /**
- * What the archive said of a kind's recurrence, read from the archive alone (8a-3b: the kind's own columns are neither
- * written nor read): its weekday and hours, an archive older than 2.16 giving a new type's hours.
+ * What the archive said of a kind's recurrence, read from the archive and the seed alone (8a-3b: the kind's own columns
+ * are neither written nor read): its weekday and hours. An archive older than 2.16 carries no hours: a seeded meeting
+ * takes the seed's, as the kind it lands on held them, any other type the hours a new type had.
  */
-function recurrenceOf(record: { weekDay: number | null; startTime?: string; endTime?: string }): KindRecurrence {
+function recurrenceOf(record: {
+  key: string
+  weekDay: number | null
+  startTime?: string
+  endTime?: string
+}): KindRecurrence {
+  const unsaid = seededHours(record.key) ?? UNSAID_HOURS
   return {
     weekDay: record.weekDay,
-    startTime: record.startTime ?? UNSAID_HOURS.startTime,
-    endTime: record.endTime ?? UNSAID_HOURS.endTime,
+    startTime: record.startTime ?? unsaid.startTime,
+    endTime: record.endTime ?? unsaid.endTime,
     generatedUntil: null,
   }
 }

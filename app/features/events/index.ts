@@ -86,6 +86,7 @@ export {
 export { type RuleAnswers, type RuleAssignees, readRuleAnswers, readRuleAssignees } from './model/rule-values'
 export { isScheduleKind, ScheduleKind, ScheduleStatus, UNNAMED_SCHEDULE_KEY } from './model/schedule.type'
 export { sectionColor, sectionIcon } from './model/section-style'
+export { seededHours } from './model/seed-templates.data'
 export {
   findUnknownVariables,
   renderShareMessage,
