@@ -36,21 +36,13 @@ function item(overrides: Partial<TemplateItemRow> & { id: number }): TemplateIte
 
 describe('templateItemKind', () => {
   it('takes the kind of the schedule template the item is in', () => {
-    expect(
-      templateItemKind({ scheduleTemplate: { kind: 'programme' }, legacyPartId: null, legacyServiceId: null }),
-    ).toBe('part')
-    expect(templateItemKind({ scheduleTemplate: { kind: 'duty' }, legacyPartId: null, legacyServiceId: null })).toBe(
-      'service',
-    )
+    expect(templateItemKind({ scheduleTemplate: { kind: 'programme' }, key: null })).toBe('part')
+    expect(templateItemKind({ scheduleTemplate: { kind: 'duty' }, key: null })).toBe('service')
   })
 
-  it('takes the legacy key of an item no schedule template holds', () => {
-    expect(templateItemKind({ scheduleTemplate: null, legacyPartId: 4, legacyServiceId: null })).toBe('part')
-    expect(templateItemKind({ scheduleTemplate: null, legacyPartId: null, legacyServiceId: 9 })).toBe('service')
-  })
-
-  it('takes neither for an item with no kind at all', () => {
-    expect(templateItemKind({ scheduleTemplate: null, legacyPartId: null, legacyServiceId: null })).toBeNull()
+  it('takes the catalogue key of an item no schedule template holds: a duty has one, a part none', () => {
+    expect(templateItemKind({ scheduleTemplate: null, key: null })).toBe('part')
+    expect(templateItemKind({ scheduleTemplate: null, key: 'sono' })).toBe('service')
   })
 })
 
@@ -96,7 +88,7 @@ describe('templatePartsOf', () => {
   })
 
   it('leaves out a duty', () => {
-    const parts = templatePartsOf([item({ id: 1, legacyServiceId: 3 }), item({ id: 2, legacyPartId: 4 })])
+    const parts = templatePartsOf([item({ id: 1, legacyServiceId: 3, key: 'sono' }), item({ id: 2, legacyPartId: 4 })])
     expect(parts.map(part => part.id)).toEqual([2])
   })
 })
@@ -136,9 +128,9 @@ describe('withProgrammeCounts', () => {
       key: 'midweek',
       _count: { events: 2 },
       items: [
-        { legacyPartId: 1, legacyServiceId: null, scheduleTemplate: null },
-        { legacyPartId: 2, legacyServiceId: null, scheduleTemplate: null },
-        { legacyPartId: null, legacyServiceId: 3, scheduleTemplate: null },
+        { key: null, scheduleTemplate: null },
+        { key: null, scheduleTemplate: null },
+        { key: 'sono', scheduleTemplate: null },
       ],
       scheduleTemplates: [
         { scheduleTemplate: { kind: 'programme', _count: { items: 4 } } },
@@ -159,7 +151,7 @@ describe('withPartsAndDuties', () => {
     const row = withPartsAndDuties({
       id: 3,
       name: 'Semaine',
-      items: [item({ id: 1, legacyPartId: 4 }), item({ id: 2, legacyServiceId: 6 })],
+      items: [item({ id: 1, legacyPartId: 4 }), item({ id: 2, legacyServiceId: 6, key: 'sono' })],
     })
     expect(row).toMatchObject({ id: 3, name: 'Semaine', parts: [{ id: 1 }], serviceParts: [{ id: 2 }] })
     expect(row).not.toHaveProperty('items')

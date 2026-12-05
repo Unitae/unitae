@@ -45,8 +45,7 @@ export const TEMPLATE_PROGRAMME_COUNT = {
   items: {
     where: { scheduleTemplateId: null },
     select: {
-      legacyPartId: true,
-      legacyServiceId: true,
+      key: true,
       scheduleTemplate: { select: { kind: true } },
     },
   },

@@ -13,37 +13,31 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 export type TemplateItemKind = 'part' | 'service'
 
-/** What classifies a template item: its schedule template's kind, else the legacy key it mirrors. */
+/** What classifies a template item: its schedule template's kind, else whether it has a catalogue key (a duty has one). */
 export interface TemplateItemKindFields {
   scheduleTemplate: { kind: string } | null
-  legacyPartId: number | null
-  legacyServiceId: number | null
+  key: string | null
 }
 
 /**
- * An item's kind (plan 9b): a programme's items are parts, a duty schedule's duties. An item no schedule template
- * holds (`scheduleTemplateId` null, still owned by its kind) is a part when it mirrors a part and a duty when it mirrors
- * a duty. Null for an item of neither: a reader leaves it out and logs it.
+ * An item's kind (plan 9b): a programme's items are parts, a duty schedule's duties. An item no schedule template holds
+ * (`scheduleTemplateId` null, still owned by its kind) is a duty when it has a catalogue key, a part when it has none:
+ * a part never has one, a duty always does, whether the old rows wrote it or the app did.
  */
-export function templateItemKind(item: TemplateItemKindFields): TemplateItemKind | null {
+export function templateItemKind(item: TemplateItemKindFields): TemplateItemKind {
   if (item.scheduleTemplate?.kind === ScheduleKind.Programme) return 'part'
   if (item.scheduleTemplate?.kind === ScheduleKind.Duty) return 'service'
-  if (item.legacyPartId != null) return 'part'
-  if (item.legacyServiceId != null) return 'service'
-  return null
+  return item.key == null ? 'part' : 'service'
 }
 
 // The same rule as templateItemKind, as where clauses: a reader filters in the query with these and counts with the function.
 /** The parts of a kind or of a schedule template: the items templateItemKind calls parts. */
 export const TEMPLATE_PART_ITEMS = {
-  OR: [
-    { scheduleTemplate: { kind: ScheduleKind.Programme } },
-    { scheduleTemplateId: null, legacyPartId: { not: null } },
-  ],
+  OR: [{ scheduleTemplate: { kind: ScheduleKind.Programme } }, { scheduleTemplateId: null, key: null }],
 } satisfies Prisma.TemplateItemWhereInput
 /** The duties of a kind or of a schedule template. */
 export const TEMPLATE_SERVICE_ITEMS = {
-  OR: [{ scheduleTemplate: { kind: ScheduleKind.Duty } }, { scheduleTemplateId: null, legacyServiceId: { not: null } }],
+  OR: [{ scheduleTemplate: { kind: ScheduleKind.Duty } }, { scheduleTemplateId: null, key: { not: null } }],
 } satisfies Prisma.TemplateItemWhereInput
 
 /** What a reader selects of a template item to project it: its kind, its keys, its allowed roles and its order. */
@@ -236,7 +230,7 @@ export function countItems(items: TemplateItemKindFields[]): TemplateItemCounts 
 /** What withProgrammeCounts reads of a kind: its items not placed in a schedule template, and its schedule templates. */
 export interface ProgrammeCountRow {
   key: string | null
-  items: { legacyPartId: number | null; legacyServiceId: number | null; scheduleTemplate: { kind: string } | null }[]
+  items: { key: string | null; scheduleTemplate: { kind: string } | null }[]
   scheduleTemplates: { scheduleTemplate: { kind: string; _count: { items: number } } }[]
 }
 
