@@ -98,10 +98,8 @@ describe('importEvents', () => {
         contentChangedAt: null,
       },
     })
-    expect(db.eventTemplate.updateMany).toHaveBeenCalledWith({
-      where: { congregationId: 1 },
-      data: { generatedUntil: null },
-    })
+    // The kinds' own marks are written by nothing (8a-3b).
+    expect(db.eventTemplate.updateMany).not.toHaveBeenCalled()
     // The repetitions seeding gave it go with their marks: each kind gets its own from the archive's events.
     expect(db.recurrenceRule.deleteMany).toHaveBeenCalledWith({ where: { congregationId: 1 } })
     expect(db.event.create).toHaveBeenCalledTimes(1)

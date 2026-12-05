@@ -53,12 +53,11 @@ export async function importEvents(
       .filter(template => template.key === EventTemplateKey.DayOff)
       .map(template => template.id),
   )
-  // A fresh congregation's seeded untouched events go — never one with counts — with every kind's mark and seeded
-  // repetition: the job starts again after the last imported meeting, on the archive's weekdays (see importMeetings).
+  // A fresh congregation's seeded untouched events go — never one with counts — with every seeded repetition: the job
+  // starts again after the last imported meeting, on the archive's weekdays (see importMeetings).
   await db.event.deleteMany({
     where: { congregationId, ...UNTOUCHED_EVENT },
   })
-  await db.eventTemplate.updateMany({ where: { congregationId }, data: { generatedUntil: null } })
   await db.recurrenceRule.deleteMany({ where: { congregationId } })
 
   // From 2.19 the absences come from their own file (importAbsences); a day-off it does not cover, and every day-off of

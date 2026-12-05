@@ -14,7 +14,7 @@ vi.mock('~/shared/domain/roles.server', () => ({
 const { importEventTemplates } = await import('./import-event-templates.server')
 const { EntityIdMap } = await import('./data-transfer.type')
 
-// The kind as written: what the archive said of its recurrence is read from it (8a-3a).
+// The kind as written, with its own hours: what the archive said of its recurrence is read from the archive alone (8a-3b).
 const WRITTEN = { startTime: '19:00', endTime: '20:45' }
 
 const db = {
@@ -120,45 +120,37 @@ describe('importEventTemplates — attendance', () => {
 describe('importEventTemplates — hours', () => {
   // Before v2.16 the archive had no hours: a restored template kept the hours the congregation it landed in already
   // had (the seeded ones) or got the default 19:00 – 21:00, and the meetings created ahead took those hours.
-  it('restores the hours an archive carries, on an existing template and a new one', async () => {
+  // The kind's own weekday, hours and flag are written by nothing (8a-3b); its recurrence takes them from the archive.
+  it('answers the weekday and hours an archive carries for each kind, and writes none of them on it', async () => {
     db.eventTemplate.findFirst.mockResolvedValueOnce({ id: 30 }).mockResolvedValueOnce(null)
     readNdjsonFile.mockResolvedValue([
       template({ startTime: '19:30', endTime: '21:15' }),
-      template({ id: 4, key: 'weekend-meeting', startTime: '10:00', endTime: '11:45' }),
+      template({ id: 4, key: 'weekend-meeting', weekDay: 6, startTime: '10:00', endTime: '11:45' }),
     ])
 
-    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+    const archived = await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
 
-    const updated = db.eventTemplate.update.mock.calls[0][0].data
-    const created = db.eventTemplate.create.mock.calls[0][0].data
-    expect([updated.startTime, updated.endTime, created.startTime, created.endTime]).toEqual([
-      '19:30',
-      '21:15',
-      '10:00',
-      '11:45',
+    for (const { data } of [db.eventTemplate.update.mock.calls[0][0], db.eventTemplate.create.mock.calls[0][0]]) {
+      for (const column of ['weekDay', 'isRecurring', 'startTime', 'endTime', 'generatedUntil']) {
+        expect(data).not.toHaveProperty(column)
+      }
+    }
+    expect([archived.get(30), archived.get(900)]).toEqual([
+      { weekDay: 4, startTime: '19:30', endTime: '21:15', generatedUntil: null },
+      { weekDay: 6, startTime: '10:00', endTime: '11:45', generatedUntil: null },
     ])
   })
 
-  it('leaves an existing template’s hours alone when the archive has none (before v2.16)', async () => {
-    db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
-    readNdjsonFile.mockResolvedValue([template()])
+  it('gives an archive without hours (before v2.16) the hours a new type always had, on an existing kind too', async () => {
+    db.eventTemplate.findFirst.mockResolvedValueOnce({ id: 30 }).mockResolvedValueOnce(null)
+    readNdjsonFile.mockResolvedValue([template(), template({ id: 4, key: 'field-service' })])
 
-    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
+    const archived = await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
 
-    const [[{ data }]] = db.eventTemplate.update.mock.calls
-    expect(data).not.toHaveProperty('startTime')
-    expect(data).not.toHaveProperty('endTime')
-  })
-
-  it('gives a new template from an archive without hours the default ones', async () => {
-    db.eventTemplate.findFirst.mockResolvedValue(null)
-    readNdjsonFile.mockResolvedValue([template({ key: 'field-service' })])
-
-    await importEventTemplates({} as never, db as never, new EntityIdMap(), 1)
-
-    const [[{ data }]] = db.eventTemplate.create.mock.calls
-    expect(data).not.toHaveProperty('startTime')
-    expect(data).not.toHaveProperty('endTime')
+    expect([archived.get(30), archived.get(900)]).toEqual([
+      { weekDay: 4, startTime: '19:00', endTime: '21:00', generatedUntil: null },
+      { weekDay: 4, startTime: '19:00', endTime: '21:00', generatedUntil: null },
+    ])
   })
 })
 

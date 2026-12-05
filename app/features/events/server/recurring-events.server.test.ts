@@ -143,13 +143,11 @@ describe('extendRecurringEvents', () => {
     expect(order.indexOf('mark')).toBeGreaterThan(0)
   })
 
-  it('raises the template’s mark to the horizon', async () => {
+  // Each repetition carries its own mark; the template's is written by nothing (8a-3b).
+  it('leaves the template’s own mark alone', async () => {
     await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
 
-    expect(mockDb.eventTemplate.update).toHaveBeenCalledWith({
-      where: { id_congregationId: { id: 6, congregationId: 1 } },
-      data: { generatedUntil: '2027-01-16' },
-    })
+    expect(mockDb.eventTemplate.update).not.toHaveBeenCalled()
   })
 
   it('starts after the last event on the first run', async () => {
@@ -211,15 +209,12 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
     expect(mockDb.event.createMany).toHaveBeenCalled()
   })
 
-  it('starts after the repetition’s own mark, and raises both to the horizon', async () => {
-    // The repetition passed 7 January; the kind's mark is behind, never read.
+  it('starts after the repetition’s own mark, and raises it to the horizon', async () => {
+    // The repetition passed 7 January; the kind's mark is behind, never read nor written (8a-3b).
     ruleMark = '2027-01-07'
     await run()
     expect(createdDays()).toEqual(['2027-01-14'])
-    expect(mockDb.eventTemplate.update).toHaveBeenCalledWith({
-      where: { id_congregationId: { id: 6, congregationId: 1 } },
-      data: { generatedUntil: '2027-01-16' },
-    })
+    expect(mockDb.eventTemplate.update).not.toHaveBeenCalled()
     expect(mockDb.recurrenceRule.update).toHaveBeenCalledWith({
       where: { id_congregationId: { id: 76, congregationId: 1 } },
       data: { generatedUntil: '2027-01-16' },

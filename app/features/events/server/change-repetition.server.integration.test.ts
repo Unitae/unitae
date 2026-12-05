@@ -423,8 +423,8 @@ describe('changeRepetition, then the job', () => {
     expect(days.slice(-2)).toEqual(['2027-01-18', '2027-01-25'])
   })
 
-  // The kind's mark kept in step with its only repetition's, for the job before 8a-3a, which reads the later (T9).
-  it('keeps its kind’s mark in step when changed in place', async () => {
+  // Nothing writes the kind's own mark any more (8a-3b): no job since 8a-3a reads it.
+  it('leaves its kind’s mark alone when changed in place', async () => {
     const marks = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId, { weekDay: 4, validFrom: '2026-12-04', generatedUntil: '2027-01-26' })
       await change(tx, f, { from: '2026-12-04', weekDay: 1 })
@@ -434,7 +434,7 @@ describe('changeRepetition, then the job', () => {
       }
     })
     expect(marks.rule).not.toBeNull()
-    expect(marks.kind).toBe(marks.rule)
+    expect(marks.kind).toBeNull()
   })
 
   it('keeps that week’s event when the new weekday falls before its first day', async () => {

@@ -249,11 +249,8 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
     const config = MEETINGS[kind]
     const template = await prisma.eventTemplate.findFirstOrThrow({ where: { key: keys[kind], congregationId } })
     templateIds[kind] = template.id
-    await prisma.eventTemplate.update({
-      where: { id: template.id },
-      data: { weekDay: config.weekDay, startTime: config.start, endTime: config.end },
-    })
-    // Its seeded repetition meets as the congregation does (8a-3a: the job no longer reads the kind's own weekday).
+    // Its seeded repetition meets as the congregation does: the kind's own weekday and hours are neither read (8a-3a) nor
+    // written (8a-3b).
     await prisma.recurrenceRule.updateMany({
       where: { eventKindId: template.id, congregationId },
       data: { weekDay: config.weekDay, startTime: config.start, endTime: config.end },

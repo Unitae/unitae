@@ -303,22 +303,13 @@ async function writeRule(
 ): Promise<number> {
   const { from, inPlace, congregationId } = ctx
   const key = { id_congregationId: { id: rule.id, congregationId } }
-  // Its own mark says what was made: the kind's is never read (8a-3a), every job since PR 7 raising both. The kind's only
-  // repetition still keeps the kind's in step, for the job before.
-  const only = (await db.recurrenceRule.count({ where: { eventKindId: rule.eventKindId, congregationId } })) === 1
+  // Its own mark says what was made: the kind's is neither read (8a-3a) nor written (8a-3b).
   const made = rule.generatedUntil
   // A mark before its first day is of nothing it made: no week of it is done.
   const generatedUntil = made != null && made < rule.validFrom ? made : weeksDone(made, rule.weekDay)
   if (inPlace) {
     await db.recurrenceRule.update({ where: key, data: { ...values, generatedUntil } })
     await writeAudience(db, { recurrenceRuleId: rule.id }, audience, congregationId)
-    // Still its kind's only repetition, whose mark the job would read past it: both say the same weeks.
-    if (only) {
-      await db.eventTemplate.update({
-        where: { id_congregationId: { id: rule.eventKindId, congregationId } },
-        data: { generatedUntil },
-      })
-    }
     return rule.id
   }
   await db.recurrenceRule.update({ where: key, data: { validUntil: addDays(from, -1) } })
