@@ -4,6 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { type ItemTables, readNewItems, readOldItems } from '~/tests/helpers/item-mirror'
 import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { unattachedItems } from '~/tests/helpers/unattached-items'
 
 // Parts and duties are one item (plan T12). The writers write the item tables alone; triggers still copy every write of
 // the eight old item tables into TemplateItem, Item and their allowed roles, and that copy is what these check. The
@@ -60,11 +61,12 @@ function mirroredRowsOnly(tables: ItemTables): ItemTables {
   }
 }
 
-/** The tables without a template item's schedule template (see mirroredRowsOnly). */
+/** The tables without the filing: a template item's schedule template, an item's schedule and its stamp (attaching one writes the items alone, so the old rows stay as they were; a directly written item is stamped when it is written). */
 function withoutFiling(tables: ItemTables): ItemTables {
   return {
     ...tables,
     templateItems: tables.templateItems.map(({ scheduleTemplateId: _filed, ...row }) => row),
+    items: tables.items.map(({ scheduleId: _scheduled, updatedAt: _touched, ...row }) => row),
   }
 }
 
@@ -243,7 +245,7 @@ describe('old item tables mirrored into the new ones', () => {
   })
 
   it('removes one slot of allowed roles and keeps the other, on templates, programmes and duties', async () => {
-    await inCongregation(async ({ db, congregationId, actorId, inStep, templateId, roleId }) => {
+    await inCongregation(async ({ db, congregationId, actorId, templateId, roleId }) => {
       const midweek = await templateId('midweek-meeting')
       const templatePart = await db.templatePart.findFirstOrThrow({ where: { templateId: midweek } })
       const templateService = await db.templateServicePart.findFirstOrThrow({ where: { templateId: midweek } })
@@ -446,7 +448,7 @@ describe('old item tables mirrored into the new ones', () => {
         },
       })
       const part = await db.eventPart.create({ data: { eventId: event.id, name: 'Lecture', order: 2, congregationId } })
-      await attachEventItems(db, [event.id], congregationId)
+      await attachEventItems(db, await unattachedItems(db, congregationId, [event.id]), congregationId)
       await db.eventPart.update({ where: { id: part.id }, data: { assigneeId: member.id, topic: 'Actes 2' } })
 
       expect(

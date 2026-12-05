@@ -217,35 +217,36 @@ export async function setEventSchedulesStatus(
  * `keepStatuses`, the statuses the schedules have stay (a restored archive's own); a schedule made here still takes
  * its event's.
  */
+/** An item a restore left with no schedule: its event, and the kind of schedule it belongs to (the archive's part or duty). */
+export type UnattachedItem = { itemId: number; eventId: number; kind: ScheduleKind }
+
+/**
+ * Gives the restored items their schedule: each event's programme (or duty schedule) of the item's kind, made when the
+ * event has none, the event's status taken (a restore keeps the old rule). Then the schedules' statuses follow the
+ * events' (scheduleStatusFor's rule). `items` lists what the restore left without one, so an item the app moved on from
+ * is never touched.
+ */
 export async function attachEventItems(
   db: TransactionClient,
-  eventIds: number[],
+  items: readonly UnattachedItem[],
   congregationId: number,
   { keepStatuses = false }: { keepStatuses?: boolean } = {},
 ) {
-  if (eventIds.length === 0) return
-  const unattached = { where: { scheduleId: null } }
+  if (items.length === 0) return
+  const eventIds = [...new Set(items.map(item => item.eventId))]
   const events = await db.event.findMany({
     where: { id: { in: eventIds }, congregationId },
-    select: {
-      id: true,
-      status: true,
-      _count: { select: { eventParts: unattached, eventServiceParts: unattached } },
-    },
+    select: { id: true, status: true },
   })
   for (const event of events) {
-    const where = { eventId: event.id, congregationId, scheduleId: null }
-    if (event._count.eventParts > 0) {
-      const scheduleId = await eventScheduleId(db, event.id, ScheduleKind.Programme, congregationId, {
-        takeEventStatus: true,
+    for (const kind of [ScheduleKind.Programme, ScheduleKind.Duty]) {
+      const itemIds = items.filter(item => item.eventId === event.id && item.kind === kind).map(item => item.itemId)
+      if (itemIds.length === 0) continue
+      const scheduleId = await eventScheduleId(db, event.id, kind, congregationId, { takeEventStatus: true })
+      await db.item.updateMany({
+        where: { id: { in: itemIds }, congregationId, scheduleId: null },
+        data: { scheduleId },
       })
-      await db.eventPart.updateMany({ where, data: { scheduleId } })
-    }
-    if (event._count.eventServiceParts > 0) {
-      const scheduleId = await eventScheduleId(db, event.id, ScheduleKind.Duty, congregationId, {
-        takeEventStatus: true,
-      })
-      await db.eventServicePart.updateMany({ where, data: { scheduleId } })
     }
   }
   if (keepStatuses) return

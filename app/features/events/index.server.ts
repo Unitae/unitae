@@ -1,7 +1,7 @@
 // Public server-only surface of the events feature.
 
 export { releaseAccountEvents } from './server/account-events.server'
-export { kindOfSlot } from './server/allowed-roles.server'
+export { DUTY_SLOT, ITEM_SLOT, kindOfSlot, type PartRoleKind } from './server/allowed-roles.server'
 export { type LastWeekMeeting, listLastWeekAttendance, listMeetingsUnderWay } from './server/attendance.queries'
 export { audienceChoices } from './server/audience-choices.queries'
 export { createScheduleTemplate } from './server/create-schedule-template.server'
@@ -113,7 +113,7 @@ export {
   type KindResponsibleRoles,
   syncTemplateScheduleTemplates,
 } from './server/schedule-templates.server'
-export { attachEventItems } from './server/schedules.server'
+export { attachEventItems, type UnattachedItem } from './server/schedules.server'
 export { PART_PRESET_COUNT, seedDefaultPartPresets } from './server/seed-part-presets.server'
 export { seedDefaultTemplates } from './server/seed-templates.server'
 export { asSystemContent } from './server/system-content.server'
