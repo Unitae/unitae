@@ -36,7 +36,7 @@ Em **Reuniões › Eventos**, cada evento ocupa uma linha: o dia, a hora, o nome
 
 ## O calendário
 
-**Calendário**, ao lado de **Lista** no topo da página, mostra uma semana de cada vez: cada evento no seu dia e à sua hora, com a cor do seu tipo, e os eventos de vários dias numa faixa por baixo dos dias. Um contorno tracejado indica que um planeamento que pode ver ainda é um rascunho; um fundo cinzento, que não vê nenhum. Os eventos para grupos à mesma hora, como a pregação por grupo, ficam num só bloco, que propõe o evento de cada grupo. **Hoje** e as setas mudam de semana, e **Filtros** escolhe os **Tipos**, os mesmos da lista. A lista continua a ser o sítio onde se prepara e publica.
+**Calendário**, ao lado de **Lista** no topo da página, mostra uma semana de cada vez: cada evento no seu dia e à sua hora, com a cor do seu tipo, e os eventos de vários dias numa faixa por baixo dos dias. Um contorno tracejado indica que um planeamento que pode ver ainda é um rascunho; um fundo cinzento, que não vê nenhum. Os eventos para grupos à mesma hora, como a pregação por grupo, ficam num só bloco, que propõe o evento de cada grupo. **Hoje** e as setas mudam de semana, e **Filtros** escolhe os **Tipos**, os mesmos da lista. A lista continua a ser o sítio onde se prepara e publica. Num telemóvel, os dias da semana seguem-se uns por baixo dos outros, só os que têm um evento.
 
 ## Eventos de vários dias
 

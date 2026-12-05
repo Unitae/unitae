@@ -40,7 +40,10 @@ function byGroupName(together: Together<ProgrammeRowData>): Together<ProgrammeRo
 }
 
 /** What a block says beside its name: its hours when it has some, the groups it merges (« 2 groupes : NORD, SUD »), its state. */
-function details(block: { together: Together<ProgrammeRowData>; marks: CalendarMarks }, hours?: string): string[] {
+export function details(
+  block: { together: Together<ProgrammeRowData>; marks: CalendarMarks },
+  hours?: string,
+): string[] {
   const groups = groupNames([...new Set(block.together.flatMap(each => each.groups))])
   return [
     ...(hours == null ? [] : [hours]),
@@ -53,7 +56,7 @@ function details(block: { together: Together<ProgrammeRowData>; marks: CalendarM
  * A block's frame: its type's colour on its left edge (the list's dot), dashed while a schedule seen is a draft, a grey
  * ground while none is seen (TourB-Calendrier). The colour is the type's own, chosen in Réglages; text never wears it.
  */
-function frame(row: ProgrammeRowData, marks: CalendarMarks): { className: string; style: CSSProperties } {
+export function frame(row: ProgrammeRowData, marks: CalendarMarks): { className: string; style: CSSProperties } {
   return {
     className: cn(
       'border-border block overflow-hidden rounded-md border border-l-[3px] text-left text-xs leading-tight outline-none',
@@ -74,7 +77,7 @@ const eventPath = (row: ProgrammeRowData) => `/programs/events/${row.id}`
  * What clicking a block does: open its event, or, for events for groups merged into one block, a small menu with one
  * line per event, named by its groups (user, 2026-12-04).
  */
-function Opener({
+export function Opener({
   together,
   label,
   className,
