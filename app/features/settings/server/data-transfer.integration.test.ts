@@ -698,6 +698,8 @@ describe('Export/Import round-trip', () => {
     expect(entityCounts.events).toBe(1)
     expect(entityCounts.attendance).toBe(1)
     expect(entityCounts['event-kind-fields']).toBe(2)
+    // A type's old responsibles no longer travel (2.37, plan 9a), though the source still holds such rows.
+    expect(zip.file('data/programme-template-responsibles.ndjson')).toBeNull()
     expect(entityCounts['event-field-values']).toBe(2)
     // Written even with none: its presence tells a 2.19 archive's restore to take the absences from it.
     expect(entityCounts.absences).toBe(0)
@@ -1585,7 +1587,7 @@ describe('AuditLog importer rewrites legacy entityType strings', () => {
 // gone and has to be re-picked, which is the same outcome the migration produced in place.
 describe('pre-2.7 template responsibles', () => {
   it('imports a legacy archive without failing, dropping the user-shaped rows', async () => {
-    const { importTemplateResponsibles } = await import('./import-event-templates.server')
+    const { importTemplateResponsibles } = await import('./import-template-responsibles.server')
     const cong = await testDb.congregation.create({
       data: { name: `Legacy Resp ${ts}`, slug: `legacy-resp-${ts}`, active: true },
     })
@@ -1619,7 +1621,7 @@ describe('pre-2.7 template responsibles', () => {
   })
 
   it('imports a 2.7 archive by remapping the roleId', async () => {
-    const { importTemplateResponsibles } = await import('./import-event-templates.server')
+    const { importTemplateResponsibles } = await import('./import-template-responsibles.server')
     const cong = await testDb.congregation.create({
       data: { name: `New Resp ${ts}`, slug: `new-resp-${ts}`, active: true },
     })
@@ -1666,7 +1668,7 @@ describe('pre-2.7 template responsibles', () => {
 // constraint and abort the whole import over one delegation row.
 describe('template responsible scope on import', () => {
   it('normalises an unrecognised scope to the whole-event delegation', async () => {
-    const { importTemplateResponsibles } = await import('./import-event-templates.server')
+    const { importTemplateResponsibles } = await import('./import-template-responsibles.server')
     const cong = await testDb.congregation.create({
       data: { name: `Scope Resp ${ts}`, slug: `scope-resp-${ts}`, active: true },
     })
@@ -1705,7 +1707,7 @@ describe('template responsible scope on import', () => {
   })
 
   it('keeps a service scope through the importer', async () => {
-    const { importTemplateResponsibles } = await import('./import-event-templates.server')
+    const { importTemplateResponsibles } = await import('./import-template-responsibles.server')
     const cong = await testDb.congregation.create({
       data: { name: `Svc Resp ${ts}`, slug: `svc-resp-${ts}`, active: true },
     })

@@ -11,6 +11,8 @@ vi.mock('./import-event-templates.server', () => ({
   importTemplatePartAllowedRoles: step('template part roles'),
   importTemplateServiceParts: step('template services'),
   importTemplateServicePartAllowedRoles: step('template service roles'),
+}))
+vi.mock('./import-template-responsibles.server', () => ({
   importTemplateResponsibles: step('template responsibles'),
 }))
 vi.mock('./import-events.server', () => ({

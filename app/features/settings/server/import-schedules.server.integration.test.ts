@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { EntityIdMap } from './data-transfer.type'
-import type { KindResponsibles } from './import-event-templates.server'
+import type { KindResponsibles } from './import-template-responsibles.server'
 import { writeNdjsonFile } from './ndjson-archive'
 
 const adapter = new PrismaPg({

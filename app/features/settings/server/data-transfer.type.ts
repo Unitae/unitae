@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.36'
+export const ARCHIVE_VERSION = '2.37'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -134,6 +134,10 @@ export const ARCHIVE_VERSION = '2.36'
 // out (and logging) those that did not come back; the event, repetition or kind stays private. A kind counted midweek or
 // weekend comes back for everyone. An existing kind without a line keeps its default, so that a restore opens nothing. A
 // 2.35 or older archive has no such file: its events are for everyone.
+// v2.37 stops carrying `programme-template-responsibles.ndjson`: a type holds no responsibles of its own besides its
+// role (`responsibleRoleId`, 2.26), each schedule template carrying its own (2.21). A restore still reads the file from
+// an older archive, without writing it anywhere: for a 2.20 or older archive, which has no schedule templates, it gives
+// their responsibles as migrating live data did, the duties inheriting the programme's; a newer archive's says nothing.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
@@ -173,6 +177,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.34',
   '2.35',
   '2.36',
+  '2.37',
 ] as const
 
 export interface ManifestJson {

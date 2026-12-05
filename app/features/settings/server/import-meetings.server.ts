@@ -10,7 +10,6 @@ import {
   importEventTemplates,
   importTemplatePartAllowedRoles,
   importTemplateParts,
-  importTemplateResponsibles,
   importTemplateServicePartAllowedRoles,
   importTemplateServiceParts,
 } from './import-event-templates.server'
@@ -28,6 +27,7 @@ import { importMeetingRooms } from './import-meeting-rooms.server'
 import { importPartPresets } from './import-part-presets.server'
 import { importRecurrenceRules } from './import-recurrence-rules.server'
 import { importEventSchedules, importScheduleTemplates, settleImportedSchedules } from './import-schedules.server'
+import { importTemplateResponsibles } from './import-template-responsibles.server'
 import { importTemplateRooms } from './import-template-rooms.server'
 import { hasNdjsonFile } from './ndjson-archive'
 

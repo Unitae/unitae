@@ -22,7 +22,7 @@ Decisions D1–D77 are in the spec; the plan adds no product decision of its own
 | T5 | **`applyTemplateToEvent` splits in two** (PR 5): « Ajouter un planning » (from a schedule template, appended as a new schedule) and « Changer le type » (the event's kind, an event edit). | Today one action re-points `templateId` — which changes who is responsible — and appends parts and services. |
 | T6 | **Rules get their own expand step** (PR 7), after schedules are switched, instead of being backfilled with schedules. The kind-level weekday, hours and `generatedUntil` are written until PR 8 and dropped in PR 10; the lock stays on the kind's row. | Keeps PR 3 to one concern; the recurring job changes in one PR. |
 | T7 | **Every expand PR's successor re-runs its backfill** for rows the previous image wrote during the rollout (absences in PR 2, the whole schedules backfill in PR 4), keyed so a re-run attaches to what exists, before anything reads or drops the old shape. | The old image keeps writing the old shape until the new one replaces it. |
-| T9 | **A contract is two releases**: one image stops reading and writing the old shape, the next release's migration drops it. `Event.status` stops being written in PR 5, `TemplateResponsible` and the template items' `templateId` in PR 6, the kind-level weekday/hours/mark stop being read in 8a-3a and written in 8a-3b, `Absence.legacyEventId` in PR 2. The items keep their `eventId`, held equal to their schedule's by a composite foreign key. | The migration runs while the previous image still serves. |
+| T9 | **A contract is two releases**: one image stops reading and writing the old shape, the next release's migration drops it. `Event.status` was to stop being written in PR 5 and `TemplateResponsible` and the template items' `templateId` in PR 6 (they were not: PR 9 makes the readers and writers left move first, §15), the kind-level weekday/hours/mark stop being read in 8a-3a and written in 8a-3b, `Absence.legacyEventId` in PR 2. The items keep their `eventId`, held equal to their schedule's by a composite foreign key. | The migration runs while the previous image still serves. |
 | T10 | **`Event.origin`** (`job` / `manual` / `import`) replaces « null author » as the sign of a job-made meeting (PR 0). | Clearing an author (account deletion) must never turn a hand-made event into one a template move may delete. |
 | T11 | **One event per occurrence, by constraint**: `Event.occurrenceDay` and a unique index on (`recurrenceRuleId`, `occurrenceDay`) (PR 7). The job inserts with `ON CONFLICT DO NOTHING`; dedupe and moves key on the rule, never on the kind and the day. | Eight rules of one kind share weekdays; a day-keyed check would skip one rule's events and let a split delete another rule's meeting. |
 | T8 | **One archive bump per PR that changes the format**, numbered in merge order from 2.16. Each previous version joins `SUPPORTED_ARCHIVE_VERSIONS` and has an import mapping, tested by importing an archive of that version kept as a fixture. | Same rule as every bump so far. |
@@ -888,13 +888,33 @@ kind's last rule nulls its weekday: an image that stopped that write would let a
 
 ## 15. PR 9 — Schedules, contract
 
-Once PR 8's image runs, and nothing reads or writes them any more (T9): drop `Event.status` (unwritten
-since PR 5), `TemplateResponsible` and the template items' `templateId` (unwritten since PR 6), the eight
-old item tables (`TemplatePart`, `TemplateServicePart`, `EventPart`, `EventServicePart` and their allowed
-roles, unwritten since PR 5) and the items' legacy keys (T12);
-`scheduleId` becomes required on items and `scheduleTemplateId` on template items. The items keep
-their `eventId` (composite foreign key, PR 3). Readers left on the dropped columns fail the full suite
-against the migrated schema first (the data-migration check).
+Drop `Event.status`, `TemplateResponsible`, the template items' `templateId`, the eight old item tables (`TemplatePart`,
+`TemplateServicePart`, `EventPart`, `EventServicePart` and their allowed roles), `TemplatePartRoom` and the items'
+legacy keys (T12); `scheduleId` becomes required on items and `scheduleTemplateId` on template items. The items keep
+their `eventId` (composite foreign key, PR 3).
+
+The inventory (2026-12-05) found them still in use, contrary to « unwritten since PR 5/6 »: Réglages still writes the
+kinds' and schedule templates' parts and duties to the old template tables, which triggers copy into items (hence
+`TemplateItem.templateId`); the demo seed, the archive import and `attachEventItems` still write the old event tables;
+a template part's rooms (`TemplatePartRoom`) have no item twin yet; `Event.status` still decides an event holding no
+schedule (`VISIBLE_EVENT`, the list's « Brouillon », « Tout publier »); `TemplateResponsible` was still read by the
+schedule-template sync, the restore and the export. So PR 9 ships in steps, each released before the drop (T9):
+
+- **9a, the type's old responsible.** Nothing writes or reads `TemplateResponsible` but the drop's cleanup: its dead
+  writer goes, the sync no longer gives a new schedule template the type's old responsible (D54, §10), a restore reads
+  an archive's without writing it (2.20 and older give their schedule templates theirs, as migrating did), the export
+  stops writing it (archive 2.37).
+- **9b, Réglages writes template items.** Kinds' and schedule templates' parts and duties, their allowed roles and
+  rooms (a `TemplateItemRoom` replacing `TemplatePartRoom`), the preset counts and the export read and write template
+  items; the template side's triggers then copy nothing.
+- **9c, the seed, the import and the restore write items.** Old archives keep restoring, their old files read into
+  items.
+- **9d, events have no status (D64), an event holding no schedule following D46** (user, 2026-12-05): it has no
+  publication of its own and shows wherever a surface takes its kind, filtered by its audience; no « Brouillon » nor
+  « Tout publier » for it. Every reader moves to schedules; a restore still reads an older archive's status.
+- **9e, the drop**, once nothing reads or writes them: the triggers and their functions, the legacy keys, the tables,
+  the columns, the NOT NULLs (after a backfill of items without a schedule). Readers left fail the full suite against
+  the migrated schema first (the data-migration check).
 
 ## 16. PR 10 — Rule contract
 

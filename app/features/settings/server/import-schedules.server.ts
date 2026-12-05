@@ -4,7 +4,7 @@ import { applyKindResponsibles, attachEventItems, syncTemplateScheduleTemplates 
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
-import type { KindResponsibles } from './import-event-templates.server'
+import type { KindResponsibles } from './import-template-responsibles.server'
 import { readNdjsonFile } from './ndjson-archive'
 
 const logger = createLogger('import-schedules')
