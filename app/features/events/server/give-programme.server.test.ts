@@ -31,7 +31,7 @@ const db = {
   item: { create: vi.fn() },
   schedule: { count: vi.fn().mockResolvedValue(0) },
   itemAllowedRole: { createMany: vi.fn() },
-  templatePartRoom: { findMany: vi.fn() },
+  templateItem: { findMany: vi.fn() },
 }
 
 const CTX = { congregationId: 7, timezone: 'Europe/Paris', actorId: 42 }
@@ -94,7 +94,7 @@ beforeEach(() => {
     duty: kinds.includes('duty') ? 78 : null,
   }))
   db.item.create.mockResolvedValueOnce({ id: 700 }).mockResolvedValueOnce({ id: 800 })
-  db.templatePartRoom.findMany.mockResolvedValue([])
+  db.templateItem.findMany.mockResolvedValue([])
 })
 
 describe('giveProgramme', () => {

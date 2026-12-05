@@ -38,7 +38,6 @@ const LEFT: Record<string, number> = {
   'app/features/events/server/reorder-services.server.ts': 2,
   'app/features/events/server/schedule-templates.server.ts': 7,
   'app/features/events/server/seed-templates.server.ts': 2,
-  'app/features/events/server/template-item-reads.server.ts': 1,
   'app/features/events/server/template-items.server.ts': 12,
   'app/features/events/server/template-rooms.server.ts': 4,
   'app/features/events/server/template-sections.server.ts': 6,

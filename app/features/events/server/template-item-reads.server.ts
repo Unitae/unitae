@@ -10,7 +10,7 @@ import { createLogger } from '~/shared/infra/logger.server'
 // the old ids, which the forms post back and the item projection and the archive carry, until the writers move (9c).
 // The template item's own id travels as `templateItemId`: what an item made from the template points at (plan T12), and
 // what a repetition's assignees are keyed by already (only the archive turns them into the old ids).
-// Rooms have no item twin yet (TemplatePartRoom), so their one read stays on the old table, here (partRoomsOf).
+// Rooms are read through the item twin (TemplateItemRoom, 9c): the rooms of a part's item, by its legacy id.
 
 const logger = createLogger('template-item-reads')
 
@@ -188,8 +188,8 @@ export interface TemplatePartRoomRead {
 }
 
 /**
- * The rooms of these template parts, by the legacy id, for the parts' placement (give-programme's placesOf). The one read
- * the template side keeps on the old table: TemplatePartRoom has no item twin until the rooms move (plan 9b).
+ * The rooms of these template parts, by the legacy id, for the parts' placement (give-programme's placesOf). Read from
+ * the items' room twin, which an old row's room rows are mirrored onto (plan 9c).
  */
 export async function partRoomsOf(
   db: TransactionClient,
@@ -198,12 +198,16 @@ export async function partRoomsOf(
 ): Promise<Map<number, TemplatePartRoomRead[]>> {
   const rooms = new Map<number, TemplatePartRoomRead[]>()
   if (partIds.length === 0) return rooms
-  const rows = await db.templatePartRoom.findMany({
-    where: { templatePartId: { in: partIds }, congregationId },
-    select: { templatePartId: true, roomId: true, room: { select: { name: true, key: true, order: true } } },
+  const items = await db.templateItem.findMany({
+    where: { legacyPartId: { in: partIds }, congregationId },
+    select: {
+      legacyPartId: true,
+      rooms: { select: { roomId: true, room: { select: { name: true, key: true, order: true } } } },
+    },
   })
-  for (const row of rows) {
-    rooms.set(row.templatePartId, [...(rooms.get(row.templatePartId) ?? []), { roomId: row.roomId, room: row.room }])
+  for (const item of items) {
+    if (item.legacyPartId === null) continue
+    rooms.set(item.legacyPartId, [...(rooms.get(item.legacyPartId) ?? []), ...item.rooms])
   }
   return rooms
 }
