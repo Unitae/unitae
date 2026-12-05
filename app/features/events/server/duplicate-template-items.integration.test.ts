@@ -84,7 +84,7 @@ describe('duplicateTemplate', () => {
             afterCopy,
             copy: await tx.eventTemplate.findFirstOrThrow({
               where: { id: copyId },
-              select: { weekDay: true, isRecurring: true },
+              select: { weekDay: true },
             }),
             links: (
               await tx.eventKindScheduleTemplate.findMany({
@@ -110,7 +110,8 @@ describe('duplicateTemplate', () => {
       counts: read?.before,
       copied: ['Du type', 'Du modèle', 'Porte'],
     })
-    expect(read?.copy).toEqual({ weekDay: null, isRecurring: false })
+    // Not its source's weekday: a copy takes its repetitions, not the kind's own columns, which nothing writes (8a-3b).
+    expect(read?.copy).toEqual({ weekDay: null })
     expect(read?.links).toEqual(read?.expected)
     expect(read?.later).toEqual([
       ['Du type', 'Du modèle', 'Ajoutée', 'Porte'],

@@ -14,8 +14,6 @@ export async function createEventTemplate(
     data: {
       name: data.name,
       key: data.key,
-      // Its repetitions say when it takes place (D77).
-      isRecurring: false,
       congregationId: data.congregationId,
     },
   })

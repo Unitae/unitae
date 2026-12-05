@@ -97,7 +97,7 @@ async function stop(
   for (const { id, validUntil } of plan.ended) {
     await db.recurrenceRule.update({ where: { id_congregationId: { id, congregationId } }, data: { validUntil } })
   }
-  await removeRules(db, chain, plan.removed, { congregationId, yesterday: addDays(dayOf(now, timeZone), -1) })
+  await removeRules(db, plan.removed, congregationId)
 
   const [rule] = chain
   if (rule == null) throw new Error('a repetition to stop')
@@ -162,28 +162,12 @@ async function deleteEvents(
 }
 
 /**
- * Deletes repetitions that never take place. A kind's mark says what was made for all it ever had, and the job before
- * 8a-3a read it with that of its only repetition, the later of the two: with one left or none, it goes back to
- * yesterday, or the weeks made for
- * the one that goes would pass for left out on purpose. Never to no mark at all: a first run would start after the kind's
- * last event, one that stayed among them. With none left the kind loses its weekday too, or the job before 8a-3a, which
- * still read it, would give it one (T9: kept until the writes stop).
+ * Deletes repetitions that never take place. The kind's own weekday and mark are left as they are: no job since 8a-3a
+ * reads them, and nothing writes them any more (8a-3b).
  */
-async function removeRules(
-  db: TransactionClient,
-  chain: Chain,
-  ids: number[],
-  { congregationId, yesterday }: { congregationId: number; yesterday: string },
-) {
-  const [rule] = chain
-  if (rule == null || ids.length === 0) return
+async function removeRules(db: TransactionClient, ids: number[], congregationId: number) {
+  if (ids.length === 0) return
   await db.recurrenceRule.deleteMany({ where: { id: { in: ids }, congregationId } })
-  const left = await db.recurrenceRule.count({ where: { eventKindId: rule.eventKindId, congregationId } })
-  if (left > 1) return
-  await db.eventTemplate.update({
-    where: { id_congregationId: { id: rule.eventKindId, congregationId } },
-    data: { generatedUntil: yesterday, ...(left === 0 && { weekDay: null }) },
-  })
 }
 
 async function lengthen(
@@ -201,17 +185,6 @@ async function lengthen(
     where: { id_congregationId: { id: to.id, congregationId } },
     data: { validUntil: to.validUntil, generatedUntil },
   })
-  const kind = await db.eventTemplate.findFirst({
-    where: { id: rule.eventKindId, congregationId },
-    select: { generatedUntil: true, _count: { select: { rules: true } } },
-  })
-  // The kind's only repetition ever keeps the kind's mark in step, for the job before 8a-3a (T9).
-  if (kind?._count.rules === 1) {
-    await db.eventTemplate.update({
-      where: { id_congregationId: { id: rule.eventKindId, congregationId } },
-      data: { generatedUntil: earlier(kind.generatedUntil, to.from) },
-    })
-  }
   audit({
     action: AuditAction.RecurrenceRuleUpdated,
     congregationId,

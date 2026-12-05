@@ -34,11 +34,8 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
       data: {
         name: tpl.name,
         key: tpl.key,
-        weekDay: tpl.weekDay,
-        isRecurring: tpl.isRecurring,
+        // Not its own weekday, hours nor flag (8a-3b): its recurrence, below, carries them.
         attendanceKind: tpl.attendanceKind,
-        startTime: tpl.startTime,
-        endTime: tpl.endTime,
         color: tpl.color,
         congregationId,
         parts: {

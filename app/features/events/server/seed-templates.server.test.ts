@@ -126,8 +126,10 @@ describe('seedDefaultTemplates', () => {
     const freeform = (calls[3][0] as { data: Record<string, unknown> }).data
 
     expect(freeform.key).toBe('freeform')
-    expect(freeform.isRecurring).toBe(false)
-    expect(freeform.weekDay).toBeNull()
+    // The kind's own weekday, hours and flag are written by nothing (8a-3b): its recurrences carry them.
+    for (const column of ['isRecurring', 'weekDay', 'startTime', 'endTime', 'generatedUntil']) {
+      expect(freeform).not.toHaveProperty(column)
+    }
     expect(freeform.color).toBe('#6366f1')
     expect((freeform.parts as { create: unknown[] }).create).toEqual([])
     expect((freeform.serviceParts as { create: unknown[] }).create).toEqual([])
