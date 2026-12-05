@@ -283,6 +283,45 @@ describe('settling the schedules of an archive that carries none (2.20 and older
     })
   })
 
+  // The settle step gives responsibles to the kinds the archive restored, never to a kind of the congregation's own the
+  // archive does not carry: its schedule templates keep theirs (plan 9a).
+  it('leaves alone the responsibles of a kind the archive does not carry', async () => {
+    await restored(async ({ db, congregationId, roleId, responsibles }) => {
+      const own = (await db.eventTemplate.create({ data: { name: 'Nettoyage', key: `own-${roleId}`, congregationId } }))
+        .id
+      await db.templateServicePart.create({
+        data: { name: 'Salle', key: `own-s-${roleId}`, templateId: own, congregationId },
+      })
+      await syncTemplateScheduleTemplates(db, own, congregationId)
+      await db.scheduleTemplate.updateMany({
+        where: { eventKinds: { some: { eventKindId: own } } },
+        data: { responsibleRoleId: roleId },
+      })
+
+      await settleImportedSchedules(new JsZip(), db, congregationId, [], responsibles)
+
+      const kept = await db.scheduleTemplate.findFirstOrThrow({ where: { eventKinds: { some: { eventKindId: own } } } })
+      expect(kept.responsibleRoleId).toBe(roleId)
+    })
+  })
+
+  // A 2.20 kind naming its own services responsible gives its duties that one, never the programme's.
+  it('gives the duties the services responsible an archived kind names', async () => {
+    await restored(async ({ db, congregationId, roleId, templateId }) => {
+      const service = (await db.role.create({ data: { key: `svc-${templateId}`, name: 'S', congregationId } })).id
+      const responsibles = new Map([[templateId, { programme: roleId, service }]])
+
+      await settleImportedSchedules(new JsZip(), db, congregationId, [], responsibles)
+
+      expect(
+        await db.scheduleTemplate.findMany({ select: { kind: true, responsibleRoleId: true }, orderBy: { id: 'asc' } }),
+      ).toEqual([
+        { kind: 'programme', responsibleRoleId: roleId },
+        { kind: 'duty', responsibleRoleId: service },
+      ])
+    })
+  })
+
   // A kind merged into one the congregation had keeps that one's schedule templates, which the sync no longer gives a
   // responsible past their creation (6b-1b): the settle step writes the archive's onto them, as the sync did before.
   it('puts the archive’s responsibles on schedule templates the kind already had', async () => {

@@ -1,7 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // Every writer of items, templates, responsibles and statuses also writes schedules and schedule templates (the schedules' expand step),

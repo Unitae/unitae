@@ -7,7 +7,10 @@ import { readNdjsonFile } from './ndjson-archive'
 
 const logger = createLogger('import-event-templates')
 
-/** The archive's responsible of each scope, by restored kind id, as it held them on the kind (plan 9a). */
+/**
+ * The archive's responsible of each scope, by restored kind id, as it held them on the kind (plan 9a): every kind the
+ * archive restored, one naming none with none.
+ */
 export type KindResponsibles = Map<number, KindResponsibleRoles>
 
 /**
@@ -17,6 +20,11 @@ export type KindResponsibles = Map<number, KindResponsibleRoles>
  */
 export async function importTemplateResponsibles(zip: JsZip, idMap: EntityIdMap): Promise<KindResponsibles> {
   const responsibles: KindResponsibles = new Map()
+  // Every kind restored, so the settle step tells a kind naming none from one of the congregation's own it left out.
+  for (const kind of await readNdjsonFile<{ id: number }>(zip, 'programme-templates')) {
+    const restored = idMap.getOptional('programme-templates', kind.id)
+    if (restored != null) responsibles.set(restored, { programme: null, service: null })
+  }
   const records = await readNdjsonFile<{
     id: number
     templateId: number

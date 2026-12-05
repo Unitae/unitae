@@ -1,7 +1,7 @@
-// Which slice of an event a TemplateResponsible row delegates: the spiritual programme, or the service parts (sono,
-// estrade, accueil, nettoyage), two jobs in a congregation and so two rows told apart by this column. No right reads
-// the scopes: the sync turns them into each schedule template's responsible (programme → programme, service → duties,
-// no fallback since 2026-11-24), and Réglages, the templates' managers' alone since 6a-1c, writes them until 6a-2.
+// Which slice of an event an old TemplateResponsible row delegated: the spiritual programme, or the service parts (sono,
+// estrade, accueil, nettoyage). Nothing writes nor reads those rows any more (plan 9a): a restore reads an older
+// archive's and gives them to its schedule templates (programme → programme, service → duties), which carry each
+// schedule's responsible.
 
 export const ResponsibilityScope = {
   Programme: 'programme',

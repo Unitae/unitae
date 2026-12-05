@@ -41,8 +41,8 @@ export async function syncTemplateScheduleTemplates(db: TransactionClient, templ
   if (!template || isSystemTemplate(template.key)) return
 
   const wanted = {
-    [ScheduleKind.Programme]: { hasItems: template._count.parts > 0, name: template.name, responsibleRoleId: null },
-    [ScheduleKind.Duty]: { hasItems: template._count.serviceParts > 0, name: null, responsibleRoleId: null },
+    [ScheduleKind.Programme]: { hasItems: template._count.parts > 0, name: template.name },
+    [ScheduleKind.Duty]: { hasItems: template._count.serviceParts > 0, name: null },
   }
 
   for (const kind of SCHEDULE_KINDS) {
@@ -61,10 +61,9 @@ async function syncScheduleTemplate(
     existing: { id: number; name: string | null; responsibleRoleId: number | null } | undefined
     hasItems: boolean
     name: string | null
-    responsibleRoleId: number | null
   },
 ) {
-  const { templateId, congregationId, kind, existing, hasItems, name, responsibleRoleId } = input
+  const { templateId, congregationId, kind, existing, hasItems, name } = input
   let scheduleTemplateId: number
   if (existing) {
     scheduleTemplateId = existing.id
@@ -76,7 +75,6 @@ async function syncScheduleTemplate(
         name,
         key: name == null ? UNNAMED_SCHEDULE_KEY[kind] : null,
         kind,
-        responsibleRoleId,
         congregationId,
         eventKinds: { create: { eventKindId: templateId, order: SCHEDULE_ORDER[kind], congregationId } },
       },

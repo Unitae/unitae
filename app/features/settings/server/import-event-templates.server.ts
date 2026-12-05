@@ -5,8 +5,6 @@ import {
   defaultAttendanceKind,
   EventTemplateKey,
   isAttendanceKind,
-  RESPONSIBILITY_SCOPES,
-  ResponsibilityScope,
   seededHours,
 } from '~/features/events'
 import { listDelegatableRoles } from '~/shared/domain/roles.server'

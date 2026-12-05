@@ -173,7 +173,8 @@ async function withInheritedServiceResponsibles(
  * Last: it finds the items that came without a schedule, so every item must be in. An archive that carries its
  * schedules keeps their names and statuses, but for a template it touches: a template merged into one the congregation
  * had (`mergedTemplateIds`), or holding an item that came without a schedule template, is brought up to date by the
- * add_schedules migration's rule (its schedule templates take its name and responsibles, its items join them). An item
+ * add_schedules migration's rule (its schedule templates take its name, and an older archive's responsibles, its items
+ * join them). An item
  * that came without a schedule (a writer that skipped the dual write, a schedule this version could not restore) joins
  * its event's of its kind, made if missing; the other schedules keep their status. An archive that carries none (2.20
  * and older) gets that rule on every template and event it restored, statuses included, so restoring it gives what
@@ -188,7 +189,10 @@ export async function settleImportedSchedules(
   archivedResponsibles: KindResponsibles = new Map(),
 ) {
   const carriesSchedules = zip.file('data/schedules.ndjson') != null
-  const responsibles = await withInheritedServiceResponsibles(db, archivedResponsibles, congregationId)
+  // Only an archive without schedule templates gives responsibles (2.20 and older): a newer one carries them there.
+  const responsibles = carriesSchedules
+    ? archivedResponsibles
+    : await withInheritedServiceResponsibles(db, archivedResponsibles, congregationId)
   const withoutTemplate = { scheduleTemplateId: null }
   const templates = await db.eventTemplate.findMany({
     where: {
@@ -211,13 +215,12 @@ export async function settleImportedSchedules(
   }
   for (const template of templates) {
     await syncTemplateScheduleTemplates(db, template.id, congregationId)
-    // The sync gives a responsible on creation only (6b-1b). An archive without schedule templates (2.20 and older) holds
-    // its responsibles in the kinds' rows alone, which go onto the schedule templates a kind already had. A newer one
-    // carries them on its schedule templates, and its kinds' rows may be stale since 6b-1b: they are left to say nothing.
-    if (!carriesSchedules) {
-      const roles = responsibles.get(template.id) ?? { programme: null, service: null }
-      await applyKindResponsibles(db, template.id, congregationId, roles)
-    }
+    // The sync gives a new schedule template no responsible (plan 9a). An archive without schedule templates (2.20 and
+    // older) held its responsibles on its kinds alone: they go onto each restored kind's schedule templates, never onto
+    // a kind of the congregation's own it does not carry. A newer one carries them on its schedule templates, its kinds'
+    // rows, stale since 6b-1b, saying nothing.
+    const roles = responsibles.get(template.id)
+    if (!carriesSchedules && roles != null) await applyKindResponsibles(db, template.id, congregationId, roles)
   }
 
   const withoutSchedule = carriesSchedules ? { scheduleId: null } : {}

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 
 // Schedules are written beside the items (the schedules' expand step); their own tests cover them.
 // Everyone, for a kind and its repetitions: who they are for has its own tests (audience-copies.integration.test.ts).

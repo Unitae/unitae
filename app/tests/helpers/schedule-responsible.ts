@@ -22,7 +22,8 @@ export async function setScheduleResponsible(
     orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
     select: { scheduleTemplateId: true },
   })
-  if (link == null) return
+  if (link == null)
+    throw new Error(`kind ${templateId} has no ${kind} schedule template: give it an item of that kind first`)
   await db.scheduleTemplate.update({
     // biome-ignore lint/style/useNamingConvention: Prisma's compound key
     where: { id_congregationId: { id: link.scheduleTemplateId, congregationId } },
