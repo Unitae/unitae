@@ -874,9 +874,11 @@ kind's last rule nulls its weekday: an image that stopped that write would let a
   (« 2 groupes : NORD, SUD ») that opens a menu of the groups; an event for groups shown alone names none (D81). On a
   narrow screen the grid scrolls within its frame. E2E: `events-calendar.spec.ts`.
 - **8b-2, the phone.** Below a tablet's width, the week's days one under the other, only those holding an event: each
-  day's events of whole days (on their first day in the week only), then its events by hour, on rows of 44 px with the
-  grid's marks and menu; the hours and the name on a row's first line, the groups and state under them. The grid, from a
-  tablet's width, needs 40 rem before it scrolls within its frame. E2E: a phone walk in `events-calendar.spec.ts`.
+  day's events of whole days (on their first day in the week only, with their dates), then its events by hour, on rows
+  of 44 px with the grid's marks and menu; the hours beside the name, the groups and state under the name. A finger
+  opens a merged block's menu on a tap, never as it lands (Radix opens on `pointerdown`, the start of a scroll too). The
+  grid, from a tablet's width, needs 40 rem before it scrolls within its frame. E2E: a phone walk and the tap in
+  `events-calendar.spec.ts`.
 
 ## 15. PR 9 — Schedules, contract
 

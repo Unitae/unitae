@@ -94,9 +94,11 @@ export function EventsCalendar({ events, groups, monday, today, kinds, memoryKey
       <div className="max-md:hidden">
         <CalendarWeekGrid week={week} today={today} timeZone={timeZone} />
       </div>
-      <div className="md:hidden">
-        <CalendarAgenda week={week} today={today} timeZone={timeZone} />
-      </div>
+      {week.drawn.length > 0 && (
+        <div className="md:hidden">
+          <CalendarAgenda week={week} today={today} timeZone={timeZone} />
+        </div>
+      )}
     </div>
   )
 }

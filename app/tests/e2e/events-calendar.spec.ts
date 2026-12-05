@@ -117,4 +117,25 @@ test.describe('Events calendar', () => {
     await row.click()
     await expect(page).toHaveURL(EVENT_URL_RE)
   })
+
+  test('opens a merged block’s menu on a tap, never when a finger only lands on it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/programs/calendar')
+    let merged = page.locator('section[aria-labelledby] li > button').first()
+    for (let step = 0; step < 8 && (await merged.count()) === 0; step++) {
+      await page.getByRole('link', { name: 'Semaine suivante' }).click()
+      await page.waitForLoadState('networkidle')
+      merged = page.locator('section[aria-labelledby] li > button').first()
+    }
+    if ((await merged.count()) === 0) test.skip(true, 'No events for groups at the same hours in the next eight weeks')
+
+    // A finger landing may start a scroll: nothing opens until it lifts as a tap.
+    const touch = { pointerType: 'touch', button: 0, isPrimary: true, bubbles: true }
+    await merged.dispatchEvent('pointerdown', touch)
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await merged.dispatchEvent('pointerup', touch)
+    await merged.dispatchEvent('click')
+    await expect(page.getByRole('menu')).toBeVisible()
+    expect(await page.getByRole('menuitem').count()).toBeGreaterThan(1)
+  })
 })

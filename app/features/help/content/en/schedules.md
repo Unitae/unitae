@@ -36,7 +36,7 @@ In **Meetings › Events**, each event fits on one line: its day, its time, its 
 
 ## The calendar
 
-**Calendar**, beside **List** at the top of the page, shows one week at a time: each event on its day and at its time, in its type’s colour, and events of several days as a band under the days. A dashed border says a schedule you can see is still a draft; a grey background, that you can see none. Events for groups at the same time, such as field service by group, share one block, which offers each group’s event. **Today** and the arrows change the week, and **Filters** chooses the **Types**, the same as in the list. The list stays the place to prepare and publish. On a phone, the week’s days follow one another down the page, only those holding an event.
+**Calendar**, beside **List** at the top of the page, shows one week at a time: each event on its day and at its time, in its type’s colour, and events of several days as a band under the days. A dashed border says a schedule you can see is still a draft; a grey background, that you can see none. Events for groups at the same time, such as field service by group, share one block, which offers each group’s event. **Today** and the arrows change the week, and **Filters** chooses the **Types**, the same as in the list. The list stays the place to prepare and publish. On a phone, the week’s days follow one another down the page, only those where an event starts or takes place; an event of several days shows once, on its first day of the week, with its dates.
 
 ## Events lasting several days
 

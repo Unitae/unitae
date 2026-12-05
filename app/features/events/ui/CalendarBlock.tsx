@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { formatDays } from '~/features/events/model/event-days'
@@ -100,8 +100,47 @@ export function Opener({
     )
   }
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <GroupsMenu together={together} label={label} className={className} style={style}>
+      {children}
+    </GroupsMenu>
+  )
+}
+
+/**
+ * A merged block's menu of groups. Radix opens a menu on `pointerdown`, before a phone knows a tap from the start of a
+ * scroll, and a full-width row lies in the thumb's way: a finger opens it on click instead, once lifted as a tap. A
+ * mouse and the keyboard keep Radix's own handling.
+ */
+function GroupsMenu({
+  together,
+  label,
+  className,
+  style,
+  children,
+}: {
+  together: Together<ProgrammeRowData>
+  label: string
+  className: string
+  style: CSSProperties
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  const touched = useRef(false)
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger
+        asChild
+        onPointerDown={event => {
+          touched.current = event.pointerType === 'touch'
+          // Prevented, Radix leaves this press alone.
+          if (touched.current) event.preventDefault()
+        }}
+        onClick={() => {
+          if (!touched.current) return
+          touched.current = false
+          setOpen(value => !value)
+        }}
+      >
         <button type="button" aria-label={label} className={className} style={style}>
           {children}
         </button>
