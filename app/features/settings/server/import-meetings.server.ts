@@ -7,26 +7,25 @@ import { importAttendance } from './import-attendance.server'
 import { importAudiences } from './import-audiences.server'
 import { importDutyHolders } from './import-duty-holders.server'
 import {
-  importEventTemplates,
-  importTemplatePartAllowedRoles,
-  importTemplateParts,
-  importTemplateServicePartAllowedRoles,
-  importTemplateServiceParts,
-} from './import-event-templates.server'
-import {
   importEventPartAllowedRoles,
   importEventParts,
   importEventServicePartAllowedRoles,
   importEventServiceParts,
-  importEvents,
-  settleImportedEventOrigins,
-} from './import-events.server'
+} from './import-event-items.server'
+import { importEventTemplates } from './import-event-templates.server'
+import { importEvents, settleImportedEventOrigins } from './import-events.server'
 import { importEventFieldValues, importKindFields } from './import-kind-fields.server'
 import { importKindScheduleTemplates } from './import-kind-schedule-templates.server'
 import { importMeetingRooms } from './import-meeting-rooms.server'
 import { importPartPresets } from './import-part-presets.server'
 import { importRecurrenceRules } from './import-recurrence-rules.server'
 import { importEventSchedules, importScheduleTemplates, settleImportedSchedules } from './import-schedules.server'
+import {
+  importTemplatePartAllowedRoles,
+  importTemplateParts,
+  importTemplateServicePartAllowedRoles,
+  importTemplateServiceParts,
+} from './import-template-items.server'
 import { importTemplateResponsibles } from './import-template-responsibles.server'
 import { importTemplateRooms } from './import-template-rooms.server'
 import { hasNdjsonFile } from './ndjson-archive'
@@ -88,13 +87,13 @@ export async function importMeetings(
   await importEventSchedules(zip, db, idMap, congregationId)
   await progress()
 
-  await importEventParts(zip, db, idMap, congregationId)
+  const unattachedParts = await importEventParts(zip, db, idMap, congregationId)
   await progress()
 
   await importEventPartAllowedRoles(zip, db, idMap, congregationId)
   await progress()
 
-  await importEventServiceParts(zip, db, idMap, congregationId)
+  const unattachedServices = await importEventServiceParts(zip, db, idMap, congregationId)
   // Once template and meeting services are mirrored: their group or text holders (2.33).
   await importDutyHolders(zip, db, idMap, congregationId)
   await settleImportedEventOrigins(db, withoutOrigin, congregationId)
@@ -104,7 +103,10 @@ export async function importMeetings(
   await progress()
 
   // Last: it finds the items that came without a schedule, so every item must be in.
-  await settleImportedSchedules(zip, db, congregationId, mergedTemplateIds, responsibles)
+  await settleImportedSchedules(zip, db, congregationId, mergedTemplateIds, responsibles, [
+    ...unattachedParts,
+    ...unattachedServices,
+  ])
   // Once every template part is in its schedule template; an older archive's copies merge, their meeting parts too.
   await importTemplateRooms(zip, db, idMap, congregationId)
   // Then each meeting's rooms and its parts' rows (2.24).

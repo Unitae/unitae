@@ -133,10 +133,7 @@ async function importArchive(zip: JsZip, congregationId: number) {
 
 /** How many restored parts and services no schedule holds. */
 function itemsWithoutSchedule(congregationId: number) {
-  return withScope(congregationId, async db => {
-    const where = { congregationId, scheduleId: null }
-    return (await db.eventPart.count({ where })) + (await db.eventServicePart.count({ where }))
-  })
+  return withScope(congregationId, db => db.item.count({ where: { congregationId, scheduleId: null } }))
 }
 
 /** The meeting files, each file's rows sorted by their labelled content: an archive's row order means nothing. */

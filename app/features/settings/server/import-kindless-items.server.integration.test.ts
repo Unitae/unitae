@@ -19,7 +19,7 @@ const testDb = new PrismaClient({
 
 const { importScheduleTemplates, settleImportedSchedules } = await import('./import-schedules.server')
 const { importKindScheduleTemplates } = await import('./import-kind-schedule-templates.server')
-const { importTemplateParts, importTemplateServiceParts } = await import('./import-event-templates.server')
+const { importTemplateParts, importTemplateServiceParts } = await import('./import-template-items.server')
 
 class Rollback extends Error {}
 
@@ -62,8 +62,8 @@ describe('restoring a schedule template no kind uses', () => {
           const template = await tx.scheduleTemplate.findFirst({ where: { id: scheduleTemplateId ?? -1 } })
           return `${template?.name ?? '-'}:${item.name}:${item.templateId ?? 'no kind'}`
         }
-        const parts = await tx.templatePart.findMany({ where: { congregationId }, orderBy: { id: 'asc' } })
-        const services = await tx.templateServicePart.findMany({ where: { congregationId } })
+        const parts = await tx.templateItem.findMany({ where: { congregationId, key: null }, orderBy: { id: 'asc' } })
+        const services = await tx.templateItem.findMany({ where: { congregationId, key: { not: null } } })
         read = {
           parts: await Promise.all(parts.map(each => label(each.scheduleTemplateId, each))),
           services: await Promise.all(services.map(each => label(each.scheduleTemplateId, each))),

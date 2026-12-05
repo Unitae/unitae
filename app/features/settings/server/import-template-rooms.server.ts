@@ -74,17 +74,17 @@ export async function importTemplateRooms(
 
   const held = new Map<number, number[]>()
   for (const record of await readNdjsonFile<PartRoomRecord>(zip, 'programme-template-part-rooms')) {
-    const partId = idMap.getOptional('programme-template-parts', record.templatePartId)
+    const itemId = idMap.getOptional('programme-template-parts', record.templatePartId)
     const roomId = idMap.getOptional('schedule-template-rooms', record.roomId)
-    if (partId == null || roomId == null) continue
-    held.set(partId, [...(held.get(partId) ?? []), roomId])
+    if (itemId == null || roomId == null) continue
+    held.set(itemId, [...(held.get(itemId) ?? []), roomId])
   }
-  for (const [templatePartId, roomIds] of held) {
-    await db.templatePartRoom.deleteMany({
-      where: { templatePartId, congregationId, NOT: { roomId: { in: roomIds } } },
+  for (const [templateItemId, roomIds] of held) {
+    await db.templateItemRoom.deleteMany({
+      where: { templateItemId, congregationId, NOT: { roomId: { in: roomIds } } },
     })
-    await db.templatePartRoom.createMany({
-      data: roomIds.map(roomId => ({ templatePartId, roomId, congregationId })),
+    await db.templateItemRoom.createMany({
+      data: roomIds.map(roomId => ({ templateItemId, roomId, congregationId })),
       skipDuplicates: true,
     })
   }

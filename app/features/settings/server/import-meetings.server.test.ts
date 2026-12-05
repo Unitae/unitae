@@ -5,8 +5,8 @@ const step = (name: string) => vi.fn(async () => calls.push(name))
 
 vi.mock('./import-absences.server', () => ({ importAbsences: step('absences') }))
 vi.mock('./import-attendance.server', () => ({ importAttendance: step('attendance') }))
-vi.mock('./import-event-templates.server', () => ({
-  importEventTemplates: step('templates'),
+vi.mock('./import-event-templates.server', () => ({ importEventTemplates: step('templates') }))
+vi.mock('./import-template-items.server', () => ({
   importTemplateParts: step('template parts'),
   importTemplatePartAllowedRoles: step('template part roles'),
   importTemplateServiceParts: step('template services'),
@@ -15,20 +15,28 @@ vi.mock('./import-event-templates.server', () => ({
 // What the archive said of its kinds' responsibles reaches the settle step in memory (plan 9a): nothing else carries it.
 const archivedResponsibles = new Map([[10, { programme: 70, service: null }]])
 vi.mock('./import-template-responsibles.server', () => ({
-  importTemplateResponsibles: vi.fn(async () => {
+  importTemplateResponsibles: vi.fn(() => {
     calls.push('template responsibles')
     return archivedResponsibles
   }),
 }))
 vi.mock('./import-events.server', () => ({
-  importEvents: vi.fn(async () => {
+  importEvents: vi.fn(() => {
     calls.push('events')
     return []
   }),
-  importEventParts: step('event parts'),
-  importEventPartAllowedRoles: step('event part roles'),
-  importEventServiceParts: step('event services'),
   settleImportedEventOrigins: step('origins'),
+}))
+vi.mock('./import-event-items.server', () => ({
+  importEventParts: vi.fn(() => {
+    calls.push('event parts')
+    return []
+  }),
+  importEventPartAllowedRoles: step('event part roles'),
+  importEventServiceParts: vi.fn(() => {
+    calls.push('event services')
+    return []
+  }),
   importEventServicePartAllowedRoles: step('event service roles'),
 }))
 vi.mock('./import-part-presets.server', () => ({ importPartPresets: step('presets') }))
@@ -65,8 +73,9 @@ const { importMeetings } = await import('./import-meetings.server')
 
 describe('importMeetings', () => {
   it('imports the meeting entities in dependency order, settles the schedules, then the template rooms, the meetings’ rooms and the repetitions last, reporting progress after each step', async () => {
-    const progress = vi.fn(async () => {
+    const progress = vi.fn(() => {
       calls.push('·')
+      return Promise.resolve()
     })
 
     // An archive carrying its repetitions: the restore gives none from the kinds' weekdays (8a-3a).

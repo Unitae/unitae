@@ -117,7 +117,7 @@ async function roundTrip(): Promise<ReadBack> {
           tx.templateItem.findFirst({
             where: {
               name,
-              legacyServiceId: { not: null },
+              key: { not: null },
               congregationId: targetId,
               scheduleTemplate: { eventKinds: { some: { eventKind: { key: 'midweek-meeting' } } } },
             },

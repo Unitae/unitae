@@ -42,10 +42,10 @@ export async function importDutyHolders(
 ): Promise<void> {
   const templates = await readNdjsonFile<HolderKinds & { id: number }>(zip, 'programme-template-service-roles')
   for (const record of templates) {
-    const id = idMap.getOptional('programme-template-service-roles', record.id)
-    if (id == null || !says(record)) continue
-    await db.templateItem.updateMany({
-      where: { legacyServiceId: id, congregationId },
+    const itemId = idMap.getOptional('programme-template-service-roles', record.id)
+    if (itemId == null || !says(record)) continue
+    await db.templateItem.update({
+      where: { id_congregationId: { id: itemId, congregationId } },
       data: { allowsGroup: record.allowsGroup === true, allowsText: record.allowsText === true },
     })
   }
@@ -53,14 +53,14 @@ export async function importDutyHolders(
   const skipped: { id: number; why: string }[] = []
   const items = await readNdjsonFile<ItemRecord>(zip, 'programme-service-role-assignments')
   for (const record of items) {
-    const id = idMap.getOptional('programme-service-role-assignments', record.id)
-    if (id == null || !says(record)) continue
+    const itemId = idMap.getOptional('programme-service-role-assignments', record.id)
+    if (itemId == null || !says(record)) continue
     const allowsGroup = record.allowsGroup === true
     const allowsText = record.allowsText === true
     const { assigneeGroupId, assigneeText, why } = holderOf(record, idMap)
     if (why != null) skipped.push({ id: record.id, why })
-    await db.item.updateMany({
-      where: { legacyServiceId: id, congregationId },
+    await db.item.update({
+      where: { id_congregationId: { id: itemId, congregationId } },
       data: { allowsGroup, allowsText, assigneeGroupId, assigneeText },
     })
   }

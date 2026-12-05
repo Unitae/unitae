@@ -103,13 +103,13 @@ async function importRows(zip: JsZip, db: TransactionClient, idMap: EntityIdMap,
   const byItem = new Map<number, (PartRoomRecord & { roomId: number })[]>()
   let skipped = 0
   for (const record of await readNdjsonFile<PartRoomRecord>(zip, 'programme-part-rooms')) {
-    // A part comes in as its old row (EventPart), mirrored into an item: the item that row is.
-    const legacyPartId = idMap.getOptional('programme-part-assignments', record.itemId)
+    // A part is restored as its item, the one the archive names.
+    const restoredId = idMap.getOptional('programme-part-assignments', record.itemId)
     const roomId = idMap.getOptional('schedule-rooms', record.roomId)
     const item =
-      legacyPartId == null || roomId == null
+      restoredId == null || roomId == null
         ? null
-        : await db.item.findFirst({ where: { legacyPartId, congregationId }, select: { id: true } })
+        : await db.item.findFirst({ where: { id: restoredId, congregationId }, select: { id: true } })
     if (item == null || roomId == null) {
       skipped++
       continue

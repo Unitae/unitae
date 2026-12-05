@@ -978,14 +978,17 @@ describe('Export/Import round-trip', () => {
         [events[0].id, questions[0].id, 'Annexe', null],
         [events[0].id, questions[1].id, '', aliceMember.id],
       ])
-      const eventParts = await tx.eventPart.findMany({})
+      const restoredItems = await tx.item.findMany({ orderBy: { id: 'asc' } })
+      const eventParts = restoredItems.filter(item => item.name === 'Opening')
       expect(eventParts).toHaveLength(1)
-      expect(eventParts[0].assigneeId).toBe(aliceMember.id)
-      expect(eventParts[0].assistantId).toBe(bobMember.id)
+      // A part's people end on its room rows (the rooms contract), its item keeps none.
+      const partRoom = await tx.itemRoom.findFirstOrThrow({ where: { itemId: eventParts[0].id } })
+      expect(partRoom.assigneeId).toBe(aliceMember.id)
+      expect(partRoom.assistantId).toBe(bobMember.id)
       expect(eventParts[0].topic).toBe('Welcome')
       expect(eventParts[0].trackOrder).toBe(2)
       expect(eventParts[0].allowExternalSpeaker).toBe(true)
-      const srAssignments = await tx.eventServicePart.findMany({})
+      const srAssignments = restoredItems.filter(item => item.name === 'Sound')
       expect(srAssignments).toHaveLength(1)
       expect(srAssignments[0].assigneeId).toBe(bobMember.id)
 
@@ -1038,7 +1041,7 @@ describe('Export/Import round-trip', () => {
       expect(speakers).toHaveLength(1)
       expect(speakers[0].name).toBe('Frère Visiteur')
       expect(speakers[0]).toMatchObject({ phone2: '+33987654321', talks: [12, 54] })
-      expect(eventParts[0].externalSpeakerId).toBe(speakers[0].id)
+      expect(partRoom.externalSpeakerId).toBe(speakers[0].id)
       // …and onto its congregation, recreated with its contact.
       const speakerCongregations = await tx.speakerCongregation.findMany({})
       expect(speakerCongregations).toHaveLength(1)
@@ -1081,14 +1084,12 @@ describe('Export/Import round-trip', () => {
       const servicePartAllowed = await tx.templateItemAllowedRole.findMany({ where: { itemId: serviceParts[0].id } })
       expect(servicePartAllowed).toHaveLength(1)
 
-      const partAssignmentAllowed = await tx.eventPartAllowedRole.findMany({})
+      const partAssignmentAllowed = await tx.itemAllowedRole.findMany({ where: { itemId: eventParts[0].id } })
       expect(partAssignmentAllowed).toHaveLength(1)
-      expect(partAssignmentAllowed[0].eventPartId).toBe(eventParts[0].id)
-      expect(partAssignmentAllowed[0].asKind).toBe('speaker')
+      expect(partAssignmentAllowed[0].slot).toBe('main')
 
-      const servicePartAssignmentAllowed = await tx.eventServicePartAllowedRole.findMany({})
+      const servicePartAssignmentAllowed = await tx.itemAllowedRole.findMany({ where: { itemId: srAssignments[0].id } })
       expect(servicePartAssignmentAllowed).toHaveLength(1)
-      expect(servicePartAssignmentAllowed[0].eventServicePartId).toBe(srAssignments[0].id)
 
       // Part presets: the kind of each part, and the message sent to whoever is
       // assigned it. Without these the archive would restore a congregation
@@ -1751,8 +1752,8 @@ describe('the order of services on import', () => {
   let runs = 0
   async function importServices(lines: { templates: object[]; events: object[] }) {
     runs += 1
-    const { importTemplateServiceParts } = await import('./import-event-templates.server')
-    const { importEventServiceParts } = await import('./import-events.server')
+    const { importTemplateServiceParts } = await import('./import-template-items.server')
+    const { importEventServiceParts } = await import('./import-event-items.server')
     const cong = await testDb.congregation.create({
       data: { name: `Services order ${ts}`, slug: `services-order-${ts}-${runs}`, active: true },
     })
@@ -1781,7 +1782,7 @@ describe('the order of services on import', () => {
         const byOrder = { orderBy: [{ order: 'asc' as const }, { id: 'asc' as const }], select: { name: true } }
         return {
           template: (await tx.templateItem.findMany(byOrder)).map(row => row.name),
-          event: (await tx.eventServicePart.findMany(byOrder)).map(row => row.name),
+          event: (await tx.item.findMany(byOrder)).map(row => row.name),
         }
       })
     } finally {
@@ -1825,7 +1826,7 @@ describe('the order of services on import', () => {
   })
 
   it('numbers an older archive’s services in steps of 5', async () => {
-    const { importTemplateServiceParts } = await import('./import-event-templates.server')
+    const { importTemplateServiceParts } = await import('./import-template-items.server')
     const cong = await testDb.congregation.create({
       data: { name: `Services steps ${ts}`, slug: `services-steps-${ts}`, active: true },
     })
@@ -1862,9 +1863,8 @@ describe('the order of services on import', () => {
 // what an empty meeting was — comes back as the job's, so it still moves with its template; any other as « import ».
 describe('the origin of restored events', () => {
   it('keeps a 2.18 archive’s origin and gives an older one’s by the migration’s rule', async () => {
-    const { importEvents, importEventParts, importEventServiceParts, settleImportedEventOrigins } = await import(
-      './import-events.server'
-    )
+    const { importEvents, settleImportedEventOrigins } = await import('./import-events.server')
+    const { importEventParts, importEventServiceParts } = await import('./import-event-items.server')
     const { importAttendance } = await import('./import-attendance.server')
     const cong = await testDb.congregation.create({
       data: { name: `Origins ${ts}`, slug: `origins-${ts}`, active: true },
@@ -2272,7 +2272,7 @@ describe('a template archive keyed by template items (2.38)', () => {
   }
 
   /** The template side and the meetings' parts and duties, by their names and places, not their ids. */
-  async function shapeOf(congregationId: number): Promise<string[]> {
+  function shapeOf(congregationId: number): Promise<string[]> {
     return withScope(congregationId, async tx => {
       const templates = new Map(
         (await tx.eventTemplate.findMany({ where: { congregationId }, select: { id: true, key: true } })).map(t => [
