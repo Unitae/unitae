@@ -18,6 +18,12 @@
 --    removing the item's role. Its update moves a role only where the item still holds it in the row's old slot: a role
 --    the app took off an item is never put back by an old row changing. Room rows: an old room row's insert reaches the
 --    item; its delete and its room change reach it only where the item holds the old room.
+--    Deletes, as a contract: an old row's deletion never removes an item the app moved on from. A part's or a duty's
+--    row removes its item by the legacy key only while the item still belongs to the row's kind (the same templateId):
+--    an item detached from its kind and kept by a schedule template survives its kind's deletion, the cascade of its
+--    old row included; an item still of the kind goes with it, as it always did. An allowed-role or room row removes
+--    the item's role or room only while its parent old row still exists, so a cascade from the parent's own deletion
+--    is left to the parent's mirror; a direct delete of one row still reaches the item.
 -- 4. `schedule_template_room_for` moves the item rows of a room it merges into the main room, as it moves the old rows.
 -- 5. A part is held in its rooms when it is written on its item (`TemplateItem_room`), by the rule of `template_part_room`,
 --    mirrored or not. The old row's chain (the TemplatePart mirror, depth above 1) leaves an insert and a room-less
@@ -76,7 +82,8 @@ INSERT INTO "TemplateItemRoom" ("templateItemId", "roomId", "congregationId")
 CREATE OR REPLACE FUNCTION "mirror_template_part"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    DELETE FROM "TemplateItem" WHERE "legacyPartId" = OLD."id";
+    -- Only while the item still belongs to the row's kind (header, 3): an item the app moved on from survives.
+    DELETE FROM "TemplateItem" WHERE "legacyPartId" = OLD."id" AND "templateId" IS NOT DISTINCT FROM OLD."templateId";
     RETURN OLD;
   END IF;
   IF TG_OP = 'INSERT' THEN
@@ -108,7 +115,8 @@ $$;
 CREATE OR REPLACE FUNCTION "mirror_template_service_part"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    DELETE FROM "TemplateItem" WHERE "legacyServiceId" = OLD."id";
+    -- Only while the item still belongs to the row's kind (header, 3): an item the app moved on from survives.
+    DELETE FROM "TemplateItem" WHERE "legacyServiceId" = OLD."id" AND "templateId" IS NOT DISTINCT FROM OLD."templateId";
     RETURN OLD;
   END IF;
   IF TG_OP = 'INSERT' THEN
@@ -135,10 +143,13 @@ $$;
 CREATE OR REPLACE FUNCTION "mirror_template_part_allowed_role"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    DELETE FROM "TemplateItemAllowedRole" r
-      USING "TemplateItem" ti
-      WHERE ti."legacyPartId" = OLD."partId" AND r."itemId" = ti."id" AND r."roleId" = OLD."roleId"
-        AND r."slot" = "item_slot"(OLD."asKind");
+    -- A cascade from its part's own deletion is left to the part's mirror (header, 3).
+    IF EXISTS (SELECT 1 FROM "TemplatePart" WHERE "id" = OLD."partId") THEN
+      DELETE FROM "TemplateItemAllowedRole" r
+        USING "TemplateItem" ti
+        WHERE ti."legacyPartId" = OLD."partId" AND r."itemId" = ti."id" AND r."roleId" = OLD."roleId"
+          AND r."slot" = "item_slot"(OLD."asKind");
+    END IF;
     RETURN OLD;
   END IF;
   IF TG_OP = 'UPDATE' THEN
@@ -162,10 +173,12 @@ $$;
 CREATE OR REPLACE FUNCTION "mirror_template_service_part_allowed_role"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    DELETE FROM "TemplateItemAllowedRole" r
-      USING "TemplateItem" ti
-      WHERE ti."legacyServiceId" = OLD."servicePartId" AND r."itemId" = ti."id" AND r."roleId" = OLD."roleId"
-        AND r."slot" = 'main';
+    IF EXISTS (SELECT 1 FROM "TemplateServicePart" WHERE "id" = OLD."servicePartId") THEN
+      DELETE FROM "TemplateItemAllowedRole" r
+        USING "TemplateItem" ti
+        WHERE ti."legacyServiceId" = OLD."servicePartId" AND r."itemId" = ti."id" AND r."roleId" = OLD."roleId"
+          AND r."slot" = 'main';
+    END IF;
     RETURN OLD;
   END IF;
   IF TG_OP = 'UPDATE' THEN
@@ -189,7 +202,8 @@ $$;
 -- where the item holds the old room (the rule of the columns above).
 CREATE OR REPLACE FUNCTION "mirror_template_part_room"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF TG_OP IN ('DELETE', 'UPDATE') THEN
+  -- A cascade from its part's own deletion is left to the part's mirror (header, 3).
+  IF TG_OP = 'UPDATE' OR (TG_OP = 'DELETE' AND EXISTS (SELECT 1 FROM "TemplatePart" WHERE "id" = OLD."templatePartId")) THEN
     DELETE FROM "TemplateItemRoom" r
       USING "TemplateItem" ti
       WHERE ti."legacyPartId" = OLD."templatePartId" AND r."templateItemId" = ti."id" AND r."roomId" = OLD."roomId";

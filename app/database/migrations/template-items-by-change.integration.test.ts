@@ -570,3 +570,109 @@ describe('20261220090000_template_items_by_change', () => {
     expect(r.owner).toEqual({ leaveRefused: true, deleteRefused: true })
   })
 })
+
+// The deletes of the mirrors (header, 3, as a contract): an old row's deletion never removes an item the app moved on
+// from. Each scenario runs in a transaction of its own, rolled back.
+async function rolledBack<T>(fn: (tx: PrismaClient, congregationId: number) => Promise<T>): Promise<T> {
+  let result: T | undefined
+  try {
+    await db.$transaction(async t => {
+      const tx = t as unknown as PrismaClient
+      const stamp = `tibd-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+      const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+      result = await fn(tx, congregationId)
+      throw new Rollback()
+    })
+  } catch (error) {
+    if (!(error instanceof Rollback)) throw error
+  }
+  return result as T
+}
+
+/** A kind with one programme schedule template, one part of it written as the old code writes it, and a role on it. */
+async function kindWithPart(tx: PrismaClient, congregationId: number, stamp: string) {
+  const programme = (
+    await tx.scheduleTemplate.create({ data: { name: `${stamp}-p`, kind: 'programme', congregationId } })
+  ).id
+  const kind = (await tx.eventTemplate.create({ data: { name: stamp, key: stamp, congregationId } })).id
+  const role = (await tx.role.create({ data: { key: `r-${stamp}`, name: 'r', congregationId } })).id
+  const part = await tx.templatePart.create({
+    data: { name: 'Lecture', order: 1, templateId: kind, scheduleTemplateId: programme, congregationId },
+  })
+  await tx.templatePartAllowedRole.create({
+    data: { partId: part.id, roleId: role, asKind: 'speaker', congregationId },
+  })
+  const item = await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: part.id } })
+  return { programme, kind, role, part, item }
+}
+
+describe('the mirrors’ deletes never remove an item the app moved on from', () => {
+  it('keeps an item detached from its kind, with its roles and rooms, when the kind is deleted', async () => {
+    const kept = await rolledBack(async (tx, congregationId) => {
+      const { programme, kind, role, item } = await kindWithPart(tx, congregationId, `tibd-a-${congregationId}`)
+      // The app moves the item out of the kind, kept by the schedule template.
+      await tx.templateItem.update({ where: { id: item.id }, data: { templateId: null } })
+      const roomsBefore = await tx.templateItemRoom.count({ where: { templateItemId: item.id } })
+      await tx.eventTemplate.delete({ where: { id: kind } })
+      const after = await tx.templateItem.findUnique({ where: { id: item.id } })
+      const roles = await tx.templateItemAllowedRole.count({ where: { itemId: item.id, roleId: role } })
+      const rooms = await tx.templateItemRoom.count({ where: { templateItemId: item.id } })
+      return {
+        exists: after != null,
+        scheduleTemplateId: after?.scheduleTemplateId,
+        programme,
+        roles,
+        rooms,
+        roomsBefore,
+      }
+    })
+    expect(kept.exists).toBe(true)
+    expect(kept.scheduleTemplateId).toBe(kept.programme)
+    expect(kept.roles).toBe(1)
+    expect(kept.roomsBefore).toBeGreaterThan(0)
+    expect(kept.rooms).toBe(kept.roomsBefore)
+  })
+
+  it('removes an item still of the kind when the kind is deleted', async () => {
+    const gone = await rolledBack(async (tx, congregationId) => {
+      const { kind, item } = await kindWithPart(tx, congregationId, `tibd-b-${congregationId}`)
+      await tx.eventTemplate.delete({ where: { id: kind } })
+      return (await tx.templateItem.findUnique({ where: { id: item.id } })) === null
+    })
+    expect(gone).toBe(true)
+  })
+
+  it('removes the item of an in-step old row deleted by an old-image writer', async () => {
+    const gone = await rolledBack(async (tx, congregationId) => {
+      const { part } = await kindWithPart(tx, congregationId, `tibd-c-${congregationId}`)
+      await tx.templatePart.delete({ where: { id: part.id } })
+      return (await tx.templateItem.count({ where: { legacyPartId: part.id } })) === 0
+    })
+    expect(gone).toBe(true)
+  })
+
+  it('still removes a role of the item when its old allowed-role row is deleted directly', async () => {
+    const roles = await rolledBack(async (tx, congregationId) => {
+      const { part, role, item } = await kindWithPart(tx, congregationId, `tibd-d-${congregationId}`)
+      await tx.templatePartAllowedRole.deleteMany({ where: { partId: part.id, roleId: role } })
+      return tx.templateItemAllowedRole.count({ where: { itemId: item.id, roleId: role } })
+    })
+    expect(roles).toBe(0)
+  })
+
+  it('still removes a room of the item when its old room row is deleted directly', async () => {
+    const rooms = await rolledBack(async (tx, congregationId) => {
+      const { programme, part, item } = await kindWithPart(tx, congregationId, `tibd-e-${congregationId}`)
+      const room = await tx.scheduleTemplateRoom.create({
+        data: { name: 'Salle 2', order: 1, scheduleTemplateId: programme, congregationId },
+      })
+      await tx.templatePartRoom.create({ data: { templatePartId: part.id, roomId: room.id, congregationId } })
+      const before = await tx.templateItemRoom.count({ where: { templateItemId: item.id, roomId: room.id } })
+      await tx.templatePartRoom.deleteMany({ where: { templatePartId: part.id, roomId: room.id } })
+      const after = await tx.templateItemRoom.count({ where: { templateItemId: item.id, roomId: room.id } })
+      return { before, after }
+    })
+    expect(rooms.before).toBe(1)
+    expect(rooms.after).toBe(0)
+  })
+})
