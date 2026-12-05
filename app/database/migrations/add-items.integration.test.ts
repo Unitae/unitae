@@ -229,8 +229,11 @@ function snapshot(): Promise<Result> {
           event.id,
         )
         await tx.$executeRawUnsafe(
-          `INSERT INTO "TemplateItem" ("name", "legacyServiceId", "congregationId") VALUES ('Parti', 2147483647, $1)`,
+          // Of the fixture's kind: a template item belongs to its kind or its schedule template (9c).
+          `INSERT INTO "TemplateItem" ("name", "legacyServiceId", "templateId", "congregationId")
+           VALUES ('Parti', 2147483647, $2, $1)`,
           congregationId,
+          template.id,
         )
         const damaged = await readNewItems(tx, congregationId)
         const repaired = await backfill()
