@@ -2,6 +2,11 @@ import { type AttendanceKind, countsInAverages } from '~/features/events/model/a
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
 import { kindHasPrivate } from '~/features/events/server/event-audience.server'
 import { lockTemplates, TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
+import {
+  TEMPLATE_ITEMS_INCLUDE,
+  withPartsAndDuties,
+  withProgrammeCounts,
+} from '~/features/events/server/template-item-reads.server'
 import * as m from '~/i18n/paraglide/messages'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { ValidationError } from '~/shared/errors/app-error.server'
@@ -14,30 +19,27 @@ const RESPONSIBLE_ROLE = { select: { id: true, key: true, name: true } } as cons
  * The event types, each with what its schedule templates hold (6b-0) and its own responsible role (D54), never its
  * schedule templates' ones.
  */
-export function getTemplates(db: TransactionClient, congregationId: number) {
-  return db.eventTemplate.findMany({
+export async function getTemplates(db: TransactionClient, congregationId: number) {
+  const rows = await db.eventTemplate.findMany({
     where: { congregationId },
     include: {
-      // Its items: those of the schedule templates it uses (6b-0), beside its events.
-      _count: { select: { events: true, ...TEMPLATE_PROGRAMME_COUNT._count.select } },
-      scheduleTemplates: {
-        orderBy: TEMPLATE_PROGRAMME_COUNT.scheduleTemplates.orderBy,
-        select: TEMPLATE_PROGRAMME_COUNT.scheduleTemplates.select,
-      },
+      _count: { select: { events: true } },
+      // Its items: those of the schedule templates it uses (6b-0), beside its events, counted as the old rows were.
+      ...TEMPLATE_PROGRAMME_COUNT,
       responsibleRole: RESPONSIBLE_ROLE,
     },
     orderBy: { name: 'asc' },
   })
+  return rows.map(row => withProgrammeCounts(row))
 }
 
-export function getTemplateById(db: TransactionClient, templateId: number, congregationId: number) {
-  return db.eventTemplate.findFirst({
+/** A kind with its parts and duties as the old tables read them, by their legacy ids (template-item-reads). */
+export async function getTemplateById(db: TransactionClient, templateId: number, congregationId: number) {
+  const row = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
-    include: {
-      parts: { orderBy: { order: 'asc' } },
-      serviceParts: { orderBy: [{ order: 'asc' }, { id: 'asc' }] },
-    },
+    include: TEMPLATE_ITEMS_INCLUDE,
   })
+  return row && withPartsAndDuties(row)
 }
 
 export async function updateTemplate(

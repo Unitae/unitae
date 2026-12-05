@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TEMPLATE_PART_ITEMS } from './template-item-reads.server'
 
 const { getPartPresetById, listPartPresets, listPartPresetsForSettings } = await import('./part-presets.queries')
 
@@ -114,7 +115,7 @@ describe('listPartPresetsForSettings', () => {
     await listPartPresetsForSettings(db as never, 1)
 
     expect(db.partPreset.findMany.mock.calls[0][0].include._count.select).toEqual({
-      templateParts: true,
+      templateItems: { where: TEMPLATE_PART_ITEMS },
       items: { where: { AND: [{ schedule: { kind: 'programme' } }] } },
     })
   })

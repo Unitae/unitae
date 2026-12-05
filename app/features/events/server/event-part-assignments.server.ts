@@ -1,6 +1,5 @@
 import { previousHolder } from '~/features/events/model/assignee-text'
 import { DUTY_HOLDER_SELECT, withDuty } from '~/features/events/model/duty-holder'
-import { type ProgrammeTemplateCounts, programmeTemplate } from '~/features/events/model/empty-meetings'
 import { asItsMainRoom, roomBeingAssigned } from '~/features/events/model/part-rooms'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
 import {
@@ -29,6 +28,7 @@ import { inAnotherRoom, PART_ROOMS, writeRoom } from '~/features/events/server/p
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
+import { programmeTotals } from './template-item-reads.server'
 
 const logger = createLogger('event-part-assignments')
 
@@ -98,16 +98,10 @@ export async function getEventProgramme(db: TransactionClient, eventId: number, 
   // The page reads its template's counts as one total, its schedule templates' together (6b-0).
   return {
     ...event,
-    template: event.template && withTotals(event.template),
+    template: programmeTotals(event.template),
     eventParts: parts.map(part => asEventPart(asItsMainRoom(part))),
     eventServiceParts: services.map(service => ({ ...asEventServicePart(service), ...withDuty(service) })),
   }
-}
-
-/** A template read with TEMPLATE_PROGRAMME_COUNT, its schedule templates' items as one `_count`. */
-function withTotals<T extends ProgrammeTemplateCounts>({ scheduleTemplates, ...template }: T) {
-  const counted = programmeTemplate({ key: template.key, _count: template._count, scheduleTemplates })
-  return { ...template, _count: { parts: counted?.parts ?? 0, serviceParts: counted?.services ?? 0 } }
 }
 
 /**

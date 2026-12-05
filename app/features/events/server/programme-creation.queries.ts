@@ -7,7 +7,13 @@ import type { CreationTemplate } from '~/features/events/model/programme-creatio
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { audienceChoices } from '~/features/events/server/audience-choices.queries'
 import { audienceFrom } from '~/features/events/server/event-audience.server'
+import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
 import { kindHabits } from '~/features/events/server/kind-habit.queries'
+import {
+  countItems,
+  type TemplateItemKindFields,
+  templateCountsOf,
+} from '~/features/events/server/template-item-reads.server'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -44,18 +50,12 @@ export async function getProgrammeCreationData(
       restricted: true,
       audience: { select: { groupId: true, roleId: true, memberId: true }, orderBy: { id: 'asc' } },
       // Its rows not placed in a schedule template yet: a new meeting copies them too (kindTemplate).
-      // biome-ignore lint/style/useNamingConvention: Prisma's relation count key
-      _count: {
-        select: {
-          parts: { where: { scheduleTemplateId: null } },
-          serviceParts: { where: { scheduleTemplateId: null } },
-        },
-      },
+      items: TEMPLATE_PROGRAMME_COUNT.items,
       scheduleTemplates: {
         select: {
           scheduleTemplate: {
             // biome-ignore lint/style/useNamingConvention: Prisma's relation count key
-            select: { name: true, kind: true, _count: { select: { parts: true, serviceParts: true } } },
+            select: { name: true, kind: true, _count: { select: { items: true } } },
           },
         },
         // The same « first » as the copy and the counts (TEMPLATE_INCLUDE, TEMPLATE_PROGRAMME_COUNT).
@@ -121,16 +121,22 @@ function byWeekThenName(a: CreationTemplate, b: CreationTemplate): number {
  * lists its templates. The kind's own items not placed yet go with its first template of their sort.
  */
 function copiedBy(row: {
-  _count: { parts: number; serviceParts: number }
+  items: TemplateItemKindFields[]
   scheduleTemplates: {
-    scheduleTemplate: { name: string | null; kind: string; _count: { parts: number; serviceParts: number } }
+    scheduleTemplate: { name: string | null; kind: string; _count: { items: number } }
   }[]
 }) {
-  const links = row.scheduleTemplates.map((link, at) => ({ at, ...link.scheduleTemplate }))
+  const own = countItems(row.items)
+  const links = row.scheduleTemplates.map((link, at) => ({
+    at,
+    name: link.scheduleTemplate.name,
+    kind: link.scheduleTemplate.kind,
+    counts: templateCountsOf(link.scheduleTemplate.kind, link.scheduleTemplate._count.items),
+  }))
   const programme = links.find(link => link.kind === ScheduleKind.Programme)
   const duties = links
     .filter(link => link.kind === ScheduleKind.Duty)
-    .map(link => ({ at: link.at, name: link.name, services: link._count.serviceParts }))
+    .map(link => ({ at: link.at, name: link.name, services: link.counts.serviceParts }))
   // No duties template: the kind's own services still make one, unnamed.
   const dutySchedules = duties.length > 0 ? duties : [{ at: Number.MAX_SAFE_INTEGER, name: null, services: 0 }]
   const schedules = [
@@ -138,13 +144,13 @@ function copiedBy(row: {
       kind: ScheduleKind.Programme,
       at: programme?.at ?? Number.MAX_SAFE_INTEGER,
       name: programme?.name ?? null,
-      items: (programme?._count.parts ?? 0) + row._count.parts,
+      items: (programme?.counts.parts ?? 0) + own.parts,
     },
     ...dutySchedules.map((duty, index) => ({
       kind: ScheduleKind.Duty,
       at: duty.at,
       name: duty.name,
-      items: duty.services + (index === 0 ? row._count.serviceParts : 0),
+      items: duty.services + (index === 0 ? own.serviceParts : 0),
     })),
   ]
   return {

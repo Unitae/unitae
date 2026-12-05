@@ -124,7 +124,11 @@ describe('releaseEvent (tx-only)', () => {
       ...draftEvent,
       template: {
         key: 'midweek-meeting',
-        scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 12, serviceParts: 4 } } }],
+        items: [],
+        scheduleTemplates: [
+          { scheduleTemplate: { kind: 'programme', _count: { items: 12 } } },
+          { scheduleTemplate: { kind: 'duty', _count: { items: 4 } } },
+        ],
       },
     } as never)
 
@@ -138,7 +142,11 @@ describe('releaseEvent (tx-only)', () => {
       ...draftEvent,
       template: {
         key: 'freeform',
-        scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 12, serviceParts: 4 } } }],
+        items: [],
+        scheduleTemplates: [
+          { scheduleTemplate: { kind: 'programme', _count: { items: 12 } } },
+          { scheduleTemplate: { kind: 'duty', _count: { items: 4 } } },
+        ],
       },
     } as never)
     vi.mocked(db.event.update).mockResolvedValue(releasedEvent as never)
@@ -149,7 +157,11 @@ describe('releaseEvent (tx-only)', () => {
   it('publishes an empty event of a template with neither parts nor services', async () => {
     vi.mocked(db.event.findFirst).mockResolvedValue({
       ...draftEvent,
-      template: { key: null, scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 0, serviceParts: 0 } } }] },
+      template: {
+        key: null,
+        items: [],
+        scheduleTemplates: [{ scheduleTemplate: { kind: 'programme', _count: { items: 0 } } }],
+      },
     } as never)
     vi.mocked(db.event.update).mockResolvedValue(releasedEvent as never)
 

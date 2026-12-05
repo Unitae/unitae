@@ -626,11 +626,14 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
+      // The template items mirroring the parts, by their legacy ids (2.22's file shape; plan 9b). Chosen by that key
+      // alone, as the old table held every part whatever schedule template it sat in; 9c gives the archive their own ids.
       name: 'programme-template-parts',
-      export: () =>
-        db.templatePart.findMany({
+      export: async () => {
+        const items = await db.templateItem.findMany({
+          where: { legacyPartId: { not: null } },
           select: {
-            id: true,
+            legacyPartId: true,
             name: true,
             section: true,
             track: true,
@@ -642,7 +645,10 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             presetId: true,
             scheduleTemplateId: true,
           },
-        }),
+          orderBy: { legacyPartId: 'asc' },
+        })
+        return items.map(({ legacyPartId, ...part }) => ({ id: legacyPartId, ...part }))
+      },
     },
     {
       // A programme template's rooms, the main room by its key (2.22).
@@ -664,45 +670,46 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
     },
     {
       name: 'programme-template-part-allowed-roles',
-      export: () =>
-        db.templatePartAllowedRole.findMany({
-          select: { partId: true, roleId: true, asKind: true },
-        }),
+      export: async () => {
+        const rows = await db.templateItemAllowedRole.findMany({
+          where: { item: { legacyPartId: { not: null } } },
+          select: { item: { select: { legacyPartId: true } }, roleId: true, slot: true },
+        })
+        return rows.map(row => ({ partId: row.item.legacyPartId, roleId: row.roleId, asKind: kindOfSlot(row.slot) }))
+      },
     },
     {
       name: 'programme-template-service-roles',
       export: async () => {
-        const services = await db.templateServicePart.findMany({
+        // In order: an import creates them in file order, so services sharing an order keep theirs. Whether each may go
+        // to a group or to free text is its template item's (2.33).
+        const items = await db.templateItem.findMany({
+          where: { legacyServiceId: { not: null } },
           select: {
-            id: true,
+            legacyServiceId: true,
             name: true,
             key: true,
             order: true,
             templateId: true,
             presetId: true,
             scheduleTemplateId: true,
+            allowsGroup: true,
+            allowsText: true,
           },
-          // In order: an import creates them in file order, so services sharing an order keep theirs.
-          orderBy: [{ templateId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
+          orderBy: [{ templateId: 'asc' }, { order: 'asc' }, { legacyServiceId: 'asc' }],
         })
-        // Whether each may go to a group or to free text, which its mirror holds (2.33).
-        const mirrors = await db.templateItem.findMany({
-          where: { legacyServiceId: { in: services.map(service => service.id) } },
-          select: { legacyServiceId: true, allowsGroup: true, allowsText: true },
-        })
-        const kinds = new Map(mirrors.map(({ legacyServiceId, ...rest }) => [legacyServiceId, rest]))
-        return services.map(service => ({
-          ...service,
-          ...(kinds.get(service.id) ?? { allowsGroup: false, allowsText: false }),
-        }))
+        return items.map(({ legacyServiceId, ...service }) => ({ id: legacyServiceId, ...service }))
       },
     },
     {
       name: 'programme-template-service-role-allowed-roles',
-      export: () =>
-        db.templateServicePartAllowedRole.findMany({
-          select: { servicePartId: true, roleId: true },
-        }),
+      export: async () => {
+        const rows = await db.templateItemAllowedRole.findMany({
+          where: { item: { legacyServiceId: { not: null } } },
+          select: { item: { select: { legacyServiceId: true } }, roleId: true },
+        })
+        return rows.map(row => ({ servicePartId: row.item.legacyServiceId, roleId: row.roleId }))
+      },
     },
     {
       // Each kind's repetitions, ended ones included (2.34, D55). Not their mark: a kind's is not carried either, and a

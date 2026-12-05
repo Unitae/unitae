@@ -1,5 +1,12 @@
 import { ScheduleKind } from '~/features/events'
-import { listPartPresets, ownerWhere, templateDutyHolderKinds } from '~/features/events/index.server'
+import {
+  listPartPresets,
+  ownerWhere,
+  partRoomsOf,
+  TEMPLATE_ITEM_SELECT,
+  templatePartsOf,
+  templateServicesOf,
+} from '~/features/events/index.server'
 import { listRoles } from '~/shared/domain/roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { distinct } from '~/shared/utils/distinct'
@@ -26,43 +33,22 @@ export async function getScheduleTemplateItems(
   if (template == null) return null
   const kindId = template.eventKinds[0]?.eventKindId ?? null
   const own = { ...ownerWhere({ scheduleTemplateId, templateId: kindId }), congregationId }
-  const [partRows, serviceRows, roles, presets] = await Promise.all([
-    template.kind === ScheduleKind.Programme
-      ? db.templatePart.findMany({ where: own, orderBy: { order: 'asc' } })
-      : Promise.resolve([]),
-    template.kind === ScheduleKind.Duty
-      ? db.templateServicePart.findMany({ where: own, orderBy: [{ order: 'asc' }, { id: 'asc' }] })
-      : Promise.resolve([]),
+  // Its items, read as the old parts and duties (template-item-reads): the legacy ids the page keys its forms by.
+  const [items, roles, presets] = await Promise.all([
+    db.templateItem.findMany({ where: own, select: TEMPLATE_ITEM_SELECT }),
     listRoles(db, congregationId),
     listPartPresets(db, congregationId),
   ])
-  const [partRoles, serviceRoles, holderKinds] = await Promise.all([
-    db.templatePartAllowedRole.findMany({
-      where: { partId: { in: partRows.map(part => part.id) }, congregationId },
-      select: { partId: true, roleId: true, asKind: true },
-    }),
-    db.templateServicePartAllowedRole.findMany({
-      where: { servicePartId: { in: serviceRows.map(service => service.id) }, congregationId },
-      select: { servicePartId: true, roleId: true },
-    }),
-    templateDutyHolderKinds(
-      db,
-      serviceRows.map(service => service.id),
-      congregationId,
-    ),
-  ])
-  const allowed = (partId: number, asKind: string) =>
-    partRoles.filter(row => row.partId === partId && row.asKind === asKind).map(row => row.roleId)
+  const partRows = template.kind === ScheduleKind.Programme ? templatePartsOf(items) : []
+  const serviceRows = template.kind === ScheduleKind.Duty ? templateServicesOf(items) : []
   const parts = partRows.map(part => ({
     ...part,
-    allowedSpeakerRoleIds: allowed(part.id, 'speaker'),
-    allowedReaderRoleIds: allowed(part.id, 'reader'),
+    allowedSpeakerRoleIds: part.allowedRoles.filter(role => role.asKind === 'speaker').map(role => role.roleId),
+    allowedReaderRoleIds: part.allowedRoles.filter(role => role.asKind === 'reader').map(role => role.roleId),
   }))
   const services = serviceRows.map(service => ({
     ...service,
-    allowedRoleIds: serviceRoles.filter(row => row.servicePartId === service.id).map(row => row.roleId),
-    allowsGroup: holderKinds.get(service.id)?.allowsGroup ?? false,
-    allowsText: holderKinds.get(service.id)?.allowsText ?? false,
+    allowedRoleIds: service.allowedRoles.map(role => role.roleId),
   }))
   const [rooms, held] =
     template.kind === ScheduleKind.Programme
@@ -72,13 +58,15 @@ export async function getScheduleTemplateItems(
             orderBy: [{ order: 'asc' }, { id: 'asc' }],
             select: { id: true, name: true, key: true },
           }),
-          db.templatePartRoom.findMany({
-            where: { templatePartId: { in: parts.map(part => part.id) }, congregationId },
-            select: { templatePartId: true, roomId: true },
-          }),
+          partRoomsOf(
+            db,
+            parts.map(part => part.id),
+            congregationId,
+          ),
         ])
-      : [[], []]
-  const roomIdsOf = (partId: number) => held.filter(row => row.templatePartId === partId).map(row => row.roomId)
+      : [[], new Map<number, { roomId: number }[]>()]
+  const heldRooms = [...held.values()].flat()
+  const roomIdsOf = (partId: number) => (held.get(partId) ?? []).map(row => row.roomId)
   return {
     kind: template.kind,
     kindId,
@@ -88,7 +76,7 @@ export async function getScheduleTemplateItems(
       id: room.id,
       name: room.name,
       isMain: room.key === 'main',
-      partCount: held.filter(row => row.roomId === room.id).length,
+      partCount: heldRooms.filter(row => row.roomId === room.id).length,
     })),
     services,
     roles: roles.map(({ id, key, name, isBuiltIn }) => ({ id, key, name, isBuiltIn })),

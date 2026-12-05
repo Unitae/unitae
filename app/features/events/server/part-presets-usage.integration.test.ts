@@ -24,7 +24,7 @@ afterAll(async () => {
 
 describe('part types in use', () => {
   it('counts the template parts and the programme parts of a type, never a duty', async () => {
-    let usage: { templateParts: number; items: number } | undefined
+    let usage: { templateItems: number; items: number } | undefined
     try {
       await testDb.$transaction(async tx => {
         const stamp = `presets-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
@@ -62,6 +62,6 @@ describe('part types in use', () => {
       if (!(error instanceof Rollback)) throw error
     }
 
-    expect(usage).toEqual({ templateParts: 1, items: 2 })
+    expect(usage).toEqual({ templateItems: 1, items: 2 })
   })
 })

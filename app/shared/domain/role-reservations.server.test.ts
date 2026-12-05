@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { TEMPLATE_PART_ITEMS } from '~/features/events/server/template-item-reads.server'
 import { findSoleReservations, hasSoleReservations } from './role-reservations.server'
 
 // What a role alone reserves: a board section only it may read, a part or a service only it may take, a territory
@@ -39,6 +40,53 @@ function allowedTable(
   }
 }
 
+/** The template items' allowed roles, as the read finds them: a part's by kind (`item` filter) and a duty's. */
+function templateItemRoles(tables: Partial<Record<string, Slot[]>>) {
+  const partIds = new Set((tables.parts ?? []).map(row => row.slotId))
+  const rows = [
+    ...(tables.parts ?? []).map(row => ({
+      itemId: row.slotId,
+      roleId: row.roleId,
+      slot: row.asKind === 'reader' ? 'second' : 'main',
+    })),
+    ...(tables.services ?? []).map(row => ({ itemId: row.slotId, roleId: row.roleId, slot: 'main' })),
+  ]
+  const describeItem = (id: number) =>
+    partIds.has(id)
+      ? {
+          name: `Part ${id}`,
+          template: id >= 50 ? null : { name: 'Réunion de semaine' },
+          scheduleTemplate: { name: id >= 50 ? 'Visite' : 'Réunion de semaine', kind: 'programme' },
+        }
+      : {
+          name: `Service ${id}`,
+          template: id >= 50 ? null : { name: 'Réunion du week-end' },
+          scheduleTemplate: { name: null, kind: 'duty' },
+        }
+  const ofKind = (itemId: number, item: unknown) =>
+    item === TEMPLATE_PART_ITEMS ? partIds.has(itemId) : !partIds.has(itemId)
+  return {
+    findMany: async ({ where }: { where: { roleId: number; item: unknown } }) =>
+      rows
+        .filter(row => row.roleId === where.roleId && ofKind(row.itemId, where.item))
+        .map(row => ({ itemId: row.itemId, slot: row.slot, item: describeItem(row.itemId) })),
+    groupBy: async ({ by, where }: { by: string[]; where: { itemId: { in: number[] } } }) => {
+      const counts = new Map<string, Record<string, unknown>>()
+      for (const row of rows.filter(r => where.itemId.in.includes(r.itemId))) {
+        const key = by.includes('slot') ? `${row.itemId}|${row.slot}` : `${row.itemId}`
+        const entry = counts.get(key) ?? {
+          itemId: row.itemId,
+          ...(by.includes('slot') ? { slot: row.slot } : {}),
+          _count: { roleId: 0 },
+        }
+        ;(entry._count as { roleId: number }).roleId += 1
+        counts.set(key, entry)
+      }
+      return [...counts.values()]
+    },
+  }
+}
+
 function db(tables: Partial<Record<string, Slot[]>>) {
   return {
     boardSectionVisibilityRole: allowedTable(tables.sections ?? [], 'sectionId', id => ({
@@ -47,21 +95,9 @@ function db(tables: Partial<Record<string, Slot[]>>) {
     territoryKindAllowedRole: allowedTable(tables.kinds ?? [], 'kindId', id => ({
       kind: { key: `kind-${id}`, name: id === 1 ? null : `Kind ${id}` },
     })),
-    // From 50 on, the items of a schedule template no kind uses (6a-1c-2): named, or a duties one left unnamed.
-    templatePartAllowedRole: allowedTable(tables.parts ?? [], 'partId', id => ({
-      part: {
-        name: `Part ${id}`,
-        template: id >= 50 ? null : { name: 'Réunion de semaine' },
-        scheduleTemplate: { name: id >= 50 ? 'Visite' : 'Réunion de semaine', kind: 'programme' },
-      },
-    })),
-    templateServicePartAllowedRole: allowedTable(tables.services ?? [], 'servicePartId', id => ({
-      servicePart: {
-        name: `Service ${id}`,
-        template: id >= 50 ? null : { name: 'Réunion du week-end' },
-        scheduleTemplate: { name: null, kind: 'duty' },
-      },
-    })),
+    // The template items (plan 9b): a part's slots by slot, a duty's by its one list. From 50 on, the items of a
+    // schedule template no kind uses (6a-1c-2): named, or a duties one left unnamed.
+    templateItemAllowedRole: templateItemRoles(tables),
     // A programme's parts and duties are items (plan T12): a speaker is the main slot, a reader the second, a duty's
     // single list the main slot. Duties take ids of their own, apart from the parts'.
     itemAllowedRole: allowedTable(

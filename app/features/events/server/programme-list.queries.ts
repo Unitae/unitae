@@ -6,6 +6,7 @@ import { type EventViewer, seenBy } from '~/features/events/server/event-visibil
 import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
 import { ITEM_KIND, SCHEDULED_ITEMS, splitItems } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { programmeCountsOf } from './template-item-reads.server'
 
 /** How many slots a programme has, how many have someone, and how many are flagged as falling in an absence. */
 export interface SlotCounts {
@@ -84,7 +85,7 @@ export async function listProgrammes(
       awaitingProgramme: isAwaitingProgramme({
         parts: eventParts.length,
         services: eventServiceParts.length,
-        template: programmeTemplate(template),
+        template: programmeTemplate(programmeCountsOf(template)),
       }),
       parts: counts(
         eventParts.flatMap(part =>

@@ -172,8 +172,8 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7f | Demo seed with the new kinds: field service meetings (eight recurrences, one by group on Sunday for that group), cleaning weeks and public witnessing by group, their board documents (in review) | — | none |
 | 8a | Redesigned list | — | yes |
 | 8b | Weekly calendar, in two PRs: 8b-1 the week grid on a wide screen, per-group events merged — shipped (#774); 8b-2 the phone layout (in review) | — | yes |
-| 9 | Schedules — contract | — | none |
-| 10 | Rule contract | — | none |
+| 9 | Schedules — contract, in steps (§15): 9a the type's old responsible — shipped (#777); 9b readers through template items (in review); 9c writers; 9d events without status; 9e the drop | — | none |
+| 10 | Rule contract, dropped with PR 9's 9e | — | none |
 | Doc 1 | Event documents: Liste d’évènements — shipped (#736) | — | yes |
 | Doc 2 | Event documents: Tableau — its group cells read group assignees (set from 7a-2) | — | yes |
 | Doc 3 | Event documents: Semaine type — reads repetitions with their names, fields and conductors (7d-2) and audiences (7e) | — | yes |
@@ -904,19 +904,31 @@ schedule-template sync, the restore and the export. So PR 9 ships in steps, each
   writer goes, the sync no longer gives a new schedule template the type's old responsible (D54, §10), a restore reads
   an archive's without writing it (2.20 and older give their schedule templates theirs, as migrating did), the export
   stops writing it (archive 2.37).
-- **9b, Réglages writes template items.** Kinds' and schedule templates' parts and duties, their allowed roles and
-  rooms (a `TemplateItemRoom` replacing `TemplatePartRoom`), the preset counts and the export read and write template
-  items; the template side's triggers then copy nothing.
-- **9c, the seed, the import and the restore write items.** Old archives keep restoring, their old files read into
-  items.
+- **9b, every reader through template items** (user, 2026-12-05: fewer PRs). One read module
+  (`template-item-reads.server.ts`) answers every read of a kind's or schedule template's items: the counts, the copy
+  onto an event, Réglages' pages, rights, role reservations, preset counts and the archive's template files, which keep
+  their shapes and the old part and duty ids. A guard test pins what still touches the old tables: the writers, the
+  import, the seeds and the template rooms.
+- **9c, every writer at once.** Réglages, the schedule-template sync, the seeds, the demo, the import and the restore,
+  the event side included, write items; the template rooms move to an item twin (a migration and its backfill); the old
+  part and duty ids give way to the items' own in the forms, the item projection and a new archive version. Nothing the
+  app looks a template item up by is stored under the old ids: a repetition's assignees name template items already,
+  only the archive turns them into the old ids, and past audit entries keep the old rows' ids as history. An older
+  archive's ids still map through the legacy keys, and a page of the previous image may still post an old id, read once
+  more. The import refuses a part filed under a duty schedule template, or a duty under a programme one. All in one PR:
+  the triggers copy an old row onto its item, so no writer of the old rows may remain once one writes an item directly;
+  the guard `template-readers.test.ts` lists them.
 - **9d, events have no status (D64), an event holding no schedule following D46** (user, 2026-12-05): it has no
   publication of its own and shows wherever a surface takes its kind, filtered by its audience; no « Brouillon » nor
   « Tout publier » for it. Every reader moves to schedules; a restore still reads an older archive's status.
-- **9e, the drop**, once nothing reads or writes them: the triggers and their functions, the legacy keys, the tables,
-  the columns, the NOT NULLs (after a backfill of items without a schedule). Readers left fail the full suite against
-  the migrated schema first (the data-migration check).
+- **9e, the drop**, PR 10's with it, once nothing reads or writes them: the triggers and their functions, the legacy
+  keys, the tables, the columns (the kind's own weekday, hours, flag and mark too), the NOT NULLs after a backfill of
+  items without a schedule. Readers left fail the full suite against the migrated schema first (the data-migration
+  check).
 
 ## 16. PR 10 — Rule contract
+
+Ships with PR 9's drop (9e, user, 2026-12-05).
 
 Once PR 9's image runs: drop the kind-level `weekDay`, `startTime`, `endTime`, `isRecurring` and
 `generatedUntil` (unwritten since PR 8; rules hold them, `defaultStartTime` / `defaultEndTime` prefill).

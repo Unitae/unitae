@@ -2,10 +2,18 @@ import type { Prisma } from '~/database/generated/client'
 import { roomLabel } from '~/features/events/model/part-places'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { ITEM_SLOT, type PartRoleKind } from '~/features/events/server/allowed-roles.server'
-import { templateItemsOf } from '~/features/events/server/item-projection.server'
 import { holdInRooms } from '~/features/events/server/part-room-writes.server'
 import type { CreatedProgramme, CreationContext } from '~/features/events/server/programme-creation.server'
 import { eventScheduleId, eventScheduleOfTemplate, eventSchedulesOf } from '~/features/events/server/schedules.server'
+import {
+  partRoomsOf,
+  TEMPLATE_ITEM_SELECT,
+  type TemplatePartRead,
+  type TemplatePartRoomRead,
+  type TemplateServiceRead,
+  templatePartsOf,
+  templateServicesOf,
+} from '~/features/events/server/template-item-reads.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -21,68 +29,46 @@ export interface TemplateWithRelations {
   /** Its events last whole days, this many by default (D14). */
   wholeDays: boolean
   durationDays: number
-  parts: {
-    id: number
-    name: string
-    section: string
-    track: string
-    trackOrder: number | null
-    order: number
-    durationMin: number | null
-    allowExternalSpeaker: boolean
-    speakerLabel: string | null
-    readerLabel: string | null
-    presetId: number | null
-    allowedRoles: { roleId: number; asKind: string }[]
-    /** The rooms it is held in (none read as the main room alone). */
-    rooms?: { room: { name: string | null; key: string | null; order: number } }[]
-  }[]
-  serviceParts: {
-    id: number
-    name: string
-    order: number
-    allowedRoles: { roleId: number }[]
-    /** The duties template it belongs to: a meeting gets one schedule per template (user, 2026-11-27). */
-    scheduleTemplateId?: number | null
-  }[]
+  /** The parts, each with the template item it copies (its `templateItemId`); `id` is the legacy id (template-item-reads). */
+  parts: TemplatePartRead[]
+  serviceParts: TemplateServiceRead[]
   /** Every duties template the kind uses, in its order, empty ones included (kindTemplate). */
   dutiesTemplateIds?: number[]
 }
 
 /**
- * The template counts isAwaitingProgramme needs: whether it has a programme to give. They follow the copy's rule
- * (kindTemplate): its first programme template's parts, every duties template's services, and its own rows not placed
- * in a template yet.
+ * The counts programmeTemplate needs, from the kind's items (withProgrammeCounts): its own items not placed in a schedule
+ * template, and each schedule template's count of items. They follow the copy's rule (kindTemplate): its first programme
+ * template's parts, every duties template's services, and its own rows not placed in a template yet.
  */
 export const TEMPLATE_PROGRAMME_COUNT = {
-  _count: {
-    select: { parts: { where: { scheduleTemplateId: null } }, serviceParts: { where: { scheduleTemplateId: null } } },
+  items: {
+    where: { scheduleTemplateId: null },
+    select: {
+      legacyPartId: true,
+      legacyServiceId: true,
+      scheduleTemplate: { select: { kind: true } },
+    },
   },
   scheduleTemplates: {
     orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
-    select: { scheduleTemplate: { select: { kind: true, _count: { select: { parts: true, serviceParts: true } } } } },
+    select: { scheduleTemplate: { select: { kind: true, _count: { select: { items: true } } } } },
   },
 } satisfies Prisma.EventTemplateInclude
-
-const PARTS = {
-  orderBy: [{ order: 'asc' }, { id: 'asc' }],
-  include: { allowedRoles: true, rooms: { include: { room: true } } },
-} satisfies Prisma.EventTemplate$partsArgs
-const SERVICES = {
-  orderBy: [{ order: 'asc' }, { id: 'asc' }],
-  include: { allowedRoles: true },
-} satisfies Prisma.EventTemplate$servicePartsArgs
 
 /**
  * What a new meeting of the kind copies (6b-0): the items of the schedule templates it uses, in their order, and any of
  * the kind's own not placed in one yet (its writers leave that to syncTemplateScheduleTemplates).
  */
 export const TEMPLATE_INCLUDE = {
-  parts: { ...PARTS, where: { scheduleTemplateId: null } },
-  serviceParts: { ...SERVICES, where: { scheduleTemplateId: null } },
+  items: { where: { scheduleTemplateId: null }, select: TEMPLATE_ITEM_SELECT },
   scheduleTemplates: {
     orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
-    select: { scheduleTemplate: { select: { id: true, kind: true, parts: PARTS, serviceParts: SERVICES } } },
+    select: {
+      scheduleTemplate: {
+        select: { id: true, kind: true, items: { select: TEMPLATE_ITEM_SELECT } },
+      },
+    },
   },
 } satisfies Prisma.EventTemplateInclude
 
@@ -94,21 +80,21 @@ type LoadedKind = Prisma.EventTemplateGetPayload<{ include: typeof TEMPLATE_INCL
  * not placed yet, the services among them with its first duties template: the rule its counts follow too
  * (TEMPLATE_PROGRAMME_COUNT, programmeTemplate).
  */
-export function kindTemplate<T extends LoadedKind>(loaded: T): Omit<T, 'scheduleTemplates'> & TemplateWithRelations {
+export function kindTemplate<T extends LoadedKind>(
+  loaded: T,
+): Omit<T, 'items' | 'scheduleTemplates'> & TemplateWithRelations {
   // A kind read without its links (an older caller, a test's stub) has only its own items.
-  const { scheduleTemplates = [], ...kind } = loaded
+  const { items = [], scheduleTemplates = [], ...kind } = loaded
   const first = (sort: string) => scheduleTemplates.find(link => link.scheduleTemplate.kind === sort)?.scheduleTemplate
-  const byOrder = (a: { order: number; id: number }, b: { order: number; id: number }) =>
-    a.order - b.order || a.id - b.id
   const duties = scheduleTemplates.filter(link => link.scheduleTemplate.kind === ScheduleKind.Duty)
   const firstDuties = duties[0]?.scheduleTemplate.id ?? null
   return {
     ...kind,
     dutiesTemplateIds: duties.map(link => link.scheduleTemplate.id),
-    parts: [...(first(ScheduleKind.Programme)?.parts ?? []), ...kind.parts].sort(byOrder),
+    parts: templatePartsOf([...(first(ScheduleKind.Programme)?.items ?? []), ...items]),
     serviceParts: [
-      ...duties.flatMap(link => [...link.scheduleTemplate.serviceParts].sort(byOrder)),
-      ...[...kind.serviceParts].sort(byOrder).map(service => ({ ...service, scheduleTemplateId: firstDuties })),
+      ...duties.flatMap(link => templateServicesOf(link.scheduleTemplate.items)),
+      ...templateServicesOf(items).map(service => ({ ...service, scheduleTemplateId: firstDuties })),
     ],
   }
 }
@@ -219,19 +205,19 @@ export async function writeTemplateItems(
   },
   congregationId: number,
 ) {
-  // Each item points at the template item its template part or service is mirrored into (plan T12).
-  const templates = await templateItemsOf(
+  // Each item points at the template item it copies (plan T12), and a part is held in the rooms its template part is.
+  const rooms = await partRoomsOf(
     db,
-    { partIds: parts.map(part => part.id), serviceIds: services.map(service => service.id) },
+    parts.map(part => part.id),
     congregationId,
   )
   for (const part of parts) {
-    const { place, others } = placesOf(part)
+    const { place, others } = placesOf(part, rooms.get(part.id) ?? [])
     const assignment = await db.item.create({
       data: {
         eventId: eventId,
         scheduleId: programmeId,
-        templateItemId: templates.parts.get(part.id) ?? null,
+        templateItemId: part.templateItemId,
         name: part.name,
         section: part.section,
         track: place.track,
@@ -264,17 +250,16 @@ export async function writeTemplateItems(
   }
 
   // Whether each duty may go to a group or to free text: its template item's, copied like its allowed roles (D61).
-  const holders = await holderKindsOf(db, [...templates.services.values()], congregationId)
   for (const service of services) {
-    const templateItemId = templates.services.get(service.id) ?? null
     const assignment = await db.item.create({
       data: {
         eventId: eventId,
         scheduleId: dutiesId,
-        templateItemId,
+        templateItemId: service.templateItemId,
         name: service.name,
         order: service.order,
-        ...(templateItemId == null ? {} : holders.get(templateItemId)),
+        allowsGroup: service.allowsGroup,
+        allowsText: service.allowsText,
         congregationId,
       },
     })
@@ -292,16 +277,6 @@ export async function writeTemplateItems(
   }
 }
 
-/** Whether each template item's duty may go to a group or to free text (D61). */
-async function holderKindsOf(db: TransactionClient, templateItemIds: number[], congregationId: number) {
-  if (templateItemIds.length === 0) return new Map<number, { allowsGroup: boolean; allowsText: boolean }>()
-  const rows = await db.templateItem.findMany({
-    where: { id: { in: templateItemIds }, congregationId },
-    select: { id: true, allowsGroup: true, allowsText: true },
-  })
-  return new Map(rows.map(({ id, ...kinds }) => [id, kinds]))
-}
-
 /** The services by the duties template they come from, in the order they come: one schedule each. */
 function byDutiesTemplate(services: TemplateWithRelations['serviceParts']) {
   const groups = new Map<number | null, TemplateWithRelations['serviceParts']>()
@@ -317,11 +292,14 @@ function byDutiesTemplate(services: TemplateWithRelations['serviceParts']) {
  * (parallel rooms R4): its item in its main room's place, as its first copy was, and its other rooms beside it. A main
  * room without a name is written « Salle principale » in the writer's language, as the editor always wrote it.
  */
-function placesOf(part: TemplateWithRelations['parts'][number]): {
+function placesOf(
+  part: TemplateWithRelations['parts'][number],
+  rows: TemplatePartRoomRead[],
+): {
   place: { track: string; trackOrder: number | null }
   others: { name: string; order: number }[]
 } {
-  const rooms = [...(part.rooms ?? [])].map(row => row.room).sort((a, b) => a.order - b.order)
+  const rooms = rows.map(row => row.room).sort((a, b) => a.order - b.order)
   if (rooms.length <= 1)
     return {
       place: { track: rooms.length === 0 ? part.track : '', trackOrder: rooms.length === 0 ? part.trackOrder : null },

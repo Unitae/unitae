@@ -14,6 +14,7 @@ import { TEMPLATE_PROGRAMME_COUNT } from './give-programme.server'
 import { MIXED_ITEM_ORDER } from './item-projection.server'
 import { ITEM_ROOMS } from './item-rooms.queries'
 import { scheduleRightsFor } from './schedule-rights.server'
+import { programmeCountsOf } from './template-item-reads.server'
 
 // What bulk « Publier » announces before it runs (design round A, « TourA-Publier-Lot »): each draft schedule of the
 // selection in the bucket publishEvent puts it in, by the same rights (publishableScheduleIds) and the same refusals
@@ -100,7 +101,13 @@ export async function bulkPublishPreview(
       if (event.status === EventStatus.Released) continue
       const whole = { id: event.id, name: event.name, startDate: event.startDate }
       if (!rights.canPublish) preview.events.notYours.push(whole)
-      else if (isAwaitingProgramme({ parts: 0, services: 0, template: programmeTemplate(event.template) })) {
+      else if (
+        isAwaitingProgramme({
+          parts: 0,
+          services: 0,
+          template: programmeTemplate(programmeCountsOf(event.template)),
+        })
+      ) {
         preview.events.awaiting.push(whole)
       } else preview.events.publish.push(whole)
       continue
@@ -125,7 +132,7 @@ export async function bulkPublishPreview(
       const fromTemplate = schedule.scheduleTemplateId != null
       // A part held in several rooms is a part in each (parallel rooms): its open rooms and conflicts all count.
       const items = itemsPerRoom(schedule.items)
-      const refusal = scheduleRefusal({ kind: schedule.kind, items, fromTemplate }, event.template)
+      const refusal = scheduleRefusal({ kind: schedule.kind, items, fromTemplate }, programmeCountsOf(event.template))
       switch (refusal) {
         case 'awaiting':
           preview.awaiting.push(named)

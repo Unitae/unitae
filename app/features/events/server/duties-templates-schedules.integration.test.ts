@@ -18,6 +18,7 @@ const testDb = new PrismaClient({
 
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const { TEMPLATE_PROGRAMME_COUNT } = await import('./give-programme.server')
+const { withProgrammeCounts } = await import('./template-item-reads.server')
 const { programmeTemplate } = await import('~/features/events/model/empty-meetings')
 const { getProgrammeCreationData } = await import('./programme-creation.queries')
 const { createMeetingProgramme } = await import('./create-meeting-programme.server')
@@ -76,10 +77,12 @@ describe('a type using several duties templates', () => {
           await service('Parking', 10, { templateId: kind.id })
 
           const counted = programmeTemplate(
-            await tx.eventTemplate.findFirstOrThrow({
-              where: { id: kind.id },
-              select: { key: true, ...TEMPLATE_PROGRAMME_COUNT },
-            }),
+            withProgrammeCounts(
+              await tx.eventTemplate.findFirstOrThrow({
+                where: { id: kind.id },
+                select: { key: true, ...TEMPLATE_PROGRAMME_COUNT },
+              }),
+            ),
           )
           const form = await getProgrammeCreationData(db, {
             congregationId,

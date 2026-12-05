@@ -1,4 +1,3 @@
-import { EventStatus } from '~/features/events/model/event-status.type'
 import { assignmentLines } from '~/features/events/model/part-rooms'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
@@ -12,6 +11,7 @@ import { EVENT_STATUS_ERRORS, type PublishRefusal, scheduleRefusal } from './eve
 import { cancelPendingAssignmentNotices } from './pending-notices.server'
 import { ASSIGNMENT_SELECT, computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
 import { settleEventStatus } from './settle-event-status.server'
+import { programmeCountsOf } from './template-item-reads.server'
 
 export type { PublishRefusal }
 // Its own module, so the job's writers reach it without the publishing's notices (rule-values.server).
@@ -111,7 +111,10 @@ export async function publishSchedule(
   if (schedule.status === ScheduleStatus.Published) return { schedule: ref, changed: false, notifyTargets: [] }
 
   const fromTemplate = schedule.scheduleTemplateId != null
-  const refusal = scheduleRefusal({ kind: ref.kind, items: lines, fromTemplate }, schedule.event.template)
+  const refusal = scheduleRefusal(
+    { kind: ref.kind, items: lines, fromTemplate },
+    programmeCountsOf(schedule.event.template),
+  )
   if (refusal === 'awaiting') {
     return { schedule: ref, error: EVENT_STATUS_ERRORS.releaseAwaitingProgramme, reason: 'awaiting' }
   }

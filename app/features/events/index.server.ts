@@ -10,7 +10,6 @@ export { deleteScheduleTemplate } from './server/delete-schedule-template.server
 export { deleteTemplate } from './server/delete-template.server'
 export { duplicateScheduleTemplate } from './server/duplicate-schedule-template.server'
 export { duplicateTemplate } from './server/duplicate-template.server'
-export { templateDutyHolderKinds } from './server/duty-holder-kinds.server'
 export { audienceOf, audienceRefusalMessage, setKindAudience } from './server/event-audience.server'
 export {
   type FieldAnswer,
@@ -119,6 +118,17 @@ export { attachEventItems } from './server/schedules.server'
 export { PART_PRESET_COUNT, seedDefaultPartPresets } from './server/seed-part-presets.server'
 export { seedDefaultTemplates } from './server/seed-templates.server'
 export { asSystemContent } from './server/system-content.server'
+export {
+  partRoomsOf,
+  TEMPLATE_ITEM_SELECT,
+  TEMPLATE_PART_ITEMS,
+  TEMPLATE_SERVICE_ITEMS,
+  type TemplateItemRow,
+  type TemplatePartRead,
+  type TemplateServiceRead,
+  templatePartsOf,
+  templateServicesOf,
+} from './server/template-item-reads.server'
 export {
   deleteTemplatePart,
   deleteTemplateServicePart,

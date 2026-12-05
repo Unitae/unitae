@@ -14,6 +14,7 @@ import { type AssignmentChangeType, PROGRAMME_ASSIGNMENT_TYPE } from './notifica
 import { buildAssignmentContext, notifyAssignment } from './notify-assignment.server'
 import { cancelPendingAssignmentNotices } from './pending-notices.server'
 import { ASSIGNMENT_SELECT, computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
+import { programmeCountsOf } from './template-item-reads.server'
 
 const logger = createLogger('event-status')
 
@@ -83,7 +84,7 @@ export async function releaseEvent(
     isAwaitingProgramme({
       parts: event.eventParts.length,
       services: event.eventServiceParts.length,
-      template: programmeTemplate(event.template),
+      template: programmeTemplate(programmeCountsOf(event.template)),
     })
   ) {
     return { error: EVENT_STATUS_ERRORS.releaseAwaitingProgramme, reason: 'awaiting' }
