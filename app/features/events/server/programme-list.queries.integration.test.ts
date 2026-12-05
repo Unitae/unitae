@@ -15,7 +15,9 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { listKindChoices, repeatedEventIds, scheduleSlotCounts } = await import('./programme-list.queries')
+const { groupAudiences, listKindChoices, repeatedEventIds, scheduleSlotCounts } = await import(
+  './programme-list.queries'
+)
 
 class Rollback extends Error {}
 
@@ -257,4 +259,68 @@ it('offers every type that is not private, and a private one only to who may see
     if (!(error instanceof Rollback)) throw error
   }
   expect(read).toEqual({ reader: ['Anciens', 'Nettoyage'], preparer: ['Anciens', 'Nettoyage', 'Pionniers'] })
+})
+
+// The calendar merges events for groups at the same hours (§6.1): each event's groups, only when it is for groups only.
+it('names the groups of an event for groups only, and of no other', async () => {
+  let read: unknown
+  try {
+    await testDb.$transaction(async tx => {
+      const stamp = `list-groups-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+      const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+      await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+      const leader = (await tx.member.create({ data: { firstname: 'Rémi', lastname: 'R', congregationId } })).id
+      const other = (await tx.member.create({ data: { firstname: 'Paul', lastname: 'L', congregationId } })).id
+      const group = (name: string, responsibleId: number) =>
+        tx.publisherGroup.create({ data: { name, adress: '', responsibleId, congregationId } }).then(row => row.id)
+      const north = await group('Nord', leader)
+      const south = await group('Sud', other)
+      const role = (await tx.role.create({ data: { key: `role-${stamp}`, name: 'Pionniers', congregationId } })).id
+      const day = new Date('2027-03-14T08:30:00Z')
+      const event = async (
+        name: string,
+        audience: { groupId?: number; roleId?: number; memberId?: number }[],
+        restricted = audience.length > 0,
+      ) => {
+        const id = (await tx.event.create({ data: { name, startDate: day, endDate: day, restricted, congregationId } }))
+          .id
+        for (const holder of audience)
+          await tx.eventAudience.create({ data: { eventId: id, ...holder, congregationId } })
+        return id
+      }
+      const ids = {
+        north: await event('Nord', [{ groupId: north }]),
+        both: await event('Nord et Sud', [{ groupId: north }, { groupId: south }]),
+        withRole: await event('Nord et pionniers', [{ groupId: north }, { roleId: role }]),
+        person: await event('Paul', [{ memberId: other }]),
+        everyone: await event('Tous', []),
+        // Rows without their mark still restrict (seenBy): for groups all the same.
+        unmarked: await event('Sud sans marque', [{ groupId: south }], false),
+        gone: await event('Ouest', [
+          {
+            groupId: await group(
+              'Ouest',
+              (await tx.member.create({ data: { firstname: 'Luc', lastname: 'O', congregationId } })).id,
+            ),
+          },
+        ]),
+      }
+      // A group deleted takes its audience rows: the event stays private, for no group anyone can name.
+      await tx.publisherGroup.deleteMany({ where: { name: 'Ouest', congregationId } })
+      const groups = await groupAudiences(tx as unknown as TransactionClient, Object.values(ids), congregationId)
+      read = Object.fromEntries(Object.entries(ids).map(([which, id]) => [which, groups.get(id) ?? null]))
+      throw new Rollback()
+    })
+  } catch (error) {
+    if (!(error instanceof Rollback)) throw error
+  }
+  expect(read).toEqual({
+    north: ['Nord'],
+    both: ['Nord', 'Sud'],
+    withRole: null,
+    person: null,
+    everyone: null,
+    unmarked: ['Sud'],
+    gone: null,
+  })
 })

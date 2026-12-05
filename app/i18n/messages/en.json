@@ -8514,5 +8514,18 @@
             }
         }
     ],
-    "programs_bulk_withdraw_not_yours_hint": "Only the person in charge of a schedule withdraws it, or someone who may publish every event."
+    "programs_bulk_withdraw_not_yours_hint": "Only the person in charge of a schedule withdraws it, or someone who may publish every event.",
+    "programs_display_label": "View",
+    "programs_display_list": "List",
+    "programs_display_calendar": "Calendar",
+    "programs_calendar_meta_title": "Event calendar - Unitae",
+    "programs_calendar_previous_week": "Previous week",
+    "programs_calendar_next_week": "Next week",
+    "programs_calendar_today": "Today",
+    "programs_calendar_whole_days": "Days",
+    "programs_calendar_draft": "Draft",
+    "programs_calendar_no_schedule": "No schedule",
+    "programs_calendar_legend_marks": "Dashed border: at least one schedule in draft · grey background: no schedule",
+    "programs_calendar_empty": "No events this week",
+    "programs_calendar_groups": "{count} groups: {names}"
 }

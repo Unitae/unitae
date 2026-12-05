@@ -8514,5 +8514,18 @@
             }
         }
     ],
-    "programs_bulk_withdraw_not_yours_hint": "Seul le responsable d’un planning le retire, ou une personne qui peut publier tous les évènements."
+    "programs_bulk_withdraw_not_yours_hint": "Seul le responsable d’un planning le retire, ou une personne qui peut publier tous les évènements.",
+    "programs_display_label": "Affichage",
+    "programs_display_list": "Liste",
+    "programs_display_calendar": "Calendrier",
+    "programs_calendar_meta_title": "Calendrier des évènements - Unitae",
+    "programs_calendar_previous_week": "Semaine précédente",
+    "programs_calendar_next_week": "Semaine suivante",
+    "programs_calendar_today": "Aujourd’hui",
+    "programs_calendar_whole_days": "Jours",
+    "programs_calendar_draft": "Brouillon",
+    "programs_calendar_no_schedule": "Aucun planning",
+    "programs_calendar_legend_marks": "Bordure pointillée : un planning au moins en brouillon · fond gris : aucun planning",
+    "programs_calendar_empty": "Aucun évènement cette semaine",
+    "programs_calendar_groups": "{count} groupes : {names}"
 }

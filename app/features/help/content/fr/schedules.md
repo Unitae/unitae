@@ -5,7 +5,7 @@ title: Comment préparer et publier les plannings d’une réunion ?
 summary: Publier chaque planning à son rythme, en ajouter un, le renommer, le supprimer, changer le type de la réunion.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: planning, plannings, liste des évènements, à venir, à préparer, passés, types, filtres, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable, durée, plusieurs jours, jours entiers, groupe, texte libre
+keywords: planning, plannings, liste des évènements, calendrier, semaine, à venir, à préparer, passés, types, filtres, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable, durée, plusieurs jours, jours entiers, groupe, texte libre
 related: my-parts, absences, external-speakers
 order: 2
 ---
@@ -33,6 +33,10 @@ Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-c
 Dans **Réunions › Évènements**, chaque évènement tient sur une ligne : son jour, son heure, son nom, le signe de répétition quand il vient d’une récurrence, et une étiquette par planning que vous pouvez voir, avec son état : **vide**, **à pourvoir**, **5 sur 7**, **à publier**, **publié**, ou qui tient sa seule place. L’étiquette dit aussi combien de personnes sont absentes le jour de leur partie, à ceux qui peuvent les remplacer : en orange tant que le planning est un brouillon, en rouge une fois publié. Un évènement à venir sans planning propose **Ajouter un planning** ; tant qu’il n’est pas publié, il est marqué **Brouillon**.
 
 **À venir** montre les huit prochaines semaines, **Passés** les huit dernières, et **Afficher 8 semaines de plus**, sous la liste, va plus loin. **À préparer** ne garde que ce que vous pouvez préparer : un planning à publier, une place à pourvoir, une personne absente à remplacer, un évènement sans planning à publier. **Filtres** choisit les **Types** affichés, que la liste retient pour vous sur cet appareil, et des **Dates** à la place des semaines. La recherche lit les semaines affichées.
+
+## Le calendrier
+
+**Calendrier**, à côté de **Liste** en haut de la page, montre une semaine à la fois : chaque évènement à son jour et à son heure, à la couleur de son type, et les évènements de plusieurs jours en bandeau sous les jours. Une bordure pointillée dit qu’un planning que vous voyez est encore un brouillon ; un fond gris, que vous n’en voyez aucun. Les évènements pour des groupes à la même heure, comme la prédication par groupe, tiennent dans un seul bloc, qui propose l’évènement de chaque groupe. **Aujourd’hui** et les flèches changent de semaine, et **Filtres** choisit les **Types**, les mêmes que dans la liste. La liste reste l’endroit où l’on prépare et publie.
 
 ## Les évènements de plusieurs jours
 
