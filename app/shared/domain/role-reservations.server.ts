@@ -1,3 +1,4 @@
+import { TEMPLATE_PART_ITEMS, TEMPLATE_SERVICE_ITEMS } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -68,30 +69,28 @@ export async function findSoleReservations(
   })
   const soleKinds = soleSlotKeys(kindCounts, (row: { kindId: number }) => row.kindId)
 
-  const partRows = await db.templatePartAllowedRole.findMany({
-    where: { roleId, congregationId },
-    select: { partId: true, asKind: true, part: { select: { name: true, ...FILED_UNDER } } },
+  // Template items, read by their kind (plan 9b-1): a part's slots by slot, a duty's by its one list.
+  const partRows = await db.templateItemAllowedRole.findMany({
+    where: { roleId, congregationId, item: TEMPLATE_PART_ITEMS },
+    select: { itemId: true, slot: true, item: { select: { name: true, ...FILED_UNDER } } },
   })
-  const partCounts = await db.templatePartAllowedRole.groupBy({
-    by: ['partId', 'asKind'],
-    where: { partId: { in: partRows.map(row => row.partId) }, congregationId },
+  const partCounts = await db.templateItemAllowedRole.groupBy({
+    by: ['itemId', 'slot'],
+    where: { itemId: { in: partRows.map(row => row.itemId) }, congregationId },
     _count: { roleId: true },
   })
-  const soleParts = soleSlotKeys(partCounts, (row: { partId: number }) => row.partId)
+  const soleParts = soleSlotKeys(partCounts, (row: { itemId: number }) => row.itemId)
 
-  const serviceRows = await db.templateServicePartAllowedRole.findMany({
-    where: { roleId, congregationId },
-    select: {
-      servicePartId: true,
-      servicePart: { select: { name: true, ...FILED_UNDER } },
-    },
+  const serviceRows = await db.templateItemAllowedRole.findMany({
+    where: { roleId, congregationId, item: TEMPLATE_SERVICE_ITEMS },
+    select: { itemId: true, item: { select: { name: true, ...FILED_UNDER } } },
   })
-  const serviceCounts = await db.templateServicePartAllowedRole.groupBy({
-    by: ['servicePartId'],
-    where: { servicePartId: { in: serviceRows.map(row => row.servicePartId) }, congregationId },
+  const serviceCounts = await db.templateItemAllowedRole.groupBy({
+    by: ['itemId'],
+    where: { itemId: { in: serviceRows.map(row => row.itemId) }, congregationId },
     _count: { roleId: true },
   })
-  const soleServices = soleSlotKeys(serviceCounts, (row: { servicePartId: number }) => row.servicePartId)
+  const soleServices = soleSlotKeys(serviceCounts, (row: { itemId: number }) => row.itemId)
 
   // An upcoming programme's slots, from items (plan T12): a part's speaker and reader, a duty's single list (`main`).
   const itemRows = await db.itemAllowedRole.findMany({
@@ -106,10 +105,10 @@ export async function findSoleReservations(
   const soleItems = soleSlotKeys(itemCounts, (row: { itemId: number }) => row.itemId)
 
   // A part restricted for both its speaker and its reader is one place to settle, named once.
-  const templateParts = new Map<number, { template: string; name: string }>()
+  const templatePartSlots = new Map<number, { template: string; name: string }>()
   for (const row of partRows) {
-    if (soleParts.has(key(row.partId, row.asKind))) {
-      templateParts.set(row.partId, { template: filedUnder(row.part), name: row.part.name })
+    if (soleParts.has(key(row.itemId, row.slot))) {
+      templatePartSlots.set(row.itemId, { template: filedUnder(row.item), name: row.item.name })
     }
   }
 
@@ -117,10 +116,10 @@ export async function findSoleReservations(
     sections: sectionRows.filter(row => soleSections.has(key(row.sectionId))).map(row => row.section.name),
     territoryKinds: kindRows.filter(row => soleKinds.has(key(row.kindId))).map(row => row.kind),
     templateSlots: [
-      ...templateParts.values(),
+      ...templatePartSlots.values(),
       ...serviceRows
-        .filter(row => soleServices.has(key(row.servicePartId)))
-        .map(row => ({ template: filedUnder(row.servicePart), name: row.servicePart.name })),
+        .filter(row => soleServices.has(key(row.itemId)))
+        .map(row => ({ template: filedUnder(row.item), name: row.item.name })),
     ],
     programmeSlots: new Set(itemRows.filter(row => soleItems.has(key(row.itemId, row.slot))).map(row => row.itemId))
       .size,
