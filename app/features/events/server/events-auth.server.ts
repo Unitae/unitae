@@ -6,6 +6,7 @@ import {
   SERVICE_ITEMS,
 } from '~/features/events/server/item-projection.server'
 import { canFillSchedule, responsibleKindIds } from '~/features/events/server/schedule-rights.server'
+import { TEMPLATE_PART_ITEMS, TEMPLATE_SERVICE_ITEMS } from '~/features/events/server/template-item-reads.server'
 import { type ItemOwner, ownerWhere } from '~/features/events/server/template-owner'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -96,34 +97,63 @@ export async function resolveEventItem(
   return (await assignmentBelongsToEvent(db, kind, id, eventId, congregationId)) ? id : null
 }
 
+/** The kind of a template item the editor and the writers name: a part of a programme, or a duty of a duties template. */
+export type TemplateItemKindName = 'part' | 'service'
+
+/** A template item the request names, with the old row it mirrors (the writers still write that row, plan 9c). */
+export interface TemplateItemOf {
+  id: number
+  legacyId: number
+}
+
+const TEMPLATE_KIND_ITEMS = { part: TEMPLATE_PART_ITEMS, service: TEMPLATE_SERVICE_ITEMS } as const
+
 /**
- * Whether a template's part or service really belongs to the template the caller was authorised on — the template
- * editor's counterpart of assignmentBelongsToEvent. A template's responsible may edit it, while the writers find a
- * part or a service by (id, congregationId) alone.
+ * The template item a template editor's request names, of the kind, within the owner's items (plan 9c, round 2): the
+ * item's own id (`itemId`, the new field name) or the old row's id (`legacyId`, the previous image's), translated through
+ * the legacy key the item mirrors. Null for none, for an id that is not the owner's, or for an item with no old row
+ * (none before the writers move). The one call that reads and checks, so no route takes the first without the second.
+ */
+export async function templateOfItem(
+  db: TransactionClient,
+  posted: { itemId?: number | null; legacyId?: number | null },
+  kind: TemplateItemKindName,
+  owner: ItemOwner,
+  congregationId: number,
+): Promise<TemplateItemOf | null> {
+  const key = posted.itemId ?? posted.legacyId
+  if (key == null || !Number.isInteger(key) || key <= 0) return null
+  const named =
+    posted.itemId != null ? { id: key } : kind === 'service' ? { legacyServiceId: key } : { legacyPartId: key }
+  const row = await db.templateItem.findFirst({
+    where: { ...named, AND: [TEMPLATE_KIND_ITEMS[kind]], ...ownerWhere(owner), congregationId },
+    select: { id: true, legacyPartId: true, legacyServiceId: true },
+  })
+  if (row == null) {
+    logger.warn('templateOfItem: item not the authorised template’s', { kind, owner, congregationId })
+    return null
+  }
+  const legacyId = kind === 'service' ? row.legacyServiceId : row.legacyPartId
+  if (legacyId == null) {
+    logger.error('templateOfItem: item without its old row', { templateItemId: row.id, kind })
+    return null
+  }
+  return { id: row.id, legacyId }
+}
+
+/**
+ * Whether a template's part or service (by its item's id) really belongs to the template the caller was authorised on —
+ * the template editor's counterpart of assignmentBelongsToEvent. A template's responsible may edit it, while the writers
+ * find a part or a service by (id, congregationId) alone.
  */
 export async function templateItemBelongsToTemplate(
   db: TransactionClient,
-  kind: 'part' | 'service',
-  id: number,
+  kind: TemplateItemKindName,
+  itemId: number,
   owner: ItemOwner,
   congregationId: number,
 ): Promise<boolean> {
-  if (!Number.isInteger(id)) return false
-
-  // The id the editor posts is the old row's (its legacy key, plan 9b): the template item mirroring it is found by that.
-  const legacy = kind === 'service' ? { legacyServiceId: id } : { legacyPartId: id }
-  const where = { ...legacy, ...ownerWhere(owner), congregationId }
-  const row = await db.templateItem.findFirst({ where, select: { id: true } })
-
-  if (row == null) {
-    logger.warn('templateItemBelongsToTemplate: item does not belong to the authorised template', {
-      kind,
-      id,
-      owner,
-      congregationId,
-    })
-  }
-  return row != null
+  return (await templateOfItem(db, { itemId }, kind, owner, congregationId)) != null
 }
 
 /**
