@@ -20,8 +20,6 @@ export {
 export {
   getTemplateById,
   getTemplates,
-  removeTemplateResponsible,
-  setTemplateResponsible,
   updateTemplate,
 } from './server/event-templates.server'
 export {

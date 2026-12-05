@@ -19,7 +19,8 @@ const { releaseEvent, unreleaseEvent } = await import('./event-status.server')
 const { addPartAssignment, addServicePartAssignment } = await import('./event-parts.server')
 const { bulkDeleteEvents } = await import('./delete-events.server')
 const { upsertTemplatePart, upsertTemplateServicePart } = await import('./template-items.server')
-const { removeTemplateResponsible, setTemplateResponsible, updateTemplate } = await import('./event-templates.server')
+const { setScheduleResponsible } = await import('~/tests/helpers/schedule-responsible')
+const { updateTemplate } = await import('./event-templates.server')
 const { duplicateTemplate } = await import('./duplicate-template.server')
 const { deleteTemplate } = await import('./delete-template.server')
 const { seedDefaultTemplates } = await import('./seed-templates.server')
@@ -244,28 +245,10 @@ describe('templates written with their schedule templates', () => {
     })
   })
 
-  it('gives the schedule templates the responsibles named on the template, the duties to the service one alone', async () => {
-    await inCongregation(async ({ db, congregationId, template, scheduleTemplates }) => {
-      const midweek = await template('Réunion de semaine', { parts: 1, services: 1 })
-      const programmeRole = (await db.role.create({ data: { key: `p-${midweek}`, name: 'P', congregationId } })).id
-      const serviceRole = (await db.role.create({ data: { key: `s-${midweek}`, name: 'S', congregationId } })).id
-
-      await setTemplateResponsible(db, midweek, programmeRole, congregationId)
-      const programmeOnly = (await scheduleTemplates(midweek)).map(row => row.responsibleRoleId)
-      await setTemplateResponsible(db, midweek, serviceRole, congregationId, ResponsibilityScope.Service)
-      const both = (await scheduleTemplates(midweek)).map(row => row.responsibleRoleId)
-      await removeTemplateResponsible(db, midweek, congregationId, ResponsibilityScope.Service)
-
-      expect(programmeOnly).toEqual([programmeRole, null])
-      expect(both).toEqual([programmeRole, serviceRole])
-      expect((await scheduleTemplates(midweek)).map(row => row.responsibleRoleId)).toEqual([programmeRole, null])
-    })
-  })
-
   it("leaves its programme schedule template's name when a template is renamed (Réglages owns it, 6a)", async () => {
     await inCongregation(async ({ db, congregationId, actorId, template, scheduleTemplates }) => {
       const midweek = await template('Réunion de semaine', { parts: 1 })
-      await setTemplateResponsible(
+      await setScheduleResponsible(
         db,
         midweek,
         (await db.role.create({ data: { key: `r-${midweek}`, name: 'R', congregationId } })).id,

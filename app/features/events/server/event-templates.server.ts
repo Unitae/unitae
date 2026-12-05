@@ -11,15 +11,6 @@ import { ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// Both scopes come back on the relation; callers pick with `findResponsible`
-// rather than indexing [0], which stopped meaning "the responsible" once a
-// template could name two. The ordering only keeps the array stable across
-// reads so rendering and snapshots do not flip on row insertion order.
-const responsibleInclude = {
-  include: { role: { select: { id: true, key: true, name: true } } },
-  orderBy: { scope: 'asc' },
-} as const
-
 const RESPONSIBLE_ROLE = { select: { id: true, key: true, name: true } } as const
 
 /**
@@ -48,7 +39,6 @@ export function getTemplateById(db: TransactionClient, templateId: number, congr
     include: {
       parts: { orderBy: { order: 'asc' } },
       serviceParts: { orderBy: [{ order: 'asc' }, { id: 'asc' }] },
-      responsibles: responsibleInclude,
     },
   })
 }
@@ -132,71 +122,4 @@ async function refuseCountingPrivate(
   if (await kindHasPrivate(db, templateId, { congregationId, now: new Date(), timeZone: timezone })) {
     throw new ValidationError('attendanceKind', m.settings_template_counted_private())
   }
-}
-
-/**
- * Name the role responsible for one scope of a template's events.
- *
- * `scope` defaults to the whole-event delegation so the ~20 existing call sites
- * and their tests keep meaning what they meant; the service pickers pass
- * `ResponsibilityScope.Service` explicitly.
- */
-export async function setTemplateResponsible(
-  db: TransactionClient,
-  templateId: number,
-  roleId: number,
-  congregationId: number,
-  scope: ResponsibilityScope = ResponsibilityScope.Programme,
-) {
-  const responsible = await db.templateResponsible.upsert({
-    where: {
-      templateId_scope_congregationId: { templateId, scope, congregationId },
-    },
-    update: { roleId },
-    create: {
-      templateId,
-      roleId,
-      scope,
-      congregationId,
-    },
-  })
-  // The schedule template of that scope holds the responsible (6b-1b): the row is only what a new one starts from.
-  await syncTemplateScheduleTemplates(db, templateId, congregationId)
-  await setScopeTemplateRole(db, templateId, scope, roleId, congregationId)
-  return responsible
-}
-
-export async function removeTemplateResponsible(
-  db: TransactionClient,
-  templateId: number,
-  congregationId: number,
-  scope: ResponsibilityScope = ResponsibilityScope.Programme,
-) {
-  const removed = await db.templateResponsible.deleteMany({
-    where: { templateId, scope, congregationId },
-  })
-  await syncTemplateScheduleTemplates(db, templateId, congregationId)
-  await setScopeTemplateRole(db, templateId, scope, null, congregationId)
-  return removed
-}
-
-/** The role of the kind's first schedule template of a scope's sort: its programme's, or its duties'. */
-async function setScopeTemplateRole(
-  db: TransactionClient,
-  templateId: number,
-  scope: ResponsibilityScope,
-  roleId: number | null,
-  congregationId: number,
-) {
-  const kind = scope === ResponsibilityScope.Service ? ScheduleKind.Duty : ScheduleKind.Programme
-  const link = await db.eventKindScheduleTemplate.findFirst({
-    where: { eventKindId: templateId, congregationId, scheduleTemplate: { kind } },
-    orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
-    select: { scheduleTemplateId: true },
-  })
-  if (link == null) return
-  await db.scheduleTemplate.update({
-    where: { id_congregationId: { id: link.scheduleTemplateId, congregationId } },
-    data: { responsibleRoleId: roleId },
-  })
 }

@@ -1,9 +1,9 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { setTemplateResponsible } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
+import { setScheduleResponsible } from '~/tests/helpers/schedule-responsible'
 
 // Adding a schedule to an event (D39): from a schedule template, with its parts or duties, or empty; only of a kind
 // the event lacks, while it holds one schedule of each; a draft beside another, the event's status on an event holding
@@ -70,7 +70,7 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           [programmeLead.roleId, 'programme'],
           [dutyLead.roleId, 'service'],
         ] as const) {
-          await setTemplateResponsible(db, midweekId, roleId, congregationId, scope as never)
+          await setScheduleResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
         await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const meeting = await createProgrammeOnDay(

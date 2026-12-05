@@ -12,7 +12,6 @@ import { writeAttendanceCount } from '~/features/events/server/attendance.aggreg
 import { createDayOff } from '~/features/events/server/days-off.server'
 import { assignPart, assignServicePart } from '~/features/events/server/event-part-assignments.server'
 import { releaseEvent } from '~/features/events/server/event-status.server'
-import { setTemplateResponsible } from '~/features/events/server/event-templates.server'
 import { createExternalSpeaker } from '~/features/events/server/external-speakers.server'
 import { createProgrammeOnDay } from '~/features/events/server/programme-creation.server'
 import { extendRecurringEvents } from '~/features/events/server/recurring-events.server'
@@ -24,6 +23,7 @@ import { seedCongregationDefaults, seedPermissions } from '~/shared/domain/setup
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 import { compareText } from '~/tests/fixtures/reference-normalise'
+import { setScheduleResponsible } from '~/tests/helpers/schedule-responsible'
 
 // The congregation every reference test reads: programmes published and draft, services, parts with an assistant and
 // an external speaker, allowed roles, an absence that conflicts, responsibles of both scopes, the meetings created
@@ -200,8 +200,8 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
     if (soundRoles.added.length !== 2) throw new Error('the fixture could not restrict the weekend sound')
 
     // Responsibles of both scopes: elders for the midweek programme, servants for the weekend services.
-    await setTemplateResponsible(db, midweek, role('elder'), congregationId, ResponsibilityScope.Programme)
-    await setTemplateResponsible(db, weekend, role('assistant-servant'), congregationId, ResponsibilityScope.Service)
+    await setScheduleResponsible(db, midweek, role('elder'), congregationId, ResponsibilityScope.Programme)
+    await setScheduleResponsible(db, weekend, role('assistant-servant'), congregationId, ResponsibilityScope.Service)
     return template
   })
 

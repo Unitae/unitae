@@ -18,9 +18,8 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates, setTemplateResponsible } = await import(
-  '~/features/events/index.server'
-)
+const { setScheduleResponsible } = await import('~/tests/helpers/schedule-responsible')
+const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const { publishSchedule } = await import('./schedule-status.server')
 const { changeEventKind, kindChangeOptions } = await import('./event-kind-change.server')
@@ -73,7 +72,7 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           [programmeLead.roleId, 'programme'],
           [dutyLead.roleId, 'service'],
         ] as const) {
-          await setTemplateResponsible(db, midweekId, roleId, congregationId, scope as never)
+          await setScheduleResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
         await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const meeting = await createProgrammeOnDay(
@@ -372,7 +371,7 @@ const dutiesOfBothKinds = async (
   congregationId: number,
 ) => {
   const roleId = await roleOf(db, dutyLead)
-  await setTemplateResponsible(db, weekendId, roleId, congregationId, 'service' as never)
+  await setScheduleResponsible(db, weekendId, roleId, congregationId, 'service' as never)
   await syncTemplateScheduleTemplates(db, weekendId, congregationId)
   const midweek = await db.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' }, select: { id: true } })
   await responsibleOfKinds(db, dutyLead, [midweek.id, weekendId])
