@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 
-import { calendarWeek, marksOf, mergedGroups, weekCalendar } from './week-calendar'
+import { agendaDays, calendarWeek, marksOf, mergedGroups, weekCalendar } from './week-calendar'
 
 const PARIS = 'Europe/Paris'
 const MONDAY = '2026-11-30'
@@ -318,5 +318,31 @@ describe('mergedGroups', () => {
       [other.id, ['Sud']],
     ])
     expect(mergedGroups([north, other], groups).size).toBe(0)
+  })
+})
+
+describe('agendaDays', () => {
+  it('keeps the days holding something, each with its whole days first, an event of whole days on its first day only', () => {
+    const cleaning = wholeDays('2026-11-27', '2026-12-06')
+    const witnessing = wholeDays('2026-12-05', '2026-12-06')
+    const monday = timed(MONDAY, '09:30', '11:00')
+    const late = timed('2026-12-03', '19:00', '20:45')
+    const early = timed('2026-12-03', '09:30', '11:00')
+    const days = agendaDays(weekCalendar([late, witnessing, monday, cleaning, early], MONDAY, PARIS))
+    expect(
+      days.map(({ day, whole, timed: blocks }) => ({
+        day,
+        whole: whole.map(block => block.row.id),
+        timed: blocks.map(block => block.row.id),
+      })),
+    ).toEqual([
+      { day: MONDAY, whole: [cleaning.id], timed: [monday.id] },
+      { day: '2026-12-03', whole: [], timed: [early.id, late.id] },
+      { day: '2026-12-05', whole: [witnessing.id], timed: [] },
+    ])
+  })
+
+  it('has no day for an empty week', () => {
+    expect(agendaDays(weekCalendar([], MONDAY, PARIS))).toEqual([])
   })
 })
