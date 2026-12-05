@@ -2,10 +2,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// The template side moves from the old tables (TemplatePart, TemplateServicePart and their allowed-role and room tables,
-// and the parts / serviceParts relations of a kind or a schedule template) to the template items (plan 9b). Every file
-// still on them is named here with how many uses it has, so a new one fails until it is decided, and a file that moves
-// drops out: the writers, the import, the seeds and the demo stay on them until 9c. The scan sees the delegates, the
+// The template side moved from the old tables (TemplatePart, TemplateServicePart and their allowed-role and room tables,
+// and the parts / serviceParts relations of a kind or a schedule template) to the template items (plan 9b, 9c). Every
+// file still on them is named here with how many uses it has, so a new one fails until it is decided, and a file that
+// moves drops out: the seed, the demo and the import stay on them until their own round. The scan sees the delegates, the
 // types, the relation keys in a query, a filter or a nested write (the event's old `parts` / `serviceParts` relations
 // too, which the same drop removes) and the shared include constants; a result read through a property
 // (`template.parts`) is seen by the typechecker, not here.
@@ -26,21 +26,16 @@ const OLD_TEMPLATE_USE = new RegExp(
   'g',
 )
 
-/** The old-table uses left per production file: the writers, the import, the seeds and the template rooms (9c). */
+/**
+ * The old-table uses left per production file: the seed, the demo, the import (plan 9c, round 3), and the audit labels that
+ * name the old entity types (the audit log keeps them, as the entities of past entries did).
+ */
 const LEFT: Record<string, number> = {
   'app/database/demo/meetings.ts': 3,
   'app/database/demo/seed-demo.ts': 20,
-  'app/features/events/server/allowed-roles.server.ts': 6,
-  'app/features/events/server/delete-schedule-template.server.ts': 2,
-  'app/features/events/server/duplicate-schedule-template.server.ts': 6,
   'app/features/events/server/duty-holder-kinds.server.ts': 1,
-  'app/features/events/server/kind-schedule-templates.server.ts': 2,
-  'app/features/events/server/reorder-services.server.ts': 2,
-  'app/features/events/server/schedule-templates.server.ts': 7,
   'app/features/events/server/seed-templates.server.ts': 2,
-  'app/features/events/server/template-items.server.ts': 12,
-  'app/features/events/server/template-rooms.server.ts': 4,
-  'app/features/events/server/template-sections.server.ts': 6,
+  'app/features/events/server/template-items.server.ts': 2,
   'app/features/settings/model/audit-entities.ts': 2,
   'app/features/settings/server/import-audit-consent.server.ts': 3,
   'app/features/settings/server/import-event-templates.server.ts': 4,

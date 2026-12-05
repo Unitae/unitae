@@ -1,11 +1,11 @@
 import { syncTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
-import { type ItemOwner, ownerWhere } from '~/features/events/server/template-owner'
+import { type ItemOwner, partsWhere } from '~/features/events/server/template-owner'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
 // A template's sections exist by its parts: each part carries its section's name. These write them across the parts
-// that carry them; a part's rooms are its room rows (template-rooms.server.ts).
+// that carry them (template items, plan 9c); a part's rooms are its room rows (template-rooms.server.ts).
 
 /**
  * The schedule template the page edits, whose parts are written and on which the change is recorded, with the kind
@@ -34,9 +34,9 @@ export async function renameTemplateSection(
   const name = sanitizeText(to).trim()
   if (name === '') return 'blank'
   if (name === from) return 'unchanged'
-  const own = { ...ownerWhere(target), congregationId }
-  if (await db.templatePart.findFirst({ where: { ...own, section: name }, select: { id: true } })) return 'taken'
-  const { count } = await db.templatePart.updateMany({ where: { ...own, section: from }, data: { section: name } })
+  const own = { ...partsWhere(target), congregationId }
+  if (await db.templateItem.findFirst({ where: { ...own, section: name }, select: { id: true } })) return 'taken'
+  const { count } = await db.templateItem.updateMany({ where: { ...own, section: from }, data: { section: name } })
   if (count === 0) return 'gone'
   if (target.templateId != null) await syncTemplateScheduleTemplates(db, target.templateId, congregationId)
   await recordOnScheduleTemplate(db, target.scheduleTemplateId, congregationId, actorId, {
@@ -52,8 +52,8 @@ export async function templatePartPlace(
   partId: number,
   congregationId: number,
 ) {
-  return db.templatePart.findFirst({
-    where: { id: partId, ...ownerWhere(owner), congregationId },
+  return db.templateItem.findFirst({
+    where: { id: partId, ...partsWhere(owner), congregationId },
     select: { section: true, order: true },
   })
 }
@@ -70,8 +70,8 @@ export async function placeExists(
   congregationId: number,
 ) {
   if (section === '') return true
-  const found = await db.templatePart.findFirst({
-    where: { ...ownerWhere(owner), congregationId, section, NOT: { id: partId } },
+  const found = await db.templateItem.findFirst({
+    where: { ...partsWhere(owner), congregationId, section, NOT: { id: partId } },
     select: { id: true },
   })
   return found != null
@@ -90,10 +90,10 @@ export async function orderAtEndOf(
   partId: number | null,
   congregationId: number,
 ) {
-  const others = { ...ownerWhere(owner), congregationId, ...(partId != null && { NOT: { id: partId } }) }
+  const others = { ...partsWhere(owner), congregationId, ...(partId != null && { NOT: { id: partId } }) }
   const groups = section === '' ? [others] : [{ ...others, section }, others]
   for (const where of groups) {
-    const { _max } = await db.templatePart.aggregate({ where, _max: { order: true } })
+    const { _max } = await db.templateItem.aggregate({ where, _max: { order: true } })
     if (_max.order != null) return _max.order + 1
   }
   return 0
@@ -123,8 +123,8 @@ export async function makeRoomAtTemplateOrder(
   order: number,
   congregationId: number,
 ) {
-  await db.templatePart.updateMany({
-    where: { ...ownerWhere(owner), congregationId, order: { gte: order } },
+  await db.templateItem.updateMany({
+    where: { ...partsWhere(owner), congregationId, order: { gte: order } },
     data: { order: { increment: 1 } },
   })
 }

@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A template's items, written from its page or from « Modèles de planning »: a part or a service of another template
 // is refused, and an intent that is not an item's is left to the caller. The form names an item by its id
-// (`templateItemId`) or by the old row's id of a previous image (`partId` / `roleId`), translated by templateOfItem to
-// the old row the writers take. Writes land in an in-memory list.
+// (`templateItemId`); a previous image's page names the old row's id (`partId` / `roleId`), translated by templateOfItem
+// to the item it mirrors, the one legacy path. The writers take item ids (plan 9c, round 3). Writes land in a list.
 
 // Each item's id is far from its old row's id, so a test shows which one a form named.
 const { writes, own } = vi.hoisted(() => ({
   writes: [] as string[],
-  own: new Map<string, { id: number; legacyId: number }>(),
+  own: new Map<string, { id: number }>(),
 }))
 
 vi.mock('~/features/events/index.server', () => ({
@@ -20,18 +20,26 @@ vi.mock('~/features/events/index.server', () => ({
     writes.push(`upsert-part ${templateId} ${part.id ?? 'new'} ${part.name}`)
     return Promise.resolve()
   }),
-  deleteTemplatePart: vi.fn((_db: unknown, partId: number) => {
-    writes.push(`delete-part ${partId}`)
+  deleteTemplatePart: vi.fn((_db: unknown, itemId: number) => {
+    writes.push(`delete-part ${itemId}`)
     return Promise.resolve()
   }),
-  upsertTemplateServicePart: vi.fn((_db: unknown, templateId: number, service: { key: string; holders?: object }) => {
-    writes.push(
-      ['upsert-service', templateId, service.key, service.holders && JSON.stringify(service.holders)]
-        .filter(Boolean)
-        .join(' '),
-    )
-    return Promise.resolve()
-  }),
+  upsertTemplateServicePart: vi.fn(
+    (_db: unknown, templateId: number, service: { id?: number; key: string; holders?: object }) => {
+      writes.push(
+        [
+          'upsert-service',
+          templateId,
+          service.id ?? 'new',
+          service.key,
+          service.holders && JSON.stringify(service.holders),
+        ]
+          .filter(Boolean)
+          .join(' '),
+      )
+      return Promise.resolve()
+    },
+  ),
   deleteTemplateServicePart: vi.fn((_db: unknown, id: number) => {
     writes.push(`delete-service ${id}`)
     return Promise.resolve()
@@ -47,10 +55,11 @@ const form = (fields: Record<string, string>) => {
   return formData
 }
 
+// Items of this template: a part (111, mirroring the old row 11), a duty (121, old row 21), and an item whose id is the
+// old row id of the part above (11), which a form naming the old row must not reach.
 const OWNED = [
   { kind: 'part', id: 111, legacyId: 11 },
   { kind: 'service', id: 121, legacyId: 21 },
-  // An item whose id is the old row id of the part above: a form naming the old row must not reach it.
   { kind: 'part', id: 11, legacyId: 5 },
 ]
 
@@ -58,13 +67,13 @@ beforeEach(() => {
   writes.length = 0
   own.clear()
   for (const { kind, id, legacyId } of OWNED) {
-    own.set(`${kind}:item:${id}`, { id, legacyId })
-    own.set(`${kind}:legacy:${legacyId}`, { id, legacyId })
+    own.set(`${kind}:item:${id}`, { id })
+    own.set(`${kind}:legacy:${legacyId}`, { id })
   }
 })
 
 describe('handleTemplateItemAction', () => {
-  it('names an edited part by its item id, and writes the old row it mirrors', async () => {
+  it('names an edited part by its item id, and hands the item id to the writer', async () => {
     await handleTemplateItemAction(
       {} as never,
       4,
@@ -72,7 +81,7 @@ describe('handleTemplateItemAction', () => {
       ACTOR,
     )
     await handleTemplateItemAction({} as never, 4, form({ intent: 'delete-part', templateItemId: '111' }), ACTOR)
-    expect(writes).toEqual(['upsert-part 4 11 Discours', 'delete-part 11'])
+    expect(writes).toEqual(['upsert-part 4 111 Discours', 'delete-part 111'])
   })
 
   it('takes the item a form names under the new name, whatever the old id beside it names', async () => {
@@ -82,7 +91,17 @@ describe('handleTemplateItemAction', () => {
       form({ intent: 'upsert-part', templateItemId: '11', partId: '111', partName: 'Discours' }),
       ACTOR,
     )
-    expect(writes).toEqual(['upsert-part 4 5 Discours'])
+    expect(writes).toEqual(['upsert-part 4 11 Discours'])
+  })
+
+  it('resolves a previous image’s old row id through its legacy key, the one legacy path', async () => {
+    await handleTemplateItemAction(
+      {} as never,
+      4,
+      form({ intent: 'upsert-part', partId: '11', partName: 'Discours' }),
+      ACTOR,
+    )
+    expect(writes).toEqual(['upsert-part 4 111 Discours'])
   })
 
   it('refuses an item id that is not one of this template’s, with nothing written', async () => {
@@ -101,23 +120,33 @@ describe('handleTemplateItemAction', () => {
     await handleTemplateItemAction(
       {} as never,
       4,
-      form({ intent: 'upsert-part', partId: '11', partName: 'Discours' }),
+      form({ intent: 'upsert-part', templateItemId: '111', partName: 'Discours' }),
       ACTOR,
     )
-    const deleted = await handleTemplateItemAction({} as never, 4, form({ intent: 'delete-part', partId: '11' }), ACTOR)
-    expect(writes).toEqual(['upsert-part 4 new Prière', 'upsert-part 4 11 Discours', 'delete-part 11'])
+    const deleted = await handleTemplateItemAction(
+      {} as never,
+      4,
+      form({ intent: 'delete-part', templateItemId: '111' }),
+      ACTOR,
+    )
+    expect(writes).toEqual(['upsert-part 4 new Prière', 'upsert-part 4 111 Discours', 'delete-part 111'])
     expect(deleted?.kind).toBe('saved')
   })
 
   it('refuses a part or a service of another template, writing nothing', async () => {
     const results = await Promise.all([
-      handleTemplateItemAction({} as never, 4, form({ intent: 'upsert-part', partId: '12', partName: 'X' }), ACTOR),
-      handleTemplateItemAction({} as never, 4, form({ intent: 'delete-part', partId: '12' }), ACTOR),
+      handleTemplateItemAction(
+        {} as never,
+        4,
+        form({ intent: 'upsert-part', templateItemId: '12', partName: 'X' }),
+        ACTOR,
+      ),
+      handleTemplateItemAction({} as never, 4, form({ intent: 'delete-part', templateItemId: '12' }), ACTOR),
       handleTemplateItemAction({} as never, 4, form({ intent: 'delete-service-role', roleId: '22' }), ACTOR),
       handleTemplateItemAction(
         {} as never,
         4,
-        form({ intent: 'upsert-service-role', roleId: '22', roleName: 'Sono' }),
+        form({ intent: 'upsert-service-role', templateItemId: '22', roleName: 'Sono' }),
         ACTOR,
       ),
     ])
@@ -127,13 +156,13 @@ describe('handleTemplateItemAction', () => {
 
   it('keys a new service from its name', async () => {
     await handleTemplateItemAction({} as never, 4, form({ intent: 'upsert-service-role', roleName: 'Sono 2' }), ACTOR)
-    expect(writes).toEqual(['upsert-service 4 sono-2'])
+    expect(writes).toEqual(['upsert-service 4 new sono-2'])
   })
 
   it('passes on what a service may go to, when its form asks', async () => {
     const fields = { intent: 'upsert-service-role', roleName: 'Sono', asksHolders: '1', allowsGroup: 'on' }
     await handleTemplateItemAction({} as never, 4, form(fields), ACTOR)
-    expect(writes).toEqual(['upsert-service 4 sono {"allowsGroup":true,"allowsText":false}'])
+    expect(writes).toEqual(['upsert-service 4 new sono {"allowsGroup":true,"allowsText":false}'])
   })
 
   it('leaves an intent that is not an item’s to the caller', async () => {

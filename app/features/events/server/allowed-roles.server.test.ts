@@ -5,10 +5,9 @@ vi.mock('~/shared/infra/db.server', () => ({
     role: { findFirst: vi.fn(), findMany: vi.fn() },
     member: { findMany: vi.fn() },
     memberRoleAssignment: { findMany: vi.fn() },
-    templatePartAllowedRole: { findMany: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() },
+    templateItemAllowedRole: { findMany: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() },
     itemAllowedRole: { findMany: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() },
     item: { findFirst: vi.fn(), findMany: vi.fn() },
-    templateServicePartAllowedRole: { findMany: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() },
   },
 }))
 
@@ -77,29 +76,29 @@ describe('resolveEligibleUserIds', () => {
 
 describe('setTemplatePartAllowedRoles', () => {
   it('does nothing when desired matches previous', async () => {
-    vi.mocked(db.templatePartAllowedRole.findMany).mockResolvedValue([{ roleId: 1 }, { roleId: 2 }] as never)
+    vi.mocked(db.templateItemAllowedRole.findMany).mockResolvedValue([{ roleId: 1 }, { roleId: 2 }] as never)
 
     const result = await setTemplatePartAllowedRoles(db, 100, 'speaker', [1, 2], 1)
 
     expect(result).toEqual({ added: [], removed: [] })
-    expect(db.templatePartAllowedRole.createMany).not.toHaveBeenCalled()
-    expect(db.templatePartAllowedRole.deleteMany).not.toHaveBeenCalled()
+    expect(db.templateItemAllowedRole.createMany).not.toHaveBeenCalled()
+    expect(db.templateItemAllowedRole.deleteMany).not.toHaveBeenCalled()
   })
 
   it('adds and removes the diff', async () => {
-    vi.mocked(db.templatePartAllowedRole.findMany).mockResolvedValue([{ roleId: 1 }, { roleId: 2 }] as never)
-    vi.mocked(db.templatePartAllowedRole.deleteMany).mockResolvedValue({ count: 1 } as never)
-    vi.mocked(db.templatePartAllowedRole.createMany).mockResolvedValue({ count: 1 } as never)
+    vi.mocked(db.templateItemAllowedRole.findMany).mockResolvedValue([{ roleId: 1 }, { roleId: 2 }] as never)
+    vi.mocked(db.templateItemAllowedRole.deleteMany).mockResolvedValue({ count: 1 } as never)
+    vi.mocked(db.templateItemAllowedRole.createMany).mockResolvedValue({ count: 1 } as never)
 
     const result = await setTemplatePartAllowedRoles(db, 100, 'reader', [2, 3], 1)
 
     expect(result.added).toEqual([3])
     expect(result.removed).toEqual([1])
-    expect(db.templatePartAllowedRole.deleteMany).toHaveBeenCalledWith({
-      where: { partId: 100, asKind: 'reader', congregationId: 1, roleId: { in: [1] } },
+    expect(db.templateItemAllowedRole.deleteMany).toHaveBeenCalledWith({
+      where: { itemId: 100, slot: 'second', congregationId: 1, roleId: { in: [1] } },
     })
-    expect(db.templatePartAllowedRole.createMany).toHaveBeenCalledWith({
-      data: [{ partId: 100, roleId: 3, asKind: 'reader', congregationId: 1 }],
+    expect(db.templateItemAllowedRole.createMany).toHaveBeenCalledWith({
+      data: [{ itemId: 100, roleId: 3, slot: 'second', congregationId: 1 }],
       skipDuplicates: true,
     })
   })
@@ -132,16 +131,16 @@ describe('setPartAssignmentAllowedRoles', () => {
 })
 
 describe('setTemplateServicePartAllowedRoles', () => {
-  it('writes service-role rows without asKind', async () => {
-    vi.mocked(db.templateServicePartAllowedRole.findMany).mockResolvedValue([] as never)
-    vi.mocked(db.templateServicePartAllowedRole.createMany).mockResolvedValue({ count: 1 } as never)
+  it('writes a duty’s roles to its item’s main slot', async () => {
+    vi.mocked(db.templateItemAllowedRole.findMany).mockResolvedValue([] as never)
+    vi.mocked(db.templateItemAllowedRole.createMany).mockResolvedValue({ count: 1 } as never)
 
     await setTemplateServicePartAllowedRoles(db, 300, [4, 5], 1)
 
-    expect(db.templateServicePartAllowedRole.createMany).toHaveBeenCalledWith({
+    expect(db.templateItemAllowedRole.createMany).toHaveBeenCalledWith({
       data: [
-        { servicePartId: 300, roleId: 4, congregationId: 1 },
-        { servicePartId: 300, roleId: 5, congregationId: 1 },
+        { itemId: 300, roleId: 4, slot: 'main', congregationId: 1 },
+        { itemId: 300, roleId: 5, slot: 'main', congregationId: 1 },
       ],
       skipDuplicates: true,
     })
@@ -189,12 +188,12 @@ describe('allowed roles — only the congregation’s own', () => {
   })
 
   it('drops a foreign role from a template part', async () => {
-    vi.mocked(db.templatePartAllowedRole.findMany).mockResolvedValue([] as never)
+    vi.mocked(db.templateItemAllowedRole.findMany).mockResolvedValue([] as never)
 
     await setTemplatePartAllowedRoles(db, 10, 'speaker', [3, 77], 1)
 
-    expect(db.templatePartAllowedRole.createMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: [{ partId: 10, roleId: 3, asKind: 'speaker', congregationId: 1 }] }),
+    expect(db.templateItemAllowedRole.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: [{ itemId: 10, roleId: 3, slot: 'main', congregationId: 1 }] }),
     )
     expect(db.role.findMany).toHaveBeenCalledWith({
       where: { id: { in: [3, 77] }, congregationId: 1 },
@@ -203,12 +202,12 @@ describe('allowed roles — only the congregation’s own', () => {
   })
 
   it('drops a foreign role from a template service', async () => {
-    vi.mocked(db.templateServicePartAllowedRole.findMany).mockResolvedValue([] as never)
+    vi.mocked(db.templateItemAllowedRole.findMany).mockResolvedValue([] as never)
 
     await setTemplateServicePartAllowedRoles(db, 20, [77, 3], 1)
 
-    expect(db.templateServicePartAllowedRole.createMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: [{ servicePartId: 20, roleId: 3, congregationId: 1 }] }),
+    expect(db.templateItemAllowedRole.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: [{ itemId: 20, roleId: 3, slot: 'main', congregationId: 1 }] }),
     )
   })
 })

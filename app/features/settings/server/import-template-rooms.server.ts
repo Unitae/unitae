@@ -25,7 +25,8 @@ interface PartRoomRecord {
  * placed every part in a schedule template, and the database gave each a room). A 2.22 archive carries them
  * (`schedule-template-rooms.ndjson`, `programme-template-part-rooms.ndjson`): the main room takes its name, the others
  * come back in their order, and each part is held in its rooms. An older archive brings a part in several rooms as one
- * copy per room: `merge_template_part_copies` makes them one part held in their rooms, the migration's rule.
+ * copy per room: `merge_template_item_copies` makes them one part held in their rooms, the migration's rule, on the items
+ * (plan 9c, round 3: the sync files a restored copy's item directly, so the old rows no longer tell its schedule template).
  */
 export async function importTemplateRooms(
   zip: JsZip,
@@ -35,7 +36,7 @@ export async function importTemplateRooms(
 ): Promise<void> {
   if (zip.file('data/schedule-template-rooms.ndjson') == null) {
     const [result] = await db.$queryRaw<{ merged: number }[]>`
-      SELECT "merge_template_part_copies"(${congregationId}::int) AS merged`
+      SELECT "merge_template_item_copies"(${congregationId}::int) AS merged`
     if ((result?.merged ?? 0) > 0) {
       logger.info(`Made ${result?.merged} restored part copies one part held in their rooms`, { congregationId })
     }

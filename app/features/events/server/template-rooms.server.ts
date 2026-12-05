@@ -1,4 +1,5 @@
 import { roomLabel } from '~/features/events/model/part-places'
+import { TEMPLATE_PART_ITEMS } from '~/features/events/server/template-item-reads.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
@@ -157,20 +158,20 @@ export async function reorderTemplateRooms(
 }
 
 /**
- * Holds a template part in its rooms: none or the main room alone is the whole congregation; any other room brings the
- * main room with it (decided 2026-11-25). Rooms must be the template's. Given who did it, a change is audited on the
- * schedule template, by the rooms' names.
+ * Holds a template part in its rooms, by its item's id: none or the main room alone is the whole congregation; any other
+ * room brings the main room with it (decided 2026-11-25). Rooms must be the template's. Given who did it, a change is
+ * audited on the schedule template, by the rooms' names. The item's rooms are its own twin rows (TemplateItemRoom).
  */
 export async function setTemplatePartRooms(
   db: TransactionClient,
   scheduleTemplateId: number,
-  templatePartId: number,
+  templateItemId: number,
   roomIds: readonly number[],
   congregationId: number,
   actorId?: number,
 ): Promise<'saved' | 'unknown-room' | 'gone'> {
-  const part = await db.templatePart.findFirst({
-    where: { id: templatePartId, scheduleTemplateId, congregationId },
+  const part = await db.templateItem.findFirst({
+    where: { id: templateItemId, scheduleTemplateId, congregationId, AND: [TEMPLATE_PART_ITEMS] },
     select: { id: true },
   })
   if (part == null) return 'gone'
@@ -185,11 +186,11 @@ export async function setTemplatePartRooms(
   if (main == null) return 'gone'
   const held = new Set([main.id, ...wanted])
   const before = (
-    await db.templatePartRoom.findMany({ where: { templatePartId, congregationId }, select: { roomId: true } })
+    await db.templateItemRoom.findMany({ where: { templateItemId, congregationId }, select: { roomId: true } })
   ).map(row => row.roomId)
-  await db.templatePartRoom.deleteMany({ where: { templatePartId, NOT: { roomId: { in: [...held] } } } })
-  await db.templatePartRoom.createMany({
-    data: [...held].map(roomId => ({ templatePartId, roomId, congregationId })),
+  await db.templateItemRoom.deleteMany({ where: { templateItemId, NOT: { roomId: { in: [...held] } } } })
+  await db.templateItemRoom.createMany({
+    data: [...held].map(roomId => ({ templateItemId, roomId, congregationId })),
     skipDuplicates: true,
   })
   const names = (ids: number[]) => rooms.filter(room => ids.includes(room.id)).map(labelOf)
@@ -197,7 +198,7 @@ export async function setTemplatePartRooms(
   const removed = names(before.filter(id => !held.has(id)))
   if (actorId != null && (added.length > 0 || removed.length > 0)) {
     await record(db, scheduleTemplateId, congregationId, actorId, {
-      partRooms: { part: templatePartId, added, removed },
+      partRooms: { part: templateItemId, added, removed },
     })
   }
   return 'saved'

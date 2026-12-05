@@ -1,24 +1,31 @@
 import type { DutyHolderKinds } from '~/features/events/model/duty-holder'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import {
   setTemplatePartAllowedRoles,
   setTemplateServicePartAllowedRoles,
 } from '~/features/events/server/allowed-roles.server'
 import { auditDutyRights, setTemplateDutyHolderKinds } from '~/features/events/server/duty-holder-kinds.server'
-import { syncTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
-import { type ItemOwner, ownerData, ownerKind, ownerWhere } from '~/features/events/server/template-owner'
+import {
+  ensureKindScheduleTemplate,
+  syncTemplateScheduleTemplates,
+} from '~/features/events/server/schedule-templates.server'
+import { dutiesWhere, type ItemOwner, ownerKind, partsWhere } from '~/features/events/server/template-owner'
 import { setTemplatePartRooms } from '~/features/events/server/template-rooms.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// A template's items: its parts and its services, with who may take each. Written for a kind, or for a schedule
-// template (« Modèles de planning »), which may be used by no kind (template-owner.ts).
+// A template's items: its parts and its services, with who may take each (plan 9c, round 3: written as template items
+// directly, by their id). Written for a kind, or for a schedule template (« Modèles de planning »), which may be used by
+// no kind (template-owner.ts). A new item of a kind is filed in the kind's first schedule template of its sort, made
+// when missing by the one creator (ensureKindScheduleTemplate): no item is written without one.
 
 export async function upsertTemplatePart(
   db: TransactionClient,
   owner: ItemOwner,
   partData: {
+    /** The template item's id, for an existing part; undefined to make one. */
     id?: number
     name: string
     section: string
@@ -56,12 +63,16 @@ export async function upsertTemplatePart(
   }
 
   const part = partData.id
-    ? await db.templatePart.update({
+    ? await db.templateItem.update({
         where: { id_congregationId: { id: partData.id, congregationId } },
         data: baseData,
       })
-    : await db.templatePart.create({
-        data: { ...baseData, ...ownerData(owner), congregationId },
+    : await db.templateItem.create({
+        data: {
+          ...baseData,
+          ...(await placeNewItem(db, owner, ScheduleKind.Programme, congregationId)),
+          congregationId,
+        },
       })
   await syncKind(db, owner, congregationId)
   if (partData.roomIds !== undefined) await holdInRooms(db, part.id, partData.roomIds, congregationId, actorId)
@@ -84,6 +95,7 @@ export async function upsertTemplatePart(
       action: AuditAction.PartAllowedRolesChanged,
       congregationId,
       actorId,
+      // The item's own id, under the old entity of its sort (the audit log keeps the old names, plan 9c).
       entityType: 'TemplatePart',
       entityId: part.id,
       metadata: { speaker: speakerDiff, reader: readerDiff },
@@ -93,40 +105,42 @@ export async function upsertTemplatePart(
   return part
 }
 
-export function deleteTemplatePart(db: TransactionClient, partId: number, congregationId: number) {
-  return db.templatePart.delete({
+export function deleteTemplatePart(db: TransactionClient, itemId: number, congregationId: number) {
+  return db.templateItem.delete({
     where: {
-      id_congregationId: { id: partId, congregationId },
+      id_congregationId: { id: itemId, congregationId },
     },
   })
 }
 
 /** After the template's services: a new one goes last. */
 async function nextTemplateServiceOrder(db: TransactionClient, owner: ItemOwner, congregationId: number) {
-  const where = { ...ownerWhere(owner), congregationId }
-  const last = await db.templateServicePart.aggregate({ where, _max: { order: true } })
+  const last = await db.templateItem.aggregate({
+    where: { ...dutiesWhere(owner), congregationId },
+    _max: { order: true },
+  })
   return last._max.order == null ? 0 : last._max.order + 5
 }
 
 export async function upsertTemplateServicePart(
   db: TransactionClient,
   owner: ItemOwner,
-  /** `holders`: whether it may go to a group or a text; left as it is without. */
+  /** `id`: the duty's item; `holders`: whether it may go to a group or a text; left as it is without. */
   roleData: { id?: number; name: string; key: string; allowedRoleIds: number[]; holders?: DutyHolderKinds },
   congregationId: number,
   actorId: number,
 ) {
   const servicePart = roleData.id
-    ? await db.templateServicePart.update({
+    ? await db.templateItem.update({
         where: { id_congregationId: { id: roleData.id, congregationId } },
         data: { name: roleData.name, key: roleData.key },
       })
-    : await db.templateServicePart.create({
+    : await db.templateItem.create({
         data: {
           name: roleData.name,
           key: roleData.key,
           order: await nextTemplateServiceOrder(db, owner, congregationId),
-          ...ownerData(owner),
+          ...(await placeNewItem(db, owner, ScheduleKind.Duty, congregationId)),
           congregationId,
         },
       })
@@ -145,10 +159,10 @@ export async function upsertTemplateServicePart(
   return servicePart
 }
 
-export function deleteTemplateServicePart(db: TransactionClient, roleId: number, congregationId: number) {
-  return db.templateServicePart.delete({
+export function deleteTemplateServicePart(db: TransactionClient, itemId: number, congregationId: number) {
+  return db.templateItem.delete({
     where: {
-      id_congregationId: { id: roleId, congregationId },
+      id_congregationId: { id: itemId, congregationId },
     },
   })
 }
@@ -164,11 +178,11 @@ export async function reorderTemplateParts(
   orderedIds: number[],
 ): Promise<boolean> {
   await db.$executeRawUnsafe('SELECT pg_advisory_xact_lock($1, $2)', 1_000_005, congregationId)
-  const owned = await db.templatePart.count({ where: { id: { in: orderedIds }, ...ownerWhere(owner), congregationId } })
+  const owned = await db.templateItem.count({ where: { id: { in: orderedIds }, ...partsWhere(owner), congregationId } })
   if (owned !== orderedIds.length || new Set(orderedIds).size !== orderedIds.length) return false
 
   for (let i = 0; i < orderedIds.length; i++) {
-    await db.templatePart.update({
+    await db.templateItem.update({
       where: {
         id_congregationId: { id: orderedIds[i], congregationId },
       },
@@ -178,20 +192,39 @@ export async function reorderTemplateParts(
   return true
 }
 
-/** Holds a part in its rooms, in the schedule template it was just placed in; its caller checked the rooms first. */
+/**
+ * Where a new item of the owner is filed: a kind's, in its first schedule template of the sort (made when missing), the
+ * kind's too; a schedule template's, in that template alone (ownerData). Throws for a kind that holds no schedule
+ * template of its own (a built-in one): its items are refused by the caller already.
+ */
+async function placeNewItem(
+  db: TransactionClient,
+  owner: ItemOwner,
+  sort: ScheduleKind,
+  congregationId: number,
+): Promise<{ templateId: number | null; scheduleTemplateId: number }> {
+  if (typeof owner === 'number') {
+    const scheduleTemplateId = await ensureKindScheduleTemplate(db, owner, congregationId, sort)
+    if (scheduleTemplateId == null) throw new ConflictError('The type holds no schedule template for the item')
+    return { templateId: owner, scheduleTemplateId }
+  }
+  return { templateId: null, scheduleTemplateId: owner.scheduleTemplateId }
+}
+
+/** Holds a part in its rooms, in the schedule template it sits in; its caller checked the rooms first. */
 async function holdInRooms(
   db: TransactionClient,
-  partId: number,
+  itemId: number,
   roomIds: readonly number[],
   congregationId: number,
   actorId: number,
 ) {
-  const placed = await db.templatePart.findFirst({
-    where: { id: partId, congregationId },
+  const placed = await db.templateItem.findFirst({
+    where: { id: itemId, congregationId },
     select: { scheduleTemplateId: true },
   })
   if (placed?.scheduleTemplateId == null) throw new ConflictError('The part is in no schedule template')
-  const outcome = await setTemplatePartRooms(db, placed.scheduleTemplateId, partId, roomIds, congregationId, actorId)
+  const outcome = await setTemplatePartRooms(db, placed.scheduleTemplateId, itemId, roomIds, congregationId, actorId)
   if (outcome !== 'saved') throw new ConflictError(`The part's rooms were refused: ${outcome}`)
 }
 

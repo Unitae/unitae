@@ -52,24 +52,24 @@ vi.mock('~/features/events/index.server', () => ({
     calls.push(['rename-section', target.templateId, target.scheduleTemplateId, from, to])
     return from === 'Absente' ? 'gone' : to === 'Ministère' ? 'taken' : 'renamed'
   }),
-  // A write the service itself refuses: an order starting with part 99.
+  // A write the service itself refuses: an order starting with item 199 (old row 99).
   reorderTemplateParts: vi.fn(async (_db: unknown, _congregationId: number, owner: Owner, ids: number[]) => {
     calls.push(['reorder', who(owner), ids])
-    return ids[0] !== 99
+    return ids[0] !== 199
   }),
   makeRoomAtTemplateOrder: vi.fn(async (_db: unknown, owner: Owner, order: number) => {
     calls.push(['room', who(owner), order])
   }),
-  // A part's item id is its old row's id plus 100 (the fixtures' parts and services are item ids); the old row's id is
-  // what a posted form names (the previous image) and what the writers take.
+  // The writers take the item's own id (plan 9c, round 3): the id a form names, or the old row's id of a previous image
+  // (the one legacy path), whose item the fixtures number 100 more (old row 1 is item 101).
   templateOfItem: vi.fn(async (_db: unknown, posted: { itemId?: number | null; legacyId?: number | null }) => {
-    const legacyId = posted.itemId != null ? posted.itemId - 100 : (posted.legacyId ?? null)
-    if (legacyId == null || legacyId <= 0) return null
-    return { id: legacyId + 100, legacyId }
+    const id = posted.itemId ?? (posted.legacyId == null ? null : posted.legacyId + 100)
+    if (id == null || id <= 100) return null
+    return { id }
   }),
-  // Part 11 sits in « Ministère » at order 33; any other id is not the template's.
+  // Part 111 (old row 11) sits in « Ministère » at order 33; any other id is not the template's.
   templatePartPlace: vi.fn(async (_db: unknown, _owner: Owner, partId: number) =>
-    partId === 11 ? { section: 'Ministère', order: 33 } : null,
+    partId === 111 ? { section: 'Ministère', order: 33 } : null,
   ),
   // « Absente » was renamed or emptied elsewhere.
   placeExists: vi.fn(async (_db: unknown, _owner: Owner, section: string) => section !== 'Absente'),
@@ -115,7 +115,7 @@ describe('handleScheduleTemplateItem', () => {
       form('upsert-part', { templateItemId: '111', partId: '2', partName: 'X', partSection: 'Joyaux', partOrder: '4' }),
       ACTOR,
     )
-    expect(calls).toContainEqual(['end', '3:270', 'Joyaux', 11])
+    expect(calls).toContainEqual(['end', '3:270', 'Joyaux', 111])
   })
 
   it('takes an old page’s old row id when no item id is sent (the previous image)', async () => {
@@ -126,7 +126,7 @@ describe('handleScheduleTemplateItem', () => {
       form('upsert-part', { partId: '11', partName: 'X', partSection: 'Joyaux', partOrder: '4' }),
       ACTOR,
     )
-    expect(calls).toContainEqual(['end', '3:270', 'Joyaux', 11])
+    expect(calls).toContainEqual(['end', '3:270', 'Joyaux', 111])
   })
 
   it('reorders by the new list when both lists come, and by the old one alone from a previous image', async () => {
@@ -139,15 +139,15 @@ describe('handleScheduleTemplateItem', () => {
     )
     await handleScheduleTemplateItem({} as never, 3, form('reorder-parts', { orderedIds: '[1,2,3]' }), ACTOR)
     expect((calls as unknown[][]).filter(call => call[0] === 'reorder')).toEqual([
-      ['reorder', '3:270', [3, 1, 2]],
-      ['reorder', '3:270', [1, 2, 3]],
+      ['reorder', '3:270', [103, 101, 102]],
+      ['reorder', '3:270', [101, 102, 103]],
     ])
   })
 
-  it('reorders by the items’ ids, and hands the writer the old rows they mirror', async () => {
+  it('reorders by the items’ ids, and hands the writer the items’ ids', async () => {
     items.current = { kind: 'programme', kindId: 270, parts: [{ id: 101 }, { id: 102 }, { id: 103 }] }
     await handleScheduleTemplateItem({} as never, 3, form('reorder-parts', { orderedItemIds: '[103,101,102]' }), ACTOR)
-    expect(calls).toContainEqual(['reorder', '3:270', [3, 1, 2]])
+    expect(calls).toContainEqual(['reorder', '3:270', [103, 101, 102]])
   })
 
   it('refuses a service intent on a programme template, and a part intent on a duties one', async () => {
@@ -254,7 +254,7 @@ describe('handleScheduleTemplateItem', () => {
     await handleScheduleTemplateItem({} as never, 3, formData, ACTOR)
     expect(formData.get('partOrder')).toBe('40')
     expect(calls).toEqual([
-      ['end', '3:270', 'Joyaux', 11],
+      ['end', '3:270', 'Joyaux', 111],
       ['room', '3:270', 40],
       ['3:270', 'upsert-part'],
       ['track', ''],
@@ -336,7 +336,7 @@ describe('handleScheduleTemplateItem', () => {
     )
     expect(result).toEqual({ kind: 'reordered' })
     expect(calls).toEqual([
-      ['reorder', '3:270', [3, 1, 2]],
+      ['reorder', '3:270', [103, 101, 102]],
       ['audit', 'ScheduleTemplate', 3, { reordered: 'parts', count: 3 }],
     ])
   })
@@ -396,7 +396,7 @@ describe('handleScheduleTemplateItem', () => {
     )
     expect(result).toEqual({ kind: 'reordered' })
     expect(calls).toEqual([
-      ['reorder-services', '4:270', [6, 5]],
+      ['reorder-services', '4:270', [106, 105]],
       ['audit', 'ScheduleTemplate', 4, { reordered: 'services', count: 2 }],
     ])
   })

@@ -7,9 +7,9 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 // The template side reads its items (plan 9b): a template part or duty is a TemplateItem, written beside the old
 // TemplatePart / TemplateServicePart rows its triggers mirror (`legacyPartId` / `legacyServiceId`). The readers hand out
 // the item's own id as `id` (plan 9c, round 2): what the forms post back, what the item projection and an item made from
-// the template point at (plan T12), and what a repetition's assignees are keyed by. The old row's id is not handed out:
-// the action handlers translate a posted id to the old row through the item (templateOfItem) while the writers still
-// write old rows. Rooms are read through the item twin (TemplateItemRoom, 9c).
+// the template point at (plan T12), and what a repetition's assignees are keyed by. The old row's id is not handed out,
+// and the writers take the item's id (plan 9c, round 3); a previous image's old id is translated once, by templateOfItem.
+// Rooms are read through the item twin (TemplateItemRoom, 9c).
 
 export type TemplateItemKind = 'part' | 'service'
 

@@ -111,11 +111,11 @@ export async function handleScheduleTemplateItem(
       })
       return refused([m.settings_schedule_templates_order_stale()], 409)
     }
-    const legacyIds = found.map(ref => ref.legacyId)
+    const itemIdsOrdered = found.map(ref => ref.id)
     const written =
       of === 'parts'
-        ? await reorderTemplateParts(db, congregationId, owner, legacyIds)
-        : await reorderTemplateServices(db, congregationId, owner, legacyIds)
+        ? await reorderTemplateParts(db, congregationId, owner, itemIdsOrdered)
+        : await reorderTemplateServices(db, congregationId, owner, itemIdsOrdered)
     if (!written) {
       logger.warn('handleScheduleTemplateItem: the order refused at write', { scheduleTemplateId, of, ...actor })
       return refused([m.settings_schedule_templates_order_stale()], 409)
@@ -164,7 +164,7 @@ export async function handleScheduleTemplateItem(
     logger.warn('handleScheduleTemplateItem: a part not of the template', { scheduleTemplateId, ...actor })
     return refused([m.settings_template_item_not_in_template()])
   }
-  const partId = part?.legacyId ?? null
+  const partId = part?.id ?? null
   const was = partId == null ? null : await templatePartPlace(db, owner, partId, congregationId)
   if (intent === 'upsert-part') {
     // A template part's rooms are its room rows (« Où »), never a track.

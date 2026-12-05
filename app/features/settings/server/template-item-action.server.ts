@@ -68,7 +68,7 @@ export async function handleTemplateItemAction(
       db,
       owner,
       {
-        id: part?.legacyId,
+        id: part?.id,
         name: value.partName,
         section: value.partSection,
         track: value.partTrack,
@@ -100,7 +100,7 @@ export async function handleTemplateItemAction(
     const { templateItemId, partId } = submission.value
     const part = await templateOfItem(db, { itemId: templateItemId, legacyId: partId }, 'part', owner, congregationId)
     if (part == null) return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
-    await deleteTemplatePart(db, part.legacyId, congregationId)
+    await deleteTemplatePart(db, part.id, congregationId)
     return { kind: 'saved', message: m.settings_template_edit_part_deleted() }
   }
 
@@ -122,7 +122,7 @@ export async function handleTemplateItemAction(
     await upsertTemplateServicePart(
       db,
       owner,
-      { id: duty?.legacyId, name: roleName, key, allowedRoleIds, holders },
+      { id: duty?.id, name: roleName, key, allowedRoleIds, holders },
       congregationId,
       actorId,
     )
@@ -144,7 +144,7 @@ export async function handleTemplateItemAction(
       congregationId,
     )
     if (duty == null) return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
-    await deleteTemplateServicePart(db, duty.legacyId, congregationId)
+    await deleteTemplateServicePart(db, duty.id, congregationId)
     return { kind: 'saved', message: m.settings_template_edit_service_role_deleted() }
   }
 

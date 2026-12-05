@@ -76,6 +76,8 @@ export async function cleanCongregationData(prisma: PrismaClient, congregationId
   await prisma.templatePartAllowedRole.deleteMany({ where })
   await prisma.templateResponsible.deleteMany({ where })
   // The items before their schedule templates: one no kind uses owns its items, which cannot be left with no owner.
+  // Written directly from Réglages (plan 9c, round 3), the items have no old row: their own table goes too.
+  await prisma.templateItem.deleteMany({ where })
   await prisma.templateServicePart.deleteMany({ where })
   await prisma.templatePart.deleteMany({ where })
   await prisma.scheduleTemplate.deleteMany({ where })

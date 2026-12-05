@@ -50,14 +50,15 @@ export async function resolveEligibleUserIds(
   return findMembersWithAnyRole(db, allowedRoleIds, congregationId)
 }
 
-async function getTemplatePartAllowedRoleIds(
+/** A template item's allowed roles in one slot, read by the item (plan 9c: the old rows are no longer written). */
+async function getTemplateItemAllowedRoleIds(
   db: TransactionClient,
-  partId: number,
-  asKind: PartRoleKind,
+  itemId: number,
+  slot: string,
   congregationId: number,
 ): Promise<number[]> {
-  const rows = await db.templatePartAllowedRole.findMany({
-    where: { partId, asKind, congregationId },
+  const rows = await db.templateItemAllowedRole.findMany({
+    where: { itemId, slot, congregationId },
     select: { roleId: true },
   })
   return rows.map(r => r.roleId)
@@ -76,18 +77,6 @@ export async function getPartAssignmentAllowedRoleIds(
 ): Promise<number[]> {
   const rows = await db.itemAllowedRole.findMany({
     where: { itemId, slot: ITEM_SLOT[asKind], congregationId },
-    select: { roleId: true },
-  })
-  return rows.map(r => r.roleId)
-}
-
-async function getTemplateServicePartAllowedRoleIds(
-  db: TransactionClient,
-  servicePartId: number,
-  congregationId: number,
-): Promise<number[]> {
-  const rows = await db.templateServicePartAllowedRole.findMany({
-    where: { servicePartId, congregationId },
     select: { roleId: true },
   })
   return rows.map(r => r.roleId)
@@ -132,26 +121,37 @@ async function ownRoleIds(db: TransactionClient, roleIds: number[], congregation
   return roleIds.filter(id => ids.has(id))
 }
 
-export async function setTemplatePartAllowedRoles(
+/** A template part's roles, by its item's id: the speaker in the main slot, the reader in the second (ITEM_SLOT). */
+export function setTemplatePartAllowedRoles(
   db: TransactionClient,
-  partId: number,
+  itemId: number,
   asKind: PartRoleKind,
   desiredRoleIds: number[],
   congregationId: number,
 ): Promise<DiffResult> {
+  return setTemplateItemAllowedRoles(db, itemId, ITEM_SLOT[asKind], desiredRoleIds, congregationId)
+}
+
+async function setTemplateItemAllowedRoles(
+  db: TransactionClient,
+  itemId: number,
+  slot: string,
+  desiredRoleIds: number[],
+  congregationId: number,
+): Promise<DiffResult> {
   const desired = await ownRoleIds(db, desiredRoleIds, congregationId)
-  const previous = await getTemplatePartAllowedRoleIds(db, partId, asKind, congregationId)
+  const previous = await getTemplateItemAllowedRoleIds(db, itemId, slot, congregationId)
   const diff = diffRoleIds(previous, desired)
   if (diff.added.length === 0 && diff.removed.length === 0) return diff
 
   if (diff.removed.length > 0) {
-    await db.templatePartAllowedRole.deleteMany({
-      where: { partId, asKind, congregationId, roleId: { in: diff.removed } },
+    await db.templateItemAllowedRole.deleteMany({
+      where: { itemId, slot, congregationId, roleId: { in: diff.removed } },
     })
   }
   if (diff.added.length > 0) {
-    await db.templatePartAllowedRole.createMany({
-      data: diff.added.map(roleId => ({ partId, roleId, asKind, congregationId })),
+    await db.templateItemAllowedRole.createMany({
+      data: diff.added.map(roleId => ({ itemId, roleId, slot, congregationId })),
       skipDuplicates: true,
     })
   }
@@ -183,29 +183,14 @@ export async function setPartAssignmentAllowedRoles(
   return diff
 }
 
-export async function setTemplateServicePartAllowedRoles(
+/** A duty's roles, by its item's id: a duty has the one main slot. */
+export function setTemplateServicePartAllowedRoles(
   db: TransactionClient,
-  servicePartId: number,
+  itemId: number,
   desiredRoleIds: number[],
   congregationId: number,
 ): Promise<DiffResult> {
-  const desired = await ownRoleIds(db, desiredRoleIds, congregationId)
-  const previous = await getTemplateServicePartAllowedRoleIds(db, servicePartId, congregationId)
-  const diff = diffRoleIds(previous, desired)
-  if (diff.added.length === 0 && diff.removed.length === 0) return diff
-
-  if (diff.removed.length > 0) {
-    await db.templateServicePartAllowedRole.deleteMany({
-      where: { servicePartId, congregationId, roleId: { in: diff.removed } },
-    })
-  }
-  if (diff.added.length > 0) {
-    await db.templateServicePartAllowedRole.createMany({
-      data: diff.added.map(roleId => ({ servicePartId, roleId, congregationId })),
-      skipDuplicates: true,
-    })
-  }
-  return diff
+  return setTemplateItemAllowedRoles(db, itemId, DUTY_SLOT, desiredRoleIds, congregationId)
 }
 
 export async function setServicePartAssignmentAllowedRoles(

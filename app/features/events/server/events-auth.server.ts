@@ -100,19 +100,19 @@ export async function resolveEventItem(
 /** The kind of a template item the editor and the writers name: a part of a programme, or a duty of a duties template. */
 export type TemplateItemKindName = 'part' | 'service'
 
-/** A template item the request names, with the old row it mirrors (the writers still write that row, plan 9c). */
+/** The template item a request names, of the kind and owner it was checked against (plan 9c, round 3). */
 export interface TemplateItemOf {
   id: number
-  legacyId: number
 }
 
 const TEMPLATE_KIND_ITEMS = { part: TEMPLATE_PART_ITEMS, service: TEMPLATE_SERVICE_ITEMS } as const
 
 /**
- * The template item a template editor's request names, of the kind, within the owner's items (plan 9c, round 2): the
- * item's own id (`itemId`, the new field name) or the old row's id (`legacyId`, the previous image's), translated through
- * the legacy key the item mirrors. Null for none, for an id that is not the owner's, or for an item with no old row
- * (none before the writers move). The one call that reads and checks, so no route takes the first without the second.
+ * The template item a template editor's request names, of the kind, within the owner's items. The item's own id (`itemId`)
+ * is what the forms post. The legacy path is the previous image's only: an old row's id (`legacyId`, under the old field
+ * name) is translated through the legacy key the item mirrors, and only that one path reads a legacy key. Null for none,
+ * for an id that is not the owner's, or for an item of another kind. The one call that reads and checks, so no route
+ * takes the first without the second.
  */
 export async function templateOfItem(
   db: TransactionClient,
@@ -127,18 +127,13 @@ export async function templateOfItem(
     posted.itemId != null ? { id: key } : kind === 'service' ? { legacyServiceId: key } : { legacyPartId: key }
   const row = await db.templateItem.findFirst({
     where: { ...named, AND: [TEMPLATE_KIND_ITEMS[kind]], ...ownerWhere(owner), congregationId },
-    select: { id: true, legacyPartId: true, legacyServiceId: true },
+    select: { id: true },
   })
   if (row == null) {
     logger.warn('templateOfItem: item not the authorised template’s', { kind, owner, congregationId })
     return null
   }
-  const legacyId = kind === 'service' ? row.legacyServiceId : row.legacyPartId
-  if (legacyId == null) {
-    logger.error('templateOfItem: item without its old row', { templateItemId: row.id, kind })
-    return null
-  }
-  return { id: row.id, legacyId }
+  return { id: row.id }
 }
 
 /**
