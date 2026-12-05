@@ -1,6 +1,7 @@
 import { PartPresetScope } from '~/features/events/model/part-preset.type'
 import { partPresetName } from '~/features/events/model/part-preset-defaults'
 import { PART_ITEMS } from '~/features/events/server/item-projection.server'
+import { TEMPLATE_PART_ITEMS } from '~/features/events/server/template-item-reads.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { inSavepoint } from '~/shared/infra/savepoint.server'
@@ -166,13 +167,13 @@ export async function deletePartPreset(
       key: true,
       name: true,
       isSystem: true,
-      _count: { select: { templateParts: true, items: { where: PART_ITEMS } } },
+      _count: { select: { templateItems: { where: TEMPLATE_PART_ITEMS }, items: { where: PART_ITEMS } } },
     },
   })
   if (!preset) return { ok: false, reason: 'not-found' }
   if (preset.isSystem) return { ok: false, reason: 'system' }
 
-  const partCount = preset._count.templateParts + preset._count.items
+  const partCount = preset._count.templateItems + preset._count.items
   if (partCount > 0) return { ok: false, reason: 'in-use', partCount }
 
   await db.partPreset.delete({ where: { id_congregationId: { id, congregationId } } })

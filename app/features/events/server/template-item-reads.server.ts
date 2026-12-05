@@ -98,7 +98,7 @@ export interface TemplateServiceRead {
   id: number
   templateItemId: number
   name: string
-  key: string | null
+  key: string
   order: number
   templateId: number | null
   scheduleTemplateId: number | null
@@ -166,7 +166,8 @@ export function templateServicesOf(items: TemplateItemRow[]): TemplateServiceRea
       id,
       templateItemId: item.id,
       name: item.name,
-      key: item.key,
+      // A duty's key is never null: the mirror copies TemplateServicePart.key, which is NOT NULL.
+      key: item.key ?? '',
       order: item.order,
       templateId: item.templateId,
       scheduleTemplateId: item.scheduleTemplateId,
@@ -181,6 +182,7 @@ export function templateServicesOf(items: TemplateItemRow[]): TemplateServiceRea
 
 /** The rooms a template part is held in, as TemplatePartRoom reads them (`room` the schedule template's room). */
 export interface TemplatePartRoomRead {
+  roomId: number
   room: { name: string | null; key: string | null; order: number }
 }
 
@@ -197,9 +199,11 @@ export async function partRoomsOf(
   if (partIds.length === 0) return rooms
   const rows = await db.templatePartRoom.findMany({
     where: { templatePartId: { in: partIds }, congregationId },
-    select: { templatePartId: true, room: { select: { name: true, key: true, order: true } } },
+    select: { templatePartId: true, roomId: true, room: { select: { name: true, key: true, order: true } } },
   })
-  for (const row of rows) rooms.set(row.templatePartId, [...(rooms.get(row.templatePartId) ?? []), { room: row.room }])
+  for (const row of rows) {
+    rooms.set(row.templatePartId, [...(rooms.get(row.templatePartId) ?? []), { roomId: row.roomId, room: row.room }])
+  }
   return rooms
 }
 

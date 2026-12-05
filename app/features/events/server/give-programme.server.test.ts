@@ -71,7 +71,7 @@ const TEMPLATE: TemplateWithRelations = {
       id: 21,
       templateItemId: 901,
       name: 'Accueil',
-      key: null,
+      key: 'reception',
       order: 20,
       templateId: 270,
       scheduleTemplateId: null,

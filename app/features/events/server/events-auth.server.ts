@@ -110,11 +110,10 @@ export async function templateItemBelongsToTemplate(
 ): Promise<boolean> {
   if (!Number.isInteger(id)) return false
 
-  const where = { id, ...ownerWhere(owner), congregationId }
-  const row =
-    kind === 'service'
-      ? await db.templateServicePart.findFirst({ where, select: { id: true } })
-      : await db.templatePart.findFirst({ where, select: { id: true } })
+  // The id the editor posts is the old row's (its legacy key, plan 9b-1): the template item mirroring it is found by that.
+  const legacy = kind === 'service' ? { legacyServiceId: id } : { legacyPartId: id }
+  const where = { ...legacy, ...ownerWhere(owner), congregationId }
+  const row = await db.templateItem.findFirst({ where, select: { id: true } })
 
   if (row == null) {
     logger.warn('templateItemBelongsToTemplate: item does not belong to the authorised template', {

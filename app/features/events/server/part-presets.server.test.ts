@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TEMPLATE_PART_ITEMS } from './template-item-reads.server'
 
 vi.mock('~/shared/domain/audit.server', () => ({
   audit: vi.fn(),
@@ -231,7 +232,7 @@ describe('deletePartPreset', () => {
       id: 5,
       name: 'Prière',
       isSystem: true,
-      _count: { templateParts: 0, items: 0 },
+      _count: { templateItems: 0, items: 0 },
     } as never)
 
     expect(await deletePartPreset(db as never, 5, 1, 7)).toEqual({ ok: false, reason: 'system' })
@@ -246,7 +247,7 @@ describe('deletePartPreset', () => {
       id: 5,
       name: 'Discours',
       isSystem: false,
-      _count: { templateParts: 2, items: 9 },
+      _count: { templateItems: 2, items: 9 },
     } as never)
 
     expect(await deletePartPreset(db as never, 5, 1, 7)).toEqual({ ok: false, reason: 'in-use', partCount: 11 })
@@ -261,13 +262,16 @@ describe('deletePartPreset', () => {
     await deletePartPreset(db as never, 5, 1, 7)
 
     expect(db.partPreset.findFirst.mock.calls[0][0].select._count).toEqual({
-      select: { templateParts: true, items: { where: { AND: [{ schedule: { kind: 'programme' } }] } } },
+      select: {
+        templateItems: { where: TEMPLATE_PART_ITEMS },
+        items: { where: { AND: [{ schedule: { kind: 'programme' } }] } },
+      },
     })
   })
 
   it.each([
-    ['a single template part', { templateParts: 1, items: 0 }, 1],
-    ['a single programme part, counted from items', { templateParts: 0, items: 1 }, 1],
+    ['a single template part', { templateItems: 1, items: 0 }, 1],
+    ['a single programme part, counted from items', { templateItems: 0, items: 1 }, 1],
   ])('refuses deletion for %s', async (_label, counts, expected) => {
     // The boundary matters: one referencing part is enough to lose a kind, and
     // both sides of the sum must count.
@@ -292,7 +296,7 @@ describe('deletePartPreset', () => {
       id: 5,
       name: 'Discours',
       isSystem: false,
-      _count: { templateParts: 0, items: 0 },
+      _count: { templateItems: 0, items: 0 },
     } as never)
 
     expect(await deletePartPreset(db as never, 5, 1, 7)).toEqual({ ok: true, name: 'Discours' })

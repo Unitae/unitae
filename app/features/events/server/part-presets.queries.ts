@@ -6,6 +6,7 @@ import {
   partPresetSpeakerLabel,
 } from '~/features/events/model/part-preset-defaults'
 import { PART_ITEMS } from '~/features/events/server/item-projection.server'
+import { TEMPLATE_PART_ITEMS } from '~/features/events/server/template-item-reads.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
@@ -60,9 +61,9 @@ export function listPartPresetsForSettings(db: TransactionClient, congregationId
   return db.partPreset.findMany({
     where: { congregationId, scope: PartPresetScope.Part },
     orderBy: [{ isSystem: 'desc' }, { name: 'asc' }],
-    // Programme parts counted from items (plan T12); template parts until the templates move to schedule templates.
+    // Its template items and its event items: the parts the preset is applied to (plan T12).
     // biome-ignore lint/style/useNamingConvention: _count is Prisma's own key
-    include: { _count: { select: { templateParts: true, items: { where: PART_ITEMS } } } },
+    include: { _count: { select: { templateItems: { where: TEMPLATE_PART_ITEMS }, items: { where: PART_ITEMS } } } },
   })
 }
 

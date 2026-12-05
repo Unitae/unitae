@@ -120,6 +120,17 @@ export { PART_PRESET_COUNT, seedDefaultPartPresets } from './server/seed-part-pr
 export { seedDefaultTemplates } from './server/seed-templates.server'
 export { asSystemContent } from './server/system-content.server'
 export {
+  partRoomsOf,
+  TEMPLATE_ITEM_SELECT,
+  TEMPLATE_PART_ITEMS,
+  TEMPLATE_SERVICE_ITEMS,
+  type TemplateItemRow,
+  type TemplatePartRead,
+  type TemplateServiceRead,
+  templatePartsOf,
+  templateServicesOf,
+} from './server/template-item-reads.server'
+export {
   deleteTemplatePart,
   deleteTemplateServicePart,
   reorderTemplateParts,

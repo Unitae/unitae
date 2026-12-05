@@ -1,4 +1,3 @@
-import { ScheduleKind } from '~/features/events/model/schedule.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /** A schedule template as Réglages › « Modèles de planning » lists it. */
@@ -37,7 +36,7 @@ export async function listScheduleTemplatesForSettings(
         orderBy: [{ order: 'asc' }, { id: 'asc' }],
       },
       // biome-ignore lint/style/useNamingConvention: Prisma's relation count key
-      _count: { select: { parts: true, serviceParts: true, schedules: true, rooms: true } },
+      _count: { select: { items: true, schedules: true, rooms: true } },
     },
     orderBy: [{ kind: 'desc' }, { id: 'asc' }],
   })
@@ -46,7 +45,8 @@ export async function listScheduleTemplatesForSettings(
     name: row.name,
     key: row.key,
     kind: row.kind,
-    items: row.kind === ScheduleKind.Programme ? row._count.parts : row._count.serviceParts,
+    // Its items are all of its kind (plan 9b-1): a programme's parts or a duty schedule's duties.
+    items: row._count.items,
     responsibleRole: row.responsibleRole,
     kinds: row.eventKinds.map(link => link.eventKind),
     schedules: row._count.schedules,
