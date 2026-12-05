@@ -106,6 +106,44 @@ describe('handleScheduleTemplateItem', () => {
     ])
   })
 
+  it('places an edited part by the item the form names, whatever the old id beside it says', async () => {
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 111 }, { id: 102 }] }
+    // Item 111 mirrors old row 11 (in « Ministère », at order 33); the old id 2 names another part, not in that place.
+    await handleScheduleTemplateItem(
+      {} as never,
+      3,
+      form('upsert-part', { templateItemId: '111', partId: '2', partName: 'X', partSection: 'Joyaux', partOrder: '4' }),
+      ACTOR,
+    )
+    expect(calls).toContainEqual(['end', '3:270', 'Joyaux', 11])
+  })
+
+  it('takes an old page’s old row id when no item id is sent (the previous image)', async () => {
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 111 }] }
+    await handleScheduleTemplateItem(
+      {} as never,
+      3,
+      form('upsert-part', { partId: '11', partName: 'X', partSection: 'Joyaux', partOrder: '4' }),
+      ACTOR,
+    )
+    expect(calls).toContainEqual(['end', '3:270', 'Joyaux', 11])
+  })
+
+  it('reorders by the new list when both lists come, and by the old one alone from a previous image', async () => {
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 101 }, { id: 102 }, { id: 103 }] }
+    await handleScheduleTemplateItem(
+      {} as never,
+      3,
+      form('reorder-parts', { orderedItemIds: '[103,101,102]', orderedIds: '[1,2,3]' }),
+      ACTOR,
+    )
+    await handleScheduleTemplateItem({} as never, 3, form('reorder-parts', { orderedIds: '[1,2,3]' }), ACTOR)
+    expect((calls as unknown[][]).filter(call => call[0] === 'reorder')).toEqual([
+      ['reorder', '3:270', [3, 1, 2]],
+      ['reorder', '3:270', [1, 2, 3]],
+    ])
+  })
+
   it('reorders by the items’ ids, and hands the writer the old rows they mirror', async () => {
     items.current = { kind: 'programme', kindId: 270, parts: [{ id: 101 }, { id: 102 }, { id: 103 }] }
     await handleScheduleTemplateItem({} as never, 3, form('reorder-parts', { orderedItemIds: '[103,101,102]' }), ACTOR)

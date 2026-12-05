@@ -37,12 +37,15 @@ export interface PanelItems {
   kindId: number | null
   parts: (React.ComponentProps<typeof PartEditor>['part'] & {
     id: number
+    /** The old row it mirrors: the hidden field a previous image's page reads (plan 9c, round 2). */
+    legacyId: number | null
     allowedSpeakerRoleIds: number[]
     allowedReaderRoleIds: number[]
     roomIds: number[]
   })[]
   services: {
     id: number
+    legacyId: number | null
     name: string
     key: string
     allowedRoleIds: number[]
@@ -296,6 +299,11 @@ export function ScheduleTemplatePanel({
     const formData = new FormData()
     formData.set('intent', item.kind === 'part' ? 'delete-part' : 'delete-service-role')
     formData.set('templateItemId', String(item.id))
+    // The old row too, for a page of the previous image (the server takes the item's id when both come).
+    const rows: { id: number; legacyId: number | null }[] =
+      (item.kind === 'part' ? items?.parts : items?.services) ?? []
+    const legacyId = rows.find(row => row.id === item.id)?.legacyId
+    if (legacyId != null) formData.set(item.kind === 'part' ? 'partId' : 'roleId', String(legacyId))
     deleteFetcher.submit(formData, { method: 'post' })
     setDeletedMark(mark)
     setDeleting(false)

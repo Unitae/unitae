@@ -26,6 +26,8 @@ import { cn } from '~/shared/utils/utils'
 
 export type PartData = {
   id?: number
+  /** The old row the part mirrors, sent beside its item's id for a previous image's page (template editor only). */
+  legacyId?: number | null
   name: string
   section: string
   track: string
@@ -210,6 +212,7 @@ export function PartEditor({
       />
       <input type="hidden" name="intent" value={intent} />
       {mode === 'template' && part?.id && <input type="hidden" name="templateItemId" value={part.id} />}
+      {mode === 'template' && part?.legacyId != null && <input type="hidden" name="partId" value={part.legacyId} />}
       {mode === 'event' && part?.id && <input type="hidden" name="partItemId" value={part.id} />}
 
       <EditorGroup title={m.programs_edit_group_identity()}>

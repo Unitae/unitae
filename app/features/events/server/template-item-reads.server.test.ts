@@ -61,10 +61,10 @@ describe('templatePartsOf', () => {
       item({ id: 10, legacyPartId: 5, order: 1 }),
       item({ id: 20, legacyPartId: 2, order: 0 }),
     ])
-    expect(parts.map(part => [part.id, part.order])).toEqual([
-      [20, 0],
-      [10, 1],
-      [30, 1],
+    expect(parts.map(part => [part.id, part.order, part.legacyId])).toEqual([
+      [20, 0, 2],
+      [10, 1, 5],
+      [30, 1, 7],
     ])
   })
 
@@ -116,6 +116,7 @@ describe('templateServicesOf', () => {
     ])
     expect(service).toEqual({
       id: 40,
+      legacyId: 8,
       name: 'Item',
       key: 'reader-duty',
       order: 2,

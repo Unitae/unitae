@@ -10,6 +10,8 @@ import { cn } from '~/shared/utils/utils'
 import type { PartEditorMode } from './PartEditor'
 
 export type ServiceData = {
+  /** The old row the duty mirrors, sent beside its item's id for a previous image's page (template editor only). */
+  legacyId?: number | null
   id?: number
   name: string
   allowedRoleIds: number[]
@@ -54,6 +56,9 @@ export function ServiceEditor({ service, mode, fetcher, roles, formRef, classNam
     <fetcher.Form id={SERVICE_FORM_ID} ref={formRef} method="post" className={cn('flex flex-col gap-4', className)}>
       <input type="hidden" name="intent" value={intent} />
       {mode === 'template' && service?.id && <input type="hidden" name="templateItemId" value={service.id} />}
+      {mode === 'template' && service?.legacyId != null && (
+        <input type="hidden" name="roleId" value={service.legacyId} />
+      )}
       {mode === 'event' && service?.id && <input type="hidden" name="serviceItemId" value={service.id} />}
       {mode === 'event' && service == null && scheduleId != null && (
         <input type="hidden" name="scheduleId" value={scheduleId} />

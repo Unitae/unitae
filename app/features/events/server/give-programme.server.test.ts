@@ -46,6 +46,7 @@ const TEMPLATE: TemplateWithRelations = {
   parts: [
     {
       id: 900,
+      legacyId: 11,
       name: 'Discours',
       section: 'Joyaux',
       track: '',
@@ -68,6 +69,7 @@ const TEMPLATE: TemplateWithRelations = {
   serviceParts: [
     {
       id: 901,
+      legacyId: 21,
       name: 'Accueil',
       key: 'reception',
       order: 20,

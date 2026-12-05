@@ -36,8 +36,10 @@ vi.mock('react-router', () => ({
 
 const { useTemplateReorder } = await import('./use-template-reorder')
 
+// Each old row's id is ten times its item's, so a list sent under the old name is told from the new one.
 const part = (id: number, order: number, section = '') => ({
   id,
+  legacyId: id * 10,
   name: `P${id}`,
   section,
   track: '',
@@ -47,11 +49,16 @@ const part = (id: number, order: number, section = '') => ({
 })
 // P1 · Joyaux (P2, P3) · P4
 const parts = [part(1, 0), part(2, 1, 'Joyaux'), part(3, 2, 'Joyaux'), part(4, 3)]
-const services = [{ id: 21 }, { id: 22 }, { id: 23 }]
-const render = (docked: boolean, enabled = true, of: 'parts' | 'services' = 'parts') => {
+const services = [21, 22, 23].map(id => ({ id, legacyId: id * 10 }))
+const render = (
+  docked: boolean,
+  enabled = true,
+  of: 'parts' | 'services' = 'parts',
+  lists: { parts: unknown[]; services: unknown[] } = { parts, services },
+) => {
   slot = 0
   effects.length = 0
-  const result = useTemplateReorder({ templateId: 3, of, parts, services, enabled, docked })
+  const result = useTemplateReorder({ templateId: 3, of, ...lists, enabled, docked } as never)
   for (const effect of effects) effect()
   return result
 }
@@ -82,9 +89,18 @@ describe('useTemplateReorder', () => {
     render(false).controls?.top(2, 1, 'P4')
     render(false).controls?.group(3, 1, 0, 'P3')
     expect(fetcher.sent).toEqual([
-      [{ intent: 'reorder-parts', orderedItemIds: '[1,4,2,3]' }, { method: 'post' }],
-      [{ intent: 'reorder-parts', orderedItemIds: '[1,3,2,4]' }, { method: 'post' }],
+      [{ intent: 'reorder-parts', orderedItemIds: '[1,4,2,3]', orderedIds: '[10,40,20,30]' }, { method: 'post' }],
+      [{ intent: 'reorder-parts', orderedItemIds: '[1,3,2,4]', orderedIds: '[10,30,20,40]' }, { method: 'post' }],
     ])
+  })
+
+  it('posts only the new order when a part has no old row to name', () => {
+    const lists = { parts: [part(1, 0), { ...part(2, 1), legacyId: null }, part(3, 2)], services }
+    render(false, true, 'parts', lists).toggle?.()
+    render(false, true, 'parts', lists).controls?.top(2, 0, 'P3')
+    const [data] = fetcher.sent[fetcher.sent.length - 1] as [Record<string, string>]
+    expect(data.orderedItemIds).toBeDefined()
+    expect(data).not.toHaveProperty('orderedIds')
   })
 
   it('builds a move made while the previous one saves on the order being saved, not the stored one', () => {
@@ -93,7 +109,9 @@ describe('useTemplateReorder', () => {
     Object.assign(fetcher, { state: 'submitting', formData: sending })
     // P1 is now second at the top: moved first, after P4.
     render(true).controls?.top(1, 0, 'P1')
-    expect(fetcher.sent).toEqual([[{ intent: 'reorder-parts', orderedItemIds: '[1,4,2,3]' }, { method: 'post' }]])
+    expect(fetcher.sent).toEqual([
+      [{ intent: 'reorder-parts', orderedItemIds: '[1,4,2,3]', orderedIds: '[10,40,20,30]' }, { method: 'post' }],
+    ])
   })
 
   it('shows no refusal while a new order saves', () => {
@@ -141,7 +159,9 @@ describe('useTemplateReorder', () => {
 
   it('moves a duties template’s services as a flat list, and shows their order while it saves', () => {
     render(true, true, 'services').controls?.top(2, 0, 'Sono')
-    expect(fetcher.sent).toEqual([[{ intent: 'reorder-services', orderedItemIds: '[23,21,22]' }, { method: 'post' }]])
+    expect(fetcher.sent).toEqual([
+      [{ intent: 'reorder-services', orderedItemIds: '[23,21,22]', orderedIds: '[230,210,220]' }, { method: 'post' }],
+    ])
     const sending = new FormData()
     sending.set('orderedItemIds', '[23,21,22]')
     Object.assign(fetcher, { state: 'submitting', formData: sending })

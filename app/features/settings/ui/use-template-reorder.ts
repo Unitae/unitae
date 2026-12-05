@@ -21,7 +21,10 @@ function readIds(value: FormDataEntryValue | null | undefined): number[] | null 
  * an up or down move is said (« « Lecture de la Bible » montée d'une place. »), a drag announces itself. A refused
  * order (the list changed meanwhile) says why, and the page reads the list again.
  */
-export function useTemplateReorder<P extends ListedPart, S extends { id: number }>({
+export function useTemplateReorder<
+  P extends ListedPart & { legacyId: number | null },
+  S extends { id: number; legacyId: number | null },
+>({
   templateId,
   of,
   parts,
@@ -74,10 +77,16 @@ export function useTemplateReorder<P extends ListedPart, S extends { id: number 
     if (said !== '') say(said)
   }, [fetcher.state, fetcher.data])
 
+  // The order goes under the items' ids, and, when every item has its old row, under the old rows' ids too: a previous
+  // image of the page reads the old list (plan 9c, round 2). The server prefers the new list.
   const save = (ids: number[] | null, said: string) => {
     if (ids == null) return
     pendingSaid.current = said
-    fetcher.submit({ intent: `reorder-${of}`, orderedItemIds: JSON.stringify(ids) }, { method: 'post' })
+    const legacy = new Map<number, number | null>([...parts, ...services].map(item => [item.id, item.legacyId]))
+    const oldIds = ids.map(id => legacy.get(id) ?? null)
+    const body: Record<string, string> = { intent: `reorder-${of}`, orderedItemIds: JSON.stringify(ids) }
+    if (oldIds.every((id): id is number => id != null)) body.orderedIds = JSON.stringify(oldIds)
+    fetcher.submit(body, { method: 'post' })
   }
   // A part or a section is feminine in French, a service masculine: each says its own move.
   const told = (from: number, to: number, name: string) => {

@@ -716,6 +716,21 @@ describe('templateItemBelongsToTemplate (integration)', () => {
     expect(byItem).toEqual({ id: ownedItem, legacyId: ownedPartId })
   })
 
+  it('lets the item id win over the old row id beside it, never reading the old id as another item’s', async () => {
+    const ownedItem = await itemOf(ownedPartId, null)
+    const otherItem = await itemOf(otherPartId, null)
+    // The item named is not the template's: the old id of the owned part does not rescue it.
+    const notOwned = await withScope(primaryCongId, tx =>
+      templateOfItem(tx, { itemId: otherItem, legacyId: ownedPartId }, 'part', templateOwnedId, primaryCongId),
+    )
+    // The item named is the template's: the other template’s old id beside it is ignored.
+    const owned = await withScope(primaryCongId, tx =>
+      templateOfItem(tx, { itemId: ownedItem, legacyId: otherPartId }, 'part', templateOwnedId, primaryCongId),
+    )
+    expect(notOwned).toBeNull()
+    expect(owned).toEqual({ id: ownedItem, legacyId: ownedPartId })
+  })
+
   it('refuses an old row id of another template', async () => {
     const translated = await withScope(primaryCongId, tx =>
       templateOfItem(tx, { legacyId: otherPartId }, 'part', templateOwnedId, primaryCongId),

@@ -50,6 +50,8 @@ const form = (fields: Record<string, string>) => {
 const OWNED = [
   { kind: 'part', id: 111, legacyId: 11 },
   { kind: 'service', id: 121, legacyId: 21 },
+  // An item whose id is the old row id of the part above: a form naming the old row must not reach it.
+  { kind: 'part', id: 11, legacyId: 5 },
 ]
 
 beforeEach(() => {
@@ -73,11 +75,21 @@ describe('handleTemplateItemAction', () => {
     expect(writes).toEqual(['upsert-part 4 11 Discours', 'delete-part 11'])
   })
 
-  it('refuses an item id of the template that is not one of its parts, the old row’s id being another item', async () => {
+  it('takes the item a form names under the new name, whatever the old id beside it names', async () => {
+    await handleTemplateItemAction(
+      {} as never,
+      4,
+      form({ intent: 'upsert-part', templateItemId: '11', partId: '111', partName: 'Discours' }),
+      ACTOR,
+    )
+    expect(writes).toEqual(['upsert-part 4 5 Discours'])
+  })
+
+  it('refuses an item id that is not one of this template’s, with nothing written', async () => {
     const refused = await handleTemplateItemAction(
       {} as never,
       4,
-      form({ intent: 'delete-part', templateItemId: '11' }),
+      form({ intent: 'delete-part', templateItemId: '1111' }),
       ACTOR,
     )
     expect(refused?.kind).toBe('refused')

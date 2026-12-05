@@ -13,6 +13,8 @@ import { TemplatePartRuns } from './TemplatePartRuns'
 
 /** What a part's row says: who may take it. */
 export interface ItemListPart extends ListedPart {
+  /** The old row the part mirrors, for the hidden field of a previous image's page (plan 9c, round 2). */
+  legacyId: number | null
   allowedSpeakerRoleIds: number[]
   allowedReaderRoleIds: number[]
   presetId: number | null
@@ -25,6 +27,8 @@ export interface ItemListPart extends ListedPart {
 
 export interface ItemListService {
   id: number
+  /** The old row the duty mirrors, as a part's. */
+  legacyId: number | null
   name: string
   allowedRoleIds: number[]
   /** Whether it may go to a group or a text too (D61). */

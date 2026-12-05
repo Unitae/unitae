@@ -72,9 +72,14 @@ export const TEMPLATE_ITEM_SELECT = {
 
 export type TemplateItemRow = Prisma.TemplateItemGetPayload<{ select: typeof TEMPLATE_ITEM_SELECT }>
 
-/** A template part as the readers hand it out: `id` is the template item's id. */
+/**
+ * A template part as the readers hand it out: `id` is the template item's id. `legacyId` is the old row it mirrors, for
+ * the hidden field an old page of the previous image reads (plan 9c, round 2): never a stand-in for `id`, and null for an
+ * item with no old row.
+ */
 export interface TemplatePartRead {
   id: number
+  legacyId: number | null
   name: string
   section: string
   track: string
@@ -90,9 +95,10 @@ export interface TemplatePartRead {
   allowedRoles: { roleId: number; asKind: PartRoleKind }[]
 }
 
-/** A duty as the readers hand it out: `id` is the template item's id. */
+/** A duty as the readers hand it out: `id` is the template item's id, `legacyId` the old row it mirrors (as a part's). */
 export interface TemplateServiceRead {
   id: number
+  legacyId: number | null
   name: string
   key: string
   order: number
@@ -137,6 +143,7 @@ export function templatePartsOf(items: TemplateItemRow[]): TemplatePartRead[] {
     'part',
     item => ({
       id: item.id,
+      legacyId: item.legacyPartId,
       name: item.name,
       section: item.section,
       track: item.track,
@@ -163,6 +170,7 @@ export function templateServicesOf(items: TemplateItemRow[]): TemplateServiceRea
     'service',
     item => ({
       id: item.id,
+      legacyId: item.legacyServiceId,
       name: item.name,
       // A duty's key is never null: the mirror copies TemplateServicePart.key, which is NOT NULL.
       key: item.key ?? '',
