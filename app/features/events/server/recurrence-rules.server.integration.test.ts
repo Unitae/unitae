@@ -150,7 +150,7 @@ describe('syncKindRule', () => {
       const synced = await syncKindRule(tx, kind, { congregationId, timeZone: PARIS, today: TODAY })
       return { synced, rules: await tx.recurrenceRule.count() }
     })
-    expect(made).toEqual({ synced: { rules: [], inForce: 0, total: 0 }, rules: 0 })
+    expect(made).toEqual({ synced: { rules: [], total: 0 }, rules: 0 })
   })
 
   it('changes nothing when run again', () => {
@@ -374,7 +374,7 @@ describe('syncKindRule', () => {
             congregationId,
           },
         })
-        expect(await syncKindRule(tx, kind, ctx, kind)).toEqual({ rules: [], inForce: 0, total: 0 })
+        expect(await syncKindRule(tx, kind, ctx, kind)).toEqual({ rules: [], total: 0 })
       }
       return tx.recurrenceRule.count()
     })

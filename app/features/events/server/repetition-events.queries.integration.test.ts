@@ -106,7 +106,7 @@ describe('repetitionComing', () => {
     ])
   })
 
-  // Its own mark, never its kind's (8a-3a): every job since PR 7 raises both.
+  // Its own mark, never its kind's, which nothing reads (8a-3a) nor writes (8a-3b).
   it('names the days deleted, up to its own mark and to its end, never its kind’s mark', async () => {
     const read = (marks: Marks, second = false) =>
       inCongregation(async (tx, congregationId) => {

@@ -64,8 +64,8 @@ export async function createEmptyMeetings(
  * occurrence of the repetition, or by the day one of its events sits on (a meeting moved there), never by another
  * repetition's event. The kind's own weekday, hours and mark are never read (8a-3a): each repetition plans from its
  * own mark. The kind's row is locked first and read again after the lock, so this and an edit at the same moment cannot
- * create a day on a weekday that just changed. The kind's mark is still raised, the latest of its repetitions' unless
- * one was skipped, for the job before this one, which reads the later of the two (T9). Returns how many it created.
+ * create a day on a weekday that just changed. The kind's own mark is written by nothing either (8a-3b). Returns how
+ * many it created.
  */
 async function extendTemplate(
   db: TransactionClient,

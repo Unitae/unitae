@@ -157,6 +157,8 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
         { weekDay: 1, startTime: '17:45', endTime: '18:45' },
         { weekDay: 3, startTime: '09:30', endTime: '11:00', name: 'Salle du Royaume' },
       ])
+      // A mark an older job left on the kind: it stays as it is.
+      await tx.eventTemplate.update({ where: { id: kindId }, data: { generatedUntil: '2026-10-31' } })
       const created = await run(tx, congregationId)
       const rules = await tx.recurrenceRule.findMany({ orderBy: { id: 'asc' }, select: { generatedUntil: true } })
       const kind = await tx.eventTemplate.findFirstOrThrow({ where: { id: kindId }, select: { generatedUntil: true } })
@@ -191,7 +193,7 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
     expect(outcome.created).toBe(18)
     expect(outcome.rules).toEqual([{ generatedUntil: HORIZON }, { generatedUntil: HORIZON }])
     // Each repetition carries its own mark; the kind's is no longer written (8a-3b).
-    expect(outcome.kind.generatedUntil).toBeNull()
+    expect(outcome.kind.generatedUntil).toBe('2026-10-31')
     // « N réunions créées »: one entry for the kind, however many repetitions made them.
     expect(outcome.journal.map(entry => ({ ...entry, metadata: JSON.parse(String(entry.metadata)) }))).toEqual([
       { entityId: outcome.kindId, metadata: { count: 18 } },

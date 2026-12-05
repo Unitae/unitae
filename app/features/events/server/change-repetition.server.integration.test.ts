@@ -427,6 +427,8 @@ describe('changeRepetition, then the job', () => {
   it('leaves its kind’s mark alone when changed in place', async () => {
     const marks = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId, { weekDay: 4, validFrom: '2026-12-04', generatedUntil: '2027-01-26' })
+      // A mark an older job left on the kind: it stays as it is.
+      await tx.eventTemplate.update({ where: { id: f.kind }, data: { generatedUntil: '2027-01-12' } })
       await change(tx, f, { from: '2026-12-04', weekDay: 1 })
       return {
         kind: (await tx.eventTemplate.findFirstOrThrow({ where: { id: f.kind } })).generatedUntil,
@@ -434,7 +436,7 @@ describe('changeRepetition, then the job', () => {
       }
     })
     expect(marks.rule).not.toBeNull()
-    expect(marks.kind).toBeNull()
+    expect(marks.kind).toBe('2027-01-12')
   })
 
   it('keeps that week’s event when the new weekday falls before its first day', async () => {
