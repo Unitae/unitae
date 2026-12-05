@@ -17,6 +17,7 @@ import type { NotifyTarget } from './release-notifications.server'
 import { addSchedule, canAddSchedule } from './schedule-add.server'
 import { canChangeSchedule, deleteSchedule } from './schedule-changes.server'
 import { canChangeEvent, canChangeEventsOfKind, scheduleRightsFor } from './schedule-rights.server'
+import { templateCountsOf } from './template-item-reads.server'
 
 // « Changer le type » (D40, plan T5): the meeting moves to another kind and takes its name. The schedules it keeps stay
 // as they are, with their responsible; the ones removed go with their items, their published assignees told
@@ -44,11 +45,13 @@ export interface KindChange {
  */
 export type KindChangeRefusal = 'counted' | 'restricted' | 'kind-held' | 'not-suggested' | 'stale'
 
-const TEMPLATE_COUNTS = { parts: true, serviceParts: true } as const
+const TEMPLATE_COUNTS = { items: true } as const
 
 /** Whether a schedule template brings items of its kind: one with nothing of it is never offered nor added. */
-const bringsItems = (template: { kind: string; _count: { parts: number; serviceParts: number } }) =>
-  (template.kind === ScheduleKind.Programme ? template._count.parts : template._count.serviceParts) > 0
+const bringsItems = (template: { kind: string; _count: { items: number } }) => {
+  const counts = templateCountsOf(template.kind, template._count.items)
+  return (template.kind === ScheduleKind.Programme ? counts.parts : counts.serviceParts) > 0
+}
 
 /** The kinds the caller may move the event to: listApplicableTemplates, never its own nor the free-form one. */
 async function offeredKinds(
@@ -277,7 +280,7 @@ function refusalOf(
   schedules: { id: number }[],
   change: KindChange,
   kept: { kind: string; scheduleTemplateId?: number | null }[],
-  added: { id: number; kind: string; _count: { parts: number; serviceParts: number } }[],
+  added: { id: number; kind: string; _count: { items: number } }[],
 ): KindChangeRefusal | null {
   // Every schedule of the meeting in exactly one list: the dialog listed it, and said what becomes of it.
   const listedOnce = (id: number) => change.keep.includes(id) !== change.remove.includes(id)

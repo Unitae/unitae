@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { TemplateWithRelations } from './give-programme.server'
 
 // Schedules are written beside the items (the schedules' expand step); their own tests cover them.
 vi.mock('~/features/events/server/schedules.server', () => ({
@@ -30,11 +31,11 @@ const db = {
   item: { create: vi.fn() },
   schedule: { count: vi.fn().mockResolvedValue(0) },
   itemAllowedRole: { createMany: vi.fn() },
-  templateItem: { findMany: vi.fn() },
+  templatePartRoom: { findMany: vi.fn() },
 }
 
 const CTX = { congregationId: 7, timezone: 'Europe/Paris', actorId: 42 }
-const TEMPLATE = {
+const TEMPLATE: TemplateWithRelations = {
   id: 270,
   name: 'Réunion de semaine',
   weekDay: 4,
@@ -45,6 +46,7 @@ const TEMPLATE = {
   parts: [
     {
       id: 11,
+      templateItemId: 900,
       name: 'Discours',
       section: 'Joyaux',
       track: '',
@@ -55,13 +57,30 @@ const TEMPLATE = {
       speakerLabel: null,
       readerLabel: null,
       presetId: 3,
+      templateId: 270,
+      scheduleTemplateId: null,
       allowedRoles: [
         { roleId: 5, asKind: 'speaker' },
         { roleId: 6, asKind: 'reader' },
       ],
     },
   ],
-  serviceParts: [{ id: 21, name: 'Accueil', order: 20, allowedRoles: [] }],
+  // The duty's template item allows a group and not a text (D61).
+  serviceParts: [
+    {
+      id: 21,
+      templateItemId: 901,
+      name: 'Accueil',
+      key: null,
+      order: 20,
+      templateId: 270,
+      scheduleTemplateId: null,
+      presetId: null,
+      allowsGroup: true,
+      allowsText: false,
+      allowedRoles: [],
+    },
+  ],
 }
 
 beforeEach(() => {
@@ -75,16 +94,7 @@ beforeEach(() => {
     duty: kinds.includes('duty') ? 78 : null,
   }))
   db.item.create.mockResolvedValueOnce({ id: 700 }).mockResolvedValueOnce({ id: 800 })
-  // The template items mirroring the template's part 11 and service 21; asked for their holder kinds (D61), the
-  // service's allows a group and not a text.
-  db.templateItem.findMany.mockImplementation(async (args: { select?: { allowsGroup?: boolean } }) =>
-    args.select?.allowsGroup
-      ? [{ id: 901, allowsGroup: true, allowsText: false }]
-      : [
-          { id: 900, legacyPartId: 11, legacyServiceId: null },
-          { id: 901, legacyPartId: null, legacyServiceId: 21 },
-        ],
-  )
+  db.templatePartRoom.findMany.mockResolvedValue([])
 })
 
 describe('giveProgramme', () => {

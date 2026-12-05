@@ -19,8 +19,6 @@ const choicesFor = async (_db: unknown, _congregationId: number, current?: { mem
 const { getProgrammeCreationData } = await import('./programme-creation.queries')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
-const MARTINIQUE = 'America/Martinique'
-
 const TODAY = '2026-12-02'
 
 /** A repetition of a kind, in force. */
@@ -45,11 +43,11 @@ function template(id: number, name: string) {
     restricted: false,
     audience: [],
     // None of its rows left outside a schedule template.
-    _count: { parts: 0, serviceParts: 0 },
+    items: [],
     fields: [],
     scheduleTemplates: [
-      { scheduleTemplate: { name: null, kind: 'programme', _count: { parts: 15, serviceParts: 0 } } },
-      { scheduleTemplate: { name: 'Services', kind: 'duty', _count: { parts: 0, serviceParts: 4 } } },
+      { scheduleTemplate: { name: null, kind: 'programme', _count: { items: 15 } } },
+      { scheduleTemplate: { name: 'Services', kind: 'duty', _count: { items: 4 } } },
     ],
   }
 }
@@ -109,9 +107,7 @@ describe('getProgrammeCreationData', () => {
         ...midweek,
         scheduleTemplates: [
           ...midweek.scheduleTemplates,
-          { scheduleTemplate: { name: 'Nettoyage', kind: 'duty', _count: { parts: 0, serviceParts: 0 } } },
-          // Counted on its own kind: a duty template holding parts but no service brings nothing.
-          { scheduleTemplate: { name: 'Croisé', kind: 'duty', _count: { parts: 3, serviceParts: 0 } } },
+          { scheduleTemplate: { name: 'Nettoyage', kind: 'duty', _count: { items: 0 } } },
         ],
       },
     ] as never)

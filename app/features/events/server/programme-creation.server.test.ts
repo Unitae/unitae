@@ -41,6 +41,7 @@ vi.mock('~/shared/infra/db.server', () => ({
     },
     item: { create: vi.fn() },
     schedule: { count: vi.fn().mockResolvedValue(0) },
+    templatePartRoom: { findMany: vi.fn() },
     itemAllowedRole: { createMany: vi.fn() },
     templateItem: { findMany: vi.fn() },
     recurrenceRule: { findMany: vi.fn() },
@@ -133,6 +134,7 @@ beforeEach(() => {
   vi.mocked(db.item.create).mockImplementation((({ data }: { data: { scheduleId: number } }) =>
     Promise.resolve({ id: data.scheduleId === DUTY_SCHEDULE ? 800 : 700 })) as never)
   vi.mocked(db.templateItem.findMany).mockResolvedValue([] as never)
+  vi.mocked(db.templatePartRoom.findMany).mockResolvedValue([] as never)
   vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([THURSDAYS] as never)
 })
 
@@ -172,9 +174,69 @@ const BARE = {
   _count: { items: 0 },
 }
 
+type LegacyRow = {
+  id: number
+  name: string
+  section?: string
+  track?: string
+  trackOrder?: number | null
+  order: number
+  durationMin?: number | null
+  allowExternalSpeaker?: boolean
+  speakerLabel?: string | null
+  readerLabel?: string | null
+  presetId?: number | null
+  allowedRoles: { roleId: number; asKind?: string }[]
+  key?: string
+}
+/**
+ * A kind as the read gives it: its parts and duties as template items, each carrying the legacy id of the old row it
+ * stands for, the slot of each allowed role (speaker « main », reader « second », a duty « main »).
+ */
+function asKind(
+  kind: { id: number; parts?: LegacyRow[]; serviceParts?: LegacyRow[]; [field: string]: unknown } | null,
+) {
+  if (kind == null) return null
+  const { parts = [], serviceParts = [], ...rest } = kind
+  const base = {
+    section: '',
+    track: '',
+    trackOrder: null,
+    durationMin: null,
+    allowExternalSpeaker: false,
+    speakerLabel: null,
+    readerLabel: null,
+    key: null,
+    allowsGroup: false,
+    allowsText: false,
+    scheduleTemplateId: null,
+    presetId: null,
+    scheduleTemplate: null,
+  }
+  const item = (row: LegacyRow, legacy: { legacyPartId: number | null; legacyServiceId: number | null }) => ({
+    ...base,
+    ...row,
+    id: row.id + 10000 * (legacy.legacyServiceId == null ? 1 : 2),
+    ...legacy,
+    templateId: kind.id,
+    presetId: row.presetId ?? null,
+    allowedRoles: row.allowedRoles.map(role => ({
+      roleId: role.roleId,
+      slot: role.asKind === 'reader' ? 'second' : 'main',
+    })),
+  })
+  return {
+    ...rest,
+    items: [
+      ...parts.map(row => item(row, { legacyPartId: row.id, legacyServiceId: null })),
+      ...serviceParts.map(row => item(row, { legacyPartId: null, legacyServiceId: row.id })),
+    ],
+  } as never
+}
+
 describe('createProgrammeOnDay', () => {
   it('creates the programme on that day at its repetition’s hours, in the congregation zone', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(MIDWEEK as never))
     const events = recordEvents()
 
     const result = await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-23' }, CTX)
@@ -185,7 +247,7 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('creates one of a kind that never came back from 19:00 to 21:00', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, key: 'memorial' } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind({ ...MIDWEEK, key: 'memorial' } as never))
     vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([] as never)
     const events = recordEvents()
 
@@ -195,7 +257,7 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('creates a regular meeting on another day than its own, for a week it moves', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(MIDWEEK as never))
     const events = recordEvents()
 
     await createProgrammeOnDay(db, { templateId: 270, day: '2027-01-19' }, CTX)
@@ -205,7 +267,7 @@ describe('createProgrammeOnDay', () => {
 
   // The form gives any kind its own hours or last day, prefilled (user, 2026-12-02).
   it('creates the event at the hours given instead', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(MIDWEEK as never))
     const events = recordEvents()
 
     await createProgrammeOnDay(db, { templateId: 270, day: '2027-01-21', startTime: '18:00', endTime: '19:30' }, CTX)
@@ -215,7 +277,7 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('refuses hours that end before they start, naming the field, and creates nothing', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(MIDWEEK as never))
     recordEvents()
 
     const refusal = await createProgrammeOnDay(
@@ -230,7 +292,7 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('refuses hours that are not a time', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(MIDWEEK as never))
 
     const refusal = await createProgrammeOnDay(
       db,
@@ -242,7 +304,9 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('runs a whole-days kind to the last day given, beyond its own length', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
+      asKind({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never),
+    )
     const events = recordEvents()
 
     await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01', lastDay: '2027-03-10' }, CTX)
@@ -252,7 +316,9 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('runs a whole-days kind over its own length when no last day is given', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
+      asKind({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never),
+    )
     const events = recordEvents()
 
     await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01' }, CTX)
@@ -264,7 +330,9 @@ describe('createProgrammeOnDay', () => {
     ['before its first day', '2027-02-28'],
     ['more than a month on', '2027-04-15'],
   ])('refuses a last day %s, naming the field', async (_label, lastDay) => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
+      asKind({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never),
+    )
 
     const refusal = await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01', lastDay }, CTX).catch(
       error => error,
@@ -275,12 +343,14 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('keeps a counted kind to one day (D23)', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
-      ...MIDWEEK,
-      wholeDays: true,
-      durationDays: 1,
-      attendanceKind: 'midweek',
-    } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
+      asKind({
+        ...MIDWEEK,
+        wholeDays: true,
+        durationDays: 1,
+        attendanceKind: 'midweek',
+      } as never),
+    )
 
     const refusal = await createProgrammeOnDay(
       db,
@@ -301,7 +371,7 @@ describe('createProgrammeOnDay', () => {
     // One side given against the kind's own other side.
     ['endTime', { startTime: '21:00' }],
   ])('refuses the hours of a timed kind under %s', async (field, hours) => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(MIDWEEK as never))
 
     const refusal = await createProgrammeOnDay(db, { templateId: 270, day: '2027-01-21', ...hours }, CTX).catch(
       error => error,
@@ -314,7 +384,7 @@ describe('createProgrammeOnDay', () => {
 
   // Both hours fall on the day itself: such an event would end before it starts. The person gives it other hours.
   it('refuses hours running past midnight, under their end', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(MIDWEEK as never))
     vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([
       { ...THURSDAYS, startTime: '22:00', endTime: '00:30' },
     ] as never)
@@ -329,7 +399,9 @@ describe('createProgrammeOnDay', () => {
     ['before the first', '2027-02-28', m.programs_edit_last_day_before()],
     ['a month and a day on', '2027-04-01', m.programs_new_last_day_too_long({ max: 31 })],
   ])('refuses a last day of a whole-days kind that is %s, saying so', async (_label, lastDay, message) => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
+      asKind({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never),
+    )
 
     const refusal = await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01', lastDay }, CTX).catch(
       error => error,
@@ -339,23 +411,27 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('takes a last day a month on, the longest, and a counted kind’s own one day', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
+      asKind({ ...MIDWEEK, wholeDays: true, durationDays: 7 } as never),
+    )
     const events = recordEvents()
     await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01', lastDay: '2027-03-31' }, CTX)
     expect(dayOf(events[0]?.endDate ?? new Date(0), MARTINIQUE)).toBe('2027-03-31')
 
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
-      ...MIDWEEK,
-      wholeDays: true,
-      durationDays: 1,
-      attendanceKind: 'midweek',
-    } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
+      asKind({
+        ...MIDWEEK,
+        wholeDays: true,
+        durationDays: 1,
+        attendanceKind: 'midweek',
+      } as never),
+    )
     await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01', lastDay: '2027-03-01' }, CTX)
     expect(dayOf(events[1]?.endDate ?? new Date(0), MARTINIQUE)).toBe('2027-03-01')
   })
 
   it('reads only what the kind needs: a last day on a timed kind and hours on a whole-days one are ignored', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(MIDWEEK as never))
     const events = recordEvents()
     await createProgrammeOnDay(db, { templateId: 270, day: '2027-01-21', lastDay: '2027-01-25' }, CTX)
     // 19:00 – 20:45 in Martinique (UTC−4), that evening.
@@ -365,7 +441,9 @@ describe('createProgrammeOnDay', () => {
       allDay: false,
     })
 
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({ ...MIDWEEK, wholeDays: true, durationDays: 3 } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
+      asKind({ ...MIDWEEK, wholeDays: true, durationDays: 3 } as never),
+    )
     await createProgrammeOnDay(db, { templateId: 270, day: '2027-03-01', startTime: '18:00', endTime: '19:00' }, CTX)
     expect(events[1]).toMatchObject({
       startDate: new Date('2027-03-01T04:00:00Z'),
@@ -375,7 +453,7 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('refuses a day the template already has a programme on, naming it', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(MIDWEEK as never))
     vi.mocked(db.event.findMany).mockResolvedValue([
       { id: 77, createdById: 42, attendance: null, _count: { items: 5 } },
     ] as never)
@@ -388,7 +466,7 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('refuses a template the congregation does not offer for programmes', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(null as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(null as never))
 
     await expect(createProgrammeOnDay(db, { templateId: 273, day: '2026-11-26' }, CTX)).rejects.toBeInstanceOf(
       NotFoundError,
@@ -396,7 +474,7 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('records the programme in the audit trail', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(MIDWEEK as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(MIDWEEK as never))
     recordEvents()
 
     await createProgrammeOnDay(db, { templateId: 270, day: '2026-11-26' }, CTX)
@@ -409,7 +487,7 @@ describe('createProgrammeOnDay', () => {
   // « Créer un nouvel évènement » (D74): an event of the kind already on that day is pointed to, never filled nor
   // doubled; its page offers « Créer le programme » when it waits for one.
   it('points to a bare event of the kind on that day instead of filling it', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(WITH_PART as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(WITH_PART as never))
     vi.mocked(db.event.findMany).mockResolvedValue([{ id: 77, ...BARE }] as never)
     recordEvents()
 
@@ -422,7 +500,7 @@ describe('createProgrammeOnDay', () => {
   })
 
   it('lets a prepared programme decide when a day also has an empty meeting', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(WITH_PART as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(WITH_PART as never))
     vi.mocked(db.event.findMany).mockResolvedValue([
       { id: 55, ...BARE },
       { id: 77, createdById: 42, attendance: null, _count: { items: 5 } },
@@ -438,39 +516,41 @@ describe('createProgrammeOnDay', () => {
 describe('what a programme takes from its template', () => {
   // Sentinel labels: a fixture that happened to include a real word would give a false positive.
   it('copies each part in order, with its labels, preset and external speaker choice', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
-      ...WEEKEND,
-      parts: [
-        {
-          id: 10,
-          name: 'Discours public',
-          section: '',
-          track: 'A',
-          trackOrder: null,
-          order: 1,
-          durationMin: 30,
-          allowExternalSpeaker: true,
-          speakerLabel: 'SPEAKER-SENTINEL-P1',
-          readerLabel: null,
-          presetId: 7201,
-          allowedRoles: [],
-        },
-        {
-          id: 11,
-          name: 'Étude de La Tour de Garde',
-          section: '',
-          track: 'B',
-          trackOrder: null,
-          order: 2,
-          durationMin: 60,
-          allowExternalSpeaker: false,
-          speakerLabel: 'SPEAKER-SENTINEL-P2',
-          readerLabel: 'READER-SENTINEL-P2',
-          presetId: null,
-          allowedRoles: [],
-        },
-      ],
-    } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
+      asKind({
+        ...WEEKEND,
+        parts: [
+          {
+            id: 10,
+            name: 'Discours public',
+            section: '',
+            track: 'A',
+            trackOrder: null,
+            order: 1,
+            durationMin: 30,
+            allowExternalSpeaker: true,
+            speakerLabel: 'SPEAKER-SENTINEL-P1',
+            readerLabel: null,
+            presetId: 7201,
+            allowedRoles: [],
+          },
+          {
+            id: 11,
+            name: 'Étude de La Tour de Garde',
+            section: '',
+            track: 'B',
+            trackOrder: null,
+            order: 2,
+            durationMin: 60,
+            allowExternalSpeaker: false,
+            speakerLabel: 'SPEAKER-SENTINEL-P2',
+            readerLabel: 'READER-SENTINEL-P2',
+            presetId: null,
+            allowedRoles: [],
+          },
+        ],
+      } as never),
+    )
     recordEvents()
 
     await createProgrammeOnDay(db, { templateId: 271, day: '2026-11-22' }, CTX)
@@ -479,7 +559,7 @@ describe('what a programme takes from its template', () => {
     expect(parts).toEqual([
       expect.objectContaining({
         eventId: 100,
-        templateItemId: null,
+        templateItemId: 10010,
         name: 'Discours public',
         allowExternalSpeaker: true,
         speakerLabel: 'SPEAKER-SENTINEL-P1',
@@ -488,7 +568,7 @@ describe('what a programme takes from its template', () => {
         congregationId: 7,
       }),
       expect.objectContaining({
-        templateItemId: null,
+        templateItemId: 10011,
         allowExternalSpeaker: false,
         speakerLabel: 'SPEAKER-SENTINEL-P2',
         readerLabel: 'READER-SENTINEL-P2',
@@ -498,39 +578,54 @@ describe('what a programme takes from its template', () => {
   })
 
   it('copies who may take each part and each service', async () => {
-    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
-      ...MIDWEEK,
-      parts: [
-        {
-          id: 30,
-          name: 'Discours',
-          section: '',
-          track: '',
-          trackOrder: null,
-          order: 1,
-          durationMin: 10,
-          allowExternalSpeaker: false,
-          speakerLabel: null,
-          readerLabel: null,
-          presetId: null,
-          allowedRoles: [
-            { roleId: 7, asKind: 'speaker' },
-            { roleId: 8, asKind: 'reader' },
-          ],
-        },
-      ],
-      serviceParts: [
-        { id: 40, name: 'Son', allowedRoles: [{ roleId: 9 }] },
-        { id: 41, name: 'Accueil', allowedRoles: [] },
-      ],
-    } as never)
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
+      asKind({
+        ...MIDWEEK,
+        parts: [
+          {
+            id: 30,
+            name: 'Discours',
+            section: '',
+            track: '',
+            trackOrder: null,
+            order: 1,
+            durationMin: 10,
+            allowExternalSpeaker: false,
+            speakerLabel: null,
+            readerLabel: null,
+            presetId: null,
+            allowedRoles: [
+              { roleId: 7, asKind: 'speaker' },
+              { roleId: 8, asKind: 'reader' },
+            ],
+          },
+        ],
+        serviceParts: [
+          { id: 40, name: 'Son', allowedRoles: [{ roleId: 9 }] },
+          { id: 41, name: 'Accueil', allowedRoles: [] },
+        ],
+      } as never),
+    )
     recordEvents()
 
     await createProgrammeOnDay(db, { templateId: 270, day: '2026-11-26' }, CTX)
 
+    // Each duty is the item its template service copies (asKind's ids: 20000 plus the legacy id).
     expect(itemsCreatedIn(DUTY_SCHEDULE)).toEqual([
-      { eventId: 100, scheduleId: DUTY_SCHEDULE, templateItemId: null, name: 'Son', congregationId: 7 },
-      { eventId: 100, scheduleId: DUTY_SCHEDULE, templateItemId: null, name: 'Accueil', congregationId: 7 },
+      expect.objectContaining({
+        eventId: 100,
+        scheduleId: DUTY_SCHEDULE,
+        templateItemId: 20040,
+        name: 'Son',
+        congregationId: 7,
+      }),
+      expect.objectContaining({
+        eventId: 100,
+        scheduleId: DUTY_SCHEDULE,
+        templateItemId: 20041,
+        name: 'Accueil',
+        congregationId: 7,
+      }),
     ])
     expect(vi.mocked(db.itemAllowedRole.createMany).mock.calls).toEqual([
       [

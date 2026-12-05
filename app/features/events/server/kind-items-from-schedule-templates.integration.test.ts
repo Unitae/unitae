@@ -19,6 +19,7 @@ const testDb = new PrismaClient({
 
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const { TEMPLATE_PROGRAMME_COUNT } = await import('./give-programme.server')
+const { withProgrammeCounts } = await import('./template-item-reads.server')
 const { programmeTemplate } = await import('~/features/events/model/empty-meetings')
 const { getProgrammeCreationData } = await import('./programme-creation.queries')
 
@@ -70,10 +71,12 @@ describe('a meeting type’s items, from the schedule templates it uses', () => 
           })
 
           const counted = programmeTemplate(
-            await tx.eventTemplate.findFirstOrThrow({
-              where: { id: kind.id },
-              select: { key: true, ...TEMPLATE_PROGRAMME_COUNT },
-            }),
+            withProgrammeCounts(
+              await tx.eventTemplate.findFirstOrThrow({
+                where: { id: kind.id },
+                select: { key: true, ...TEMPLATE_PROGRAMME_COUNT },
+              }),
+            ),
           )
           const created = await createProgrammeOnDay(
             db,
@@ -147,10 +150,12 @@ describe('a meeting type’s items, from the schedule templates it uses', () => 
 
           const counted = async (id: number) =>
             programmeTemplate(
-              await tx.eventTemplate.findFirstOrThrow({
-                where: { id },
-                select: { key: true, ...TEMPLATE_PROGRAMME_COUNT },
-              }),
+              withProgrammeCounts(
+                await tx.eventTemplate.findFirstOrThrow({
+                  where: { id },
+                  select: { key: true, ...TEMPLATE_PROGRAMME_COUNT },
+                }),
+              ),
             )?.parts
           const copied = async (id: number, day: string) => {
             const created = await createProgrammeOnDay(

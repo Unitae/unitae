@@ -42,7 +42,11 @@ describe('listProgrammes', () => {
           name: 'Réunion de semaine',
           color: '#3b82f6',
           key: 'midweek-meeting',
-          scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 12, serviceParts: 4 } } }],
+          items: [],
+          scheduleTemplates: [
+            { scheduleTemplate: { kind: 'programme', _count: { items: 12 } } },
+            { scheduleTemplate: { kind: 'duty', _count: { items: 4 } } },
+          ],
         },
         items: [part(5), service(9), part(null, 2), part(null), service(null), part(7, null, true), service(5, true)],
       },
@@ -77,7 +81,11 @@ describe('listProgrammes', () => {
           name: 'R',
           color: '#000',
           key: null,
-          scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 12, serviceParts: 4 } } }],
+          items: [],
+          scheduleTemplates: [
+            { scheduleTemplate: { kind: 'programme', _count: { items: 12 } } },
+            { scheduleTemplate: { kind: 'duty', _count: { items: 4 } } },
+          ],
         },
       },
       {
@@ -89,7 +97,8 @@ describe('listProgrammes', () => {
           name: 'A',
           color: '#000',
           key: 'freeform',
-          scheduleTemplates: [{ scheduleTemplate: { _count: { parts: 0, serviceParts: 0 } } }],
+          items: [],
+          scheduleTemplates: [{ scheduleTemplate: { kind: 'programme', _count: { items: 0 } } }],
         },
       },
     ] as never)

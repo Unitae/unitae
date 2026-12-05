@@ -1,4 +1,3 @@
-import type { Prisma } from '~/database/generated/client'
 import {
   isAwaitingProgramme,
   type ProgrammeTemplateCounts,
@@ -21,6 +20,14 @@ import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { TEMPLATE_PROGRAMME_COUNT, writeTemplateItems } from './give-programme.server'
 import { type ScheduleRef, settleEventStatus } from './schedule-status.server'
+import {
+  programmeCountsOf,
+  TEMPLATE_ITEMS_INCLUDE,
+  type TemplatePartRead,
+  type TemplateServiceRead,
+  templateCountsOf,
+  withPartsAndDuties,
+} from './template-item-reads.server'
 
 // Adding one schedule to an event (D39): from a schedule template, with its parts or duties and who may take them, or
 // empty, with a name of its own. An event holds one schedule of each kind until a second duty schedule is allowed:
@@ -63,11 +70,6 @@ export async function canAddSchedule(
   return may
 }
 
-const TEMPLATE_ITEMS = {
-  parts: { orderBy: { order: 'asc' }, include: { allowedRoles: true, rooms: { include: { room: true } } } },
-  serviceParts: { orderBy: [{ order: 'asc' }, { id: 'asc' }], include: { allowedRoles: true } },
-} satisfies Prisma.ScheduleTemplateInclude
-
 /**
  * Why a schedule could not be added, though the caller may: a programme where it holds one (a meeting holds one), a
  * template it holds already (`present`; duties schedules are as many as wanted, each template once), or the meeting
@@ -91,7 +93,7 @@ async function lockEventForAdd(db: TransactionClient, eventId: number, congregat
     await db.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${kindOf.templateId} AND "congregationId" = ${congregationId} FOR UPDATE`
   }
   await db.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} AND "congregationId" = ${congregationId} FOR UPDATE`
-  return db.event.findFirst({
+  const event = await db.event.findFirst({
     where: { id: eventId, congregationId },
     select: {
       status: true,
@@ -101,13 +103,14 @@ async function lockEventForAdd(db: TransactionClient, eventId: number, congregat
       template: { select: { key: true, ...TEMPLATE_PROGRAMME_COUNT } },
     },
   })
+  return event && { ...event, template: programmeCountsOf(event.template) }
 }
 
 /** Writes the template's parts into a programme, or its duties into a duty schedule, each with who may take it. */
 function fillFromTemplate(
   db: TransactionClient,
   schedule: ScheduleRef,
-  template: Prisma.ScheduleTemplateGetPayload<{ include: typeof TEMPLATE_ITEMS }>,
+  template: { parts: TemplatePartRead[]; serviceParts: TemplateServiceRead[] },
   congregationId: number,
 ) {
   const isProgramme = schedule.kind === ScheduleKind.Programme
@@ -146,6 +149,16 @@ function refusalOf(
   return awaits && bringsNothing(kind, counts) ? 'awaiting-programme' : null
 }
 
+/** The template a source names, read with its items as parts and duties; null when it is not the congregation's. */
+async function loadSourceTemplate(db: TransactionClient, source: ScheduleSource, congregationId: number) {
+  if (!fromTemplate(source)) return { template: null }
+  const loaded = await db.scheduleTemplate.findFirst({
+    where: { id: source.scheduleTemplateId, congregationId },
+    include: TEMPLATE_ITEMS_INCLUDE,
+  })
+  return loaded == null ? null : { template: withPartsAndDuties(loaded) }
+}
+
 /**
  * Adds a schedule to an event. Null when the event or the template is not the congregation's. Refused for a programme
  * where the event holds one, for a template it holds already (duties schedules are as many as wanted), or, for one
@@ -161,13 +174,9 @@ export async function addSchedule(
   congregationId: number,
   actorId: number,
 ): Promise<{ schedule: ScheduleRef } | { reason: ScheduleAddRefusal } | null> {
-  const template = fromTemplate(source)
-    ? await db.scheduleTemplate.findFirst({
-        where: { id: source.scheduleTemplateId, congregationId },
-        include: TEMPLATE_ITEMS,
-      })
-    : null
-  if (fromTemplate(source) && template == null) return null
+  const loaded = await loadSourceTemplate(db, source, congregationId)
+  if (loaded === null) return null
+  const template = loaded.template
   const kind = template != null ? (template.kind as ScheduleKind) : (source.kind as ScheduleKind)
 
   const event = await lockEventForAdd(db, eventId, congregationId)
@@ -256,7 +265,7 @@ export async function scheduleAddOptions(
       name: true,
       kind: true,
       responsibleRole: { select: { key: true, name: true } },
-      _count: { select: { parts: true, serviceParts: true } },
+      _count: { select: { items: true } },
       eventKinds: { select: { eventKindId: true, order: true, eventKind: { select: { name: true } } } },
     },
     orderBy: [{ name: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
@@ -281,10 +290,14 @@ export async function scheduleAddOptions(
   const awaits = isAwaitingProgramme({
     parts: event._count.items,
     services: 0,
-    template: programmeTemplate(event.template),
+    template: programmeTemplate(programmeCountsOf(event.template)),
   })
   // While the meeting awaits its programme, only what brings items: « Créer le programme » would fill anything else.
-  const offered = awaits ? templates.filter(template => !bringsNothing(template.kind, template._count)) : templates
+  const offered = awaits
+    ? templates.filter(
+        template => !bringsNothing(template.kind, templateCountsOf(template.kind, template._count.items)),
+      )
+    : templates
   const suggested = offered
     .filter(template => linkOf(template) != null)
     .sort((a, b) => (linkOf(a)?.order ?? 0) - (linkOf(b)?.order ?? 0))

@@ -17,6 +17,7 @@ import {
   type UnpublishScheduleResult,
   unpublishSchedule,
 } from './schedule-status.server'
+import { programmeCountsOf } from './template-item-reads.server'
 
 // « Tout publier » and « Tout retirer » (D43): every schedule of an event the person may publish, one by one through
 // publishSchedule / unpublishSchedule, the others left as they are and counted. An event already published still
@@ -306,7 +307,7 @@ export async function publishActionsFor(
                   items: schedule._count.items,
                   fromTemplate: schedule.scheduleTemplateId != null,
                 },
-                schedule.event.template,
+                programmeCountsOf(schedule.event.template),
               ),
           ),
           canUnrelease: theirs.some(schedule => schedule.status === ScheduleStatus.Published),

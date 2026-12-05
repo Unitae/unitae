@@ -63,10 +63,30 @@ beforeEach(() => {
 
 describe('getTemplates', () => {
   it('reads each type’s own responsible role (D54), never its schedule templates’ ones', async () => {
-    const rows = [{ id: 1, name: 'Semaine', responsibleRole: { id: 3, key: null, name: 'Coordinateur' } }]
+    const rows = [
+      {
+        id: 1,
+        name: 'Semaine',
+        key: 'midweek',
+        _count: { events: 4 },
+        items: [],
+        scheduleTemplates: [],
+        responsibleRole: { id: 3, key: null, name: 'Coordinateur' },
+      },
+    ]
     vi.mocked(db.eventTemplate.findMany).mockResolvedValue(rows as never)
 
-    expect(await getTemplates(db, 1)).toEqual(rows)
+    // The counts are the old ones the model and the lists read, beside the events (withProgrammeCounts).
+    expect(await getTemplates(db, 1)).toEqual([
+      {
+        id: 1,
+        name: 'Semaine',
+        key: 'midweek',
+        _count: { events: 4, parts: 0, serviceParts: 0 },
+        scheduleTemplates: [],
+        responsibleRole: { id: 3, key: null, name: 'Coordinateur' },
+      },
+    ])
     const query = vi.mocked(db.eventTemplate.findMany).mock.calls[0]?.[0] as {
       include: { responsibleRole: unknown; scheduleTemplates: { select: { scheduleTemplate: { select: object } } } }
     }
@@ -76,12 +96,12 @@ describe('getTemplates', () => {
 })
 
 describe('getTemplateById', () => {
-  it('returns a template with parts and service roles', async () => {
-    const fakeTemplate = { id: 1, name: 'Réunion de semaine', parts: [], serviceParts: [] }
+  it('returns a template with its parts and duties, by their legacy ids', async () => {
+    const fakeTemplate = { id: 1, name: 'Réunion de semaine', items: [] }
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(fakeTemplate as never)
 
     const result = await getTemplateById(db, 1, 1)
-    expect(result).toEqual(fakeTemplate)
+    expect(result).toEqual({ id: 1, name: 'Réunion de semaine', parts: [], serviceParts: [] })
   })
 
   it('returns null when template not found', async () => {
