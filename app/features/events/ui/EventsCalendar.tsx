@@ -8,6 +8,7 @@ import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { addDays } from '~/shared/utils/calendar-day'
 
+import { CalendarAgenda } from './CalendarAgenda'
 import { CalendarWeekGrid } from './CalendarWeekGrid'
 import { weekRange } from './calendar-labels'
 import { EventsListFilterChips, EventsListFilters } from './EventsListFilters'
@@ -89,7 +90,15 @@ export function EventsCalendar({ events, groups, monday, today, kinds, memoryKey
         <li className="text-faint">{m.programs_calendar_legend_marks()}</li>
       </ul>
       {week.drawn.length === 0 && <p className="text-muted-foreground m-0 text-sm">{m.programs_calendar_empty()}</p>}
-      <CalendarWeekGrid week={week} today={today} timeZone={timeZone} />
+      {/* Below a tablet's width, the days one under the other (8b-2); both rendered, so nothing differs at hydration. */}
+      <div className="max-md:hidden">
+        <CalendarWeekGrid week={week} today={today} timeZone={timeZone} />
+      </div>
+      {week.drawn.length > 0 && (
+        <div className="md:hidden">
+          <CalendarAgenda week={week} today={today} timeZone={timeZone} />
+        </div>
+      )}
     </div>
   )
 }

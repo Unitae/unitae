@@ -21,8 +21,8 @@ function hourLabel(hour: number): string {
 
 /**
  * The week as a grid (§6.1, TourB-Calendrier): the days across with today's number in the accent, the events of whole
- * days in a band under them, then the hours down the side with each day's events at their hours. On a narrow screen
- * the grid scrolls sideways within its frame, never the page.
+ * days in a band under them, then the hours down the side with each day's events at their hours. Shown from a tablet's
+ * width (a phone has CalendarAgenda); narrower than its columns need, it scrolls sideways within its frame, never the page.
  */
 export function CalendarWeekGrid({
   week,
@@ -42,7 +42,7 @@ export function CalendarWeekGrid({
 
   return (
     <div className="border-border bg-surface overflow-x-auto rounded-lg border">
-      <div className="grid min-w-[48rem] grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
+      <div className="grid min-w-[40rem] grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
         <div className="border-border border-b" />
         {days.map(day => (
           <div

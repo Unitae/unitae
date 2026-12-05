@@ -260,3 +260,24 @@ function placeSideBySide<T>(blocks: TimedBlock<T>[]) {
   }
   close()
 }
+
+/** One day of the week as a phone shows it: its events of whole days starting there in the week, then its blocks. */
+export interface AgendaDay<T> {
+  day: string
+  whole: BandBlock<T>[]
+  timed: TimedBlock<T>[]
+}
+
+/**
+ * The week on a phone (user, 2026-12-04): its days one under the other, only those holding something. An event of whole
+ * days shows on its first day in the week, never again on the days it goes on; the blocks keep their order by hour.
+ */
+export function agendaDays<T>(week: Pick<WeekCalendar<T>, 'days' | 'band' | 'timed'>): AgendaDay<T>[] {
+  return week.days
+    .map((day, index) => ({
+      day,
+      whole: week.band.filter(block => block.column === index),
+      timed: week.timed[index] ?? [],
+    }))
+    .filter(entry => entry.whole.length > 0 || entry.timed.length > 0)
+}
