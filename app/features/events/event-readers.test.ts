@@ -108,7 +108,6 @@ const WITHOUT: Record<string, string> = {
   'app/features/settings/server/export-audiences.server.ts': ARCHIVE,
   'app/features/settings/server/export-congregation.server.ts': ARCHIVE,
   'app/features/settings/server/import-meeting-rooms.server.ts': ARCHIVE,
-  'app/features/settings/server/import-schedules.server.ts': ARCHIVE,
   'app/features/settings/server/template-page.queries.ts': SETTINGS,
   'app/shared/domain/export-account-data.server.ts': ARCHIVE,
 }

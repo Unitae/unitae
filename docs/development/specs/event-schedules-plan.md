@@ -913,9 +913,9 @@ schedule-template sync, the restore and the export. So PR 9 ships in steps, each
   the event side included, write items; the template rooms move to an item twin (a migration and its backfill); the old
   part and duty ids give way to the items' own in the forms, the item projection and a new archive version. Nothing the
   app looks a template item up by is stored under the old ids: a repetition's assignees name template items already,
-  only the archive turns them into the old ids, and past audit entries keep the old rows' ids as history. An older
-  archive's ids still map through the legacy keys, and a page of the previous image may still post an old id, read once
-  more. The import refuses a part filed under a duty schedule template, or a duty under a programme one. All in one PR:
+  the archive carries them under the item's id (2.38), and past audit entries keep the old rows' ids as history. An older
+  archive's ids map through the restore's own id map, and a page of the previous image may still post an old id, read
+  once more. The import refuses a part filed under a duty schedule template, or a duty under a programme one. All in one PR:
   the triggers copy an old row onto its item, so no writer of the old rows may remain once one writes an item directly;
   the guard `template-readers.test.ts` lists them.
 - **9d, events have no status (D64), an event holding no schedule following D46** (user, 2026-12-05): it has no

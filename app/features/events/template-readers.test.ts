@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 // The template side moved from the old tables (TemplatePart, TemplateServicePart and their allowed-role and room tables,
 // and the parts / serviceParts relations of a kind or a schedule template) to the template items (plan 9b, 9c). Every
 // file still on them is named here with how many uses it has, so a new one fails until it is decided, and a file that
-// moves drops out: only the import (round 5) and the audit labels still name them. The scan sees the delegates, the
+// moves drops out: after plan 9c only the audit labels, the type shapes and the legacy labels named below still name them. The scan sees the delegates, the
 // types, the relation keys in a query, a filter or a nested write (the event's old `parts` / `serviceParts` relations
 // too, which the same drop removes) and the shared include constants; a result read through a property
 // (`template.parts`) is seen by the typechecker, not here.
@@ -18,7 +18,7 @@ const COMMENT_LINE = /^\s*(\/\/|\*|\/\*)/
 const RELATION_ARGS = String.raw`(?:orderBy|where|include|select|some|none|every|create|createMany|connect|connectOrCreate|upsert|update|updateMany|delete|deleteMany|set)\b|\.\.\.`
 const OLD_TEMPLATE_USE = new RegExp(
   [
-    String.raw`\b(?:templatePart|templateServicePart|templatePartAllowedRole|templateServicePartAllowedRole|templatePartRoom|templatePartRooms|templateParts|templateServiceParts|templatePartAllowedRoles|templateServicePartAllowedRoles|allowedForTemplateParts|allowedForTemplateServiceParts|TemplatePart|TemplateServicePart|TemplatePartAllowedRole|TemplateServicePartAllowedRole|TemplatePartRoom)\b`,
+    String.raw`\b(?:templatePart|templateServicePart|templatePartAllowedRole|templateServicePartAllowedRole|templatePartRoom|templatePartRooms|templateParts|templateServiceParts|templatePartAllowedRoles|templateServicePartAllowedRoles|allowedForTemplateParts|allowedForTemplateServiceParts|TemplatePart|TemplateServicePart|TemplatePartAllowedRole|TemplateServicePartAllowedRole|TemplatePartRoom|eventPart|eventServicePart|eventPartAllowedRole|eventServicePartAllowedRole|eventPartRoom|EventPart|EventServicePart|EventPartAllowedRole|EventServicePartAllowedRole|EventPartRoom)\b`,
     String.raw`\$(?:partsArgs|servicePartsArgs)\b`,
     String.raw`\b(?:parts|serviceParts)\s*:\s*(?:\{\s*(?:${RELATION_ARGS})|[A-Z_]{3,}\b)`,
     String.raw`(?:select|include)\s*:\s*\{[^}]*\b(?:parts|serviceParts)\s*:\s*true\b`,
@@ -27,17 +27,21 @@ const OLD_TEMPLATE_USE = new RegExp(
 )
 
 /**
- * The old-table uses left per production file: the import (plan 9c, round 5), and the audit labels that name the old
+ * The old-table uses left per production file: the audit labels that name the old
  * entity types (the audit log keeps them, as the entities of past entries did).
  */
 const LEFT: Record<string, number> = {
+  // Type shapes of the old models (SameKeys, the personal-assignment types): no query, removed with the tables (9e).
+  'app/features/events/server/item-projection.server.ts': 4,
+  'app/features/events/server/personal-assignments.server.ts': 4,
+  // A fixture projecting the old names of an event, not a query.
+  'app/features/display-board/ui/dynamic/pdf/__fixtures__/board-sheets.ts': 3,
+  // The legacy entity types of notices written before the items (a notice keeps its type).
+  'app/features/events/server/pending-notices.server.ts': 4,
   'app/features/events/server/duty-holder-kinds.server.ts': 1,
   'app/features/events/server/template-items.server.ts': 2,
-  'app/features/settings/model/audit-entities.ts': 2,
-  'app/features/settings/server/import-audit-consent.server.ts': 3,
-  'app/features/settings/server/import-event-templates.server.ts': 4,
-  'app/features/settings/server/import-schedules.server.ts': 3,
-  'app/features/settings/server/import-template-rooms.server.ts': 2,
+  'app/features/settings/model/audit-entities.ts': 4,
+  'app/features/settings/server/import-audit-consent.server.ts': 6,
 }
 
 function sources(dir: string): string[] {
