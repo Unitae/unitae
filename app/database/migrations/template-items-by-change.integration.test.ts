@@ -70,6 +70,19 @@ interface Result {
   }
   /** Allowed roles: the app took a role off an item, the old row then changes slot: nothing is put back. */
   roleNotPutBack: string[]
+  /** A mirrored part written on its item directly, then by its old row: its rooms follow each move, once. */
+  mirroredMoves: {
+    moved: string[]
+    movedTemplate: number[]
+    movedOut: string[]
+    retracked: string[]
+    oldRowMove: string[]
+    oldRowMoveRows: number
+    oldRowPartRows: number
+    oldRowTemplate: number[]
+    programme: number
+    other: number
+  }
   /** A room the track names merged into the main room by a part placed first in it: nobody loses a room. */
   mergedRooms: { later: string[]; first: string[] }
   /** The item-level merge. */
@@ -207,6 +220,40 @@ function scenarios(): Promise<Result> {
           where: { templatePartId_roomId: { templatePartId: oldPart.id, roomId: annexe.id } },
         })
         const roomRemoved = await roomsOfItem(tx, item.id)
+
+        // M. A mirrored part written on its item directly: moved, moved out, re-tracked with no rooms; then moved by its
+        //    old row (the mirror path): one set of rooms each time, as TemplatePartRoom holds.
+        await tx.templateItem.update({ where: { id: item.id }, data: { scheduleTemplateId: other } })
+        const mirrorMoved = await roomsOfItem(tx, item.id)
+        const mirrorMovedTemplate = (
+          await tx.templateItemRoom.findMany({ where: { templateItemId: item.id }, include: { room: true } })
+        ).map(row => row.room.scheduleTemplateId)
+        await tx.templateItem.update({ where: { id: item.id }, data: { scheduleTemplateId: null } })
+        const mirrorMovedOut = await roomsOfItem(tx, item.id)
+        await tx.templateItem.update({
+          where: { id: item.id },
+          data: { scheduleTemplateId: programme, track: 'Annexe 3', trackOrder: 3 },
+        })
+        const mirrorRetracked = await roomsOfItem(tx, item.id)
+        await tx.templatePart.update({ where: { id: oldPart.id }, data: { scheduleTemplateId: other } })
+        const oldRowMove = await roomsOfItem(tx, item.id)
+        const oldRowMoveRows = await tx.templateItemRoom.count({ where: { templateItemId: item.id } })
+        const oldRowPartRows = await tx.templatePartRoom.count({ where: { templatePartId: oldPart.id } })
+        const oldRowTemplate = (
+          await tx.templateItemRoom.findMany({ where: { templateItemId: item.id }, include: { room: true } })
+        ).map(row => row.room.scheduleTemplateId)
+        const mirroredMoves = {
+          moved: mirrorMoved,
+          movedTemplate: mirrorMovedTemplate,
+          movedOut: mirrorMovedOut,
+          retracked: mirrorRetracked,
+          oldRowMove,
+          oldRowMoveRows,
+          oldRowPartRows,
+          oldRowTemplate,
+          programme,
+          other,
+        }
 
         // H. A directly written part: main room; a track room plus main; moved to another template: its main room;
         //    moved out: none.
@@ -346,6 +393,7 @@ function scenarios(): Promise<Result> {
           roomAdded,
           roomRemoved,
           direct,
+          mirroredMoves,
           roleNotPutBack,
           merged,
           mergedRooms,
@@ -440,6 +488,22 @@ describe('20261220090000_template_items_by_change', () => {
     expect(r.direct.moved).toEqual(['main'])
     expect(r.direct.movedRoomOf).toEqual([r.direct.other])
     expect(r.direct.movedOut).toEqual([])
+  })
+
+  it('holds a mirrored part written on its item in its rooms: moved, moved out, re-tracked with no rooms', async () => {
+    const { mirroredMoves: m } = await scenarios()
+    expect(m.moved).toEqual(['main'])
+    expect(m.movedTemplate).toEqual([m.other])
+    expect(m.movedOut).toEqual([])
+    expect(m.retracked).toEqual(['Annexe 3', 'main'])
+  })
+
+  it('keeps one set of rooms when its old row moves it, as TemplatePartRoom does', async () => {
+    const { mirroredMoves: m } = await scenarios()
+    expect(m.oldRowMove).toEqual(['main'])
+    expect(m.oldRowMoveRows).toBe(1)
+    expect(m.oldRowPartRows).toBe(1)
+    expect(m.oldRowTemplate).toEqual([m.other])
   })
 
   it('does not put back a role the app took off an item when its old row changes slot', async () => {

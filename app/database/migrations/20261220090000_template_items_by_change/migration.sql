@@ -17,11 +17,12 @@
 --    the app took off an item is never put back by an old row changing. Room rows: an old room row's insert reaches the
 --    item; its delete and its room change reach it only where the item holds the old room.
 -- 4. `schedule_template_room_for` moves the item rows of a room it merges into the main room, as it moves the old rows.
--- 5. A directly written template part is held in its rooms (`TemplateItem_room`), by the rule of `template_part_room`
---    for an item with no legacy key. A mirrored item gets its rooms from its old row, as before; a duty never gets rooms,
---    as its old row never did.
+-- 5. A part is held in its rooms when it is written on its item (`TemplateItem_room`), by the rule of `template_part_room`,
+--    mirrored or not. The old row's chain (the TemplatePart mirror, depth above 1) leaves an insert and a room-less
+--    change to its own room triggers, and does the moves itself at once; the app's writes and a foreign key's
+--    (depth 1) are all done here. A duty never gets rooms, as its old row never did.
 -- 6. `merge_template_item_copies`: the item-level merge of template copies, for restoring an archive older than 2.22
---    once the import writes items (round 5). It does not touch old rows: a copy's old row, if it has one, stays for the
+--    once the import of plan 9c writes items. It does not touch old rows: a copy's old row, if it has one, stays for the
 --    writer of the old rows.
 
 ALTER TABLE "TemplatePart" DROP CONSTRAINT IF EXISTS "TemplatePart_owner_check";
@@ -257,14 +258,24 @@ CREATE OR REPLACE FUNCTION "template_item_room"() RETURNS trigger LANGUAGE plpgs
 DECLARE room_id int;
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    IF OLD."legacyPartId" IS NULL AND OLD."legacyServiceId" IS NULL AND OLD."scheduleTemplateId" IS NOT NULL THEN
+    IF OLD."legacyServiceId" IS NULL AND OLD."scheduleTemplateId" IS NOT NULL THEN
       -- Its rows go first: the cascade that would remove them comes after this trigger.
       DELETE FROM "TemplateItemRoom" WHERE "templateItemId" = OLD."id";
       PERFORM "prune_schedule_template_rooms"(OLD."scheduleTemplateId");
     END IF;
     RETURN OLD;
   END IF;
-  IF NEW."legacyPartId" IS NOT NULL OR NEW."legacyServiceId" IS NOT NULL THEN
+  -- A duty never holds rooms, as its old row never did.
+  IF NEW."legacyServiceId" IS NOT NULL THEN
+    RETURN NEW;
+  END IF;
+  -- The TemplatePart mirror updating its item runs at depth above 1: the chain's own room triggers (template_part_room,
+  -- then the TemplatePartRoom mirror) write the same rooms, so this trigger leaves an insert and any other change of
+  -- that item to them. A move or a removal from the programme is still done here, at once, as the chain does it: the
+  -- rows are reset to the new template's main room (or none), which the chain's mirror then finds in place. Writes of
+  -- the app and of a foreign key (SET NULL, a schedule template or a preset deleted) run at depth 1: all of them here.
+  IF NEW."legacyPartId" IS NOT NULL AND pg_trigger_depth() > 1
+    AND (TG_OP <> 'UPDATE' OR OLD."scheduleTemplateId" IS NOT DISTINCT FROM NEW."scheduleTemplateId") THEN
     RETURN NEW;
   END IF;
   IF NEW."scheduleTemplateId" IS NULL

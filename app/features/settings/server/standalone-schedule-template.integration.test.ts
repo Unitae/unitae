@@ -4,8 +4,9 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // A schedule template no kind uses (6a-1c-2) has items of its own: « Modèles de planning » writes its parts and
-// services under no kind, mirrored into template items like any, its parts in its main room. It cannot be deleted from
-// under them. In a congregation of its own, rolled back.
+// services under no kind, mirrored into template items like any, its parts in its main room. Its deletion goes through
+// the app, which takes its items first (deleteScheduleTemplate): the database itself no longer refuses a delete under
+// them, since the old tables' owner checks went (plan 9c). In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -17,6 +18,7 @@ const testDb = new PrismaClient({
 
 const { handleScheduleTemplateItem } = await import('./schedule-template-item-action.server')
 const { getScheduleTemplateItems } = await import('./schedule-template-items.queries')
+const { deleteScheduleTemplate } = await import('~/features/events/index.server')
 
 class Rollback extends Error {}
 
@@ -42,7 +44,7 @@ interface Read {
   foreignKept: boolean
   adopted: string[]
   services: { name: string; templateId: number | null; mirrored: boolean }[]
-  deleteRefused: boolean
+  deletedWithItems: boolean
 }
 
 describe('a schedule template no kind uses', () => {
@@ -175,14 +177,14 @@ describe('a schedule template no kind uses', () => {
           await part({ partName: 'Conclusion', partSection: '', partOrder: '' })
           const adopted = (await names()).map(each => `${each.name}:${each.templateId === kind.id ? 'kind' : 'own'}`)
 
-          let deleteRefused = false
-          try {
-            await tx.$executeRawUnsafe('SAVEPOINT before_delete')
-            await tx.scheduleTemplate.delete({ where: { id: programme.id } })
-          } catch {
-            deleteRefused = true
-            await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT before_delete')
-          }
+          // Deleted through the app, which takes the items first: the template and its parts are gone.
+          await tx.$executeRawUnsafe('SAVEPOINT before_delete')
+          const removed = await deleteScheduleTemplate(tx, programme.id, congregationId, actor.id)
+          const deletedWithItems =
+            removed != null &&
+            (await tx.scheduleTemplate.count({ where: { id: programme.id } })) === 0 &&
+            (await tx.templatePart.count({ where: { scheduleTemplateId: programme.id } })) === 0
+          await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT before_delete')
 
           read = {
             written,
@@ -206,7 +208,7 @@ describe('a schedule template no kind uses', () => {
               templateId: row.templateId,
               mirrored: serviceMirrors.some(mirror => mirror.legacyServiceId === row.id),
             })),
-            deleteRefused,
+            deletedWithItems,
           }
           throw new Rollback()
         },
@@ -233,6 +235,6 @@ describe('a schedule template no kind uses', () => {
       { name: 'Son', templateId: null, mirrored: true },
       { name: 'Zoom', templateId: null, mirrored: true },
     ])
-    expect(read.deleteRefused).toBe(true)
+    expect(read.deletedWithItems).toBe(true)
   })
 })
