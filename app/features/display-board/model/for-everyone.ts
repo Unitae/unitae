@@ -1,9 +1,10 @@
 import type { EventsListPlan } from '~/features/display-board/model/events-list-sheet'
+import type { TablePlan } from '~/features/display-board/model/table-sheet'
 
 interface Shown {
   type: string
   events?: { restricted?: boolean }[]
-  plan?: EventsListPlan
+  plan?: EventsListPlan | TablePlan
 }
 
 /**
@@ -13,6 +14,9 @@ interface Shown {
 export function forEveryone<D extends Shown>(data: D): D {
   if (data.events != null) return { ...data, events: data.events.filter(event => event.restricted !== true) }
   if (data.plan == null) return data
+  if ('rows' in data.plan) {
+    return { ...data, plan: { ...data.plan, rows: data.plan.rows.filter(row => !row.restricted) } }
+  }
   const groups = data.plan.groups
     .map(group => ({ ...group, entries: group.entries.filter(entry => entry.restricted !== true) }))
     .filter(group => group.entries.length > 0)

@@ -11,6 +11,7 @@ import {
 import { programmeScheduleChoices } from '~/features/display-board/server/programme-schedule-choices.queries'
 import { withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
 import { type EventViewer, getTemplates, NO_ACCOUNT } from '~/features/events/index.server'
+import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /** An existing document by its id, or a new one of a type, under the title its form starts from. */
@@ -78,6 +79,42 @@ function eventKindChoices(db: TransactionClient, congregationId: number) {
   })
 }
 
+/** The event kinds a « Tableau » may show, each with its duty schedules: the schedule it reads is one of them. */
+function tableKindChoices(db: TransactionClient, congregationId: number) {
+  return db.eventTemplate
+    .findMany({
+      where: { congregationId },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        scheduleTemplates: {
+          where: { scheduleTemplate: { kind: 'duty' } },
+          orderBy: [{ order: 'asc' }, { id: 'asc' }],
+          select: { scheduleTemplate: { select: { id: true, name: true } } },
+        },
+      },
+    })
+    .then(kinds =>
+      kinds.map(kind => ({
+        id: kind.id,
+        name: kind.name,
+        schedules: kind.scheduleTemplates.map(link => ({
+          id: link.scheduleTemplate.id,
+          // A duty schedule is named, or unnamed only as the catalogue's « Services ».
+          name: link.scheduleTemplate.name ?? m.settings_schedule_templates_services_label(),
+        })),
+      })),
+    )
+}
+
+/** The kinds a document's form offers: a « Liste d’évènements » lists any kind, a « Tableau » one with its schedules. */
+function kindChoicesOf(db: TransactionClient, congregationId: number, type: DynamicType) {
+  if (type === DynamicType.EventsList) return eventKindChoices(db, congregationId)
+  if (type === DynamicType.Table) return tableKindChoices(db, congregationId)
+  return Promise.resolve([])
+}
+
 /**
  * What a dynamic document's form shows: the document, or the defaults of a new one; its appearance; the
  * sections and, for a programme, the templates to choose from; how many others are « à la une »; and its
@@ -103,7 +140,7 @@ export async function loadDynamicForm(
   const [sections, templates, kinds, highlightedOthers] = await Promise.all([
     listSectionChoices(db, congregationId),
     type === DynamicType.Programme ? programmeKinds(db, congregationId, viewer, existing?.dynamicConfig) : [],
-    type === DynamicType.EventsList ? eventKindChoices(db, congregationId) : [],
+    kindChoicesOf(db, congregationId, type),
     countHighlighted(db, congregationId, existing ? { kind: 'dynamic', id: existing.id } : undefined),
   ])
   const document = existing

@@ -6,6 +6,7 @@ import { stripDiacritics } from '~/shared/utils/strip-diacritics'
 import { type BoardPerson, buildGroupRoster, formatBoardPersonName } from './board-roster'
 import { DynamicType } from './dynamic-document.type'
 import type { EventsListPlan } from './events-list-sheet'
+import type { TablePlan } from './table-sheet'
 
 // What a board document does for the person reading it on screen, and never prints: find a name,
 // mark their own, open what their rights open. The paper sheet knows none of this.
@@ -107,6 +108,7 @@ export type SearchableDocument =
       showServices: boolean
     }
   | { type: typeof DynamicType.EventsList; plan: EventsListPlan }
+  | { type: typeof DynamicType.Table; plan: TablePlan }
 
 /**
  * The people the organigram prints, read from the same layout its views draw: the rosters whole,
@@ -155,6 +157,9 @@ function documentNames(document: SearchableDocument): (string | null)[] {
       return document.plan.groups.flatMap(group =>
         group.entries.flatMap(entry => entry.fields.filter(field => field.person).flatMap(field => field.lines)),
       )
+    case DynamicType.Table:
+      // The people a duty names, as the table prints them.
+      return document.plan.rows.flatMap(row => row.cells.filter(cell => cell.person).map(cell => cell.text))
   }
 }
 

@@ -6,6 +6,7 @@ import {
   parseEventsListConfig,
   parseProgrammeConfig,
 } from '~/features/display-board/model/dynamic-document.type'
+import { parseTableConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import {
   eventsListDocument,
   eventsListPreview,
@@ -22,6 +23,7 @@ import {
   keepChosenSchedules,
   kindsShowingProgramme,
 } from '~/features/display-board/server/programme-schedules.server'
+import { tableDocument, tablePreview, tableVersion } from '~/features/display-board/server/table-document.server'
 // Cross-feature import via the events barrel (deep-importing another
 // feature's model directly is forbidden by the boundaries lint rule).
 import { DUTY_HOLDER_SELECT, itemsPerRoom, ScheduleStatus, VISIBLE_ITEM, withHolder } from '~/features/events'
@@ -164,6 +166,13 @@ export async function listAvailableDynamicTypes(
       defaultTitle: m.board_dynamic_type_events_list(),
       alreadyAdded: false,
     })
+    // Likewise a « Tableau » per type and schedule: several may be wanted.
+    available.push({
+      dynamicType: DynamicType.Table,
+      dynamicRef: null,
+      defaultTitle: m.board_dynamic_type_table(),
+      alreadyAdded: false,
+    })
   }
 
   return available
@@ -187,6 +196,11 @@ export async function getContentVersion(
   if (dynamicType === DynamicType.EventsList) {
     const config = parseEventsListConfig(dynamicConfig)
     return config == null ? null : eventsListVersion(db, congregationId, config, new Date(), viewer)
+  }
+
+  if (dynamicType === DynamicType.Table) {
+    const config = parseTableConfig(dynamicConfig)
+    return config == null ? null : tableVersion(db, congregationId, config, new Date(), viewer)
   }
 
   if (dynamicType === DynamicType.PublisherGroups) {
@@ -384,6 +398,11 @@ export async function getDynamicPreview(
     return config == null ? null : eventsListPreview(db, congregationId, config, new Date(), viewer)
   }
 
+  if (dynamicType === DynamicType.Table) {
+    const config = parseTableConfig(dynamicConfig)
+    return config == null ? null : tablePreview(db, congregationId, config, new Date(), viewer)
+  }
+
   return null
 }
 
@@ -426,6 +445,11 @@ export async function getDynamicDocumentData(
   if (dynamicType === DynamicType.EventsList) {
     const config = parseEventsListConfig(options.dynamicConfig)
     return config == null ? null : eventsListDocument(db, congregationId, config, new Date(), getLocale(), viewer)
+  }
+
+  if (dynamicType === DynamicType.Table) {
+    const config = parseTableConfig(options.dynamicConfig)
+    return config == null ? null : tableDocument(db, congregationId, config, new Date(), getLocale(), viewer)
   }
 
   if (dynamicType === DynamicType.PublisherGroups) {

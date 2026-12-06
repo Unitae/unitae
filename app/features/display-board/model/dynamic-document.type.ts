@@ -4,6 +4,7 @@ export const DynamicType = {
   Programme: 'programme',
   Organigram: 'organigram',
   EventsList: 'events-list',
+  Table: 'table',
 } as const
 
 export type DynamicType = (typeof DynamicType)[keyof typeof DynamicType]

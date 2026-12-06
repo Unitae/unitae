@@ -599,6 +599,45 @@
     "board_events_list_unreadable": "Ce document n’a pas pu être enregistré. Cochez au moins un type d’évènement, puis réessayez.",
     "board_events_list_empty_title": "Aucun évènement à afficher",
     "board_events_list_empty_description": "Les évènements des types choisis apparaissent ici dès qu’ils sont publiés.",
+    "board_dynamic_type_table": "Tableau",
+    "board_dynamic_type_table_description": "Une ligne par semaine (ou par week-end) : les postes d’un planning, ou les groupes, avec qui tient chaque point.",
+    "board_table_content_title": "Tableau",
+    "board_table_content_description": "Le type d’évènement et son planning, l’orientation, le libellé des lignes et la période. Seuls les évènements publiés apparaissent.",
+    "board_table_kind_label": "Type d’évènement",
+    "board_table_schedule_label": "Planning",
+    "board_table_schedule_hint": "Un seul planning par tableau : ses postes deviennent les colonnes, ou ses groupes.",
+    "board_table_orientation_label": "Orientation",
+    "board_table_orientation_duties": "Une colonne par poste",
+    "board_table_orientation_duties_hint": "Une ligne par semaine ; chaque cellule nomme la personne, le groupe ou le texte qui tient le poste.",
+    "board_table_orientation_groups": "Une colonne par groupe",
+    "board_table_orientation_groups_hint": "Chaque cellule donne le poste que le groupe prend cette semaine-là.",
+    "board_table_row_label_label": "Libellé des lignes",
+    "board_table_row_week": "La semaine « 30 nov. – 6 déc. »",
+    "board_table_row_day": "Le premier jour « 30 nov. »",
+    "board_table_range_label": "Période",
+    "board_table_range_next": "Les 12 prochaines semaines",
+    "board_table_range_service": "Année de service en cours",
+    "board_table_text_label": "Bloc de texte",
+    "board_table_text_hint": "Imprimé sous le tableau, écrit une fois : consignes, clés, accès.",
+    "board_table_unreadable": "Ce tableau n’a pas pu être enregistré. Choisissez un type d’évènement et son planning, puis réessayez.",
+    "board_table_empty_title": "Aucun évènement publié sur cette période.",
+    "board_table_empty_description": "Les semaines apparaissent ici dès que leur planning est publié.",
+    "board_table_row_head": "Semaine",
+    "board_table_current": "Cette semaine",
+    "board_table_upcoming": "À venir",
+    "board_table_preview": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} semaine",
+                "countPlural=*": "{count} semaines"
+            }
+        }
+    ],
     "board_events_list_preview": [
         {
             "declarations": [

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   parseEventsListConfig,
   parseProgrammeDynamicConfig,
+  parseTableConfig,
   readStoredProgrammeConfig,
   submittedDynamicConfig,
 } from './dynamic-config.schema'
@@ -108,5 +109,36 @@ describe('parseEventsListConfig', () => {
     expect(parseEventsListConfig({ kinds: [1], horizon: 12, text: '', showHours: false })).toMatchObject({
       showHours: false,
     })
+  })
+})
+
+// A « Tableau »'s configuration: a type, its schedule and the fixed choices; anything else is refused whole.
+describe('parseTableConfig', () => {
+  const valid = {
+    kindId: 4,
+    scheduleTemplateId: 9,
+    orientation: 'groups',
+    rowLabel: 'day',
+    range: 'service-year',
+    text: 'Clés chez Paul.',
+  }
+
+  it('reads the configuration as the form sends it', () => {
+    expect(parseTableConfig(valid)).toEqual(valid)
+  })
+
+  it('refuses a missing schedule, or a choice outside the fixed ones', () => {
+    expect(parseTableConfig({ ...valid, scheduleTemplateId: undefined })).toBeNull()
+    expect(parseTableConfig({ ...valid, orientation: 'diagonal' })).toBeNull()
+    expect(parseTableConfig({})).toBeNull()
+  })
+
+  it('keeps the text block empty when none was written', () => {
+    expect(parseTableConfig({ ...valid, text: undefined })?.text).toBe('')
+  })
+
+  it('refuses an incomplete choice at submission, as unreadable', () => {
+    expect(submittedDynamicConfig('table', '{}')).toEqual({ ok: false, reason: 'not-table' })
+    expect(submittedDynamicConfig('table', JSON.stringify(valid))).toEqual({ ok: true, config: valid })
   })
 })
