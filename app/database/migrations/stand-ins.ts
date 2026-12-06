@@ -8,7 +8,9 @@
  *
  * - `CREATE TABLE IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS` are no-ops while the real table or
  *   column exists, so the suite behaves the same before and after the drop.
- * - No foreign keys: a fixture must not depend on rows the drop removes.
+ * - No foreign keys to the dropped tables or to a congregation: a fixture must not depend on rows the drop removes.
+ *   The Role foreign keys of the allowed-role and responsible tables are kept, ON DELETE CASCADE as the real ones
+ *   are, because Role survives PR 9e-2 and a role's deletion has to take these rows the same way.
  * - Only ever executed inside the test's transaction, which the fixture rolls back. Nothing here is
  *   a DROP.
  */
@@ -82,27 +84,27 @@ export const STAND_INS = {
   )`,
   templatePartAllowedRole: `CREATE TABLE IF NOT EXISTS "TemplatePartAllowedRole" (
     "partId" INTEGER NOT NULL,
-    "roleId" INTEGER NOT NULL,
+    "roleId" INTEGER NOT NULL REFERENCES "Role" ("id") ON DELETE CASCADE,
     "asKind" TEXT NOT NULL,
     "congregationId" INTEGER NOT NULL,
     PRIMARY KEY ("partId", "roleId", "asKind")
   )`,
   eventPartAllowedRole: `CREATE TABLE IF NOT EXISTS "EventPartAllowedRole" (
     "eventPartId" INTEGER NOT NULL,
-    "roleId" INTEGER NOT NULL,
+    "roleId" INTEGER NOT NULL REFERENCES "Role" ("id") ON DELETE CASCADE,
     "asKind" TEXT NOT NULL,
     "congregationId" INTEGER NOT NULL,
     PRIMARY KEY ("eventPartId", "roleId", "asKind")
   )`,
   templateServicePartAllowedRole: `CREATE TABLE IF NOT EXISTS "TemplateServicePartAllowedRole" (
     "servicePartId" INTEGER NOT NULL,
-    "roleId" INTEGER NOT NULL,
+    "roleId" INTEGER NOT NULL REFERENCES "Role" ("id") ON DELETE CASCADE,
     "congregationId" INTEGER NOT NULL,
     PRIMARY KEY ("servicePartId", "roleId")
   )`,
   eventServicePartAllowedRole: `CREATE TABLE IF NOT EXISTS "EventServicePartAllowedRole" (
     "eventServicePartId" INTEGER NOT NULL,
-    "roleId" INTEGER NOT NULL,
+    "roleId" INTEGER NOT NULL REFERENCES "Role" ("id") ON DELETE CASCADE,
     "congregationId" INTEGER NOT NULL,
     PRIMARY KEY ("eventServicePartId", "roleId")
   )`,
@@ -110,7 +112,7 @@ export const STAND_INS = {
     "id" SERIAL PRIMARY KEY,
     "templateId" INTEGER NOT NULL,
     "congregationId" INTEGER NOT NULL,
-    "roleId" INTEGER NOT NULL,
+    "roleId" INTEGER NOT NULL REFERENCES "Role" ("id") ON DELETE CASCADE,
     "scope" TEXT NOT NULL DEFAULT 'programme',
     CONSTRAINT "TemplateResponsible_scope_check" CHECK ("scope" IN ('programme', 'service'))
   )`,

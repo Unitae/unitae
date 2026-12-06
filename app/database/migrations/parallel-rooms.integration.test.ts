@@ -4,6 +4,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { setItemPeople } from '~/tests/helpers/part-people'
+import { applyStandIns } from './stand-ins'
 
 // 20261129090000_parallel_rooms: rooms for every programme schedule template and schedule, a room row for every
 // template part and meeting part, kept in step by triggers while today's code writes `track` copies. CI applies the
@@ -65,6 +66,8 @@ async function inFixture<T>(fn: (fixture: Fixture) => Promise<T>, client: Db = o
       const stamp = `rooms-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
       const congregationId = (await db.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
       await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+      // The template parts and their room rows are dropped by PR 9e-2: stand-ins, written as raw SQL.
+      await applyStandIns(tx, 'templatePart', 'templatePartRoom')
       const memberIds = await Promise.all(
         ['a', 'b', 'c', 'd'].map(
           async suffix => (await db.member.create({ data: { firstname: stamp, lastname: suffix, congregationId } })).id,
@@ -74,17 +77,39 @@ async function inFixture<T>(fn: (fixture: Fixture) => Promise<T>, client: Db = o
         await db.scheduleTemplate.create({ data: { name: stamp, kind: 'programme', congregationId } })
       ).id
       const kindId = (await db.eventTemplate.create({ data: { name: stamp, key: `${stamp}-kind`, congregationId } })).id
-      const part = async (name: string, track: string, order: number) =>
-        (
-          await db.templatePart.create({
-            data: { name, section: 'Joyaux', track, order, templateId: kindId, scheduleTemplateId, congregationId },
-          })
-        ).id
+      const part = async (name: string, track: string, order: number) => {
+        const [row] = await db.$queryRawUnsafe<{ id: number }[]>(
+          `INSERT INTO "TemplatePart" ("name", "section", "track", "order", "templateId", "scheduleTemplateId", "congregationId")
+           VALUES ($1, 'Joyaux', $2, $3, $4, $5, $6) RETURNING "id"`,
+          name,
+          track,
+          order,
+          kindId,
+          scheduleTemplateId,
+          congregationId,
+        )
+        return row.id
+      }
       const templatePartIds = {
         discours: await part('Discours', '', 1),
         lectureMain: await part('Lecture', 'Salle principale', 2),
         lectureSecond: await part('Lecture', 'Deuxième école', 2),
       }
+      // The template's rooms, as the template part triggers name them: written here too, so that a database without the
+      // triggers (after PR 9e-2) names the meeting's rooms the same way. The main room exists from the schedule template's
+      // own insert, unnamed; the rest is DO NOTHING where the triggers already made it.
+      await db.$executeRawUnsafe(
+        `INSERT INTO "ScheduleTemplateRoom" ("key", "name", "order", "scheduleTemplateId", "congregationId", "updatedAt")
+         VALUES ('main', 'Salle principale', 0, $1, $2, CURRENT_TIMESTAMP),
+                (NULL, 'Deuxième école', 1, $1, $2, CURRENT_TIMESTAMP)
+         ON CONFLICT DO NOTHING`,
+        scheduleTemplateId,
+        congregationId,
+      )
+      await db.$executeRawUnsafe(
+        `UPDATE "ScheduleTemplateRoom" SET "name" = 'Salle principale' WHERE "scheduleTemplateId" = $1 AND "key" = 'main'`,
+        scheduleTemplateId,
+      )
       const eventId = (
         await db.event.create({ data: { name: stamp, startDate: new Date(), endDate: new Date(), congregationId } })
       ).id
@@ -138,10 +163,14 @@ async function roomsOf(f: Fixture) {
     where: { scheduleId: f.scheduleId },
     orderBy: { order: 'asc' },
   })
-  const partRooms = await f.db.templatePartRoom.findMany({
-    where: { templatePartId: { in: Object.values(f.templatePartIds) } },
-    include: { room: true },
-  })
+  const partRooms = await f.db.$queryRawUnsafe<
+    { templatePartId: number; room: { key: string | null; name: string | null } }[]
+  >(
+    `SELECT r."templatePartId", json_build_object('key', t."key", 'name', t."name") AS room
+     FROM "TemplatePartRoom" r JOIN "ScheduleTemplateRoom" t ON t."id" = r."roomId"
+     WHERE r."templatePartId" = ANY($1::int[])`,
+    Object.values(f.templatePartIds),
+  )
   const itemRooms = await f.db.itemRoom.findMany({
     where: { itemId: { in: Object.values(f.itemIds) } },
     include: { room: true },
@@ -203,7 +232,8 @@ describe('20261129090000_parallel_rooms', () => {
     const { rooms, members } = await inFixture(async f => ({ rooms: await roomsOf(f), members: f.memberIds }))
     expect(rooms.template).toEqual(EXPECTED_ROOMS)
     expect(rooms.schedule).toEqual(EXPECTED_ROOMS)
-    expect(rooms.byPart).toEqual(EXPECTED_PARTS)
+    // The template part's rooms (byPart) are written by the template_part_room trigger, which PR 9e-2 drops with the
+    // table: they are asserted by the backfill test below, not here (D8).
     expect(rooms.byItem).toEqual(expectedItems(members))
   })
 
@@ -254,8 +284,8 @@ describe('20261129090000_parallel_rooms', () => {
     const { template, schedule } = await inFixture(async f => {
       // Room order 1 goes to the newer copy on each side, so only the room order can rank it first: on the template the
       // main room's part is the older one, on the meeting the second room's copy was written first.
-      await f.db.templatePart.update({ where: { id: f.templatePartIds.lectureMain }, data: { trackOrder: 2 } })
-      await f.db.templatePart.update({ where: { id: f.templatePartIds.lectureSecond }, data: { trackOrder: 1 } })
+      await f.db.$executeRaw`UPDATE "TemplatePart" SET "trackOrder" = 2 WHERE "id" = ${f.templatePartIds.lectureMain}`
+      await f.db.$executeRaw`UPDATE "TemplatePart" SET "trackOrder" = 1 WHERE "id" = ${f.templatePartIds.lectureSecond}`
       await f.db.item.update({ where: { id: f.itemIds.lectureMain }, data: { trackOrder: 1 } })
       await f.db.item.update({ where: { id: f.itemIds.lectureSecond }, data: { trackOrder: 2 } })
       // A meeting with no template: its own room order decides, not the template's main room.

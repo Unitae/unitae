@@ -112,8 +112,6 @@ function snapshot(): Promise<Result> {
         await run()
         const first = await dutyResponsible()
         await tx.role.delete({ where: { id: serviceRole.id } })
-        // The foreign key's ON DELETE CASCADE, spelled out: the stand-in has no foreign keys.
-        await tx.$executeRaw`DELETE FROM "TemplateResponsible" WHERE "roleId" = ${serviceRole.id}`
         await run()
         const second = await dutyResponsible()
 
