@@ -6,7 +6,7 @@ summary: The program, the groups, the pioneers or the organization chart, kept u
 module: board
 permission: CanManageDynamicBoardDocuments
 keywords: live document, dynamic, program, meetings, field service groups, pioneers, organization chart, appearance, layout, typeface, colour, board
-related: board-sections, board-add-pdf, board-events-list, board-table
+related: board-sections, board-add-pdf, board-events-list, board-table, board-week-agenda
 order: 5
 ---
 

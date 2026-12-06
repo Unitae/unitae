@@ -7,6 +7,8 @@ export function unreadableDocumentMessage(type: string): string {
       return m.board_events_list_unreadable()
     case 'table':
       return m.board_table_unreadable()
+    case 'week':
+      return m.board_week_unreadable()
     default:
       return m.board_programme_unreadable()
   }

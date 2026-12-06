@@ -38,6 +38,7 @@ export const BOARD_LAYOUTS = {
   [DynamicType.Programme]: ['list'],
   [DynamicType.EventsList]: ['list'],
   [DynamicType.Table]: ['table'],
+  [DynamicType.Week]: ['grid'],
 } as const satisfies Record<DynamicType, readonly string[]>
 
 export type BoardLayout<T extends DynamicType = DynamicType> = (typeof BOARD_LAYOUTS)[T][number]

@@ -7,6 +7,7 @@ import {
   parseProgrammeConfig,
 } from '~/features/display-board/model/dynamic-document.type'
 import { parseTableConfig } from '~/features/display-board/schemas/dynamic-config.schema'
+import { parseWeekConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import {
   eventsListDocument,
   eventsListPreview,
@@ -24,6 +25,12 @@ import {
   kindsShowingProgramme,
 } from '~/features/display-board/server/programme-schedules.server'
 import { tableDocument, tablePreview, tableVersion } from '~/features/display-board/server/table-document.server'
+import {
+  type WeekAgendaReader,
+  weekAgendaDocument,
+  weekAgendaPreview,
+  weekAgendaVersion,
+} from '~/features/display-board/server/week-agenda-document.server'
 // Cross-feature import via the events barrel (deep-importing another
 // feature's model directly is forbidden by the boundaries lint rule).
 import { DUTY_HOLDER_SELECT, itemsPerRoom, ScheduleStatus, VISIBLE_ITEM, withHolder } from '~/features/events'
@@ -173,6 +180,13 @@ export async function listAvailableDynamicTypes(
       defaultTitle: m.board_dynamic_type_table(),
       alreadyAdded: false,
     })
+    // And an « Agenda hebdomadaire » per type.
+    available.push({
+      dynamicType: DynamicType.Week,
+      dynamicRef: null,
+      defaultTitle: m.board_dynamic_type_week(),
+      alreadyAdded: false,
+    })
   }
 
   return available
@@ -201,6 +215,10 @@ export async function getContentVersion(
   if (dynamicType === DynamicType.Table) {
     const config = parseTableConfig(dynamicConfig)
     return config == null ? null : tableVersion(db, congregationId, config, new Date(), viewer)
+  }
+  if (dynamicType === DynamicType.Week) {
+    const config = parseWeekConfig(dynamicConfig)
+    return config == null ? null : weekAgendaVersion(db, congregationId, config, new Date(), viewer)
   }
 
   if (dynamicType === DynamicType.PublisherGroups) {
@@ -402,6 +420,10 @@ export async function getDynamicPreview(
     const config = parseTableConfig(dynamicConfig)
     return config == null ? null : tablePreview(db, congregationId, config, new Date(), viewer)
   }
+  if (dynamicType === DynamicType.Week) {
+    const config = parseWeekConfig(dynamicConfig)
+    return config == null ? null : weekAgendaPreview(db, congregationId, config, new Date())
+  }
 
   return null
 }
@@ -434,6 +456,8 @@ export async function getDynamicDocumentData(
   options: {
     showServices?: boolean
     dynamicConfig?: unknown
+    /** The « Agenda hebdomadaire » read on the screen, by its reader: their own group and what they may fill. */
+    week?: WeekAgendaReader
     /** When the programme is read: last week, for its attendance line. */
     attendance?: { timeZone: string; now: Date }
   } = {},
@@ -450,6 +474,11 @@ export async function getDynamicDocumentData(
   if (dynamicType === DynamicType.Table) {
     const config = parseTableConfig(options.dynamicConfig)
     return config == null ? null : tableDocument(db, congregationId, config, new Date(), getLocale(), viewer)
+  }
+  if (dynamicType === DynamicType.Week) {
+    const config = parseWeekConfig(options.dynamicConfig)
+    const reader = options.week ?? { screen: false, groupId: null }
+    return config == null ? null : weekAgendaDocument(db, congregationId, config, new Date(), viewer, reader)
   }
 
   if (dynamicType === DynamicType.PublisherGroups) {

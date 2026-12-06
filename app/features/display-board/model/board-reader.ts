@@ -7,6 +7,7 @@ import { type BoardPerson, buildGroupRoster, formatBoardPersonName } from './boa
 import { DynamicType } from './dynamic-document.type'
 import type { EventsListPlan } from './events-list-sheet'
 import type { TablePlan } from './table-sheet'
+import type { WeekPlan } from './week-agenda'
 
 // What a board document does for the person reading it on screen, and never prints: find a name,
 // mark their own, open what their rights open. The paper sheet knows none of this.
@@ -109,6 +110,7 @@ export type SearchableDocument =
     }
   | { type: typeof DynamicType.EventsList; plan: EventsListPlan }
   | { type: typeof DynamicType.Table; plan: TablePlan }
+  | { type: typeof DynamicType.Week; plan: WeekPlan }
 
 /**
  * The people the organigram prints, read from the same layout its views draw: the rosters whole,
@@ -163,7 +165,21 @@ function documentNames(document: SearchableDocument): (string | null)[] {
       return document.plan.rows.flatMap(row =>
         row.cells.map(cell => (cell.person != null ? searchableName(cell.person) : cell.text)),
       )
+    case DynamicType.Week:
+      // The conductors the grid names, each as its cell writes them.
+      return weekConductors(document.plan).map(searchableName)
   }
+}
+
+/** The people the « Agenda hebdomadaire » names in its cells: its conductors, of every repetition and group. */
+function weekConductors(plan: WeekPlan): (BoardPerson | null)[] {
+  const cells = plan.days.flatMap(day => [
+    ...day.untimed,
+    ...Object.values(day.parts).flatMap(entries => entries ?? []),
+  ])
+  return cells.flatMap(cell =>
+    cell.kind === 'rule' ? cell.conductors : cell.groups.flatMap(group => group.conductors),
+  )
 }
 
 /** How many names the search lights up in the document, as its viewer shows beside the search. */

@@ -13,6 +13,7 @@ import { AppearanceFields } from '~/features/display-board/ui/dynamic/Appearance
 import { EventsListConfigFields } from '~/features/display-board/ui/dynamic/EventsListConfigFields'
 import { ProgrammeConfigFields } from '~/features/display-board/ui/dynamic/ProgrammeConfigFields'
 import { TableConfigFields } from '~/features/display-board/ui/dynamic/TableConfigFields'
+import { WeekAgendaConfigFields } from '~/features/display-board/ui/dynamic/WeekAgendaConfigFields'
 import { AppearancePreview } from '~/features/display-board/ui/forms/AppearancePreview'
 import { DisplayFields } from '~/features/display-board/ui/forms/DisplayFields'
 import * as m from '~/i18n/paraglide/messages'
@@ -45,8 +46,16 @@ interface DynamicDocumentFormProps {
   sections: { id: number; name: string }[]
   /** For a programme: each event type with the schedules the document may choose (6c). */
   templates: (KindChoices & { name: string })[]
-  /** For a « Liste d’évènements » or a « Tableau »: the event kinds it may list, a table's with its duty schedules. */
-  kinds: { id: number; name: string; schedules?: { id: number; name: string }[] }[]
+  /**
+   * For a « Liste d’évènements », a « Tableau » or an « Agenda hebdomadaire »: the event kinds it may list, a table's
+   * with its duty schedules, an agenda's with the duty schedules holding its conductors.
+   */
+  kinds: {
+    id: number
+    name: string
+    schedules?: { id: number; name: string }[]
+    duties?: { id: number; name: string | null }[]
+  }[]
   highlightedOthers: number
   data: DocumentData | null
   congregationName: string
@@ -169,6 +178,16 @@ export function DynamicDocumentForm({
               kinds={kinds.map(kind => ({ ...kind, schedules: kind.schedules ?? [] }))}
               storedConfig={defaults.dynamicConfig}
             />
+          </FormSection>
+        )}
+        {type === DynamicType.Week && (
+          <FormSection title={m.board_form_content_title()} description={m.board_form_content_description()}>
+            {fields.dynamicConfig.errors && (
+              <div ref={contentError} tabIndex={-1} className="col-span-full outline-none">
+                <Callout tone="danger" role="alert" title={fields.dynamicConfig.errors[0]} />
+              </div>
+            )}
+            <WeekAgendaConfigFields kinds={kinds} storedConfig={defaults.dynamicConfig} />
           </FormSection>
         )}
         <FormSection title={m.board_appearance_title()} description={m.board_form_appearance_description()}>
