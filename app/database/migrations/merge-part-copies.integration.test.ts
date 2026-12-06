@@ -14,13 +14,9 @@ import { applyStandIns } from './stand-ins'
 // last deployed (#705 review); CI applies the same file before the tests. The old-row branch (a copy made through an
 // EventPart) is retired with the mirror triggers (D8).
 
-const runtime = new PrismaClient({
-  adapter: new PrismaPg({
-    connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
-    max: 3,
-    connectionTimeoutMillis: 5000,
-  }),
-})
+// The app's role, as DB_RUNTIME_URL names it. The stand-ins are DDL (CREATE on the schema is needed even for IF NOT
+// EXISTS), so the fixture starts on the owner's connection and switches role inside its transaction, after them.
+const appRole = new URL(process.env.DB_RUNTIME_URL ?? process.env.DB_URL ?? '').username
 const owner = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 1, connectionTimeoutMillis: 5000 }),
 })
@@ -40,7 +36,6 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  await runtime.$disconnect()
   await owner.$disconnect()
 })
 
@@ -67,14 +62,15 @@ function read(): Promise<Read> {
 async function run(): Promise<Read> {
   let out: Read | undefined
   try {
-    await runtime.$transaction(
+    await owner.$transaction(
       async raw => {
         const tx = raw as unknown as TransactionClient
         const stamp = `merge-copies-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
-        const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
-        await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
         // The old rows and the legacy keys are dropped by PR 9e-2: the merge's last step reads them, so stand-ins.
         await applyStandIns(tx, 'eventPart', 'legacyKeys')
+        await tx.$executeRawUnsafe(`SET LOCAL ROLE "${appRole}"`)
+        const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+        await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
         const actorId = (
           await tx.userAccount.create({ data: { email: `${stamp}@test.com`, password: 'x', congregationId } })
         ).id

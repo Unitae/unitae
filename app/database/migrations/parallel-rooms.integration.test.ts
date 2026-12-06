@@ -15,16 +15,13 @@ import { applyStandIns } from './stand-ins'
 const owner = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 3, connectionTimeoutMillis: 5000 }),
 })
-const runtime = new PrismaClient({
-  adapter: new PrismaPg({
-    connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
-    max: 3,
-    connectionTimeoutMillis: 5000,
-  }),
-})
+// The app's role, as DB_RUNTIME_URL names it. The stand-ins are DDL, which only the owner may run (CREATE on the
+// schema is needed even for IF NOT EXISTS), so the app's fixture starts on the owner's connection and switches role
+// inside the same transaction, after the stand-ins: the same privileges and tenant isolation, one rolled-back tx.
+const appRole = new URL(process.env.DB_RUNTIME_URL ?? process.env.DB_URL ?? '').username
 
 afterAll(async () => {
-  await Promise.all([owner.$disconnect(), runtime.$disconnect()])
+  await owner.$disconnect()
 })
 
 // The shipped backfill (section 4), statement by statement: plain INSERT/UPDATE statements, no function bodies.
@@ -58,16 +55,17 @@ interface Fixture {
  * everyone, then « Lecture » held in two rooms as two copies sharing their section and order, without a room order.
  * On the meeting, the second room's copy is written first, so the template's main room must decide the meeting's.
  */
-async function inFixture<T>(fn: (fixture: Fixture) => Promise<T>, client: Db = owner): Promise<T> {
+async function inFixture<T>(fn: (fixture: Fixture) => Promise<T>, asApp = false): Promise<T> {
   let result: T | undefined
   try {
-    await client.$transaction(async tx => {
+    await owner.$transaction(async tx => {
       const db = tx as unknown as Db
       const stamp = `rooms-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+      // The template parts and their room rows are dropped by PR 9e-2: stand-ins, written as raw SQL, as the owner.
+      await applyStandIns(tx, 'templatePart', 'templatePartRoom')
+      if (asApp) await db.$executeRawUnsafe(`SET LOCAL ROLE "${appRole}"`)
       const congregationId = (await db.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
       await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
-      // The template parts and their room rows are dropped by PR 9e-2: stand-ins, written as raw SQL.
-      await applyStandIns(tx, 'templatePart', 'templatePartRoom')
       const memberIds = await Promise.all(
         ['a', 'b', 'c', 'd'].map(
           async suffix => (await db.member.create({ data: { firstname: stamp, lastname: suffix, congregationId } })).id,
@@ -238,7 +236,7 @@ describe('20261129090000_parallel_rooms', () => {
   })
 
   it('does the same through the app’s own database role and tenant isolation', async () => {
-    const { rooms, members } = await inFixture(async f => ({ rooms: await roomsOf(f), members: f.memberIds }), runtime)
+    const { rooms, members } = await inFixture(async f => ({ rooms: await roomsOf(f), members: f.memberIds }), true)
     expect(rooms.template).toEqual(EXPECTED_ROOMS)
     expect(rooms.byItem).toEqual(expectedItems(members))
   })
