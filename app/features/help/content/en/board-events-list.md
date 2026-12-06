@@ -17,7 +17,7 @@ The **events list** shows the events of the kinds you choose: conventions, the M
 
 - The coming events, from today, grouped by kind, then sorted by date.
 - For each event: its date, or its range of days for an event lasting several days, its time if the document shows it, its shown answers, such as « Lieu » or « Salle », and its name when it isn’t its type’s, already written at the head of the group.
-- Only events whose schedule is published appear. An event with no schedule appears only once it is released.
+- Every event of the chosen kinds appears, whether its schedules are published or not: the document shows events, not their schedules.
 - An answer appears only when its question, in its event kind’s settings, is shown on documents (the eye). Answers are printed with the document, for people without an account.
 
 ## Add the document

@@ -64,7 +64,7 @@ Chaque planning se publie à son rythme : les services peuvent partir avant le p
 
 Si des places n’ont encore personne, la page demande d’abord : **Publier quand même** publie, et ces places paraissent « À pourvoir » sur le tableau.
 
-Les personnes de ce planning sont averties, et pour un service confié à un groupe, son responsable et son adjoint ; celles des autres plannings ne le sont pas. Sur le tableau, les membres voient les plannings publiés, et rien des autres.
+Les personnes de ce planning sont averties, et pour un service confié à un groupe, son responsable et son adjoint ; celles des autres plannings ne le sont pas. Sur le tableau, les membres voient les plannings publiés, et rien des autres. L’évènement lui-même, son jour et son heure, paraît dès sa création là où l’on montre des évènements : une liste d’évènements sur le tableau, la prochaine réunion sur l’accueil, la liste et le calendrier de **Réunions › Évènements**.
 
 En haut de la page, **Tout publier** publie d’un coup tous les plannings en brouillon que vous pouvez publier, et dit ce qui reste en brouillon, et pourquoi. Si vous publiez les plannings dont vous êtes responsable, ce bouton s’appelle **Publier votre planning** ou **Publier vos plannings**.
 
@@ -75,7 +75,7 @@ Un planning ne se publie pas :
 - tant qu’une personne attribuée est absente ce jour-là : son bloc le dit, et sur quelle partie ; attribuez quelqu’un d’autre, ou retirez-la. Les autres plannings de la réunion ne sont pas retenus pour autant ;
 - tant qu’il est vide : aucun planning n’est obligatoire, un planning sans partie ni service reste en brouillon.
 
-Une réunion restée sans programme alors que son type en a un propose **Créer le programme** plutôt que de la publier.
+Une réunion restée sans programme alors que son type en a un propose **Créer le programme** : sans planning, elle n’a rien à publier.
 
 Pour reprendre un planning, cliquez sur **Repasser en brouillon** dans son bloc : il disparaît du tableau. Les autres plannings restent publiés.
 

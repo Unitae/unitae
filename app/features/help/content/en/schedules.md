@@ -64,7 +64,7 @@ Each schedule is published at its own pace: the services can go out before the s
 
 If some slots have no one yet, the page asks first: **Publish anyway** publishes, and those slots show as “Unfilled” on the board.
 
-The people on that schedule are told, and for a service given to a group, its overseer and assistant; those on the other schedules are not. On the board, members see the published schedules, and nothing of the others.
+The people on that schedule are told, and for a service given to a group, its overseer and assistant; those on the other schedules are not. On the board, members see the published schedules, and nothing of the others. The event itself, its day and time, shows from its creation wherever events are shown: an events list on the board, the next meeting on the home page, the list and calendar of **Meetings › Events**.
 
 At the top of the page, **Publish all** publishes at once every draft schedule you may publish, and says what stays a draft, and why. If you publish the schedules you are in charge of, the button reads **Publish your schedule** or **Publish your schedules**.
 
@@ -75,7 +75,7 @@ A schedule cannot be published:
 - while someone assigned is away that day: its block says so, and on which part; assign someone else, or remove them. The meeting’s other schedules are not held back;
 - while it is empty: no schedule is required, so one with no part or service stays a draft.
 
-A meeting left without a program while its kind has one offers **Create the program** instead of publishing it.
+A meeting left without a program while its kind has one offers **Create the program**: with no schedule, it has nothing to publish.
 
 To take a schedule back, click **Move back to draft** in its block: it leaves the board. The other schedules stay published.
 
