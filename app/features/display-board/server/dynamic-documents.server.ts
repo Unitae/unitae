@@ -6,8 +6,7 @@ import {
   parseEventsListConfig,
   parseProgrammeConfig,
 } from '~/features/display-board/model/dynamic-document.type'
-import { parseTableConfig } from '~/features/display-board/schemas/dynamic-config.schema'
-import { parseWeekConfig } from '~/features/display-board/schemas/dynamic-config.schema'
+import { parseTableConfig, parseWeekConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import {
   eventsListDocument,
   eventsListPreview,
