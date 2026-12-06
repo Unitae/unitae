@@ -1,7 +1,7 @@
 # Spec: Event documents — printed sheets built from events
 
 **Status:** Being built (2026-11-30) — direction agreed with the author. The Liste d’évènements shipped
-(#736); the Tableau and the Semaine type are not started. They read parts of the target model of
+(#736); the Tableau and the Agenda hebdomadaire are not started. They read parts of the target model of
 [event schedules](./event-schedules.md) still being built (group assignees, repetition rules, audiences).
 **Author:** Nathanaël Cherrier
 **Feature area:** `features/display-board` (dynamic documents) reading `features/events` through its
@@ -79,7 +79,9 @@ the masthead « À jour au … » like the other board documents.
 - A cell may carry a marker from a choice field (the « nettoyage hebdomadaire » colour).
 - The current week is highlighted on screen; paper prints the whole range.
 
-### 4.3 Semaine type (`week`)
+### 4.3 Agenda hebdomadaire (`week`)
+
+Named « Agenda hebdomadaire » by the author (2026-12-06): « Semaine type » meant nothing to readers.
 
 - One kind with several repetition rules (« Réunion pour la prédication »): a grid **weekday × part of
   day** (matin, midi, après-midi, soir), each rule in its cell with time, displayed fields and the
@@ -111,7 +113,7 @@ the layout. Plain paragraphs and lists, no formatting beyond that.
 |---|---|
 | Liste d’évènements | kinds; how far ahead (3, 6, 12 months, or « all created ») |
 | Tableau | kind; schedule; orientation (columns = duties or groups); row label (the week « 9 – 15 nov. » or the first day « 7 nov. »); range (current service year, next N weeks) |
-| Semaine type | kind; parts of day shown; horizon for changes to come (4 or 8 weeks) |
+| Agenda hebdomadaire | kind; parts of day shown; horizon for changes to come (4 or 8 weeks) |
 | All | text block; appearance as for the other documents |
 
 ## 6. Phasing
@@ -120,12 +122,12 @@ the layout. Plain paragraphs and lists, no formatting beyond that.
 |---|---|
 | 1 | Liste d’évènements (screen + PDF) — shipped (#736) |
 | 2 | Tableau — not started; its group cells read group assignees (plan 7a-2) |
-| 3 | Semaine type — not started; reads repetitions with their names, fields and conductors (plan 7d-2) and audiences (7e) |
+| 3 | Agenda hebdomadaire — not started; reads repetitions with their names, fields and conductors (plan 7d-2) and audiences (7e) |
 
 The Liste d’évènements shipped ahead of the rest of plan PR 7: it reads only kinds and their fields. See
 [event-schedules-plan.md](./event-schedules-plan.md) §17.
 
 ## 7. Open questions
 
-None. Decided: the Tableau's row label is a document option (§5); « Semaine type » shows changes to
+None. Decided: the Tableau's row label is a document option (§5); « Agenda hebdomadaire » shows changes to
 come and one-time changes (§4.3).

@@ -176,7 +176,7 @@ about thirty non-test files; the read switch goes feature by feature.
 | 10 | Rule contract, dropped with PR 9's 9e; its export prerequisite ships in 9d | — | none |
 | Doc 1 | Event documents: Liste d’évènements — shipped (#736) | — | yes |
 | Doc 2 | Event documents: Tableau — its group cells read group assignees (set from 7a-2) | — | yes |
-| Doc 3 | Event documents: Semaine type — reads repetitions with their names, fields and conductors (7d-2) and audiences (7e) | — | yes |
+| Doc 3 | Event documents: Agenda hebdomadaire — reads repetitions with their names, fields and conductors (7d-2) and audiences (7e) | — | yes |
 
 Outside the table: the dashboard's « Prochaine réunion » counts only the types that are counted in
 attendance — shipped (#734).
@@ -968,7 +968,7 @@ Doc 1 left open: the audience filter, added with 7e (§13b's board builders take
 and its artboard on the design canvas.
 
 `dynamicConfig` travels in the archive since PR 0, so the new types need no format change. The
-« Semaine type » prints a named rule's name in its cell (D34): no note of its own.
+« Agenda hebdomadaire » prints a named rule's name in its cell (D34): no note of its own.
 
 ## Appendix A — Where today's code reads what changes
 
