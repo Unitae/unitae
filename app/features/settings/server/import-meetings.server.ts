@@ -19,7 +19,12 @@ import { importKindScheduleTemplates } from './import-kind-schedule-templates.se
 import { importMeetingRooms } from './import-meeting-rooms.server'
 import { importPartPresets } from './import-part-presets.server'
 import { importRecurrenceRules } from './import-recurrence-rules.server'
-import { importEventSchedules, importScheduleTemplates, settleImportedSchedules } from './import-schedules.server'
+import {
+  dutyTemplatesBeforeRestore,
+  importEventSchedules,
+  importScheduleTemplates,
+  settleImportedSchedules,
+} from './import-schedules.server'
 import {
   importTemplatePartAllowedRoles,
   importTemplateParts,
@@ -46,6 +51,8 @@ export async function importMeetings(
   await importPartPresets(zip, db, idMap, congregationId)
   await progress()
 
+  // Before any kind is restored: the settle step keeps the responsible of a duties schedule template the congregation had.
+  const dutyTemplatesBefore = await dutyTemplatesBeforeRestore(zip, db, congregationId)
   const archivedRecurrence = await importEventTemplates(zip, db, idMap, congregationId)
   // Its questions (2.27): before the events' answers, which name them.
   await importKindFields(zip, db, idMap, congregationId)
@@ -105,7 +112,7 @@ export async function importMeetings(
   await progress()
 
   // Last: an archive without schedule templates gives its responsibles to the ones the restore made.
-  await settleImportedSchedules(zip, db, congregationId, responsibles)
+  await settleImportedSchedules(zip, db, congregationId, responsibles, dutyTemplatesBefore)
   // Once every template part is in its schedule template; an older archive's copies merge, their meeting parts too.
   await importTemplateRooms(zip, db, idMap, congregationId)
   // Then each meeting's rooms and its parts' rows (2.24).

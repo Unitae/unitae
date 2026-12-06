@@ -42,7 +42,13 @@ vi.mock('./import-part-presets.server', () => ({ importPartPresets: step('preset
 vi.mock('./import-kind-schedule-templates.server', () => ({
   importKindScheduleTemplates: step('kind schedule templates'),
 }))
+// The duties schedule templates the congregation had, noted before any kind is restored, reach the settle step.
+const dutyTemplatesBefore = new Set([30])
 vi.mock('./import-schedules.server', () => ({
+  dutyTemplatesBeforeRestore: vi.fn(() => {
+    calls.push('duty templates before')
+    return dutyTemplatesBefore
+  }),
   importScheduleTemplates: step('schedule templates'),
   importEventSchedules: step('schedules'),
   settleImportedSchedules: step('settle schedules'),
@@ -83,7 +89,7 @@ describe('importMeetings', () => {
     expect(calls.join(' ')).toBe(
       [
         'presets ·',
-        'templates kind fields ·',
+        'duty templates before templates kind fields ·',
         'schedule templates ·',
         'kind schedule templates ·',
         'template parts ·',
@@ -103,5 +109,6 @@ describe('importMeetings', () => {
     expect(zones).toEqual(['America/Montreal'])
     const { settleImportedSchedules } = await import('./import-schedules.server')
     expect(vi.mocked(settleImportedSchedules).mock.calls[0]?.[3]).toBe(archivedResponsibles)
+    expect(vi.mocked(settleImportedSchedules).mock.calls[0]?.[4]).toBe(dutyTemplatesBefore)
   })
 })

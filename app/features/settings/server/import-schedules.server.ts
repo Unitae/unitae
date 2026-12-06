@@ -135,16 +135,35 @@ export function scheduleOfItem(
 }
 
 /**
+ * The duties schedule templates the congregation had before a restore of an archive without schedule templates (2.20
+ * and older), noted before any kind is restored: settleImportedSchedules tells them from the ones the restore made.
+ * Empty for a newer archive, which carries its responsibles on its schedule templates.
+ */
+export async function dutyTemplatesBeforeRestore(
+  zip: JsZip,
+  db: TransactionClient,
+  congregationId: number,
+): Promise<ReadonlySet<number>> {
+  if (zip.file('data/schedules.ndjson') != null) return new Set()
+  const duties = await db.scheduleTemplate.findMany({
+    where: { congregationId, kind: ScheduleKind.Duty },
+    select: { id: true },
+  })
+  return new Set(duties.map(duty => duty.id))
+}
+
+/**
  * An archive from before the duties had their own responsible (2026-11-24) restores as the upgrade migrated live data
  * (20261128090000_duties_own_responsible): a kind naming a programme responsible and no services one, with services,
- * gives its duties the role they inherited: its duties schedule template's role when it already has one (a kind merged
- * into the congregation's), or the programme's when it has none yet. Read from the archive, kept in memory: a type
- * holds no responsibles of its own besides D54's (plan 9a).
+ * gives its duties the role they inherited: its duties schedule template's role when the congregation already had that
+ * one (a kind merged into the congregation's, `hadBefore`), or the programme's when the restore made it. Read from the
+ * archive, kept in memory: a type holds no responsibles of its own besides D54's (plan 9a).
  */
 async function withInheritedServiceResponsibles(
   db: TransactionClient,
   responsibles: KindResponsibles,
   congregationId: number,
+  hadBefore: ReadonlySet<number>,
 ): Promise<KindResponsibles> {
   const inheriting = [...responsibles].filter(([, roles]) => roles.programme != null && roles.service == null)
   if (inheriting.length === 0) return responsibles
@@ -160,7 +179,7 @@ async function withInheritedServiceResponsibles(
       scheduleTemplates: {
         where: { scheduleTemplate: { kind: ScheduleKind.Duty } },
         orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
-        select: { scheduleTemplate: { select: { responsibleRoleId: true } } },
+        select: { scheduleTemplate: { select: { id: true, responsibleRoleId: true } } },
       },
     },
   })
@@ -168,9 +187,10 @@ async function withInheritedServiceResponsibles(
   for (const kind of kinds) {
     const roles = responsibles.get(kind.id)
     if (roles == null) continue
-    // The restore made the kind's duties schedule template at insert (9e-1): one naming none inherits the programme's.
+    // The restore makes a kind's missing duties schedule template at insert (9e-1): that one inherits the programme's.
     const duties = kind.scheduleTemplates[0]?.scheduleTemplate
-    settled.set(kind.id, { ...roles, service: duties?.responsibleRoleId ?? roles.programme })
+    const kept = duties != null && hadBefore.has(duties.id)
+    settled.set(kind.id, { ...roles, service: kept ? duties.responsibleRoleId : roles.programme })
   }
   return settled
 }
@@ -186,11 +206,13 @@ export async function settleImportedSchedules(
   congregationId: number,
   /** The archive's type-level responsibles (importTemplateResponsibles). */
   archivedResponsibles: KindResponsibles = new Map(),
+  /** The duties schedule templates the congregation had before the restore (dutyTemplatesBeforeRestore). */
+  hadBefore: ReadonlySet<number> = new Set(),
 ) {
   const carriesSchedules = zip.file('data/schedules.ndjson') != null
   // Only an archive without schedule templates gives responsibles (2.20 and older): a newer one carries them there.
   if (carriesSchedules) return
-  const responsibles = await withInheritedServiceResponsibles(db, archivedResponsibles, congregationId)
+  const responsibles = await withInheritedServiceResponsibles(db, archivedResponsibles, congregationId, hadBefore)
   for (const [templateId, roles] of responsibles) {
     await applyKindResponsibles(db, templateId, congregationId, roles)
   }

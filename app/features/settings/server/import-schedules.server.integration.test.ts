@@ -14,9 +14,8 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { importEventSchedules, importScheduleTemplates, settleImportedSchedules } = await import(
-  './import-schedules.server'
-)
+const { dutyTemplatesBeforeRestore, importEventSchedules, importScheduleTemplates, settleImportedSchedules } =
+  await import('./import-schedules.server')
 const { importKindScheduleTemplates } = await import('./import-kind-schedule-templates.server')
 const { importEventParts, importEventServiceParts } = await import('./import-event-items.server')
 const { importTemplateParts } = await import('./import-template-items.server')
@@ -393,16 +392,31 @@ describe('settling the schedules of an archive that carries none (2.20 and older
   // responsible past their creation (6b-1b): the settle step writes the archive's onto them, as the sync did before.
   it('puts the archive’s responsibles on schedule templates the kind already had', async () => {
     await restored(async ({ db, congregationId, roleId, responsibles }) => {
-      await settleImportedSchedules(new JsZip(), db, congregationId, responsibles)
+      // The congregation had these schedule templates before the restore (a kind merged into its own).
+      const hadBefore = await dutyTemplatesBeforeRestore(new JsZip(), db, congregationId)
+
+      await settleImportedSchedules(new JsZip(), db, congregationId, responsibles, hadBefore)
 
       expect(
         await db.scheduleTemplate.findMany({ select: { kind: true, responsibleRoleId: true }, orderBy: { id: 'asc' } }),
       ).toEqual([
         { kind: 'programme', responsibleRoleId: roleId },
-        // The duties template the kind has names none: it inherits the programme's, as the live derivation gives every kind
-        // with a duties template (migration 20261128090000, step 1).
-        { kind: 'duty', responsibleRoleId: roleId },
+        // As before 6b-1b: the inherited duties responsible reads the duties template the kind had, which names none.
+        { kind: 'duty', responsibleRoleId: null },
       ])
+    })
+  })
+
+  // Only the duties schedule templates the congregation had count as its own: an archive carrying schedule templates
+  // gives its responsibles there and needs none.
+  it('notes the duties schedule templates the congregation had, for an archive that carries none', async () => {
+    await restored(async ({ db, congregationId }) => {
+      const duties = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'duty' }, select: { id: true } })
+
+      expect([...(await dutyTemplatesBeforeRestore(new JsZip(), db, congregationId))]).toEqual([duties.id])
+      const carrying = new JsZip()
+      carrying.file('data/schedules.ndjson', '')
+      expect([...(await dutyTemplatesBeforeRestore(carrying, db, congregationId))]).toEqual([])
     })
   })
 })
