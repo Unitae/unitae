@@ -1,14 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('~/shared/infra/db.server', async () => {
-  const { withItemMock } = await import('~/tests/helpers/item-mock')
-  return {
-    unscopedDb: withItemMock({
-      event: { findMany: vi.fn() },
-      eventServicePart: { findMany: vi.fn().mockResolvedValue([]) },
-    }),
-  }
-})
+vi.mock('~/shared/infra/db.server', () => ({
+  unscopedDb: {
+    event: { findMany: vi.fn() },
+    item: { findMany: vi.fn().mockResolvedValue([]) },
+  },
+}))
 
 const { listUserServiceCadence } = await import('./list-user-service-cadence.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
@@ -27,7 +24,7 @@ const DEFAULT_ARGS = {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(db.event.findMany).mockResolvedValue([] as never)
-  vi.mocked(db.eventServicePart.findMany).mockResolvedValue([] as never)
+  vi.mocked(db.item.findMany).mockResolvedValue([] as never)
 })
 
 describe('listUserServiceCadence', () => {
@@ -367,7 +364,7 @@ describe('listUserServiceCadence', () => {
   })
 
   it('returns hasHistory=false when the person has never held the service role at any past template instance', async () => {
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([] as never)
+    vi.mocked(db.item.findMany).mockResolvedValue([] as never)
 
     const result = await listUserServiceCadence(db, DEFAULT_ARGS)
 
@@ -375,7 +372,7 @@ describe('listUserServiceCadence', () => {
   })
 
   it('returns hasHistory=true when the person appears on the matching service role (any age)', async () => {
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([
+    vi.mocked(db.item.findMany).mockResolvedValue([
       { name: 'Sono', event: { startDate: new Date('2024-03-01') } },
     ] as never)
 
@@ -385,7 +382,7 @@ describe('listUserServiceCadence', () => {
   })
 
   it('reports when the person last held the service, across all past instances', async () => {
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([
+    vi.mocked(db.item.findMany).mockResolvedValue([
       { name: 'Sono', event: { startDate: new Date('2024-03-01') } },
       { name: ' sono', event: { startDate: new Date('2025-08-18') } },
       { name: 'Accueil', event: { startDate: new Date('2026-06-01') } },
@@ -397,17 +394,17 @@ describe('listUserServiceCadence', () => {
   })
 
   it('hasHistory ignores rows whose normalized name does not match the anchor', async () => {
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([{ name: 'Chairman' }, { name: 'Accueil' }] as never)
+    vi.mocked(db.item.findMany).mockResolvedValue([{ name: 'Chairman' }, { name: 'Accueil' }] as never)
 
     const result = await listUserServiceCadence(db, DEFAULT_ARGS)
 
     expect(result.hasHistory).toBe(false)
   })
 
-  it('hasHistory query filters eventServicePart by assigneeId', async () => {
+  it('hasHistory query filters item by assigneeId', async () => {
     await listUserServiceCadence(db, DEFAULT_ARGS)
 
-    const call = vi.mocked(db.eventServicePart.findMany).mock.calls[0][0]
+    const call = vi.mocked(db.item.findMany).mock.calls[0][0]
     expect(call?.where).toMatchObject({ assigneeId: 5 })
   })
 })
