@@ -40,7 +40,7 @@ describe('duplicateTemplate', () => {
             await tx.userAccount.create({ data: { email: `${stamp}@test.com`, password: 'x', congregationId } })
           ).id
           const kind = await tx.eventTemplate.create({
-            data: { name: 'Visite', key: stamp, weekDay: 2, startTime: '19:00', endTime: '20:45', congregationId },
+            data: { name: 'Visite', key: stamp, congregationId },
           })
           const programme = await tx.scheduleTemplate.create({
             data: { name: 'Visite', kind: 'programme', congregationId },
@@ -53,16 +53,17 @@ describe('duplicateTemplate', () => {
               { eventKindId: kind.id, scheduleTemplateId: programme.id, order: 1, congregationId },
             ],
           })
-          const part = { section: '', track: '', scheduleTemplateId: programme.id, congregationId }
-          await tx.templatePart.create({ data: { ...part, name: 'Du type', order: 0, templateId: kind.id } })
-          await tx.templatePart.create({ data: { ...part, name: 'Du modèle', order: 1 } })
-          await tx.templateServicePart.create({
+          // A type's items are those of its schedule templates (D2): a part is written into the programme template.
+          const part = { section: '', track: '', congregationId }
+          await tx.templateItem.create({
+            data: { ...part, name: 'Du modèle', order: 0, scheduleTemplateId: programme.id },
+          })
+          await tx.templateItem.create({
             data: { name: 'Porte', key: 'porte', order: 0, scheduleTemplateId: duties.id, congregationId },
           })
           const counts = async () => ({
             templates: await tx.scheduleTemplate.count({ where: { congregationId } }),
-            parts: await tx.templatePart.count({ where: { congregationId } }),
-            services: await tx.templateServicePart.count({ where: { congregationId } }),
+            items: await tx.templateItem.count({ where: { congregationId } }),
           })
           const before = await counts()
 
@@ -78,14 +79,12 @@ describe('duplicateTemplate', () => {
             return [...loaded.parts.map(each => each.name), ...loaded.serviceParts.map(each => each.name)]
           }
           const afterCopy = { counts: await counts(), copied: await items(copyId) }
-          await tx.templatePart.create({ data: { ...part, name: 'Ajoutée', order: 2 } })
+          await tx.templateItem.create({
+            data: { ...part, name: 'Ajoutée', order: 2, scheduleTemplateId: programme.id },
+          })
           read = {
             before,
             afterCopy,
-            copy: await tx.eventTemplate.findFirstOrThrow({
-              where: { id: copyId },
-              select: { weekDay: true },
-            }),
             links: (
               await tx.eventKindScheduleTemplate.findMany({
                 where: { eventKindId: copyId },
@@ -108,14 +107,12 @@ describe('duplicateTemplate', () => {
     }
     expect(read?.afterCopy).toEqual({
       counts: read?.before,
-      copied: ['Du type', 'Du modèle', 'Porte'],
+      copied: ['Du modèle', 'Porte'],
     })
-    // Not its source's weekday: a copy takes its repetitions, not the kind's own columns, which nothing writes (8a-3b).
-    expect(read?.copy).toEqual({ weekDay: null })
     expect(read?.links).toEqual(read?.expected)
     expect(read?.later).toEqual([
-      ['Du type', 'Du modèle', 'Ajoutée', 'Porte'],
-      ['Du type', 'Du modèle', 'Ajoutée', 'Porte'],
+      ['Du modèle', 'Ajoutée', 'Porte'],
+      ['Du modèle', 'Ajoutée', 'Porte'],
     ])
   })
 })
