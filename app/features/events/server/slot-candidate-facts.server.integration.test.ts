@@ -2,7 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { type FixtureItem, type FixtureSchedule, writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -24,7 +24,7 @@ const { listSlotCandidateFacts } = await import('./slot-candidate-facts.server')
 
 const ts = Date.now()
 let congregationId: number
-let event: { id: number; templateId: number | null; startDate: Date; endDate: Date }
+let event: { id: number; templateId: number | null; startDate: Date; endDate: Date; itemIds: number[] }
 let freeform: { id: number; templateId: number | null; startDate: Date; endDate: Date }
 let editedPartId: number
 let editedServiceId: number
@@ -71,63 +71,65 @@ beforeAll(async () => {
       data: { name: 'Absence', key: EventTemplateKey.DayOff, congregationId },
     })
 
-    const at = (day: string, templateId: number | null, createdById = author.id) =>
-      tx.event.create({
-        data: {
-          name: 'Réunion',
-          templateId,
-          startDate: new Date(`${day}T17:00:00Z`),
-          endDate: new Date(`${day}T19:00:00Z`),
-          createdById,
-          congregationId,
-        },
-      })
-
-    event = await at('2026-11-12', meeting.id)
-    freeform = await at('2026-11-12', null)
-    const longAgo = await at('2024-03-01', meeting.id)
-    const lastSummer = await at('2025-08-18', meeting.id)
-    const onOther = await at('2026-06-01', other.id)
-    const later = await at('2026-12-10', meeting.id)
-
-    const part = (eventId: number, name: string, assigneeId: number | null, assistantId: number | null = null) =>
-      tx.eventPart.create({ data: { name, section: 'Joyaux', eventId, assigneeId, assistantId, congregationId } })
-
-    editedPartId = (await part(event.id, 'Lecture de la Bible', members.never)).id
-    await part(event.id, 'Discours', members.busy)
-    await part(longAgo.id, 'Lecture de la Bible', members.regular)
-    await part(lastSummer.id, ' lecture de la bible', members.regular, members.reader)
-    await part(onOther.id, 'Lecture de la Bible', members.elsewhere)
-    // A future time does not make it « the last time ».
-    await part(later.id, 'Lecture de la Bible', members.never)
-
     visitorId = (await tx.externalSpeaker.create({ data: { name: 'Thomas Girard', congregationId } })).id
     guestId = (await tx.externalSpeaker.create({ data: { name: 'Paul Martin', congregationId } })).id
-    const spring = await at('2026-03-14', meeting.id)
-    await tx.eventPart.create({
-      data: {
-        name: 'Lecture de la Bible',
-        section: 'Joyaux',
-        eventId: spring.id,
-        externalSpeakerId: visitorId,
-        congregationId,
-      },
-    })
-    await tx.eventPart.create({
-      data: {
-        name: 'Discours public',
-        section: 'Joyaux',
-        eventId: event.id,
-        externalSpeakerId: guestId,
-        congregationId,
-      },
-    })
 
-    editedServiceId = (await tx.eventServicePart.create({ data: { name: 'Sono', eventId: event.id, congregationId } }))
-      .id
-    await tx.eventServicePart.create({
-      data: { name: 'Sono', eventId: lastSummer.id, assigneeId: members.sono, congregationId },
+    // Each meeting's programme (and its duties, where it has any) with its items, written through the fixture.
+    const at = async (
+      day: string,
+      templateId: number | null,
+      content: { schedules?: FixtureSchedule[]; items?: FixtureItem[] } = {},
+      createdById = author.id,
+    ) => {
+      const startDate = new Date(`${day}T17:00:00Z`)
+      const endDate = new Date(`${day}T19:00:00Z`)
+      const written = await writeFixtureEvent(
+        tx,
+        congregationId,
+        { name: 'Réunion', templateId, startDate, endDate, createdById },
+        content,
+      )
+      return { id: written.eventId, templateId, startDate, endDate, itemIds: written.itemIds }
+    }
+    const part = (name: string, assigneeId: number | null, assistantId: number | null = null): FixtureItem => ({
+      name,
+      section: 'Joyaux',
+      assigneeId,
+      assistantId,
     })
+    const programme: FixtureSchedule[] = [{ kind: 'programme' }]
+    const programmeAndDuties: FixtureSchedule[] = [{ kind: 'programme' }, { kind: 'duty' }]
+
+    event = await at('2026-11-12', meeting.id, {
+      schedules: programmeAndDuties,
+      items: [
+        part('Lecture de la Bible', members.never),
+        part('Discours', members.busy),
+        { name: 'Discours public', section: 'Joyaux', externalSpeakerId: guestId },
+        { name: 'Sono', kind: 'duty' },
+      ],
+    })
+    freeform = await at('2026-11-12', null)
+    await at('2024-03-01', meeting.id, {
+      schedules: programme,
+      items: [part('Lecture de la Bible', members.regular)],
+    })
+    await at('2025-08-18', meeting.id, {
+      schedules: programmeAndDuties,
+      items: [
+        part(' lecture de la bible', members.regular, members.reader),
+        { name: 'Sono', kind: 'duty', assigneeId: members.sono },
+      ],
+    })
+    await at('2026-06-01', other.id, { schedules: programme, items: [part('Lecture de la Bible', members.elsewhere)] })
+    // A future time does not make it « the last time ».
+    await at('2026-12-10', meeting.id, { schedules: programme, items: [part('Lecture de la Bible', members.never)] })
+    await at('2026-03-14', meeting.id, {
+      schedules: programme,
+      items: [{ name: 'Lecture de la Bible', section: 'Joyaux', externalSpeakerId: visitorId }],
+    })
+    editedPartId = event.itemIds[0]
+    editedServiceId = event.itemIds[3]
 
     // An absence on the person's record, and a leftover day-off event on the same days, which must not count twice.
     const dayOffEvent = await tx.event.create({
@@ -149,18 +151,12 @@ beforeAll(async () => {
         congregationId,
       },
     })
-    await settleFixtureSchedules(tx as never, congregationId)
-    // The slots are named by item id: the mirrored item of each old row.
-    editedPartId = (await tx.item.findUniqueOrThrow({ where: { legacyPartId: editedPartId } })).id
-    editedServiceId = (await tx.item.findUniqueOrThrow({ where: { legacyServiceId: editedServiceId } })).id
   })
 })
 
 afterAll(async () => {
   if (congregationId) {
     await withScope(congregationId, async tx => {
-      await tx.eventServicePart.deleteMany({})
-      await tx.eventPart.deleteMany({})
       await tx.absence.deleteMany({})
       await tx.event.deleteMany({})
       await tx.externalSpeaker.deleteMany({})

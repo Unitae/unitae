@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -54,51 +54,71 @@ beforeAll(async () => {
       startDate: new Date('2026-09-08T17:00:00Z'),
       endDate: new Date('2026-09-08T19:00:00Z'),
       createdById: author.id,
+    }
+    const schedules = [{ kind: 'programme' as const }]
+    const ids = await writeFixtureEvent(
+      tx,
       congregationId,
-    }
-    eventId = (await tx.event.create({ data: { name: 'This event', ...eventDefaults } })).id
-    otherEventId = (await tx.event.create({ data: { name: 'Other event', ...eventDefaults } })).id
-    eventParts = []
-    for (const [order, name] of ['Cantique', 'Discours', 'Lecture'].entries()) {
-      eventParts.push((await tx.eventPart.create({ data: { name, order, eventId, congregationId } })).id)
-    }
-    otherEventPart = (
-      await tx.eventPart.create({ data: { name: 'Elsewhere', order: 0, eventId: otherEventId, congregationId } })
-    ).id
+      { name: 'This event', ...eventDefaults },
+      {
+        schedules,
+        items: ['Cantique', 'Discours', 'Lecture'].map((name, order) => ({ name, order })),
+      },
+    )
+    eventId = ids.eventId
+    eventParts = ids.itemIds
+    otherEventId = (
+      await writeFixtureEvent(
+        tx,
+        congregationId,
+        { name: 'Other event', ...eventDefaults },
+        {
+          schedules,
+          items: [{ name: 'Elsewhere', order: 0 }],
+        },
+      )
+    ).eventId
+    otherEventPart = (await tx.item.findFirstOrThrow({ where: { eventId: otherEventId }, select: { id: true } })).id
 
-    // The parts are named by item id: settle them into their schedule, then take the mirrored items.
-    await settleFixtureSchedules(tx as never, congregationId)
-    const itemOf = async (legacyPartId: number) =>
-      (await tx.item.findUniqueOrThrow({ where: { legacyPartId }, select: { id: true } })).id
-    const itemIds: number[] = []
-    for (const legacyId of eventParts) itemIds.push(await itemOf(legacyId))
-    eventParts = itemIds
-    otherEventPart = await itemOf(otherEventPart)
-
+    // A kind's parts are the items of its programme schedule template.
     templateId = (await tx.eventTemplate.create({ data: { name: 'This template', key: `this-${ts}`, congregationId } }))
       .id
     otherTemplateId = (
       await tx.eventTemplate.create({ data: { name: 'Other template', key: `other-${ts}`, congregationId } })
     ).id
+    const scheduleTemplateOf = async (kindId: number, name: string) =>
+      (
+        await tx.scheduleTemplate.create({
+          data: {
+            name,
+            kind: 'programme',
+            congregationId,
+            eventKinds: { create: { eventKindId: kindId, order: 0, congregationId } },
+          },
+        })
+      ).id
+    const thisTemplate = await scheduleTemplateOf(templateId, 'This template')
     templateParts = []
     for (const [order, name] of ['Cantique', 'Discours', 'Lecture'].entries()) {
-      // Written as old rows; the writers take the items they mirror (plan 9c).
-      const old = await tx.templatePart.create({ data: { name, order, templateId, congregationId } })
-      templateParts.push((await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: old.id } })).id)
+      templateParts.push(
+        (await tx.templateItem.create({ data: { name, order, scheduleTemplateId: thisTemplate, congregationId } })).id,
+      )
     }
-    const elsewhere = await tx.templatePart.create({
-      data: { name: 'Elsewhere', order: 0, templateId: otherTemplateId, congregationId },
-    })
-    otherTemplatePart = (await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: elsewhere.id } })).id
+    const otherTemplate = await scheduleTemplateOf(otherTemplateId, 'Other template')
+    otherTemplatePart = (
+      await tx.templateItem.create({
+        data: { name: 'Elsewhere', order: 0, scheduleTemplateId: otherTemplate, congregationId },
+      })
+    ).id
   })
 })
 
 afterAll(async () => {
   if (congregationId) {
     await withScope(congregationId, async tx => {
-      await tx.eventPart.deleteMany({})
       await tx.event.deleteMany({})
-      await tx.templatePart.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.userAccount.deleteMany({})
     })
@@ -114,7 +134,7 @@ const eventOrder = () =>
 const templateOrder = () =>
   withScope(congregationId, tx =>
     tx.templateItem.findMany({
-      where: { congregationId, legacyPartId: { not: null } },
+      where: { congregationId },
       orderBy: { id: 'asc' },
       select: { id: true, order: true },
     }),
