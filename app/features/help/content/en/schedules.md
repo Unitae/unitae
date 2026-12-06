@@ -30,7 +30,7 @@ A schedule a meeting does not need can be deleted afterwards from that meeting. 
 
 ## The events list
 
-In **Meetings › Events**, each event fits on one line: its day, its time, its name, the repeat sign when a recurrence made it, and a tag for each schedule you can see, with its state: **empty**, **unfilled**, **5 of 7**, **to publish**, **published**, or who holds its only slot. The tag also says how many people are away on the day of their part, to those who can replace them: orange while the schedule is a draft, red once it is published. An upcoming event without a schedule offers **Add a schedule**; until it is published, it is marked **Draft**.
+In **Meetings › Events**, each event fits on one line: its day, its time, its name, the repeat sign when a recurrence made it, and a tag for each schedule you can see, with its state: **empty**, **unfilled**, **5 of 7**, **to publish**, **published**, or who holds its only slot. The tag also says how many people are away on the day of their part, to those who can replace them: orange while the schedule is a draft, red once it is published. An upcoming event without a schedule offers **Add a schedule**; it shows in the list all the same.
 
 **Upcoming** shows the next eight weeks, **Past** the last eight, and **Show 8 more weeks**, under the list, goes further. **To prepare** keeps only what you can prepare: a schedule to publish, a slot to fill, someone away to replace, an event without a schedule to publish. **Filters** chooses the **Types** shown, which the list remembers for you on this device, and **Dates** in place of the weeks. The search reads the weeks shown.
 
