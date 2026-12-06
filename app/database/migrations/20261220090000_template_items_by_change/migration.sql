@@ -70,6 +70,39 @@ CREATE POLICY tenant_isolation ON "TemplateItemRoom" FOR ALL
     END
   );
 
+-- The trigger comes before the backfill below, so a room deleted while the backfill runs is mirrored, not missed.
+-- The rooms of a template part's item: an old room row's insert reaches it; its delete and its room change reach it
+-- where the item holds the old room (the rule of the columns above).
+CREATE OR REPLACE FUNCTION "mirror_template_part_room"() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  -- A cascade from its part's own deletion is left to the part's mirror (header, 3).
+  IF TG_OP = 'UPDATE' OR (TG_OP = 'DELETE' AND EXISTS (SELECT 1 FROM "TemplatePart" WHERE "id" = OLD."templatePartId")) THEN
+    DELETE FROM "TemplateItemRoom" r
+      USING "TemplateItem" ti
+      WHERE ti."legacyPartId" = OLD."templatePartId" AND r."templateItemId" = ti."id" AND r."roomId" = OLD."roomId";
+  END IF;
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  IF TG_OP = 'UPDATE' AND NOT FOUND THEN
+    RETURN NEW;
+  END IF;
+  -- Only while the item is still in the old row's schedule template: an item the app moved to another template never
+  -- takes a room of this one (a diverged item).
+  INSERT INTO "TemplateItemRoom" ("templateItemId", "roomId", "congregationId")
+    SELECT ti."id", NEW."roomId", NEW."congregationId"
+    FROM "TemplateItem" ti
+    JOIN "TemplatePart" tp ON tp."id" = NEW."templatePartId"
+    WHERE ti."legacyPartId" = NEW."templatePartId" AND ti."scheduleTemplateId" IS NOT DISTINCT FROM tp."scheduleTemplateId"
+    ON CONFLICT ("templateItemId", "roomId") DO NOTHING;
+  RETURN NEW;
+END
+$$;
+
+DROP TRIGGER IF EXISTS "TemplatePartRoom_mirror" ON "TemplatePartRoom";
+CREATE TRIGGER "TemplatePartRoom_mirror" AFTER INSERT OR DELETE OR UPDATE OF "roomId" ON "TemplatePartRoom"
+  FOR EACH ROW EXECUTE FUNCTION "mirror_template_part_room"();
+
 -- Backfill: every mirrored part's rooms (the rows that are already there are left as they are).
 INSERT INTO "TemplateItemRoom" ("templateItemId", "roomId", "congregationId")
   SELECT ti."id", l."roomId", l."congregationId"
@@ -198,33 +231,6 @@ BEGIN
 END
 $$;
 
--- The rooms of a template part's item: an old room row's insert reaches it; its delete and its room change reach it
--- where the item holds the old room (the rule of the columns above).
-CREATE OR REPLACE FUNCTION "mirror_template_part_room"() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  -- A cascade from its part's own deletion is left to the part's mirror (header, 3).
-  IF TG_OP = 'UPDATE' OR (TG_OP = 'DELETE' AND EXISTS (SELECT 1 FROM "TemplatePart" WHERE "id" = OLD."templatePartId")) THEN
-    DELETE FROM "TemplateItemRoom" r
-      USING "TemplateItem" ti
-      WHERE ti."legacyPartId" = OLD."templatePartId" AND r."templateItemId" = ti."id" AND r."roomId" = OLD."roomId";
-  END IF;
-  IF TG_OP = 'DELETE' THEN
-    RETURN OLD;
-  END IF;
-  IF TG_OP = 'UPDATE' AND NOT FOUND THEN
-    RETURN NEW;
-  END IF;
-  INSERT INTO "TemplateItemRoom" ("templateItemId", "roomId", "congregationId")
-    SELECT ti."id", NEW."roomId", NEW."congregationId"
-    FROM "TemplateItem" ti WHERE ti."legacyPartId" = NEW."templatePartId"
-    ON CONFLICT ("templateItemId", "roomId") DO NOTHING;
-  RETURN NEW;
-END
-$$;
-
-DROP TRIGGER IF EXISTS "TemplatePartRoom_mirror" ON "TemplatePartRoom";
-CREATE TRIGGER "TemplatePartRoom_mirror" AFTER INSERT OR DELETE OR UPDATE OF "roomId" ON "TemplatePartRoom"
-  FOR EACH ROW EXECUTE FUNCTION "mirror_template_part_room"();
 
 -- 4. A room merged into the main room takes its parts' item rows along, as its part rows (the merge's own UPDATE of
 --    TemplatePartRoom reaches the item through the mirror above, and this one covers the items the old rows do not

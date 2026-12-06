@@ -675,4 +675,36 @@ describe('the mirrors’ deletes never remove an item the app moved on from', ()
     expect(rooms.before).toBe(1)
     expect(rooms.after).toBe(0)
   })
+
+  it('a room row of an old part whose item the app moved to another template never reaches that item', async () => {
+    const moved = await rolledBack(async (tx, congregationId) => {
+      const { programme, part, item } = await kindWithPart(tx, congregationId, `tibd-f-${congregationId}`)
+      const other = (
+        await tx.scheduleTemplate.create({
+          data: { name: `tibd-f-${congregationId}-o`, kind: 'programme', congregationId },
+        })
+      ).id
+      const dedans = await tx.scheduleTemplateRoom.create({
+        data: { name: 'Dedans', order: 1, scheduleTemplateId: programme, congregationId },
+      })
+      // The app moves the item to another programme template: diverged from its old row, which stays in `programme`.
+      await tx.templateItem.update({ where: { id: item.id }, data: { scheduleTemplateId: other } })
+      const before = await roomsOfItem(tx, item.id)
+      await tx.templatePartRoom.create({ data: { templatePartId: part.id, roomId: dedans.id, congregationId } })
+      const after = await roomsOfItem(tx, item.id)
+      return { before, after }
+    })
+    expect(moved.after).toEqual(moved.before)
+    expect(moved.after).not.toContain('Dedans')
+  })
+})
+
+// The room mirror is created before the backfill replays, so a room deleted while the backfill runs is mirrored, not
+// missed (the migration's own order, read from the shipped file).
+describe('the migration file’s order', () => {
+  it('creates the TemplatePartRoom mirror before its backfill', () => {
+    const trigger = SQL.indexOf('CREATE TRIGGER "TemplatePartRoom_mirror"')
+    expect(trigger).toBeGreaterThan(-1)
+    expect(trigger).toBeLessThan(BACKFILL_START)
+  })
 })
