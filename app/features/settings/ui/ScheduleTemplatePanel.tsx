@@ -300,17 +300,15 @@ export function ScheduleTemplatePanel({
     if (item?.id == null) return
     const formData = new FormData()
     formData.set('intent', item.kind === 'part' ? 'delete-part' : 'delete-service-role')
-    // The row the selection names, by its page id: its item, and its page id as the old row's (plan 9c, round 4).
+    // The row's item, and its page id as the old row's (plan 9c, round 4).
     const rows: { id: number; templateItemId: number }[] = (item.kind === 'part' ? items?.parts : items?.services) ?? []
     const row = rows.find(each => each.id === item.id)
-    if (row == null) {
-      setDeleting(false)
-      return
+    if (row != null) {
+      formData.set('templateItemId', String(row.templateItemId))
+      formData.set(item.kind === 'part' ? 'partId' : 'roleId', String(row.id))
+      deleteFetcher.submit(formData, { method: 'post' })
+      setDeletedMark(mark)
     }
-    formData.set('templateItemId', String(row.templateItemId))
-    formData.set(item.kind === 'part' ? 'partId' : 'roleId', String(row.id))
-    deleteFetcher.submit(formData, { method: 'post' })
-    setDeletedMark(mark)
     setDeleting(false)
   }
 
