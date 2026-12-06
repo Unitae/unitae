@@ -84,6 +84,19 @@ export async function cleanCongregationData(prisma: PrismaClient, congregationId
   await prisma.absence.deleteMany({ where })
   await prisma.event.deleteMany({ where })
   await prisma.eventTemplate.deleteMany({ where })
+  // The old rows of the template side and of the events, by congregation (cleanup until the drop, plan 9e): a database
+  // a previous image seeded holds old rows the cascades above do not reach (a standalone schedule template's parts
+  // have no kind to take them), and their congregation FK restricts the deletion of the congregation. Their allowed
+  // roles and rooms first.
+  await prisma.eventServicePartAllowedRole.deleteMany({ where })
+  await prisma.eventPartAllowedRole.deleteMany({ where })
+  await prisma.eventServicePart.deleteMany({ where })
+  await prisma.eventPart.deleteMany({ where })
+  await prisma.templateServicePartAllowedRole.deleteMany({ where })
+  await prisma.templatePartAllowedRole.deleteMany({ where })
+  await prisma.templatePartRoom.deleteMany({ where })
+  await prisma.templateServicePart.deleteMany({ where })
+  await prisma.templatePart.deleteMany({ where })
   // After the parts that point at them, before the congregation itself: the FK to Congregation restricts.
   await prisma.partPreset.deleteMany({ where })
   await prisma.externalSpeaker.deleteMany({ where })
@@ -860,7 +873,7 @@ export async function seedDemoCongregation(
     )
     log(`  ✓ demo logins for ${Object.keys(logins).length} roles`)
   }
-  // The meetings were written through their old rows: their rows hold a part's people, and the items let them go.
+  // A part written through an old row brings its people on its item, as the trigger mirrors it: the items let them go.
   await clearPartPeopleOnItems(prisma, congregationId)
 
   return { accounts, people, holders }

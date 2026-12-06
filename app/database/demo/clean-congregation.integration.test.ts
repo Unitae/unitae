@@ -88,4 +88,44 @@ describe('cleanCongregationData', () => {
     }
     expect(left).toEqual([0, 0, 0, 0])
   })
+
+  it('empties the old rows of a standalone schedule template, which no type owns (a database a previous image seeded)', async () => {
+    let left: number[] | undefined
+    try {
+      await testDb.$transaction(
+        async tx => {
+          const stamp = `clean-orphan-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+          const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+          const standalone = await tx.scheduleTemplate.create({
+            data: { name: 'Visite seule', kind: 'programme', congregationId },
+          })
+          // Old rows only: nothing of the template side but them, as a previous image left a standalone template.
+          await tx.templatePart.create({
+            data: {
+              name: 'Discours',
+              section: '',
+              track: '',
+              order: 0,
+              scheduleTemplateId: standalone.id,
+              congregationId,
+            },
+          })
+          await tx.templateServicePart.create({
+            data: { name: 'Zoom', key: 'zoom', scheduleTemplateId: standalone.id, congregationId },
+          })
+          await cleanCongregationData(tx as unknown as PrismaClient, congregationId)
+          left = [
+            await tx.templatePart.count({ where: { congregationId } }),
+            await tx.templateServicePart.count({ where: { congregationId } }),
+            await tx.scheduleTemplate.count({ where: { congregationId } }),
+          ]
+          throw new Rollback()
+        },
+        { timeout: 30_000 },
+      )
+    } catch (error) {
+      if (!(error instanceof Rollback)) throw error
+    }
+    expect(left).toEqual([0, 0, 0])
+  })
 })

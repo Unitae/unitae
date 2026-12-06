@@ -36,6 +36,9 @@ const LEFT: Record<string, number> = {
   'app/features/events/server/personal-assignments.server.ts': 4,
   // A fixture projecting the old names of an event, not a query.
   'app/features/display-board/ui/dynamic/pdf/__fixtures__/board-sheets.ts': 3,
+  // The cleanup of a congregation's old rows, children first, until the drop (plan 9e): a database a previous image
+  // seeded holds them, and a congregation delete fails on their congregation FK. Nothing writes them any more.
+  'app/database/demo/seed-demo.ts': 9,
   // The legacy entity types of notices written before the items (a notice keeps its type).
   'app/features/events/server/pending-notices.server.ts': 4,
   'app/features/events/server/duty-holder-kinds.server.ts': 1,
