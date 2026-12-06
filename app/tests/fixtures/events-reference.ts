@@ -184,14 +184,19 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
     // Allowed roles: the midweek talk to elders, the weekend sound to elders and servants.
     // The writers take the template items (plan 9c): the talk's item, and the sound's.
     const talk = await db.templateItem.findFirstOrThrow({
-      where: { templateId: midweek, congregationId, allowExternalSpeaker: true, AND: [TEMPLATE_PART_ITEMS] },
-      orderBy: { order: 'asc' },
+      where: {
+        congregationId,
+        scheduleTemplate: { eventKinds: { some: { eventKindId: midweek } } },
+        allowExternalSpeaker: true,
+        AND: [TEMPLATE_PART_ITEMS],
+      },
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
       select: { id: true },
     })
     const talkRoles = await setTemplatePartAllowedRoles(db, talk.id, 'speaker', [role('elder')], congregationId)
     if (talkRoles.added.length !== 1) throw new Error('the fixture could not restrict the midweek talk to elders')
     const sound = await db.templateItem.findFirstOrThrow({
-      where: { templateId: weekend, key: 'sono', congregationId },
+      where: { scheduleTemplate: { eventKinds: { some: { eventKindId: weekend } } }, key: 'sono', congregationId },
       select: { id: true },
     })
     const soundRoles = await setTemplateServicePartAllowedRoles(
@@ -410,10 +415,21 @@ async function labelSeededRows(db: TransactionClient, congregationId: number, la
     [EventTemplateKey.Freeform, 'freeform'],
   ])
   const all = await db.eventTemplate.findMany({ where: { congregationId }, select: { id: true, key: true } })
-  // The readers hand out template items' ids (plan 9c), so the parts are labelled by their items.
+  // The readers hand out template items' ids (plan 9c), so the parts are labelled by their items. A kind's items are
+  // those of the schedule templates it links.
   const items = await db.templateItem.findMany({
     where: { congregationId },
-    select: { id: true, key: true, order: true, templateId: true, scheduleTemplate: { select: { kind: true } } },
+    select: {
+      id: true,
+      key: true,
+      order: true,
+      scheduleTemplate: {
+        select: {
+          kind: true,
+          eventKinds: { select: { eventKindId: true }, orderBy: [{ order: 'asc' }, { eventKindId: 'asc' }] },
+        },
+      },
+    },
   })
   const nameOf = new Map<number, string>()
   for (const template of all) {
@@ -422,10 +438,11 @@ async function labelSeededRows(db: TransactionClient, congregationId: number, la
     nameOf.set(template.id, name)
     label('template', template.id, name)
   }
-  // Every item mirroring an old row is labelled by its template and place: a kind's own and the ones a schedule template
-  // holds alike, so the events' parts (copied from either) read the same label.
+  // Every item is labelled by its kind and place: the items of a kind's schedule templates, so the events' parts (copied
+  // from either) read the same label.
   for (const item of items) {
-    const name = item.templateId == null ? undefined : nameOf.get(item.templateId)
+    const kindId = item.scheduleTemplate?.eventKinds.find(link => nameOf.has(link.eventKindId))?.eventKindId
+    const name = kindId == null ? undefined : nameOf.get(kindId)
     if (name == null) continue
     if (item.scheduleTemplate?.kind === ScheduleKind.Programme)
       label('templatePart', item.id, `${name}/part-${item.order}`)
@@ -583,16 +600,7 @@ export async function deleteReferenceCongregation(congregationId: number) {
     await db.boardSection.deleteMany({ where })
     await db.absence.deleteMany({ where })
     await db.attendance.deleteMany({ where })
-    await db.eventServicePartAllowedRole.deleteMany({ where })
-    await db.eventPartAllowedRole.deleteMany({ where })
-    await db.eventServicePart.deleteMany({ where })
-    await db.eventPart.deleteMany({ where })
     await db.event.deleteMany({ where })
-    await db.templateServicePartAllowedRole.deleteMany({ where })
-    await db.templatePartAllowedRole.deleteMany({ where })
-    await db.templateResponsible.deleteMany({ where })
-    await db.templateServicePart.deleteMany({ where })
-    await db.templatePart.deleteMany({ where })
     await db.eventTemplate.deleteMany({ where })
     await db.partPreset.deleteMany({ where })
     await db.externalSpeaker.deleteMany({ where })

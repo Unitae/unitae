@@ -22,9 +22,18 @@ const testDb = new PrismaClient({
 })
 
 const { getDynamicDocumentData } = await import('./dynamic-documents.server')
-const { addKindScheduleTemplate, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { addKindScheduleTemplate, ensureKindScheduleTemplate } = await import('~/features/events/index.server')
+const { ScheduleKind } = await import('~/features/events/model/schedule.type')
 
 class Rollback extends Error {}
+
+/** A part of the type's programme, filed in its first programme template (made by the first part, as a writer makes it). */
+async function partOf(db: TransactionClient, kindId: number, congregationId: number, name: string, order: number) {
+  const scheduleTemplateId = await ensureKindScheduleTemplate(db, kindId, congregationId, ScheduleKind.Programme)
+  await db.templateItem.create({
+    data: { name, order, scheduleTemplateId: scheduleTemplateId as number, congregationId },
+  })
+}
 
 afterAll(async () => {
   await testDb.$disconnect()
@@ -71,8 +80,7 @@ async function link(
       followed: added?.ok ? added.boardDocuments.map(id => ids.names.get(id) ?? id) : added,
     }
   }
-  await db.templatePart.create({ data: { templateId: kindId, name: 'Discours', order: 0, congregationId } })
-  await syncTemplateScheduleTemplates(db, kindId, congregationId)
+  await partOf(db, kindId, congregationId, 'Discours', 0)
   const { scheduleTemplateId: linked } = await db.eventKindScheduleTemplate.findFirstOrThrow({
     where: { eventKindId: kindId },
     select: { scheduleTemplateId: true },
@@ -110,8 +118,7 @@ async function untickThenSync(
     where: { id_congregationId: { id: document, congregationId } },
     data: { dynamicConfig: { kinds } },
   })
-  await db.templatePart.create({ data: { templateId: kindId, name: 'Prière', order: 1, congregationId } })
-  await syncTemplateScheduleTemplates(db, kindId, congregationId)
+  await partOf(db, kindId, congregationId, 'Prière', 1)
 }
 
 /**
@@ -159,7 +166,6 @@ async function read(via: 'add' | 'second' | 'sync' | 'resync'): Promise<Read> {
               name: 'Réunion',
               startDate: day,
               endDate: day,
-              status: 'released',
               templateId: midweek,
               congregationId,
             },

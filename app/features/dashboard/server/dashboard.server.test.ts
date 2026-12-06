@@ -9,8 +9,8 @@ vi.mock('~/shared/infra/db.server', async () => {
       boardDocument: { findMany: vi.fn(), count: vi.fn() },
       boardDynamicDocumentSettings: { findMany: vi.fn(), count: vi.fn() },
       event: { findFirst: vi.fn(), findMany: vi.fn() },
-      eventPart: { findMany: vi.fn() },
-      eventServicePart: { findMany: vi.fn() },
+      programmeItems: { findMany: vi.fn() },
+      dutyItems: { findMany: vi.fn() },
       role: { findMany: vi.fn() },
     }),
   }
@@ -134,8 +134,8 @@ function givenNextMeeting(event: { eventParts?: unknown[]; eventServiceParts?: u
   }
   const { eventParts = [], eventServiceParts = [], ...rest } = event
   vi.mocked(db.event.findFirst).mockResolvedValue(rest as never)
-  vi.mocked(db.eventPart.findMany).mockResolvedValue(eventParts as never)
-  vi.mocked(db.eventServicePart.findMany).mockResolvedValue(eventServiceParts as never)
+  vi.mocked(db.programmeItems.findMany).mockResolvedValue(eventParts as never)
+  vi.mocked(db.dutyItems.findMany).mockResolvedValue(eventServiceParts as never)
 }
 
 describe('getNextMeeting', () => {
@@ -295,11 +295,11 @@ describe('getNextMeeting', () => {
 
     // Also assert the Prisma select requested the fields — a fixture that
     // happened to include the sentinels would pass without this.
-    const call = vi.mocked(db.eventPart.findMany).mock.calls[0][0]
+    const call = vi.mocked(db.programmeItems.findMany).mock.calls[0][0]
     expect(call?.select).toMatchObject({ speakerLabel: true, readerLabel: true })
     // Only that meeting's parts and services, in published schedules.
     expect(call?.where).toMatchObject({ eventId: expect.any(Number), schedule: { status: 'published' } })
-    expect(vi.mocked(db.eventServicePart.findMany).mock.calls[0][0]?.where).toMatchObject({
+    expect(vi.mocked(db.dutyItems.findMany).mock.calls[0][0]?.where).toMatchObject({
       eventId: call?.where?.eventId,
       schedule: { status: 'published' },
     })
@@ -389,15 +389,15 @@ describe('getUpcomingAbsences', () => {
 
 describe('getConflictingAssignments', () => {
   it('only surfaces conflicts in published schedules', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([] as never)
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([] as never)
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([] as never)
+    vi.mocked(db.dutyItems.findMany).mockResolvedValue([] as never)
 
     await getConflictingAssignments(db, 42)
 
-    const [partCall] = vi.mocked(db.eventPart.findMany).mock.calls[0]
+    const [partCall] = vi.mocked(db.programmeItems.findMany).mock.calls[0]
     expect((partCall as { where: { schedule: unknown } }).where.schedule).toEqual({ status: 'published' })
 
-    const [serviceCall] = vi.mocked(db.eventServicePart.findMany).mock.calls[0]
+    const [serviceCall] = vi.mocked(db.dutyItems.findMany).mock.calls[0]
     expect((serviceCall as { where: { schedule: unknown } }).where.schedule).toEqual({ status: 'published' })
   })
 })

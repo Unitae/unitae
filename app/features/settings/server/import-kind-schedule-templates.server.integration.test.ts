@@ -15,7 +15,8 @@ const testDb = new PrismaClient({ adapter })
 
 const { importKindScheduleTemplates } = await import('./import-kind-schedule-templates.server')
 const { importScheduleTemplates } = await import('./import-schedules.server')
-const { syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { ensureKindScheduleTemplate } = await import('~/features/events/index.server')
+const { ScheduleKind } = await import('~/features/events/model/schedule.type')
 
 class Rollback extends Error {}
 
@@ -32,11 +33,20 @@ async function matched(fn: (db: TransactionClient, congregationId: number, templ
       await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
       const db = tx as unknown as TransactionClient
       const template = await tx.eventTemplate.create({ data: { name: 'Réunion', key: stamp, congregationId } })
-      await tx.templatePart.create({ data: { name: 'Discours', order: 0, templateId: template.id, congregationId } })
-      await tx.templateServicePart.create({
-        data: { name: 'Sono', key: `${stamp}-s`, templateId: template.id, congregationId },
+      // The kind's programme and duties templates, each with the item the writers file under it.
+      const programme = (await ensureKindScheduleTemplate(
+        db,
+        template.id,
+        congregationId,
+        ScheduleKind.Programme,
+      )) as number
+      await tx.templateItem.create({
+        data: { name: 'Discours', order: 0, scheduleTemplateId: programme, congregationId },
       })
-      await syncTemplateScheduleTemplates(db, template.id, congregationId)
+      const duties = (await ensureKindScheduleTemplate(db, template.id, congregationId, ScheduleKind.Duty)) as number
+      await tx.templateItem.create({
+        data: { name: 'Sono', key: `${stamp}-s`, order: 0, scheduleTemplateId: duties, congregationId },
+      })
       await fn(db, congregationId, template.id)
       throw new Rollback()
     })

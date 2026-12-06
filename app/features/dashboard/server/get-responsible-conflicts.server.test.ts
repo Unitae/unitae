@@ -5,8 +5,8 @@ vi.mock('~/shared/infra/db.server', async () => {
   const { withItemMock } = await import('~/tests/helpers/item-mock')
   return {
     unscopedDb: withItemMock({
-      eventPart: { findMany: vi.fn() },
-      eventServicePart: { findMany: vi.fn() },
+      programmeItems: { findMany: vi.fn() },
+      dutyItems: { findMany: vi.fn() },
       role: { findMany: vi.fn() },
     }),
   }
@@ -20,8 +20,8 @@ const CONGREGATION_ID = 4242
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(db.eventPart.findMany).mockResolvedValue([] as never)
-  vi.mocked(db.eventServicePart.findMany).mockResolvedValue([] as never)
+  vi.mocked(db.programmeItems.findMany).mockResolvedValue([] as never)
+  vi.mocked(db.dutyItems.findMany).mockResolvedValue([] as never)
   // The caller holds a role by default so the non-manager path reaches the conflict queries.
   // The no-roles short-circuit is asserted explicitly below.
   vi.mocked(db.role.findMany).mockResolvedValue([{ id: ROLE_ID }] as never)
@@ -38,8 +38,8 @@ describe('getResponsibleConflicts', () => {
   // Each item by its own schedule's responsible (plan §10): the role its template names. Whether parts and duties go
   // to the right responsible (D31) is schedule-responsible-readers.integration.test.ts.
   it.each([
-    ['part', () => db.eventPart.findMany],
-    ['service', () => db.eventServicePart.findMany],
+    ['part', () => db.programmeItems.findMany],
+    ['service', () => db.dutyItems.findMany],
   ] as const)(
     'asks the %s query for the items whose schedule the user answers for (non-manager)',
     async (kind, query) => {
@@ -62,7 +62,7 @@ describe('getResponsibleConflicts', () => {
   it('drops the responsible filter for ProgramManager users but keeps the published filter', async () => {
     await getResponsibleConflicts(db, 100, CONGREGATION_ID, true)
 
-    const partCall = vi.mocked(db.eventPart.findMany).mock.calls[0][0]
+    const partCall = vi.mocked(db.programmeItems.findMany).mock.calls[0][0]
     const partWhere = partCall?.where as Record<string, unknown>
     expect(partWhere.schedule).toEqual({ status: 'published' })
     expect(partWhere.event).toEqual({ startDate: { gte: expect.any(Date) } })
@@ -77,14 +77,14 @@ describe('getResponsibleConflicts', () => {
     const result = await getResponsibleConflicts(db, 100, CONGREGATION_ID, false)
 
     expect(result).toEqual({ count: 0, absenteeNames: [], totalAbsenteesCount: 0 })
-    expect(db.eventPart.findMany).not.toHaveBeenCalled()
-    expect(db.eventServicePart.findMany).not.toHaveBeenCalled()
+    expect(db.programmeItems.findMany).not.toHaveBeenCalled()
+    expect(db.dutyItems.findMany).not.toHaveBeenCalled()
   })
 
   it('only considers upcoming events (startDate >= now)', async () => {
     await getResponsibleConflicts(db, 100, CONGREGATION_ID, true)
 
-    const [partCall] = vi.mocked(db.eventPart.findMany).mock.calls[0]
+    const [partCall] = vi.mocked(db.programmeItems.findMany).mock.calls[0]
     const event = (partCall as { where: { event: { startDate: { gte: Date } } } }).where.event
     expect(event.startDate.gte.getTime()).toBeGreaterThan(Date.now() - 5000)
   })
@@ -94,7 +94,7 @@ describe('getResponsibleConflicts', () => {
   // the same event) collapse to one conflict. Otherwise a member appearing
   // twice double-counts the badge.
   it('dedupes by (memberId, eventId) when computing count', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       {
         eventId: 1,
         assigneeId: 100,
@@ -117,7 +117,7 @@ describe('getResponsibleConflicts', () => {
   })
 
   it('counts one conflict per (member × event) — same member on two events counts twice', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       {
         eventId: 1,
         assigneeId: 100,
@@ -140,7 +140,7 @@ describe('getResponsibleConflicts', () => {
   })
 
   it('merges names across part and service assignments (deduped)', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       {
         eventId: 1,
         assigneeId: 100,
@@ -149,7 +149,7 @@ describe('getResponsibleConflicts', () => {
         assistant: null,
       },
     ] as never)
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([
+    vi.mocked(db.dutyItems.findMany).mockResolvedValue([
       { eventId: 2, assigneeId: 100, assignee: { firstname: 'Alice', lastname: 'Dupont' } },
     ] as never)
 
@@ -159,7 +159,7 @@ describe('getResponsibleConflicts', () => {
   })
 
   it('caps absenteeNames at 3, sorted alphabetically; count still reflects all conflicts', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       {
         eventId: 1,
         assigneeId: 100,
@@ -208,7 +208,7 @@ describe('getResponsibleConflicts', () => {
   // related member could not be joined. Either way it must not corrupt the
   // aggregation. This pin guards the `record()` null-skip at line 66.
   it('silently skips rows whose assignee is null (no assignee booked or join failed)', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       {
         eventId: 1,
         assigneeId: null,
@@ -235,7 +235,7 @@ describe('getResponsibleConflicts', () => {
   // potentially the absentee, so both are enumerated. Downstream the
   // responsible sees them and can click through for detail.
   it('includes both assignee and assistant of a part row', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       {
         eventId: 1,
         assigneeId: 100,

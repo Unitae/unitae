@@ -1,5 +1,5 @@
 // For unit tests written against the old item models (plan T12): readers query `db.item`, and this sends each call to
-// the test's own `eventPart` or `eventServicePart` mock, so a test keeps its fixtures and its assertions on results, and
+// the test's own `programmeItems` or `dutyItems` mock, so a test keeps its fixtures and its assertions on results, and
 // reads its calls on those mocks (a call's `where` is the item query's). The kind comes from the schedule kind a
 // PART_ITEMS or SERVICE_ITEMS spread names (`where.AND[].schedule.kind`): a query that names neither or both throws, so a
 // reader that drops its kind filter fails here, and so does a reader still looking an item up by its legacy key. Mocked rows
@@ -103,18 +103,25 @@ async function route(models: { part?: Model; service?: Model }, method: 'findMan
 }
 
 /** A `db.item` mock over the test's part and service mocks. */
-export function itemMock(models: { eventPart?: Model; eventServicePart?: Model }) {
-  const byKind = { part: models.eventPart, service: models.eventServicePart }
+// TEMPORARY (remove when every caller passes programmeItems / dutyItems): the old keys still route, so unmigrated test
+// files keep their mocks.
+type ItemModels = { programmeItems?: Model; dutyItems?: Model; eventPart?: Model; eventServicePart?: Model }
+
+export function itemMock(models: ItemModels) {
+  const byKind = {
+    part: models.programmeItems ?? models.eventPart,
+    service: models.dutyItems ?? models.eventServicePart,
+  }
   return {
     findMany: (args: Args) => route(byKind, 'findMany', args),
     findFirst: (args: Args) => route(byKind, 'findFirst', args),
   }
 }
 
-/** The same db with `item` routed over its own `eventPart` and `eventServicePart` mocks, read when called. */
+/** The same db with `item` routed over its own `programmeItems` and `dutyItems` mocks, read when called. */
 export function withItemMock<T extends object>(db: T): T {
   Object.defineProperty(db, 'item', {
-    get: () => itemMock(db as { eventPart?: Model; eventServicePart?: Model }),
+    get: () => itemMock(db as ItemModels),
     enumerable: false,
     configurable: true,
   })
@@ -123,8 +130,8 @@ export function withItemMock<T extends object>(db: T): T {
 
 /** The test's own part and duty mocks, under the names withItemMock gave them, typed for the test that asserts on them. */
 export interface ItemMockParts {
-  eventPart: { findMany: Mock; findFirst: Mock }
-  eventServicePart: { findMany: Mock; findFirst: Mock }
+  programmeItems: { findMany: Mock; findFirst: Mock }
+  dutyItems: { findMany: Mock; findFirst: Mock }
 }
 
 /** The db withItemMock returned, with its part and duty mocks typed (a test's view only: the same object). */
