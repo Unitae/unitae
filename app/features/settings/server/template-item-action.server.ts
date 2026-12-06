@@ -53,15 +53,8 @@ export async function handleTemplateItemAction(
     const submission = parseWithZod(formData, { schema: upsertPartSchema })
     if (submission.status !== 'success') return refused(submission.reply())
     const value = submission.value
-    // The part's old row is what the writers write (plan 9c): the item the form names translates to it.
-    const part = await templateOfItem(
-      db,
-      { templateItemId: value.templateItemId, legacyId: value.partId },
-      'part',
-      owner,
-      congregationId,
-    )
-    if (part == null && (value.templateItemId ?? value.partId) != null) {
+    const part = await templateOfItem(db, value.templateItemId, 'part', owner, congregationId)
+    if (part == null && value.templateItemId != null) {
       return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
     }
     await upsertTemplatePart(
@@ -97,8 +90,7 @@ export async function handleTemplateItemAction(
   if (intent === 'delete-part') {
     const submission = parseWithZod(formData, { schema: deletePartSchema })
     if (submission.status !== 'success') return refused(submission.reply())
-    const { templateItemId, partId } = submission.value
-    const part = await templateOfItem(db, { templateItemId, legacyId: partId }, 'part', owner, congregationId)
+    const part = await templateOfItem(db, submission.value.templateItemId, 'part', owner, congregationId)
     if (part == null) return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
     await deleteTemplatePart(db, part.id, congregationId)
     return { kind: 'saved', message: m.settings_template_edit_part_deleted() }
@@ -107,9 +99,9 @@ export async function handleTemplateItemAction(
   if (intent === 'upsert-service-role') {
     const submission = parseWithZod(formData, { schema: upsertServicePartSchema })
     if (submission.status !== 'success') return refused(submission.reply())
-    const { templateItemId, roleId, roleName, roleKey, allowedRoleIds, holders } = submission.value
-    const duty = await templateOfItem(db, { templateItemId, legacyId: roleId }, 'service', owner, congregationId)
-    if (duty == null && (templateItemId ?? roleId) != null) {
+    const { templateItemId, roleName, roleKey, allowedRoleIds, holders } = submission.value
+    const duty = await templateOfItem(db, templateItemId, 'service', owner, congregationId)
+    if (duty == null && templateItemId != null) {
       return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
     }
     const key = roleKey || slug(roleName)
@@ -129,8 +121,7 @@ export async function handleTemplateItemAction(
   if (intent === 'delete-service-role') {
     const submission = parseWithZod(formData, { schema: deleteServicePartSchema })
     if (submission.status !== 'success') return refused(submission.reply())
-    const { templateItemId, roleId } = submission.value
-    const duty = await templateOfItem(db, { templateItemId, legacyId: roleId }, 'service', owner, congregationId)
+    const duty = await templateOfItem(db, submission.value.templateItemId, 'service', owner, congregationId)
     if (duty == null) return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
     await deleteTemplateServicePart(db, duty.id, congregationId)
     return { kind: 'saved', message: m.settings_template_edit_service_role_deleted() }

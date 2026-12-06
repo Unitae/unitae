@@ -15,24 +15,13 @@ function readIds(value: FormDataEntryValue | null | undefined): number[] | null 
   }
 }
 
-/** A row as the list draws it: its identity is the item's id, its page id kept for what an order posts. */
-type ListedRow<T> = T & { pageId: number }
-
-/** The rows of a list, identified by the item (`templateItemId`); `pageId` is the row's old id (plan 9c). */
-function asRows<T extends { id: number; templateItemId: number }>(list: T[]): ListedRow<T>[] {
-  return list.map(item => ({ ...item, id: item.templateItemId, pageId: item.id }))
-}
-
 /**
  * Moving a programme template's parts and sections (design round A): dragged on a wide screen, up and down on a phone
  * while « Réorganiser les parties » is on. Each move saves at once, and the list shows the new order while it does;
  * an up or down move is said (« « Lecture de la Bible » montée d'une place. »), a drag announces itself. A refused
  * order (the list changed meanwhile) says why, and the page reads the list again.
  */
-export function useTemplateReorder<
-  P extends ListedPart & { templateItemId: number },
-  S extends { id: number; templateItemId: number },
->({
+export function useTemplateReorder<P extends ListedPart, S extends { id: number }>({
   templateId,
   of,
   parts,
@@ -67,10 +56,8 @@ export function useTemplateReorder<
           const at = (item: T) => (pending.includes(item.id) ? pending.indexOf(item.id) : pending.length)
           return at(a) - at(b)
         })
-  const partRows = asRows(parts)
-  const serviceRows = asRows(services)
-  const shown = of === 'parts' ? inPendingOrder(partRows) : partRows
-  const shownServices = of === 'services' ? inPendingOrder(serviceRows) : serviceRows
+  const shown = of === 'parts' ? inPendingOrder(parts) : parts
+  const shownServices = of === 'services' ? inPendingOrder(services) : services
   const refusal =
     fetcher.state === 'idle' && fetcher.data != null && fetcher.data.ok !== true
       ? [
@@ -88,18 +75,11 @@ export function useTemplateReorder<
     if (said !== '') say(said)
   }, [fetcher.state, fetcher.data])
 
-  // The order goes as the items' ids (`orderedItemIds`, which the server takes first) and as the rows' page ids
-  // (`orderedIds`: the old rows' ids, or negative for an item with none, plan 9c) that a previous image reads alone.
+  // The order goes as the items' ids (`orderedItemIds`).
   const save = (ids: number[] | null, said: string) => {
     if (ids == null) return
-    const pageOf = new Map<number, number>([...partRows, ...serviceRows].map(row => [row.id, row.pageId]))
-    const pageIds = ids.map(id => pageOf.get(id))
-    if (!pageIds.every((id): id is number => id != null)) return
     pendingSaid.current = said
-    fetcher.submit(
-      { intent: `reorder-${of}`, orderedIds: JSON.stringify(pageIds), orderedItemIds: JSON.stringify(ids) },
-      { method: 'post' },
-    )
+    fetcher.submit({ intent: `reorder-${of}`, orderedItemIds: JSON.stringify(ids) }, { method: 'post' })
   }
   // A part or a section is feminine in French, a service masculine: each says its own move.
   const told = (from: number, to: number, name: string) => {

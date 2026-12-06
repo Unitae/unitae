@@ -157,8 +157,8 @@ export default function ScheduleTemplatesPage({ loaderData }: Route.ComponentPro
         : item.id == null
           ? true
           : item.kind === 'part'
-            ? (items?.parts.some(part => part.templateItemId === item.id) ?? false)
-            : (items?.services.some(service => service.templateItemId === item.id) ?? false),
+            ? (items?.parts.some(part => part.id === item.id) ?? false)
+            : (items?.services.some(service => service.id === item.id) ?? false),
     dirty,
   })
   const template = templates.find(each => each.id === page.templateId)

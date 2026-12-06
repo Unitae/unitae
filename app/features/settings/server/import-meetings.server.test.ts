@@ -31,12 +31,10 @@ vi.mock('./import-events.server', () => ({
 vi.mock('./import-event-items.server', () => ({
   importEventParts: vi.fn(() => {
     calls.push('event parts')
-    return []
   }),
   importEventPartAllowedRoles: step('event part roles'),
   importEventServiceParts: vi.fn(() => {
     calls.push('event services')
-    return []
   }),
   importEventServicePartAllowedRoles: step('event service roles'),
 }))
@@ -104,6 +102,6 @@ describe('importMeetings', () => {
     )
     expect(zones).toEqual(['America/Montreal'])
     const { settleImportedSchedules } = await import('./import-schedules.server')
-    expect(vi.mocked(settleImportedSchedules).mock.calls[0]?.[4]).toBe(archivedResponsibles)
+    expect(vi.mocked(settleImportedSchedules).mock.calls[0]?.[3]).toBe(archivedResponsibles)
   })
 })

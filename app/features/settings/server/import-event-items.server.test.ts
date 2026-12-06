@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The meeting items of an archive: restored straight onto items of their event, filed in the schedule the archive names
-// when it came, and returned as unattached otherwise for settleImportedSchedules to file.
+// The meeting items of an archive: restored straight onto items of their event, each in the schedule the archive names
+// when it came, else the event's own of its kind, made at the insert (restoredScheduleOf), never a null (plan 9e).
 
 const files: Record<string, unknown[]> = {}
 vi.mock('./ndjson-archive', () => ({
@@ -9,6 +9,14 @@ vi.mock('./ndjson-archive', () => ({
   fallbackServiceOrders: () => new Map<number, number>(),
 }))
 vi.mock('./import-meeting-rooms.server', () => ({ carriesMeetingRooms: () => false }))
+const restored: unknown[][] = []
+vi.mock('~/features/events/index.server', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/features/events/index.server')>()),
+  restoredScheduleOf: vi.fn((_db: unknown, eventId: number, kind: string, congregationId: number, status?: string) => {
+    restored.push([eventId, kind, congregationId, status])
+    return Promise.resolve(kind === 'programme' ? 60 : 61)
+  }),
+}))
 
 const { importEventParts, importEventServiceParts, importEventPartAllowedRoles, importEventServicePartAllowedRoles } =
   await import('./import-event-items.server')
@@ -46,7 +54,10 @@ beforeEach(() => {
   for (const key of Object.keys(files)) delete files[key]
   created.length = 0
   allowed.length = 0
+  restored.length = 0
 })
+
+const ARCHIVED = new Map<number, string>([[10, 'released']])
 
 describe('importEventParts', () => {
   it('restores a part onto its item, its template item the archive names, in its schedule when that came', async () => {
@@ -69,7 +80,7 @@ describe('importEventParts', () => {
       },
     ]
     const idMap = mapped()
-    const unattached = await importEventParts({} as never, db as never, idMap, 2)
+    await importEventParts({} as never, db as never, idMap, 2, ARCHIVED)
     expect(created).toEqual([
       expect.objectContaining({
         name: 'Lecture',
@@ -81,10 +92,10 @@ describe('importEventParts', () => {
       }),
     ])
     expect(idMap.get('programme-part-assignments', 6)).toBe(901)
-    expect(unattached).toEqual([])
+    expect(restored).toEqual([])
   })
 
-  it('returns a part whose schedule did not come, for the restore to attach', async () => {
+  it('writes a part whose schedule did not come into the event’s programme, made at the insert with the event’s status', async () => {
     files['programme-part-assignments'] = [
       {
         id: 6,
@@ -102,14 +113,14 @@ describe('importEventParts', () => {
         assistantId: null,
       },
     ]
-    const unattached = await importEventParts({} as never, db as never, mapped(), 2)
-    expect(created).toEqual([expect.objectContaining({ scheduleId: null })])
-    expect(unattached).toEqual([{ itemId: 901, eventId: 10, kind: 'programme' }])
+    await importEventParts({} as never, db as never, mapped(), 2, ARCHIVED)
+    expect(created).toEqual([expect.objectContaining({ scheduleId: 60 })])
+    expect(restored).toEqual([[10, 'programme', 2, 'released']])
   })
 })
 
 describe('importEventServiceParts', () => {
-  it('returns a duty whose schedule did not come as a duty of its event', async () => {
+  it('writes a duty whose schedule did not come into the event’s duties schedule, never a null', async () => {
     files['programme-service-role-assignments'] = [
       {
         id: 7,
@@ -122,9 +133,9 @@ describe('importEventServiceParts', () => {
         order: 3,
       },
     ]
-    const unattached = await importEventServiceParts({} as never, db as never, mapped(), 2)
-    expect(created).toEqual([expect.objectContaining({ name: 'Sono', order: 3, scheduleId: null })])
-    expect(unattached).toEqual([{ itemId: 901, eventId: 10, kind: 'duty' }])
+    await importEventServiceParts({} as never, db as never, mapped(), 2, new Map())
+    expect(created).toEqual([expect.objectContaining({ name: 'Sono', order: 3, scheduleId: 61 })])
+    expect(restored).toEqual([[10, 'duty', 2, undefined]])
   })
 })
 
