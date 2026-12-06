@@ -200,7 +200,6 @@ beforeAll(async () => {
         name: 'Test Template',
         key: `template-${ts}`,
         description: 'A test template',
-        isRecurring: true,
         attendanceKind: 'weekend',
         congregationId: sourceId,
       },
@@ -2214,7 +2213,7 @@ describe('a template archive keyed by template items (2.38)', () => {
     await withScope(cong.id, async tx => {
       const elder = await tx.role.create({ data: { key: `ids-elder-${ts}`, name: 'Ancien', congregationId: cong.id } })
       const template = await tx.eventTemplate.create({
-        data: { name: 'Ids', key: `ids-${ts}`, isRecurring: true, attendanceKind: 'weekend', congregationId: cong.id },
+        data: { name: 'Ids', key: `ids-${ts}`, attendanceKind: 'weekend', congregationId: cong.id },
       })
       const schedule = await tx.scheduleTemplate.create({
         data: { name: 'Programme', kind: 'programme', congregationId: cong.id },

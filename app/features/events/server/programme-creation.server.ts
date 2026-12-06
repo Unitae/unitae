@@ -1,6 +1,6 @@
 import { AttendanceKind, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
 import type { Audience } from '~/features/events/model/audience'
-import { eventDatesOf, MAX_KIND_DAYS } from '~/features/events/model/event-days'
+import { type EventKindDays, eventDatesOf, MAX_KIND_DAYS } from '~/features/events/model/event-days'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { type KindHabit, kindHabit } from '~/features/events/model/kind-habit'
 import { lastDayRefusal } from '~/features/events/schemas/program-edit.schema'
@@ -113,22 +113,29 @@ function datesOf(
   timeZone: string,
 ): { startDate: Date; endDate: Date; allDay: boolean } {
   const { day } = input
+  // The hours are the kind's habit (its repetitions), never its own columns: a whole-day kind has none to read.
+  const kind: EventKindDays = {
+    wholeDays: template.wholeDays,
+    durationDays: template.durationDays,
+    startTime: habit.startTime,
+    endTime: habit.endTime,
+  }
   if (template.wholeDays) {
     const { lastDay } = input
-    if (lastDay == null) return eventDatesOf(template, day, timeZone)
+    if (lastDay == null) return eventDatesOf(kind, day, timeZone)
     const counted = parseAttendanceKind(attendanceKind ?? '') !== AttendanceKind.None
     const refused =
       lastDayRefusal(day, lastDay === '' ? undefined : lastDay, counted) ??
       (daysBetween(day, lastDay) + 1 > MAX_KIND_DAYS ? m.programs_new_last_day_too_long({ max: MAX_KIND_DAYS }) : null)
     if (refused != null) throw new ValidationError('lastDay', refused)
-    return eventDatesOf(template, day, timeZone, lastDay)
+    return eventDatesOf(kind, day, timeZone, lastDay)
   }
   const startTime = input.startTime ?? habit.startTime
   const endTime = input.endTime ?? habit.endTime
   if (!HOURS.test(startTime)) throw new ValidationError('startTime', m.programs_new_error_time())
   if (!HOURS.test(endTime)) throw new ValidationError('endTime', m.programs_new_error_time())
   if (endTime <= startTime) throw new ValidationError('endTime', m.programs_new_error_end_before_start())
-  return eventDatesOf({ ...template, startTime, endTime }, day, timeZone)
+  return eventDatesOf({ ...kind, startTime, endTime }, day, timeZone)
 }
 
 /** One programme from its template: the event at its dates, with its parts and services. */
