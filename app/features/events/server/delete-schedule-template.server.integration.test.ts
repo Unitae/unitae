@@ -16,7 +16,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { deleteScheduleTemplate } = await import('./delete-schedule-template.server')
 
 class Rollback extends Error {}
@@ -41,7 +41,6 @@ describe('deleteScheduleTemplate', () => {
           ).id
           await seedDefaultTemplates(db, congregationId, 'fr')
           const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-          await syncTemplateScheduleTemplates(db, kind.id, congregationId)
           const ofKind = async (scheduleKind: string) =>
             (
               await tx.eventKindScheduleTemplate.findFirstOrThrow({
@@ -71,7 +70,7 @@ describe('deleteScheduleTemplate', () => {
           })
           // A template no kind uses, its part its own.
           const own = await tx.scheduleTemplate.create({ data: { name: 'Visite', kind: 'programme', congregationId } })
-          await tx.templatePart.create({
+          await tx.templateItem.create({
             data: { name: 'Discours', section: '', track: '', order: 0, scheduleTemplateId: own.id, congregationId },
           })
 
@@ -84,15 +83,9 @@ describe('deleteScheduleTemplate', () => {
             standalone,
             missing,
             programmeLeft: await tx.scheduleTemplate.count({ where: { id: { in: [programme.id, own.id] } } }),
-            kindParts: await tx.templateItem.count({
-              where: { templateId: kind.id, scheduleTemplate: { kind: 'programme' } },
-            }),
-            ownParts: await tx.templateItem.count({
-              where: { scheduleTemplateId: own.id, scheduleTemplate: { kind: 'programme' } },
-            }),
-            kindServices: await tx.templateItem.count({
-              where: { templateId: kind.id, scheduleTemplateId: duties.id },
-            }),
+            kindParts: await tx.templateItem.count({ where: { scheduleTemplateId: programme.id } }),
+            ownParts: await tx.templateItem.count({ where: { scheduleTemplateId: own.id } }),
+            kindServices: await tx.templateItem.count({ where: { scheduleTemplateId: duties.id } }),
             links: await tx.eventKindScheduleTemplate.count({ where: { eventKindId: kind.id } }),
             schedule: await tx.schedule.findFirst({
               where: { id: schedule.id },

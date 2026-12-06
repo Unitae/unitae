@@ -44,7 +44,6 @@ describe('changesWhatIntentWrites, starting a duties schedule', () => {
         const db = tx as unknown as TransactionClient
         await seedDefaultTemplates(db, congregationId, 'fr')
         const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-        await syncTemplateScheduleTemplates(db, kind.id, congregationId)
         const first = await tx.eventKindScheduleTemplate.findFirstOrThrow({
           where: { eventKindId: kind.id, scheduleTemplate: { kind: 'duty' } },
           orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
