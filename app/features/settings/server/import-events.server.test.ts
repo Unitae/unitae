@@ -5,13 +5,13 @@ vi.mock('./ndjson-archive', () => ({ readNdjsonFile: (...args: unknown[]) => rea
 const warn = vi.fn()
 vi.mock('~/shared/infra/logger.server', () => ({ createLogger: () => ({ warn, info: vi.fn() }) }))
 
-const { importEvents } = await import('./import-events.server')
+const { importEvents, restoreContentMarks } = await import('./import-events.server')
 const { EntityIdMap } = await import('./data-transfer.type')
 
 const db = {
   eventTemplate: { findFirst: vi.fn(), updateMany: vi.fn() },
   recurrenceRule: { deleteMany: vi.fn() },
-  event: { create: vi.fn(), deleteMany: vi.fn() },
+  event: { create: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn() },
   userAccount: { findFirstOrThrow: vi.fn() },
   absence: { create: vi.fn() },
 }
@@ -123,6 +123,61 @@ describe('importEvents', () => {
     expect([...archived.entries()]).toEqual([
       [500, 'released'],
       [501, 'draft'],
+    ])
+  })
+
+  // Since 2.39 an event has no status: nothing is archived for it, and its mark is read for the restore that comes last.
+  it('reads a 2.39 event’s mark, and none from an archive before 2.39', async () => {
+    files([record({ contentChangedAt: '2026-11-02T09:00:00.000Z' }), record({ id: 2, contentChangedAt: null })])
+    useSequentialIds()
+    const archived = new Map<number, string>()
+    const marks = new Map<number, Date | null>()
+
+    await importEvents(archive(false), db as never, idMap(), 1, archived, marks)
+
+    // No status came with them: the draft an archive without one gives, which a 2.39 archive's schedules never read
+    // (their statuses come from the schedules file).
+    expect([...archived.values()]).toEqual(['draft', 'draft'])
+    expect([...marks.entries()]).toEqual([
+      [500, new Date('2026-11-02T09:00:00.000Z')],
+      [501, null],
+    ])
+
+    files([record()])
+    useSequentialIds()
+    const older = new Map<number, Date | null>()
+    await importEvents(archive(false), db as never, idMap(), 1, new Map(), older)
+    expect(older.size).toBe(0)
+  })
+
+  it('reads a mark it cannot read as changed, from the restore, and says so', async () => {
+    files([record({ contentChangedAt: 'not a date' })])
+    useSequentialIds()
+    const marks = new Map<number, Date | null>()
+    const before = Date.now()
+
+    await importEvents(archive(false), db as never, idMap(), 1, new Map(), marks)
+
+    const mark = marks.get(500)
+    expect(mark).toBeInstanceOf(Date)
+    expect((mark as Date).getTime()).toBeGreaterThanOrEqual(before)
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
+  it('sets an untouched event’s mark to null, and each other’s to its archived date, once the content is in', async () => {
+    const at = new Date('2026-11-02T09:00:00.000Z')
+    await restoreContentMarks(
+      db as never,
+      new Map<number, Date | null>([
+        [500, null],
+        [501, at],
+      ]),
+      1,
+    )
+
+    expect(db.event.updateMany.mock.calls).toEqual([
+      [{ where: { id: { in: [500] }, congregationId: 1 }, data: { contentChangedAt: null } }],
+      [{ where: { id: 501, congregationId: 1 }, data: { contentChangedAt: at } }],
     ])
   })
 

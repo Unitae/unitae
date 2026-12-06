@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import JsZip from 'jszip'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { asSystemContent } from '~/features/events/index.server'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
@@ -2363,5 +2364,161 @@ describe('a template archive keyed by template items (2.38)', () => {
         await testDb.congregation.delete({ where: { id } }).catch(() => undefined)
       }
     }
+  })
+})
+
+describe('the untouched mark and the schedules of a 2.39 archive', () => {
+  /**
+   * A job meeting holding only the schedule the job gave it (system content: no mark), a job meeting a person changed
+   * since (the mark set by hand, its content gone), and a manual meeting holding a draft schedule a person added.
+   */
+  async function markSource(): Promise<{ congregationId: number }> {
+    const suffix = `${ts}-${Math.random().toString(36).slice(2, 8)}`
+    const cong = await testDb.congregation.create({
+      data: { name: `Mark source ${suffix}`, slug: `mark-source-${suffix}`, active: true },
+    })
+    const day = new Date('2026-11-19T18:00:00.000Z')
+    const end = new Date('2026-11-19T19:45:00.000Z')
+    await withScope(cong.id, async tx => {
+      const job = await tx.event.create({
+        data: { name: 'Job meeting', startDate: day, endDate: end, origin: 'job', congregationId: cong.id },
+      })
+      await asSystemContent(tx, () =>
+        tx.schedule.create({
+          data: {
+            eventId: job.id,
+            key: 'programme',
+            kind: 'programme',
+            status: 'published',
+            congregationId: cong.id,
+          },
+        }),
+      )
+      const changed = await tx.event.create({
+        data: {
+          name: 'Changed meeting',
+          startDate: new Date('2026-11-26T18:00:00.000Z'),
+          endDate: new Date('2026-11-26T19:45:00.000Z'),
+          origin: 'job',
+          congregationId: cong.id,
+        },
+      })
+      await tx.event.update({
+        where: { id: changed.id },
+        data: { contentChangedAt: new Date('2026-11-02T09:00:00.000Z') },
+      })
+      const manual = await tx.event.create({
+        data: {
+          name: 'Manual meeting',
+          startDate: new Date('2026-12-03T18:00:00.000Z'),
+          endDate: new Date('2026-12-03T19:45:00.000Z'),
+          origin: 'manual',
+          congregationId: cong.id,
+        },
+      })
+      await tx.schedule.create({
+        data: { eventId: manual.id, key: 'programme', kind: 'programme', congregationId: cong.id },
+      })
+    })
+    return { congregationId: cong.id }
+  }
+
+  /** A restored congregation's events by name, with their schedules' statuses and their marks. */
+  function restoredOf(congregationId: number) {
+    return withScope(congregationId, async tx => {
+      const events = await tx.event.findMany({
+        where: { congregationId },
+        select: {
+          name: true,
+          origin: true,
+          changedOnce: true,
+          contentChangedAt: true,
+          schedules: { select: { kind: true, status: true } },
+        },
+      })
+      return new Map(events.map(event => [event.name, event]))
+    })
+  }
+
+  /** A 2.39 archive turned back into the 2.38 shape: events carry their status, and no mark. */
+  async function toV238(buffer: Buffer): Promise<Buffer> {
+    const zip = await JsZip.loadAsync(buffer)
+    const statusByName: Record<string, string> = {
+      'Job meeting': 'released',
+      'Changed meeting': 'draft',
+      'Manual meeting': 'released',
+    }
+    const file = zip.file('data/events.ndjson')!
+    const lines = (await file.async('string')).split('\n').filter(line => line !== '')
+    const names = new Map<number, string>()
+    const out = lines.map(line => {
+      const row = JSON.parse(line) as Record<string, unknown>
+      names.set(row.id as number, row.name as string)
+      delete row.contentChangedAt
+      return JSON.stringify({ ...row, status: statusByName[row.name as string] })
+    })
+    zip.file('data/events.ndjson', `${out.join('\n')}\n`)
+    const manifest = JSON.parse(await zip.file('manifest.json')!.async('string')) as ManifestJson
+    zip.file('manifest.json', JSON.stringify({ ...manifest, version: '2.38' }))
+    return zip.generateAsync({ type: 'nodebuffer' })
+  }
+
+  async function restoreOf(buildArchive: (buffer: Buffer, fromId: number) => Promise<Buffer>) {
+    const { congregationId: fromId } = await markSource()
+    const { buffer: full } = await exportToZip(fromId)
+    const zip = await JsZip.loadAsync(full)
+    zip.remove('data/user-accounts.ndjson')
+    zip.remove('data/user-role-assignments.ndjson')
+    const archive = await buildArchive(await zip.generateAsync({ type: 'nodebuffer' }), fromId)
+    const target = await testDb.congregation.create({
+      data: { name: `Mark target ${ts}`, slug: `mark-target-${ts}-${Math.random()}`, active: true },
+    })
+    try {
+      await importFromZip(archive, target.id)
+      return await restoredOf(target.id)
+    } finally {
+      await flushPendingAuditWrites()
+      await testDb.auditLog.deleteMany({ where: { congregationId: target.id } }).catch(() => undefined)
+      await testDb.congregation.delete({ where: { id: target.id } }).catch(() => undefined)
+      await testDb.auditLog.deleteMany({ where: { congregationId: fromId } }).catch(() => undefined)
+      await testDb.congregation.delete({ where: { id: fromId } }).catch(() => undefined)
+    }
+  }
+
+  it('exports no event status, and each event its mark', async () => {
+    const { congregationId } = await markSource()
+    const { zip } = await exportToZip(congregationId)
+    const rows = (await zip.file('data/events.ndjson')!.async('string')).split('\n').filter(line => line !== '')
+    for (const row of rows) {
+      const event = JSON.parse(row) as Record<string, unknown>
+      expect(event).not.toHaveProperty('status')
+      expect(event).toHaveProperty('contentChangedAt')
+    }
+    await testDb.congregation.delete({ where: { id: congregationId } }).catch(() => undefined)
+  })
+
+  it('restores a schedule’s own status and each event’s mark from a 2.39 archive', async () => {
+    const restored = await restoreOf(async buffer => buffer)
+    const job = restored.get('Job meeting')!
+    // Its schedule was given by the job: no mark, so it is still the job's untouched meeting.
+    expect(job.contentChangedAt).toBeNull()
+    expect(job.schedules).toEqual([{ kind: 'programme', status: 'published' }])
+    // A person changed it, and it holds nothing now: the archived mark comes back as it was.
+    expect(restored.get('Changed meeting')!.contentChangedAt).toEqual(new Date('2026-11-02T09:00:00.000Z'))
+    expect(restored.get('Changed meeting')!.schedules).toEqual([])
+    // A manual meeting holding a draft schedule a person added is marked: the content came back with its mark.
+    expect(restored.get('Manual meeting')!.contentChangedAt).not.toBeNull()
+    expect(restored.get('Manual meeting')!.schedules).toEqual([{ kind: 'programme', status: 'draft' }])
+  })
+
+  it('restores a 2.38 archive as before: the content marks the events it holds, and nothing else', async () => {
+    const restored = await restoreOf(toV238)
+    // Holding a schedule, the restored job meeting is marked by the writes that gave it back (prepared), as it was.
+    expect(restored.get('Job meeting')!.contentChangedAt).not.toBeNull()
+    expect(restored.get('Job meeting')!.schedules).toEqual([{ kind: 'programme', status: 'published' }])
+    // Holding nothing, the archive's mark is not read: it comes back unmarked.
+    expect(restored.get('Changed meeting')!.contentChangedAt).toBeNull()
+    // A schedule the archive carries keeps its own status, whatever its event's archived status says.
+    expect(restored.get('Manual meeting')!.schedules).toEqual([{ kind: 'programme', status: 'draft' }])
   })
 })
