@@ -2,7 +2,7 @@ import { Document, StyleSheet, View } from '@react-pdf/renderer'
 import type { BoardTypeface } from '~/features/display-board/model/board-appearance'
 import { textBlockOf } from '~/features/display-board/model/events-list-sheet'
 import type { WeekCellEntry, WeekDay, WeekPart, WeekPlan } from '~/features/display-board/model/week-agenda'
-import { type WeekDateLabels, weekDateLabels, weekdayLabel } from '~/features/display-board/model/week-agenda-dates'
+import { type WeekDateLabels, weekDateLabels, weekdayHeading } from '~/features/display-board/model/week-agenda-dates'
 import { changeText, groupReading, partLabel, ruleReading } from '~/features/display-board/ui/dynamic/week-agenda-text'
 import * as m from '~/i18n/paraglide/messages'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
@@ -173,7 +173,7 @@ export function WeekAgendaDocument({
               key={day.weekDay}
               day={day}
               parts={plan.parts}
-              dayName={weekdayLabel(day.weekDay, locale)}
+              dayName={weekdayHeading(day.weekDay, locale)}
               dates={dates}
             />
           ))}

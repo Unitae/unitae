@@ -24,6 +24,12 @@ export function weekDateLabels(today: string, locale: string): WeekDateLabels {
   }
 }
 
+/** A weekday as a row label starts it, sentence case: « Mercredi ». In a sentence, the name stays as weekdayLabel gives it. */
+export function weekdayHeading(weekDay: number, locale: string): string {
+  const name = weekdayLabel(weekDay, locale)
+  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)
+}
+
 /** The name of a weekday (0 = Sunday), as the locale writes it: « mercredi ». 6 Dec. 2026 was a Sunday. */
 export function weekdayLabel(weekDay: number, locale: string): string {
   const sunday = '2026-12-06'

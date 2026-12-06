@@ -2,7 +2,12 @@ import { CalendarDays } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { textBlockOf } from '~/features/display-board/model/events-list-sheet'
 import type { WeekDay, WeekPart } from '~/features/display-board/model/week-agenda'
-import { type WeekDateLabels, weekDateLabels, weekdayLabel } from '~/features/display-board/model/week-agenda-dates'
+import {
+  type WeekDateLabels,
+  weekDateLabels,
+  weekdayHeading,
+  weekdayLabel,
+} from '~/features/display-board/model/week-agenda-dates'
 import type { WeekAgendaDocument } from '~/features/display-board/server/week-agenda-document.server'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -48,7 +53,7 @@ export function WeekAgendaView({ doc }: { doc: WeekAgendaDocument }) {
                 key={day.weekDay}
                 day={day}
                 parts={plan.parts}
-                dayName={weekdayLabel(day.weekDay, locale)}
+                dayName={weekdayHeading(day.weekDay, locale)}
                 reading={reading}
                 dates={dates}
               />
