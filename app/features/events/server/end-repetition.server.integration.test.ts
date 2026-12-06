@@ -198,16 +198,11 @@ describe('endRepetition, on a last day', () => {
       const f = await fixture(tx, congregationId, { validFrom: '2027-01-06', generatedUntil: null })
       await f.event('2027-01-06')
       const result = await end(tx, f, '2026-11-30')
-      const kind = await tx.eventTemplate.findFirstOrThrow({
-        where: { id: f.kind },
-        select: { weekDay: true, generatedUntil: true },
-      })
       const made = [await job(tx, f, NOW), await job(tx, f, LATER)]
-      return { f, result, kind, made, rules: await rulesOf(tx, f), days: await daysOf(tx, f) }
+      return { f, result, made, rules: await rulesOf(tx, f), days: await daysOf(tx, f) }
     })
     expect(o.result).toEqual({ id: null, done: 'removed', deleted: 1 })
-    // Nothing writes the kind's own weekday or mark any more (8a-3b): no job since 8a-3a reads them.
-    expect(o.kind).toEqual({ weekDay: 3, generatedUntil: '2027-01-30' })
+    // Its repetition, with its weekday and the job's mark, goes with it: the kind's own columns are gone (8a-3b).
     expect(o.made).toEqual([0, 0])
     expect(o.rules).toEqual([])
     expect(o.days).toEqual([])
@@ -420,10 +415,7 @@ describe('endRepetition, on a later day or none', () => {
       // The job has passed the weeks after its end meanwhile.
       await job(tx, f, NOW)
       const result = await end(tx, f, null)
-      const marks = {
-        kind: (await tx.eventTemplate.findFirstOrThrow({ where: { id: f.kind } })).generatedUntil,
-        rule: (await tx.recurrenceRule.findFirstOrThrow({ where: { id: f.rule } })).generatedUntil,
-      }
+      const marks = { rule: (await tx.recurrenceRule.findFirstOrThrow({ where: { id: f.rule } })).generatedUntil }
       await job(tx, f, NOW)
       return {
         f,
@@ -434,8 +426,8 @@ describe('endRepetition, on a later day or none', () => {
       }
     })
     expect(o.result).toEqual({ id: o.f.rule, done: 'lengthened', deleted: 0 })
-    // Its mark put back to its former end; the kind's is left as it was (8a-3b).
-    expect(o.marks).toEqual({ kind: '2027-01-30', rule: '2026-12-08' })
+    // Its mark put back to its former end (the kind holds no mark of its own, 8a-3b).
+    expect(o.marks).toEqual({ rule: '2026-12-08' })
     expect(o.rules).toEqual([null])
     expect(o.days).toEqual([
       '2026-12-02',
