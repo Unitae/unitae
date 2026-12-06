@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // The conflict readers read absences from their own table, by the person's record: whether someone is away when they
 // are assigned (checkDayOffConflict), the conflict flags on their assignments (refreshConflictFlags), and the absences
@@ -71,28 +71,33 @@ beforeAll(async () => {
         name: 'Absence',
         startDate: AWAY_START,
         endDate: AWAY_END,
-        status: 'released',
         templateId: dayOff.id,
         createdById: marie.account,
         congregationId,
       },
     })
 
-    const meeting = await tx.event.create({
-      data: { name: 'Réunion', startDate: MEETING_START, endDate: MEETING_END, status: 'released', congregationId },
-    })
-    ids.meeting = meeting.id
-    ids.paulPart = (
-      await tx.eventPart.create({
-        data: { name: 'Lecture', eventId: meeting.id, assigneeId: paul.member, congregationId },
-      })
-    ).id
-    // Flagged already: a day-off event alone must clear it, not merely leave the default.
-    ids.mariePart = (
-      await tx.eventPart.create({
-        data: { name: 'Prière', eventId: meeting.id, assigneeId: marie.member, hasConflict: true, congregationId },
-      })
-    ).id
+    // A released meeting: its programme and its duties are published.
+    const meeting = await writeFixtureEvent(
+      tx,
+      congregationId,
+      { name: 'Réunion', startDate: MEETING_START, endDate: MEETING_END },
+      {
+        schedules: [
+          { kind: 'programme', status: 'published' },
+          { kind: 'duty', status: 'published' },
+        ],
+        items: [
+          { name: 'Lecture', kind: 'programme', assigneeId: paul.member },
+          // Flagged already: a day-off event alone must clear it, not merely leave the default.
+          { name: 'Prière', kind: 'programme', assigneeId: marie.member, hasConflict: true },
+          { name: 'Sono', kind: 'duty' },
+        ],
+      },
+    )
+    ids.meeting = meeting.eventId
+    ids.paulPart = meeting.itemIds[0]
+    ids.mariePart = meeting.itemIds[1]
     // Declared from an account without a record: nobody's assignment to block, nobody to name.
     const withoutRecord = await tx.userAccount.create({
       data: { email: `sans-${ts}@test.com`, password: 'x', congregationId },
@@ -100,8 +105,7 @@ beforeAll(async () => {
     await tx.absence.create({
       data: { startDate: AWAY_START, endDate: AWAY_END, accountId: withoutRecord.id, congregationId },
     })
-    ids.service = (await tx.eventServicePart.create({ data: { name: 'Sono', eventId: meeting.id, congregationId } })).id
-    await settleFixtureSchedules(tx as never, congregationId)
+    ids.service = meeting.itemIds[2]
   })
   // Another congregation, with someone away over the same days.
   ids.other = (
@@ -162,16 +166,15 @@ describe('the conflict readers and the absences table', () => {
       await refreshConflictFlags(tx, ids.paul, AWAY_START, AWAY_END, ids.cong)
       await refreshConflictFlags(tx, ids.marie, AWAY_START, AWAY_END, ids.cong)
     })
-    // A part's flag lives on its room row (parallel rooms R4); the parts' items are keyed by the part they mirror, the
-    // fixture's own ids.
+    // A part's flag lives on its room row (parallel rooms R4); the parts are keyed by their item ids.
     const flags = await withScope(ids.cong, tx =>
       tx.item.findMany({
         where: { eventId: ids.meeting, schedule: { kind: 'programme' } },
-        select: { legacyPartId: true, rooms: { select: { hasConflict: true } } },
+        select: { id: true, rooms: { select: { hasConflict: true } } },
       }),
     )
 
-    expect(Object.fromEntries(flags.map(part => [part.legacyPartId, part.rooms[0]?.hasConflict]))).toEqual({
+    expect(Object.fromEntries(flags.map(part => [part.id, part.rooms[0]?.hasConflict]))).toEqual({
       [ids.paulPart]: true,
       [ids.mariePart]: false,
     })
