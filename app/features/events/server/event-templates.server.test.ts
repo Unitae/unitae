@@ -6,13 +6,11 @@ vi.mock('~/features/events/server/event-audience.server', () => ({
   kindHasPrivate: () => Promise.resolve(false),
 }))
 vi.mock('~/features/events/server/schedules.server', () => ({
-  attachEventItems: vi.fn(),
   deleteEventSchedules: vi.fn(),
   eventScheduleId: vi.fn(),
 }))
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   deleteTemplateScheduleTemplates: vi.fn(),
-  syncTemplateScheduleTemplates: vi.fn(),
 }))
 
 vi.mock('~/shared/infra/db.server', () => ({
@@ -21,15 +19,10 @@ vi.mock('~/shared/infra/db.server', () => ({
     event: { count: vi.fn() },
     congregation: { findFirstOrThrow: vi.fn(() => Promise.resolve({ timezone: 'Europe/Paris' })) },
     $queryRaw: vi.fn(() => Promise.resolve([])),
-    templatePart: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
-    templateServicePart: { aggregate: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
-    templateResponsible: { upsert: vi.fn(), deleteMany: vi.fn() },
     // The responsible goes on the kind's schedule template of its scope (6b-1b).
     eventKindScheduleTemplate: { findFirst: vi.fn() },
     scheduleTemplate: { update: vi.fn() },
     role: { findMany: vi.fn() },
-    templatePartAllowedRole: { createMany: vi.fn() },
-    templateServicePartAllowedRole: { createMany: vi.fn() },
   },
 }))
 
@@ -55,7 +48,6 @@ const auditModule = await import('~/shared/domain/audit.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(db.templateServicePart.aggregate).mockResolvedValue({ _max: { order: null } } as never)
   vi.mocked(allowedRoles.setTemplatePartAllowedRoles).mockResolvedValue({ added: [], removed: [] })
   vi.mocked(allowedRoles.setTemplateServicePartAllowedRoles).mockResolvedValue({ added: [], removed: [] })
 })
