@@ -6,6 +6,7 @@ export { type LastWeekMeeting, listLastWeekAttendance, listMeetingsUnderWay } fr
 export { audienceChoices } from './server/audience-choices.queries'
 export { createScheduleTemplate } from './server/create-schedule-template.server'
 export { getNextDaysOffs } from './server/days-off.server'
+export { deleteEvent } from './server/delete-events.server'
 export { deleteScheduleTemplate } from './server/delete-schedule-template.server'
 export { deleteTemplate } from './server/delete-template.server'
 export { duplicateScheduleTemplate } from './server/duplicate-schedule-template.server'

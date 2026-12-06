@@ -21,7 +21,7 @@ function Changes({ lines }: { lines: string[] }) {
         </p>
       ))}
       {rest.length > 0 && (
-        <details className="text-accent-text">
+        <details className="text-brand-text">
           <summary className="cursor-pointer font-semibold">{moreLabel(rest.length)}</summary>
           {rest.map(line => (
             <p key={line} className="text-muted-foreground m-0">
@@ -90,7 +90,10 @@ function GroupCell({
     <div className="flex flex-col gap-0.5 text-sm">
       {entry.title && <p className="m-0 font-semibold">{entry.title}</p>}
       <p className="m-0 font-semibold">
-        <span className="bg-accent-soft mr-1.5 inline-block size-1.5 rounded-full align-middle" aria-hidden="true" />
+        <span
+          className="bg-primary mr-1.5 inline-block size-1.5 rounded-full align-[2px] print:hidden"
+          aria-hidden="true"
+        />
         {m.board_week_my_group()} · {mine.name}
       </p>
       {mine.time && <p className="m-0 font-semibold tabular-nums">{mine.time}</p>}

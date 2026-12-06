@@ -29,7 +29,7 @@ export function WeekAgendaView({ doc }: { doc: WeekAgendaDocument }) {
   }
   const blocks = textBlockOf(doc.text)
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-sm">
           <thead>

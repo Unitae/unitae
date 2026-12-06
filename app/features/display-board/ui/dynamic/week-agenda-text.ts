@@ -9,6 +9,7 @@ import type {
 } from '~/features/display-board/model/week-agenda'
 import type { WeekDateLabels } from '~/features/display-board/model/week-agenda-dates'
 import * as m from '~/i18n/paraglide/messages'
+import { formatGroupName } from '~/shared/utils/format-group-name'
 
 // What the « Agenda hebdomadaire » writes, once for the screen and the printed sheet: a cell's time and places, its
 // conductors, its changes to come, and the one-time changes under the grid. The screen adds its marks on top.
@@ -48,21 +49,23 @@ export function conductorsOf(conductors: (BoardPerson | null)[], { screen, canAc
 
 export function aheadText(line: WeekAheadLine, dates: WeekDateLabels): string {
   const text = `${m.board_week_starts_on({ date: dates.startsOn(line.startsOn) })} : ${detailLine(line.time, line.lines)}`
-  return line.group == null ? text : `${text} · ${line.group}`
+  return line.group == null ? text : `${text} · ${formatGroupName(line.group)}`
 }
 
 export function changeText(change: WeekChange, dates: WeekDateLabels): string {
   const day = dates.short(change.day)
   const group = change.group
   if (change.kind === 'none') {
-    return group == null ? m.board_week_change_none({ day }) : m.board_week_change_none_group({ day, group })
+    return group == null
+      ? m.board_week_change_none({ day })
+      : m.board_week_change_none_group({ day, group: formatGroupName(group) })
   }
   const detail = detailLine(change.time, change.lines)
   const text =
     change.kind === 'moved'
       ? m.board_week_change_moved({ day, toDay: dates.long(change.toDay), detail })
       : m.board_week_change_changed({ day, detail, before: detailLine(change.from.time, change.from.lines) })
-  return group == null ? text : m.board_week_change_for_group({ text, group })
+  return group == null ? text : m.board_week_change_for_group({ text, group: formatGroupName(group) })
 }
 
 /** The « +1 autre » count on screen, past two changes to come. */
@@ -86,13 +89,13 @@ export function ruleReading(entry: WeekRuleEntry, dates: WeekDateLabels, reading
 /** A group cell's reading: the reader's own group (screen), the others by name, and the common time and place. */
 export function groupReading(entry: WeekGroupEntry, dates: WeekDateLabels, reading: WeekReading) {
   const mine = reading.screen ? (entry.groups.find(group => group.mine) ?? null) : null
-  const others = entry.groups.filter(group => group !== mine).map(group => group.name)
+  const others = entry.groups.filter(group => group !== mine).map(group => formatGroupName(group.name))
   return {
     mine:
       mine == null
         ? null
         : {
-            name: mine.name,
+            name: formatGroupName(mine.name),
             time: mine.time,
             lines: mine.lines,
             conductors: conductorsOf(mine.conductors, reading),

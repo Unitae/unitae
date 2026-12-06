@@ -108,7 +108,7 @@ export function WeekAgendaConfigFields({ kinds, storedConfig }: { kinds: WeekKin
         <Label>{m.board_week_fields_label()}</Label>
         <p className="text-muted-foreground m-0 text-sm">{m.board_week_fields_hint()}</p>
         {chosen && (
-          <Link to="/settings/templates" className="text-accent-text text-sm font-medium underline">
+          <Link to="/settings/templates" className="text-brand-text text-sm font-medium underline">
             {m.board_week_fields_link()}
           </Link>
         )}
