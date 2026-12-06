@@ -17,7 +17,6 @@ const testDb = new PrismaClient({
 })
 
 const { seedDefaultTemplates } = await import('~/features/events/server/seed-templates.server')
-const { syncTemplateScheduleTemplates } = await import('~/features/events/server/schedule-templates.server')
 const { changesWhatIntentWrites } = await import('./_edit-event-rights.server')
 
 class Rollback extends Error {}
