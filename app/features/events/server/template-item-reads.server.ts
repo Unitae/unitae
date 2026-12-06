@@ -7,7 +7,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 // The template side reads its items (plan 9b): a template part or duty is a TemplateItem, written beside the old
 // TemplatePart / TemplateServicePart rows its triggers mirror (`legacyPartId` / `legacyServiceId`).
 //
-// The page ids keep the previous image's meaning for one release (plan 9c, round 4). A template read type's `id` is the
+// The page ids keep the previous image's meaning for one release (plan 9c). A template read type's `id` is the
 // old row's id when the item has one, else the item's id negated: what the forms of a page post as `partId` / `roleId`
 // / `orderedIds`, so a tab that outlived the deploy, or a page of the previous image, posts what it always did, and a
 // negative id is one no legacy lookup can match. The item's own id travels as `templateItemId`: what the forms post

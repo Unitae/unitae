@@ -91,7 +91,9 @@ export async function handleScheduleTemplateItem(
     }
     const kind = of === 'parts' ? 'part' : 'service'
     const translated = await Promise.all(
-      ids.map(id => templateOfItem(db, itemIds ? { templateItemId: id } : { legacyId: id }, kind, owner, congregationId)),
+      ids.map(id =>
+        templateOfItem(db, itemIds ? { templateItemId: id } : { legacyId: id }, kind, owner, congregationId),
+      ),
     )
     const found = translated.filter((ref): ref is TemplateItemOf => ref != null)
     // The items of the template, by their own ids (the page ids of its rows are the old rows', negative for a direct item).
@@ -155,9 +157,9 @@ export async function handleScheduleTemplateItem(
     return { kind: 'saved', message: m.settings_schedule_templates_section_renamed() }
   }
 
-  // The part the form names (plan 9c, round 2): its item, or the old row of a page of the previous image, translated to
+  // The part the form names (plan 9c): its item, or the old row of a page of the previous image, translated to
   // the item the writers take. A part posted that is not the template's, or an id that is not positive, is refused here
-  // before any write (plan 9c, round 4).
+  // before any write (plan 9c).
   const posted =
     intent === 'upsert-part'
       ? { templateItemId: postedIdOf(formData.get('templateItemId')), legacyId: postedIdOf(formData.get('partId')) }

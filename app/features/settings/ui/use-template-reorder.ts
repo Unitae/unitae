@@ -77,7 +77,7 @@ export function useTemplateReorder<
     if (said !== '') say(said)
   }, [fetcher.state, fetcher.data])
 
-  // The order goes as the page ids (`orderedIds`: the old rows' ids, or negative for an item with none, plan 9c round 4)
+  // The order goes as the page ids (`orderedIds`: the old rows' ids, or negative for an item with none, plan 9c)
   // and as the items' ids (`orderedItemIds`), which the server takes first; a previous image reads the page ids alone.
   const save = (ids: number[] | null, said: string) => {
     if (ids == null) return

@@ -71,7 +71,7 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
             include: { scheduleTemplate: true },
             orderBy: { order: 'asc' },
           })
-          // The items, by their sort: the old rows are no longer written by the sync (plan 9c, round 3).
+          // The items, by their sort: the old rows are no longer written by the sync (plan 9c).
           const parts = await tx.templateItem.findMany({ where: partsWhere(templateId), orderBy: { id: 'asc' } })
           const services = await tx.templateItem.findMany({ where: dutiesWhere(templateId), orderBy: { id: 'asc' } })
           return {
@@ -282,7 +282,7 @@ describe('deleteTemplateScheduleTemplates', () => {
   })
 })
 
-// Items written directly (plan 9c, round 3): the sync files them, and the deletion takes or keeps them, with no old row.
+// Items written directly (plan 9c): the sync files them, and the deletion takes or keeps them, with no old row.
 describe('template items written directly', () => {
   it('files a kind’s direct item in its first programme template, named after the kind, and a duty in an unnamed one', async () => {
     await inCongregation(async ({ db, congregationId, template }) => {

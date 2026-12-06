@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // A schedule template no kind uses (6a-1c-2) has items of its own: « Modèles de planning » writes its parts and
-// services under no kind, written as template items directly (plan 9c, round 3), its parts in its main room. Its deletion goes through
+// services under no kind, written as template items directly (plan 9c), its parts in its main room. Its deletion goes through
 // the app, which takes its items first (deleteScheduleTemplate): the database itself no longer refuses a delete under
 // them, since the old tables' owner checks went (plan 9c). In a congregation of its own, rolled back.
 

@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// The export of a congregation whose parts and duties were written directly from Réglages (plan 9c, round 3): they
+// The export of a congregation whose parts and duties were written directly from Réglages (plan 9c): they
 // appear in the template files with their rooms and their allowed roles, each under its own item's id. In a congregation
 // of its own, rolled back.
 

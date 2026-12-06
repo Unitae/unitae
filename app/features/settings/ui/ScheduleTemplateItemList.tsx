@@ -13,7 +13,7 @@ import { TemplatePartRuns } from './TemplatePartRuns'
 
 /** What a part's row says: who may take it. */
 export interface ItemListPart extends ListedPart {
-  /** The item the part is: what its forms post as `templateItemId` (plan 9c, round 4). */
+  /** The item the part is: what its forms post as `templateItemId` (plan 9c). */
   templateItemId: number
   allowedSpeakerRoleIds: number[]
   allowedReaderRoleIds: number[]

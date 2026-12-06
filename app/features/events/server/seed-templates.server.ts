@@ -45,7 +45,7 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
       },
     })
     // The parts, then the duties, as template items filed in the kind's schedule template of their sort (made when
-    // missing, by the one creator): no old row is written, the items are the template's (plan 9c, round 4).
+    // missing, by the one creator): no old row is written, the items are the template's (plan 9c).
     if (tpl.parts.length > 0) {
       const scheduleTemplateId = await ensureKindScheduleTemplate(
         db,

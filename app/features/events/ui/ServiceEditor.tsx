@@ -10,7 +10,7 @@ import { cn } from '~/shared/utils/utils'
 import type { PartEditorMode } from './PartEditor'
 
 export type ServiceData = {
-  /** The page id: the old row's id, or -templateItemId for an item with none (the template editor's `roleId`, plan 9c round 4). */
+  /** The page id: the old row's id, or -templateItemId for an item with none (the template editor's `roleId`, plan 9c). */
   id?: number
   /** The template item the duty is, posted as `templateItemId` (template editor only). */
   templateItemId?: number

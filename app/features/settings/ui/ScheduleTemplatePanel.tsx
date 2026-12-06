@@ -38,7 +38,7 @@ export interface PanelItems {
   parts: (React.ComponentProps<typeof PartEditor>['part'] & {
     /** The old row's id, or -templateItemId for an item with none: what the forms post as `partId`. */
     id: number
-    /** The item it is: what the forms post as `templateItemId` (plan 9c, round 4). */
+    /** The item it is: what the forms post as `templateItemId` (plan 9c). */
     templateItemId: number
     allowedSpeakerRoleIds: number[]
     allowedReaderRoleIds: number[]
@@ -300,7 +300,7 @@ export function ScheduleTemplatePanel({
     if (item?.id == null) return
     const formData = new FormData()
     formData.set('intent', item.kind === 'part' ? 'delete-part' : 'delete-service-role')
-    // The row's item, and its page id as the old row's (plan 9c, round 4).
+    // The row's item, and its page id as the old row's (plan 9c).
     const rows: { id: number; templateItemId: number }[] = (item.kind === 'part' ? items?.parts : items?.services) ?? []
     const row = rows.find(each => each.id === item.id)
     if (row != null) {

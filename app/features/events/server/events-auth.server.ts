@@ -100,7 +100,7 @@ export async function resolveEventItem(
 /** The kind of a template item the editor and the writers name: a part of a programme, or a duty of a duties template. */
 export type TemplateItemKindName = 'part' | 'service'
 
-/** The template item a request names, of the kind and owner it was checked against (plan 9c, round 3). */
+/** The template item a request names, of the kind and owner it was checked against (plan 9c). */
 export interface TemplateItemOf {
   id: number
 }
@@ -108,7 +108,7 @@ export interface TemplateItemOf {
 const TEMPLATE_KIND_ITEMS = { part: TEMPLATE_PART_ITEMS, service: TEMPLATE_SERVICE_ITEMS } as const
 
 /**
- * A posted id as the request sent it (plan 9c, round 4): null when the field is absent or empty, else the number. A
+ * A posted id as the request sent it (plan 9c): null when the field is absent or empty, else the number. A
  * non-positive number is kept, not read as absent: templateOfItem refuses it, so the caller refuses the request before
  * any write (a `numberOrNull` that maps it to null would let a create through).
  */
@@ -118,7 +118,7 @@ export function postedIdOf(value: FormDataEntryValue | null | undefined): number
 }
 
 /**
- * The template item a template editor's request names, of the kind, within the owner's items (plan 9c, round 4). The
+ * The template item a template editor's request names, of the kind, within the owner's items (plan 9c). The
  * item's own id (`templateItemId`) wins, and is what the forms post; without it, an old row's id (`legacyId`) is
  * translated through the legacy key the item mirrors, the previous image's only path. A non-positive or malformed id
  * is refused (null), never read as a lookup that could match another row. Null for none, for an id that is not the

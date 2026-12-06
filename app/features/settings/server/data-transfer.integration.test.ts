@@ -2198,7 +2198,7 @@ describe('an existing account linked to a record by a restore', () => {
   })
 })
 
-// A template's ids in the archive (plan 9c, round 2): from 2.38 the template parts, duties, rooms and allowed roles, the
+// A template's ids in the archive (plan 9c): from 2.38 the template parts, duties, rooms and allowed roles, the
 // events' parts and duties and a repetition's assignees are keyed by the template item's id; 2.37 and older keep the old
 // rows' ids. The same archive, in either shape, restores the same template and the same meetings.
 describe('a template archive keyed by template items (2.38)', () => {

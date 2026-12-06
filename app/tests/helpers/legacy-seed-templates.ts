@@ -1,5 +1,5 @@
 // Test-only: the default types written through the old template tables (their nested creates), as the seed did before
-// plan 9c's round 4. The triggers mirror each old row onto its template item, so the mirror tests start from the rows the
+// plan 9c. The triggers mirror each old row onto its template item, so the mirror tests start from the rows the
 // old tables hold. The product seed writes template items only (app/features/events/server/seed-templates.server.ts).
 import { getDefaultTemplates, type Locale } from '~/features/events/model/seed-templates.data'
 import { syncTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'

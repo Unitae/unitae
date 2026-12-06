@@ -5,7 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedDefaultTemplates } from './seed-templates.server'
 
 // A fresh congregation's default types are written as template items, filed in their schedule templates; nothing is
-// written to the old template tables (plan 9c, round 4). In a congregation of its own, rolled back.
+// written to the old template tables (plan 9c). In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({

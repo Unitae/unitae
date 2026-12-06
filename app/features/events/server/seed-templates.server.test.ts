@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The seed files each part and duty as a template item in its kind's schedule template of its sort (ensureKindScheduleTemplate,
-// mocked here: its own tests cover it). Nothing is written to the old template tables (plan 9c, round 4).
+// mocked here: its own tests cover it). Nothing is written to the old template tables (plan 9c).
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   ensureKindScheduleTemplate: vi.fn(),
   syncTemplateScheduleTemplates: vi.fn(),

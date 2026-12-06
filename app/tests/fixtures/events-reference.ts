@@ -410,7 +410,7 @@ async function labelSeededRows(db: TransactionClient, congregationId: number, la
     [EventTemplateKey.Freeform, 'freeform'],
   ])
   const all = await db.eventTemplate.findMany({ where: { congregationId }, select: { id: true, key: true } })
-  // The readers hand out template items' ids (plan 9c, round 2), so the parts are labelled by their items.
+  // The readers hand out template items' ids (plan 9c), so the parts are labelled by their items.
   const items = await db.templateItem.findMany({
     where: { congregationId },
     select: { id: true, key: true, order: true, templateId: true, scheduleTemplate: { select: { kind: true } } },

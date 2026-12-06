@@ -924,7 +924,7 @@ schedule-template sync, the restore and the export. So PR 9 ships in steps, each
 - **9e, the drop**, PR 10's with it, once nothing reads or writes them: the triggers and their functions, the legacy
   keys, the tables, the columns (the kind's own weekday, hours, flag and mark too), the NOT NULLs after a backfill of
   items without a schedule. Readers left fail the full suite against the migrated schema first (the data-migration
-  check). The page ids (plan 9c, round 4): until the drop, a template read type's `id` is the old row's id, or the item's id
+  check). The page ids (plan 9c): until the drop, a template read type's `id` is the old row's id, or the item's id
   negated for an item with none, and the item's own id is `templateItemId`. The drop makes `id` the item's own id; the
   forms and the reorder post `templateItemId` already, so only the readers' `id` and the page's keys change then.
 

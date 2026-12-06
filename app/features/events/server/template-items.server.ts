@@ -16,7 +16,7 @@ import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// A template's items: its parts and its services, with who may take each (plan 9c, round 3: written as template items
+// A template's items: its parts and its services, with who may take each (plan 9c: written as template items
 // directly, by their id). Written for a kind, or for a schedule template (« Modèles de planning »), which may be used by
 // no kind (template-owner.ts). A new item of a kind is filed in the kind's first schedule template of its sort, made
 // when missing by the one creator (ensureKindScheduleTemplate): no item is written without one.

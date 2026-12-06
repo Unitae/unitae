@@ -60,7 +60,7 @@ describe('templatePartsOf', () => {
     ])
   })
 
-  it('hands out an item with no old row a negative id: no legacy lookup can match it (plan 9c, round 4)', () => {
+  it('hands out an item with no old row a negative id: no legacy lookup can match it (plan 9c)', () => {
     const [part] = templatePartsOf([item({ id: 9, scheduleTemplate: { kind: 'programme' } })])
     expect(part).toMatchObject({ id: -9, templateItemId: 9 })
   })

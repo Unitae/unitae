@@ -738,7 +738,7 @@ describe('templateItemBelongsToTemplate (integration)', () => {
     expect(translated).toBeNull()
   })
 
-  // The page ids of a direct item are negative (plan 9c, round 4): no legacy lookup may match them, and an old id that
+  // The page ids of a direct item are negative (plan 9c): no legacy lookup may match them, and an old id that
   // happens to equal another item's own id must not reach that item.
   it('refuses a non-positive old id: a page id of a direct item never matches a row', async () => {
     const ownedItem = await itemOf(ownedPartId, null)

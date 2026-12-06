@@ -48,7 +48,7 @@ interface Fixture {
 
 /**
  * The rows a trigger made: every new row with a legacy key. The writers' own rows have none. A template item's schedule
- * template is left out of the comparison: since plan 9c round 3 the schedule template sync files the items itself, on the
+ * template is left out of the comparison: since plan 9c the schedule template sync files the items itself, on the
  * new table only, so the old rows lag behind on that column (by change, as the header of 20261220090000 says).
  */
 function mirroredRowsOnly(tables: ItemTables): ItemTables {

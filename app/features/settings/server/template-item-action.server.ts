@@ -53,7 +53,7 @@ export async function handleTemplateItemAction(
     const submission = parseWithZod(formData, { schema: upsertPartSchema })
     if (submission.status !== 'success') return refused(submission.reply())
     const value = submission.value
-    // The part's old row is what the writers write (plan 9c, round 2): the item the form names translates to it.
+    // The part's old row is what the writers write (plan 9c): the item the form names translates to it.
     const part = await templateOfItem(
       db,
       { templateItemId: value.templateItemId, legacyId: value.partId },
@@ -108,13 +108,7 @@ export async function handleTemplateItemAction(
     const submission = parseWithZod(formData, { schema: upsertServicePartSchema })
     if (submission.status !== 'success') return refused(submission.reply())
     const { templateItemId, roleId, roleName, roleKey, allowedRoleIds, holders } = submission.value
-    const duty = await templateOfItem(
-      db,
-      { templateItemId, legacyId: roleId },
-      'service',
-      owner,
-      congregationId,
-    )
+    const duty = await templateOfItem(db, { templateItemId, legacyId: roleId }, 'service', owner, congregationId)
     if (duty == null && (templateItemId ?? roleId) != null) {
       return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
     }
@@ -136,13 +130,7 @@ export async function handleTemplateItemAction(
     const submission = parseWithZod(formData, { schema: deleteServicePartSchema })
     if (submission.status !== 'success') return refused(submission.reply())
     const { templateItemId, roleId } = submission.value
-    const duty = await templateOfItem(
-      db,
-      { templateItemId, legacyId: roleId },
-      'service',
-      owner,
-      congregationId,
-    )
+    const duty = await templateOfItem(db, { templateItemId, legacyId: roleId }, 'service', owner, congregationId)
     if (duty == null) return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
     await deleteTemplateServicePart(db, duty.id, congregationId)
     return { kind: 'saved', message: m.settings_template_edit_service_role_deleted() }

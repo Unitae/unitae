@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// Template items written directly by Réglages (plan 9c, round 3): no old row is written. A part and a duty made on a
+// Template items written directly by Réglages (plan 9c): no old row is written. A part and a duty made on a
 // type reach the meetings made from it with their roles and rooms; the editor's room choice wins over the defaults; a
 // duplicate and a deletion of a schedule template take their items with them. In a congregation of its own, rolled back.
 
@@ -73,7 +73,7 @@ async function kindFixture({ db, congregationId, stamp }: Fixture) {
   return { kindId: kind.id, roleId: role.id }
 }
 
-describe('template items written directly (plan 9c, round 3)', () => {
+describe('template items written directly (plan 9c)', () => {
   it('a part and a duty made on a type reach a meeting made from it, with their roles', async () => {
     await inCongregation(async fixture => {
       const { db, congregationId, actorId } = fixture

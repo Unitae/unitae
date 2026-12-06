@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // A template's items, written from its page or from « Modèles de planning »: a part or a service of another template
 // is refused, and an intent that is not an item's is left to the caller. The form names an item by its id
 // (`templateItemId`); a previous image's page names the old row's id (`partId` / `roleId`), translated by templateOfItem
-// to the item it mirrors, the one legacy path. The writers take item ids (plan 9c, round 3). Writes land in a list.
+// to the item it mirrors, the one legacy path. The writers take item ids (plan 9c). Writes land in a list.
 
 // Each item's id is far from its old row's id, so a test shows which one a form named.
 const { writes, own } = vi.hoisted(() => ({
@@ -12,11 +12,13 @@ const { writes, own } = vi.hoisted(() => ({
 }))
 
 vi.mock('~/features/events/index.server', () => ({
-  templateOfItem: vi.fn((_db: unknown, posted: { templateItemId?: number | null; legacyId?: number | null }, kind: string) => {
-    const key =
-      posted.templateItemId != null ? `${kind}:item:${posted.templateItemId}` : `${kind}:legacy:${posted.legacyId}`
-    return Promise.resolve(own.get(key) ?? null)
-  }),
+  templateOfItem: vi.fn(
+    (_db: unknown, posted: { templateItemId?: number | null; legacyId?: number | null }, kind: string) => {
+      const key =
+        posted.templateItemId != null ? `${kind}:item:${posted.templateItemId}` : `${kind}:legacy:${posted.legacyId}`
+      return Promise.resolve(own.get(key) ?? null)
+    },
+  ),
   upsertTemplatePart: vi.fn((_db: unknown, templateId: number, part: { id?: number; name: string }) => {
     writes.push(`upsert-part ${templateId} ${part.id ?? 'new'} ${part.name}`)
     return Promise.resolve()

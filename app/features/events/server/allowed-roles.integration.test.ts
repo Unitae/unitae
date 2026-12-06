@@ -162,7 +162,7 @@ beforeAll(async () => {
         congregationId: primaryCongId,
       },
     })
-    // The writers take the items the old rows mirror (plan 9c, round 3).
+    // The writers take the items the old rows mirror (plan 9c).
     speakerPartId = (await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: speakerPart.id } })).id
 
     const service = await tx.templateServicePart.create({
