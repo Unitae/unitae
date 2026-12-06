@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // An absent publisher sees the assignments their absence clashes with. Several of one meeting are listed in the
 // programme's order — its parts, then its services — not in whatever order the table returns them.
@@ -35,25 +35,6 @@ beforeAll(async () => {
   await withScope(ids.cong, async tx => {
     const congregationId = ids.cong
     ids.member = (await tx.member.create({ data: { firstname: 'Pierre', lastname: 'LEROY', congregationId } })).id
-    const event = await tx.event.create({
-      data: { name: 'Réunion', startDate: DAY, endDate: DAY, status: 'released', congregationId },
-    })
-    const clash = { eventId: event.id, assigneeId: ids.member, hasConflict: true, congregationId }
-    // Created in an order the programme does not follow.
-    for (const [name, order] of [
-      ['Cantique de conclusion', 20],
-      ['Lecture de la Bible', 10],
-    ] as const) {
-      await tx.eventPart.create({ data: { name, order, ...clash } })
-    }
-    for (const [name, order] of [
-      ['Nettoyage', 5],
-      ['Accueil', 0],
-    ] as const) {
-      await tx.eventServicePart.create({ data: { name, order, ...clash } })
-    }
-    await settleFixtureSchedules(tx as never, congregationId)
-
     // Each schedule's template names its own responsible: the programme's role held on an account, the duties' role
     // on a publisher record.
     const programmeRole = await tx.role.create({ data: { key: `prog-${ts}`, name: 'Programme', congregationId } })
@@ -64,15 +45,35 @@ beforeAll(async () => {
     await tx.userRoleAssignment.create({ data: { userId: account.id, roleId: programmeRole.id, congregationId } })
     const holder = await tx.member.create({ data: { firstname: 'Philippe', lastname: 'MARTIN', congregationId } })
     await tx.memberRoleAssignment.create({ data: { memberId: holder.id, roleId: dutyRole.id, congregationId } })
-    for (const [kind, roleId] of [
-      ['programme', programmeRole.id],
-      ['duty', dutyRole.id],
-    ] as const) {
-      const template = await tx.scheduleTemplate.create({
-        data: { name: kind, kind, responsibleRoleId: roleId, congregationId },
+    const programmeTemplate = (
+      await tx.scheduleTemplate.create({
+        data: { name: 'programme', kind: 'programme', responsibleRoleId: programmeRole.id, congregationId },
       })
-      await tx.schedule.updateMany({ where: { eventId: event.id, kind }, data: { scheduleTemplateId: template.id } })
-    }
+    ).id
+    const dutyTemplate = (
+      await tx.scheduleTemplate.create({
+        data: { name: 'duty', kind: 'duty', responsibleRoleId: dutyRole.id, congregationId },
+      })
+    ).id
+
+    // Created in an order the programme does not follow; each holds the member in a conflict.
+    await writeFixtureEvent(
+      tx as never,
+      congregationId,
+      { name: 'Réunion', startDate: DAY, endDate: DAY },
+      {
+        schedules: [
+          { kind: 'programme', status: 'published', scheduleTemplateId: programmeTemplate },
+          { kind: 'duty', status: 'published', scheduleTemplateId: dutyTemplate },
+        ],
+        items: [
+          { name: 'Cantique de conclusion', order: 20, assigneeId: ids.member, hasConflict: true },
+          { name: 'Lecture de la Bible', order: 10, assigneeId: ids.member, hasConflict: true },
+          { name: 'Nettoyage', kind: 'duty', order: 5, assigneeId: ids.member, hasConflict: true },
+          { name: 'Accueil', kind: 'duty', order: 0, assigneeId: ids.member, hasConflict: true },
+        ],
+      },
+    )
   })
 })
 
