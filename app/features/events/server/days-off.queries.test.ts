@@ -20,8 +20,8 @@ vi.mock('~/shared/infra/db.server', async () => {
     unscopedDb: withItemMock({
       event: { findMany: vi.fn(), findFirst: vi.fn() },
       absence: { findMany: vi.fn(), findFirst: vi.fn() },
-      eventPart: { findMany: itemReads.parts },
-      eventServicePart: { findMany: itemReads.services },
+      programmeItems: { findMany: itemReads.parts },
+      dutyItems: { findMany: itemReads.services },
     }),
   }
 })

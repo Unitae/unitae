@@ -34,7 +34,7 @@ const mockDb = withItemMock({
     findFirst: vi.fn(),
     findMany: vi.fn(),
   },
-  eventPart: {
+  programmeItems: {
     findFirst: vi.fn(),
   },
   schedule: {
@@ -182,7 +182,7 @@ describe('getContentVersion', () => {
     const eventDate = new Date('2026-04-10')
     const assignmentDate = new Date('2026-04-18')
     mockDb.event.findFirst.mockResolvedValue({ updatedAt: eventDate })
-    mockDb.eventPart.findFirst.mockResolvedValue({ updatedAt: assignmentDate })
+    mockDb.programmeItems.findFirst.mockResolvedValue({ updatedAt: assignmentDate })
     mockDb.schedule.findFirst.mockResolvedValue(null)
 
     const result = await getContentVersion(mockDb as never, 'programme', 'midweek', 10, { prepares: true })
@@ -193,7 +193,7 @@ describe('getContentVersion', () => {
   it('takes a schedule published or withdrawn since, its event untouched', async () => {
     const scheduleDate = new Date('2026-04-20')
     mockDb.event.findFirst.mockResolvedValue({ updatedAt: new Date('2026-04-10') })
-    mockDb.eventPart.findFirst.mockResolvedValue({ updatedAt: new Date('2026-04-18') })
+    mockDb.programmeItems.findFirst.mockResolvedValue({ updatedAt: new Date('2026-04-18') })
     mockDb.schedule.findFirst.mockResolvedValue({ updatedAt: scheduleDate })
 
     expect(await getContentVersion(mockDb as never, 'programme', 'midweek', 10, { prepares: true })).toEqual(
@@ -437,7 +437,7 @@ describe('getDynamicPreview programme draft filter', () => {
 describe('getContentVersion programme draft filter', () => {
   it('reads latest event / assignment updatedAt from what members may see only', async () => {
     mockDb.event.findFirst.mockResolvedValue(null)
-    mockDb.eventPart.findFirst.mockResolvedValue(null)
+    mockDb.programmeItems.findFirst.mockResolvedValue(null)
     mockDb.schedule.findFirst.mockResolvedValue(null)
 
     await getContentVersion(mockDb as never, 'programme', 'midweek', 10, { prepares: true })
@@ -446,7 +446,7 @@ describe('getContentVersion programme draft filter', () => {
     expect(eventCall.where).toMatchObject({
       AND: [{ schedules: { some: { status: 'published' } } }],
     })
-    const assignmentCall = mockDb.eventPart.findFirst.mock.calls[0][0]
+    const assignmentCall = mockDb.programmeItems.findFirst.mock.calls[0][0]
     expect(assignmentCall.where).toMatchObject({ schedule: { status: 'published' } })
   })
 })

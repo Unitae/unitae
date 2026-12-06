@@ -103,15 +103,10 @@ async function route(models: { part?: Model; service?: Model }, method: 'findMan
 }
 
 /** A `db.item` mock over the test's part and service mocks. */
-// TEMPORARY (remove when every caller passes programmeItems / dutyItems): the old keys still route, so unmigrated test
-// files keep their mocks.
-type ItemModels = { programmeItems?: Model; dutyItems?: Model; eventPart?: Model; eventServicePart?: Model }
+type ItemModels = { programmeItems?: Model; dutyItems?: Model }
 
 export function itemMock(models: ItemModels) {
-  const byKind = {
-    part: models.programmeItems ?? models.eventPart,
-    service: models.dutyItems ?? models.eventServicePart,
-  }
+  const byKind = { part: models.programmeItems, service: models.dutyItems }
   return {
     findMany: (args: Args) => route(byKind, 'findMany', args),
     findFirst: (args: Args) => route(byKind, 'findFirst', args),
