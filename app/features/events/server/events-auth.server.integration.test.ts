@@ -2,9 +2,10 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { Permission } from '~/shared/types/permission'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -37,9 +38,24 @@ let responsibleRoleId: number
 let serviceRoleId: number
 let unrelatedRoleId: number
 let ownedEventId: number
-let foreignEventId: number
 let ownedServicePartId: number
 let foreignServicePartId: number
+let ownedProgrammePartId: number
+let ownedProgrammeTemplateId: number
+let ownedDutyTemplateId: number
+let otherDutyTemplateId: number
+
+/** The kind's schedule template of a sort, made when missing (the one creator, as the kind's writers make it). */
+async function kindScheduleTemplate(
+  tx: Tx,
+  kindId: number,
+  congregationId: number,
+  kind: ScheduleKind,
+): Promise<number> {
+  const id = await ensureKindScheduleTemplate(tx as never, kindId, congregationId, kind)
+  if (id == null) throw new Error(`kind ${kindId} holds no schedule template of its own`)
+  return id
+}
 
 const allowAll = (_p: Permission) => true
 const allowNone = (_p: Permission) => false
@@ -53,7 +69,7 @@ const {
   templateItemBelongsToTemplate,
   templateOfItem,
 } = await import('./events-auth.server')
-const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
+const { ensureKindScheduleTemplate } = await import('./schedule-templates.server')
 const { setScheduleResponsible } = await import('~/tests/helpers/schedule-responsible')
 const { canChangeEventsOfKind, canFillSchedule } = await import('./schedule-rights.server')
 
@@ -160,64 +176,56 @@ beforeAll(async () => {
       data: { userId: serviceResponsibleId, roleId: serviceRoleId, kind: 'leader', congregationId: primaryCongId },
     })
 
-    await tx.templateResponsible.create({
-      data: { templateId: templateOwnedId, roleId: responsibleRoleId, congregationId: primaryCongId },
-    })
     // The same role is the owned kind's own responsible (D54): Rose changes its events, Sam fills its services only.
     await tx.eventTemplate.update({ where: { id: templateOwnedId }, data: { responsibleRoleId } })
 
-    // Two rows on one template. That this insert succeeds at all is the unique
-    // index doing its new job — before the 20260901120000 migration the key was
-    // (templateId, congregationId) and this would have collided.
-    await tx.templateResponsible.create({
-      data: {
-        templateId: templateOwnedId,
-        roleId: serviceRoleId,
-        scope: ResponsibilityScope.Service,
-        congregationId: primaryCongId,
-      },
-    })
+    // The kind's schedule templates, of each sort, take the responsibles below (9e-1: a type's responsibles are its
+    // schedule templates', never rows of its own).
+    const ownedProgramme = await kindScheduleTemplate(tx, templateOwnedId, primaryCongId, ScheduleKind.Programme)
+    const ownedDuty = await kindScheduleTemplate(tx, templateOwnedId, primaryCongId, ScheduleKind.Duty)
+    ownedProgrammeTemplateId = ownedProgramme
+    ownedDutyTemplateId = ownedDuty
+    // Its schedule templates' responsibles, as « Modèles de planning » sets them (the services one takes the duties alone, D31).
+    await setScheduleResponsible(tx, templateOwnedId, responsibleRoleId, primaryCongId, ResponsibilityScope.Programme)
+    await setScheduleResponsible(tx, templateOwnedId, serviceRoleId, primaryCongId, ResponsibilityScope.Service)
 
-    // One event per template, each with a service part, so the cross-event guard
+    // One event per template, each with a service part (the owned one also a programme part), so the cross-event guard
     // has a real "other event you are not responsible for" to be pointed at.
     const eventDefaults = {
       startDate: new Date('2026-09-08T17:00:00Z'),
       endDate: new Date('2026-09-08T19:00:00Z'),
       createdById: managerId,
-      congregationId: primaryCongId,
     }
-    const ownedEvent = await tx.event.create({
-      data: { name: 'Owned Event', templateId: templateOwnedId, ...eventDefaults },
-    })
-    ownedEventId = ownedEvent.id
-    const foreignEvent = await tx.event.create({
-      data: { name: 'Foreign Event', templateId: templateOtherId, ...eventDefaults },
-    })
-    foreignEventId = foreignEvent.id
+    const ownedWritten = await writeFixtureEvent(
+      tx,
+      primaryCongId,
+      { name: 'Owned Event', templateId: templateOwnedId, ...eventDefaults },
+      {
+        schedules: [
+          { kind: 'programme', scheduleTemplateId: ownedProgramme },
+          { kind: 'duty', scheduleTemplateId: ownedDuty },
+        ],
+        items: [
+          { name: 'Discours', kind: 'programme' },
+          { name: 'Sono', kind: 'duty' },
+        ],
+      },
+    )
+    ownedEventId = ownedWritten.eventId
+    ownedProgrammePartId = ownedWritten.itemIds[0]
+    ownedServicePartId = ownedWritten.itemIds[1]
 
-    const ownedServicePart = await tx.eventServicePart.create({
-      data: { name: 'Sono', eventId: ownedEventId, congregationId: primaryCongId },
-    })
-    const foreignServicePart = await tx.eventServicePart.create({
-      data: { name: 'Sono', eventId: foreignEventId, congregationId: primaryCongId },
-    })
-
-    // The template holds a part and a duty, so it has a schedule template of each kind; as Réglages does after naming
-    // responsibles, they take them (the services one to the duties alone, D31).
-    await tx.templatePart.create({
-      data: { name: 'Discours', order: 0, templateId: templateOwnedId, congregationId: primaryCongId },
-    })
-    await tx.templateServicePart.create({
-      data: { name: 'Sono', key: `sono-${ts}`, templateId: templateOwnedId, congregationId: primaryCongId },
-    })
-    await syncTemplateScheduleTemplates(tx, templateOwnedId, primaryCongId)
-    // Its schedule templates' responsibles, as « Modèles de planning » sets them: a type's old rows give none (plan 9a).
-    await setScheduleResponsible(tx, templateOwnedId, responsibleRoleId, primaryCongId, ResponsibilityScope.Programme)
-    await setScheduleResponsible(tx, templateOwnedId, serviceRoleId, primaryCongId, ResponsibilityScope.Service)
-    // The writers hand out item ids: the mirrored item of each old row, in its event's schedule.
-    await settleFixtureSchedules(tx, primaryCongId)
-    ownedServicePartId = (await tx.item.findUniqueOrThrow({ where: { legacyServiceId: ownedServicePart.id } })).id
-    foreignServicePartId = (await tx.item.findUniqueOrThrow({ where: { legacyServiceId: foreignServicePart.id } })).id
+    otherDutyTemplateId = await kindScheduleTemplate(tx, templateOtherId, primaryCongId, ScheduleKind.Duty)
+    const foreign = await writeFixtureEvent(
+      tx,
+      primaryCongId,
+      { name: 'Foreign Event', templateId: templateOtherId, ...eventDefaults },
+      {
+        schedules: [{ kind: 'duty', scheduleTemplateId: otherDutyTemplateId }],
+        items: [{ name: 'Sono', kind: 'duty' }],
+      },
+    )
+    foreignServicePartId = foreign.itemIds[0]
   })
 
   await withScope(otherCongId, async tx => {
@@ -245,9 +253,7 @@ beforeAll(async () => {
       data: { userId: otherCongResponsibleId, roleId: foreignRole.id, kind: 'leader', congregationId: otherCongId },
     })
 
-    await tx.templateResponsible.create({
-      data: { templateId: templateOtherCongId, roleId: foreignRole.id, congregationId: otherCongId },
-    })
+    await tx.eventTemplate.update({ where: { id: templateOtherCongId }, data: { responsibleRoleId: foreignRole.id } })
   })
 })
 
@@ -260,9 +266,10 @@ afterAll(async () => {
       // A fire-and-forget audit writes on its own connection: its row outlives a rolled-back test and would hold the
       // congregation (AuditLog_congregationId_fkey).
       await tx.auditLog.deleteMany({})
-      await tx.eventServicePart.deleteMany({})
+      await tx.item.deleteMany({})
       await tx.event.deleteMany({})
-      await tx.templateResponsible.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.userRoleAssignment.deleteMany({})
       await tx.role.deleteMany({})
@@ -418,14 +425,8 @@ describe('handover through the role (integration)', () => {
       await tx.userRoleAssignment.create({
         data: { userId: outgoing.id, roleId: role.id, kind: 'leader', congregationId: primaryCongId },
       })
-      await tx.templateResponsible.create({
-        data: { templateId: template.id, roleId: role.id, congregationId: primaryCongId },
-      })
-      // As Réglages does: the template holds a part, so it has a programme schedule template, which takes the role.
-      await tx.templatePart.create({
-        data: { name: 'Discours', order: 0, templateId: template.id, congregationId: primaryCongId },
-      })
-      await syncTemplateScheduleTemplates(tx, template.id, primaryCongId)
+      // As Réglages does: the kind's programme schedule template takes the role.
+      await kindScheduleTemplate(tx, template.id, primaryCongId, ScheduleKind.Programme)
       await setScheduleResponsible(tx, template.id, role.id, primaryCongId)
     })
 
@@ -440,7 +441,7 @@ describe('handover through the role (integration)', () => {
       ),
     ).toBe(false)
 
-    // The handover: one write on the seat. Nothing touches TemplateResponsible.
+    // The handover: one write on the seat. Nothing touches the kind or its schedule templates.
     await withScope(primaryCongId, async tx => {
       await tx.userRoleAssignment.deleteMany({ where: { userId: outgoing.id, roleId: role.id } })
       await tx.userRoleAssignment.create({
@@ -459,14 +460,14 @@ describe('handover through the role (integration)', () => {
       ),
     ).toBe(false)
 
-    // The template row is untouched by the handover — that is the whole claim.
-    const row = await withScope(primaryCongId, tx =>
-      tx.templateResponsible.findFirst({ where: { templateId: template.id } }),
+    // The kind is untouched by the handover — that is the whole claim.
+    const kind = await withScope(primaryCongId, tx =>
+      tx.eventTemplate.findFirst({ where: { id: template.id }, select: { responsibleRoleId: true } }),
     )
-    expect(row?.roleId).toBe(role.id)
+    expect(kind?.responsibleRoleId).toBe(role.id)
 
     await withScope(primaryCongId, async tx => {
-      await tx.templateResponsible.deleteMany({ where: { templateId: template.id } })
+      await tx.scheduleTemplate.deleteMany({ where: { eventKinds: { some: { eventKindId: template.id } } } })
       await tx.eventTemplate.deleteMany({ where: { id: template.id } })
       await tx.userRoleAssignment.deleteMany({ where: { roleId: role.id } })
       await tx.role.deleteMany({ where: { id: role.id } })
@@ -527,14 +528,8 @@ describe('deputies of the responsible role (integration)', () => {
       await tx.memberRoleAssignment.create({
         data: { memberId: people.recordId, roleId: role.id, kind: 'deputy', congregationId: primaryCongId },
       })
-      await tx.templateResponsible.create({
-        data: { templateId: template.id, roleId: role.id, congregationId: primaryCongId },
-      })
-      // As Réglages does: the template holds a part, so it has a programme schedule template, which takes the role.
-      await tx.templatePart.create({
-        data: { name: 'Discours', order: 0, templateId: template.id, congregationId: primaryCongId },
-      })
-      await syncTemplateScheduleTemplates(tx, template.id, primaryCongId)
+      // As Réglages does: the kind's programme schedule template takes the role.
+      await kindScheduleTemplate(tx, template.id, primaryCongId, ScheduleKind.Programme)
       await setScheduleResponsible(tx, template.id, role.id, primaryCongId)
     })
 
@@ -547,7 +542,7 @@ describe('deputies of the responsible role (integration)', () => {
     }
 
     await withScope(primaryCongId, async tx => {
-      await tx.templateResponsible.deleteMany({ where: { templateId: template.id } })
+      await tx.scheduleTemplate.deleteMany({ where: { eventKinds: { some: { eventKindId: template.id } } } })
       await tx.eventTemplate.deleteMany({ where: { id: template.id } })
       await tx.userRoleAssignment.deleteMany({ where: { roleId: role.id } })
       await tx.memberRoleAssignment.deleteMany({ where: { roleId: role.id } })
@@ -557,37 +552,6 @@ describe('deputies of the responsible role (integration)', () => {
       })
       await tx.member.deleteMany({ where: { id: people.recordId } })
     })
-  })
-})
-
-describe('responsibility scope (integration)', () => {
-  // The scopes decide no right (schedule-rights.server.integration.test.ts does): the sync reads them, until 6a-2.
-  it('still allows only one role per scope on a template', async () => {
-    await expect(
-      withScope(primaryCongId, tx =>
-        tx.templateResponsible.create({
-          data: {
-            templateId: templateOwnedId,
-            roleId: unrelatedRoleId,
-            scope: ResponsibilityScope.Service,
-            congregationId: primaryCongId,
-          },
-        }),
-      ),
-    ).rejects.toThrow()
-  })
-
-  // The CHECK constraint. The sync reads the two scopes only: an unrecognised one would silently delegate to
-  // nobody, so it has to fail at the write instead.
-  it('rejects a scope outside the catalogue', async () => {
-    await expect(
-      withScope(primaryCongId, tx =>
-        tx.$executeRawUnsafe(
-          `INSERT INTO "TemplateResponsible" ("templateId", "roleId", "scope", "congregationId")
-           VALUES (${templateOwnedId}, ${unrelatedRoleId}, 'territories', ${primaryCongId})`,
-        ),
-      ),
-    ).rejects.toThrow()
   })
 })
 
@@ -624,16 +588,9 @@ describe('assignmentBelongsToEvent (integration)', () => {
   })
 
   it('accepts the programme part that really sits on the event', async () => {
-    const result = await withScope(primaryCongId, async tx => {
-      const part = await tx.eventPart.create({
-        data: { name: 'Discours', eventId: ownedEventId, congregationId: primaryCongId },
-      })
-      await settleFixtureSchedules(tx, primaryCongId)
-      const item = await tx.item.findUniqueOrThrow({ where: { legacyPartId: part.id } })
-      const belongs = await assignmentBelongsToEvent(tx, 'part', item.id, ownedEventId, primaryCongId)
-      await tx.eventPart.delete({ where: { id: part.id } })
-      return belongs
-    })
+    const result = await withScope(primaryCongId, tx =>
+      assignmentBelongsToEvent(tx, 'part', ownedProgrammePartId, ownedEventId, primaryCongId),
+    )
     expect(result).toBe(true)
   })
 
@@ -655,44 +612,47 @@ describe('templateItemBelongsToTemplate (integration)', () => {
 
   beforeAll(async () => {
     await withScope(primaryCongId, async tx => {
+      const otherProgrammeTemplateId = await kindScheduleTemplate(
+        tx,
+        templateOtherId,
+        primaryCongId,
+        ScheduleKind.Programme,
+      )
       const part = { order: 0, congregationId: primaryCongId }
-      ownedPartId = (await tx.templatePart.create({ data: { name: 'Lecture', templateId: templateOwnedId, ...part } }))
-        .id
-      otherPartId = (await tx.templatePart.create({ data: { name: 'Lecture', templateId: templateOtherId, ...part } }))
-        .id
+      ownedPartId = (
+        await tx.templateItem.create({
+          data: { name: 'Lecture', scheduleTemplateId: ownedProgrammeTemplateId, ...part },
+        })
+      ).id
+      otherPartId = (
+        await tx.templateItem.create({
+          data: { name: 'Lecture', scheduleTemplateId: otherProgrammeTemplateId, ...part },
+        })
+      ).id
       const service = { name: 'Sono', key: `sono-${ts}`, congregationId: primaryCongId }
-      ownedServiceId = (await tx.templateServicePart.create({ data: { templateId: templateOwnedId, ...service } })).id
-      otherServiceId = (await tx.templateServicePart.create({ data: { templateId: templateOtherId, ...service } })).id
+      ownedServiceId = (await tx.templateItem.create({ data: { scheduleTemplateId: ownedDutyTemplateId, ...service } }))
+        .id
+      otherServiceId = (await tx.templateItem.create({ data: { scheduleTemplateId: otherDutyTemplateId, ...service } }))
+        .id
     })
   })
 
-  // The editor posts the template item's id (plan 9c): the old rows' ids are translated through the items they mirror.
-  const itemOf = (legacyPartId: number | null, legacyServiceId: number | null) =>
-    withScope(primaryCongId, tx =>
-      tx.templateItem.findFirstOrThrow({
-        where: { congregationId: primaryCongId, legacyPartId, legacyServiceId },
-        select: { id: true },
-      }),
-    ).then(item => item.id)
-
   it('accepts a part and a service of the template, by their item ids', async () => {
-    const [ownedPart, ownedService] = [await itemOf(ownedPartId, null), await itemOf(null, ownedServiceId)]
     const part = await withScope(primaryCongId, tx =>
-      templateItemBelongsToTemplate(tx, 'part', ownedPart, templateOwnedId, primaryCongId),
+      templateItemBelongsToTemplate(tx, 'part', ownedPartId, templateOwnedId, primaryCongId),
     )
     const service = await withScope(primaryCongId, tx =>
-      templateItemBelongsToTemplate(tx, 'service', ownedService, templateOwnedId, primaryCongId),
+      templateItemBelongsToTemplate(tx, 'service', ownedServiceId, templateOwnedId, primaryCongId),
     )
     expect([part, service]).toEqual([true, true])
   })
 
   it('refuses a part and a service of another template', async () => {
-    const [otherPart, otherService] = [await itemOf(otherPartId, null), await itemOf(null, otherServiceId)]
     const part = await withScope(primaryCongId, tx =>
-      templateItemBelongsToTemplate(tx, 'part', otherPart, templateOwnedId, primaryCongId),
+      templateItemBelongsToTemplate(tx, 'part', otherPartId, templateOwnedId, primaryCongId),
     )
     const service = await withScope(primaryCongId, tx =>
-      templateItemBelongsToTemplate(tx, 'service', otherService, templateOwnedId, primaryCongId),
+      templateItemBelongsToTemplate(tx, 'service', otherServiceId, templateOwnedId, primaryCongId),
     )
     expect([part, service]).toEqual([false, false])
   })
@@ -704,74 +664,15 @@ describe('templateItemBelongsToTemplate (integration)', () => {
     expect(result).toBe(false)
   })
 
-  it('translates an old row id to its item, and an item id to the same item', async () => {
-    const ownedItem = await itemOf(ownedPartId, null)
-    const byLegacy = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { legacyId: ownedPartId }, 'part', templateOwnedId, primaryCongId),
-    )
+  it('answers the item of the template by its id, and nothing for a non-positive id', async () => {
     const byItem = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { templateItemId: ownedItem }, 'part', templateOwnedId, primaryCongId),
+      templateOfItem(tx, ownedPartId, 'part', templateOwnedId, primaryCongId),
     )
-    expect(byLegacy).toEqual({ id: ownedItem })
-    expect(byItem).toEqual({ id: ownedItem })
-  })
-
-  it('lets the item id win over the old row id beside it, never reading the old id as another item’s', async () => {
-    const ownedItem = await itemOf(ownedPartId, null)
-    const otherItem = await itemOf(otherPartId, null)
-    // The item named is not the template's: the old id of the owned part does not rescue it.
-    const notOwned = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { templateItemId: otherItem, legacyId: ownedPartId }, 'part', templateOwnedId, primaryCongId),
-    )
-    // The item named is the template's: the other template’s old id beside it is ignored.
-    const owned = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { templateItemId: ownedItem, legacyId: otherPartId }, 'part', templateOwnedId, primaryCongId),
-    )
-    expect(notOwned).toBeNull()
-    expect(owned).toEqual({ id: ownedItem })
-  })
-
-  it('refuses an old row id of another template', async () => {
-    const translated = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { legacyId: otherPartId }, 'part', templateOwnedId, primaryCongId),
-    )
-    expect(translated).toBeNull()
-  })
-
-  // The page ids of a direct item are negative (plan 9c): no legacy lookup may match them, and an old id that
-  // happens to equal another item's own id must not reach that item.
-  it('refuses a non-positive old id: a page id of a direct item never matches a row', async () => {
-    const ownedItem = await itemOf(ownedPartId, null)
     const negative = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { legacyId: -ownedItem }, 'part', templateOwnedId, primaryCongId),
+      templateOfItem(tx, -1, 'part', templateOwnedId, primaryCongId),
     )
-    const zero = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { legacyId: 0 }, 'part', templateOwnedId, primaryCongId),
-    )
-    expect([negative, zero]).toEqual([null, null])
-  })
-
-  it('never reads an old id as an item id: it answers only the item that mirrors that old row', async () => {
-    const ownedItem = await itemOf(ownedPartId, null)
-    // An old id equal to the owned item's own id is looked up as a legacy key: it answers the owned template's item
-    // mirroring that old row, if any, and never the item whose id it equals.
-    const mirror = await withScope(primaryCongId, tx =>
-      tx.templateItem.findFirst({
-        where: { congregationId: primaryCongId, templateId: templateOwnedId, legacyPartId: ownedItem },
-        select: { id: true },
-      }),
-    )
-    const translated = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { legacyId: ownedItem }, 'part', templateOwnedId, primaryCongId),
-    )
-    expect(translated).toEqual(mirror == null ? null : { id: mirror.id })
-  })
-
-  it('refuses a non-positive item id even beside a valid old id: the item id wins and is refused', async () => {
-    const ownedPart = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { templateItemId: -1, legacyId: ownedPartId }, 'part', templateOwnedId, primaryCongId),
-    )
-    expect(ownedPart).toBeNull()
+    expect(byItem).toEqual({ id: ownedPartId })
+    expect(negative).toBeNull()
   })
 })
 
