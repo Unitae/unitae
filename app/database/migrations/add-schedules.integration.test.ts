@@ -85,6 +85,7 @@ function snapshot(): Promise<Result> {
           'eventPart',
           'eventServicePart',
           'eventStatus',
+          'withoutOwnerCheck',
         )
         const stamp = `schedules-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
         const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id

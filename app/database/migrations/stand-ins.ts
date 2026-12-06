@@ -11,8 +11,8 @@
  * - No foreign keys to the dropped tables or to a congregation: a fixture must not depend on rows the drop removes.
  *   The Role foreign keys of the allowed-role and responsible tables are kept, ON DELETE CASCADE as the real ones
  *   are, because Role survives PR 9e-2 and a role's deletion has to take these rows the same way.
- * - Only ever executed inside the test's transaction, which the fixture rolls back. Nothing here is
- *   a DROP.
+ * - Only ever executed inside the test's transaction, which the fixture rolls back. Nothing here drops
+ *   a table or a column: `withoutOwnerCheck` only lifts a check the replayed migrations never met.
  */
 
 export const STAND_INS = {
@@ -133,6 +133,11 @@ export const STAND_INS = {
     `ALTER TABLE "EventTemplate" ADD COLUMN IF NOT EXISTS "generatedUntil" TEXT`,
   ],
   templateItemTemplateId: `ALTER TABLE "TemplateItem" ADD COLUMN IF NOT EXISTS "templateId" INTEGER`,
+  // The owner check came with 20261220090000, after the migrations whose backfills a test replays over the whole
+  // database (add_schedules, catch_up_schedules). Their step deleting the schedule templates no kind uses takes the
+  // schedule template off any template item other suites left in one, which then has no owner: lifted for the
+  // transaction, as those migrations ran without it.
+  withoutOwnerCheck: `ALTER TABLE "TemplateItem" DROP CONSTRAINT IF EXISTS "TemplateItem_owner_check"`,
   legacyKeys: [
     `ALTER TABLE "Item" ADD COLUMN IF NOT EXISTS "legacyPartId" INTEGER`,
     `ALTER TABLE "Item" ADD COLUMN IF NOT EXISTS "legacyServiceId" INTEGER`,
