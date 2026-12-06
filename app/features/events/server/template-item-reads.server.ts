@@ -17,8 +17,8 @@ export interface TemplateItemKindFields {
 }
 
 /**
- * An item's kind: a programme's items are parts, a duty schedule's duties. An item no schedule template holds (none is
- * written since 9e-1; the 9e-2 backfill makes every item placed) is a duty when it has a catalogue key, a part when it has none.
+ * An item's kind: a programme's items are parts, a duty schedule's duties. Every template item sits in a schedule template
+ * (NOT NULL since PR 9e-2); the key fallback only answers a row handed in without its schedule template.
  */
 export function templateItemKind(item: TemplateItemKindFields): TemplateItemKind {
   if (item.scheduleTemplate?.kind === ScheduleKind.Programme) return 'part'
@@ -29,11 +29,11 @@ export function templateItemKind(item: TemplateItemKindFields): TemplateItemKind
 // The same rule as templateItemKind, as where clauses: a reader filters in the query with these and counts with the function.
 /** The parts of a kind or of a schedule template: the items templateItemKind calls parts. */
 export const TEMPLATE_PART_ITEMS = {
-  OR: [{ scheduleTemplate: { kind: ScheduleKind.Programme } }, { scheduleTemplateId: null, key: null }],
+  scheduleTemplate: { kind: ScheduleKind.Programme },
 } satisfies Prisma.TemplateItemWhereInput
 /** The duties of a kind or of a schedule template. */
 export const TEMPLATE_SERVICE_ITEMS = {
-  OR: [{ scheduleTemplate: { kind: ScheduleKind.Duty } }, { scheduleTemplateId: null, key: { not: null } }],
+  scheduleTemplate: { kind: ScheduleKind.Duty },
 } satisfies Prisma.TemplateItemWhereInput
 
 /** What a reader selects of a template item to project it: its kind, its keys, its allowed roles and its order. */

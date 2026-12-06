@@ -144,11 +144,6 @@ model Congregation {
   auditLogs                    AuditLog[]
 
   eventTemplates                  EventTemplate[]
-  templateParts                   TemplatePart[] @ignore
-  templateServiceParts            TemplateServicePart[] @ignore
-  eventParts                      EventPart[] @ignore
-  eventServiceParts               EventServicePart[] @ignore
-  templateResponsibles            TemplateResponsible[] @ignore
   scheduleTemplates               ScheduleTemplate[]
   eventKindScheduleTemplates      EventKindScheduleTemplate[]
   eventKindFields                 EventKindField[]
@@ -156,17 +151,12 @@ model Congregation {
   eventFieldValues                EventFieldValue[]
   eventAudiences                  EventAudience[]
   schedules                       Schedule[]
-  templatePartAllowedRoles        TemplatePartAllowedRole[] @ignore
-  eventPartAllowedRoles           EventPartAllowedRole[] @ignore
-  templateServicePartAllowedRoles TemplateServicePartAllowedRole[] @ignore
-  eventServicePartAllowedRoles    EventServicePartAllowedRole[] @ignore
   templateItems                   TemplateItem[]
   templateItemAllowedRoles        TemplateItemAllowedRole[]
   items                           Item[]
   itemAllowedRoles                ItemAllowedRole[]
   scheduleTemplateRooms           ScheduleTemplateRoom[]
   scheduleRooms                   ScheduleRoom[]
-  templatePartRooms               TemplatePartRoom[] @ignore
   templateItemRooms               TemplateItemRoom[]
   itemRooms                       ItemRoom[]
   partPresets                     PartPreset[]
@@ -268,9 +258,6 @@ model Member {
   attributions                Attribution[]       @relation("publisher")
   activities                  PublisherActivity[] @relation("publisherActivity")
   pioneerEnrolments           PioneerEnrolment[]
-  eventPartsAsAssignee        EventPart[]         @relation("partAssignee") @ignore
-  eventPartsAsAssistant       EventPart[]         @relation("partAssistant") @ignore
-  eventServicePartsAsAssignee EventServicePart[]  @relation("servicePartAssignee") @ignore
   itemsAsAssignee             Item[]              @relation("itemAssignee")
   itemsAsAssistant            Item[]              @relation("itemAssistant")
   itemRoomsAsAssignee         ItemRoom[]          @relation("itemRoomAssignee")
@@ -412,15 +399,10 @@ model Role {
   members           UserRoleAssignment[]
   memberAssignments MemberRoleAssignment[]
 
-  allowedForTemplateParts          TemplatePartAllowedRole[] @ignore
-  allowedForEventParts             EventPartAllowedRole[] @ignore
-  allowedForTemplateServiceParts   TemplateServicePartAllowedRole[] @ignore
-  allowedForEventServiceParts      EventServicePartAllowedRole[] @ignore
   allowedForTemplateItems          TemplateItemAllowedRole[]
   allowedForItems                  ItemAllowedRole[]
   allowedForBoardSections          BoardSectionVisibilityRole[]
   allowedForTerritoryKinds         TerritoryKindAllowedRole[]
-  templateResponsibilities         TemplateResponsible[]            @relation("templateResponsible") @ignore
   scheduleTemplateResponsibilities ScheduleTemplate[]               @relation("scheduleTemplateResponsible")
   eventKindResponsibilities        EventTemplate[]                  @relation("eventKindResponsible")
   audienceOf                       EventAudience[]
@@ -1064,7 +1046,6 @@ model Event {
   // Whole days (D14, D59): startDate is its first day at 00:00 and endDate its last day at 23:59, in the congregation's
   // zone, and no hours show. Copied from its kind at creation (D53); a single event may run longer than its kind.
   allDay      Boolean  @default(false)
-  status      String   @default("draft") @ignore
   // For its `audience` only (and whoever prepares it or is assigned on it), not for the whole congregation. Apart from
   // the rows: an audience whose groups, roles and people are all gone stays private.
   restricted  Boolean  @default(false)
@@ -1072,11 +1053,8 @@ model Event {
   template   EventTemplate? @relation("templateEvents", fields: [templateId], references: [id])
   templateId Int?
 
-  eventParts        EventPart[] @ignore
-  eventServiceParts EventServicePart[] @ignore
   items             Item[]
-  // Its programme and duty schedules, each published on its own. Written beside `status` and the items' `eventId`
-  // until the readers move to them.
+  // Its programme and duty schedules, each published on its own.
   schedules         Schedule[]
   attendance        Attendance?
   // Its answers to its kind's questions (spec D15).
@@ -1130,12 +1108,6 @@ model EventTemplate {
   name        String
   key         String
   description String  @default("")
-  // The four below are not written or read by the app since 8a-3b: a kind's repetitions (RecurrenceRule) hold its weekday
-  // and hours. Dropped with Event.status in PR 9e (plan 16); an archive from before 2.34 is read for them on restore.
-  weekDay     Int? @ignore
-  isRecurring Boolean @default(true) @ignore
-  startTime   String  @default("19:00") @ignore
-  endTime     String  @default("21:00") @ignore
   color       String  @default("#cfcfcf")
 
   // How its events count in attendance: 'none' | 'midweek' | 'weekend' | 'separate' (kept apart from averages and
@@ -1146,9 +1118,6 @@ model EventTemplate {
   // EventTemplate_attendance_one_day_check (a kind lasting several days is never counted, D23).
   wholeDays      Boolean @default(false)
   durationDays   Int     @default(1)
-  // Not written by the app since 8a-3b (the repetition's own mark is RecurrenceRule.generatedUntil); dropped in PR 9e
-  // (plan 16). A local day `YYYY-MM-DD`, inclusive, like every other day in the events model.
-  generatedUntil String? @ignore
 
   // The audience its new events and repetitions start with (spec D62), `restricted` apart from the rows as on an event.
   // Never on a midweek or weekend kind (EventTemplate_restricted_check).
@@ -1160,11 +1129,7 @@ model EventTemplate {
   responsibleRole   Role? @relation("eventKindResponsible", fields: [responsibleRoleId], references: [id], onDelete: SetNull)
   responsibleRoleId Int?
 
-  parts             TemplatePart[] @ignore
-  serviceParts      TemplateServicePart[] @ignore
-  items             TemplateItem[] @ignore
   events            Event[]                     @relation("templateEvents")
-  responsibles      TemplateResponsible[] @ignore
   // The schedule templates its events start with, in order: the event kind's suggestions (plan T2: this row is the kind).
   scheduleTemplates EventKindScheduleTemplate[]
   // The questions each of its events answers (spec D15, D59, D60), in order.
@@ -1183,144 +1148,6 @@ model EventTemplate {
   @@unique([key, congregationId])
   @@unique([id, congregationId])
   @@index([responsibleRoleId])
-}
-
-model TemplatePart {
-  id                   Int     @id @default(autoincrement())
-  name                 String
-  section              String  @default("")
-  track                String  @default("")
-  trackOrder           Int?
-  order                Int
-  durationMin          Int?
-  allowExternalSpeaker Boolean @default(false)
-  // Per-part display labels for the two role slots. Null means "use the
-  // generic i18n default" — see app/features/events/model/part-labels.ts.
-  speakerLabel         String?
-  readerLabel          String?
-
-  // The kind it is filed under: null for an item of a schedule template no kind uses (6a-1c-2), its own then.
-  template   EventTemplate? @relation(fields: [templateId], references: [id], onDelete: Cascade)
-  templateId Int?
-
-  // What kind of part this is. The preset owns capability (reader slot, slot
-  // labels, external-speaker eligibility, share message); this row owns the
-  // defaults (name, section, duration) that a part may later override.
-  preset   PartPreset? @relation(fields: [presetId], references: [id], onDelete: SetNull)
-  presetId Int?
-
-  // The schedule template it belongs to. Written beside `templateId` until the readers move to schedule templates.
-  scheduleTemplate   ScheduleTemplate? @relation(fields: [scheduleTemplateId], references: [id], onDelete: SetNull)
-  scheduleTemplateId Int?
-
-  eventParts   EventPart[]
-  allowedRoles TemplatePartAllowedRole[]
-  rooms        TemplatePartRoom[]
-
-  congregation   Congregation @relation(fields: [congregationId], references: [id])
-  congregationId Int
-
-  @@unique([id, congregationId])
-  @@index([templateId])
-  @@index([presetId])
-  @@index([scheduleTemplateId])
-  @@ignore
-}
-
-model TemplateServicePart {
-  id    Int    @id @default(autoincrement())
-  name  String
-  key   String
-  // Where it sits in the template's services: a new one goes last; new programmes copy it.
-  order Int    @default(0)
-
-  // The kind it is filed under: null for an item of a schedule template no kind uses (6a-1c-2), its own then.
-  template   EventTemplate? @relation(fields: [templateId], references: [id], onDelete: Cascade)
-  templateId Int?
-
-  preset   PartPreset? @relation(fields: [presetId], references: [id], onDelete: SetNull)
-  presetId Int?
-
-  // The schedule template it belongs to. Written beside `templateId` until the readers move to schedule templates.
-  scheduleTemplate   ScheduleTemplate? @relation(fields: [scheduleTemplateId], references: [id], onDelete: SetNull)
-  scheduleTemplateId Int?
-
-  eventServiceParts EventServicePart[]
-  allowedRoles      TemplateServicePartAllowedRole[]
-
-  congregation   Congregation @relation(fields: [congregationId], references: [id])
-  congregationId Int
-
-  @@unique([id, congregationId])
-  @@index([templateId])
-  @@index([presetId])
-  @@index([scheduleTemplateId])
-  @@ignore
-}
-
-model EventPart {
-  id          Int     @id @default(autoincrement())
-  topic       String  @default("")
-  note        String  @default("")
-  hasConflict Boolean @default(false)
-
-  // Inline fields (copied from template part on generation, or set manually for custom parts)
-  name         String  @default("")
-  section      String  @default("")
-  track        String  @default("")
-  trackOrder   Int?
-  order        Int     @default(0)
-  durationMin  Int?
-  // Per-part display labels for the two role slots. Denormalized from the
-  // template at apply time so historical assignments stay stable when the
-  // template later changes. Null → i18n default (part-labels.ts helper).
-  speakerLabel String?
-  readerLabel  String?
-
-  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  eventId Int
-
-  // The event's programme schedule. Through (scheduleId, eventId), so the schedule is always one of this event's. Null on
-  // a row the previous image wrote, until the next release's backfill.
-  schedule   Schedule? @relation(fields: [scheduleId, eventId], references: [id, eventId], onDelete: Cascade)
-  scheduleId Int?
-
-  part   TemplatePart? @relation(fields: [partId], references: [id], onDelete: SetNull)
-  partId Int?
-
-  // Carried from the template part at generation time. Unlike the label and
-  // duration fields above, nothing is denormalized off the preset: the share
-  // message is resolved live so an improved wording applies to assignments
-  // that already exist.
-  preset   PartPreset? @relation(fields: [presetId], references: [id], onDelete: SetNull)
-  presetId Int?
-
-  assignee   Member? @relation("partAssignee", fields: [assigneeId], references: [id])
-  assigneeId Int?
-
-  assistant   Member? @relation("partAssistant", fields: [assistantId], references: [id])
-  assistantId Int?
-
-  allowExternalSpeaker Boolean @default(false)
-
-  externalSpeaker   ExternalSpeaker? @relation(fields: [externalSpeakerId], references: [id], onDelete: SetNull)
-  externalSpeakerId Int?
-
-  allowedRoles EventPartAllowedRole[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  congregation   Congregation @relation(fields: [congregationId], references: [id])
-  congregationId Int
-
-  @@unique([id, congregationId])
-  @@index([externalSpeakerId])
-  @@index([eventId])
-  @@index([partId])
-  @@index([presetId])
-  @@index([scheduleId])
-  @@ignore
 }
 
 model ExternalSpeaker {
@@ -1345,7 +1172,6 @@ model ExternalSpeaker {
   speakerCongregation   SpeakerCongregation? @relation(fields: [speakerCongregationId], references: [id], onDelete: SetNull)
   speakerCongregationId Int?
 
-  eventParts EventPart[] @ignore
   items      Item[]
   itemRooms  ItemRoom[]
 
@@ -1433,49 +1259,6 @@ model SpeakerCongregation {
   @@unique([congregationId, nameNormalized])
 }
 
-model EventServicePart {
-  id          Int     @id @default(autoincrement())
-  note        String  @default("")
-  hasConflict Boolean @default(false)
-
-  // Inline field (copied from template service part on generation, or set manually)
-  name  String @default("")
-  // Where it sits in the event's services: copied from the template's on generation, a new one goes last.
-  order Int    @default(0)
-
-  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  eventId Int
-
-  // The event's duty schedule. Through (scheduleId, eventId), so the schedule is always one of this event's. Null on a
-  // row the previous image wrote, until the next release's backfill.
-  schedule   Schedule? @relation(fields: [scheduleId, eventId], references: [id, eventId], onDelete: Cascade)
-  scheduleId Int?
-
-  servicePart   TemplateServicePart? @relation(fields: [servicePartId], references: [id], onDelete: SetNull)
-  servicePartId Int?
-
-  preset   PartPreset? @relation(fields: [presetId], references: [id], onDelete: SetNull)
-  presetId Int?
-
-  assignee   Member? @relation("servicePartAssignee", fields: [assigneeId], references: [id])
-  assigneeId Int?
-
-  allowedRoles EventServicePartAllowedRole[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  congregation   Congregation @relation(fields: [congregationId], references: [id])
-  congregationId Int
-
-  @@unique([id, congregationId])
-  @@index([eventId])
-  @@index([servicePartId])
-  @@index([presetId])
-  @@index([scheduleId])
-  @@ignore
-}
-
 // What a programme part *is*, and what it *can do* — a talk, a Sujet, a
 // Watchtower study. Congregation-scoped and congregation-creatable.
 //
@@ -1483,13 +1266,13 @@ model EventServicePart {
 //   PartPreset   — identity + capability: the reader slot, the slot labels,
 //                  the external-speaker rule, the share message. Never
 //                  overridable on a part.
-//   TemplatePart — defaults (name, section, duration) so they aren't retyped.
-//   EventPart    — the instance, free to override anything the template set.
+//   TemplateItem — defaults (name, section, duration) so they aren't retyped.
+//   Item         — the instance, free to override anything the template set.
 //
 // Eligibility — which roles may fill a slot — is deliberately NOT in that
 // first layer, though it was until the 20260824 migration. Two parts of the
 // same kind can be done by different roles depending on where they sit in the
-// programme, so it belongs to the part. Only TemplatePart and EventPart carry
+// programme, so it belongs to the part. Only TemplateItem and Item carry
 // allowedRoles; a new field goes here only if it is true of every occurrence
 // of the kind.
 //
@@ -1534,10 +1317,6 @@ model PartPreset {
   // the isSystemTemplate() convention on EventTemplate.
   isSystem Boolean @default(false)
 
-  templateParts        TemplatePart[] @ignore
-  eventParts           EventPart[] @ignore
-  templateServiceParts TemplateServicePart[] @ignore
-  eventServiceParts    EventServicePart[] @ignore
   templateItems        TemplateItem[]
   items                Item[]
 
@@ -1552,76 +1331,12 @@ model PartPreset {
   @@index([congregationId])
 }
 
-model TemplatePartAllowedRole {
-  part   TemplatePart @relation(fields: [partId], references: [id], onDelete: Cascade)
-  partId Int
-  role   Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  roleId Int
-  asKind String
-
-  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
-  congregationId Int
-
-  @@id([partId, roleId, asKind])
-  @@index([roleId])
-  @@index([congregationId])
-  @@ignore
-}
-
-model EventPartAllowedRole {
-  eventPart   EventPart @relation(fields: [eventPartId], references: [id], onDelete: Cascade)
-  eventPartId Int
-  role        Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  roleId      Int
-  asKind      String
-
-  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
-  congregationId Int
-
-  @@id([eventPartId, roleId, asKind])
-  @@index([roleId])
-  @@index([congregationId])
-  @@ignore
-}
-
-model TemplateServicePartAllowedRole {
-  servicePart   TemplateServicePart @relation(fields: [servicePartId], references: [id], onDelete: Cascade)
-  servicePartId Int
-  role          Role                @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  roleId        Int
-
-  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
-  congregationId Int
-
-  @@id([servicePartId, roleId])
-  @@index([roleId])
-  @@index([congregationId])
-  @@ignore
-}
-
-model EventServicePartAllowedRole {
-  eventServicePart   EventServicePart @relation(fields: [eventServicePartId], references: [id], onDelete: Cascade)
-  eventServicePartId Int
-  role               Role             @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  roleId             Int
-
-  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
-  congregationId Int
-
-  @@id([eventServicePartId, roleId])
-  @@index([roleId])
-  @@index([congregationId])
-  @@ignore
-}
-
-// A part or a duty of a schedule template (plan T12): one table where TemplatePart and TemplateServicePart are two.
-// Until the writers move to it, triggers copy every write of those tables here (add_items migration), keyed by
-// `legacyPartId` / `legacyServiceId`; nothing writes it directly but `allowsGroup` / `allowsText`, which the old tables
-// never had (the archive restore writes them). Programme columns stay at their defaults on a duty.
+// A part or a duty of a schedule template (plan T12): one table for what were two. Each belongs to a schedule template
+// (D11: deleted with it). Programme columns stay at their defaults on a duty.
 model TemplateItem {
   id                   Int     @id @default(autoincrement())
   name                 String
-  // A duty's catalogue key, copied from TemplateServicePart.key; null on a part.
+  // A duty's catalogue key; null on a part.
   key                  String?
   section              String  @default("")
   track                String  @default("")
@@ -1636,17 +1351,11 @@ model TemplateItem {
   allowsGroup          Boolean @default(false)
   allowsText           Boolean @default(false)
 
-  // Nullable from the start: the template stops owning its items once they live in schedule templates.
-  template           EventTemplate?    @relation(fields: [templateId], references: [id], onDelete: Cascade) @ignore
-  templateId         Int? @ignore
-  scheduleTemplate   ScheduleTemplate? @relation(fields: [scheduleTemplateId], references: [id], onDelete: SetNull)
-  scheduleTemplateId Int?
+  // Its schedule template (its type's, or one it shares): a template item goes with it (D11).
+  scheduleTemplate   ScheduleTemplate @relation(fields: [scheduleTemplateId], references: [id], onDelete: Cascade)
+  scheduleTemplateId Int
   preset             PartPreset?       @relation(fields: [presetId], references: [id], onDelete: SetNull)
   presetId           Int?
-
-  // The row it mirrors, at most one (TemplateItem_legacy_check). Dropped with the old tables.
-  legacyPartId    Int? @unique @ignore
-  legacyServiceId Int? @unique @ignore
 
   items        Item[]
   allowedRoles TemplateItemAllowedRole[]
@@ -1656,7 +1365,6 @@ model TemplateItem {
   congregationId Int
 
   @@unique([id, congregationId])
-  @@index([templateId])
   @@index([scheduleTemplateId])
   @@index([presetId])
 }
@@ -1678,9 +1386,7 @@ model TemplateItemAllowedRole {
   @@index([congregationId])
 }
 
-// A part or a duty of one event's schedule (plan T12): one table where EventPart and EventServicePart are two. The
-// app writes it directly; the triggers still copy what the old tables receive (the previous image during a rollout, the
-// demo seed, an archive import), keyed by `legacyPartId` / `legacyServiceId`, which stay null on an item made here.
+// A part or a duty of one event's schedule (plan T12): one table for what were two. Each belongs to its schedule.
 model Item {
   id           Int     @id @default(autoincrement())
   name         String  @default("")
@@ -1697,10 +1403,9 @@ model Item {
 
   event      Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
   eventId    Int
-  // Through (scheduleId, eventId), as on the old items. Set by the app's writers; null only on a row the triggers copied
-  // before it had a schedule.
-  schedule   Schedule? @relation(fields: [scheduleId, eventId], references: [id, eventId], onDelete: Cascade)
-  scheduleId Int?
+  // Through (scheduleId, eventId): the schedule goes with the item (NOT NULL since PR 9e-2).
+  schedule   Schedule @relation(fields: [scheduleId, eventId], references: [id, eventId], onDelete: Cascade)
+  scheduleId Int
 
   templateItem   TemplateItem? @relation(fields: [templateItemId], references: [id], onDelete: SetNull)
   templateItemId Int?
@@ -1723,10 +1428,6 @@ model Item {
   assigneeGroup        PublisherGroup?  @relation("itemAssigneeGroup", fields: [assigneeGroupId], references: [id], onDelete: SetNull)
   assigneeGroupId      Int?
   assigneeText         String?
-
-  // The row it mirrors, at most one (Item_legacy_check). Dropped with the old tables.
-  legacyPartId    Int? @unique @ignore
-  legacyServiceId Int? @unique @ignore
 
   allowedRoles ItemAllowedRole[]
   rooms        ItemRoom[]
@@ -1779,8 +1480,6 @@ model ScheduleTemplate {
   responsibleRole   Role? @relation("scheduleTemplateResponsible", fields: [responsibleRoleId], references: [id], onDelete: SetNull)
   responsibleRoleId Int?
 
-  parts        TemplatePart[] @ignore
-  serviceParts TemplateServicePart[] @ignore
   items        TemplateItem[]
   eventKinds   EventKindScheduleTemplate[]
   schedules    Schedule[]
@@ -1841,8 +1540,6 @@ model Schedule {
   // 'draft' | 'published'. Constrained in SQL by Schedule_status_check.
   status String  @default("draft")
 
-  parts        EventPart[] @ignore
-  serviceParts EventServicePart[] @ignore
   items        Item[]
   rooms        ScheduleRoom[]
 
@@ -1872,7 +1569,6 @@ model ScheduleTemplateRoom {
 
   scheduleTemplate   ScheduleTemplate   @relation(fields: [scheduleTemplateId], references: [id], onDelete: Cascade)
   scheduleTemplateId Int
-  parts              TemplatePartRoom[] @ignore
   items              TemplateItemRoom[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
@@ -1910,24 +1606,8 @@ model ScheduleRoom {
   @@index([scheduleId])
 }
 
-/// The rooms a template part is held in: the main room alone for the whole congregation, several in parallel.
-model TemplatePartRoom {
-  templatePart   TemplatePart         @relation(fields: [templatePartId], references: [id], onDelete: Cascade)
-  templatePartId Int
-  room           ScheduleTemplateRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  roomId         Int
-
-  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
-  congregationId Int
-
-  @@id([templatePartId, roomId])
-  @@index([roomId])
-  @@ignore
-}
-
 /// The rooms a template item is held in: the main room alone for the whole congregation, several in parallel. The item
-/// twin of TemplatePartRoom (plan 9c): an old row's room rows are mirrored onto it, and a directly written part gets its
-/// rooms from the item trigger.
+/// rooms of a template item, held in the main room alone for the whole congregation, several in parallel (plan 9c).
 model TemplateItemRoom {
   templateItem   TemplateItem         @relation(fields: [templateItemId], references: [id], onDelete: Cascade)
   templateItemId Int
@@ -1970,36 +1650,6 @@ model ItemRoom {
   @@index([assigneeId])
   @@index([assistantId])
   @@index([externalSpeakerId])
-}
-
-// Delegation of a template's events to a role, so its holders can run the
-// programme without a congregation-wide permission. Always a Role and never a
-// person: a handover is then one edit on the organigram, not one per template.
-//
-// A template carries at most one row per `scope` — see
-// app/features/events/model/responsibility-scope.type.ts. 'programme' is the
-// whole-event delegation the feature shipped with; 'service' delegates only
-// the service parts, because the sound/attendant rota and the spiritual
-// programme are filled in by different brothers.
-model TemplateResponsible {
-  id Int @id @default(autoincrement())
-
-  template   EventTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
-  templateId Int
-
-  role   Role @relation("templateResponsible", fields: [roleId], references: [id], onDelete: Cascade)
-  roleId Int
-
-  // 'programme' | 'service'. Constrained in SQL by TemplateResponsible_scope_check.
-  scope String @default("programme")
-
-  congregation   Congregation @relation(fields: [congregationId], references: [id])
-  congregationId Int
-
-  @@unique([templateId, scope, congregationId])
-  @@unique([id, congregationId])
-  @@index([roleId])
-  @@ignore
 }
 
 model PasswordResetToken {
