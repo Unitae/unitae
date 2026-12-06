@@ -34,8 +34,8 @@ WHERE NOT EXISTS (
 WITH midweek AS (
   SELECT t.id, t.name, t."congregationId" FROM "EventTemplate" t WHERE t."attendanceKind" = 'midweek' ORDER BY t.id LIMIT 1
 ), meeting AS (
-  INSERT INTO "Event" (name, "startDate", "endDate", status, "templateId", "congregationId", "updatedAt")
-  SELECT name, now() - interval '15 minutes', now() + interval '90 minutes', 'released', id, "congregationId", now()
+  INSERT INTO "Event" (name, "startDate", "endDate", "templateId", "congregationId", "updatedAt")
+  SELECT name, now() - interval '15 minutes', now() + interval '90 minutes', id, "congregationId", now()
   FROM midweek
   WHERE NOT EXISTS (
     SELECT 1 FROM "Event" e WHERE e."templateId" = midweek.id AND e."startDate" <= now() AND e."endDate" > now()
