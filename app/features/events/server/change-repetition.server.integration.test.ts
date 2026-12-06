@@ -362,7 +362,7 @@ describe('changeRepetition, then the job', () => {
     extendRecurringEvents(tx, { congregationId: f.congregationId, timeZone: PARIS, now: NOW })
 
   /** Every Wednesday made up to the mark, but `without`; the change; then the job: the weeks and days there are. */
-  async function weeks(rule: RuleData, without: string[], to: number, from = '2026-12-07') {
+  function weeks(rule: RuleData, without: string[], to: number, from = '2026-12-07') {
     return inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId, rule)
       const mark = rule.generatedUntil ?? ''

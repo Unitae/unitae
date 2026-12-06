@@ -52,9 +52,9 @@ const OWN_LEGACY_ID = 911
 
 const checks = {
   // The route's check: the item a form names, by its id, when it is on this event.
-  itemInEvent: async (_kind: 'part' | 'service', itemId: string | undefined) => {
+  itemInEvent: (_kind: 'part' | 'service', itemId: string | undefined) => {
     const id = itemId != null ? Number(itemId) : null
-    return id === OWN_ID ? id : null
+    return Promise.resolve(id === OWN_ID ? id : null)
   },
 }
 
