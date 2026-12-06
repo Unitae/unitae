@@ -17,10 +17,7 @@ import { ScheduleKind, ScheduleStatus } from '../../features/events/model/schedu
 import { normalizeCongregationName } from '../../features/events/model/speaker-congregation-name'
 import { DUTY_SLOT, ITEM_SLOT } from '../../features/events/server/allowed-roles.server'
 import { clearPartPeopleOnItems } from '../../features/events/server/part-room-writes.server'
-import {
-  ensureKindScheduleTemplate,
-  syncTemplateScheduleTemplates,
-} from '../../features/events/server/schedule-templates.server'
+import { ensureKindScheduleTemplate } from '../../features/events/server/schedule-templates.server'
 import { eventSchedulesOf } from '../../features/events/server/schedules.server'
 import { seedDefaultTemplates } from '../../features/events/server/seed-templates.server'
 import { dutiesWhere, partsWhere } from '../../features/events/server/template-owner'
@@ -71,12 +68,23 @@ function hashPassword(password: string): Promise<string> {
 }
 
 /** Everything the demo writes, children before parents; the built-in roles and territory kinds stay. */
+
+/** The demo's schedule of an event's kind: every item is written into one (plan 9e), so a missing one is a bug here. */
+function scheduleOfDemo(
+  schedules: Map<number, Record<ScheduleKind, number | null>>,
+  eventId: number,
+  kind: ScheduleKind,
+) {
+  const id = schedules.get(eventId)?.[kind]
+  if (id == null) throw new Error(`The demo event ${eventId} has no ${kind} schedule for its items`)
+  return id
+}
+
 export async function cleanCongregationData(prisma: PrismaClient, congregationId: number) {
   const where = { congregationId }
   // The schedules take their items with them (Cascade), the old rows of a previous image's copies with their events
   // and types (the cascades of Event and EventTemplate; the demo writes items only).
   await prisma.schedule.deleteMany({ where })
-  await prisma.templateResponsible.deleteMany({ where })
   // The items before their schedule templates: one no kind uses owns its items, which cannot be left with no owner.
   await prisma.templateItem.deleteMany({ where })
   await prisma.scheduleTemplate.deleteMany({ where })
@@ -84,19 +92,6 @@ export async function cleanCongregationData(prisma: PrismaClient, congregationId
   await prisma.absence.deleteMany({ where })
   await prisma.event.deleteMany({ where })
   await prisma.eventTemplate.deleteMany({ where })
-  // The old rows of the template side and of the events, by congregation (cleanup until the drop, plan 9e): a database
-  // a previous image seeded holds old rows the cascades above do not reach (a standalone schedule template's parts
-  // have no kind to take them), and their congregation FK restricts the deletion of the congregation. Their allowed
-  // roles and rooms first.
-  await prisma.eventServicePartAllowedRole.deleteMany({ where })
-  await prisma.eventPartAllowedRole.deleteMany({ where })
-  await prisma.eventServicePart.deleteMany({ where })
-  await prisma.eventPart.deleteMany({ where })
-  await prisma.templateServicePartAllowedRole.deleteMany({ where })
-  await prisma.templatePartAllowedRole.deleteMany({ where })
-  await prisma.templatePartRoom.deleteMany({ where })
-  await prisma.templateServicePart.deleteMany({ where })
-  await prisma.templatePart.deleteMany({ where })
   // After the parts that point at them, before the congregation itself: the FK to Congregation restricts.
   await prisma.partPreset.deleteMany({ where })
   await prisma.externalSpeaker.deleteMany({ where })
@@ -279,7 +274,6 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
         section: '',
         order: 0,
         durationMin: 2,
-        templateId: template.id,
         scheduleTemplateId: await ensureKindScheduleTemplate(
           prisma,
           template.id,
@@ -302,7 +296,6 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
         name: service.name,
         key: service.key,
         order: index * 5,
-        templateId: template.id,
         scheduleTemplateId: dutiesScheduleTemplate,
         congregationId,
       })),
@@ -341,7 +334,6 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
         ]
       }),
     })
-    await syncTemplateScheduleTemplates(prisma, template.id, congregationId)
     specs.push({
       kind,
       parts: parts.map((part, index) => ({ id: part.id, kind: kinds[index] as PartKind })),
@@ -453,7 +445,7 @@ async function writeMeetings(
           // A student part's kind is the week's (the talk or a demonstration): the template leaves it open.
           presetId: part.preset ? (presetIds.get(part.preset) ?? template.presetId) : template.presetId,
           eventId,
-          scheduleId: schedules.get(eventId)?.[ScheduleKind.Programme] ?? null,
+          scheduleId: scheduleOfDemo(schedules, eventId, ScheduleKind.Programme),
           assigneeId: memberId(part.assignee),
           assistantId: memberId(part.assistant),
           externalSpeakerId: part.externalSpeaker == null ? null : (speakers[part.externalSpeaker] as number),
@@ -484,7 +476,7 @@ async function writeMeetings(
           order: position * 5,
           templateItemId: service.templateService,
           eventId,
-          scheduleId: schedules.get(eventId)?.[ScheduleKind.Duty] ?? null,
+          scheduleId: scheduleOfDemo(schedules, eventId, ScheduleKind.Duty),
           assigneeId: memberId(service.assignee),
           congregationId,
         }
