@@ -107,14 +107,7 @@ beforeAll(async () => {
   ).id
   await withScope(sourceId, async tx => {
     const kind = await tx.eventTemplate.create({
-      data: {
-        name: 'Réunion de semaine',
-        key: KEY,
-        weekDay: 3,
-        startTime: '19:00',
-        endTime: '20:45',
-        congregationId: sourceId,
-      },
+      data: { name: 'Réunion de semaine', key: KEY, congregationId: sourceId },
     })
     const rule = (data: { weekDay: number; validFrom: string; validUntil?: string; name?: string }) =>
       tx.recurrenceRule.create({
@@ -130,7 +123,6 @@ beforeAll(async () => {
           endDate: new Date(sevenPm(day).getTime() + 105 * 60_000),
           templateId: kind.id,
           origin: 'manual',
-          status: 'released',
           recurrenceRuleId: ruleId,
           occurrenceDay,
           congregationId: sourceId,
@@ -144,15 +136,19 @@ beforeAll(async () => {
       else await meeting(day, wednesday.id, day)
     }
   })
-  // The target as on its first day: the seeded kind meets on Thursdays, and the job already ran.
+  // The target as on its first day: the seeded kind meets on Thursdays, its seeded repetition with it, and the job already
+  // ran.
   await withScope(targetId, async tx => {
-    await tx.eventTemplate.create({
+    const seeded = await tx.eventTemplate.create({
+      data: { name: 'Réunion de semaine', key: KEY, congregationId: targetId },
+    })
+    await tx.recurrenceRule.create({
       data: {
-        name: 'Réunion de semaine',
-        key: KEY,
+        eventKindId: seeded.id,
         weekDay: 4,
         startTime: '19:00',
         endTime: '20:45',
+        validFrom: dayOf(new Date(), PARIS),
         congregationId: targetId,
       },
     })

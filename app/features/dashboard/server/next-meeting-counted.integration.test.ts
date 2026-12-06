@@ -40,7 +40,7 @@ async function inCongregation(fn: (db: TransactionClient, congregationId: number
   }
 }
 
-/** A released event with no schedule, visible to members (D46), `inDays` from now. */
+/** An event with no schedule (an event has no status, D64), `inDays` from now. */
 async function event(db: TransactionClient, congregationId: number, name: string, inDays: number, templateId?: number) {
   const startDate = new Date(Date.now() + inDays * DAY)
   return db.event.create({
@@ -48,7 +48,6 @@ async function event(db: TransactionClient, congregationId: number, name: string
       name,
       startDate,
       endDate: new Date(startDate.getTime() + 2 * 3_600_000),
-      status: 'released',
       congregationId,
       ...(templateId == null ? {} : { templateId }),
     },

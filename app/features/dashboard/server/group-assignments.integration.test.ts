@@ -101,7 +101,6 @@ describe('a duty a group holds', () => {
   it('shows once its schedule is published only', async () => {
     const duties = await dutiesOf(async (tx, f) => {
       await tx.schedule.update({ where: { id: f.scheduleId }, data: { status: 'draft' } })
-      await tx.event.update({ where: { id: f.eventId }, data: { status: 'draft' } })
     })
     expect(duties?.member).toEqual({ home: [], feed: [] })
   })

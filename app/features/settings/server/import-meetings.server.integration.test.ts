@@ -102,14 +102,7 @@ beforeAll(async () => {
   ).id
   await withScope(sourceId, async tx => {
     const kind = await tx.eventTemplate.create({
-      data: {
-        name: 'Réunion de semaine',
-        key: KEY,
-        weekDay: 2,
-        startTime: '19:00',
-        endTime: '20:45',
-        congregationId: sourceId,
-      },
+      data: { name: 'Réunion de semaine', key: KEY, congregationId: sourceId },
     })
     for (const day of archived) {
       // 19:00 in Paris, whatever the season.
@@ -127,7 +120,6 @@ beforeAll(async () => {
           endDate: new Date(start.getTime() + 105 * 60_000),
           templateId: kind.id,
           origin: 'manual',
-          status: 'released',
           congregationId: sourceId,
         },
       })
@@ -137,14 +129,7 @@ beforeAll(async () => {
   // job already ran.
   await withScope(targetId, async tx => {
     const seeded = await tx.eventTemplate.create({
-      data: {
-        name: 'Réunion de semaine',
-        key: KEY,
-        weekDay: 4,
-        startTime: '19:00',
-        endTime: '20:45',
-        congregationId: targetId,
-      },
+      data: { name: 'Réunion de semaine', key: KEY, congregationId: targetId },
     })
     await tx.recurrenceRule.create({
       data: {
@@ -228,6 +213,8 @@ describe('a restore of an archive carrying its repetitions, none for this kind',
     ).id
     try {
       const zip = await exportZip(sourceId)
+      // The archive's kind carries its weekday, as a 2.33 one does: an empty repetitions file still gives it none.
+      await withOlderKinds(zip)
       const rules = await withScope(other, async tx => {
         await importMeetings(zip, tx, new EntityIdMap(), other, async () => undefined)
         return tx.recurrenceRule.count()

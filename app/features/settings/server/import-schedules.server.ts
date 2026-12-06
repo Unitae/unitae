@@ -168,8 +168,9 @@ async function withInheritedServiceResponsibles(
   for (const kind of kinds) {
     const roles = responsibles.get(kind.id)
     if (roles == null) continue
+    // The restore made the kind's duties schedule template at insert (9e-1): one naming none inherits the programme's.
     const duties = kind.scheduleTemplates[0]?.scheduleTemplate
-    settled.set(kind.id, { ...roles, service: duties == null ? roles.programme : duties.responsibleRoleId })
+    settled.set(kind.id, { ...roles, service: duties?.responsibleRoleId ?? roles.programme })
   }
   return settled
 }

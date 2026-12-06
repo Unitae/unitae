@@ -50,7 +50,6 @@ async function read(): Promise<Read> {
             name: 'Réunion',
             startDate: day,
             endDate: day,
-            status: 'released',
             templateId: kindId,
             congregationId,
           },

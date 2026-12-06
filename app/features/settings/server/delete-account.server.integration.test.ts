@@ -48,7 +48,7 @@ beforeAll(async () => {
     ).id
     ids.meetingTemplate = (
       await tx.eventTemplate.create({
-        data: { name: 'Réunion de semaine', key: 'midweek-meeting', weekDay: 2, congregationId },
+        data: { name: 'Réunion de semaine', key: 'midweek-meeting', congregationId },
       })
     ).id
   })
