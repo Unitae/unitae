@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // A publisher's record names their assignments: the coming ones, and the last one done. Several in one meeting are
 // read in the programme's order — parts, then services — not in whatever order the table returns them, so the record
@@ -40,15 +40,23 @@ beforeAll(async () => {
     // follow.
     for (const day of ['2027-02-23T18:00:00Z', '2027-03-09T18:00:00Z']) {
       const startDate = new Date(day)
-      const event = await tx.event.create({
-        data: { name: 'Réunion', startDate, endDate: startDate, status: 'released', congregationId },
-      })
-      const held = { eventId: event.id, assigneeId: ids.member, congregationId }
-      await tx.eventServicePart.create({ data: { name: 'Sono', order: 0, ...held } })
-      await tx.eventPart.create({ data: { name: 'Cantique de conclusion', order: 20, ...held } })
-      await tx.eventPart.create({ data: { name: 'Cantique et prière', order: 0, ...held } })
+      await writeFixtureEvent(
+        tx as never,
+        congregationId,
+        { name: 'Réunion', startDate, endDate: startDate },
+        {
+          schedules: [
+            { kind: 'programme', status: 'published' },
+            { kind: 'duty', status: 'published' },
+          ],
+          items: [
+            { name: 'Cantique de conclusion', order: 20, assigneeId: ids.member },
+            { name: 'Cantique et prière', order: 0, assigneeId: ids.member },
+            { name: 'Sono', kind: 'duty', order: 0, assigneeId: ids.member },
+          ],
+        },
+      )
     }
-    await settleFixtureSchedules(tx as never, congregationId)
   })
 })
 
