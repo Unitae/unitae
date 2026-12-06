@@ -105,13 +105,13 @@ to filter out.
 | D43 | **« Tout publier »** on the event publishes every schedule the person may publish, beside each schedule's own button. |
 | D44 | **A schedule can be renamed on one event only**; its template keeps its name. |
 | D45 | **A reader sees only published schedules**, with no mention of the others. |
-| D46 | **Members see events only through surfaces** (decided 2026-11-22): a board document or a dashboard widget, each taking the kinds it shows, filtered by audience (D35). An event with schedules appears there through its published ones; an event with no schedule at all (a cleaning day, a bare date) has no publication of its own and appears wherever a surface takes its kind. |
+| D46 | **Members see events only through surfaces** (decided 2026-11-22; made precise by the user, 2026-12-06): a board document, a dashboard widget or a list, each taking the kinds it shows, filtered by audience (D35). « Events have no status and appear on documents that show events; schedules have a status and are created as draft. Once ready they are published and appear on documents that show schedules. » So a surface that shows events (the « Liste d’évènements » document, the events list and calendar, the calendar feed, an event’s page, the dashboard’s « Prochaine réunion ») shows every event the reader may see, whatever its schedules’ state; a surface that shows schedules (the programme and duty documents, a person’s assignments) shows an event only through a published schedule, and nothing of an event that holds none. |
 | D47 | **A schedule without a template has no responsible** (decided 2026-11-22): only « Gérer », « Attribuer » and « Publier les programmes » reach it, and nothing records who created it. Only a manager can create one. |
 | D48 | Revised by D54: the kind's responsible creates its events; « Autre évènement » has none, so only « Gérer les programmes » creates such events. **One-time events need no right of their own** (decided 2026-11-22): D28 covers an event of a kind; an occasional event (« Grand nettoyage ») gets its kind in Réglages, suggesting the schedule template whose responsible then creates them. No « Autre » exception, no « Créer des évènements » permission. |
 | D49 | **Until per-schedule publishing (5b)** (decided 2026-11-22): publishing or unpublishing a whole event needs « Publier les programmes » or being responsible for every one of its schedules; a responsible moves an event only to kinds that suggest a schedule template they are responsible for; an event with no kind (old imports) is the managers' alone. With D31, a programme responsible of a template that also names a service responsible publishes again only once 5b publishes schedule by schedule. |
 | D50 | ~~Superseded by D54.~~ **Deleting needs a schedule** (decided 2026-11-22, refining D28): a responsible of a schedule template the kind suggests deletes an event only when it holds schedules and every one is theirs. An event holding none (an empty meeting the job made) is the managers' alone. D28's other rights reach the responsible of any suggested template, services included: a services responsible creates, changes and moves events of the kind. |
 | D51 | **A half-published event reads « Publié »** (decided 2026-11-23) until the event view and the list draw each schedule (5c, 8a): the label follows « has a published schedule », as members see it. The event-level « Publier » and « Retirer » act on every schedule the person may (D43), and the bulk routes do the same per selected event until the list selects schedules. |
-| D52 | Event status gone (D64). **A schedule added to an event starts as a draft** (decided 2026-11-23), to be published on its own, beside any schedule the event holds, an emptied one included (user, 2026-11-23), except on an event that holds no schedule yet and was published as it is (an « Autre évènement »): its first schedule starts published, so adding a part never hides it from members. Once `Event.status` goes (PR 6), an event has no status of its own: who sees it is its audience (D35), and what they see of it, its published schedules (§5.3, kept as written; user, 2026-11-23). |
+| D52 | Event status gone (D64). **A schedule added to an event starts as a draft** (decided 2026-11-23), to be published on its own, beside any schedule the event holds, an emptied one included (user, 2026-11-23). The exception for an event that held no schedule and was published as it is is gone (user, 2026-12-06): an event never hides (D46), so its first schedule starts as a draft like any other; only a schedule the system fills starts published (D68). |
 
 ### 3a. Decided in design round B (2026-11-29)
 
@@ -282,7 +282,7 @@ model Event {                       // anything on the calendar, one day or seve
   fieldValues EventFieldValue[]     // D15
   schedules   Schedule[]
   attendance  Attendance?           // as shipped, unchanged
-  // no status (D64): an event is visible where it has at least one published schedule (exceptions: §5.3)
+  // no status (D64): an event shows on every surface that shows events; its schedules, once published, on those that show schedules (D46, §5.3)
 }
 
 model EventFieldValue { eventId, fieldId, value }
@@ -359,10 +359,12 @@ leaves it and points to it (« Voir cet évènement »), never a duplicate.
 
 - Each schedule is published or unpublished on its own. Publishing notifies **that schedule's
   assignees only**.
-- An event « appears » (board, dashboard, calendar feed, publisher views) through its **published
-  schedules**; a draft schedule stays invisible exactly as a draft event is today.
-  An event with **no schedule at all** appears wherever a surface takes its kind (D46): it has nothing
-  to publish.
+- An event appears, whatever its schedules' state, on every surface that shows **events** (the
+  « Liste d’évènements » document, the events list and calendar, the calendar feed, an event's page, the
+  dashboard's « Prochaine réunion »), filtered by audience. A surface that shows **schedules** (the programme
+  and duty documents, a person's assignments, notifications) shows an event only through its **published**
+  schedules; a draft schedule stays invisible there, and an event holding no schedule has nothing there (D46,
+  user, 2026-12-06).
 - **Exceptions, as today:** attendance reads every event of a counted kind whether or not it has a
   published schedule — the dashboard card, the attendance page and side panel, the S-88 and spreadsheet
   exports, and the programme's « Assistance la semaine passée » line. A meeting whose programme is a
