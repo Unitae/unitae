@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 import { disconnectAudiences, inAudienceCongregation } from './audience.test-fixture'
 import { writeAudience } from './event-audience.server'
 import { getPersonalAssignments } from './personal-assignments.server'
@@ -39,19 +40,21 @@ describe('getPersonalAssignments, the events one is in the audience of', () => {
           congregationId: f.congregationId,
         },
       })
+      // An event has no status: a published programme says it is released, a draft one carries a draft programme.
       const event = async (day: string, released = true) =>
         (
-          await f.db.event.create({
-            data: {
+          await writeFixtureEvent(
+            f.db,
+            f.congregationId,
+            {
               name: `Prédication ${day}`,
               startDate: new Date(`${day}T08:30:00Z`),
               endDate: new Date(`${day}T10:00:00Z`),
               templateId: f.kindId,
-              status: released ? 'released' : 'draft',
-              congregationId: f.congregationId,
             },
-          })
-        ).id
+            { schedules: [{ kind: 'programme', status: released ? 'published' : 'draft' }] },
+          )
+        ).eventId
       const [ofGroup, ofRole, naming, ofOthers, forEveryone, draft] = [
         await event('2027-01-04'),
         await event('2027-01-05'),
@@ -114,7 +117,6 @@ describe('getPersonalAssignments, the events one is in the audience of', () => {
           endDate: new Date('2027-01-10T23:59:00+01:00'),
           allDay: true,
           templateId: f.kindId,
-          status: 'released',
           congregationId: cid,
         },
       })

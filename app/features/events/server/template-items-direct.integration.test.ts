@@ -57,18 +57,9 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
   }
 }
 
-/** A type with its role and a timing for its meetings. */
+/** A type with its role. A type holds no day or hours of its own (D5): its repetitions give them. */
 async function kindFixture({ db, congregationId, stamp }: Fixture) {
-  const kind = await db.eventTemplate.create({
-    data: {
-      name: 'Visite',
-      key: stamp,
-      weekDay: 2,
-      startTime: '19:00',
-      endTime: '20:45',
-      congregationId,
-    },
-  })
+  const kind = await db.eventTemplate.create({ data: { name: 'Visite', key: stamp, congregationId } })
   const role = await db.role.create({ data: { key: `r-${stamp}`, name: 'Orateur', congregationId } })
   return { kindId: kind.id, roleId: role.id }
 }
@@ -106,9 +97,9 @@ describe('template items written directly (plan 9c)', () => {
       const duty = await db.templateItem.findFirstOrThrow({ where: { name: 'Accueil' } })
       const programme = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'programme' } })
       const dutiesTemplate = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'duty' } })
-      // Filed on creation, in the kind's first template of their sort, with no old row.
-      expect(part).toMatchObject({ templateId: kindId, scheduleTemplateId: programme.id, legacyPartId: null })
-      expect(duty).toMatchObject({ templateId: kindId, scheduleTemplateId: dutiesTemplate.id, legacyServiceId: null })
+      // Filed on creation, in the kind's first template of their sort: an item names its schedule template alone (D2).
+      expect(part).toMatchObject({ scheduleTemplateId: programme.id })
+      expect(duty).toMatchObject({ scheduleTemplateId: dutiesTemplate.id })
       expect(await db.templateItemAllowedRole.count({ where: { itemId: part.id, slot: 'main', roleId } })).toBe(1)
 
       const { id: eventId } = await createProgrammeOnDay(
@@ -253,7 +244,7 @@ describe('template items written directly (plan 9c)', () => {
         include: { allowedRoles: true, rooms: { include: { room: true } } },
       })
       expect(copied).toHaveLength(1)
-      expect(copied[0]).toMatchObject({ name: 'Discours', section: 'Joyaux', templateId: null })
+      expect(copied[0]).toMatchObject({ name: 'Discours', section: 'Joyaux' })
       expect(copied[0].allowedRoles.map(role => [role.roleId, role.slot])).toEqual([[roleId, 'main']])
       // Its rooms are the copy's own: the main room, and the one the source held the part in.
       expect(copied[0].rooms).toHaveLength(2)

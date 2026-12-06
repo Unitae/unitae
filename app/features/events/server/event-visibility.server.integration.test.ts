@@ -38,7 +38,7 @@ interface Fixture {
   congregationId: number
   kindId: number
   /** An event of the kind, restricted unless said otherwise. */
-  event: (data?: { restricted?: boolean; templateId?: number | null; status?: string }) => Promise<number>
+  event: (data?: { restricted?: boolean; templateId?: number | null }) => Promise<number>
   person: () => Promise<{ memberId: number; accountId: number }>
   role: () => Promise<number>
   give: (roleId: number, to: { memberId?: number; accountId?: number }) => Promise<void>
@@ -63,7 +63,7 @@ async function inCongregation<T>(fn: (tx: Tx, fixture: Fixture) => Promise<T>): 
         const fixture: Fixture = {
           congregationId,
           kindId,
-          event: async ({ restricted = true, templateId = kindId, status = 'released' } = {}) =>
+          event: async ({ restricted = true, templateId = kindId } = {}) =>
             (
               await tx.event.create({
                 data: {
@@ -71,7 +71,6 @@ async function inCongregation<T>(fn: (tx: Tx, fixture: Fixture) => Promise<T>): 
                   startDate: new Date('2027-01-03T08:30:00Z'),
                   endDate: new Date('2027-01-03T10:00:00Z'),
                   templateId,
-                  status,
                   restricted,
                   congregationId,
                 },

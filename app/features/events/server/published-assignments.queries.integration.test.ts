@@ -48,7 +48,6 @@ describe('the recurring-events job', () => {
   it('answers the schedules it published as it gave them, and writes no notice itself', async () => {
     const o = await inCongregation(testDb, async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId, { generatedUntil: '2026-12-05', validFrom: '2026-12-07' })
-      await tx.eventTemplate.update({ where: { id: f.kind }, data: { generatedUntil: '2026-12-05' } })
       const published: PublishedSchedule[] = []
       const created = await extendRecurringEvents(tx as never, {
         congregationId,
@@ -70,7 +69,6 @@ describe('the recurring-events job', () => {
   it('answers nothing of a schedule it leaves a draft', async () => {
     const published = await inCongregation(testDb, async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId, { generatedUntil: '2026-12-05', validFrom: '2026-12-07' })
-      await tx.eventTemplate.update({ where: { id: f.kind }, data: { generatedUntil: '2026-12-05' } })
       await tx.recurrenceRule.update({ where: { id: f.rule }, data: { assignees: {} } })
       const told: PublishedSchedule[] = []
       await extendRecurringEvents(tx as never, {

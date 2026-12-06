@@ -37,7 +37,7 @@ it('counts each schedule’s own slots, with its status', async () => {
       const day = new Date('2027-03-04T18:00:00Z')
       const eventId = (
         await tx.event.create({
-          data: { name: 'Réunion', startDate: day, endDate: day, status: 'released', congregationId },
+          data: { name: 'Réunion', startDate: day, endDate: day, congregationId },
         })
       ).id
       const schedule = (kind: string, order: number, status: string, name: string) =>

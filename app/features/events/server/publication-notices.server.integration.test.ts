@@ -39,7 +39,6 @@ describe('tellPublishedByJob', () => {
     const o = await inCongregation(testDb, async (tx, congregationId) => {
       await tx.congregation.update({ where: { id: congregationId }, data: { locale: 'fr' } })
       const f = await stoppable(tx, congregationId, WEEKS)
-      await tx.eventTemplate.update({ where: { id: f.kind }, data: { generatedUntil: '2026-12-05' } })
       const created = await run(tx, congregationId)
       return { f, created, notices: await notices(tx) }
     })
@@ -61,7 +60,6 @@ describe('tellPublishedByJob', () => {
   it('puts a person’s several repetitions in the same batch: one e-mail a night', async () => {
     const o = await inCongregation(testDb, async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId, WEEKS)
-      await tx.eventTemplate.update({ where: { id: f.kind }, data: { generatedUntil: '2026-12-05' } })
       await tx.recurrenceRule.create({
         data: {
           eventKindId: f.kind,
@@ -89,7 +87,6 @@ describe('tellPublishedByJob', () => {
   it('tells nobody again on its next run, and nobody of a schedule left a draft', async () => {
     const o = await inCongregation(testDb, async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId, WEEKS)
-      await tx.eventTemplate.update({ where: { id: f.kind }, data: { generatedUntil: '2026-12-05' } })
       await run(tx, congregationId)
       const first = (await notices(tx)).length
       await run(tx, congregationId)

@@ -42,7 +42,7 @@ describe('repetitionFormData', () => {
   it('reads the kind’s questions, its in-form duties only, its people, and a repetition’s rhythm and values', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
-        data: { name: 'Prédication', key: `p-${seq++}`, startTime: '09:30', endTime: '11:00', congregationId },
+        data: { name: 'Prédication', key: `p-${seq++}`, congregationId },
       })
       const place = await tx.eventKindField.create({
         data: { eventKindId: kind.id, name: 'Lieu', type: 'text', order: 1, congregationId },

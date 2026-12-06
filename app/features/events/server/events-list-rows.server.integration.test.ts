@@ -35,30 +35,30 @@ async function readRows(readers: Record<string, { can: Permission[]; prepares: b
       const stamp = `list-rows-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
       const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
       await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
-      const event = (name: string, day: string, status: string, restricted = false) =>
+      const event = (name: string, day: string, restricted = false) =>
         tx.event
           .create({
             data: {
               name,
               startDate: new Date(`${day}T18:00:00Z`),
               endDate: new Date(`${day}T19:45:00Z`),
-              status,
               restricted,
               congregationId,
             },
           })
           .then(row => row.id)
-      const meeting = await event('Réunion', '2027-03-04', 'released')
+      const meeting = await event('Réunion', '2027-03-04')
       for (const [order, kind, status, name] of [
         [0, 'programme', 'published', 'Programme'],
         [1, 'duty', 'draft', 'Services'],
       ] as const) {
         await tx.schedule.create({ data: { eventId: meeting, kind, order, status, name, congregationId } })
       }
-      await event('Coordination', '2027-03-05', 'draft')
-      await event('Hors période', '2027-03-20', 'released')
+      // A bare event: an event has no status, and nothing to publish is a plain event.
+      await event('Coordination', '2027-03-05')
+      await event('Hors période', '2027-03-20')
       // Private, with no audience row a reader could match.
-      await event('Réservé', '2027-03-06', 'released', true)
+      await event('Réservé', '2027-03-06', true)
 
       for (const [who, reader] of Object.entries(readers)) {
         const { rows, actsOnSchedules } = await eventsListRows(tx as unknown as TransactionClient, {
