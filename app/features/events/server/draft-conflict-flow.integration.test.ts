@@ -14,7 +14,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { createDayOff, deleteDayOff } from '~/features/events/server/days-off.server'
 import { publishEvent } from '~/features/events/server/event-publishing.server'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -55,10 +55,6 @@ async function provisionCongregation(suffix: string) {
         name: 'Day off',
         key: 'day-off',
         color: '#888888',
-        weekDay: null,
-        isRecurring: false,
-        startTime: '00:00',
-        endTime: '23:59',
         congregationId: cong.id,
       },
     })
@@ -85,30 +81,23 @@ async function provisionCongregation(suffix: string) {
       },
     })
 
-    const event = await tx.event.create({
-      data: {
+    // The draft's programme holds its one part, assigned to Bob, in a draft schedule (every schedule given is one).
+    const written = await writeFixtureEvent(
+      tx as never,
+      cong.id,
+      {
         name: `Draft Event ${ts}`,
         startDate: new Date('2027-08-10T19:00:00Z'),
         endDate: new Date('2027-08-10T21:00:00Z'),
         createdById: manager.id,
-        congregationId: cong.id,
-        status: 'draft',
       },
-    })
-
-    const part = await tx.eventPart.create({
-      data: {
-        eventId: event.id,
-        assigneeId: bobMember.id,
-        name: 'Discours',
-        section: 'main',
-        order: 1,
-        hasConflict: false,
-        congregationId: cong.id,
+      {
+        schedules: [{ kind: 'programme', status: 'draft' }],
+        items: [{ name: 'Discours', kind: 'programme', section: 'main', order: 1, assigneeId: bobMember.id }],
       },
-    })
-    // The fixture writes the old table: settled, the part is an item in the draft's schedule, as the writers leave it.
-    await settleFixtureSchedules(tx as never, cong.id)
+    )
+    const event = { id: written.eventId }
+    const part = { id: written.itemIds[0] as number }
 
     return {
       congId: cong.id,
@@ -125,7 +114,8 @@ async function provisionCongregation(suffix: string) {
 // which describe block created it.
 afterAll(async () => {
   for (const congId of createdCongIds) {
-    await testDb.eventPart.deleteMany({ where: { congregationId: congId } })
+    await testDb.item.deleteMany({ where: { congregationId: congId } })
+    await testDb.schedule.deleteMany({ where: { congregationId: congId } })
     await testDb.absence.deleteMany({ where: { congregationId: congId } })
     await testDb.event.deleteMany({ where: { congregationId: congId } })
     await testDb.eventTemplate.deleteMany({ where: { congregationId: congId } })
@@ -157,7 +147,7 @@ describe('refreshConflictFlags co-participant preservation (integration)', () =>
         },
       })
       // Assign both Alice (speaker) and Bob (reader) to the same part row.
-      await tx.eventPart.update({
+      await tx.item.update({
         where: { id_congregationId: { id: partAssignmentId, congregationId: congId } },
         data: { assigneeId: alice.id, assistantId: bobMemberId },
       })
@@ -200,10 +190,10 @@ describe('refreshConflictFlags co-participant preservation (integration)', () =>
       })
     })
 
-    // The flag lives on the room row of the item the old row mirrors (parallel rooms R4).
+    // The flag lives on the room row of the item (parallel rooms R4).
     const still = await withScope(congId, tx =>
       tx.itemRoom.findFirstOrThrow({
-        where: { item: { legacyPartId: partAssignmentId, congregationId: congId } },
+        where: { item: { id: partAssignmentId, congregationId: congId } },
         select: { hasConflict: true },
       }),
     )
@@ -228,7 +218,7 @@ describe('Draft-event conflict flow (integration)', () => {
 
     const refreshed = await withScope(congId, tx =>
       tx.itemRoom.findFirstOrThrow({
-        where: { item: { legacyPartId: partAssignmentId, congregationId: congId } },
+        where: { item: { id: partAssignmentId, congregationId: congId } },
         select: { hasConflict: true },
       }),
     )
