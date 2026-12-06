@@ -65,6 +65,12 @@ beforeEach(() => {
   db.event.create.mockImplementation(({ data }) => Promise.resolve({ id: 500, ...data }))
 })
 
+/** Each created event gets its own id, so its archived status can be read back by it. */
+function useSequentialIds() {
+  let next = 500
+  db.event.create.mockImplementation(({ data }) => Promise.resolve({ id: next++, ...data }))
+}
+
 describe('importEvents', () => {
   it('keeps a meeting whose author is not in the archive, without an author', async () => {
     files([record({ createdById: 8 }), record({ id: 2, createdById: null })])
@@ -105,13 +111,19 @@ describe('importEvents', () => {
     expect(db.event.create).toHaveBeenCalledTimes(1)
   })
 
-  // Before v2.16 every restored programme came back a draft.
-  it('keeps each event published or draft as the archive says', async () => {
+  // An event has no status of its own (author rule, 2026-12-06): the archive's is read for its schedules, never written.
+  it('keeps each event’s archived status for its schedules, and writes none on the event', async () => {
     files([record({ status: 'released' }), record({ id: 2, status: 'draft' })])
+    useSequentialIds()
+    const archived = new Map<number, string>()
 
-    await importEvents(archive(false), db as never, idMap(), 1)
+    await importEvents(archive(false), db as never, idMap(), 1, archived)
 
-    expect(db.event.create.mock.calls.map(([{ data }]) => data.status)).toEqual(['released', 'draft'])
+    expect(db.event.create.mock.calls.every(([{ data }]) => !('status' in data))).toBe(true)
+    expect([...archived.entries()]).toEqual([
+      [500, 'released'],
+      [501, 'draft'],
+    ])
   })
 
   // Since v2.32 an event says whether it lasts whole days (D14); an older archive's events have hours.
@@ -123,12 +135,14 @@ describe('importEvents', () => {
     expect(db.event.create.mock.calls.map(([{ data }]) => data.allDay)).toEqual([true, false])
   })
 
-  it('imports an event as a draft when the archive has no status (before v2.16) or one it does not know', async () => {
+  it('reads an archive with no status (before v2.16) or one it does not know as a draft', async () => {
     files([record(), record({ id: 2, status: 'archived' })])
+    useSequentialIds()
+    const archived = new Map<number, string>()
 
-    await importEvents(archive(false), db as never, idMap(), 1)
+    await importEvents(archive(false), db as never, idMap(), 1, archived)
 
-    expect(db.event.create.mock.calls.map(([{ data }]) => data.status)).toEqual(['draft', 'draft'])
+    expect([...archived.values()]).toEqual(['draft', 'draft'])
   })
 
   it('says how many events had a status it did not know, never for an archive with none', async () => {

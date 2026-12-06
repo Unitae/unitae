@@ -144,7 +144,8 @@ describe('bulkPublishPreview, what bulk « Publier » announces', () => {
 
       // What publishing then does, schedule for schedule.
       const result = await publishEvent(db, publishes, actorId, meetingId, congregationId)
-      if (result == null || 'refused' in result) throw new Error('expected a publication')
+      if (result == null || 'refused' in result || 'holdsNoSchedule' in result)
+        throw new Error('expected a publication')
       expect(ids(result.published)).toEqual(ids(preview.publish))
       expect(result.blocked.map(entry => entry.schedule?.id)).toEqual([programme.id])
     })

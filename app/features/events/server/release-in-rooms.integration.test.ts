@@ -18,7 +18,7 @@ const testDb = new PrismaClient({
 })
 
 const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
-const { releaseEvent } = await import('./event-status.server')
+const { publishEvent } = await import('./event-publishing.server')
 const { publishSchedule } = await import('./schedule-status.server')
 const { deleteSchedule } = await import('./schedule-changes.server')
 
@@ -75,11 +75,10 @@ async function read({ flagSecond }: { flagSecond: boolean }): Promise<Out> {
         const programmeOf = async (eventId: number) =>
           (await tx.schedule.findFirstOrThrow({ where: { eventId, kind: 'programme' } })).id
         const releaseOf = async (eventId: number) => {
-          const result = await releaseEvent(db, eventId, congregationId, actorId)
-          if (result == null) return null
-          return 'reason' in result
-            ? { reason: result.reason }
-            : { told: result.notifyTargets.filter(t => t.role === 'speaker').map(t => t.memberId) }
+          const result = await publishEvent(db, () => true, actorId, eventId, congregationId)
+          if (result == null || 'refused' in result || 'holdsNoSchedule' in result) return null
+          if (result.changed === false && result.blocked.length > 0) return { reason: result.blocked[0]?.reason }
+          return { told: result.notifyTargets.filter(t => t.role === 'speaker').map(t => t.memberId) }
         }
         const publishOf = async (eventId: number) => {
           const result = await publishSchedule(db, await programmeOf(eventId), congregationId, actorId)

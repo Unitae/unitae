@@ -20,14 +20,16 @@ const logger = createLogger('import-events')
  * A fresh congregation already has its first two months of meetings from seeding, untouched: the archive's meetings
  * replace them, and the recurring-events job starts again after the last imported one.
  *
- * Each event keeps its status from v2.16 on; an archive without one, or with a status this version does not know,
- * imports it as a draft — the latter said in the log.
+ * An event has no status (D64): the status its archive gave it (from v2.16 on) is not written, but kept in `archived`, by
+ * new event id, for the restore of its schedules (attachEventItems). An archive without one, or with a status this
+ * version does not know, gives a draft — the latter said in the log.
  */
 export async function importEvents(
   zip: JsZip,
   db: TransactionClient,
   idMap: EntityIdMap,
   congregationId: number,
+  archived = new Map<number, string>(),
 ): Promise<number[]> {
   const records = await readNdjsonFile<{
     id: number
@@ -95,11 +97,14 @@ export async function importEvents(
         allDay: record.allDay === true,
         templateId,
         createdById,
-        status: importedStatus(record.status, () => unknownStatus++),
         origin: isEventOrigin(record.origin) ? record.origin : EventOrigin.Import,
         congregationId,
       },
     })
+    archived.set(
+      created.id,
+      importedStatus(record.status, () => unknownStatus++),
+    )
     idMap.set('events', record.id, created.id)
     if (record.origin == null) withoutOrigin.push(created.id)
     else if (!isEventOrigin(record.origin)) unknownOrigin++

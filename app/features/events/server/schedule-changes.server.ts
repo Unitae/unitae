@@ -1,4 +1,3 @@
-import { EventStatus } from '~/features/events/model/event-status.type'
 import { assignmentLines } from '~/features/events/model/part-rooms'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { resolveEffectiveRoleIds } from '~/shared/auth/permissions.server'
@@ -8,7 +7,7 @@ import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { awaitingAssignedNotice, cancelPendingAssignmentNotices } from './pending-notices.server'
 import { ASSIGNMENT_SELECT, computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
-import { lockScheduleEvent, type ScheduleRef, settleEventStatus } from './schedule-status.server'
+import { lockScheduleEvent, type ScheduleRef } from './schedule-status.server'
 
 // Changing one schedule of an event (plan §10): renaming it for this event only (D44), deleting it (D41). The event
 // stays, with its other schedules and its attendance.
@@ -143,10 +142,6 @@ export async function deleteSchedule(
   const cancelledCount = await cancelPendingAssignmentNotices(db, congregationId, itemIds)
   // Its items go with it (Cascade).
   await db.schedule.delete({ where: { id_congregationId: { id: scheduleId, congregationId } } })
-  await settleEventStatus(db, [ref.eventId], congregationId)
-  if ((await db.schedule.count({ where: { eventId: ref.eventId, congregationId } })) === 0) {
-    await db.event.updateMany({ where: { id: ref.eventId, congregationId }, data: { status: EventStatus.Draft } })
-  }
   // Who is to be told, before anything is sent: the notice skips those without an account.
   const toTellMemberIds = [...new Set(notifyTargets.map(target => target.memberId))]
   await auditInTransaction(db, {

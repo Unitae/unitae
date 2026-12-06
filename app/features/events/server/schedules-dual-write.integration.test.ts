@@ -14,7 +14,7 @@ const adapter = new PrismaPg({
 const testDb = new PrismaClient({ adapter })
 
 const { createProgrammeOnDay } = await import('./programme-creation.server')
-const { releaseEvent, unreleaseEvent } = await import('./event-status.server')
+const { publishEvent, unpublishEvent } = await import('./event-publishing.server')
 const { addPartAssignment, addServicePartAssignment } = await import('./event-parts.server')
 const { bulkDeleteEvents } = await import('./delete-events.server')
 const { upsertTemplatePart, upsertTemplateServicePart } = await import('./template-items.server')
@@ -180,7 +180,7 @@ describe('items written with their schedule', () => {
 })
 
 describe('statuses written on the schedules', () => {
-  it('publishes the schedules with their event, and takes them back with it', async () => {
+  it('publishes the schedules, and takes them back', async () => {
     await inCongregation(async ({ db, congregationId, actorId, template, schedules }) => {
       const midweek = await template('Réunion de semaine', { parts: 1, services: 1 })
       const { id } = await createProgrammeOnDay(
@@ -189,9 +189,9 @@ describe('statuses written on the schedules', () => {
         { congregationId, timezone: 'Europe/Paris', actorId },
       )
 
-      await releaseEvent(db, id, congregationId, actorId)
+      await publishEvent(db, () => true, actorId, id, congregationId)
       const published = (await schedules(id)).map(schedule => schedule.status)
-      await unreleaseEvent(db, id, congregationId, actorId)
+      await unpublishEvent(db, () => true, actorId, id, congregationId)
 
       expect(published).toEqual(['published', 'published'])
       expect((await schedules(id)).map(schedule => schedule.status)).toEqual(['draft', 'draft'])
@@ -206,7 +206,7 @@ describe('statuses written on the schedules', () => {
         { templateId: midweek, day: '2027-04-06' },
         { congregationId, timezone: 'Europe/Paris', actorId },
       )
-      await releaseEvent(db, id, congregationId, actorId)
+      await publishEvent(db, () => true, actorId, id, congregationId)
       await db.attendance.create({ data: { eventId: id, inPerson: 42, congregationId } })
 
       await bulkDeleteEvents(db, [id], congregationId, actorId)

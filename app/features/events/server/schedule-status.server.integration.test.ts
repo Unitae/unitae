@@ -20,9 +20,7 @@ const testDb = new PrismaClient({ adapter })
 const { setScheduleResponsible } = await import('~/tests/helpers/schedule-responsible')
 const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
 const { createProgrammeOnDay } = await import('./programme-creation.server')
-const { canPublishSchedule, publishSchedule, settleEventStatus, unpublishSchedule } = await import(
-  './schedule-status.server'
-)
+const { canPublishSchedule, publishSchedule, unpublishSchedule } = await import('./schedule-status.server')
 
 class Rollback extends Error {}
 
@@ -291,30 +289,6 @@ describe('unpublishSchedule', () => {
       expect(await unpublishSchedule(db, duties.id, congregationId, actorId)).toMatchObject({ changed: false })
       expect(await auditOf(db, congregationId, duties.id)).toEqual([])
       expect(await unpublishSchedule(db, duties.id, congregationId + 1, actorId)).toBeNull()
-    })
-  })
-})
-
-describe('settleEventStatus', () => {
-  it('gives each event the status its own schedules make', async () => {
-    await withMeeting(async ({ db, congregationId, meetingId, duties, anotherMeeting, eventStatus }) => {
-      const other = await anotherMeeting('2027-03-10')
-      await db.schedule.update({ where: { id: duties.id }, data: { status: 'published' } })
-      await db.event.update({ where: { id: other }, data: { status: 'released' } })
-
-      await settleEventStatus(db, [meetingId, other], congregationId)
-
-      expect(await eventStatus()).toBe('released')
-      expect((await db.event.findFirstOrThrow({ where: { id: other }, select: { status: true } })).status).toBe('draft')
-    })
-  })
-
-  it('leaves an event holding no schedule as it is: it has no publication of its own (D46)', async () => {
-    await withMeeting(async ({ db, congregationId, meetingId, eventStatus }) => {
-      await db.schedule.deleteMany({ where: { eventId: meetingId } })
-      await db.event.update({ where: { id: meetingId }, data: { status: 'released' } })
-      await settleEventStatus(db, [meetingId], congregationId)
-      expect(await eventStatus()).toBe('released')
     })
   })
 })

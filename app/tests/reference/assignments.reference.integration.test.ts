@@ -11,7 +11,8 @@ import {
   unassignPart,
   unassignServicePart,
 } from '~/features/events/server/event-part-assignments.server'
-import { fireReleaseNotifications, releaseEvent, unreleaseEvent } from '~/features/events/server/event-status.server'
+import { publishEvent, unpublishEvent } from '~/features/events/server/event-publishing.server'
+import { fireReleaseNotifications } from '~/features/events/server/event-status.server'
 import { bulkReleaseEvents, bulkUnreleaseEvents } from '~/features/events/server/event-status-bulk.server'
 import { listUserConflictsInRange } from '~/features/events/server/list-user-conflicts-in-range.server'
 import {
@@ -238,18 +239,27 @@ async function unassignServiceLikeTheRoute(name: string, serviceName: string) {
 /** Publishes as the route does: the release, then its notices outside the transaction. */
 async function publishLikeTheRoute(name: string) {
   const { congregationId, adminId } = fixture
-  const result = await scoped(db => releaseEvent(db, fixture.event(name), congregationId, adminId))
+  const result = await scoped(db => publishEvent(db, () => true, adminId, fixture.event(name), congregationId))
   if (!result) throw new Error(`no event ${name} to publish`)
-  if ('error' in result) return result
+  if ('refused' in result || 'holdsNoSchedule' in result) throw new Error(`${name} is not the reader’s to publish`)
+  const [blocked] = result.blocked
+  if (!result.changed && blocked) return { error: blocked.error, reason: blocked.reason }
   await fireReleaseNotifications(result.event, result.notifyTargets, congregationId, adminId, NOTIFY_CTX)
-  return { status: result.event.status, notified: result.notifyTargets.length }
+  return { status: await statusOf(fixture.event(name)), notified: result.notifyTargets.length }
 }
 
 async function unpublish(name: string) {
   const { congregationId, adminId } = fixture
-  const result = await scoped(db => unreleaseEvent(db, fixture.event(name), congregationId, adminId))
+  const result = await scoped(db => unpublishEvent(db, () => true, adminId, fixture.event(name), congregationId))
   if (!result) throw new Error(`no event ${name} to unpublish`)
-  return { status: result.event.status }
+  return { status: await statusOf(fixture.event(name)) }
+}
+
+/** The status a meeting reads as to a reader: released while one of its schedules is published (author rule 2026-12-06). */
+async function statusOf(eventId: number) {
+  const { congregationId } = fixture
+  const published = await scoped(db => db.schedule.count({ where: { eventId, congregationId, status: 'published' } }))
+  return published > 0 ? 'released' : 'draft'
 }
 
 /** What someone with an absence reads, and what whoever answers for the meetings reads. */

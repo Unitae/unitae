@@ -30,11 +30,10 @@ export function normalize(input: string): string {
   return stripDiacritics(input).trim()
 }
 
-// Bucket a raw Event.status string into the two states the strip actually
-// renders. Unknown values fall through as 'released' — the schema does not
-// use a Prisma enum today, and a stray value would otherwise silently
-// render as a firm commitment. The one-line comment beside call sites
-// documents the fall-through so behaviour is discoverable at the boundary.
+// Bucket a raw schedule status string into the two states the strip actually
+// renders. Unknown values fall through as 'released' — a stray value would
+// otherwise silently render as a draft commitment. Call sites read the
+// schedule's status (D64): an event has none of its own.
 export function toCadenceStatus(rawStatus: unknown): 'draft' | 'released' {
   return rawStatus === 'draft' ? 'draft' : 'released'
 }

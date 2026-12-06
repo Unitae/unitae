@@ -193,6 +193,8 @@ export async function settleImportedSchedules(
   archivedResponsibles: KindResponsibles = new Map(),
   /** The items the restore left without a schedule, with their event and kind (importEventParts, importEventServiceParts). */
   unattached: readonly UnattachedItem[] = [],
+  /** The status each restored event's archive gave it (importEvents): its schedules take it (an event has none, D64). */
+  archivedStatuses = new Map<number, string>(),
 ) {
   const carriesSchedules = zip.file('data/schedules.ndjson') != null
   // Only an archive without schedule templates gives responsibles (2.20 and older): a newer one carries them there.
@@ -225,5 +227,5 @@ export async function settleImportedSchedules(
   if (carriesSchedules && eventIds.length > 0) {
     logger.info(`Gave the items of ${eventIds.length} restored event(s) the schedules they lacked`, { congregationId })
   }
-  await attachEventItems(db, unattached, congregationId, { keepStatuses: carriesSchedules })
+  await attachEventItems(db, unattached, congregationId, { keepStatuses: carriesSchedules, archived: archivedStatuses })
 }

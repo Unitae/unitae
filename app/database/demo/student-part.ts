@@ -1,6 +1,6 @@
 import { PartPresetKey } from '../../features/events/model/part-preset.type'
 import { roomBeingAssigned } from '../../features/events/model/part-rooms'
-import { ScheduleKind } from '../../features/events/model/schedule.type'
+import { ScheduleKind, ScheduleStatus } from '../../features/events/model/schedule.type'
 import type { TransactionClient } from '../../shared/infra/db.server'
 import { pickStudentPart } from './demo-publisher'
 
@@ -14,8 +14,8 @@ export async function giveStudentPart(prisma: TransactionClient, congregationId:
   // The home page lists the next four weeks of released programmes; a copy lives a day at most once seeded.
   const soon = new Date(now.getTime() + 21 * 24 * 60 * 60 * 1000)
   const coming = {
-    event: { startDate: { gte: now, lte: soon }, status: 'released' },
-    schedule: { kind: ScheduleKind.Programme },
+    event: { startDate: { gte: now, lte: soon } },
+    schedule: { kind: ScheduleKind.Programme, status: ScheduleStatus.Published },
   }
   const already = await prisma.item.count({
     where: { congregationId, ...coming, OR: [{ assigneeId: memberId }, { assistantId: memberId }] },

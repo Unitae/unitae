@@ -15,7 +15,6 @@ vi.mock('~/features/events/server/schedules.server', () => ({
   eventScheduleId: vi.fn(),
   eventScheduleOfTemplate: vi.fn(),
   eventSchedulesOf: vi.fn(),
-  setEventSchedulesStatus: vi.fn(),
 }))
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   deleteTemplateScheduleTemplates: vi.fn(),

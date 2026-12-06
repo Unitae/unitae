@@ -13,8 +13,7 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { attachEventItems, deleteEventSchedules, eventScheduleId, eventSchedulesOf, setEventSchedulesStatus } =
-  await import('./schedules.server')
+const { attachEventItems, deleteEventSchedules, eventScheduleId, eventSchedulesOf } = await import('./schedules.server')
 
 class Rollback extends Error {}
 
@@ -318,28 +317,6 @@ describe('eventScheduleId at the same moment', () => {
       })
       await testDb.congregation.delete({ where: { id: congregationId } })
     }
-  })
-})
-
-describe('setEventSchedulesStatus', () => {
-  it("publishes or takes back every schedule of the events, and no one else's", async () => {
-    await inCongregation(async ({ db, congregationId, template, event, schedules }) => {
-      const midweek = await template('Réunion de semaine', { parts: 1, services: 1 })
-      const first = await event(midweek)
-      const other = await event(midweek)
-      for (const id of [first, other]) {
-        await eventScheduleId(db, id, ScheduleKind.Programme, congregationId)
-        await eventScheduleId(db, id, ScheduleKind.Duty, congregationId)
-      }
-
-      await setEventSchedulesStatus(db, [first], 'released', congregationId)
-      const published = (await schedules(first)).map(schedule => schedule.status)
-      await setEventSchedulesStatus(db, [first], 'draft', congregationId)
-
-      expect(published).toEqual(['published', 'published'])
-      expect((await schedules(first)).map(schedule => schedule.status)).toEqual(['draft', 'draft'])
-      expect((await schedules(other)).map(schedule => schedule.status)).toEqual(['draft', 'draft'])
-    })
   })
 })
 
