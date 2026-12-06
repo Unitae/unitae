@@ -11,8 +11,9 @@ describe('a template item’s owner', () => {
   })
 
   it('keeps the sort in the where of parts and duties', () => {
+    // A template item's sort is its schedule template's kind (every one has a schedule template since 9e-2).
     expect(partsWhere({ scheduleTemplateId: 9 })).toEqual({
-      AND: [{ scheduleTemplateId: 9 }, expect.objectContaining({ OR: expect.any(Array) })],
+      AND: [{ scheduleTemplateId: 9 }, { scheduleTemplate: { kind: 'programme' } }],
     })
   })
 })

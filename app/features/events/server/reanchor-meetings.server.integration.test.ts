@@ -64,7 +64,12 @@ describe('reanchorEmptyMeetings, for events of whole days', () => {
         db.event.create({ data: { name, origin, templateId: kind.id, congregationId, ...PARIS_DAYS, ...dates } })
       const empty = await event('Vide', 'job', {})
       const prepared = await event('Préparé', 'job', {})
-      await db.item.create({ data: { eventId: prepared.id, congregationId, name: 'Responsable' } })
+      const preparedSchedule = await db.schedule.create({
+        data: { eventId: prepared.id, kind: 'programme', key: 'programme', order: 0, congregationId },
+      })
+      await db.item.create({
+        data: { eventId: prepared.id, scheduleId: preparedSchedule.id, congregationId, name: 'Responsable' },
+      })
       // Made by hand and stretched past its type's days (D59): it keeps its own days.
       const handMade = await event('À la main', 'manual', { endDate: new Date('2026-12-10T22:59:00Z') })
       const past = await event('Passé', 'manual', {

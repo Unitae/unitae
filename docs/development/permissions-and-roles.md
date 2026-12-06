@@ -89,31 +89,27 @@ The corresponding routes live in `app/features/congregation/routes/roles/`.
 
 ## Event rights by schedule
 
-Who may act on an event follows its kind and its schedules (plan §10 of the event schedules spec; decisions D3, D7,
-D31, D47, D49, D54). The rules live in `app/features/events/server/schedule-rights.server.ts`:
+Who may act on an event follows its type and its schedules. The rules live in
+`app/features/events/server/schedule-rights.server.ts`; the whole picture is in [Events › Who may do what](./events.md#who-may-do-what).
 
-- **Filling a schedule** (its items, who holds them): « Attribuer » or « Gérer », or the responsible of the schedule's
-  template (`canFillSchedule`). A schedule's responsible is the role its template names, synced from the responsibles
-  Réglages names; a schedule without a template has none.
-- **Creating, changing, moving an event to another kind, deleting it**: « Gérer », or the kind's own responsible
-  (`EventTemplate.responsibleRoleId`, set in Réglages › Types d'évènement; `responsibleKindIds`,
-  `canChangeEventsOfKind`, `canDeleteEvent`). Moving to another kind asks for both kinds. A schedule template's
-  responsible gets no event right from it, and a kind's responsible no right over its schedules.
-- **Changing a schedule's structure** (« Modifier le planning »: adding, editing, deleting and reordering its parts or
-  duties; its rooms): « Gérer », or the responsible of its template (`canChangeSchedule`); assigning alone never
-  changes it.
-- **Publishing and withdrawing a schedule**: « Publier », or the responsible of its template (`canPublishSchedule`),
-  each schedule on its own. « Tout publier » / « Tout retirer » on an event act on every schedule the person may and
-  say how many they left to others (`publishEvent`, `unpublishEvent`); an event holding no schedule publishes as a
-  whole, for « Publier » or `canPublishEvent`'s responsible.
+- **Filling a schedule** (its items and their holders): « Attribuer » or « Gérer », or the responsible of the schedule's
+  template (`canFillSchedule`). A schedule's responsible is the role its template names, set in Réglages › Modèles de
+  planning. A schedule without a template has none.
+- **Publishing and withdrawing a schedule**: « Publier les programmes », or the responsible of its template
+  (`canPublishSchedule`), each schedule on its own. Bulk publishing (`mayPublishInBulk`) acts on each selected event's
+  schedules the reader may publish, and says how many it left to others.
+- **Changing a schedule's structure** (« Modifier le planning »: its parts or duties, its rooms): « Gérer », or the
+  responsible of its template (`canChangeSchedule`). Assigning people alone never changes it.
+- **Creating, changing, moving to another type, deleting an event**: « Gérer », or the responsible of its type
+  (`EventTemplate.responsibleRoleId`, set in Réglages › Types d'évènement: `canChangeEventsOfKind`, `canChangeEvent`,
+  `canDeleteEvent`). Moving to another type asks for both types. A schedule template's responsible gets no event right
+  from it, and a type's responsible no right over its schedules.
+- **Managing a type's repetitions** (Meetings › Recurring events): « Gérer », or the responsible of the type.
+- **Editing a type in Réglages**: « Gérer les modèles », or the type's responsible (`canEditKindSettings`).
 
-The bulk publishing routes (`bulk-release.tsx`, `bulk-unrelease.tsx`) run « Tout publier » / « Tout retirer » on each
-selected event and report the events refused; the bulk delete (`bulk-delete.tsx`) filters the submitted ids through
-`filterEventsByRight`, which reads in a fixed number of queries whatever the selection, so phase 1 of their two-phase
-pattern stays a small scoped transaction; phase 2 runs the mutation per event via `withScope` and, for release, fires
-the notifications _outside_ the release transaction (see [notifications.md](notifications.md#event-part-dispatch-gate)).
-The filter scopes its `findMany` to the congregation even for managers, so ids from another tenant drop out; what it
-drops, foreign or refused, is logged at `warn` with the counts, and the routes tell the caller how many they skipped.
+Help articles name the two responsibilities beside the permissions, as `ScheduleResponsible` (a schedule template's
+responsible) and `KindResponsible` (a type's responsible), in `app/features/help/model/help.type.ts`. They grant no
+permission; they only open the articles their holders need.
 
 ## Emergency-information access (group-scoped)
 

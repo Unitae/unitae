@@ -35,12 +35,12 @@ describe('part types in use', () => {
         })
         const template = await tx.eventTemplate.create({ data: { name: 'Semaine', key: `w-${stamp}`, congregationId } })
         // A template part is a template item of the kind's programme schedule template (9e-1).
-        const scheduleTemplateId = await ensureKindScheduleTemplate(
+        const scheduleTemplateId = (await ensureKindScheduleTemplate(
           tx as never,
           template.id,
           congregationId,
           'programme',
-        )
+        )) as number
         await tx.templateItem.create({
           data: { name: 'Lecture', order: 0, scheduleTemplateId, presetId: preset.id, congregationId },
         })

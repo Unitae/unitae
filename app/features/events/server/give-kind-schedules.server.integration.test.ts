@@ -67,7 +67,12 @@ async function seedKindItems(
   items: { kind: ScheduleKind; name: string; key: string | null }[],
 ) {
   for (const [index, item] of items.entries()) {
-    const scheduleTemplateId = await ensureKindScheduleTemplate(tx as never, kindId, congregationId, item.kind)
+    const scheduleTemplateId = (await ensureKindScheduleTemplate(
+      tx as never,
+      kindId,
+      congregationId,
+      item.kind,
+    )) as number
     await tx.templateItem.create({
       data: { name: item.name, key: item.key, order: index + 1, scheduleTemplateId, congregationId },
     })

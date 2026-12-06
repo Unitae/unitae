@@ -242,6 +242,18 @@ async function writeRoles(
  * The two meeting templates as the congregation runs them: Thursday evening and Saturday afternoon, a chairman, the
  * eight service roles, and each part restricted to the role whose holders give it.
  */
+/** The demo kinds are never built-in: each holds the schedule template of its sort that its items are filed in. */
+async function demoScheduleTemplate(
+  prisma: PrismaClient,
+  templateId: number,
+  congregationId: number,
+  kind: ScheduleKind,
+): Promise<number> {
+  const id = await ensureKindScheduleTemplate(prisma, templateId, congregationId, kind)
+  if (id == null) throw new Error('A demo kind holds no schedule template of its own')
+  return id
+}
+
 async function arrangeTemplates(prisma: PrismaClient, congregationId: number, roleIds: Map<string, number>) {
   await seedDefaultTemplates(prisma, congregationId, 'fr')
   const presets = await prisma.partPreset.findMany({ where: { congregationId }, select: { id: true, key: true } })
@@ -274,23 +286,13 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
         section: '',
         order: 0,
         durationMin: 2,
-        scheduleTemplateId: await ensureKindScheduleTemplate(
-          prisma,
-          template.id,
-          congregationId,
-          ScheduleKind.Programme,
-        ),
+        scheduleTemplateId: await demoScheduleTemplate(prisma, template.id, congregationId, ScheduleKind.Programme),
         presetId: chairman?.id ?? null,
         congregationId,
       },
     })
     await prisma.templateItem.deleteMany({ where: dutiesWhere(template.id) })
-    const dutiesScheduleTemplate = await ensureKindScheduleTemplate(
-      prisma,
-      template.id,
-      congregationId,
-      ScheduleKind.Duty,
-    )
+    const dutiesScheduleTemplate = await demoScheduleTemplate(prisma, template.id, congregationId, ScheduleKind.Duty)
     const services = await prisma.templateItem.createManyAndReturn({
       data: SERVICE_ROLES.map((service, index) => ({
         name: service.name,

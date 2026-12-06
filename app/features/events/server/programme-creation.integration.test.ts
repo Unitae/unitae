@@ -63,7 +63,12 @@ beforeAll(async () => {
         congregationId: congId,
       },
     })
-    const midweekProgramme = await ensureKindScheduleTemplate(tx as never, midweek.id, congId, ScheduleKind.Programme)
+    const midweekProgramme = (await ensureKindScheduleTemplate(
+      tx as never,
+      midweek.id,
+      congId,
+      ScheduleKind.Programme,
+    )) as number
     await tx.templateItem.create({
       data: { name: 'Joyaux', order: 1, durationMin: 10, scheduleTemplateId: midweekProgramme, congregationId: congId },
     })

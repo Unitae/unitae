@@ -29,8 +29,8 @@ interface WithScheduleKind {
 export const PART_ITEMS = { AND: [{ schedule: { kind: ScheduleKind.Programme } }] } satisfies Prisma.ItemWhereInput
 /** The duties: the items of a duty schedule. */
 export const SERVICE_ITEMS = { AND: [{ schedule: { kind: ScheduleKind.Duty } }] } satisfies Prisma.ItemWhereInput
-/** The items in a schedule, parts and duties (every item, since scheduleId is required, plan 9e). */
-export const SCHEDULED_ITEMS = { scheduleId: { not: null } } satisfies Prisma.ItemWhereInput
+/** The items in a schedule, parts and duties: every item, since scheduleId is required (NOT NULL since PR 9e-2). */
+export const SCHEDULED_ITEMS = {} satisfies Prisma.ItemWhereInput
 /** What a reader includes or selects to tell an item's kind with itemKind or splitItems. */
 export const ITEM_KIND = { schedule: { select: { kind: true } } } satisfies Prisma.ItemInclude
 

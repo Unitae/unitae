@@ -138,6 +138,12 @@ export const STAND_INS = {
   // schedule template off any template item other suites left in one, which then has no owner: lifted for the
   // transaction, as those migrations ran without it.
   withoutOwnerCheck: `ALTER TABLE "TemplateItem" DROP CONSTRAINT IF EXISTS "TemplateItem_owner_check"`,
+  // PR 9e-2 makes these NOT NULL. A catch-up fixture writes what an older image left without them: lifted for the
+  // transaction only (the shipped migration has already run on the database a suite starts from).
+  nullableSchedules: [
+    `ALTER TABLE "Item" ALTER COLUMN "scheduleId" DROP NOT NULL`,
+    `ALTER TABLE "TemplateItem" ALTER COLUMN "scheduleTemplateId" DROP NOT NULL`,
+  ],
   legacyKeys: [
     `ALTER TABLE "Item" ADD COLUMN IF NOT EXISTS "legacyPartId" INTEGER`,
     `ALTER TABLE "Item" ADD COLUMN IF NOT EXISTS "legacyServiceId" INTEGER`,

@@ -23,7 +23,7 @@ afterAll(async () => {
 
 describe('the default types of a fresh congregation', () => {
   it('writes their parts and duties as template items, each filed in a schedule template of its sort', async () => {
-    const found = { items: 0, unfiled: -1, duties: 0, parts: 0 }
+    const found = { items: 0, duties: 0, parts: 0 }
     try {
       await testDb.$transaction(
         async tx => {
@@ -33,7 +33,6 @@ describe('the default types of a fresh congregation', () => {
           await seedDefaultTemplates(tx as unknown as TransactionClient, congregationId, 'fr')
 
           found.items = await tx.templateItem.count({ where: { congregationId } })
-          found.unfiled = await tx.templateItem.count({ where: { congregationId, scheduleTemplateId: null } })
           found.duties = await tx.templateItem.count({
             where: { congregationId, scheduleTemplate: { kind: 'duty' } },
           })
@@ -49,7 +48,8 @@ describe('the default types of a fresh congregation', () => {
     }
 
     expect(found.items).toBeGreaterThan(0)
-    expect(found.unfiled).toBe(0)
+    // Every item sits in a schedule template (NOT NULL since PR 9e-2): each is a part or a duty.
+    expect(found.items).toBe(found.parts + found.duties)
     expect(found.parts).toBeGreaterThan(0)
     expect(found.duties).toBeGreaterThan(0)
   })

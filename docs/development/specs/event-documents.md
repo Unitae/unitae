@@ -2,11 +2,11 @@
 
 **Status:** Being built (2026-11-30) — direction agreed with the author. The Liste d’évènements shipped
 (#736); the Tableau and the Agenda hebdomadaire are not started. They read parts of the target model of
-[event schedules](./event-schedules.md) still being built (group assignees, repetition rules, audiences).
+[event schedules](./archive/event-schedules.md) still being built (group assignees, repetition rules, audiences).
 **Author:** Nathanaël Cherrier
 **Feature area:** `features/display-board` (dynamic documents) reading `features/events` through its
 barrels
-**Related:** [Event schedules](./event-schedules.md), [Meeting Attendance](../meeting-attendance.md)
+**Related:** [Event schedules](./archive/event-schedules.md), [Meeting Attendance](../meeting-attendance.md)
 
 > This is a proposal, not documentation of current behavior. Once built, the steady-state behavior
 > should be folded into the relevant `docs/` pages and this file archived.
@@ -125,7 +125,7 @@ the layout. Plain paragraphs and lists, no formatting beyond that.
 | 3 | Agenda hebdomadaire — not started; reads repetitions with their names, fields and conductors (plan 7d-2) and audiences (7e) |
 
 The Liste d’évènements shipped ahead of the rest of plan PR 7: it reads only kinds and their fields. See
-[event-schedules-plan.md](./event-schedules-plan.md) §17.
+[event-schedules-plan.md](./archive/event-schedules-plan.md) §17.
 
 ## 7. Open questions
 

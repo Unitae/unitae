@@ -1,4 +1,4 @@
-// Upgrade rehearsal for the event schedules refactor (docs/development/specs/event-schedules-plan.md §2a): dumps what
+// Upgrade rehearsal for the event schedules refactor (docs/development/specs/archive/event-schedules-plan.md §2a): dumps what
 // the readers give every congregation of a database — programmes, the board's live documents, each person's dashboard
 // and calendar feed — so that a dump taken before a migration and the new image can be compared with one taken after.
 //
