@@ -40,7 +40,7 @@ interface Fixture {
   programme: { id: number; itemIds: number[] }
   duties: { id: number; itemIds: number[] }
   weekendId: number
-  statuses: () => Promise<{ programme: string; duty: string; event: string }>
+  statuses: () => Promise<{ programme: string; duty: string }>
   member: () => Promise<number>
 }
 
@@ -102,7 +102,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           statuses: async () => ({
             programme: await statusOf(programme.id),
             duty: await statusOf(duties.id),
-            event: (await tx.event.findFirstOrThrow({ where: { id: meeting.id }, select: { status: true } })).status,
           }),
           member: async () =>
             (await tx.member.create({ data: { firstname: 'Paul', lastname: 'TEST', congregationId } })).id,
