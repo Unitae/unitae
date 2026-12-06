@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { itemMockParts } from '~/tests/helpers/item-mock'
 
 vi.mock('~/shared/infra/db.server', async () => {
   const { withItemMock } = await import('~/tests/helpers/item-mock')
@@ -34,7 +35,8 @@ vi.mock('~/features/display-board/index.server', () => ({
 
 const { getUserTerritories, getBoardDocuments, getNextMeeting, getUpcomingAbsences, getConflictingAssignments } =
   await import('./dashboard.server')
-const { unscopedDb: db } = await import('~/shared/infra/db.server')
+const { unscopedDb } = await import('~/shared/infra/db.server')
+const db = itemMockParts(unscopedDb)
 const { getNextDaysOffs } = await import('~/features/events/server/days-off.server')
 const { listBoardItems, resolveProgrammeLink } = await import('~/features/display-board/index.server')
 

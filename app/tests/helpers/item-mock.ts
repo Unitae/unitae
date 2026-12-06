@@ -10,6 +10,8 @@
 // the select names. Writers are tested
 // against a `db.item` mock of their own, never through this.
 
+import type { Mock } from 'vitest'
+
 type Args =
   | { where?: Record<string, unknown>; select?: Record<string, unknown>; include?: Record<string, unknown> }
   | undefined
@@ -117,4 +119,15 @@ export function withItemMock<T extends object>(db: T): T {
     configurable: true,
   })
   return db
+}
+
+/** The test's own part and duty mocks, under the names withItemMock gave them, typed for the test that asserts on them. */
+export interface ItemMockParts {
+  eventPart: { findMany: Mock; findFirst: Mock }
+  eventServicePart: { findMany: Mock; findFirst: Mock }
+}
+
+/** The db withItemMock returned, with its part and duty mocks typed (a test's view only: the same object). */
+export function itemMockParts<T extends object>(db: T): T & ItemMockParts {
+  return db as T & ItemMockParts
 }

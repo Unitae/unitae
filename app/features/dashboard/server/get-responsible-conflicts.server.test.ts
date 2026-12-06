@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { itemMockParts } from '~/tests/helpers/item-mock'
 
 vi.mock('~/shared/infra/db.server', async () => {
   const { withItemMock } = await import('~/tests/helpers/item-mock')
@@ -12,7 +13,8 @@ vi.mock('~/shared/infra/db.server', async () => {
 })
 
 const { getResponsibleConflicts } = await import('./get-responsible-conflicts.server')
-const { unscopedDb: db } = await import('~/shared/infra/db.server')
+const { unscopedDb } = await import('~/shared/infra/db.server')
+const db = itemMockParts(unscopedDb)
 
 const CONGREGATION_ID = 4242
 

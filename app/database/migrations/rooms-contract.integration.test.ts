@@ -21,9 +21,7 @@ const owner = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 1, connectionTimeoutMillis: 5000 }),
 })
 
-const { clearPartPeopleOnItems, seedDefaultTemplates, syncTemplateScheduleTemplates } = await import(
-  '~/features/events/index.server'
-)
+const { clearPartPeopleOnItems, seedDefaultTemplates } = await import('~/features/events/index.server')
 
 const SQL = readFileSync(join(import.meta.dirname, '20261206090000_rooms_contract', 'migration.sql'), 'utf8')
 // Step 1, the trigger; step 2, a part's people leaving its item (one statement); step 3, the copies' sweep.
@@ -103,7 +101,6 @@ async function run(): Promise<Read> {
         ).id
         await seedDefaultTemplates(tx, congregationId, 'fr')
         const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-        await syncTemplateScheduleTemplates(tx, kind.id, congregationId)
         const person = async (firstname: string) =>
           (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id
         const people = { paul: await person('Paul'), marc: await person('Marc'), jean: await person('Jean') }
