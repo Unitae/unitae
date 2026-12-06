@@ -141,34 +141,41 @@ beforeAll(async () => {
 
     // Template + parts + service role
     const template = await tx.eventTemplate.create({
-      data: {
-        name: 'Test Template',
-        key: `t-${ts}`,
-        weekDay: 2,
-        isRecurring: true,
-        congregationId: primaryCongId,
-      },
+      data: { name: 'Test Template', key: `t-${ts}`, congregationId: primaryCongId },
     })
     templateId = template.id
-
-    const speakerPart = await tx.templatePart.create({
-      data: {
-        name: 'Discours',
-        section: '',
-        track: '',
-        order: 1,
-        durationMin: 30,
-        templateId,
-        congregationId: primaryCongId,
-      },
+    // A type's items are its schedule templates' (D2): the speaker's part in a programme template, the service in a
+    // duties template, both linked to the type.
+    const programme = await tx.scheduleTemplate.create({
+      data: { name: 'Test Template', kind: 'programme', congregationId: primaryCongId },
     })
-    // The writers take the items the old rows mirror (plan 9c).
-    speakerPartId = (await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: speakerPart.id } })).id
-
-    const service = await tx.templateServicePart.create({
-      data: { name: 'Son', key: `son-${ts}`, templateId, congregationId: primaryCongId },
+    const duties = await tx.scheduleTemplate.create({
+      data: { name: 'Services', kind: 'duty', congregationId: primaryCongId },
     })
-    servicePartId = (await tx.templateItem.findFirstOrThrow({ where: { legacyServiceId: service.id } })).id
+    await tx.eventKindScheduleTemplate.createMany({
+      data: [
+        { eventKindId: templateId, scheduleTemplateId: programme.id, order: 0, congregationId: primaryCongId },
+        { eventKindId: templateId, scheduleTemplateId: duties.id, order: 1, congregationId: primaryCongId },
+      ],
+    })
+    speakerPartId = (
+      await tx.templateItem.create({
+        data: {
+          name: 'Discours',
+          section: '',
+          track: '',
+          order: 1,
+          durationMin: 30,
+          scheduleTemplateId: programme.id,
+          congregationId: primaryCongId,
+        },
+      })
+    ).id
+    servicePartId = (
+      await tx.templateItem.create({
+        data: { name: 'Son', key: `son-${ts}`, scheduleTemplateId: duties.id, congregationId: primaryCongId },
+      })
+    ).id
   })
 
   await withScope(foreignCongId, async tx => {
@@ -177,21 +184,22 @@ beforeAll(async () => {
     })
     foreignElderRoleId = foreignElder.id
 
-    const foreignTemplate = await tx.eventTemplate.create({
-      data: { name: 'Foreign T', key: `ft-${ts}`, congregationId: foreignCongId },
+    const foreignProgramme = await tx.scheduleTemplate.create({
+      data: { name: 'Foreign T', kind: 'programme', congregationId: foreignCongId },
     })
-    const foreignPart = await tx.templatePart.create({
-      data: {
-        name: 'Foreign Part',
-        section: '',
-        track: '',
-        order: 1,
-        durationMin: 10,
-        templateId: foreignTemplate.id,
-        congregationId: foreignCongId,
-      },
-    })
-    foreignTemplatePartId = (await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: foreignPart.id } })).id
+    foreignTemplatePartId = (
+      await tx.templateItem.create({
+        data: {
+          name: 'Foreign Part',
+          section: '',
+          track: '',
+          order: 1,
+          durationMin: 10,
+          scheduleTemplateId: foreignProgramme.id,
+          congregationId: foreignCongId,
+        },
+      })
+    ).id
 
     await tx.templateItemAllowedRole.create({
       data: {
@@ -208,14 +216,12 @@ afterAll(async () => {
   for (const congId of [primaryCongId, foreignCongId]) {
     if (!congId) continue
     await withScope(congId, async tx => {
-      await tx.eventPartAllowedRole.deleteMany({})
-      await tx.eventServicePartAllowedRole.deleteMany({})
-      await tx.templatePartAllowedRole.deleteMany({})
-      await tx.templateServicePartAllowedRole.deleteMany({})
-      await tx.eventPart.deleteMany({})
-      await tx.eventServicePart.deleteMany({})
-      await tx.templatePart.deleteMany({})
-      await tx.templateServicePart.deleteMany({})
+      await tx.templateItemAllowedRole.deleteMany({})
+      await tx.item.deleteMany({})
+      await tx.schedule.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.eventKindScheduleTemplate.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.event.deleteMany({})
       await tx.memberRoleAssignment.deleteMany({})
