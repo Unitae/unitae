@@ -10,8 +10,9 @@ describe('readItem', () => {
     expect(read('item=new-service')).toEqual({ kind: 'service', id: null, draft: undefined })
   })
 
-  it('reads the page id of an item with no old row, negative: part--5', () => {
-    expect(read('item=part--5')).toEqual({ kind: 'part', id: -5 })
+  it('reads an item by its item id, whatever its old row: a direct item opens at its own id', () => {
+    // A part with no old row has a negative page id (-35) and the address still names its item (35).
+    expect(read('item=part-35')).toEqual({ kind: 'part', id: 35 })
   })
 
   it('reads a new part’s starting point: its section and place', () => {
@@ -24,7 +25,15 @@ describe('readItem', () => {
   })
 
   it('opens nothing for what is not an item', () => {
-    for (const search of ['', 'item=part-', 'item=part-abc', 'item=event-3', 'item=new-thing', 'item=part-12x']) {
+    for (const search of [
+      '',
+      'item=part-',
+      'item=part-abc',
+      'item=part--5',
+      'item=event-3',
+      'item=new-thing',
+      'item=part-12x',
+    ]) {
       expect(read(search)).toBeNull()
     }
   })

@@ -129,9 +129,9 @@ export function ScheduleTemplatePanel({
   })
   const refusal = replyMessages(itemFetcher) ?? (deletedMark === mark ? replyMessages(deleteFetcher) : null)
 
-  const part = item?.kind === 'part' && item.id != null ? items?.parts.find(each => each.id === item.id) : undefined
-  const service =
-    item?.kind === 'service' && item.id != null ? items?.services.find(each => each.id === item.id) : undefined
+  // Found by item id, as the address names it.
+  const part = item?.kind === 'part' ? items?.parts.find(each => each.templateItemId === item.id) : undefined
+  const service = item?.kind === 'service' ? items?.services.find(each => each.templateItemId === item.id) : undefined
   const dirty = item == null ? fields.changes > 0 : itemForm.changes > 0
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
   // Closed with changes discarded: the page has nothing unsaved any more.
@@ -277,7 +277,7 @@ export function ScheduleTemplatePanel({
     ) : undefined
   const back = { label: template.title, onClick: onBack, returnFocus: () => rowOf(left.current) }
   // « 4 sur 16 »: an existing part among the parts as the list shows them.
-  const listed = items == null ? [] : partsInListOrder(items.parts)
+  const listed = partsInListOrder(order.parts)
   const position = item?.kind === 'part' && item.id != null ? listed.findIndex(each => each.id === item.id) : -1
   // Not while a save or a delete is in flight: its settling would leave the part walked to.
   const busy = itemFetcher.state !== 'idle' || deleteFetcher.state !== 'idle'
@@ -302,7 +302,7 @@ export function ScheduleTemplatePanel({
     formData.set('intent', item.kind === 'part' ? 'delete-part' : 'delete-service-role')
     // The row's item, and its page id as the old row's (plan 9c).
     const rows: { id: number; templateItemId: number }[] = (item.kind === 'part' ? items?.parts : items?.services) ?? []
-    const row = rows.find(each => each.id === item.id)
+    const row = rows.find(each => each.templateItemId === item.id)
     if (row != null) {
       formData.set('templateItemId', String(row.templateItemId))
       formData.set(item.kind === 'part' ? 'partId' : 'roleId', String(row.id))

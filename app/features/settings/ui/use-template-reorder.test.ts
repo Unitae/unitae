@@ -87,11 +87,21 @@ describe('useTemplateReorder', () => {
   it('saves every part’s new order', () => {
     render(false).toggle?.()
     render(false).controls?.top(2, 1, 'P4')
-    render(false).controls?.group(30, 1, 0, 'P3')
+    render(false).controls?.group(3, 1, 0, 'P3')
     expect(fetcher.sent).toEqual([
       [{ intent: 'reorder-parts', orderedItemIds: '[1,4,2,3]', orderedIds: '[10,40,20,30]' }, { method: 'post' }],
       [{ intent: 'reorder-parts', orderedItemIds: '[1,3,2,4]', orderedIds: '[10,30,20,40]' }, { method: 'post' }],
     ])
+  })
+
+  it('draws each row by its item id, and keeps its page id for what it posts', () => {
+    expect(render(true).parts.map(each => [each.id, each.pageId])).toEqual([
+      [1, 10],
+      [2, 20],
+      [3, 30],
+      [4, 40],
+    ])
+    expect(render(true, true, 'services').services.map(each => each.id)).toEqual([21, 22, 23])
   })
 
   it('names a part with no old row by its negative page id, and by its item id', () => {
@@ -104,7 +114,7 @@ describe('useTemplateReorder', () => {
 
   it('builds a move made while the previous one saves on the order being saved, not the stored one', () => {
     const sending = new FormData()
-    sending.set('orderedIds', '[40,10,20,30]')
+    sending.set('orderedItemIds', '[4,1,2,3]')
     Object.assign(fetcher, { state: 'submitting', formData: sending })
     // P1 is now second at the top: moved first, after P4.
     render(true).controls?.top(1, 0, 'P1')
@@ -122,12 +132,12 @@ describe('useTemplateReorder', () => {
 
   it('says an up or down move once it is saved, the refusal instead when refused, and the same words twice', () => {
     render(false).toggle?.()
-    render(false).controls?.group(30, 1, 0, 'P3')
+    render(false).controls?.group(3, 1, 0, 'P3')
     expect(render(false).announcement).toBe('')
     answer({ ok: true })
     expect(render(false).announcement.trim()).toBe('« P3 » montée d’une place.')
     const first = render(false).announcement
-    render(false).controls?.group(30, 1, 0, 'P3')
+    render(false).controls?.group(3, 1, 0, 'P3')
     answer({ ok: true })
     const second = render(false).announcement
     expect([second.trim(), second === first]).toEqual(['« P3 » montée d’une place.', false])
@@ -147,9 +157,9 @@ describe('useTemplateReorder', () => {
 
   it('shows the order being saved, then a refusal in either shape', () => {
     const sending = new FormData()
-    sending.set('orderedIds', '[40,10,20,30]')
+    sending.set('orderedItemIds', '[4,1,2,3]')
     Object.assign(fetcher, { state: 'submitting', formData: sending })
-    expect(render(true).parts.map(each => each.id)).toEqual([40, 10, 20, 30])
+    expect(render(true).parts.map(each => each.id)).toEqual([4, 1, 2, 3])
     answer({ error: { '': ['La liste a changé'] } }, true)
     expect(render(true).refusal).toBe('La liste a changé')
     answer({ ok: false, templateId: 3, errors: ['Ce modèle n’existe plus'] }, true)
@@ -162,9 +172,9 @@ describe('useTemplateReorder', () => {
       [{ intent: 'reorder-services', orderedItemIds: '[23,21,22]', orderedIds: '[230,210,220]' }, { method: 'post' }],
     ])
     const sending = new FormData()
-    sending.set('orderedIds', '[230,210,220]')
+    sending.set('orderedItemIds', '[23,21,22]')
     Object.assign(fetcher, { state: 'submitting', formData: sending })
-    expect(render(true, true, 'services').services.map(each => each.id)).toEqual([230, 210, 220])
+    expect(render(true, true, 'services').services.map(each => each.id)).toEqual([23, 21, 22])
   })
 
   it('says a service’s move in its own words (masculine in French)', () => {

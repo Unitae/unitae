@@ -15,6 +15,14 @@ function readIds(value: FormDataEntryValue | null | undefined): number[] | null 
   }
 }
 
+/** A row as the list draws it: its identity is the item's id, its page id kept for what an order posts. */
+type ListedRow<T> = T & { pageId: number }
+
+/** The rows of a list, identified by the item (`templateItemId`); `pageId` is the row's old id (plan 9c). */
+function asRows<T extends { id: number; templateItemId: number }>(list: T[]): ListedRow<T>[] {
+  return list.map(item => ({ ...item, id: item.templateItemId, pageId: item.id }))
+}
+
 /**
  * Moving a programme template's parts and sections (design round A): dragged on a wide screen, up and down on a phone
  * while « Réorganiser les parties » is on. Each move saves at once, and the list shows the new order while it does;
@@ -50,7 +58,8 @@ export function useTemplateReorder<
   const say = (text: string) => setAnnouncement(current => ({ text, count: current.count + 1 }))
   // A move is said once it is saved; refused, the refusal is said instead.
   const pendingSaid = useRef('')
-  const pending = readIds(fetcher.formData?.get('orderedIds'))
+  // What is being saved, by item id (`orderedItemIds`), the same ids the list is drawn with.
+  const pending = readIds(fetcher.formData?.get('orderedItemIds'))
   const inPendingOrder = <T extends { id: number }>(list: T[]) =>
     pending == null
       ? list
@@ -58,8 +67,10 @@ export function useTemplateReorder<
           const at = (item: T) => (pending.includes(item.id) ? pending.indexOf(item.id) : pending.length)
           return at(a) - at(b)
         })
-  const shown = of === 'parts' ? inPendingOrder(parts) : parts
-  const shownServices = of === 'services' ? inPendingOrder(services) : services
+  const partRows = asRows(parts)
+  const serviceRows = asRows(services)
+  const shown = of === 'parts' ? inPendingOrder(partRows) : partRows
+  const shownServices = of === 'services' ? inPendingOrder(serviceRows) : serviceRows
   const refusal =
     fetcher.state === 'idle' && fetcher.data != null && fetcher.data.ok !== true
       ? [
@@ -77,16 +88,16 @@ export function useTemplateReorder<
     if (said !== '') say(said)
   }, [fetcher.state, fetcher.data])
 
-  // The order goes as the page ids (`orderedIds`: the old rows' ids, or negative for an item with none, plan 9c)
-  // and as the items' ids (`orderedItemIds`), which the server takes first; a previous image reads the page ids alone.
+  // The order goes as the items' ids (`orderedItemIds`, which the server takes first) and as the rows' page ids
+  // (`orderedIds`: the old rows' ids, or negative for an item with none, plan 9c) that a previous image reads alone.
   const save = (ids: number[] | null, said: string) => {
     if (ids == null) return
-    const itemOf = new Map<number, number>([...parts, ...services].map(item => [item.id, item.templateItemId]))
-    const itemIds = ids.map(id => itemOf.get(id))
-    if (!itemIds.every((id): id is number => id != null)) return
+    const pageOf = new Map<number, number>([...partRows, ...serviceRows].map(row => [row.id, row.pageId]))
+    const pageIds = ids.map(id => pageOf.get(id))
+    if (!pageIds.every((id): id is number => id != null)) return
     pendingSaid.current = said
     fetcher.submit(
-      { intent: `reorder-${of}`, orderedIds: JSON.stringify(ids), orderedItemIds: JSON.stringify(itemIds) },
+      { intent: `reorder-${of}`, orderedIds: JSON.stringify(pageIds), orderedItemIds: JSON.stringify(ids) },
       { method: 'post' },
     )
   }
