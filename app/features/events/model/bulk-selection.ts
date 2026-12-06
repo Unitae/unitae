@@ -18,25 +18,20 @@ export function bulkSelection(rows: readonly ProgrammeRowData[]) {
   const yours = drafts.filter(({ chip }) => chip.mayPublish && chip.total > 0)
   const published = seen.filter(({ chip }) => chip.published)
   const withdrawYours = published.filter(({ chip }) => chip.mayPublish)
-  const withdrawWhole = rows.filter(row => row.schedules.length === 0 && row.canUnrelease)
-  const withdrawIds = [...new Set([...withdrawYours.map(({ row }) => row.id), ...withdrawWhole.map(row => row.id)])]
+  const withdrawIds = [...new Set(withdrawYours.map(({ row }) => row.id))]
   return {
     drafts: drafts.length,
     yours: yours.length,
-    // As the event page offers « Tout publier » (publishActionsFor): a draft of theirs publishing would take, or an
-    // event holding none to publish as a whole; never a meeting still waiting for its programme.
+    // As the event page offers « Tout publier » (publishActionsFor): a draft of theirs publishing would take; never a
+    // meeting still waiting for its programme, nor one holding no schedule (D64).
     mayPublish: rows.some(row => row.canRelease && !row.awaitingProgramme),
-    mayWithdraw: withdrawYours.length > 0 || withdrawWhole.length > 0,
+    mayWithdraw: withdrawYours.length > 0,
     withdraw: {
       yours: withdrawYours,
       others: published.filter(({ chip }) => !chip.mayPublish),
-      whole: withdrawWhole,
       payload: {
         ids: withdrawIds,
-        announced: {
-          scheduleIds: withdrawYours.map(({ chip }) => chip.id),
-          wholeIds: withdrawWhole.map(row => row.id),
-        },
+        announced: { scheduleIds: withdrawYours.map(({ chip }) => chip.id) },
       },
     },
   }

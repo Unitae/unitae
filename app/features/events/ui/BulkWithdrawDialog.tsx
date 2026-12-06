@@ -42,10 +42,7 @@ export function BulkWithdrawDialog({
     day: row.startDate,
     note: row.name,
   })
-  const yours: Line[] = [
-    ...withdraw.yours.map(scheduleLine),
-    ...withdraw.whole.map(row => ({ key: `e${row.id}`, title: row.name, day: row.startDate })),
-  ]
+  const yours: Line[] = withdraw.yours.map(scheduleLine)
   const others = withdraw.others.map(scheduleLine)
   const day = (date: Date | string) => formatEventDate(date, timeZone, getLocale(), { day: 'numeric', month: 'short' })
 

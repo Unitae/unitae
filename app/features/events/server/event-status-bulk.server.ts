@@ -17,21 +17,15 @@ import { fireReleaseNotifications, type ReleaseNotificationContext } from './eve
 const logger = createLogger('event-status')
 
 /**
- * What the list's confirmation announced (D42): the schedules it named, and the events holding none that publish or
- * withdraw as a whole. Without it, each event acts as « Tout publier » / « Tout retirer ».
+ * What the list's confirmation announced (D42): the schedules it named. Without it, each event acts as « Tout publier » /
+ * « Tout retirer ».
  */
 export interface BulkAnnounced {
   scheduleIds: ReadonlySet<number>
-  wholeIds: ReadonlySet<number>
 }
 
-/** What one event's change counts: its schedules, or itself as a whole when it changed holding none (D46). */
-function counted(changed: boolean, schedules: number): { schedules: number; whole: number } {
-  return { schedules, whole: changed && schedules === 0 ? 1 : 0 }
-}
-
-function announcedOn(announced: BulkAnnounced | undefined, eventId: number): Announced | undefined {
-  return announced && { schedules: announced.scheduleIds, whole: announced.wholeIds.has(eventId) }
+function announcedOn(announced: BulkAnnounced | undefined): Announced | undefined {
+  return announced && { schedules: announced.scheduleIds }
 }
 
 export type BulkReleaseResult = {
@@ -52,8 +46,6 @@ export type BulkReleaseResult = {
   emptySchedules: number
   /** Schedules this call published. */
   publishedSchedules: number
-  /** Events holding no schedule this call published as a whole (D46). */
-  wholeEvents: number
 }
 
 // Notifications fire outside each event's tx to keep it pure and rollback-safe; a Prisma error inside one (pool
@@ -77,14 +69,13 @@ export async function bulkReleaseEvents(
     conflictedSchedules: 0,
     emptySchedules: 0,
     publishedSchedules: 0,
-    wholeEvents: 0,
   }
 
   for (const id of eventIds) {
     let result: PublishEventResult | null
     try {
       result = await withScope(congregationId, tx =>
-        publishEvent(tx, can, actorId, id, congregationId, announcedOn(announced, id)),
+        publishEvent(tx, can, actorId, id, congregationId, announcedOn(announced)),
       )
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
@@ -111,9 +102,7 @@ export async function bulkReleaseEvents(
       continue
     }
     out.released.push(id)
-    const done = counted(result.changed, result.published.length)
-    out.publishedSchedules += done.schedules
-    out.wholeEvents += done.whole
+    out.publishedSchedules += result.published.length
     // Published in part: what stayed a draft is said, a programme still to give with the meetings awaiting one, the
     // empty schedules counted above.
     out.conflictedSchedules += result.blocked.filter(blocked => blocked.reason === 'conflicts').length
@@ -135,8 +124,6 @@ export type BulkUnreleaseResult = {
   heldSchedules: number
   /** Schedules this call withdrew. */
   withdrawnSchedules: number
-  /** Events holding no schedule this call withdrew as a whole (D46). */
-  wholeEvents: number
 }
 
 export async function bulkUnreleaseEvents(
@@ -153,14 +140,13 @@ export async function bulkUnreleaseEvents(
     failed: [],
     heldSchedules: 0,
     withdrawnSchedules: 0,
-    wholeEvents: 0,
   }
 
   for (const id of eventIds) {
     let result: UnpublishEventResult | null
     try {
       result = await withScope(congregationId, tx =>
-        unpublishEvent(tx, can, actorId, id, congregationId, announcedOn(announced, id)),
+        unpublishEvent(tx, can, actorId, id, congregationId, announcedOn(announced)),
       )
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
@@ -173,9 +159,7 @@ export async function bulkUnreleaseEvents(
     else {
       out.unreleased.push(id)
       out.heldSchedules += result.skipped
-      const done = counted(result.changed, result.withdrawn.length)
-      out.withdrawnSchedules += done.schedules
-      out.wholeEvents += done.whole
+      out.withdrawnSchedules += result.withdrawn.length
     }
   }
 

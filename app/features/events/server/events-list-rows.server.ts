@@ -44,15 +44,8 @@ export async function eventsListRows(
   const items = await listProgrammes(db, { congregationId, viewer, from, to })
   const ids = items.map(item => item.id)
   const { rightsOf, kindIds } = await scheduleRightsFor(db, can, userId, items, congregationId)
-  // « Tout publier » / « Tout retirer » by the reader's schedules (D43, D52); a bare event by its own rule (D46).
-  const actionsOf = await publishActionsFor(
-    db,
-    can,
-    userId,
-    items,
-    congregationId,
-    id => rightsOf.get(id)?.canPublish === true,
-  )
+  // « Tout publier » / « Tout retirer » by the reader's schedules (D43, D52); an event holding none offers nothing (D64).
+  const actionsOf = await publishActionsFor(db, can, userId, items, congregationId)
   const slotsOf = await scheduleSlotCounts(db, ids, congregationId)
   const repeated = await repeatedEventIds(db, ids, congregationId)
   const publishable = await publishableScheduleIds(db, can, userId, ids, congregationId)

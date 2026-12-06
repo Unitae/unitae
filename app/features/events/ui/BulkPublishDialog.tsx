@@ -52,31 +52,24 @@ export function BulkPublishDialog({
     title: scheduleTitle(schedule),
     day: schedule.startDate,
   })
-  const eventLine = (event: { id: number; name: string; startDate: Date | string }) => ({
-    key: `e${event.id}`,
-    title: event.name,
-    day: event.startDate,
-  })
   const publish: Line[] = [
     ...preview.publish.map(schedule => ({
       ...scheduleLine(schedule),
       note: schedule.unfilled > 0 ? m.programs_bulk_preview_unfilled({ count: schedule.unfilled }) : undefined,
     })),
-    ...preview.events.publish.map(eventLine),
   ]
   const notYours: Line[] = [
     ...preview.notYours.map(schedule => ({
       ...scheduleLine(schedule),
       note: schedule.responsible ? getRoleDisplayName(schedule.responsible) : undefined,
     })),
-    ...preview.events.notYours.map(eventLine),
   ]
   const conflicts: Line[] = preview.conflicts.map(schedule => ({
     ...scheduleLine(schedule),
     note: schedule.away.join(', '),
   }))
   const empty: Line[] = preview.empty.map(scheduleLine)
-  const awaiting: Line[] = [...preview.awaiting.map(scheduleLine), ...preview.events.awaiting.map(eventLine)]
+  const awaiting: Line[] = preview.awaiting.map(scheduleLine)
   const { publish: count, held } = bulkPublishSummary(preview)
   const day = (date: Date | string) => formatEventDate(date, timeZone, getLocale(), { day: 'numeric', month: 'short' })
 

@@ -1,10 +1,17 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { VISIBLE_EVENT } from '~/features/events/model/visibility'
+import { SHOWN_ON_SCHEDULES } from '~/features/events/model/visibility'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
-import { type EventViewer, eventViewer, NO_ACCOUNT, seenBy, seesEvent, visibleTo } from './event-visibility.server'
+import {
+  type EventViewer,
+  eventViewer,
+  NO_ACCOUNT,
+  seenBy,
+  seesEvent,
+  shownOnSchedules,
+} from './event-visibility.server'
 
 // Who sees an event that is not for everyone (spec §5.3a, D35, D62, D80): its groups' members and leaders, the holders of
 // its roles, its chosen people, its kind's responsible, the responsible of one of its schedules, the people assigned on
@@ -509,9 +516,9 @@ describe('seesEvent', () => {
   })
 })
 
-describe('visibleTo', () => {
-  // VISIBLE_EVENT sets OR: a spread beside another condition of the same key would drop one of them silently.
-  it('asks for both: what members may see (D46), and an audience they are in', async () => {
+describe('shownOnSchedules', () => {
+  // SHOWN_ON_SCHEDULES sets OR: a spread beside another condition of the same key would drop one of them silently.
+  it('asks for both: a published schedule or none (D46), and an audience they are in', async () => {
     const seen = await inCongregation(async (tx, f) => {
       const who = await f.person()
       const groupId = await f.group(who.memberId)
@@ -533,7 +540,7 @@ describe('visibleTo', () => {
       const ids = async (viewer: EventViewer) =>
         (
           await tx.event.findMany({
-            where: { congregationId, ...visibleTo(viewer) },
+            where: { congregationId, ...shownOnSchedules(viewer) },
             select: { id: true },
             orderBy: { id: 'asc' },
           })
@@ -555,12 +562,34 @@ describe('visibleTo', () => {
       const eventId = await f.event()
       await f.schedule(eventId)
       const viewer = await f.viewer(await f.person(), [Permission.CanManagePrograms])
-      const where = { congregationId: f.congregationId, ...visibleTo(viewer) }
+      const where = { congregationId: f.congregationId, ...shownOnSchedules(viewer) }
       return [
         await tx.event.count({ where: { ...where, startDate: { lt: new Date('2027-01-01') } } }),
-        await tx.event.count({ where: { ...where, AND: [...[visibleTo(viewer).AND ?? []].flat(), VISIBLE_EVENT] } }),
+        await tx.event.count({
+          where: { ...where, AND: [...[shownOnSchedules(viewer).AND ?? []].flat(), SHOWN_ON_SCHEDULES] },
+        }),
       ]
     })
     expect(count).toEqual([0, 1])
+  })
+})
+
+describe('seenBy on an event surface (D64: no status)', () => {
+  it('lists every event of the reader, a draft one included', async () => {
+    const ids = await inCongregation(async (tx, f) => {
+      const who = await f.person()
+      const groupId = await f.group(who.memberId)
+      const draft = await f.event()
+      await f.schedule(draft, { status: 'draft' })
+      const bare = await f.event({ restricted: false })
+      await tx.eventAudience.create({ data: { eventId: draft, groupId, congregationId: f.congregationId } })
+      const rows = await tx.event.findMany({
+        where: { congregationId: f.congregationId, ...seenBy(await f.viewer(who)) },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+      })
+      return { read: rows.map(row => row.id), expected: [draft, bare] }
+    })
+    expect(ids.read).toEqual(ids.expected)
   })
 })

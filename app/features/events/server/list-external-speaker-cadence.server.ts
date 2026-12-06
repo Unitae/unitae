@@ -64,7 +64,6 @@ export async function listExternalSpeakerCadence(
   const rowSelect = {
     id: true,
     startDate: true,
-    status: true,
     ...PROGRAMME_SCHEDULE_SELECT,
     items: partsSelect,
   } as const

@@ -1,9 +1,9 @@
 import {
   type CadenceEntry,
   type CadenceHelperResult,
+  cadenceOfSchedules,
   latestDate,
   normalize,
-  toCadenceStatus,
 } from '~/features/events/server/cadence-shared.server'
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { SERVICE_ITEMS, SERVICE_TIE_BREAK } from '~/features/events/server/item-projection.server'
@@ -54,7 +54,12 @@ export async function listUserServiceCadence(
   } as const
 
   const commonWhere = { templateId: event.templateId, congregationId, ...seenBy(viewer) }
-  const rowSelect = { id: true, startDate: true, status: true, items: servicesSelect } as const
+  const rowSelect = {
+    id: true,
+    startDate: true,
+    schedules: { select: { status: true } },
+    items: servicesSelect,
+  } as const
 
   const [pastRows, futureRows, historicalAssignments] = await Promise.all([
     db.event.findMany({
@@ -85,7 +90,7 @@ export async function listUserServiceCadence(
       // Empty-string fallback on formatPersonName + `|| null` coerces the
       // both-names-blank Member case to null (no stray '—' in the tooltip).
       personName: person ? formatPersonName(person, '') || null : null,
-      status: toCadenceStatus(row.status),
+      status: cadenceOfSchedules(row.schedules),
     }
   }
 

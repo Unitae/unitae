@@ -63,7 +63,6 @@ export async function action({ request, context }: Route.ActionArgs) {
     conflictedSchedules,
     emptySchedules,
     publishedSchedules,
-    wholeEvents,
   } = await bulkReleaseEvents(
     seen,
     can,
@@ -86,7 +85,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   // session.flash stores one string per key, so multiple flash('error', ...)
   // calls silently overwrite each other. Aggregate the buckets into a single
   // toast per severity to preserve every non-empty message.
-  const successMessage = publishedMessage(publishedSchedules, wholeEvents, released.length)
+  const successMessage = publishedMessage(publishedSchedules, released.length)
   if (successMessage) session.flash('success', successMessage)
   // After the list's confirmation, the drafts left to others go unsaid: they may be ones the reader cannot see (D45),
   // and the dialog named those they see.
@@ -108,12 +107,10 @@ export async function action({ request, context }: Route.ActionArgs) {
   )
 }
 
-/** What it published: schedules, and events holding none published as a whole (D46); events with nothing new, as before. */
-function publishedMessage(schedules: number, wholeEvents: number, released: number): string | null {
+/** What it published: schedules; events with nothing new, as before. */
+function publishedMessage(schedules: number, released: number): string | null {
   return (
-    joinMessages([
-      schedules > 0 && m.programs_bulk_schedules_published({ count: schedules }),
-      wholeEvents > 0 && m.programs_release_success_bulk({ count: wholeEvents }),
-    ]) ?? (released > 0 ? m.programs_release_success_bulk({ count: released }) : null)
+    joinMessages([schedules > 0 && m.programs_bulk_schedules_published({ count: schedules })]) ??
+    (released > 0 ? m.programs_release_success_bulk({ count: released }) : null)
   )
 }

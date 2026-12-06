@@ -232,12 +232,9 @@ describe('resolveProgrammeLink only points at a document that holds the event', 
     }))
   }
 
-  it('sends nobody to a document that filters their event out for being a draft', async () => {
-    // Documents only ever render released events, so a draft assignment shared
-    // by its manager would land the reader on a programme without it.
+  it('sends nobody to a document that lists only published schedules, for an event of drafts alone (D46, D64)', async () => {
     vi.mocked(db.boardDynamicDocumentSettings.findMany).mockResolvedValue(docs({ id: 3, templateIds: [9] }) as never)
     vi.mocked(db.event.findFirst).mockResolvedValue({
-      status: 'draft',
       schedules: [{ status: 'draft' }],
       startDate: NEXT_MONTH,
       template: { key: 'weekend' },
@@ -249,7 +246,6 @@ describe('resolveProgrammeLink only points at a document that holds the event', 
   it('sends nobody to a document whose window has moved past the event', async () => {
     vi.mocked(db.boardDynamicDocumentSettings.findMany).mockResolvedValue(docs({ id: 3, templateIds: [9] }) as never)
     vi.mocked(db.event.findFirst).mockResolvedValue({
-      status: 'released',
       schedules: [{ status: 'published' }],
       startDate: LAST_MONTH,
       template: { key: 'weekend' },
@@ -261,7 +257,6 @@ describe('resolveProgrammeLink only points at a document that holds the event', 
   it('links to the document when the event is one it actually shows', async () => {
     vi.mocked(db.boardDynamicDocumentSettings.findMany).mockResolvedValue(docs({ id: 3, templateIds: [9] }) as never)
     vi.mocked(db.event.findFirst).mockResolvedValue({
-      status: 'released',
       schedules: [{ status: 'published' }],
       startDate: NEXT_MONTH,
       template: { key: 'weekend' },
@@ -278,7 +273,6 @@ describe('resolveProgrammeLink only points at a document that holds the event', 
       docs({ id: 3, templateIds: [9, 10, 11] }, { id: 8, templateIds: [9] }) as never,
     )
     vi.mocked(db.event.findFirst).mockResolvedValue({
-      status: 'released',
       schedules: [{ status: 'published' }],
       startDate: NEXT_MONTH,
       template: { key: 'weekend' },
@@ -292,7 +286,6 @@ describe('resolveProgrammeLink only points at a document that holds the event', 
       docs({ id: 8, templateIds: [9] }, { id: 3, templateIds: [9] }) as never,
     )
     vi.mocked(db.event.findFirst).mockResolvedValue({
-      status: 'released',
       schedules: [{ status: 'published' }],
       startDate: NEXT_MONTH,
       template: { key: 'weekend' },

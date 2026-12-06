@@ -130,11 +130,15 @@ describe('listProgrammes', () => {
 })
 
 describe('congregationHasProgrammes', () => {
-  it('answers whether a programme exists, drafts counted only when asked', async () => {
+  it('answers whether an event the reader may see exists, whatever its schedules (D64)', async () => {
     vi.mocked(db.event.findFirst).mockImplementation((({ where }: { where: Record<string, unknown> }) =>
-      Promise.resolve(where.OR == null ? { id: 1 } : null)) as never)
+      Promise.resolve(where.AND == null ? { id: 1 } : null)) as never)
 
-    expect(await congregationHasProgrammes(db, 1, { viewer: { prepares: true }, withDrafts: true })).toBe(true)
-    expect(await congregationHasProgrammes(db, 1, { viewer: { prepares: true }, withDrafts: false })).toBe(false)
+    expect(await congregationHasProgrammes(db, 1, { viewer: { prepares: true } })).toBe(true)
+    expect(
+      await congregationHasProgrammes(db, 1, {
+        viewer: { prepares: false, memberId: null, groupIds: [], roleIds: [] },
+      }),
+    ).toBe(false)
   })
 })

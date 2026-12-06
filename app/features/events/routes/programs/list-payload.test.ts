@@ -63,13 +63,8 @@ const dutiesOf = (eventId: number) => eventId * 10 + 2
 /** Each listed meeting's kind, as `programme` below makes them. */
 const KIND_OF: Record<number, number | null> = { 30: 4, 31: 4, 32: 5, 33: null, 34: 4 }
 vi.mock('~/features/events/server/programme-list.queries', () => ({
-  congregationHasProgrammes: (
-    _db: unknown,
-    _congregationId: number,
-    options: { withDrafts: boolean; viewer: unknown },
-  ) => {
+  congregationHasProgrammes: (_db: unknown, _congregationId: number, options: { viewer: unknown }) => {
     expect(options.viewer).toBe(reader)
-    period.withDrafts.push(options.withDrafts)
     return Promise.resolve(true)
   },
   scheduleSlotCounts: (_db: unknown, eventIds: number[]) =>
@@ -207,20 +202,15 @@ vi.mock('~/features/events/server/event-publishing.server', () => ({
           .flatMap(id => [id * 10 + 1, dutiesOf(id), id * 10 + 3]),
       ),
     ),
-  publishActionsFor: (
-    _db: unknown,
-    _can: unknown,
-    _userId: number,
-    events: { id: number; status: string }[],
-    _congregationId: number,
-    mayPublish: (id: number) => boolean,
-  ) =>
+  publishActionsFor: (_db: unknown, can: (p: string) => boolean, _userId: number, events: { id: number }[]) =>
     Promise.resolve(
       new Map(
-        events.map(({ id, status }) => [
-          id,
-          { canRelease: mayPublish(id) && status === 'draft', canUnrelease: mayPublish(id) && status === 'released' },
-        ]),
+        events.map(({ id }) => {
+          // A schedule of a draft meeting may be published by who may publish programmes; an event holding none offers nothing.
+          const draft = [32, 33, 34].includes(id) && id !== 35
+          const mayPublish = can('can-publish-programs') || responsibleFor.programme.includes(KIND_OF[id] ?? -1)
+          return [id, { canRelease: mayPublish && draft, canUnrelease: mayPublish && !draft && id !== 35 }]
+        }),
       ),
     ),
 }))
@@ -283,6 +273,9 @@ describe('/programs — what the list receives', () => {
     expect(rows(data)).toEqual([
       [30, { edit: false, delete: false, publish: false, review: 0 }],
       [31, { edit: false, delete: false, publish: false, review: 0 }],
+      [32, { edit: false, delete: false, publish: false, review: 0 }],
+      [33, { edit: false, delete: false, publish: false, review: 0 }],
+      [34, { edit: false, delete: false, publish: false, review: 0 }],
     ])
     expect(data.canCreate).toBe(false)
   })
@@ -331,6 +324,7 @@ describe('/programs — what the list receives', () => {
       [30, { edit: false, delete: false, publish: true, review: 0 }],
       [31, { edit: false, delete: false, publish: true, review: 2 }],
       [32, { edit: false, delete: false, publish: false, review: 2 }],
+      [33, { edit: false, delete: false, publish: false, review: 0 }],
       [34, { edit: false, delete: false, publish: true, review: 0 }],
     ])
     expect(data.canCreate).toBe(false)
@@ -340,10 +334,13 @@ describe('/programs — what the list receives', () => {
   it('gives a kind’s responsible its meetings to change and delete, and nothing to publish or review', async () => {
     const data = await load([], { kinds: [4] })
 
-    // Its kind's meetings only (32 is another kind's draft), the empty one (34) included.
+    // Its kind's meetings change and delete (30, 31, 34, the empty one included); another kind's (32, 33) are listed to
+    // read, with nothing to change (D64: every event the reader may see).
     expect(rows(data)).toEqual([
       [30, { edit: true, delete: true, publish: false, review: 0 }],
       [31, { edit: true, delete: true, publish: false, review: 0 }],
+      [32, { edit: false, delete: false, publish: false, review: 0 }],
+      [33, { edit: false, delete: false, publish: false, review: 0 }],
       [34, { edit: true, delete: true, publish: false, review: 0 }],
     ])
     expect(data.canCreate).toBe(true)
@@ -358,6 +355,8 @@ describe('/programs — what the list receives', () => {
       [30, { edit: false, delete: false, publish: false, review: 0 }],
       [31, { edit: false, delete: false, publish: false, review: 0 }],
       [32, { edit: false, delete: false, publish: false, review: 2 }],
+      [33, { edit: false, delete: false, publish: false, review: 0 }],
+      [34, { edit: false, delete: false, publish: false, review: 0 }],
     ])
   })
 
@@ -415,21 +414,10 @@ describe('/programs — what the list receives', () => {
     expect((await load([])).programmes.map(row => [row.id, row.over])).toEqual([
       [30, true],
       [31, false],
+      [32, false],
+      [33, false],
+      [34, false],
     ])
-  })
-
-  // Asked only for an empty period: whether the congregation has any programme, counting drafts for whoever may act on
-  // some draft, a schedule template's responsible among them.
-  it('counts drafts for a schedule’s responsible when the period is empty', async () => {
-    period.empty = true
-    period.withDrafts = []
-    try {
-      await load([], { service: [5] })
-      await load([])
-      expect(period.withDrafts).toEqual([true, false])
-    } finally {
-      period.empty = false
-    }
   })
 
   // « À préparer » only for who can prepare something: filling or publishing some schedule.

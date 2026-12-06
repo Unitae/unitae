@@ -14,7 +14,7 @@ import {
   SERVICE_ITEMS,
   SERVICE_ITEMS_BY_DATE,
 } from '~/features/events/index.server'
-import { type EventViewer, visibleTo } from '~/features/events/server/event-visibility.server'
+import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { TWO_WEEKS_MS } from '~/shared/constants/limits'
 import { DASHBOARD_RECENT_ITEMS_LIMIT } from '~/shared/constants/pagination'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -174,8 +174,8 @@ export async function getNextMeeting(
       // are not: their assignments show in « Mes prochaines attributions », and the reminders of « À traiter » read
       // every event (getImminentAssignments).
       ...COUNTED_EVENT,
-      // Publisher-facing dashboard: only what members may see (D46), and this one (D35).
-      ...visibleTo(viewer),
+      // Publisher-facing dashboard: the events this reader may see (D35); a meeting shows whatever its schedules' state (D64).
+      ...seenBy(viewer),
     },
     select: {
       id: true,

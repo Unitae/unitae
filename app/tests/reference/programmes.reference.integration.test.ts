@@ -92,11 +92,6 @@ describe('programmes', () => {
     const list = await scoped(async db => ({
       hasProgrammes: await congregationHasProgrammes(db, fixture.congregationId, {
         viewer: { prepares: true },
-        withDrafts: false,
-      }),
-      hasProgrammesWithDrafts: await congregationHasProgrammes(db, fixture.congregationId, {
-        viewer: { prepares: true },
-        withDrafts: true,
       }),
       march: await listProgrammes(db, {
         viewer: { prepares: true },

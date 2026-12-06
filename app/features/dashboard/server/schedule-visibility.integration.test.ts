@@ -68,7 +68,8 @@ describe('the dashboard by schedule', () => {
     expect(seen.conflict).toBe(seen.meeting.dutyName)
   })
 
-  it('hides a meeting whose schedules are all drafts, though the event is released', async () => {
+  // The next meeting is an event surface (D64): it appears, its programme and duties show only when published.
+  it('shows a meeting whose schedules are all drafts as next, with no programme or duty of it', async () => {
     const seen = await withMeeting(async (db, meeting) => {
       await meeting.publish({ programme: 'draft', duty: 'draft' })
       return {
@@ -78,6 +79,8 @@ describe('the dashboard by schedule', () => {
       }
     })
 
-    expect(seen).toEqual({ next: null, upcoming: [], conflict: null })
+    expect(seen.next).toMatchObject({ id: expect.any(Number), eventParts: [], eventServiceParts: [] })
+    expect(seen.upcoming).toEqual([])
+    expect(seen.conflict).toBeNull()
   })
 })

@@ -263,41 +263,14 @@ describe('bulkPublishPreview, what bulk « Publier » announces', () => {
     })
   })
 
-  it('announces a meeting without schedules as a whole: awaiting its programme here', async () => {
+  it('leaves a meeting without schedules out of the preview: it has nothing to publish (D64)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
       await db.item.deleteMany({ where: { eventId: meetingId } })
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
 
       const preview = await bulkPublishPreview(db, publishes, actorId, [meetingId], congregationId)
 
-      expect(preview.events).toEqual({
-        publish: [],
-        awaiting: [expect.objectContaining({ id: meetingId })],
-        notYours: [],
-      })
-      expect(preview.publish).toEqual([])
-    })
-  })
-
-  it('announces a meeting without schedules nor kind as published whole, as publishEvent does', async () => {
-    await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
-      await db.item.deleteMany({ where: { eventId: meetingId } })
-      await db.schedule.deleteMany({ where: { eventId: meetingId } })
-      await db.event.update({
-        where: { id_congregationId: { id: meetingId, congregationId } },
-        data: { templateId: null },
-      })
-
-      const preview = await bulkPublishPreview(db, publishes, actorId, [meetingId], congregationId)
-
-      expect(preview.events).toEqual({
-        publish: [expect.objectContaining({ id: meetingId })],
-        awaiting: [],
-        notYours: [],
-      })
-      const result = await publishEvent(db, publishes, actorId, meetingId, congregationId)
-      if (result == null || 'refused' in result) throw new Error('expected a publication')
-      expect(result.changed).toBe(true)
+      expect([...preview.publish, ...preview.awaiting, ...preview.notYours, ...preview.empty]).toEqual([])
     })
   })
 })

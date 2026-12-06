@@ -204,15 +204,15 @@ describe('publishEvent, « Tout publier »', () => {
     })
   })
 
-  it('publishes an event holding no schedule as a whole, for whoever may publish it (D46)', async () => {
+  it('publishes nothing on an event holding no schedule, for whoever may publish (D46, D64)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
       // An « Autre évènement »: no kind, so no programme to wait for, and no schedule.
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
       await db.event.update({ where: { id: meetingId }, data: { templateId: null } })
 
-      expect(await publishEvent(db, nothing, actorId, meetingId, congregationId)).toEqual({ refused: true })
-      expect(await publishEvent(db, publishes, actorId, meetingId, congregationId)).toMatchObject({ changed: true })
-      expect((await db.event.findFirstOrThrow({ where: { id: meetingId } })).status).toBe('released')
+      expect(await publishEvent(db, nothing, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
+      expect(await publishEvent(db, publishes, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
+      expect(await db.schedule.count({ where: { eventId: meetingId } })).toBe(0)
     })
   })
 
@@ -230,7 +230,6 @@ describe('publishEvent and unpublishEvent, limited to what was announced', () =>
     await withMeeting(async ({ db, congregationId, actorId, meetingId, duties, statuses }) => {
       const result = await publishEvent(db, publishes, actorId, meetingId, congregationId, {
         schedules: new Set([duties.id]),
-        whole: false,
       })
 
       expect(result).toMatchObject({ changed: true, published: [{ id: duties.id }], skipped: 0 })
@@ -244,7 +243,6 @@ describe('publishEvent and unpublishEvent, limited to what was announced', () =>
 
       const result = await unpublishEvent(db, publishes, actorId, meetingId, congregationId, {
         schedules: new Set([programme.id]),
-        whole: false,
       })
 
       expect(result).toMatchObject({ changed: true, withdrawn: [{ id: programme.id }], skipped: 0 })
@@ -252,28 +250,19 @@ describe('publishEvent and unpublishEvent, limited to what was announced', () =>
     })
   })
 
-  it('publishes and withdraws an event holding no schedule only when it was announced as a whole', async () => {
+  it('publishes and withdraws nothing on an event holding no schedule, announced or not (D46, D64)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
       // An « Autre évènement »: no kind, so no programme to wait for, and no schedule.
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
       await db.event.update({ where: { id: meetingId }, data: { templateId: null } })
-      const status = async () => (await db.event.findFirstOrThrow({ where: { id: meetingId } })).status
-      const none = { schedules: new Set<number>(), whole: false }
-      const whole = { schedules: new Set<number>(), whole: true }
+      const none = { schedules: new Set<number>() }
 
       expect(await publishEvent(db, publishes, actorId, meetingId, congregationId, none)).toMatchObject({
         changed: false,
       })
-      expect(await status()).toBe('draft')
-      await publishEvent(db, publishes, actorId, meetingId, congregationId, whole)
-      expect(await status()).toBe('released')
-
-      expect(await unpublishEvent(db, publishes, actorId, meetingId, congregationId, none)).toMatchObject({
-        changed: false,
-      })
-      expect(await status()).toBe('released')
-      await unpublishEvent(db, publishes, actorId, meetingId, congregationId, whole)
-      expect(await status()).toBe('draft')
+      expect(await publishEvent(db, publishes, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
+      expect(await unpublishEvent(db, publishes, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
+      expect(await db.schedule.count({ where: { eventId: meetingId } })).toBe(0)
     })
   })
 })
@@ -295,14 +284,12 @@ describe('unpublishEvent, « Tout retirer »', () => {
     })
   })
 
-  it('withdraws an event holding no schedule as a whole, and refuses whoever may not', async () => {
+  it('withdraws nothing from an event holding no schedule, and refuses whoever may not (D46, D64)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
-      await db.event.update({ where: { id: meetingId }, data: { status: 'released' } })
 
-      expect(await unpublishEvent(db, nothing, actorId, meetingId, congregationId)).toEqual({ refused: true })
-      expect(await unpublishEvent(db, publishes, actorId, meetingId, congregationId)).toMatchObject({ changed: true })
-      expect((await db.event.findFirstOrThrow({ where: { id: meetingId } })).status).toBe('draft')
+      expect(await unpublishEvent(db, nothing, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
+      expect(await unpublishEvent(db, publishes, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
     })
   })
 })
@@ -338,17 +325,12 @@ describe('publishActionsFor, what the screens offer', () => {
   it('offers to publish while a schedule of the person’s is a draft, to withdraw while one is published (D52)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, programmeLead, dutyLead, meetingId }) => {
       const offers = async (can: Can, userId: number) =>
-        (
-          await publishActionsFor(db, can, userId, [{ id: meetingId, status: 'draft' }], congregationId, () => false)
-        ).get(meetingId)
+        (await publishActionsFor(db, can, userId, [{ id: meetingId }], congregationId)).get(meetingId)
       expect(await offers(nothing, dutyLead)).toEqual({ canRelease: true, canUnrelease: false })
 
       await publishEvent(db, nothing, dutyLead, meetingId, congregationId)
-      const status = 'released'
       const offersNow = async (can: Can, userId: number) =>
-        (await publishActionsFor(db, can, userId, [{ id: meetingId, status }], congregationId, () => false)).get(
-          meetingId,
-        )
+        (await publishActionsFor(db, can, userId, [{ id: meetingId }], congregationId)).get(meetingId)
       // The event reads published; the programme is still a draft.
       expect(await offersNow(nothing, dutyLead)).toEqual({ canRelease: false, canUnrelease: true })
       expect(await offersNow(nothing, programmeLead)).toEqual({ canRelease: true, canUnrelease: false })
@@ -361,16 +343,7 @@ describe('publishActionsFor, what the screens offer', () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme }) => {
       await db.item.deleteMany({ where: { id: { in: programme.itemIds } } })
       const offers = async () =>
-        (
-          await publishActionsFor(
-            db,
-            publishes,
-            actorId,
-            [{ id: meetingId, status: 'draft' }],
-            congregationId,
-            () => true,
-          )
-        ).get(meetingId)
+        (await publishActionsFor(db, publishes, actorId, [{ id: meetingId }], congregationId)).get(meetingId)
       // The duties still offer it; once they are published, nothing is left to publish.
       expect(await offers()).toEqual({ canRelease: true, canUnrelease: false })
       await db.schedule.updateMany({ where: { eventId: meetingId, kind: 'duty' }, data: { status: 'published' } })
@@ -382,28 +355,16 @@ describe('publishActionsFor, what the screens offer', () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, duties }) => {
       await db.item.deleteMany({ where: { id: { in: duties.itemIds } } })
       await db.schedule.updateMany({ where: { eventId: meetingId, kind: 'programme' }, data: { status: 'published' } })
-      const offers = await publishActionsFor(
-        db,
-        publishes,
-        actorId,
-        [{ id: meetingId, status: 'released' }],
-        congregationId,
-        () => true,
-      )
+      const offers = await publishActionsFor(db, publishes, actorId, [{ id: meetingId }], congregationId)
       expect(offers.get(meetingId)).toEqual({ canRelease: false, canUnrelease: true })
     })
   })
 
-  it('offers a bare event by its own status, to whoever may publish it as a whole (D46)', async () => {
+  it('offers nothing on an event holding no schedule: it has nothing to publish or withdraw (D46, D64)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
-      const offers = async (status: string, mayPublish: boolean) =>
-        (
-          await publishActionsFor(db, nothing, actorId, [{ id: meetingId, status }], congregationId, () => mayPublish)
-        ).get(meetingId)
-      expect(await offers('draft', true)).toEqual({ canRelease: true, canUnrelease: false })
-      expect(await offers('released', true)).toEqual({ canRelease: false, canUnrelease: true })
-      expect(await offers('draft', false)).toEqual({ canRelease: false, canUnrelease: false })
+      const offers = await publishActionsFor(db, publishes, actorId, [{ id: meetingId }], congregationId)
+      expect(offers.get(meetingId)).toEqual({ canRelease: false, canUnrelease: false })
     })
   })
 })

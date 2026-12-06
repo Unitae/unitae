@@ -97,7 +97,6 @@ export async function exportAccountData(
         description: true,
         startDate: true,
         endDate: true,
-        status: true,
         template: { select: { name: true, key: true } },
         createdAt: true,
       },

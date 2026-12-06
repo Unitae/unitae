@@ -28,7 +28,7 @@ export {
   NO_ACCOUNT,
   seenBy,
   seenEventIds,
-  visibleTo,
+  shownOnSchedules,
 } from './server/event-visibility.server'
 export {
   postedIdOf,

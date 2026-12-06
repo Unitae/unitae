@@ -90,7 +90,8 @@ describe('a programme document and its templates', () => {
     expect(form?.document.dynamicConfig).toEqual({ kinds: [] })
   })
 
-  it('shows the published events of its templates only', async () => {
+  // A meeting holding no schedule shows wherever its kind does (D46): the draft bare one of the template too.
+  it('shows the published events and the bare ones of its templates only', async () => {
     const data = await withScope(ids.cong, tx =>
       getDynamicDocumentData(
         tx,
@@ -103,10 +104,10 @@ describe('a programme document and its templates', () => {
     )
 
     const events = data && 'events' in data ? (data.events ?? []) : []
-    expect(events.map(event => event.name)).toEqual(['Réunion de semaine'])
+    expect(events.map(event => event.name)).toEqual(['Réunion de semaine (brouillon)', 'Réunion de semaine'])
   })
 
-  it('previews the next published event of its templates, never a draft', async () => {
+  it('previews the next event its templates show (D46), a draft one included when it holds no schedule', async () => {
     const preview = (templateId: number) =>
       withScope(ids.cong, tx =>
         getDynamicPreview(tx, 'programme', null, ids.cong, { prepares: true }, only(templateId)),
@@ -116,9 +117,9 @@ describe('a programme document and its templates', () => {
 
     expect(midweek).not.toBeNull()
     expect(weekend).not.toBeNull()
-    // The midweek preview is its published meeting in ten days, not the draft tomorrow nor the weekend's in three.
+    // The midweek preview is the bare meeting tomorrow (D46), not the weekend's in three days.
     expect(midweek).not.toBe(weekend)
-    expect(await preview(ids.draftOnly)).toBeNull()
+    expect(await preview(ids.draftOnly)).not.toBeNull()
   })
 
   it('changes version with its templates’ events, not with another template’s', async () => {

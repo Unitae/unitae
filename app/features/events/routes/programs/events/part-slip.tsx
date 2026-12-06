@@ -1,5 +1,5 @@
 import { redirect } from 'react-router'
-import { mayOpenEvent, maySeeSchedule } from '~/features/events/model/programme-access'
+import { maySeeSchedule } from '~/features/events/model/programme-access'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { buildStudentSlip, isStudentSlipPart } from '~/features/events/model/student-slip'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
@@ -78,7 +78,6 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
       canFillSomeSchedule(db, can, currentUser.id, event, 'service', congregationId),
     ])
     const rights = { canEdit, canPublish, canAssign, canAssignService }
-    if (!mayOpenEvent(event.status, rights)) throw redirect('/programs')
 
     const programme = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)
     if (!programme || !maySeeSchedule(programme, rights) || !canAssign) throw redirect(backTo)

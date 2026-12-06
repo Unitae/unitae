@@ -78,7 +78,7 @@ describe('listExternalSpeakerCadence — assigned + personName', () => {
           id: 1,
           startDate: new Date('2026-04-01'),
           status: 'released',
-          schedules: [],
+          schedules: [{ kind: 'duty', status: 'published' }],
           items: [
             {
               name: 'Discours public',
@@ -106,7 +106,7 @@ describe('listExternalSpeakerCadence — assigned + personName', () => {
           id: 1,
           startDate: new Date('2026-04-01'),
           status: 'released',
-          schedules: [],
+          schedules: [{ kind: 'duty', status: 'published' }],
           items: [
             {
               name: 'Discours public',
@@ -134,7 +134,7 @@ describe('listExternalSpeakerCadence — assigned + personName', () => {
           id: 1,
           startDate: new Date('2026-04-01'),
           status: 'released',
-          schedules: [],
+          schedules: [{ kind: 'duty', status: 'published' }],
           items: [
             {
               name: 'Discours public',
@@ -167,7 +167,7 @@ describe('listExternalSpeakerCadence — assigned + personName', () => {
           id: 1,
           startDate: new Date('2026-04-01'),
           status: 'released',
-          schedules: [],
+          schedules: [{ kind: 'duty', status: 'published' }],
           items: [
             {
               name: 'Discours public',
@@ -190,7 +190,7 @@ describe('listExternalSpeakerCadence — assigned + personName', () => {
   it('returns personName=null when the event has no matching part assignment', async () => {
     vi.mocked(db.event.findMany)
       .mockResolvedValueOnce([
-        { id: 1, startDate: new Date('2026-04-01'), status: 'released', schedules: [], items: [] },
+        { id: 1, startDate: new Date('2026-04-01'), schedules: [{ kind: 'duty', status: 'published' }], items: [] },
       ] as never)
       .mockResolvedValueOnce([] as never)
 
@@ -202,10 +202,10 @@ describe('listExternalSpeakerCadence — assigned + personName', () => {
   // Past events can also carry `status: 'draft'` — the schema doesn't force
   // released on time-past events. Pin the propagation so future refactors
   // don't accidentally coerce past status to 'released'.
-  it("propagates event.status as 'draft' when the past row is a draft", async () => {
+  it('reads a draft schedule as draft when the past row is a draft', async () => {
     vi.mocked(db.event.findMany)
       .mockResolvedValueOnce([
-        { id: 1, startDate: new Date('2026-04-01'), status: 'draft', schedules: [], items: [] },
+        { id: 1, startDate: new Date('2026-04-01'), schedules: [{ kind: 'duty', status: 'draft' }], items: [] },
       ] as never)
       .mockResolvedValueOnce([] as never)
 
@@ -214,10 +214,10 @@ describe('listExternalSpeakerCadence — assigned + personName', () => {
     expect(result.past[0].status).toBe('draft')
   })
 
-  it("bucket unknown Event.status values as 'released' (fallback contract)", async () => {
+  it('reads a row with a published schedule as released', async () => {
     vi.mocked(db.event.findMany)
       .mockResolvedValueOnce([
-        { id: 1, startDate: new Date('2026-04-01'), status: 'cancelled', schedules: [], items: [] },
+        { id: 1, startDate: new Date('2026-04-01'), schedules: [{ kind: 'duty', status: 'published' }], items: [] },
       ] as never)
       .mockResolvedValueOnce([] as never)
 
@@ -226,11 +226,11 @@ describe('listExternalSpeakerCadence — assigned + personName', () => {
     expect(result.past[0].status).toBe('released')
   })
 
-  it("propagates event.status as 'draft' when the future row is a draft", async () => {
+  it('reads a draft schedule as draft when the future row is a draft', async () => {
     vi.mocked(db.event.findMany)
       .mockResolvedValueOnce([] as never)
       .mockResolvedValueOnce([
-        { id: 1, startDate: new Date('2026-08-01'), status: 'draft', schedules: [], items: [] },
+        { id: 1, startDate: new Date('2026-08-01'), schedules: [{ kind: 'duty', status: 'draft' }], items: [] },
       ] as never)
 
     const result = await listExternalSpeakerCadence(db, DEFAULT_ARGS)
@@ -247,7 +247,7 @@ describe('listExternalSpeakerCadence — anchor matching + hasHistory', () => {
           id: 1,
           startDate: new Date('2026-04-01'),
           status: 'released',
-          schedules: [],
+          schedules: [{ kind: 'duty', status: 'published' }],
           items: [
             {
               name: 'Cantique',
@@ -274,7 +274,7 @@ describe('listExternalSpeakerCadence — anchor matching + hasHistory', () => {
           id: 1,
           startDate: new Date('2026-04-01'),
           status: 'released',
-          schedules: [],
+          schedules: [{ kind: 'duty', status: 'published' }],
           items: [
             {
               name: '  DISCOURS PUBLIC  ',

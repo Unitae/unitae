@@ -79,7 +79,6 @@ export async function listUserCadence(
   const rowSelect = {
     id: true,
     startDate: true,
-    status: true,
     ...PROGRAMME_SCHEDULE_SELECT,
     items: partsSelect,
   } as const

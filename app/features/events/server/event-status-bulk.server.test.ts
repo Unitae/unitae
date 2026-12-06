@@ -84,12 +84,11 @@ describe('bulkReleaseEvents', () => {
       conflictedSchedules: 1,
       emptySchedules: 2,
       publishedSchedules: 5,
-      wholeEvents: 0,
     })
   })
 
-  // The list's toast speaks of what it published: schedules, and events holding none published as a whole.
-  it('counts the schedules published, and the events published as a whole', async () => {
+  // The list's toast speaks of what it published: schedules.
+  it('counts the schedules published', async () => {
     state.publish.set(1, published(1, { published: [{ id: 10 }, { id: 11 }] }))
     state.publish.set(2, published(2, { published: [] }))
     state.publish.set(3, published(3, { changed: false, published: [] }))
@@ -97,7 +96,6 @@ describe('bulkReleaseEvents', () => {
     expect(await bulkReleaseEvents([1, 2, 3], can, 9, 1, nctx)).toMatchObject({
       released: [1, 2, 3],
       publishedSchedules: 2,
-      wholeEvents: 1,
     })
   })
 
@@ -130,7 +128,6 @@ describe('bulkUnreleaseEvents', () => {
       failed: [{ id: 5, error: 'boom' }],
       heldSchedules: 1,
       withdrawnSchedules: 2,
-      wholeEvents: 0,
     })
   })
 
@@ -139,18 +136,18 @@ describe('bulkUnreleaseEvents', () => {
     state.unpublish.set(2, { changed: true, withdrawn: [], skipped: 0 })
     state.unpublish.set(3, { changed: false, withdrawn: [], skipped: 0 })
 
-    expect(await bulkUnreleaseEvents([1, 2, 3], can, 9, 1)).toMatchObject({ withdrawnSchedules: 2, wholeEvents: 1 })
+    expect(await bulkUnreleaseEvents([1, 2, 3], can, 9, 1)).toMatchObject({ withdrawnSchedules: 2 })
   })
 })
 
 // The list's confirmation (D42): each event is asked for what was announced of it, and nothing else.
 describe('what the bulk routes were announced', () => {
-  const announced = { scheduleIds: new Set([10, 11]), wholeIds: new Set([2]) }
+  const announced = { scheduleIds: new Set([10, 11]) }
 
   it('asks each event to publish only what was announced, or everything without an announcement', async () => {
     await bulkReleaseEvents([1, 2], can, 9, 1, nctx, announced)
-    expect(state.announced.get(1)).toEqual({ schedules: new Set([10, 11]), whole: false })
-    expect(state.announced.get(2)).toEqual({ schedules: new Set([10, 11]), whole: true })
+    expect(state.announced.get(1)).toEqual({ schedules: new Set([10, 11]) })
+    expect(state.announced.get(2)).toEqual({ schedules: new Set([10, 11]) })
 
     await bulkReleaseEvents([3], can, 9, 1, nctx)
     expect(state.announced.get(3)).toBeUndefined()
@@ -158,7 +155,7 @@ describe('what the bulk routes were announced', () => {
 
   it('asks each event to withdraw only what was announced', async () => {
     await bulkUnreleaseEvents([1, 2], can, 9, 1, announced)
-    expect(state.announced.get(1)).toEqual({ schedules: new Set([10, 11]), whole: false })
-    expect(state.announced.get(2)).toEqual({ schedules: new Set([10, 11]), whole: true })
+    expect(state.announced.get(1)).toEqual({ schedules: new Set([10, 11]) })
+    expect(state.announced.get(2)).toEqual({ schedules: new Set([10, 11]) })
   })
 })

@@ -30,12 +30,16 @@ export async function giveStudentPart(prisma: TransactionClient, congregationId:
         assignee: { isMale: false },
         assistantId: { not: memberId },
       },
-      select: { id: true, event: { select: { startDate: true, status: true } } },
+      select: { id: true, event: { select: { startDate: true } }, schedule: { select: { status: true } } },
     }),
     prisma.absence.findMany({ where: { congregationId, memberId }, select: { startDate: true, endDate: true } }),
   ])
   const id = pickStudentPart(
-    parts.map(part => ({ id: part.id, startDate: part.event.startDate, published: part.event.status === 'released' })),
+    parts.map(part => ({
+      id: part.id,
+      startDate: part.event.startDate,
+      published: part.schedule?.status === 'published',
+    })),
     absences,
   )
   if (id == null) return

@@ -7,7 +7,7 @@ import {
   eventsListWindow,
   planEventsList,
 } from '~/features/display-board/model/events-list-sheet'
-import { type EventViewer, visibleTo } from '~/features/events/index.server'
+import { type EventViewer, seenBy } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -42,7 +42,7 @@ function eventsListWhere(
     // An event still under way on its first or last day counts, as a whole-day one does.
     endDate: { gte: start },
     ...(end == null ? {} : { startDate: { lt: end } }),
-    ...visibleTo(viewer),
+    ...seenBy(viewer),
   }
 }
 

@@ -1,4 +1,3 @@
-import { StatusIcon } from '@unitae/ui'
 import { Plus, Repeat } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -100,18 +99,12 @@ export function ProgrammeRow({ programme, selectionColumn, selected, onToggle, t
 }
 
 function Chips({ programme, date }: { programme: ProgrammeRowData; date: string }) {
-  if (programme.schedules.length === 0 && !programme.canAddSchedule && !programme.unpublished) return null
+  if (programme.schedules.length === 0 && !programme.canAddSchedule) return null
   return (
     <span className="flex flex-wrap items-center justify-end gap-1.5 max-md:justify-start">
       {programme.schedules.map(chip => (
         <ScheduleChipView key={chip.id} chip={chip} />
       ))}
-      {programme.unpublished && (
-        <span className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-card px-2 text-xs">
-          <StatusIcon tone="warning" className="size-2.5 shrink-0" />
-          {m.programs_event_draft_badge()}
-        </span>
-      )}
       {programme.canAddSchedule && (
         <Link
           to={`/programs/events/${programme.id}`}

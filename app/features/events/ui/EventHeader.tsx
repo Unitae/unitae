@@ -2,7 +2,6 @@ import { Status } from '@unitae/ui'
 import { FileText, ListPlus, Loader2, MoreHorizontal, Pencil, Send, Shapes, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useFetcher } from 'react-router'
-import { EventStatus } from '~/features/events/model/event-status.type'
 import { publishActionShown } from '~/features/events/model/publish-action'
 import type { ScheduleAddOptions } from '~/features/events/model/schedule.type'
 import * as m from '~/i18n/paraglide/messages'
@@ -16,7 +15,7 @@ import { ScheduleAddMenu } from './ScheduleAddMenu'
 
 interface EventHeaderProps {
   /** With its answered questions (D15), shown under the title. */
-  event: { id: number; name: string; status: string; startDate: Date | string; facts?: EventFact[] }
+  event: { id: number; name: string; startDate: Date | string; facts?: EventFact[] }
   timeZone: string
   subtitle: string
   /** A meeting waiting for its programme (isAwaitingProgramme): « Créer le programme » replaces publishing it. */
@@ -64,11 +63,7 @@ export function EventHeader({
         subtitle={subtitle}
         meta={
           <>
-            <EventStatusBadge
-              awaitingProgramme={awaitingProgramme}
-              bySchedule={publishAll != null}
-              status={event.status}
-            />
+            <EventStatusBadge awaitingProgramme={awaitingProgramme} />
           </>
         }
         breadcrumbs={[{ label: m.sidebar_programs(), to: '/programs' }, { label: event.name }]}
@@ -136,20 +131,13 @@ export function EventHeader({
   )
 }
 
-/** The event's own status, for one without schedules; with them each section carries its own. */
-function EventStatusBadge({
-  awaitingProgramme,
-  bySchedule,
-  status,
-}: {
-  awaitingProgramme: boolean
-  bySchedule: boolean
-  status: string
-}) {
+/**
+ * The event's badge: only a meeting awaiting its programme. An event has no status (D64); each schedule carries its own
+ * publication, and an event holding none has nothing to publish, so no « Brouillon » nor « Publié ».
+ */
+function EventStatusBadge({ awaitingProgramme }: { awaitingProgramme: boolean }) {
   if (awaitingProgramme) return <Status tone="neutral">{m.programs_awaiting_badge()}</Status>
-  if (bySchedule) return null
-  if (status === EventStatus.Draft) return <Status tone="warning">{m.programs_event_draft_badge()}</Status>
-  return <Status tone="success">{m.programs_view_released()}</Status>
+  return null
 }
 
 /**

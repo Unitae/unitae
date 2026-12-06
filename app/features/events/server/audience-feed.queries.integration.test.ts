@@ -5,7 +5,7 @@ import { getPersonalAssignments } from './personal-assignments.server'
 
 // The calendar feed holds the events one is in the audience of, beside one's assignments (spec D81): a private event
 // of one's group, of a role one holds, or naming one, once members may see it, with the answers shown on documents.
-// Never one for everyone, nor one of others, nor a draft. Rolled back.
+// Never one for everyone, nor one of others; a draft one of the reader's group is listed too (D64). Rolled back.
 
 afterAll(disconnectAudiences)
 
@@ -78,7 +78,9 @@ describe('getPersonalAssignments, the events one is in the audience of', () => {
     })
     const { items, ids } = outcome
     const held = items.filter(item => item.kind === 'audience-event')
-    expect(held.map(item => item.uid)).toEqual([ids.ofGroup, ids.ofRole, ids.naming].map(id => `audience-event-${id}`))
+    expect(held.map(item => item.uid)).toEqual(
+      [ids.ofGroup, ids.ofRole, ids.naming, ids.draft].map(id => `audience-event-${id}`),
+    )
     expect(held[0]).toMatchObject({
       summary: 'Prédication 2027-01-04',
       description: 'Lieu : Chez les MARTIN',

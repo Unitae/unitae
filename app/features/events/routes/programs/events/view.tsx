@@ -1,7 +1,7 @@
 import { redirect } from 'react-router'
 import { resolveProgrammeLink } from '~/features/display-board/index.server'
 import { isAwaitingProgramme, programmeAwaits, programmeTemplate } from '~/features/events/model/empty-meetings'
-import { mayOpenEvent, maySeeSchedule } from '~/features/events/model/programme-access'
+import { maySeeSchedule } from '~/features/events/model/programme-access'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { responsibleForPage } from '~/features/events/model/schedule-responsible'
 import { isStudentSlipPart } from '~/features/events/model/student-slip'
@@ -44,11 +44,6 @@ import type { Route } from './+types/view'
 
 export const meta: Route.MetaFunction = () => {
   return [{ title: m.programs_view_meta_title() }]
-}
-
-/** A draft is work in progress: only someone who may act on it opens it, as on the programmes list. */
-function refuseDraft(status: string, rights: Parameters<typeof mayOpenEvent>[1]) {
-  if (!mayOpenEvent(status, rights)) throw redirect('/programs')
 }
 
 /**
@@ -112,12 +107,11 @@ export function loader({ params, context }: Route.LoaderArgs) {
     )
     // Opening the meeting takes filling some duties schedule, not every one: a draft is when its responsibles need it.
     const rights = { canEdit, canPublish, canAssign, canAssignService: canAssignService || fillable.size > 0 }
-    // « Publier » / « Retirer » for an event holding no schedule, by canPublishEvent (D46); one holding schedules offers
-    // each section's and « Tout publier » (publishAll, below).
-    const actions = (await publishActionsFor(db, can, currentUser.id, [event], congregationId, () => canPublish)).get(
-      event.id,
-    ) ?? { canRelease: false, canUnrelease: false }
-    refuseDraft(event.status, rights)
+    // An event holding no schedule has nothing to publish (D64); one holding schedules offers « Tout publier » (publishAll).
+    const actions = (await publishActionsFor(db, can, currentUser.id, [event], congregationId)).get(event.id) ?? {
+      canRelease: false,
+      canUnrelease: false,
+    }
     // A draft schedule reaches only whoever may act on it (spec §5.3, D45): the others' items never leave the server.
     const hidden = new Set(
       event.schedules
