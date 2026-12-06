@@ -1,15 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Schedules are written beside the items (the schedules' expand step); their own tests cover them.
+// Schedules are written beside the items; their own tests cover them.
 vi.mock('~/features/events/server/schedules.server', () => ({
-  attachEventItems: vi.fn(),
   deleteEventSchedules: vi.fn(),
   eventScheduleId: vi.fn(),
 }))
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   deleteTemplateScheduleTemplates: vi.fn(),
   ensureKindScheduleTemplate: vi.fn(),
-  syncTemplateScheduleTemplates: vi.fn(),
 }))
 
 vi.mock('~/shared/infra/db.server', () => ({
