@@ -17,7 +17,7 @@ let answers: Partial<Record<'programme' | 'duty', object[]>> = {}
 
 function answer(kind: 'programme' | 'duty', rows: object[]) {
   answers[kind] = rows
-  vi.mocked(db.item.findMany).mockImplementation((async (args: Args) => {
+  vi.mocked(db.item.findMany).mockImplementation(((args: Args) => {
     const sort = kindOf(args.where)
     return sort === 'programme' || sort === 'duty' ? (answers[sort] ?? []) : []
   }) as never)
