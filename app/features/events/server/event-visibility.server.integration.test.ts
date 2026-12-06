@@ -518,7 +518,7 @@ describe('seesEvent', () => {
 
 describe('shownOnSchedules', () => {
   // SHOWN_ON_SCHEDULES sets OR: a spread beside another condition of the same key would drop one of them silently.
-  it('asks for both: a published schedule or none (D46), and an audience they are in', async () => {
+  it('asks for both: a published schedule (author rule, 2026-12-06), and an audience they are in', async () => {
     const seen = await inCongregation(async (tx, f) => {
       const who = await f.person()
       const groupId = await f.group(who.memberId)
@@ -537,6 +537,8 @@ describe('shownOnSchedules', () => {
       await f.schedule(others)
       const open = await f.event({ restricted: false })
       await f.schedule(open)
+      // An event holding no schedule has nothing a schedule document shows (author rule, 2026-12-06).
+      await f.event()
       const ids = async (viewer: EventViewer) =>
         (
           await tx.event.findMany({

@@ -243,6 +243,17 @@ describe('resolveProgrammeLink only points at a document that holds the event', 
     expect(await resolveProgrammeLink(db, { id: 1, templateId: 9 }, 1)).toBe('/board')
   })
 
+  it('sends nobody to a document for an event holding no schedule: a schedule document shows schedules (author rule, 2026-12-06)', async () => {
+    vi.mocked(db.boardDynamicDocumentSettings.findMany).mockResolvedValue(docs({ id: 3, templateIds: [9] }) as never)
+    vi.mocked(db.event.findFirst).mockResolvedValue({
+      schedules: [],
+      startDate: NEXT_MONTH,
+      template: { key: 'weekend' },
+    } as never)
+
+    expect(await resolveProgrammeLink(db, { id: 1, templateId: 9 }, 1)).toBe('/board')
+  })
+
   it('sends nobody to a document whose window has moved past the event', async () => {
     vi.mocked(db.boardDynamicDocumentSettings.findMany).mockResolvedValue(docs({ id: 3, templateIds: [9] }) as never)
     vi.mocked(db.event.findFirst).mockResolvedValue({

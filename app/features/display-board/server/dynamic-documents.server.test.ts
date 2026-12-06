@@ -108,7 +108,7 @@ describe('getDynamicPreview', () => {
         congregationId: 10,
         template: { key: 'midweek' },
         startDate: { gte: expect.any(Date) },
-        AND: [{ OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} } }] }],
+        AND: [{ schedules: { some: { status: 'published' } } }],
       },
       orderBy: { startDate: 'asc' },
       select: { startDate: true },
@@ -273,8 +273,8 @@ describe('current pioneers month', () => {
 // --- getDynamicDocumentData: only what members may see (D46) ---
 //
 // The board is the public face of the schedule. Any query that surfaces programme events to it reads only an event
-// with a published schedule, or with no schedule at all (D64); otherwise a manager mid-edit
-// leaks half-baked assignments to every publisher walking past the screen.
+// with a published schedule (author rule, 2026-12-06: an event with no schedule shows on event surfaces only);
+// otherwise a manager mid-edit leaks half-baked assignments to every publisher walking past the screen.
 
 describe('getDynamicDocumentData programme draft filter', () => {
   it('reads only legacy single-template events members may see (D46)', async () => {
@@ -292,7 +292,7 @@ describe('getDynamicDocumentData programme draft filter', () => {
     expect(mockDb.event.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          AND: [{ OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} } }] }],
+          AND: [{ schedules: { some: { status: 'published' } } }],
         }),
       }),
     )
@@ -307,7 +307,7 @@ describe('getDynamicDocumentData programme draft filter', () => {
     expect(mockDb.event.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          AND: [{ OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} } }] }],
+          AND: [{ schedules: { some: { status: 'published' } } }],
         }),
       }),
     )
@@ -427,7 +427,7 @@ describe('getDynamicPreview programme draft filter', () => {
     expect(mockDb.event.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          AND: [{ OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} } }] }],
+          AND: [{ schedules: { some: { status: 'published' } } }],
         }),
       }),
     )
@@ -444,7 +444,7 @@ describe('getContentVersion programme draft filter', () => {
 
     const eventCall = mockDb.event.findFirst.mock.calls[0][0]
     expect(eventCall.where).toMatchObject({
-      AND: [{ OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} } }] }],
+      AND: [{ schedules: { some: { status: 'published' } } }],
     })
     const assignmentCall = mockDb.eventPart.findFirst.mock.calls[0][0]
     expect(assignmentCall.where).toMatchObject({ schedule: { status: 'published' } })

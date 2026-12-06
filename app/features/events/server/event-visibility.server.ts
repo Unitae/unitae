@@ -110,7 +110,8 @@ function assignedTo(memberId: number | null, groupIds: number[]): Prisma.ItemWhe
 }
 
 /**
- * The events a schedule surface shows this reader (D46): those they may see, with a published schedule or none at all.
+ * The events a schedule surface shows this reader (D46, author rule 2026-12-06): those they may see, with a published
+ * schedule.
  * Event surfaces take seenBy alone: an event has no status (D64). Spread it into an event's where (it sets `AND`).
  */
 export function shownOnSchedules(viewer: EventViewer): { AND: Prisma.EventWhereInput[] } {

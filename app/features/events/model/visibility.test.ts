@@ -5,7 +5,7 @@ import { eventShowsSchedules } from './visibility'
 const published = { status: ScheduleStatus.Published }
 const draft = { status: ScheduleStatus.Draft }
 
-describe('eventShowsSchedules (D46, D64)', () => {
+describe('eventShowsSchedules (D46, D64, author rule 2026-12-06)', () => {
   it('shows an event through any of its published schedules', () => {
     expect(eventShowsSchedules({ schedules: [draft, published] })).toBe(true)
   })
@@ -14,7 +14,7 @@ describe('eventShowsSchedules (D46, D64)', () => {
     expect(eventShowsSchedules({ schedules: [draft, draft] })).toBe(false)
   })
 
-  it('shows an event holding no schedule at all: it has no status to hide it', () => {
-    expect(eventShowsSchedules({ schedules: [] })).toBe(true)
+  it('hides an event holding no schedule at all: a schedule document shows schedules, and it has none (author rule, 2026-12-06)', () => {
+    expect(eventShowsSchedules({ schedules: [] })).toBe(false)
   })
 })
