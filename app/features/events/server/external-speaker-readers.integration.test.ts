@@ -2,7 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // The external speakers' readers against real rows (plan T12): they read items, a part's only. A duty named like the
 // speaker's part, in-house, sits beside it in every meeting and must never count as the speaker's visit or slot.
@@ -48,37 +48,33 @@ function snapshot(): Promise<Result> {
           })
           const parts: number[] = []
           for (const [index, day] of DAYS.entries()) {
-            const event = await tx.event.create({
-              data: {
+            // The speaker gives the talk every week but the second, when nobody does. A duty named like it sits beside it.
+            const written = await writeFixtureEvent(
+              db,
+              congregationId,
+              {
                 name: 'Réunion',
                 startDate: new Date(`${day}T09:00:00Z`),
                 endDate: new Date(`${day}T10:45:00Z`),
-                status: 'released',
                 templateId: template.id,
-                congregationId,
               },
-            })
-            // The speaker gives the talk every week but the second, when nobody does.
-            const part = await tx.eventPart.create({
-              data: {
-                name: 'Discours public',
-                eventId: event.id,
-                externalSpeakerId: index === 1 ? null : speaker.id,
-                congregationId,
+              {
+                schedules: [
+                  { kind: 'programme', status: 'published' },
+                  { kind: 'duty', status: 'published' },
+                ],
+                items: [
+                  {
+                    name: 'Discours public',
+                    kind: 'programme',
+                    externalSpeakerId: index === 1 ? null : speaker.id,
+                  },
+                  { name: 'Discours public', kind: 'duty', assigneeId: member.id },
+                ],
               },
-            })
-            parts.push(part.id)
-            await tx.eventServicePart.create({
-              data: { name: 'Discours public', eventId: event.id, assigneeId: member.id, congregationId },
-            })
+            )
+            parts.push(written.itemIds[0])
           }
-          await settleFixtureSchedules(db, congregationId)
-          // The app takes items: each part's item, the one its old row mirrors.
-          const items = await tx.item.findMany({
-            where: { legacyPartId: { in: parts } },
-            select: { id: true, legacyPartId: true },
-          })
-          const itemOf = (partId: number) => items.find(item => item.legacyPartId === partId)?.id
           const current = await tx.event.findFirstOrThrow({ where: { startDate: new Date(`${DAYS[2]}T09:00:00Z`) } })
 
           const directory = (await listSpeakerDirectory(db, congregationId, { prepares: true }, NOW)).speakers.find(
@@ -90,7 +86,7 @@ function snapshot(): Promise<Result> {
             externalSpeakerId: speaker.id,
             event: current,
             congregationId,
-            excludePartAssignmentId: itemOf(parts[2]) ?? null,
+            excludePartAssignmentId: parts[2] ?? null,
           })
           result = {
             speakerId: speaker.id,

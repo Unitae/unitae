@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/domain/audit.server')>()),
@@ -57,33 +57,26 @@ beforeAll(async () => {
       tx.externalSpeaker.create({ data: { name, speakerCongregationId, phone: '06 00 00 00 00', congregationId } })
     paul = (await speaker('Paul LEROY', bagnolet)).id
     olivier = (await speaker('Olivier LAMBERT', pantin)).id
+    // A talk of the speaker's, in a programme schedule of the meeting (its item is what the app hands out).
     const part = async (day: Date) => {
-      const event = await tx.event.create({
-        data: {
-          name: 'Réunion',
-          templateId: template.id,
-          startDate: day,
-          endDate: day,
-          createdById: author.id,
-          congregationId,
-        },
-      })
-      return (await tx.eventPart.create({ data: { eventId: event.id, externalSpeakerId: paul, congregationId } })).id
+      const written = await writeFixtureEvent(
+        tx as never,
+        congregationId,
+        { name: 'Réunion', templateId: template.id, startDate: day, endDate: day, createdById: author.id },
+        { schedules: [{ kind: 'programme' }], items: [{ name: 'Discours', externalSpeakerId: paul }] },
+      )
+      return written.itemIds[0]
     }
     const day = 24 * 60 * 60 * 1000
-    const pastRow = await part(new Date(Date.now() - 60 * day))
-    const futureRow = await part(new Date(Date.now() + 30 * day))
-    // The parts live in their meetings' schedules, as the writers put them; the app reads and hands out items.
-    await settleFixtureSchedules(tx as never, congregationId)
-    pastPart = (await tx.item.findFirstOrThrow({ where: { legacyPartId: pastRow }, select: { id: true } })).id
-    futurePart = (await tx.item.findFirstOrThrow({ where: { legacyPartId: futureRow }, select: { id: true } })).id
+    pastPart = await part(new Date(Date.now() - 60 * day))
+    futurePart = await part(new Date(Date.now() + 30 * day))
   })
 })
 
 afterAll(async () => {
   if (congregationId) {
     await withScope(congregationId, async tx => {
-      await tx.eventPart.deleteMany({})
+      await tx.item.deleteMany({})
       await tx.event.deleteMany({})
       await tx.externalSpeaker.deleteMany({})
       await tx.speakerCongregation.deleteMany({})
