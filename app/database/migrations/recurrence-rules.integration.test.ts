@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // 20261216090000_recurrence_rules adds the repetitions' table and four columns on "Event", and moves no data (the job
 // gives each kind its repetition, recurrence-rules.server.integration.test.ts). Asserted against the applied database
@@ -39,8 +40,10 @@ async function inKind<T>(fn: (tx: typeof testDb, ids: { congregationId: number; 
     await testDb.$transaction(async tx => {
       const stamp = `recurrence-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
       const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
-      const kindId = (await tx.eventTemplate.create({ data: { name: 'Type', key: stamp, weekDay: 4, congregationId } }))
-        .id
+      // The kind's weekday is dropped by PR 9e-2: a stand-in, set in SQL.
+      await applyStandIns(tx, 'kindRecurrence')
+      const kindId = (await tx.eventTemplate.create({ data: { name: 'Type', key: stamp, congregationId } })).id
+      await tx.$executeRaw`UPDATE "EventTemplate" SET "weekDay" = 4 WHERE "id" = ${kindId}`
       result = await fn(tx as unknown as typeof testDb, { congregationId, kindId })
       throw new Rollback()
     })

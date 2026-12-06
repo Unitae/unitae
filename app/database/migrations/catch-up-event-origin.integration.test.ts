@@ -74,7 +74,7 @@ function snapshot() {
         // Prepared during the window: a part on it.
         ids.prepared = await insert('prepared', inWindow, inWindow)
         // EventPart is dropped by PR 9e-2: recreated for this fixture, written as raw SQL.
-        await applyStandIns(tx, 'eventPart')
+        await applyStandIns(tx, 'eventPart', 'eventServicePart')
         await tx.$executeRaw`INSERT INTO "EventPart" ("name", "eventId", "congregationId")
           VALUES ('Cantique', ${ids.prepared}, ${congregationId})`
 

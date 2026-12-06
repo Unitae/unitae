@@ -21,32 +21,6 @@ afterAll(async () => {
 })
 
 const shipped = readFileSync(join(__dirname, '20261130090000_template_rooms', 'migration.sql'), 'utf8')
-/** Top-level statements of a migration file, a `$$` function body kept whole. */
-function statementsOf(sql: string): string[] {
-  const statements: string[] = []
-  let current = ''
-  let inBody = false
-  for (const line of sql.split('\n')) {
-    if (!inBody && line.trimStart().startsWith('--')) continue
-    current += `${line}\n`
-    if ((line.match(/\$\$/g) ?? []).length % 2 === 1) inBody = !inBody
-    if (!inBody && line.trimEnd().endsWith(';')) {
-      statements.push(current.trim())
-      current = ''
-    }
-  }
-  return statements.filter(statement => statement !== '')
-}
-
-/** #648's own trigger function and prune, as a database still runs them when this migration starts. */
-const previous = statementsOf(
-  readFileSync(join(__dirname, '20261129090000_parallel_rooms', 'migration.sql'), 'utf8'),
-).filter(
-  statement =>
-    statement.startsWith('CREATE OR REPLACE FUNCTION "template_part_room"()') ||
-    statement.startsWith('CREATE OR REPLACE FUNCTION "prune_schedule_template_rooms"('),
-)
-
 /** The merge, for one congregation as a restore runs it, or for all as the migration did. */
 const merge = (tx: PrismaClient, congregationId: number | null) =>
   tx.$queryRawUnsafe<{ merged: number }[]>('SELECT "merge_template_part_copies"($1) AS merged', congregationId)

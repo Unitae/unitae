@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner.
 const adapter = new PrismaPg({ connectionString: process.env.DB_URL, max: 3, connectionTimeoutMillis: 5000 })
@@ -41,8 +42,14 @@ async function backfillSnapshot(): Promise<Snapshot> {
     await testDb.$transaction(async tx => {
       const stamp = `attendance-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
       const congregation = await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })
-      const template = (key: string, weekDay: number | null, isRecurring: boolean) =>
-        tx.eventTemplate.create({ data: { name: key, key, weekDay, isRecurring, congregationId: congregation.id } })
+      // The kind's weekday and recurrence flag are dropped by PR 9e-2: stand-ins, written in SQL below.
+      await applyStandIns(tx, 'kindRecurrence')
+      const setRecurrence = async (id: number, weekDay: number | null, isRecurring: boolean) =>
+        tx.$executeRaw`UPDATE "EventTemplate" SET "weekDay" = ${weekDay}, "isRecurring" = ${isRecurring} WHERE "id" = ${id}`
+      const template = async (key: string, weekDay: number | null, isRecurring: boolean) => {
+        const created = await tx.eventTemplate.create({ data: { name: key, key, congregationId: congregation.id } })
+        await setRecurrence(created.id, weekDay, isRecurring)
+      }
       await template('midweek-meeting', 2, true)
       await template('weekend-meeting', 6, true)
       await template('memorial', null, false)
@@ -52,22 +59,15 @@ async function backfillSnapshot(): Promise<Snapshot> {
       await template('weekday-added-later', 4, false)
       await template('weekday-cleared-later', null, true)
       // A congregation that already chose a kind keeps it.
-      await tx.eventTemplate.create({
-        data: {
-          name: 'custom',
-          key: 'custom-weekend',
-          weekDay: 0,
-          attendanceKind: 'weekend',
-          congregationId: congregation.id,
-        },
+      const custom = await tx.eventTemplate.create({
+        data: { name: 'custom', key: 'custom-weekend', attendanceKind: 'weekend', congregationId: congregation.id },
       })
+      await setRecurrence(custom.id, 0, true)
 
       const read = () =>
-        tx.eventTemplate.findMany({
-          where: { congregationId: congregation.id },
-          select: { key: true, attendanceKind: true, isRecurring: true },
-          orderBy: { key: 'asc' },
-        })
+        tx.$queryRaw<{ key: string; attendanceKind: string; isRecurring: boolean }[]>`
+          SELECT "key", "attendanceKind", "isRecurring" FROM "EventTemplate"
+          WHERE "congregationId" = ${congregation.id} ORDER BY "key" ASC`
       for (const statement of BACKFILLS) await tx.$executeRawUnsafe(statement)
       const first = await read()
       for (const statement of BACKFILLS) await tx.$executeRawUnsafe(statement)

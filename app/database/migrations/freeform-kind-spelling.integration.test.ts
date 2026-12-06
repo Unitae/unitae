@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // 20261203090000_freeform_kind_spelling: the built-in type seeded as « Autre événement » reads « Autre évènement », as
 // « Types d’évènement » and the rest of the app write it. A name the congregation chose stays, and so does another
@@ -39,8 +40,13 @@ describe('freeform kind spelling', () => {
           const congregation = (name: string) =>
             tx.congregation.create({ data: { name: `${stamp}-${name}`, slug: `${stamp}-${name}`, active: true } })
           const [seeded, renamed, english] = [await congregation('a'), await congregation('b'), await congregation('c')]
-          const kind = (congregationId: number, name: string) =>
-            tx.eventTemplate.create({ data: { name, key: 'freeform', isRecurring: false, congregationId } })
+          // The kind's recurrence flag is dropped by PR 9e-2: a stand-in, set in SQL.
+          await applyStandIns(tx, 'kindRecurrence')
+          const kind = async (congregationId: number, name: string) => {
+            const created = await tx.eventTemplate.create({ data: { name, key: 'freeform', congregationId } })
+            await tx.$executeRaw`UPDATE "EventTemplate" SET "isRecurring" = false WHERE "id" = ${created.id}`
+            return created
+          }
           const ids = [
             (await kind(seeded.id, 'Autre événement')).id,
             (await kind(renamed.id, 'Évènements divers')).id,
