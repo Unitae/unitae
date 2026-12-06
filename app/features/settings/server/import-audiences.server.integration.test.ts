@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import JsZip from 'jszip'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { asSystemContent } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { EntityIdMap } from './data-transfer.type'
 
@@ -141,6 +142,10 @@ async function roundTrip(
         // Made by the repetition: one with its audience, one with an audience of its own.
         const followed = await event('2027-01-17', true, true)
         const own = await event('2027-01-24', true, true)
+        // The job copies a repetition's audience as the system: the event stays untouched (asSystemContent).
+        await asSystemContent(tx, () =>
+          tx.eventAudience.create({ data: { eventId: followed.id, groupId: group.id, congregationId } }),
+        )
         await tx.eventAudience.createMany({
           data: [
             { eventKindId: kind.id, roleId: role.id, congregationId },
@@ -148,7 +153,6 @@ async function roundTrip(
             { eventId: held.id, groupId: group.id, congregationId },
             { eventId: held.id, roleId: role.id, congregationId },
             { eventId: held.id, memberId: person.id, congregationId },
-            { eventId: followed.id, groupId: group.id, congregationId },
             { eventId: own.id, groupId: group.id, congregationId },
             { eventId: own.id, memberId: person.id, congregationId },
           ],

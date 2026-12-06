@@ -55,6 +55,22 @@ const today = dayOf(new Date(), PARIS)
 const lastArchived = onOrBefore(addDays(today, -14), 2)
 const archived = [28, 21, 14, 7, 0].map(days => addDays(lastArchived, -days))
 
+/**
+ * An archive from before repetitions (2.33) carries the kind's own weekday and hours; 2.39 no longer writes them. Puts
+ * them back on the midweek kind, as the older archive had them.
+ */
+async function withOlderKinds(zip: JsZip): Promise<void> {
+  const lines = ((await zip.file('data/programme-templates.ndjson')?.async('string')) ?? '')
+    .split('\n')
+    .filter(line => line !== '')
+  const out = lines.map(line => {
+    const kind = JSON.parse(line) as Record<string, unknown>
+    const older = kind.key === KEY ? { ...kind, weekDay: 2, startTime: '19:00', endTime: '20:45' } : kind
+    return `${JSON.stringify(older)}\n`
+  })
+  zip.file('data/programme-templates.ndjson', out.join(''))
+}
+
 async function exportZip(congregationId: number): Promise<JsZip> {
   const zip = new JsZip()
   const dataDir = zip.folder('data')!
@@ -146,6 +162,7 @@ beforeAll(async () => {
   const zip = await exportZip(sourceId)
   // An archive from before repetitions (2.33) has no such file at all: its kinds' weekday and hours say it all.
   zip.remove('data/recurrence-rules.ndjson')
+  await withOlderKinds(zip)
   await withScope(targetId, tx => importMeetings(zip, tx, new EntityIdMap(), targetId, async () => undefined))
   const created = await withScope(targetId, async tx => {
     const before = new Set((await tx.event.findMany({ select: { id: true } })).map(event => event.id))
@@ -257,6 +274,7 @@ describe('a restore of an archive older than 2.16, into a congregation as on its
       })
       const zip = await exportZip(sourceId)
       zip.remove('data/recurrence-rules.ndjson')
+      await withOlderKinds(zip)
       const kinds = (await zip.file('data/programme-templates.ndjson')?.async('string')) ?? ''
       const older = kinds
         .split('\n')
