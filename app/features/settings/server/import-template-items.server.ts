@@ -122,6 +122,10 @@ export async function importTemplateServiceParts(
   // Only pre-2.5 archives lack an order, and none of them has an item without a kind.
   const fallback = fallbackServiceOrders(records, record => record.templateId ?? 0)
   for (const record of records) {
+    // A duty's key is what makes it a duty (templateItemKind): without one the item would be read as a part.
+    if (record.key == null || record.key === '') {
+      throw new Error('An archived duty has no key: no export writes one')
+    }
     const owner = await ownerOf(db, idMap, record, 'duty', kinds, congregationId)
     if (owner == null) continue
 

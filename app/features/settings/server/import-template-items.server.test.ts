@@ -118,6 +118,20 @@ describe('importTemplateServiceParts', () => {
     expect(created).toEqual([])
   })
 
+  it('refuses a duty with no catalogue key: unfiled, it would be read as a part, and writes nothing', async () => {
+    files['programme-template-service-roles'] = [{ id: 9, name: 'Sono', key: '', order: 1, templateId: 1 }]
+    await expect(importTemplateServiceParts({} as never, db as never, mapped(), 1)).rejects.toThrow('no key')
+    expect(created).toEqual([])
+  })
+
+  it('refuses a duty filed under a duty schedule template with no key too: the key is what makes it a duty', async () => {
+    files['programme-template-service-roles'] = [
+      { id: 9, name: 'Sono', order: 1, templateId: 1, scheduleTemplateId: 8 },
+    ]
+    await expect(importTemplateServiceParts({} as never, db as never, mapped(), 1)).rejects.toThrow('no key')
+    expect(created).toEqual([])
+  })
+
   it('files a duty under its duty schedule template, keyed by its catalogue key', async () => {
     files['programme-template-service-roles'] = [
       { id: 9, name: 'Sono', key: 'sono', order: 1, templateId: 1, scheduleTemplateId: 8 },
