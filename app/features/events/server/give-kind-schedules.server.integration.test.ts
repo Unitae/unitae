@@ -189,8 +189,8 @@ describe('giveKindSchedules', () => {
     expect(after.bare?.givenAt).toBeInstanceOf(Date)
   })
 
-  it('keeps a meeting published while bare visible: its schedules take its status', () => {
-    expect(after.published?.schedules.map(schedule => schedule.status)).toEqual(['published', 'published'])
+  it('gives a released bare meeting its schedules as drafts: an event has no status of its own (author rule, 2026-12-06)', () => {
+    expect(after.published?.schedules.map(schedule => schedule.status)).toEqual(['draft', 'draft'])
     expect(after.published).toMatchObject({ items: 2, markedAt: null })
   })
 

@@ -28,6 +28,7 @@ const {
   unpublishEvent,
   unpublishEventSchedule,
 } = await import('./event-publishing.server')
+const { publishSchedule } = await import('./schedule-status.server')
 
 class Rollback extends Error {}
 
@@ -44,7 +45,7 @@ interface Fixture {
   meetingId: number
   programme: { id: number; itemIds: number[] }
   duties: { id: number; itemIds: number[] }
-  statuses: () => Promise<{ programme: string; duty: string; event: string }>
+  statuses: () => Promise<{ programme: string; duty: string }>
   member: () => Promise<number>
 }
 
@@ -105,7 +106,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           statuses: async () => ({
             programme: await statusOf(programme.id),
             duty: await statusOf(duties.id),
-            event: (await tx.event.findFirstOrThrow({ where: { id: meeting.id }, select: { status: true } })).status,
           }),
           member: async () =>
             (await tx.member.create({ data: { firstname: 'Paul', lastname: 'TEST', congregationId } })).id,
@@ -146,7 +146,7 @@ describe('publishEvent, « Tout publier »', () => {
       const result = await publishEvent(db, publishes, actorId, meetingId, congregationId)
 
       expect(result).toMatchObject({ changed: true, skipped: 0, blocked: [], notifyTargets: [{ memberId: usher }] })
-      expect(await statuses()).toEqual({ programme: 'published', duty: 'published', event: 'released' })
+      expect(await statuses()).toEqual({ programme: 'published', duty: 'published' })
     })
   })
 
@@ -157,7 +157,7 @@ describe('publishEvent, « Tout publier »', () => {
       const result = await publishEvent(db, publishes, actorId, meetingId, congregationId)
 
       expect(result).toMatchObject({ changed: true, blocked: [{ schedule: { id: duties.id }, reason: 'empty' }] })
-      expect(await statuses()).toEqual({ programme: 'published', duty: 'draft', event: 'released' })
+      expect(await statuses()).toEqual({ programme: 'published', duty: 'draft' })
     })
   })
 
@@ -166,19 +166,18 @@ describe('publishEvent, « Tout publier »', () => {
       const result = await publishEvent(db, nothing, dutyLead, meetingId, congregationId)
 
       expect(result).toMatchObject({ changed: true, skipped: 1, published: [{ id: duties.id, kind: 'duty' }] })
-      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published', event: 'released' })
+      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published' })
     })
   })
 
-  it('publishes a schedule left a draft on an event already published (D52)', async () => {
-    await withMeeting(async ({ db, congregationId, actorId, programmeLead, meetingId, statuses }) => {
-      await publishEvent(db, nothing, programmeLead, meetingId, congregationId)
-      expect((await statuses()).event).toBe('released')
+  it('publishes a schedule left a draft beside a published one (author rule, 2026-12-06: no event status)', async () => {
+    await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, statuses }) => {
+      await publishSchedule(db, programme.id, congregationId, actorId)
 
       const result = await publishEvent(db, publishes, actorId, meetingId, congregationId)
 
       expect(result).toMatchObject({ changed: true, published: [{ kind: 'duty' }] })
-      expect(await statuses()).toEqual({ programme: 'published', duty: 'published', event: 'released' })
+      expect(await statuses()).toEqual({ programme: 'published', duty: 'published' })
     })
   })
 
@@ -193,14 +192,14 @@ describe('publishEvent, « Tout publier »', () => {
         published: [{ kind: 'duty' }],
         blocked: [{ schedule: { id: programme.id }, reason: 'conflicts' }],
       })
-      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published', event: 'released' })
+      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published' })
     })
   })
 
   it('changes nothing for someone who may publish none of it', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, statuses }) => {
       expect(await publishEvent(db, nothing, actorId, meetingId, congregationId)).toEqual({ refused: true })
-      expect(await statuses()).toEqual({ programme: 'draft', duty: 'draft', event: 'draft' })
+      expect(await statuses()).toEqual({ programme: 'draft', duty: 'draft' })
     })
   })
 
@@ -234,7 +233,7 @@ describe('publishEvent and unpublishEvent, limited to what was announced', () =>
       })
 
       expect(result).toMatchObject({ changed: true, published: [{ id: duties.id }], skipped: 0 })
-      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published', event: 'released' })
+      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published' })
     })
   })
 
@@ -247,7 +246,7 @@ describe('publishEvent and unpublishEvent, limited to what was announced', () =>
       })
 
       expect(result).toMatchObject({ changed: true, withdrawn: [{ id: programme.id }], skipped: 0 })
-      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published', event: 'released' })
+      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published' })
     })
   })
 
@@ -278,10 +277,10 @@ describe('unpublishEvent, « Tout retirer »', () => {
         skipped: 1,
         withdrawn: [{ kind: 'duty' }],
       })
-      expect(await statuses()).toEqual({ programme: 'published', duty: 'draft', event: 'released' })
+      expect(await statuses()).toEqual({ programme: 'published', duty: 'draft' })
 
       await unpublishEvent(db, publishes, actorId, meetingId, congregationId)
-      expect(await statuses()).toEqual({ programme: 'draft', duty: 'draft', event: 'draft' })
+      expect(await statuses()).toEqual({ programme: 'draft', duty: 'draft' })
     })
   })
 
@@ -305,12 +304,12 @@ describe('one schedule of an event', () => {
         event: { id: meetingId },
         result: { changed: true },
       })
-      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published', event: 'released' })
+      expect(await statuses()).toEqual({ programme: 'draft', duty: 'published' })
 
       expect(await unpublishEventSchedule(db, nothing, dutyLead, meetingId, duties.id, congregationId)).toMatchObject({
         result: { changed: true },
       })
-      expect(await statuses()).toEqual({ programme: 'draft', duty: 'draft', event: 'draft' })
+      expect(await statuses()).toEqual({ programme: 'draft', duty: 'draft' })
     })
   })
 
@@ -323,7 +322,7 @@ describe('one schedule of an event', () => {
 })
 
 describe('publishActionsFor, what the screens offer', () => {
-  it('offers to publish while a schedule of the person’s is a draft, to withdraw while one is published (D52)', async () => {
+  it('offers to publish while a schedule of the person’s is a draft, to withdraw while one is published', async () => {
     await withMeeting(async ({ db, congregationId, actorId, programmeLead, dutyLead, meetingId }) => {
       const offers = async (can: Can, userId: number) =>
         (await publishActionsFor(db, can, userId, [{ id: meetingId }], congregationId)).get(meetingId)

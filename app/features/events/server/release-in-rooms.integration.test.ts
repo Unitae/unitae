@@ -77,8 +77,12 @@ async function read({ flagSecond }: { flagSecond: boolean }): Promise<Out> {
         const releaseOf = async (eventId: number) => {
           const result = await publishEvent(db, () => true, actorId, eventId, congregationId)
           if (result == null || 'refused' in result || 'holdsNoSchedule' in result) return null
-          if (result.changed === false && result.blocked.length > 0) return { reason: result.blocked[0]?.reason }
-          return { told: result.notifyTargets.filter(t => t.role === 'speaker').map(t => t.memberId) }
+          // Per schedule (author rule, 2026-12-06): the conflicting programme is held back, the rest publishes.
+          return {
+            blocked: result.blocked.map(entry => entry.reason),
+            published: result.published.map(schedule => schedule.kind),
+            told: result.notifyTargets.filter(t => t.role === 'speaker').map(t => t.memberId),
+          }
         }
         const publishOf = async (eventId: number) => {
           const result = await publishSchedule(db, await programmeOf(eventId), congregationId, actorId)
@@ -126,10 +130,12 @@ describe('publishing a part held in two rooms', () => {
     expect(cancelled).toEqual({ rows: salleB, copies: null })
   })
 
-  it('holds back the meeting and its programme for a conflict in « Salle B » alone, on both shapes', async () => {
+  it('holds back the programme for a conflict in « Salle B » alone, on both shapes, and publishes the rest (author rule, 2026-12-06)', async () => {
     const { release, publish } = await read({ flagSecond: true })
     expect(publish).toEqual({ copies: { reason: 'conflicts' }, rows: { reason: 'conflicts' } })
-    expect(release).toEqual({ copies: { reason: 'conflicts' }, rows: { reason: 'conflicts' } })
+    // Publishing the event publishes each schedule on its own: its duties go out, its programme is held back.
+    const held = { blocked: ['conflicts'], published: ['duty'], told: [] }
+    expect(release).toEqual({ copies: held, rows: held })
   })
 
   it('tells « Salle B »’s speaker on publishing, and on deleting the published programme, on both shapes', async () => {

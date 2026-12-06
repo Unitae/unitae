@@ -136,9 +136,9 @@ describe('a type using several duties templates', () => {
   })
 
   // A meeting created ahead may already hold an empty services schedule of no template of its type (added by hand
-  // while the type used none): its programme fills that one, as before, rather than making a second beside it. And a
-  // published one gives every schedule it gets its status.
-  it('fills the empty services schedule a meeting holds, and publishes what a published meeting gets', async () => {
+  // while the type used none): its programme fills that one, as before, rather than making a second beside it. Every
+  // schedule given starts as a draft, whatever the meeting's status.
+  it('fills the empty services schedule a meeting holds, and gives every schedule it makes a draft (author rule, 2026-12-06)', async () => {
     let read: Record<string, unknown> | undefined
     try {
       await testDb.$transaction(
@@ -259,7 +259,7 @@ describe('a type using several duties templates', () => {
         { kind: 'duty', schedule: 'by hand', items: 1 },
         { kind: 'duty', schedule: 'visio', items: 1 },
       ],
-      published: ['programme:published', 'duty:published', 'duty:published'],
+      published: ['programme:draft', 'duty:draft', 'duty:draft'],
     })
   })
 })

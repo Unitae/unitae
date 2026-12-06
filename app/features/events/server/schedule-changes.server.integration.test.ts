@@ -162,10 +162,9 @@ describe('renameSchedule', () => {
 })
 
 describe('deleteSchedule', () => {
-  it('deletes the schedule and its items, keeps the event and its other schedule, and settles its status', async () => {
-    await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties, statuses }) => {
+  it('deletes the schedule and its items, and keeps the event and its other schedule', async () => {
+    await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties }) => {
       await publishSchedule(db, duties.id, congregationId, actorId)
-      expect((await statuses()).event).toBe('released')
 
       expect(await deleteSchedule(db, duties.id, congregationId, actorId)).toMatchObject({
         schedule: { id: duties.id },
@@ -175,8 +174,6 @@ describe('deleteSchedule', () => {
       expect(await db.item.count({ where: { id: { in: duties.itemIds } } })).toBe(0)
       expect(await db.schedule.count({ where: { id: programme.id } })).toBe(1)
       expect(await db.event.count({ where: { id: meetingId } })).toBe(1)
-      // Its one published schedule gone, the event reads a draft (D51).
-      expect((await db.event.findFirstOrThrow({ where: { id: meetingId } })).status).toBe('draft')
     })
   })
 
@@ -213,7 +210,7 @@ describe('deleteSchedule', () => {
     })
   })
 
-  it('keeps the event published while its other schedule is, with that schedule’s items and notices', async () => {
+  it('keeps the other schedule published, with its items and notices', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties }) => {
       await publishSchedule(db, programme.id, congregationId, actorId)
       await publishSchedule(db, duties.id, congregationId, actorId)
@@ -229,7 +226,6 @@ describe('deleteSchedule', () => {
         },
       })
       await deleteSchedule(db, duties.id, congregationId, actorId)
-      expect((await db.event.findFirstOrThrow({ where: { id: meetingId } })).status).toBe('released')
       expect(await db.item.count({ where: { id: { in: programme.itemIds } } })).toBe(programme.itemIds.length)
       expect((await db.notificationEvent.findFirstOrThrow({ where: { id: kept.id } })).status).toBe('pending')
     })
@@ -249,14 +245,13 @@ describe('deleteSchedule', () => {
     })
   })
 
-  it('sends the event back to a draft when its last schedule goes, as removing a programme does', async () => {
+  it('keeps the event itself when its last schedule goes: an event has no status to settle (author rule, 2026-12-06)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties }) => {
       await publishSchedule(db, programme.id, congregationId, actorId)
       await deleteSchedule(db, duties.id, congregationId, actorId)
-      expect((await db.event.findFirstOrThrow({ where: { id: meetingId } })).status).toBe('released')
       await deleteSchedule(db, programme.id, congregationId, actorId)
-      // Else a programme created later is born published, and every assignment on it notifies at once.
-      expect((await db.event.findFirstOrThrow({ where: { id: meetingId } })).status).toBe('draft')
+      expect(await db.event.count({ where: { id: meetingId } })).toBe(1)
+      expect(await db.schedule.count({ where: { eventId: meetingId } })).toBe(0)
     })
   })
 

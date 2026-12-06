@@ -36,7 +36,6 @@ interface Fixture {
   programme: { id: number; itemIds: number[] }
   duties: { id: number; itemIds: number[] }
   member: (firstname: string) => Promise<number>
-  eventStatus: () => Promise<string>
   /** Another midweek meeting, its schedules drafts. */
   anotherMeeting: (day: string) => Promise<number>
 }
@@ -99,8 +98,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           duties: await scheduleOf('duty'),
           member: async firstname =>
             (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id,
-          eventStatus: async () =>
-            (await tx.event.findFirstOrThrow({ where: { id: meeting.id }, select: { status: true } })).status,
           anotherMeeting: meetingOn,
         })
         throw new Rollback()
@@ -127,8 +124,8 @@ const auditOf = (db: TransactionClient, congregationId: number, entityId: number
   })
 
 describe('publishSchedule', () => {
-  it('publishes the one schedule, tells its assignees alone, and the event reads published (D51)', async () => {
-    await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties, member, eventStatus }) => {
+  it('publishes the one schedule and tells its assignees alone, the other staying a draft', async () => {
+    await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties, member }) => {
       const usher = await member('Paul')
       const speaker = await member('Luc')
       await setItemPeople(db, duties.itemIds[0], { assigneeId: usher })
@@ -143,7 +140,6 @@ describe('publishSchedule', () => {
       })
       expect(await statusOf(db, duties.id)).toBe('published')
       expect(await statusOf(db, programme.id)).toBe('draft')
-      expect(await eventStatus()).toBe('released')
       expect(await auditOf(db, congregationId, duties.id)).toEqual([
         { action: 'schedule.published', metadata: JSON.stringify({ eventId: meetingId, kind: 'duty' }) },
       ])
@@ -188,7 +184,7 @@ describe('publishSchedule', () => {
     'refuses the %s while its own items hold a conflict, and publishes the %s beside it',
     async (blocked, other) => {
       await withMeeting(async fixture => {
-        const { db, congregationId, actorId, member, eventStatus } = fixture
+        const { db, congregationId, actorId, member } = fixture
         await setItemPeople(db, fixture[blocked].itemIds[0] as number, {
           assigneeId: await member('Luc'),
           hasConflict: true,
@@ -199,7 +195,6 @@ describe('publishSchedule', () => {
           reason: 'conflicts',
         })
         expect(await statusOf(db, fixture[blocked].id)).toBe('draft')
-        expect(await eventStatus()).toBe('draft')
         expect(await publishSchedule(db, fixture[other].id, congregationId, actorId)).toMatchObject({ changed: true })
         expect(await statusOf(db, fixture[other].id)).toBe('published')
       })
@@ -237,7 +232,7 @@ describe('publishSchedule', () => {
 
 describe('unpublishSchedule', () => {
   it('withdraws the one schedule, cancels its own pending notices, and the event stays published while another is', async () => {
-    await withMeeting(async ({ db, congregationId, actorId, programme, duties, eventStatus }) => {
+    await withMeeting(async ({ db, congregationId, actorId, programme, duties }) => {
       await publishSchedule(db, programme.id, congregationId, actorId)
       await publishSchedule(db, duties.id, congregationId, actorId)
       const notice = (entityId: number) =>
@@ -262,7 +257,6 @@ describe('unpublishSchedule', () => {
       })
 
       expect(await statusOf(db, duties.id)).toBe('draft')
-      expect(await eventStatus()).toBe('released')
       const statuses = await db.notificationEvent.findMany({
         where: { id: { in: [dutyNotice.id, partNotice.id] } },
         select: { id: true, status: true },
@@ -274,7 +268,6 @@ describe('unpublishSchedule', () => {
       ])
 
       await unpublishSchedule(db, programme.id, congregationId, actorId)
-      expect(await eventStatus()).toBe('draft')
       const audit = await db.auditLog.findMany({
         where: { congregationId, entityType: 'Schedule', action: 'schedule.unpublished' },
         select: { entityId: true },
