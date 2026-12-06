@@ -1,8 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import type { TransactionClient } from '~/shared/infra/db.server'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // The part types' usage on the settings page, against real rows (plan T12): template parts, and programme parts read
 // from items. A duty carrying the same type is not a part and never counts.
@@ -15,6 +14,7 @@ const adapter = new PrismaPg({
 const testDb = new PrismaClient({ adapter })
 
 const { listPartPresetsForSettings } = await import('./part-presets.queries')
+const { ensureKindScheduleTemplate } = await import('./schedule-templates.server')
 
 class Rollback extends Error {}
 
@@ -34,27 +34,37 @@ describe('part types in use', () => {
           data: { key: `reading-${stamp}`, name: 'Lecture', congregationId },
         })
         const template = await tx.eventTemplate.create({ data: { name: 'Semaine', key: `w-${stamp}`, congregationId } })
-        await tx.templatePart.create({
-          data: { name: 'Lecture', order: 0, templateId: template.id, presetId: preset.id, congregationId },
+        // A template part is a template item of the kind's programme schedule template (9e-1).
+        const scheduleTemplateId = await ensureKindScheduleTemplate(
+          tx as never,
+          template.id,
+          congregationId,
+          'programme',
+        )
+        await tx.templateItem.create({
+          data: { name: 'Lecture', order: 0, scheduleTemplateId, presetId: preset.id, congregationId },
         })
-        const event = await tx.event.create({
-          data: {
+        // Two programme parts of the type and a duty of the same type: only the parts count.
+        await writeFixtureEvent(
+          tx as never,
+          congregationId,
+          {
             name: 'Réunion',
             startDate: new Date('2027-05-06T18:00:00Z'),
             endDate: new Date('2027-05-06T19:45:00Z'),
             templateId: template.id,
-            congregationId,
           },
-        })
-        for (const name of ['Lecture', 'Lecture bis']) {
-          await tx.eventPart.create({ data: { name, eventId: event.id, presetId: preset.id, congregationId } })
-        }
-        await tx.eventServicePart.create({
-          data: { name: 'Sono', eventId: event.id, presetId: preset.id, congregationId },
-        })
+          {
+            schedules: [{ kind: 'programme' }, { kind: 'duty' }],
+            items: [
+              { name: 'Lecture', presetId: preset.id },
+              { name: 'Lecture bis', presetId: preset.id },
+              { name: 'Sono', kind: 'duty', presetId: preset.id },
+            ],
+          },
+        )
 
-        await settleFixtureSchedules(tx as unknown as TransactionClient, congregationId)
-        const rows = await listPartPresetsForSettings(tx as unknown as TransactionClient, congregationId)
+        const rows = await listPartPresetsForSettings(tx as never, congregationId)
         usage = rows.find(row => row.id === preset.id)?._count
         throw new Rollback()
       })
