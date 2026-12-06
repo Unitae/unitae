@@ -173,11 +173,15 @@ async function labelsOfImport(congregationId: number): Promise<Map<string, strin
           id: true,
           key: true,
           order: true,
-          templateId: true,
-          scheduleTemplateId: true,
-          scheduleTemplate: { select: { kind: true } },
-          legacyPartId: true,
-          legacyServiceId: true,
+          // A type stands for its schedule templates (9e-1): an item is told by the types its schedule template serves.
+          scheduleTemplate: {
+            select: {
+              kind: true,
+              key: true,
+              name: true,
+              eventKinds: { select: { eventKind: { select: { key: true } } } },
+            },
+          },
         },
       }),
       events: await db.event.findMany({
@@ -261,17 +265,21 @@ async function labelsOfImport(congregationId: number): Promise<Map<string, strin
   )
   const eventKey = (row: (typeof source.events)[number]) => `${row.template?.key} ${row.startDate.toISOString()}`
   match('event', source.events, target.events, eventKey, eventKey)
-  // A placed item (one a schedule template holds) and a kind's own with the same place are told apart by « placed ».
-  const templateItemKey = (side: typeof source, item: (typeof source.templateItems)[number], place: string) =>
-    `${side.templates.find(t => t.id === item.templateId)?.key} ${place}${item.scheduleTemplateId == null ? '' : ' placed'}`
+  // An item by its schedule template (the types it serves, else its own key or name) and its place in it.
+  const templateItemKey = (item: (typeof source.templateItems)[number], place: string) => {
+    const scheduleTemplate = item.scheduleTemplate
+    const kinds = (scheduleTemplate?.eventKinds ?? []).map(link => link.eventKind.key).sort()
+    const owner = kinds.length > 0 ? kinds.join(',') : (scheduleTemplate?.key ?? scheduleTemplate?.name)
+    return `${scheduleTemplate?.kind} ${owner} ${place}`
+  }
   const partsOf = (side: typeof source) =>
     side.templateItems
       .filter(item => templateItemKind(item) === 'part')
-      .map(item => ({ id: item.id, key: templateItemKey(side, item, String(item.order)) }))
+      .map(item => ({ id: item.id, key: templateItemKey(item, String(item.order)) }))
   const servicesOf = (side: typeof source) =>
     side.templateItems
       .filter(item => templateItemKind(item) === 'service')
-      .map(item => ({ id: item.id, key: templateItemKey(side, item, String(item.key)) }))
+      .map(item => ({ id: item.id, key: templateItemKey(item, String(item.key)) }))
   match(
     'templatePart',
     partsOf(source),
