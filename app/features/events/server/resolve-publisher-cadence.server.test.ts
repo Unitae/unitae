@@ -1,15 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('~/shared/infra/db.server', async () => {
-  const { withItemMock } = await import('~/tests/helpers/item-mock')
-  return {
-    unscopedDb: withItemMock({
-      eventPart: { findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]) },
-      eventServicePart: { findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]) },
-      event: { findMany: vi.fn().mockResolvedValue([]) },
-    }),
-  }
-})
+// Parts and duties are items: the readers look them up on db.item, and the kind is the schedule's (PART_ITEMS and
+// SERVICE_ITEMS), so each case below stubs the one lookup its path makes.
+vi.mock('~/shared/infra/db.server', () => ({
+  unscopedDb: {
+    item: { findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]) },
+    event: { findMany: vi.fn().mockResolvedValue([]) },
+  },
+}))
 
 const { resolvePublisherCadence } = await import('./resolve-publisher-cadence.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
@@ -27,8 +25,7 @@ const DEFAULT_ARGS = {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(db.eventPart.findMany).mockResolvedValue([] as never)
-  vi.mocked(db.eventServicePart.findMany).mockResolvedValue([] as never)
+  vi.mocked(db.item.findMany).mockResolvedValue([] as never)
   vi.mocked(db.event.findMany).mockResolvedValue([] as never)
 })
 
@@ -45,7 +42,7 @@ describe('resolvePublisherCadence — dispatch', () => {
   })
 
   it('returns EMPTY_CADENCE (anchored=false) when the part assignment cannot be found', async () => {
-    vi.mocked(db.eventPart.findFirst).mockResolvedValue(null as never)
+    vi.mocked(db.item.findFirst).mockResolvedValue(null as never)
 
     const result = await resolvePublisherCadence(db, DEFAULT_ARGS)
 
@@ -53,7 +50,7 @@ describe('resolvePublisherCadence — dispatch', () => {
   })
 
   it('returns EMPTY_CADENCE (anchored=false) when the service assignment cannot be found', async () => {
-    vi.mocked(db.eventServicePart.findFirst).mockResolvedValue(null as never)
+    vi.mocked(db.item.findFirst).mockResolvedValue(null as never)
 
     const result = await resolvePublisherCadence(db, {
       ...DEFAULT_ARGS,
@@ -65,7 +62,7 @@ describe('resolvePublisherCadence — dispatch', () => {
   })
 
   it('returns anchored=true when a part assignment resolves', async () => {
-    vi.mocked(db.eventPart.findFirst).mockResolvedValue({
+    vi.mocked(db.item.findFirst).mockResolvedValue({
       name: 'Bible Reading',
       section: 'Ministry',
       assigneeId: 5,
@@ -78,7 +75,7 @@ describe('resolvePublisherCadence — dispatch', () => {
   })
 
   it('returns anchored=true when a service assignment resolves', async () => {
-    vi.mocked(db.eventServicePart.findFirst).mockResolvedValue({
+    vi.mocked(db.item.findFirst).mockResolvedValue({
       name: 'Sono',
       assigneeId: 5,
     } as never)
@@ -95,7 +92,7 @@ describe('resolvePublisherCadence — dispatch', () => {
 
 describe('resolvePublisherCadence — savedMatchesSelection (parts)', () => {
   it("fires when partSlot='assignee' and the saved assigneeId matches userId", async () => {
-    vi.mocked(db.eventPart.findFirst).mockResolvedValue({
+    vi.mocked(db.item.findFirst).mockResolvedValue({
       name: 'X',
       section: 'Y',
       assigneeId: 5,
@@ -111,7 +108,7 @@ describe('resolvePublisherCadence — savedMatchesSelection (parts)', () => {
   })
 
   it("does not fire when partSlot='assignee' but the saved assistantId matches userId (cross-slot)", async () => {
-    vi.mocked(db.eventPart.findFirst).mockResolvedValue({
+    vi.mocked(db.item.findFirst).mockResolvedValue({
       name: 'X',
       section: 'Y',
       assigneeId: 99,
@@ -127,7 +124,7 @@ describe('resolvePublisherCadence — savedMatchesSelection (parts)', () => {
   })
 
   it("fires when partSlot='assistant' and the saved assistantId matches userId", async () => {
-    vi.mocked(db.eventPart.findFirst).mockResolvedValue({
+    vi.mocked(db.item.findFirst).mockResolvedValue({
       name: 'X',
       section: 'Y',
       assigneeId: 99,
@@ -143,7 +140,7 @@ describe('resolvePublisherCadence — savedMatchesSelection (parts)', () => {
   })
 
   it('does not fire when the saved slot is null', async () => {
-    vi.mocked(db.eventPart.findFirst).mockResolvedValue({
+    vi.mocked(db.item.findFirst).mockResolvedValue({
       name: 'X',
       section: 'Y',
       assigneeId: null,
@@ -156,7 +153,7 @@ describe('resolvePublisherCadence — savedMatchesSelection (parts)', () => {
   })
 
   it('does not fire when the saved id is a different user', async () => {
-    vi.mocked(db.eventPart.findFirst).mockResolvedValue({
+    vi.mocked(db.item.findFirst).mockResolvedValue({
       name: 'X',
       section: 'Y',
       assigneeId: 99,
@@ -171,7 +168,7 @@ describe('resolvePublisherCadence — savedMatchesSelection (parts)', () => {
 
 describe('resolvePublisherCadence — savedMatchesSelection (services)', () => {
   it('fires when the saved service assigneeId matches userId', async () => {
-    vi.mocked(db.eventServicePart.findFirst).mockResolvedValue({
+    vi.mocked(db.item.findFirst).mockResolvedValue({
       name: 'Sono',
       assigneeId: 5,
     } as never)
@@ -186,7 +183,7 @@ describe('resolvePublisherCadence — savedMatchesSelection (services)', () => {
   })
 
   it('does not fire when the service slot is unassigned', async () => {
-    vi.mocked(db.eventServicePart.findFirst).mockResolvedValue({
+    vi.mocked(db.item.findFirst).mockResolvedValue({
       name: 'Sono',
       assigneeId: null,
     } as never)
@@ -202,18 +199,18 @@ describe('resolvePublisherCadence — savedMatchesSelection (services)', () => {
 })
 
 describe('resolvePublisherCadence — anchor lookup filters', () => {
-  it('scopes the part assignment lookup to id + congregationId', async () => {
-    vi.mocked(db.eventPart.findFirst).mockResolvedValue(null as never)
+  it('scopes the part assignment lookup to id + congregationId, on a programme item', async () => {
+    vi.mocked(db.item.findFirst).mockResolvedValue(null as never)
 
     await resolvePublisherCadence(db, DEFAULT_ARGS)
 
-    const call = vi.mocked(db.eventPart.findFirst).mock.calls[0][0]
-    expect(call?.where).toEqual({ id: 77, congregationId: 1, ...{ AND: [{ schedule: { kind: 'programme' } }] } })
+    const call = vi.mocked(db.item.findFirst).mock.calls[0][0]
+    expect(call?.where).toEqual({ id: 77, congregationId: 1, AND: [{ schedule: { kind: 'programme' } }] })
     expect(call?.select).toMatchObject({ name: true, section: true, assigneeId: true, assistantId: true })
   })
 
-  it('scopes the service assignment lookup to id + congregationId', async () => {
-    vi.mocked(db.eventServicePart.findFirst).mockResolvedValue(null as never)
+  it('scopes the service assignment lookup to id + congregationId, on a duty item', async () => {
+    vi.mocked(db.item.findFirst).mockResolvedValue(null as never)
 
     await resolvePublisherCadence(db, {
       ...DEFAULT_ARGS,
@@ -221,8 +218,8 @@ describe('resolvePublisherCadence — anchor lookup filters', () => {
       excludeServiceAssignmentId: 55,
     })
 
-    const call = vi.mocked(db.eventServicePart.findFirst).mock.calls[0][0]
-    expect(call?.where).toEqual({ id: 55, congregationId: 1, ...{ AND: [{ schedule: { kind: 'duty' } }] } })
+    const call = vi.mocked(db.item.findFirst).mock.calls[0][0]
+    expect(call?.where).toEqual({ id: 55, congregationId: 1, AND: [{ schedule: { kind: 'duty' } }] })
     expect(call?.select).toMatchObject({ name: true, assigneeId: true })
   })
 })
