@@ -15,7 +15,10 @@ export interface FixtureSchedule {
   key?: string | null
   order?: number
   scheduleTemplateId?: number | null
-  /** The schedule's rooms, in order; an item names one of them in its `rooms`. */
+  /**
+   * A duty schedule's rooms, in order; an item names one in its `rooms`. A programme's rooms are not written here: its
+   * main room and its track rooms come from the database triggers (Schedule_rooms, Item_room), so a programme refuses them.
+   */
   rooms?: Array<{ name: string; key?: string | null; order?: number }>
 }
 
@@ -129,7 +132,8 @@ async function writeSchedules(
         kind: schedule.kind,
         status: schedule.status ?? 'draft',
         name: schedule.name ?? null,
-        key: schedule.key ?? null,
+        // A schedule needs a name or a key (Schedule_label_check): its kind stands in when neither is given.
+        key: schedule.key ?? (schedule.name ? null : schedule.kind),
         order: schedule.order ?? index,
         scheduleTemplateId: schedule.scheduleTemplateId ?? null,
         congregationId,
@@ -137,6 +141,9 @@ async function writeSchedules(
       select: { id: true },
     })
     scheduleIds.push(row.id)
+    if (schedule.kind === 'programme' && schedule.rooms?.length) {
+      throw new Error('writeFixtureEvent: a programme has no rooms given: its rooms follow the items tracks (triggers)')
+    }
     for (const [roomIndex, room] of (schedule.rooms ?? []).entries()) {
       const roomRow = await db.scheduleRoom.create({
         data: {
@@ -202,6 +209,9 @@ async function writeItem(db: TransactionClient, write: ItemWrite): Promise<numbe
     data: { ...itemColumns(item, index), eventId, scheduleId: scheduleIds[scheduleIndex], congregationId },
     select: { id: true },
   })
+  if (kind === 'programme' && item.rooms?.length) {
+    throw new Error(`writeFixtureEvent: programme item "${item.name}" has rooms given: its track names its room`)
+  }
   await writeItemLinks(db, { congregationId, itemId: row.id, item, kind, roomIds })
   return row.id
 }
