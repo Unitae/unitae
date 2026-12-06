@@ -87,13 +87,14 @@ BEGIN
   IF TG_OP = 'UPDATE' AND NOT FOUND THEN
     RETURN NEW;
   END IF;
-  -- Only while the item is still in the old row's schedule template: an item the app moved to another template never
-  -- takes a room of this one (a diverged item).
+  -- Only a room of the item's own schedule template reaches it: an item the app moved to another template (diverged
+  -- from its old row) never takes that template's room. The old row's own schedule template is not the test: the app
+  -- places an item without writing its old row's, so the two may differ while the item is in step.
   INSERT INTO "TemplateItemRoom" ("templateItemId", "roomId", "congregationId")
     SELECT ti."id", NEW."roomId", NEW."congregationId"
     FROM "TemplateItem" ti
-    JOIN "TemplatePart" tp ON tp."id" = NEW."templatePartId"
-    WHERE ti."legacyPartId" = NEW."templatePartId" AND ti."scheduleTemplateId" IS NOT DISTINCT FROM tp."scheduleTemplateId"
+    JOIN "ScheduleTemplateRoom" sr ON sr."id" = NEW."roomId"
+    WHERE ti."legacyPartId" = NEW."templatePartId" AND ti."scheduleTemplateId" = sr."scheduleTemplateId"
     ON CONFLICT ("templateItemId", "roomId") DO NOTHING;
   RETURN NEW;
 END

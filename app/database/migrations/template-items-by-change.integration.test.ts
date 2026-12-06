@@ -697,6 +697,24 @@ describe('the mirrors’ deletes never remove an item the app moved on from', ()
     expect(moved.after).toEqual(moved.before)
     expect(moved.after).not.toContain('Dedans')
   })
+
+  it('an old room row reaches an item the app placed in that room’s template, though the old row names no template', async () => {
+    const reached = await rolledBack(async (tx, congregationId) => {
+      const { programme, kind } = await kindWithPart(tx, congregationId, `tibd-g-${congregationId}`)
+      // An old row written with no schedule template (as the previous image wrote it), its item placed by the app.
+      const bare = await tx.templatePart.create({
+        data: { name: 'Bare', order: 2, templateId: kind, congregationId },
+      })
+      const placed = await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: bare.id } })
+      await tx.templateItem.update({ where: { id: placed.id }, data: { scheduleTemplateId: programme } })
+      const annexe = await tx.scheduleTemplateRoom.create({
+        data: { name: 'Annexe G', order: 1, scheduleTemplateId: programme, congregationId },
+      })
+      await tx.templatePartRoom.create({ data: { templatePartId: bare.id, roomId: annexe.id, congregationId } })
+      return roomsOfItem(tx, placed.id)
+    })
+    expect(reached).toContain('Annexe G')
+  })
 })
 
 // The room mirror is created before the backfill replays, so a room deleted while the backfill runs is mirrored, not
