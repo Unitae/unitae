@@ -10,7 +10,6 @@ vi.mock('~/features/events/server/event-audience.server', () => ({
   audienceRefusalMessage: (refused: string) => refused,
 }))
 vi.mock('~/features/events/server/schedules.server', () => ({
-  attachEventItems: vi.fn(),
   deleteEventSchedules: vi.fn(),
   eventScheduleId: vi.fn(),
   eventScheduleOfTemplate: vi.fn(),
@@ -18,7 +17,6 @@ vi.mock('~/features/events/server/schedules.server', () => ({
 }))
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   deleteTemplateScheduleTemplates: vi.fn(),
-  syncTemplateScheduleTemplates: vi.fn(),
 }))
 
 vi.mock('~/shared/domain/audit.server', () => ({
@@ -40,7 +38,6 @@ vi.mock('~/shared/infra/db.server', () => ({
     },
     item: { create: vi.fn() },
     schedule: { count: vi.fn().mockResolvedValue(0) },
-    templatePartRoom: { findMany: vi.fn() },
     itemAllowedRole: { createMany: vi.fn() },
     templateItem: { findMany: vi.fn() },
     recurrenceRule: { findMany: vi.fn() },
@@ -64,14 +61,11 @@ const CTX = { congregationId: 7, timezone: MARTINIQUE, actorId: 42 }
 const PROGRAMME_SCHEDULE = 500
 const DUTY_SCHEDULE = 600
 
-// A kind's own hours are no longer read (D77): an older one's, here, on purpose unlike its repetition's.
+// A kind holds no hours of its own (D5, D77): its repetitions give them (THURSDAYS).
 const MIDWEEK = {
   id: 270,
   key: 'midweek-meeting',
   name: 'Réunion de semaine',
-  weekDay: 4,
-  startTime: '06:00',
-  endTime: '07:00',
   parts: [],
   serviceParts: [],
 }
@@ -89,8 +83,6 @@ const WEEKEND = {
   id: 271,
   key: 'weekend-meeting',
   name: 'Réunion du week-end',
-  weekDay: 0,
-  startTime: '10:00',
 }
 
 interface CreatedEvent {
@@ -133,7 +125,6 @@ beforeEach(() => {
   vi.mocked(db.item.create).mockImplementation((({ data }: { data: { scheduleId: number } }) =>
     Promise.resolve({ id: data.scheduleId === DUTY_SCHEDULE ? 800 : 700 })) as never)
   vi.mocked(db.templateItem.findMany).mockResolvedValue([] as never)
-  vi.mocked(db.templatePartRoom.findMany).mockResolvedValue([] as never)
   vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([THURSDAYS] as never)
 })
 
