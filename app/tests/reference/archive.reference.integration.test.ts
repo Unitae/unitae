@@ -131,11 +131,6 @@ async function importArchive(zip: JsZip, congregationId: number) {
   })
 }
 
-/** How many restored parts and services no schedule holds. */
-function itemsWithoutSchedule(congregationId: number) {
-  return withScope(congregationId, db => db.item.count({ where: { congregationId, scheduleId: null } }))
-}
-
 /** The meeting files, each file's rows sorted by their labelled content: an archive's row order means nothing. */
 function meetingFiles(files: Record<string, unknown[]>, labels: ReadonlyMap<string, string>) {
   const missing = MEETING_FILES.filter(name => !(name in files))
@@ -436,8 +431,7 @@ describe('the archive', () => {
     await expect(
       reference({ archive: meetingFiles(reimported, imported), programmeDocuments }, imported),
     ).toMatchFileSnapshot('./__references__/archive-after-import.json')
-    // No restored item is left without a schedule (which one is the archive's, the snapshot above pins).
-    expect(await itemsWithoutSchedule(targetId)).toBe(0)
+    // No restored item is left without a schedule: the database holds none (scheduleId NOT NULL, PR 9e-2).
   })
 
   it('from before v2.16 imports as it always did: drafts, no configuration', async () => {
@@ -466,7 +460,6 @@ describe('the archive', () => {
     // No schedules in the archive: the restore gives them by the migration's rule, drafts like their events. Every
     // archived meeting holds items, the fixture's job having given its meetings their kind's schedules (D65), but the
     // one whose programme a person removed: two schedules for each of the other sixteen.
-    expect(await itemsWithoutSchedule(olderTargetId)).toBe(0)
     expect(
       await withScope(olderTargetId, db =>
         db.schedule.groupBy({ by: ['status'], where: { congregationId: olderTargetId }, _count: true }),

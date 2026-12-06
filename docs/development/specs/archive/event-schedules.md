@@ -1,14 +1,16 @@
+> **Historical record, archived 2026-12.** The steady state is in [events.md](../../events.md); this file keeps the decisions and the plan as they were built.
+
 # Spec: Event schedules — programmes and duty schedules, each published on its own
 
 **Status:** Being built (2026-11-30) — direction agreed with the author; the plan's §3 says which
 steps have shipped. Meeting attendance has shipped
-([Meeting Attendance](../meeting-attendance.md)); the implementation plan is
+([Meeting Attendance](../../meeting-attendance.md)); the implementation plan is
 [event-schedules-plan.md](./event-schedules-plan.md).
 **Author:** Nathanaël Cherrier
 **Feature area:** `features/events` (events, templates, programmes, absences) + `features/dashboard` +
 `features/display-board` + `features/settings` (templates, data transfer)
-**Related:** [Meeting Attendance](../meeting-attendance.md), [Permissions & Roles](../permissions-and-roles.md),
-[Architecture Conventions](../architecture-conventions.md), [Data Transfer](../data-transfer.md)
+**Related:** [Meeting Attendance](../../meeting-attendance.md), [Permissions & Roles](../../permissions-and-roles.md),
+[Architecture Conventions](../../architecture-conventions.md), [Data Transfer](../../data-transfer.md)
 
 > This is a proposal, not documentation of current behavior. Once built, the steady-state behavior
 > should be folded into the relevant `docs/` pages and this file archived.
@@ -42,7 +44,7 @@ to filter out.
 - Cover the other schedules a congregation produces — cleaning by group, public witnessing points,
   field service meetings, theocratic and shared-building events — **with events alone**: multi-day
   events, duties assigned to groups, custom fields on event kinds, weekly repetition rules. What each
-  printed sheet looks like is a matter of board documents ([event documents](./event-documents.md)).
+  printed sheet looks like is a matter of board documents ([event documents](../event-documents.md)).
 - A **weekly calendar view** of events beside a redesigned list (§6.1).
 - No behaviour regression: the board, dashboard, notifications, conflicts, calendar feed and archive
   keep working throughout, with the old image running on the new schema during each rollout.
@@ -54,7 +56,7 @@ to filter out.
 - Events organised by other congregations sharing the building, visible cancellations, room booking —
   later.
 - New permissions — the existing programme permissions cover every schedule (§3).
-- Attendance — it stays on `Event` and is unaffected ([Meeting Attendance](../meeting-attendance.md)).
+- Attendance — it stays on `Event` and is unaffected ([Meeting Attendance](../../meeting-attendance.md)).
 
 ## 3. Decisions already taken
 
@@ -169,7 +171,7 @@ Canvas page « plannings », Tour B rows; the user's answers are on its notes `t
   programme's « last week » line read every event of a counted template, draft or not.
 - **Items:** `eventParts` / `eventPart.*` appear in ~60 files, `eventServiceParts` /
   `eventServicePart.*` in ~50.
-- **Meetings created ahead** ([Meeting Attendance](../meeting-attendance.md)): a daily job
+- **Meetings created ahead** ([Meeting Attendance](../../meeting-attendance.md)): a daily job
   (`extendRecurringEvents`) keeps every recurring template's events created two months ahead as
   **empty meetings** — no author, no part, no service, no attendance (`EMPTY_MEETING`,
   `events/server/untouched-event-filter.ts`). It only creates after the template's `generatedUntil`,

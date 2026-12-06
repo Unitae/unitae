@@ -60,10 +60,10 @@ async function restored(fn: (state: Restored) => Promise<void>) {
         ScheduleKind.Programme,
       )) as number
       const duties = (await ensureKindScheduleTemplate(tx, template.id, congregationId, ScheduleKind.Duty)) as number
-      const part = await tx.templateItem.create({
+      await tx.templateItem.create({
         data: { name: 'Discours', order: 0, scheduleTemplateId: programme, congregationId },
       })
-      const service = await tx.templateItem.create({
+      await tx.templateItem.create({
         data: { name: 'Sono', key: `${stamp}-s`, scheduleTemplateId: duties, congregationId },
       })
       const event = (name: string) =>
@@ -76,13 +76,10 @@ async function restored(fn: (state: Restored) => Promise<void>) {
             congregationId,
           },
         })
-      // Written without schedules: the restore gives them theirs.
+      // Their items are written by each test's restore (restoreItemsOf), which replaces what an event holds: no item is
+      // ever left without a schedule (NOT NULL since PR 9e-2), so the fixture writes none.
       const released = await event('Réunion')
       const empty = await event('Réunion vide')
-      await tx.item.create({
-        data: { eventId: released.id, name: 'Discours', templateItemId: part.id, congregationId },
-      })
-      await tx.item.create({ data: { eventId: released.id, name: 'Sono', templateItemId: service.id, congregationId } })
       await fn({
         db: tx as unknown as TransactionClient,
         congregationId,
@@ -332,10 +329,6 @@ describe('settling the schedules of an archive that carries none (2.20 and older
         { eventId: releasedId, kind: 'programme', status: 'published', _count: { items: 1 } },
         { eventId: releasedId, kind: 'duty', status: 'published', _count: { items: 1 } },
       ])
-      expect(
-        (await db.templateItem.count({ where: { scheduleTemplateId: null } })) +
-          (await db.templateItem.count({ where: { scheduleTemplateId: null } })),
-      ).toBe(0)
     })
   })
 

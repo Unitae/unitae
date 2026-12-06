@@ -50,12 +50,12 @@ function seedTemplate(key: string): Promise<SeedTemplateResult> {
       data: { name: `Midweek ${key}`, key, congregationId: congId },
     })
     // The parts are the kind's programme items: its first schedule template of the sort holds them (9e-1).
-    const scheduleTemplateId = await ensureKindScheduleTemplate(
+    const scheduleTemplateId = (await ensureKindScheduleTemplate(
       tx as never,
       template.id,
       congId,
       ScheduleKind.Programme,
-    )
+    )) as number
     await tx.templateItem.createMany({
       data: [
         {

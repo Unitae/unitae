@@ -128,7 +128,7 @@ export async function setMeetingPartRooms(
 async function isCopy(
   db: TransactionClient,
   item: {
-    scheduleId: number | null
+    scheduleId: number
     section: string
     order: number
     trackOrder: number | null

@@ -40,6 +40,16 @@ interface Fixture {
   markedAt: (eventId: number) => Promise<Date | null>
 }
 
+/**
+ * The event's programme schedule, made when it has none, in the caller's write context: an item needs its schedule
+ * (NOT NULL since PR 9e-2), so the fixtures give each one its event's programme, as the app's writers do.
+ */
+async function programmeOf(tx: Tx, congregationId: number, eventId: number): Promise<number> {
+  const found = await tx.schedule.findFirst({ where: { eventId, kind: 'programme' }, select: { id: true } })
+  if (found) return found.id
+  return (await tx.schedule.create({ data: { eventId, kind: 'programme', key: 'programme', congregationId } })).id
+}
+
 /** Runs `fn` in a congregation of its own holding a kind, after the migration ran, rolled back. */
 async function migrated<T>(
   fn: (tx: Tx, fixture: Fixture) => Promise<T>,
@@ -190,8 +200,14 @@ describe('untouched_events', () => {
           ids.withItem = await fresh()
           ids.withAnswer = await fresh()
           ids.withEmptySchedule = await fresh()
-          ids.withLegacyPart = await fresh()
-          await tx.item.create({ data: { name: 'Lecture', eventId: ids.withItem, congregationId } as never })
+          await tx.item.create({
+            data: {
+              name: 'Lecture',
+              eventId: ids.withItem,
+              scheduleId: await programmeOf(tx, congregationId, ids.withItem),
+              congregationId,
+            } as never,
+          })
           const field = await tx.eventKindField.create({
             data: { eventKindId: kindId, name: 'Lieu', type: 'text', congregationId },
           })
@@ -201,9 +217,6 @@ describe('untouched_events', () => {
           await tx.schedule.create({
             data: { eventId: ids.withEmptySchedule, kind: 'duty', key: 'duties', congregationId },
           })
-          // A legacy part whose item the app later deleted on its own: the part row is all that is left of it.
-          await tx.$executeRaw`INSERT INTO "EventPart" ("name", "eventId", "congregationId")
-            VALUES ('Discours', ${ids.withLegacyPart}, ${congregationId})`
           await tx.event.updateMany({ where: { congregationId }, data: { contentChangedAt: null } })
         },
       )
@@ -216,7 +229,6 @@ describe('untouched_events', () => {
       expect(first.withAnswer).toBeInstanceOf(Date)
       // The job has never given an event a schedule: one left without items came from a person.
       expect(first.withEmptySchedule).toBeInstanceOf(Date)
-      expect(first.withLegacyPart).toBeInstanceOf(Date)
     })
 
     it('is safe to run again: an event keeps its mark, an unset one stays unset', async () => {
@@ -229,7 +241,11 @@ describe('untouched_events', () => {
     const cases: [string, (tx: Tx, f: Fixture, eventId: number) => Promise<void>][] = [
       [
         'an item added',
-        (tx, { congregationId }, eventId) => tx.item.create({ data: { eventId, congregationId } as never }).then(),
+        async (tx, { congregationId }, eventId) => {
+          await tx.item.create({
+            data: { eventId, scheduleId: await programmeOf(tx, congregationId, eventId), congregationId } as never,
+          })
+        },
       ],
       [
         'an item’s assignee',
@@ -411,7 +427,13 @@ describe('untouched_events', () => {
       const kept = await migrated(async (tx, fixture) => {
         const eventId = await fixture.fresh()
         await tx.event.update({ where: { id: eventId }, data: { contentChangedAt: first } })
-        await tx.item.create({ data: { eventId, congregationId: fixture.congregationId } as never })
+        await tx.item.create({
+          data: {
+            eventId,
+            scheduleId: await programmeOf(tx, fixture.congregationId, eventId),
+            congregationId: fixture.congregationId,
+          } as never,
+        })
         return fixture.markedAt(eventId)
       })
       expect(kept).toEqual(first)
@@ -456,14 +478,15 @@ describe('untouched_events', () => {
         })
         const speaker = await tx.externalSpeaker.create({ data: { name: 'Frère Durand', congregationId } })
         await systemWrite(tx, async () => {
+          const scheduleId = await programmeOf(tx, congregationId, eventId)
           const item = await tx.item.create({
-            data: { eventId, presetId: preset.id, externalSpeakerId: speaker.id, congregationId } as never,
+            data: { eventId, scheduleId, presetId: preset.id, externalSpeakerId: speaker.id, congregationId } as never,
           })
           await tx.item.create({
-            data: { eventId, allowsGroup: true, assigneeGroupId: group.id, congregationId } as never,
+            data: { eventId, scheduleId, allowsGroup: true, assigneeGroupId: group.id, congregationId } as never,
           })
           await tx.item.create({
-            data: { eventId, assigneeId: assignee.id, assistantId: assistant.id, congregationId } as never,
+            data: { eventId, scheduleId, assigneeId: assignee.id, assistantId: assistant.id, congregationId } as never,
           })
           await tx.itemAllowedRole.create({ data: { itemId: item.id, roleId: role.id, slot: 'main', congregationId } })
           await tx.eventFieldValue.create({ data: { eventId, fieldId: field.id, value: 'Salle B', congregationId } })
@@ -553,7 +576,13 @@ describe('untouched_events', () => {
         })
         const during = await fixture.markedAt(eventId)
         // Once it stops saying so, a person's change marks it again.
-        await tx.item.create({ data: { eventId, congregationId: fixture.congregationId } as never })
+        await tx.item.create({
+          data: {
+            eventId,
+            scheduleId: await programmeOf(tx, fixture.congregationId, eventId),
+            congregationId: fixture.congregationId,
+          } as never,
+        })
         return { during, after: await fixture.markedAt(eventId) }
       })
       expect(outcome.during).toBeNull()
@@ -585,7 +614,16 @@ async function systemWrite(tx: Tx, fn: () => Promise<void>) {
 async function unmarkedItem(tx: Tx, congregationId: number, eventId: number): Promise<number> {
   let id = 0
   await systemWrite(tx, async () => {
-    id = (await tx.item.create({ data: { name: 'Lecture', eventId, congregationId } as never })).id
+    id = (
+      await tx.item.create({
+        data: {
+          name: 'Lecture',
+          eventId,
+          scheduleId: await programmeOf(tx, congregationId, eventId),
+          congregationId,
+        } as never,
+      })
+    ).id
   })
   return id
 }
@@ -605,12 +643,9 @@ async function unmarkedSchedule(tx: Tx, congregationId: number, eventId: number)
 async function unmarkedItemRoom(tx: Tx, congregationId: number, eventId: number): Promise<number> {
   let id = 0
   await systemWrite(tx, async () => {
-    const schedule = await tx.schedule.create({
-      data: { eventId, kind: 'programme', key: 'programme', congregationId },
-    })
-    const item = await tx.item.create({
-      data: { name: 'Lecture', eventId, scheduleId: schedule.id, congregationId } as never,
-    })
+    // The event's programme, made when it has none: an event holds one programme schedule at most.
+    const scheduleId = await programmeOf(tx, congregationId, eventId)
+    const item = await tx.item.create({ data: { name: 'Lecture', eventId, scheduleId, congregationId } })
     id = (await tx.itemRoom.findFirstOrThrow({ where: { itemId: item.id }, select: { id: true } })).id
   })
   return id
@@ -671,7 +706,11 @@ async function unmarkedItemHolding(tx: Tx, congregationId: number, eventId: numb
     const held = byGroup
       ? { allowsGroup: true, assigneeGroupId: group }
       : { assigneeId: assignee, assistantId: assistant, externalSpeakerId: speaker }
-    id = (await tx.item.create({ data: { eventId, ...held, congregationId } as never })).id
+    id = (
+      await tx.item.create({
+        data: { eventId, scheduleId: await programmeOf(tx, congregationId, eventId), ...held, congregationId } as never,
+      })
+    ).id
   })
   return id
 }

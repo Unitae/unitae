@@ -12,16 +12,6 @@ const testDb = new PrismaClient({
 
 class Rollback extends Error {}
 
-// The old part tables are no longer in the client: a previous image still writes them during a rollout, so the cleanup
-// must still take their rows away, and the tests write and count them in SQL.
-async function oldRows(tx: PrismaClient, table: string, congregationId: number): Promise<number> {
-  const [row] = await tx.$queryRawUnsafe<{ n: number }[]>(
-    `SELECT count(*)::int AS "n" FROM "${table}" WHERE "congregationId" = $1`,
-    congregationId,
-  )
-  return row?.n ?? 0
-}
-
 afterAll(async () => {
   await testDb.$disconnect()
 })
@@ -55,53 +45,5 @@ describe('cleanCongregationData', () => {
       if (!(error instanceof Rollback)) throw error
     }
     expect(left).toEqual([0, 0])
-  })
-
-  it('empties the old rows a previous image wrote, filed under a type, with the type and its events', async () => {
-    let left: number[] | undefined
-    try {
-      await testDb.$transaction(
-        async tx => {
-          const stamp = `clean-old-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
-          const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
-          const kind = await tx.eventTemplate.create({
-            data: { name: 'Réunion', key: `kind-${stamp}`, congregationId },
-          })
-          await tx.$executeRawUnsafe(
-            `INSERT INTO "TemplatePart" ("name", "section", "track", "order", "templateId", "congregationId")
-             VALUES ('Discours', '', '', 0, $1, $2)`,
-            kind.id,
-            congregationId,
-          )
-          await tx.$executeRawUnsafe(
-            `INSERT INTO "TemplateServicePart" ("name", "key", "templateId", "congregationId")
-             VALUES ('Zoom', 'zoom', $1, $2)`,
-            kind.id,
-            congregationId,
-          )
-          await tx.event.create({
-            data: {
-              name: 'Réunion',
-              startDate: new Date('2027-01-07T18:00:00Z'),
-              endDate: new Date('2027-01-07T19:00:00Z'),
-              templateId: kind.id,
-              congregationId,
-            },
-          })
-          await cleanCongregationData(tx as unknown as PrismaClient, congregationId)
-          left = [
-            await oldRows(tx as unknown as PrismaClient, 'TemplatePart', congregationId),
-            await oldRows(tx as unknown as PrismaClient, 'TemplateServicePart', congregationId),
-            await oldRows(tx as unknown as PrismaClient, 'EventPart', congregationId),
-            await tx.event.count({ where: { congregationId } }),
-          ]
-          throw new Rollback()
-        },
-        { timeout: 30_000 },
-      )
-    } catch (error) {
-      if (!(error instanceof Rollback)) throw error
-    }
-    expect(left).toEqual([0, 0, 0, 0])
   })
 })
