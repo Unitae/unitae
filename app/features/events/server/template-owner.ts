@@ -1,7 +1,8 @@
-import { TEMPLATE_PART_ITEMS, TEMPLATE_SERVICE_ITEMS } from '~/features/events/server/template-item-reads.server'
 // Whose parts and services a template writer touches (6a-1c-2). A kind's, by its id: the type's page, the seeds, the
 // imports and duplication write a kind's items. Or a schedule template's, from « Modèles de planning »: its items are
 // its own, filed under the kind that uses it too when one does (`templateId`), under none when no kind does yet.
+
+import { TEMPLATE_PART_ITEMS, TEMPLATE_SERVICE_ITEMS } from '~/features/events/server/template-item-reads.server'
 
 /** A kind's id, or a schedule template with the kind its items are also filed under (null when no kind uses it). */
 export type ItemOwner = number | { scheduleTemplateId: number; templateId: number | null }

@@ -33,7 +33,8 @@ export async function getScheduleTemplateItems(
   if (template == null) return null
   const kindId = template.eventKinds[0]?.eventKindId ?? null
   const own = { ...ownerWhere({ scheduleTemplateId, templateId: kindId }), congregationId }
-  // Its items, read as the old parts and duties (template-item-reads): the legacy ids the page keys its forms by.
+  // Its items, read as the old parts and duties (template-item-reads): the page ids its forms key by, and each item's
+  // own id as `templateItemId`, which the writers take.
   const [items, roles, presets] = await Promise.all([
     db.templateItem.findMany({ where: own, select: TEMPLATE_ITEM_SELECT }),
     listRoles(db, congregationId),

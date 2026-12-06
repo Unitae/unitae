@@ -211,12 +211,6 @@ export async function setEventSchedulesStatus(
   })
 }
 
-/**
- * Puts the events' items that have no schedule into their event's schedule of their kind, then gives every schedule of
- * the events its event's status: for items written without one (a demo, a restored archive). Idempotent. With
- * `keepStatuses`, the statuses the schedules have stay (a restored archive's own); a schedule made here still takes
- * its event's.
- */
 /** An item a restore left with no schedule: its event, and the kind of schedule it belongs to (the archive's part or duty). */
 export type UnattachedItem = { itemId: number; eventId: number; kind: ScheduleKind }
 
@@ -224,7 +218,8 @@ export type UnattachedItem = { itemId: number; eventId: number; kind: ScheduleKi
  * Gives the restored items their schedule: each event's programme (or duty schedule) of the item's kind, made when the
  * event has none, the event's status taken (a restore keeps the old rule). Then the schedules' statuses follow the
  * events' (scheduleStatusFor's rule). `items` lists what the restore left without one, so an item the app moved on from
- * is never touched.
+ * is never touched. Idempotent, and it serves a demo's items written without a schedule too. With `keepStatuses`, the
+ * statuses the schedules have stay (a restored archive's own); a schedule made here still takes its event's.
  */
 export async function attachEventItems(
   db: TransactionClient,

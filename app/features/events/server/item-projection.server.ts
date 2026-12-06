@@ -2,8 +2,8 @@ import { type EventPart, type EventServicePart, type Item, Prisma } from '~/data
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 
 // Parts and duties are items (plan T12). Readers read `Item` and hand out its own id, projected into today's EventPart and
-// EventServicePart shapes, where `partId` / `servicePartId` are the id of the template item the part copies (plan 9c,
-// round 2: the template side hands out item ids too). An item's kind is its schedule's: a programme holds parts, a duty schedule
+// EventServicePart shapes, where `partId` / `servicePartId` are the id of the template item the part copies (its
+// `templateItemId`, plan 9c; the template pages' own ids are the old rows', see template-item-reads). An item's kind is its schedule's: a programme holds parts, a duty schedule
 // duties. The item's own legacy keys serve only to break ties in the old rows' order (PART_TIE_BREAK), to cancel notices
 // the previous image wrote, and to translate the ids a page of that image posts (itemIdFromRequest).
 
