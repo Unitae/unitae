@@ -7,7 +7,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
  * second speaker in each when `seconds` names one):
  * `rows` as the app creates it (R4: one item, a row per room), `copies` as meetings created before R4 still hold it (an
  * item per room), split by hand from a created one. Every reader must show them alike. The kind and its programme
- * template must exist (seedDefaultTemplates and syncTemplateScheduleTemplates); the people are the caller's.
+ * template must exist (seedDefaultTemplates, then its programme part); the people are the caller's.
  */
 export async function seedMeetingsInRooms(
   db: TransactionClient,
@@ -22,10 +22,14 @@ export async function seedMeetingsInRooms(
   ctx: { congregationId: number; actorId: number; timezone?: string },
 ) {
   const { congregationId, actorId } = ctx
-  // The kind's first programme part, as its template item (the rooms are the item's own, plan 9c).
+  // The kind's first programme part, as its template item (the rooms are the item's own, plan 9c). A kind's items are
+  // those of its schedule templates.
   const first = await db.templateItem.findFirstOrThrow({
-    where: { templateId: input.kindId, congregationId, scheduleTemplate: { kind: 'programme' } },
-    orderBy: { order: 'asc' },
+    where: {
+      congregationId,
+      scheduleTemplate: { kind: 'programme', eventKinds: { some: { eventKindId: input.kindId } } },
+    },
+    orderBy: [{ order: 'asc' }, { id: 'asc' }],
   })
   const scheduleTemplateId = first.scheduleTemplateId as number
   const added = await addTemplateRoom(db, scheduleTemplateId, 'Salle B', congregationId, actorId)
@@ -63,8 +67,6 @@ export async function seedMeetingsInRooms(
   await db.item.create({
     data: {
       ...fields,
-      legacyPartId: null,
-      legacyServiceId: null,
       track: 'Salle B',
       trackOrder: 2,
       assigneeId: input.speakers[1],

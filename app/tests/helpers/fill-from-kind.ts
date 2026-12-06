@@ -1,9 +1,9 @@
-import { syncTemplateScheduleTemplates } from '~/features/events/index.server'
 import { addSchedule } from '~/features/events/server/schedule-add.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // Fixtures that want an event filled from a kind's templates: each schedule template the kind suggests added to it,
-// with its parts or duties and who may take them, as « Ajouter un planning » does.
+// with its parts or duties and who may take them, as « Ajouter un planning » does. A kind suggests the schedule templates
+// its items were written into (ensureKindScheduleTemplate, when the first item of a sort is written).
 
 /** Adds every schedule template the kind suggests to an event holding none of their kinds. */
 export async function fillFromKind(
@@ -13,7 +13,6 @@ export async function fillFromKind(
   congregationId: number,
   actorId: number,
 ): Promise<void> {
-  await syncTemplateScheduleTemplates(db, kindId, congregationId)
   const links = await db.eventKindScheduleTemplate.findMany({
     where: { eventKindId: kindId, congregationId },
     select: { scheduleTemplateId: true },
