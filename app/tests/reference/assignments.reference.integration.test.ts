@@ -302,7 +302,6 @@ async function declareAbsence(person: string, first: string, last: string): Prom
 
 function flags(event: Awaited<ReturnType<typeof programme>>) {
   return {
-    status: event.status,
     parts: event.eventParts.map(part => `${part.order} ${part.hasConflict ? 'conflict' : 'clear'}`),
     services: event.eventServiceParts.map(service => `${service.name} ${service.hasConflict ? 'conflict' : 'clear'}`),
   }

@@ -601,6 +601,8 @@ export async function deleteReferenceCongregation(congregationId: number) {
     await db.absence.deleteMany({ where })
     await db.attendance.deleteMany({ where })
     await db.event.deleteMany({ where })
+    await db.templateItem.deleteMany({ where })
+    await db.scheduleTemplate.deleteMany({ where })
     await db.eventTemplate.deleteMany({ where })
     await db.partPreset.deleteMany({ where })
     await db.externalSpeaker.deleteMany({ where })

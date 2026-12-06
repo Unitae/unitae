@@ -149,7 +149,12 @@ async function withInheritedServiceResponsibles(
   const inheriting = [...responsibles].filter(([, roles]) => roles.programme != null && roles.service == null)
   if (inheriting.length === 0) return responsibles
   const kinds = await db.eventTemplate.findMany({
-    where: { id: { in: inheriting.map(([id]) => id) }, congregationId, items: { some: { key: { not: null } } } },
+    // A kind's items are its schedule templates' (9e-1): one of them a duty with a key.
+    where: {
+      id: { in: inheriting.map(([id]) => id) },
+      congregationId,
+      scheduleTemplates: { some: { scheduleTemplate: { items: { some: { key: { not: null } } } } } },
+    },
     select: {
       id: true,
       scheduleTemplates: {

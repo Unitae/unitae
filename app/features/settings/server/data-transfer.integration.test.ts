@@ -2,14 +2,17 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import JsZip from 'jszip'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { asSystemContent } from '~/features/events/index.server'
+import { asSystemContent, ensureKindScheduleTemplate } from '~/features/events/index.server'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { BUILT_IN_ROLE_KEYS } from '~/shared/domain/built-in-roles.server'
 import { PublisherType } from '~/shared/types/publisher-type'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
+import { setItemPeople } from '~/tests/helpers/part-people'
+import { setScheduleResponsible } from '~/tests/helpers/schedule-responsible'
 import { EntityIdMap, type ManifestJson } from './data-transfer.type'
 
 // --- Test DB setup (same pattern as db.server.integration.test.ts) ---
@@ -219,32 +222,62 @@ beforeAll(async () => {
       },
     })
 
-    const part = await tx.templatePart.create({
+    // The kind's items live in its schedule templates: a programme part and a duty, filed as the writers file them.
+    const programmeTemplate = (await ensureKindScheduleTemplate(
+      tx,
+      template.id,
+      sourceId,
+      ScheduleKind.Programme,
+    )) as number
+    const dutyTemplate = (await ensureKindScheduleTemplate(tx, template.id, sourceId, ScheduleKind.Duty)) as number
+    const part = await tx.templateItem.create({
       data: {
         name: 'Opening',
         section: 'intro',
         order: 1,
         durationMin: 5,
-        templateId: template.id,
         presetId: preset.id,
+        scheduleTemplateId: programmeTemplate,
         congregationId: sourceId,
       },
     })
 
-    const servicePart = await tx.templateServicePart.create({
-      data: { name: 'Sound', key: `sound-${ts}`, templateId: template.id, congregationId: sourceId },
+    const servicePart = await tx.templateItem.create({
+      data: { name: 'Sound', key: `sound-${ts}`, scheduleTemplateId: dutyTemplate, congregationId: sourceId },
     })
 
-    const event = await tx.event.create({
-      data: {
+    const written = await writeFixtureEvent(
+      tx,
+      sourceId,
+      {
         name: 'Test Event',
         templateId: template.id,
         startDate: new Date('2025-06-01T19:00:00Z'),
         endDate: new Date('2025-06-01T21:00:00Z'),
         createdById: alice.id,
-        congregationId: sourceId,
       },
-    })
+      {
+        schedules: [
+          { kind: 'programme', scheduleTemplateId: programmeTemplate },
+          { kind: 'duty', scheduleTemplateId: dutyTemplate },
+        ],
+        items: [
+          {
+            name: 'Opening',
+            section: 'intro',
+            order: 1,
+            topic: 'Welcome',
+            presetId: preset.id,
+            templateItemId: part.id,
+          },
+          { name: 'Sound', kind: 'duty', templateItemId: servicePart.id },
+        ],
+      },
+    )
+    const event = { id: written.eventId }
+    const [partAssignmentId, servicePartAssignmentId] = written.itemIds as [number, number]
+    await setItemPeople(tx, partAssignmentId, { assigneeId: aliceMember.id, assistantId: bobMember.id })
+    await tx.item.update({ where: { id: servicePartAssignmentId }, data: { assigneeId: bobMember.id } })
 
     // The kind's questions and the event's answers (archive 2.27): a text, and a person naming Alice's record.
     const lieu = await tx.eventKindField.create({
@@ -267,31 +300,6 @@ beforeAll(async () => {
         inPerson: 98,
         inPersonById: alice.id,
         inPersonAt: new Date('2025-06-01T19:40:00Z'),
-        congregationId: sourceId,
-      },
-    })
-
-    await tx.eventPart.create({
-      data: {
-        eventId: event.id,
-        partId: part.id,
-        assigneeId: aliceMember.id,
-        assistantId: bobMember.id,
-        name: 'Opening',
-        section: 'intro',
-        order: 1,
-        topic: 'Welcome',
-        presetId: preset.id,
-        congregationId: sourceId,
-      },
-    })
-
-    const servicePartAssignment = await tx.eventServicePart.create({
-      data: {
-        eventId: event.id,
-        servicePartId: servicePart.id,
-        assigneeId: bobMember.id,
-        name: 'Sound',
         congregationId: sourceId,
       },
     })
@@ -375,21 +383,12 @@ beforeAll(async () => {
 
     // Declared here rather than next to the template: the responsible points at `customRole`,
     // which does not exist yet at that point in the fixture.
-    await tx.templateResponsible.create({
-      data: { templateId: template.id, roleId: customRole.id, congregationId: sourceId },
-    })
+    await setScheduleResponsible(tx, template.id, customRole.id, sourceId)
 
     // The second scope. Both rows have to survive the round trip pointing at
     // their own remapped role — a scope dropped on export would restore as a
     // duplicate 'programme' row and collide on the unique index.
-    await tx.templateResponsible.create({
-      data: {
-        templateId: template.id,
-        roleId: serviceRole.id,
-        scope: ResponsibilityScope.Service,
-        congregationId: sourceId,
-      },
-    })
+    await setScheduleResponsible(tx, template.id, serviceRole.id, sourceId, ResponsibilityScope.Service)
 
     const speakerCongregation = await tx.speakerCongregation.create({
       data: {
@@ -430,16 +429,8 @@ beforeAll(async () => {
     })
 
     // Wire the external speaker into the existing part-assignment so the FK link survives import.
-    const partAssignment = await tx.eventPart.findFirst({
-      where: { eventId: event.id },
-      select: { id: true },
-    })
-    if (partAssignment != null) {
-      await tx.eventPart.update({
-        where: { id: partAssignment.id },
-        data: { allowExternalSpeaker: true, externalSpeakerId: externalSpeaker.id, trackOrder: 2 },
-      })
-    }
+    await tx.item.update({ where: { id: partAssignmentId }, data: { allowExternalSpeaker: true, trackOrder: 2 } })
+    await setItemPeople(tx, partAssignmentId, { externalSpeakerId: externalSpeaker.id })
 
     // Give the template a distinctive colour and give the part a trackOrder
     // to cover the adjacent leakage gaps.
@@ -447,7 +438,7 @@ beforeAll(async () => {
       where: { id: template.id },
       data: { color: '#ff0000' },
     })
-    await tx.templatePart.update({
+    await tx.templateItem.update({
       where: { id: part.id },
       data: { trackOrder: 1 },
     })
@@ -460,46 +451,34 @@ beforeAll(async () => {
       data: { paths: [[{ lat: 48.8, lng: 2.3 }]], congregationId: sourceId },
     })
 
-    await tx.templatePartAllowedRole.create({
-      data: { partId: part.id, roleId: elderRole.id, asKind: 'speaker', congregationId: sourceId },
+    await tx.templateItemAllowedRole.create({
+      data: { itemId: part.id, roleId: elderRole.id, slot: 'main', congregationId: sourceId },
     })
 
-    await tx.templateServicePartAllowedRole.create({
-      data: { servicePartId: servicePart.id, roleId: elderRole.id, congregationId: sourceId },
+    await tx.templateItemAllowedRole.create({
+      data: { itemId: servicePart.id, roleId: elderRole.id, slot: 'main', congregationId: sourceId },
     })
 
-    if (partAssignment != null) {
-      await tx.eventPartAllowedRole.create({
-        data: {
-          eventPartId: partAssignment.id,
-          roleId: elderRole.id,
-          asKind: 'speaker',
-          congregationId: sourceId,
-        },
-      })
-    }
+    await tx.itemAllowedRole.create({
+      data: { itemId: partAssignmentId, roleId: elderRole.id, slot: 'main', congregationId: sourceId },
+    })
 
-    await tx.eventServicePartAllowedRole.create({
-      data: { eventServicePartId: servicePartAssignment.id, roleId: elderRole.id, congregationId: sourceId },
+    await tx.itemAllowedRole.create({
+      data: { itemId: servicePartAssignmentId, roleId: elderRole.id, slot: 'main', congregationId: sourceId },
     })
 
     await tx.boardSectionVisibilityRole.create({
       data: { sectionId: section.id, roleId: elderRole.id, congregationId: sourceId },
     })
-    // The parts and duties live in their meetings' schedules, as the writers put them: the export reads items.
-    await settleFixtureSchedules(tx as never, sourceId)
-
     // The part in two rooms of its schedule template, the main one named (2.22).
-    const placed = await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: part.id } })
-    if (placed.scheduleTemplateId == null) throw new Error('the fixture part is in no schedule template')
     await tx.scheduleTemplateRoom.updateMany({
-      where: { scheduleTemplateId: placed.scheduleTemplateId, key: 'main' },
+      where: { scheduleTemplateId: programmeTemplate, key: 'main' },
       data: { name: 'Auditorium' },
     })
     const annexe = await tx.scheduleTemplateRoom.create({
-      data: { name: 'Annexe', order: 1, scheduleTemplateId: placed.scheduleTemplateId, congregationId: sourceId },
+      data: { name: 'Annexe', order: 1, scheduleTemplateId: programmeTemplate, congregationId: sourceId },
     })
-    await tx.templatePartRoom.create({ data: { templatePartId: part.id, roomId: annexe.id, congregationId: sourceId } })
+    await tx.templateItemRoom.create({ data: { templateItemId: part.id, roomId: annexe.id, congregationId: sourceId } })
   })
 
   const target = await testDb.congregation.create({
@@ -526,19 +505,16 @@ afterAll(async () => {
       // v1.1 join tables — must precede their parents. Most cascade on delete, but explicit
       // ordering keeps cleanup deterministic across ad-hoc reruns.
       await tx.boardSectionVisibilityRole.deleteMany({})
-      await tx.eventServicePartAllowedRole.deleteMany({})
-      await tx.eventPartAllowedRole.deleteMany({})
-      await tx.templateServicePartAllowedRole.deleteMany({})
-      await tx.templatePartAllowedRole.deleteMany({})
-      await tx.eventServicePart.deleteMany({})
-      await tx.eventPart.deleteMany({})
+      await tx.itemAllowedRole.deleteMany({})
+      await tx.templateItemAllowedRole.deleteMany({})
       await tx.externalSpeaker.deleteMany({})
       await tx.speakerCongregation.deleteMany({})
-      await tx.templateResponsible.deleteMany({})
-      await tx.templateServicePart.deleteMany({})
-      await tx.templatePart.deleteMany({})
       await tx.partPreset.deleteMany({})
       await tx.event.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.consentRecord.deleteMany({})
       await tx.boardDynamicDocumentSettings.deleteMany({})
@@ -765,19 +741,16 @@ describe('Export/Import round-trip', () => {
     // Delete source users so the emails are free for import (simulates cross-instance migration)
     await withScope(sourceId, async tx => {
       await tx.boardSectionVisibilityRole.deleteMany({})
-      await tx.eventServicePartAllowedRole.deleteMany({})
-      await tx.eventPartAllowedRole.deleteMany({})
-      await tx.templateServicePartAllowedRole.deleteMany({})
-      await tx.templatePartAllowedRole.deleteMany({})
-      await tx.eventServicePart.deleteMany({})
-      await tx.eventPart.deleteMany({})
+      await tx.itemAllowedRole.deleteMany({})
+      await tx.templateItemAllowedRole.deleteMany({})
       await tx.externalSpeaker.deleteMany({})
       await tx.speakerCongregation.deleteMany({})
-      await tx.templateResponsible.deleteMany({})
-      await tx.templateServicePart.deleteMany({})
-      await tx.templatePart.deleteMany({})
       await tx.partPreset.deleteMany({})
       await tx.event.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.consentRecord.deleteMany({})
       await tx.boardDynamicDocumentSettings.deleteMany({})
@@ -932,7 +905,8 @@ describe('Export/Import round-trip', () => {
       expect(templates[0].color).toBe('#ff0000')
       const templateParts = await tx.templateItem.findMany({ where: { scheduleTemplate: { kind: 'programme' } } })
       expect(templateParts).toHaveLength(1)
-      expect(templateParts[0].templateId).toBe(templates[0].id)
+      const linked = await tx.eventKindScheduleTemplate.findFirstOrThrow({ where: { eventKindId: templates[0].id } })
+      expect(templateParts[0].scheduleTemplateId).toBe(linked.scheduleTemplateId)
       expect(templateParts[0].trackOrder).toBe(1)
       // Its rooms survived too, the main room's name with them.
       const partRooms = await tx.templateItemRoom.findMany({
@@ -947,7 +921,7 @@ describe('Export/Import round-trip', () => {
       expect(serviceParts).toHaveLength(1)
       // A type holds no responsibles of its own besides D54's (plan 9a): a restore writes none, its schedule templates
       // carrying theirs.
-      expect(await tx.templateResponsible.findMany({})).toEqual([])
+      expect(await tx.scheduleTemplate.count({ where: { responsibleRoleId: { not: null } } })).toBe(2)
 
       // Events + assignments
       const events = await tx.event.findMany({})
@@ -1609,10 +1583,10 @@ describe('pre-2.7 template responsibles', () => {
       const responsibles = await importTemplateResponsibles(zip, idMap)
 
       expect([...responsibles]).toEqual([])
-      expect(await withScope(cong.id, tx => tx.templateResponsible.count())).toBe(0)
     } finally {
       await withScope(cong.id, async tx => {
-        await tx.templateResponsible.deleteMany({})
+        await tx.templateItem.deleteMany({})
+        await tx.scheduleTemplate.deleteMany({})
         await tx.eventTemplate.deleteMany({})
       })
       await testDb.congregation.delete({ where: { id: cong.id } })
@@ -1650,10 +1624,10 @@ describe('pre-2.7 template responsibles', () => {
       // No scope in the file: a pre-2.8 archive's single row IS the whole-event delegation, handed on as the programme's
       // (plan 9a: read, never written on the type).
       expect([...responsibles]).toEqual([[template.id, { programme: role.id, service: null }]])
-      expect(await withScope(cong.id, tx => tx.templateResponsible.count())).toBe(0)
     } finally {
       await withScope(cong.id, async tx => {
-        await tx.templateResponsible.deleteMany({})
+        await tx.templateItem.deleteMany({})
+        await tx.scheduleTemplate.deleteMany({})
         await tx.eventTemplate.deleteMany({})
         await tx.role.deleteMany({})
       })
@@ -1697,7 +1671,8 @@ describe('template responsible scope on import', () => {
       expect([...responsibles]).toEqual([[template.id, { programme: role.id, service: null }]])
     } finally {
       await withScope(cong.id, async tx => {
-        await tx.templateResponsible.deleteMany({})
+        await tx.templateItem.deleteMany({})
+        await tx.scheduleTemplate.deleteMany({})
         await tx.eventTemplate.deleteMany({})
         await tx.role.deleteMany({})
       })
@@ -1736,7 +1711,8 @@ describe('template responsible scope on import', () => {
       expect([...responsibles]).toEqual([[template.id, { programme: null, service: role.id }]])
     } finally {
       await withScope(cong.id, async tx => {
-        await tx.templateResponsible.deleteMany({})
+        await tx.templateItem.deleteMany({})
+        await tx.scheduleTemplate.deleteMany({})
         await tx.eventTemplate.deleteMany({})
         await tx.role.deleteMany({})
       })
@@ -1777,7 +1753,7 @@ describe('the order of services on import', () => {
         dataDir.file('programme-service-role-assignments.ndjson', ndjson(lines.events))
 
         await importTemplateServiceParts(zip, tx, idMap, cong.id)
-        await importEventServiceParts(zip, tx, idMap, cong.id)
+        await importEventServiceParts(zip, tx, idMap, cong.id, new Map())
 
         const byOrder = { orderBy: [{ order: 'asc' as const }, { id: 'asc' as const }], select: { name: true } }
         return {
@@ -1788,6 +1764,8 @@ describe('the order of services on import', () => {
     } finally {
       await withScope(cong.id, async tx => {
         await tx.event.deleteMany({})
+        await tx.templateItem.deleteMany({})
+        await tx.scheduleTemplate.deleteMany({})
         await tx.eventTemplate.deleteMany({})
       })
       await testDb.congregation.delete({ where: { id: cong.id } })
@@ -1853,7 +1831,11 @@ describe('the order of services on import', () => {
       })
       expect(orders).toEqual(['0 Sono', '5 Estrade'])
     } finally {
-      await withScope(cong.id, tx => tx.eventTemplate.deleteMany({}))
+      await withScope(cong.id, async tx => {
+        await tx.templateItem.deleteMany({})
+        await tx.scheduleTemplate.deleteMany({})
+        await tx.eventTemplate.deleteMany({})
+      })
       await testDb.congregation.delete({ where: { id: cong.id } })
     }
   })
@@ -1926,8 +1908,8 @@ describe('the origin of restored events', () => {
         // In runImport's order (no absences file here): the events, their counts, parts and services, then the origins.
         const withoutOrigin = await importEvents(zip, tx, idMap, cong.id)
         await importAttendance(zip, tx, idMap, cong.id)
-        await importEventParts(zip, tx, idMap, cong.id)
-        await importEventServiceParts(zip, tx, idMap, cong.id)
+        await importEventParts(zip, tx, idMap, cong.id, new Map())
+        await importEventServiceParts(zip, tx, idMap, cong.id, new Map())
         await settleImportedEventOrigins(tx, withoutOrigin, cong.id)
 
         const rows = await tx.event.findMany({ select: { name: true, origin: true } })
@@ -2027,6 +2009,8 @@ describe('restored absences', () => {
       await withScope(cong.id, async tx => {
         await tx.absence.deleteMany({})
         await tx.event.deleteMany({})
+        await tx.templateItem.deleteMany({})
+        await tx.scheduleTemplate.deleteMany({})
         await tx.eventTemplate.deleteMany({})
         await tx.userAccount.deleteMany({})
         await tx.member.deleteMany({})
@@ -2129,6 +2113,8 @@ describe('restored absences from a 2.19 archive', () => {
       await withScope(cong.id, async tx => {
         await tx.absence.deleteMany({})
         await tx.event.deleteMany({})
+        await tx.templateItem.deleteMany({})
+        await tx.scheduleTemplate.deleteMany({})
         await tx.eventTemplate.deleteMany({})
         await tx.userAccount.deleteMany({})
         await tx.member.deleteMany({})
@@ -2221,19 +2207,40 @@ describe('a template archive keyed by template items (2.38)', () => {
       const room = await tx.scheduleTemplateRoom.create({
         data: { name: 'Annexe', scheduleTemplateId: schedule.id, order: 1, congregationId: cong.id },
       })
-      const part = await tx.templatePart.create({
-        data: { name: 'Discours', section: 'Joyaux', order: 1, templateId: template.id, congregationId: cong.id },
-      })
-      await tx.templatePartAllowedRole.create({
-        data: { partId: part.id, roleId: elder.id, asKind: 'speaker', congregationId: cong.id },
-      })
-      await tx.templatePartRoom.create({ data: { templatePartId: part.id, roomId: room.id, congregationId: cong.id } })
-      const service = await tx.templateServicePart.create({
-        data: { name: 'Sono', key: `sono-${ts}`, order: 2, templateId: template.id, congregationId: cong.id },
-      })
-      await tx.templateServicePartAllowedRole.create({
-        data: { servicePartId: service.id, roleId: elder.id, congregationId: cong.id },
-      })
+      // The 2.37 rows as a previous image wrote them: the mirror triggers copy them into the items, which keep their ids
+      // (legacyPartId, legacyServiceId) for the old archive shape below.
+      const [part] = await tx.$queryRawUnsafe<{ id: number }[]>(
+        `INSERT INTO "TemplatePart" ("name", "section", "order", "templateId", "scheduleTemplateId", "congregationId")
+         VALUES ('Discours', 'Joyaux', 1, $1, $2, $3) RETURNING "id"`,
+        template.id,
+        schedule.id,
+        cong.id,
+      )
+      await tx.$executeRawUnsafe(
+        `INSERT INTO "TemplatePartAllowedRole" ("partId", "roleId", "asKind", "congregationId") VALUES ($1, $2, 'speaker', $3)`,
+        part.id,
+        elder.id,
+        cong.id,
+      )
+      await tx.$executeRawUnsafe(
+        `INSERT INTO "TemplatePartRoom" ("templatePartId", "roomId", "congregationId") VALUES ($1, $2, $3)`,
+        part.id,
+        room.id,
+        cong.id,
+      )
+      const [service] = await tx.$queryRawUnsafe<{ id: number }[]>(
+        `INSERT INTO "TemplateServicePart" ("name", "key", "order", "templateId", "congregationId")
+         VALUES ('Sono', $1, 2, $2, $3) RETURNING "id"`,
+        `sono-${ts}`,
+        template.id,
+        cong.id,
+      )
+      await tx.$executeRawUnsafe(
+        `INSERT INTO "TemplateServicePartAllowedRole" ("servicePartId", "roleId", "congregationId") VALUES ($1, $2, $3)`,
+        service.id,
+        elder.id,
+        cong.id,
+      )
     })
     return cong.id
   }
@@ -2241,10 +2248,9 @@ describe('a template archive keyed by template items (2.38)', () => {
   /** A 2.38 archive turned back into the 2.37 shape, its template ids the old rows' (what an older version wrote). */
   async function toOldShape(buffer: Buffer, fromId: number): Promise<Buffer> {
     const zip = await JsZip.loadAsync(buffer)
-    const items = await testDb.templateItem.findMany({
-      where: { congregationId: fromId },
-      select: { id: true, legacyPartId: true, legacyServiceId: true },
-    })
+    const items = await testDb.$queryRawUnsafe<
+      { id: number; legacyPartId: number | null; legacyServiceId: number | null }[]
+    >(`SELECT "id", "legacyPartId", "legacyServiceId" FROM "TemplateItem" WHERE "congregationId" = $1`, fromId)
     const partOf = new Map(items.flatMap(i => (i.legacyPartId == null ? [] : [[i.id, i.legacyPartId]])))
     const serviceOf = new Map(items.flatMap(i => (i.legacyServiceId == null ? [] : [[i.id, i.legacyServiceId]])))
     const rewrite = async (name: string, field: string, from: Map<number, number>) => {
@@ -2293,8 +2299,7 @@ describe('a template archive keyed by template items (2.38)', () => {
           section: true,
           order: true,
           key: true,
-          templateId: true,
-          scheduleTemplate: { select: { kind: true } },
+          scheduleTemplate: { select: { kind: true, eventKinds: { select: { eventKindId: true } } } },
           allowedRoles: { select: { roleId: true, slot: true } },
           rooms: { select: { room: { select: { name: true, key: true } } } },
         },
@@ -2305,7 +2310,7 @@ describe('a template archive keyed by template items (2.38)', () => {
           section: item.section,
           order: item.order,
           key: item.key,
-          template: templates.get(item.templateId ?? -1) ?? null,
+          template: templates.get(item.scheduleTemplate?.eventKinds[0]?.eventKindId ?? -1) ?? null,
           kind: item.scheduleTemplate?.kind ?? null,
           roles: item.allowedRoles.map(role => `${role.slot}:${roles.get(role.roleId)}`).sort(),
           rooms: item.rooms.map(row => row.room.key ?? row.room.name).sort(),
