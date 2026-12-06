@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner. Its statements are read from
 // the shipped file and run inside a rolled-back transaction. Dates are written in SQL, so the test does not lean on
@@ -72,7 +73,10 @@ function snapshot() {
         }
         // Prepared during the window: a part on it.
         ids.prepared = await insert('prepared', inWindow, inWindow)
-        await tx.eventPart.create({ data: { name: 'Cantique', eventId: ids.prepared, congregationId } })
+        // EventPart is dropped by PR 9e-2: recreated for this fixture, written as raw SQL.
+        await applyStandIns(tx, 'eventPart')
+        await tx.$executeRaw`INSERT INTO "EventPart" ("name", "eventId", "congregationId")
+          VALUES ('Cantique', ${ids.prepared}, ${congregationId})`
 
         const read = async () => {
           const rows = await tx.event.findMany({ where: { congregationId }, select: { name: true, origin: true } })

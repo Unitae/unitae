@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner.
 const adapter = new PrismaPg({
@@ -10,19 +11,20 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-// Pure DDL, so — like the other structural migration tests — it is asserted against the applied
-// database rather than re-executed here: CI runs `prisma migrate deploy` before the suite, and
-// re-applying would hold an ACCESS EXCLUSIVE lock that stalls every parallel suite.
+// TemplateResponsible is dropped by PR 9e-2, so the table is read and written through raw SQL and
+// recreated as a stand-in (stand-ins.ts) for the length of each fixture. Pure DDL is asserted against
+// the constraints the stand-in carries, which are the migration's own.
 
 /** Thrown to unwind the fixtures; every assertion runs on values captured before it. */
 class Rollback extends Error {}
 
 type Fixture = { congregationId: number; templateId: number; roleIds: number[] }
 
-async function withFixture<T>(stampPrefix: string, fn: (tx: never, f: Fixture) => Promise<T>): Promise<T> {
+async function withFixture<T>(stampPrefix: string, fn: (tx: PrismaClient, f: Fixture) => Promise<T>): Promise<T> {
   let result: T | undefined
   try {
     await testDb.$transaction(async tx => {
+      await applyStandIns(tx, 'templateResponsible', 'templateResponsibleScopeKey')
       const stamp = `${stampPrefix}-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
       const congregation = await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })
       const template = await tx.eventTemplate.create({
@@ -34,7 +36,7 @@ async function withFixture<T>(stampPrefix: string, fn: (tx: never, f: Fixture) =
         ),
       )
 
-      result = await fn(tx as never, {
+      result = await fn(tx as unknown as PrismaClient, {
         congregationId: congregation.id,
         templateId: template.id,
         roleIds: roles.map(r => r.id),
@@ -51,15 +53,15 @@ describe('20260901120000_template_service_responsible', () => {
   // The whole reason the unique index moved: before it, a template could name
   // one role, full stop.
   it('lets one template name a role per scope', async () => {
-    const scopes = await withFixture('respscope', async (tx: never, f) => {
-      const db = tx as unknown as PrismaClient
-      await db.templateResponsible.create({
-        data: { templateId: f.templateId, roleId: f.roleIds[0], scope: 'programme', congregationId: f.congregationId },
-      })
-      await db.templateResponsible.create({
-        data: { templateId: f.templateId, roleId: f.roleIds[1], scope: 'service', congregationId: f.congregationId },
-      })
-      const rows = await db.templateResponsible.findMany({ where: { templateId: f.templateId } })
+    const scopes = await withFixture('respscope', async (db, f) => {
+      await db.$executeRawUnsafe(
+        `INSERT INTO "TemplateResponsible" ("templateId", "roleId", "scope", "congregationId")
+         VALUES (${f.templateId}, ${f.roleIds[0]}, 'programme', ${f.congregationId}),
+                (${f.templateId}, ${f.roleIds[1]}, 'service', ${f.congregationId})`,
+      )
+      const rows = await db.$queryRawUnsafe<{ scope: string }[]>(
+        `SELECT "scope" FROM "TemplateResponsible" WHERE "templateId" = ${f.templateId}`,
+      )
       return rows.map(r => r.scope).sort()
     })
 
@@ -67,15 +69,16 @@ describe('20260901120000_template_service_responsible', () => {
   })
 
   it('still refuses two roles in the same scope', async () => {
-    const captured = await withFixture('respdup', async (tx: never, f) => {
-      const db = tx as unknown as PrismaClient
-      await db.templateResponsible.create({
-        data: { templateId: f.templateId, roleId: f.roleIds[0], scope: 'service', congregationId: f.congregationId },
-      })
+    const captured = await withFixture('respdup', async (db, f) => {
+      await db.$executeRawUnsafe(
+        `INSERT INTO "TemplateResponsible" ("templateId", "roleId", "scope", "congregationId")
+         VALUES (${f.templateId}, ${f.roleIds[0]}, 'service', ${f.congregationId})`,
+      )
       try {
-        await db.templateResponsible.create({
-          data: { templateId: f.templateId, roleId: f.roleIds[1], scope: 'service', congregationId: f.congregationId },
-        })
+        await db.$executeRawUnsafe(
+          `INSERT INTO "TemplateResponsible" ("templateId", "roleId", "scope", "congregationId")
+           VALUES (${f.templateId}, ${f.roleIds[1]}, 'service', ${f.congregationId})`,
+        )
       } catch (error) {
         return { message: (error as Error).message }
       }
@@ -88,8 +91,7 @@ describe('20260901120000_template_service_responsible', () => {
   // An unrecognised scope is neither of the two the sync reads, so it would delegate
   // to nobody while looking assigned. It fails at the write.
   it('rejects a scope outside the catalogue', async () => {
-    const captured = await withFixture('respchk', async (tx: never, f) => {
-      const db = tx as unknown as PrismaClient
+    const captured = await withFixture('respchk', async (db, f) => {
       try {
         await db.$executeRawUnsafe(
           `INSERT INTO "TemplateResponsible" ("templateId", "roleId", "scope", "congregationId")
@@ -108,14 +110,15 @@ describe('20260901120000_template_service_responsible', () => {
   // Rows written before the migration were the whole-event delegation, and the
   // column default is what says so for every row the app writes without one.
   it('defaults an unspecified scope to the whole-event delegation', async () => {
-    const scope = await withFixture('respdef', async (tx: never, f) => {
-      const db = tx as unknown as PrismaClient
+    const scope = await withFixture('respdef', async (db, f) => {
       await db.$executeRawUnsafe(
         `INSERT INTO "TemplateResponsible" ("templateId", "roleId", "congregationId")
          VALUES (${f.templateId}, ${f.roleIds[0]}, ${f.congregationId})`,
       )
-      const row = await db.templateResponsible.findFirst({ where: { templateId: f.templateId } })
-      return row?.scope
+      const rows = await db.$queryRawUnsafe<{ scope: string }[]>(
+        `SELECT "scope" FROM "TemplateResponsible" WHERE "templateId" = ${f.templateId}`,
+      )
+      return rows[0]?.scope
     })
 
     expect(scope).toBe('programme')

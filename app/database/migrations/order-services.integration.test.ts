@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner. Its statements are read from
 // the shipped file and run inside a rolled-back transaction.
@@ -39,39 +40,39 @@ function snapshot(): Promise<Orders> {
         const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
         const template = await tx.eventTemplate.create({ data: { name: 'Semaine', key: `${stamp}-a`, congregationId } })
         const other = await tx.eventTemplate.create({ data: { name: 'Week-end', key: `${stamp}-b`, congregationId } })
+        // The two service tables are dropped by PR 9e-2: recreated for this fixture, written and read as raw SQL.
+        await applyStandIns(tx, 'templateServicePart', 'eventServicePart')
         for (const name of ['Sono', 'Estrade', 'Accueil', 'Nettoyage']) {
-          await tx.templateServicePart.create({ data: { name, key: name, templateId: template.id, congregationId } })
+          await tx.$executeRaw`INSERT INTO "TemplateServicePart" ("name", "key", "templateId", "congregationId")
+            VALUES (${name}, ${name}, ${template.id}, ${congregationId})`
         }
         for (const name of ['Zoom', 'Audio']) {
-          await tx.templateServicePart.create({ data: { name, key: name, templateId: other.id, congregationId } })
+          await tx.$executeRaw`INSERT INTO "TemplateServicePart" ("name", "key", "templateId", "congregationId")
+            VALUES (${name}, ${name}, ${other.id}, ${congregationId})`
         }
         const day = new Date('2026-11-17T18:00:00Z')
         const event = await tx.event.create({
           data: { name: 'Réunion', startDate: day, endDate: day, templateId: template.id, congregationId },
         })
         for (const name of ['Sono', 'Accueil', 'Estrade']) {
-          await tx.eventServicePart.create({ data: { name, eventId: event.id, congregationId } })
+          await tx.$executeRaw`INSERT INTO "EventServicePart" ("name", "eventId", "congregationId")
+            VALUES (${name}, ${event.id}, ${congregationId})`
         }
         const otherEvent = await tx.event.create({
           data: { name: 'Week-end', startDate: day, endDate: day, templateId: other.id, congregationId },
         })
         for (const name of ['Zoom', 'Audio']) {
-          await tx.eventServicePart.create({ data: { name, eventId: otherEvent.id, congregationId } })
+          await tx.$executeRaw`INSERT INTO "EventServicePart" ("name", "eventId", "congregationId")
+            VALUES (${name}, ${otherEvent.id}, ${congregationId})`
         }
 
         const byOrder = async (model: 'template' | 'event', id: number) => {
           const rows =
             model === 'template'
-              ? await tx.templateServicePart.findMany({
-                  where: { templateId: id },
-                  select: { name: true, order: true },
-                  orderBy: [{ order: 'asc' }, { name: 'asc' }],
-                })
-              : await tx.eventServicePart.findMany({
-                  where: { eventId: id },
-                  select: { name: true, order: true },
-                  orderBy: [{ order: 'asc' }, { name: 'asc' }],
-                })
+              ? await tx.$queryRaw<{ name: string; order: number }[]>`SELECT "name", "order" FROM "TemplateServicePart"
+                  WHERE "templateId" = ${id} ORDER BY "order" ASC, "name" ASC`
+              : await tx.$queryRaw<{ name: string; order: number }[]>`SELECT "name", "order" FROM "EventServicePart"
+                  WHERE "eventId" = ${id} ORDER BY "order" ASC, "name" ASC`
           return rows.map(row => `${row.order} ${row.name}`)
         }
 

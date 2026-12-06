@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner. The backfill's statements are
 // read from the shipped file and run inside a rolled-back transaction; its DDL is already applied (CI migrates first),
@@ -75,6 +76,16 @@ function snapshot(): Promise<Result> {
     let result: Result | undefined
     try {
       await testDb.$transaction(async tx => {
+        // The programme and duty tables, and Event.status, are dropped by PR 9e-2: recreated for this fixture.
+        await applyStandIns(
+          tx,
+          'templatePart',
+          'templateServicePart',
+          'templateResponsible',
+          'eventPart',
+          'eventServicePart',
+          'eventStatus',
+        )
         const stamp = `schedules-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
         const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
         const role = (key: string) => tx.role.create({ data: { key: `${key}-${stamp}`, name: key, congregationId } })
@@ -83,13 +94,14 @@ function snapshot(): Promise<Result> {
         const template = (name: string, key = `${name}-${stamp}`) =>
           tx.eventTemplate.create({ data: { name, key, congregationId } })
         const part = (templateId: number, order: number) =>
-          tx.templatePart.create({ data: { name: `Partie ${order}`, order, templateId, congregationId } })
+          tx.$executeRaw`INSERT INTO "TemplatePart" ("name", "order", "templateId", "congregationId")
+            VALUES (${`Partie ${order}`}, ${order}, ${templateId}, ${congregationId})`
         const service = (templateId: number, order: number) =>
-          tx.templateServicePart.create({
-            data: { name: `Service ${order}`, key: `s${order}-${stamp}`, order, templateId, congregationId },
-          })
+          tx.$executeRaw`INSERT INTO "TemplateServicePart" ("name", "key", "order", "templateId", "congregationId")
+            VALUES (${`Service ${order}`}, ${`s${order}-${stamp}`}, ${order}, ${templateId}, ${congregationId})`
         const responsible = (templateId: number, roleId: number, scope: string) =>
-          tx.templateResponsible.create({ data: { templateId, roleId, scope, congregationId } })
+          tx.$executeRaw`INSERT INTO "TemplateResponsible" ("templateId", "roleId", "scope", "congregationId")
+            VALUES (${templateId}, ${roleId}, ${scope}, ${congregationId})`
 
         // Both kinds, a responsible for each scope.
         const midweek = await template('Réunion de semaine')
@@ -122,21 +134,27 @@ function snapshot(): Promise<Result> {
         const temporary = await template('Temporaire')
         await part(temporary.id, 0)
 
-        const event = (templateId: number, day: string, status: string) =>
-          tx.event.create({
+        const setStatus = (eventId: number, status: string) =>
+          tx.$executeRaw`UPDATE "Event" SET "status" = ${status} WHERE "id" = ${eventId}`
+        const event = async (templateId: number, day: string, status: string) => {
+          const created = await tx.event.create({
             data: {
               name: 'Réunion',
               startDate: new Date(`${day}T17:00:00Z`),
               endDate: new Date(`${day}T19:00:00Z`),
-              status,
               templateId,
               congregationId,
             },
           })
-        const eventPart = (eventId: number, scheduleId?: number) =>
-          tx.eventPart.create({ data: { eventId, name: 'Partie', congregationId, scheduleId } })
+          await setStatus(created.id, status)
+          return created
+        }
+        const eventPart = (eventId: number, scheduleId: number | null = null) =>
+          tx.$executeRaw`INSERT INTO "EventPart" ("eventId", "name", "congregationId", "scheduleId")
+            VALUES (${eventId}, 'Partie', ${congregationId}, ${scheduleId})`
         const eventService = (eventId: number) =>
-          tx.eventServicePart.create({ data: { eventId, name: 'Sono', congregationId } })
+          tx.$executeRaw`INSERT INTO "EventServicePart" ("eventId", "name", "congregationId")
+            VALUES (${eventId}, 'Sono', ${congregationId})`
 
         const released = await event(midweek.id, '2027-01-05', 'released')
         await eventPart(released.id)
@@ -170,9 +188,8 @@ function snapshot(): Promise<Result> {
         const foreign = await tx.eventTemplate.create({
           data: { name: 'Réunion', key: `foreign-${stamp}`, congregationId: otherCongregationId },
         })
-        await tx.templatePart.create({
-          data: { name: 'Partie', order: 0, templateId: foreign.id, congregationId: otherCongregationId },
-        })
+        await tx.$executeRaw`INSERT INTO "TemplatePart" ("name", "order", "templateId", "congregationId")
+          VALUES ('Partie', 0, ${foreign.id}, ${otherCongregationId})`
 
         const ids = {
           midweek: midweek.id,
@@ -211,8 +228,12 @@ function snapshot(): Promise<Result> {
           const ownOf = (templateId: number, kind: string) =>
             links.find(link => link.eventKindId === templateId && link.scheduleTemplate.kind === kind)
               ?.scheduleTemplateId ?? null
-          const templateParts = await tx.templatePart.findMany({ where: { congregationId } })
-          const templateServices = await tx.templateServicePart.findMany({ where: { congregationId } })
+          const templateParts = await tx.$queryRaw<{ templateId: number | null; scheduleTemplateId: number | null }[]>`
+            SELECT "templateId", "scheduleTemplateId" FROM "TemplatePart" WHERE "congregationId" = ${congregationId}`
+          const templateServices = await tx.$queryRaw<
+            { templateId: number | null; scheduleTemplateId: number | null }[]
+          >`
+            SELECT "templateId", "scheduleTemplateId" FROM "TemplateServicePart" WHERE "congregationId" = ${congregationId}`
           const strayTemplateItems =
             templateParts.filter(
               item => item.templateId == null || item.scheduleTemplateId !== ownOf(item.templateId, 'programme'),
@@ -221,11 +242,22 @@ function snapshot(): Promise<Result> {
               item => item.templateId == null || item.scheduleTemplateId !== ownOf(item.templateId, 'duty'),
             ).length
 
-          const rows = await tx.schedule.findMany({
-            where: { congregationId },
-            include: { parts: { select: { id: true } }, serviceParts: { select: { id: true } } },
-            orderBy: [{ eventId: 'asc' }, { order: 'asc' }],
-          })
+          const rows = await tx.$queryRaw<
+            {
+              id: number
+              eventId: number
+              kind: string
+              name: string | null
+              key: string | null
+              status: string
+              scheduleTemplateId: number | null
+            }[]
+          >`SELECT "id", "eventId", "kind", "name", "key", "status", "scheduleTemplateId" FROM "Schedule"
+            WHERE "congregationId" = ${congregationId} ORDER BY "eventId" ASC, "order" ASC`
+          const eventParts = await tx.$queryRaw<{ id: number; scheduleId: number | null }[]>`
+            SELECT "id", "scheduleId" FROM "EventPart" WHERE "congregationId" = ${congregationId}`
+          const eventServices = await tx.$queryRaw<{ id: number; scheduleId: number | null }[]>`
+            SELECT "id", "scheduleId" FROM "EventServicePart" WHERE "congregationId" = ${congregationId}`
           const schedules: State['schedules'] = {}
           for (const row of rows) {
             schedules[row.eventId] ??= []
@@ -236,13 +268,19 @@ function snapshot(): Promise<Result> {
               key: row.key,
               status: row.status,
               madeFrom: row.scheduleTemplateId == null ? null : (madeFrom.get(row.scheduleTemplateId) ?? null),
-              parts: row.parts.map(item => item.id).sort((a, b) => a - b),
-              services: row.serviceParts.map(item => item.id).sort((a, b) => a - b),
+              parts: eventParts
+                .filter(item => item.scheduleId === row.id)
+                .map(item => item.id)
+                .sort((a, b) => a - b),
+              services: eventServices
+                .filter(item => item.scheduleId === row.id)
+                .map(item => item.id)
+                .sort((a, b) => a - b),
             })
           }
           const itemsWithoutSchedule =
-            (await tx.eventPart.count({ where: { congregationId, scheduleId: null } })) +
-            (await tx.eventServicePart.count({ where: { congregationId, scheduleId: null } }))
+            eventParts.filter(item => item.scheduleId == null).length +
+            eventServices.filter(item => item.scheduleId == null).length
           return {
             scheduleTemplates,
             strayTemplateItems,
@@ -267,11 +305,9 @@ function snapshot(): Promise<Result> {
         const late = await event(midweek.id, '2027-02-02', 'released')
         await eventPart(late.id)
         await eventService(late.id)
-        await tx.templateResponsible.updateMany({
-          where: { templateId: midweek.id, scope: 'service' },
-          data: { roleId: programmeRole.id },
-        })
-        await tx.event.update({ where: { id: released.id }, data: { status: 'draft' } })
+        await tx.$executeRaw`UPDATE "TemplateResponsible" SET "roleId" = ${programmeRole.id}
+          WHERE "templateId" = ${midweek.id} AND "scope" = 'service'`
+        await setStatus(released.id, 'draft')
         await tx.event.update({ where: { id: switched.id }, data: { templateId: midweek.id } })
         await tx.eventTemplate.update({ where: { id: weekend.id }, data: { name: 'Réunion publique' } })
         await tx.eventTemplate.delete({ where: { id: temporary.id } })
