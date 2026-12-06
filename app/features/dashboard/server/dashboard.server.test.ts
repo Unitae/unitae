@@ -332,16 +332,15 @@ describe('getNextMeeting', () => {
   // The dashboard is publisher-facing. Drafts must not surface — same
   // rationale as the other dashboard queries in this file.
   // What members may see (D46): a published schedule, or no schedule and released.
-  it('reads only an event members may see', async () => {
+  it('reads every event the reader may see, whatever its schedules (D64): no status to filter on', async () => {
     givenNextMeeting(null)
 
     await getNextMeeting(db, 42, CONGREGATION_ID, { prepares: true })
 
     const call = vi.mocked(db.event.findFirst).mock.calls[0][0]
     const where = call?.where as Record<string, unknown>
-    expect(where.AND).toEqual([
-      { OR: [{ schedules: { some: { status: 'published' } } }, { schedules: { none: {} }, status: 'released' }] },
-    ])
+    expect(where.AND).toBeUndefined()
+    expect(where.OR).toBeUndefined()
   })
 })
 

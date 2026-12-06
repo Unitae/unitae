@@ -31,7 +31,6 @@ type Row = {
   endDate: Date
   allDay: boolean
   schedules: { published: boolean }[]
-  unpublished: boolean
 }
 function row(fields: Partial<Row> & Pick<Row, 'startDate' | 'endDate'>): Row {
   return {
@@ -40,7 +39,6 @@ function row(fields: Partial<Row> & Pick<Row, 'startDate' | 'endDate'>): Row {
     kind: { id: 3 },
     allDay: false,
     schedules: [{ published: true }],
-    unpublished: false,
     ...fields,
   }
 }
@@ -60,19 +58,19 @@ describe('calendarWeek', () => {
 
 describe('marksOf', () => {
   it('is dashed while a schedule the reader sees is a draft', () => {
-    expect(marksOf({ schedules: [{ published: true }, { published: false }], unpublished: false })).toEqual({
+    expect(marksOf({ schedules: [{ published: true }, { published: false }] })).toEqual({
       draft: true,
       noSchedule: false,
     })
   })
 
-  it('is grey while the reader sees no schedule, and dashed too while the event itself awaits publishing', () => {
-    expect(marksOf({ schedules: [], unpublished: false })).toEqual({ draft: false, noSchedule: true })
-    expect(marksOf({ schedules: [], unpublished: true })).toEqual({ draft: true, noSchedule: true })
+  it('is grey while the reader sees no schedule, and never dashed without one', () => {
+    expect(marksOf({ schedules: [] })).toEqual({ draft: false, noSchedule: true })
+    // An event holding no schedule is never a draft: it has nothing to publish (D64).
   })
 
   it('carries no mark once every schedule seen is published', () => {
-    expect(marksOf({ schedules: [{ published: true }], unpublished: false })).toEqual({
+    expect(marksOf({ schedules: [{ published: true }] })).toEqual({
       draft: false,
       noSchedule: false,
     })

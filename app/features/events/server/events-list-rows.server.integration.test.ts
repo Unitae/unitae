@@ -75,7 +75,6 @@ async function readRows(readers: Record<string, { can: Permission[]; prepares: b
           rows: rows.map(row => ({
             name: row.name,
             chips: row.schedules.map(chip => [chip.name, chip.published]),
-            unpublished: row.unpublished,
             canAddSchedule: row.canAddSchedule,
           })),
         }
@@ -92,11 +91,14 @@ it('shows a reader without rights the events for everyone, with their published 
   const read = await readRows({ reader: { can: [Permission.CanViewPrograms], prepares: false } })
   expect(read.reader).toEqual({
     actsOnSchedules: false,
-    rows: [{ name: 'Réunion', chips: [['Programme', true]], unpublished: false, canAddSchedule: false }],
+    rows: [
+      { name: 'Réunion', chips: [['Programme', true]], canAddSchedule: false },
+      { name: 'Coordination', chips: [], canAddSchedule: false },
+    ],
   })
 })
 
-it('shows who prepares the programmes every event, drafts included, and a bare draft to give schedules to', async () => {
+it('shows who prepares the programmes every event, drafts included, and a bare event with nothing to publish', async () => {
   const read = await readRows({
     preparer: {
       can: [Permission.CanViewPrograms, Permission.CanManagePrograms, Permission.CanPublishPrograms],
@@ -112,11 +114,10 @@ it('shows who prepares the programmes every event, drafts included, and a bare d
           ['Programme', true],
           ['Services', false],
         ],
-        unpublished: false,
         canAddSchedule: false,
       },
-      { name: 'Coordination', chips: [], unpublished: true, canAddSchedule: true },
-      { name: 'Réservé', chips: [], unpublished: false, canAddSchedule: true },
+      { name: 'Coordination', chips: [], canAddSchedule: true },
+      { name: 'Réservé', chips: [], canAddSchedule: true },
     ],
   })
 })

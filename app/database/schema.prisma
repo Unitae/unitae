@@ -1109,8 +1109,8 @@ model Event {
   // whose schedules were removed on purpose: a person giving a programme, and the job giving its meetings theirs.
   schedulesGivenAt DateTime?
   // When a person first changed what it holds: an item, who may take it or holds it in a room, a schedule or its rooms,
-  // an answer (spec §5.1a, plan T13). Kept by the database (event_content_changed): never written by the app. Unset on
-  // an untouched event. The system's own writes, which say so with `app.system_content`, leave it unset: the
+  // an answer (spec §5.1a, plan T13). Kept by the database (event_content_changed); a restore sets it last from the
+  // archive (restoreContentMarks, archive 2.39), the one write of the app. Unset on an untouched event. The system's own writes, which say so with `app.system_content`, leave it unset: the
   // recurring-events job giving its meetings their kind's schedules (asSystemContent).
   contentChangedAt DateTime?
   createdAt        DateTime        @default(now())
@@ -1130,6 +1130,8 @@ model EventTemplate {
   name        String
   key         String
   description String  @default("")
+  // The four below are not written or read by the app since 8a-3b: a kind's repetitions (RecurrenceRule) hold its weekday
+  // and hours. Dropped with Event.status in PR 9e (plan 16); an archive from before 2.34 is read for them on restore.
   weekDay     Int?
   isRecurring Boolean @default(true)
   startTime   String  @default("19:00")
@@ -1144,8 +1146,8 @@ model EventTemplate {
   // EventTemplate_attendance_one_day_check (a kind lasting several days is never counted, D23).
   wholeDays      Boolean @default(false)
   durationDays   Int     @default(1)
-  // How far recurring events exist for this template: a local day `YYYY-MM-DD`, inclusive. A string like every other
-  // day in the events model, never a timestamp read through the zone helpers.
+  // Not written by the app since 8a-3b (the repetition's own mark is RecurrenceRule.generatedUntil); dropped in PR 9e
+  // (plan 16). A local day `YYYY-MM-DD`, inclusive, like every other day in the events model.
   generatedUntil String?
 
   // The audience its new events and repetitions start with (spec D62), `restricted` apart from the rows as on an event.
@@ -1167,9 +1169,9 @@ model EventTemplate {
   scheduleTemplates EventKindScheduleTemplate[]
   // The questions each of its events answers (spec D15, D59, D60), in order.
   fields            EventKindField[]
-  // Its repetitions (spec D16, D55): the recurring-events job plans every one in force, each from its own terms. While
-  // the kind carries its own weekday and hours, a kind holding one is kept in step with them on each run of the job and
-  // after a restore (syncKindRule); one holding several is not. Ended ones stay with their past events.
+  // Its repetitions (spec D16, D55): the recurring-events job plans every one in force, each from its own terms. A kind's
+  // own weekday and hours are no longer read to make one, except for an archive from before 2.34 (syncRecurringKinds).
+  // Ended ones stay with their past events.
   rules             RecurrenceRule[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id])

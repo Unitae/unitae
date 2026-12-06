@@ -46,15 +46,27 @@ beforeAll(async () => {
     ids.midweek = await template('Réunion de semaine', 'midweek-meeting')
     ids.weekend = await template('Réunion du week-end', 'weekend-meeting')
     ids.draftOnly = await template('Assemblée', `assembly-${ts}`)
-    const event = (name: string, templateId: number, when: Date, status: string) =>
+    // A schedule document shows an event through its published schedule (author rule, 2026-12-06); an event holding
+    // none only on the event surfaces. So the published ones hold one, the bare draft one none.
+    const event = (name: string, templateId: number, when: Date, published: boolean) =>
       tx.event.create({
-        data: { name, startDate: when, endDate: when, status, templateId, createdById: ids.account, congregationId },
+        data: {
+          name,
+          startDate: when,
+          endDate: when,
+          templateId,
+          createdById: ids.account,
+          congregationId,
+          ...(published && {
+            schedules: { create: { kind: 'programme', key: 'programme', status: 'published', congregationId } },
+          }),
+        },
       })
-    await event('Réunion de semaine', ids.midweek, day(10), 'released')
+    await event('Réunion de semaine', ids.midweek, day(10), true)
     // A draft sooner than the published one: no reader shows it yet.
-    await event('Réunion de semaine (brouillon)', ids.midweek, day(1), 'draft')
-    await event('Réunion du week-end', ids.weekend, day(3), 'released')
-    await event('Assemblée', ids.draftOnly, day(5), 'draft')
+    await event('Réunion de semaine (brouillon)', ids.midweek, day(1), false)
+    await event('Réunion du week-end', ids.weekend, day(3), true)
+    await event('Assemblée', ids.draftOnly, day(5), false)
   })
 })
 
@@ -90,7 +102,8 @@ describe('a programme document and its templates', () => {
     expect(form?.document.dynamicConfig).toEqual({ kinds: [] })
   })
 
-  it('shows the published events of its templates only', async () => {
+  // A meeting holding no schedule shows on no schedule document (author rule, 2026-12-06).
+  it('shows the events with a published schedule of its templates only', async () => {
     const data = await withScope(ids.cong, tx =>
       getDynamicDocumentData(
         tx,
@@ -106,7 +119,7 @@ describe('a programme document and its templates', () => {
     expect(events.map(event => event.name)).toEqual(['Réunion de semaine'])
   })
 
-  it('previews the next published event of its templates, never a draft', async () => {
+  it('previews the next event its templates show: a bare one, holding no schedule, is not one of them', async () => {
     const preview = (templateId: number) =>
       withScope(ids.cong, tx =>
         getDynamicPreview(tx, 'programme', null, ids.cong, { prepares: true }, only(templateId)),
@@ -116,7 +129,7 @@ describe('a programme document and its templates', () => {
 
     expect(midweek).not.toBeNull()
     expect(weekend).not.toBeNull()
-    // The midweek preview is its published meeting in ten days, not the draft tomorrow nor the weekend's in three.
+    // The midweek preview is the bare meeting tomorrow (D46), not the weekend's in three days.
     expect(midweek).not.toBe(weekend)
     expect(await preview(ids.draftOnly)).toBeNull()
   })
@@ -137,7 +150,7 @@ describe('a programme document and its templates', () => {
 
     await withScope(ids.cong, tx =>
       tx.event.updateMany({
-        where: { templateId: ids.midweek, status: 'released' },
+        where: { templateId: ids.midweek, schedules: { some: { status: 'published' } } },
         data: { name: 'Réunion de semaine (modifiée)' },
       }),
     )

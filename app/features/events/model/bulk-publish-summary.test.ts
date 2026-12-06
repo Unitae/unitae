@@ -8,7 +8,6 @@ const empty: BulkPublishPreview = {
   conflicts: [],
   empty: [],
   awaiting: [],
-  events: { publish: [], awaiting: [], notYours: [] },
 }
 const day = new Date('2027-03-03T18:00:00Z')
 const schedule = (id: number, eventId: number) => ({
@@ -19,7 +18,6 @@ const schedule = (id: number, eventId: number) => ({
   eventName: 'R',
   startDate: day,
 })
-const meeting = (id: number) => ({ id, name: 'R', startDate: day })
 
 describe('bulkPublishSummary, what the bulk dialog counts and publishes', () => {
   it.each([
@@ -35,11 +33,6 @@ describe('bulkPublishSummary, what the bulk dialog counts and publishes', () => 
         empty: [schedule(3, 11)],
       },
       { publish: 2, held: 1, eventIds: [10] },
-    ],
-    [
-      'a bare meeting publishes as a whole; one awaiting its programme is held',
-      { ...empty, events: { publish: [meeting(20)], awaiting: [meeting(21)], notYours: [meeting(22)] } },
-      { publish: 1, held: 2, eventIds: [20] },
     ],
     [
       'every reason to stay a draft counts once',

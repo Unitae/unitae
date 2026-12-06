@@ -1,7 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { EventStatus } from '~/features/events'
 
 // Integration coverage for resolveProgrammeLink against a real Postgres
 // instance. The unit tests mock Prisma; this test verifies the JSON
@@ -78,7 +77,8 @@ beforeAll(async () => {
         name: 'Meeting A',
         startDate: soon,
         endDate: new Date(soon.getTime() + 90 * 60 * 1000),
-        status: EventStatus.Released,
+        // Shown on a schedule document through its published programme (author rule, 2026-12-06).
+        schedules: { create: { kind: 'programme', key: 'programme', status: 'published', congregationId: congId } },
         templateId: templateAId,
         createdById: creatorId,
         congregationId: congId,
@@ -90,7 +90,8 @@ beforeAll(async () => {
         name: 'Talk B',
         startDate: alsoSoon,
         endDate: new Date(alsoSoon.getTime() + 60 * 60 * 1000),
-        status: EventStatus.Released,
+        // Shown on a schedule document through its published programme (author rule, 2026-12-06).
+        schedules: { create: { kind: 'programme', key: 'programme', status: 'published', congregationId: congId } },
         templateId: templateBId,
         createdById: creatorId,
         congregationId: congId,

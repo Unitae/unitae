@@ -1,4 +1,3 @@
-import { EventStatus } from '~/features/events/model/event-status.type'
 import { cancelPendingAssignmentNotices } from '~/features/events/server/pending-notices.server'
 import { deleteEventSchedules } from '~/features/events/server/schedules.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
@@ -24,9 +23,9 @@ async function eventsWithCounts(db: TransactionClient, ids: number[], congregati
 }
 
 /**
- * Removes the programme of events that must stay: their parts and services go — with the assignment notices still
- * waiting to be sent, as unreleasing does — and the event goes back to a draft, as a meeting without a programme is,
- * so nothing empty shows on the board. The event and its attendance remain.
+ * Removes the programme of events that must stay: their parts, services and schedules go — with the assignment notices
+ * still waiting to be sent, as withdrawing does. The event and its attendance remain; an event holding no schedule has
+ * nothing to show on a schedule document (author rule, 2026-12-06).
  */
 async function removeProgrammes(db: TransactionClient, ids: number[], congregationId: number, actorId: number) {
   if (ids.length === 0) return
@@ -34,7 +33,6 @@ async function removeProgrammes(db: TransactionClient, ids: number[], congregati
   await cancelNoticesOf(db, ids, congregationId)
   await db.item.deleteMany({ where })
   await deleteEventSchedules(db, ids, congregationId)
-  await db.event.updateMany({ where: { id: { in: ids }, congregationId }, data: { status: EventStatus.Draft } })
   for (const id of ids) {
     await auditInTransaction(db, {
       action: AuditAction.ProgrammeRemoved,

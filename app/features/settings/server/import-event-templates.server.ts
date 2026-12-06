@@ -55,12 +55,13 @@ export async function importEventTemplates(
     name: string
     key: string
     description: string
-    weekDay: number | null
-    isRecurring: boolean
+    /** Until archive 2.38: a 2.39 archive has none, its repetitions are in recurrence-rules (2.34). */
+    weekDay?: number | null
+    isRecurring?: boolean
     color?: string
     /** From archive 2.15 on. */
     attendanceKind?: string
-    /** From archive 2.16 on, for its recurrence only (recurrenceOf): never written on the kind (8a-3b). */
+    /** Until archive 2.38, for its recurrence only (recurrenceOf): never written on the kind (8a-3b). */
     startTime?: string
     endTime?: string
     /** From archive 2.26 on: the type's own responsible (D54). An older archive leaves an existing type's alone. */
@@ -137,13 +138,13 @@ const UNSAID_HOURS = { startTime: '19:00', endTime: '21:00' }
  */
 function recurrenceOf(record: {
   key: string
-  weekDay: number | null
+  weekDay?: number | null
   startTime?: string
   endTime?: string
 }): KindRecurrence {
   const unsaid = seededHours(record.key) ?? UNSAID_HOURS
   return {
-    weekDay: record.weekDay,
+    weekDay: record.weekDay ?? null,
     startTime: record.startTime ?? unsaid.startTime,
     endTime: record.endTime ?? unsaid.endTime,
     generatedUntil: null,

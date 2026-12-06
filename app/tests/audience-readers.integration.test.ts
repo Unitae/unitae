@@ -103,11 +103,15 @@ const READERS: [string, Reader][] = [
     (db, asked, viewer) =>
       db.event
         .deleteMany({ where: { id: asked.open.id, congregationId: asked.congregationId } })
-        .then(() => congregationHasProgrammes(db, asked.congregationId, { withDrafts: false, viewer })),
+        .then(() => congregationHasProgrammes(db, asked.congregationId, { viewer })),
   ],
   [
     'the next meeting on the home page',
-    async (db, asked, viewer) => (await getNextMeeting(db, 0, asked.congregationId, viewer))?.id === asked.coming.id,
+    // The draft a day before the coming meeting is the next one for a group member (D64): either shows as theirs.
+    async (db, asked, viewer) => {
+      const next = (await getNextMeeting(db, 0, asked.congregationId, viewer))?.id
+      return next === asked.coming.id || next === asked.draft.id
+    },
   ],
   [
     'the board’s programme document',
@@ -148,8 +152,17 @@ const READERS: [string, Reader][] = [
   [
     'the events list’s card',
     async (db, asked, viewer) => {
+      // The card counts the events the reader sees, drafts included (D64): it is there, and the list it counts holds the
+      // coming meeting for this reader, which a congregation's other events never make true for an outsider.
       const card = await getDynamicPreview(db, 'events-list', null, asked.congregationId, viewer, document(asked))
-      return card?.startsWith('2') === true
+      const data = await getDynamicDocumentData(db, 'events-list', null, asked.congregationId, viewer, {
+        dynamicConfig: document(asked),
+      })
+      return (
+        card != null &&
+        data?.type === 'events-list' &&
+        data.plan.groups.flatMap(group => group.entries).some(entry => entry.id === asked.coming.id)
+      )
     },
   ],
   ...(
@@ -487,28 +500,12 @@ describe('an event for a group', () => {
   // The members' surfaces keep « has a published schedule » beside the audience (D46).
   const MEMBERS: [string, Reader][] = [
     [
-      'the next meeting',
-      async (db, asked, viewer) => (await getNextMeeting(db, 0, asked.congregationId, viewer))?.id === asked.draft.id,
-    ],
-    [
       'the board’s programme document',
       async (db, asked, viewer) => {
         const data = await getDynamicDocumentData(db, 'programme', null, asked.congregationId, viewer, {
           dynamicConfig: programme(asked),
         })
         return data?.type === 'programme' && data.events.some(event => event.id === asked.draft.id)
-      },
-    ],
-    [
-      'the board’s events list',
-      async (db, asked, viewer) => {
-        const data = await getDynamicDocumentData(db, 'events-list', null, asked.congregationId, viewer, {
-          dynamicConfig: document(asked),
-        })
-        return (
-          data?.type === 'events-list' &&
-          data.plan.groups.flatMap(group => group.entries).some(entry => entry.id === asked.draft.id)
-        )
       },
     ],
     [
@@ -527,6 +524,30 @@ describe('an event for a group', () => {
   ]
   it.each(MEMBERS)('stays out of %s while a draft, for whoever reads', async (_label, reader) => {
     expect(await shown(reader)).toEqual({ outside: false, nobody: false, group: false, prepares: false })
+  })
+
+  // An event has no status (D64): the event surfaces list it to its group while it is a draft, a schedule surface
+  // (the board's programme document, above) still does not.
+  const EVENT_SURFACES: [string, Reader][] = [
+    [
+      'the next meeting',
+      async (db, asked, viewer) => (await getNextMeeting(db, 0, asked.congregationId, viewer))?.id === asked.draft.id,
+    ],
+    [
+      'the board’s events list',
+      async (db, asked, viewer) => {
+        const data = await getDynamicDocumentData(db, 'events-list', null, asked.congregationId, viewer, {
+          dynamicConfig: document(asked),
+        })
+        return (
+          data?.type === 'events-list' &&
+          data.plan.groups.flatMap(group => group.entries).some(entry => entry.id === asked.draft.id)
+        )
+      },
+    ],
+  ]
+  it.each(EVENT_SURFACES)('shows %s to its group while a draft (D64)', async (_label, reader) => {
+    expect(await shown(reader)).toEqual({ outside: false, nobody: false, group: true, prepares: true })
   })
 })
 

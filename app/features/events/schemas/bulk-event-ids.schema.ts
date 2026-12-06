@@ -11,12 +11,10 @@ const ids = z.array(z.number().int().positive())
 export const bulkEventIdsSchema = z.object({
   ids: ids.min(1).max(BULK_EVENT_IDS_MAX),
   /**
-   * What the list's confirmation announced (D42): the schedules it named, and the events holding none that publish or
-   * withdraw as a whole. Absent, each event acts as « Tout publier » / « Tout retirer ».
+   * What the list's confirmation announced (D42): the schedules it named. Absent, each event acts as « Tout publier » /
+   * « Tout retirer ». An event holding no schedule has nothing to publish or withdraw (D64).
    */
-  announced: z
-    .object({ scheduleIds: ids.max(BULK_EVENT_IDS_MAX * 8), wholeIds: ids.max(BULK_EVENT_IDS_MAX) })
-    .optional(),
+  announced: z.object({ scheduleIds: ids.max(BULK_EVENT_IDS_MAX * 8) }).optional(),
 })
 
 export type BulkEventIdsPayload = z.infer<typeof bulkEventIdsSchema>
@@ -24,6 +22,6 @@ export type BulkEventIdsPayload = z.infer<typeof bulkEventIdsSchema>
 /** The announced ids as the bulk services take them; undefined without an announcement. */
 export function announcedOf(
   announced: BulkEventIdsPayload['announced'],
-): { scheduleIds: ReadonlySet<number>; wholeIds: ReadonlySet<number> } | undefined {
-  return announced && { scheduleIds: new Set(announced.scheduleIds), wholeIds: new Set(announced.wholeIds) }
+): { scheduleIds: ReadonlySet<number> } | undefined {
+  return announced && { scheduleIds: new Set(announced.scheduleIds) }
 }

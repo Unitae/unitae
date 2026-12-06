@@ -40,7 +40,7 @@ interface Fixture {
   meetingId: number
   programme: { id: number; itemIds: number[] }
   duties: { id: number; itemIds: number[] }
-  statuses: () => Promise<{ programme: string; duty: string; event: string }>
+  statuses: () => Promise<{ programme: string; duty: string }>
   member: () => Promise<number>
 }
 
@@ -101,7 +101,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           statuses: async () => ({
             programme: await statusOf(programme.id),
             duty: await statusOf(duties.id),
-            event: (await tx.event.findFirstOrThrow({ where: { id: meeting.id }, select: { status: true } })).status,
           }),
           member: async () =>
             (await tx.member.create({ data: { firstname: 'Paul', lastname: 'TEST', congregationId } })).id,
@@ -176,13 +175,12 @@ describe('addSchedule', () => {
     })
   })
 
-  it('gives the first schedule of an event published as it is the event’s status (D52)', async () => {
+  it('gives the first schedule of an event a draft, whatever the event held (author rule, 2026-12-06)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, duties }) => {
       const dutiesTemplate = await templateOf(db, duties.id)
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
-      await db.event.update({ where: { id: meetingId }, data: { status: 'released' } })
       await addSchedule(db, meetingId, { scheduleTemplateId: dutiesTemplate }, congregationId, actorId)
-      expect((await db.schedule.findFirstOrThrow({ where: { eventId: meetingId } })).status).toBe('published')
+      expect((await db.schedule.findFirstOrThrow({ where: { eventId: meetingId } })).status).toBe('draft')
     })
   })
 
@@ -199,7 +197,7 @@ describe('addSchedule', () => {
 })
 
 describe('addSchedule, beside what the event holds', () => {
-  it('adds a draft beside a published schedule, the event staying published (D52)', async () => {
+  it('adds a draft beside a published schedule, which stays published (author rule, 2026-12-06)', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties }) => {
       const dutiesTemplate = await templateOf(db, duties.id)
       await db.schedule.delete({ where: { id: duties.id } })
@@ -207,7 +205,7 @@ describe('addSchedule, beside what the event holds', () => {
       await addSchedule(db, meetingId, { scheduleTemplateId: dutiesTemplate }, congregationId, actorId)
       const added = await db.schedule.findFirstOrThrow({ where: { eventId: meetingId, kind: 'duty' } })
       expect(added.status).toBe('draft')
-      expect((await db.event.findFirstOrThrow({ where: { id: meetingId } })).status).toBe('released')
+      expect((await db.schedule.findFirstOrThrow({ where: { id: programme.id } })).status).toBe('published')
     })
   })
 

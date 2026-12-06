@@ -1,8 +1,8 @@
 import { EventStatus } from '~/features/events/model/event-status.type'
 
 // An event's schedules: its programme (parts) and its duty schedules (duties, the « services » of today), each made
-// from a schedule template when there is one, and published on its own. Until the readers move over, an event has one
-// of each at most, written beside its items' `eventId` and its own `status`. The values are pinned in SQL
+// from a schedule template when there is one, and published on its own. An event has one of each at most, and no
+// status of its own (D64). The values are pinned in SQL
 // (ScheduleTemplate_kind_check, Schedule_kind_check, Schedule_status_check): a new one needs a migration.
 
 export const ScheduleKind = {
@@ -44,11 +44,6 @@ export const SCHEDULE_ORDER: Readonly<Record<ScheduleKind, number>> = {
  */
 export function itemStatusFor(scheduleStatus: string | null | undefined): EventStatus {
   return scheduleStatus === ScheduleStatus.Published ? EventStatus.Released : EventStatus.Draft
-}
-
-/** A schedule's status while it follows its event's: published when the event is released, a draft otherwise. */
-export function scheduleStatusFor(eventStatus: string): ScheduleStatus {
-  return eventStatus === EventStatus.Released ? ScheduleStatus.Published : ScheduleStatus.Draft
 }
 
 /** A schedule template « Ajouter un planning » offers (D39). */

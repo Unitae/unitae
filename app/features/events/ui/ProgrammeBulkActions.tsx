@@ -139,10 +139,7 @@ export function ProgrammeBulkActions({ selected, onClear, timeZone }: ProgrammeB
           if (previewed == null) return
           // The meetings the dialog listed something to publish for, and only what it announced (D42): a schedule
           // turned draft since stays as it is.
-          const announced = {
-            scheduleIds: previewed.publish.map(schedule => schedule.id),
-            wholeIds: previewed.events.publish.map(event => event.id),
-          }
+          const announced = { scheduleIds: previewed.publish.map(schedule => schedule.id) }
           statusFetcher.submit(
             { ids: bulkPublishSummary(previewed).eventIds, announced },
             { method: 'POST', action: '/programs/bulk-release', encType: 'application/json' },

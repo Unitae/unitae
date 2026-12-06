@@ -10,17 +10,15 @@ import { Permission } from '~/shared/types/permission'
 import { EVENT_STATUS_ERRORS, type PublishRefusal, scheduleRefusal } from './event-status.policy'
 import { cancelPendingAssignmentNotices } from './pending-notices.server'
 import { ASSIGNMENT_SELECT, computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
-import { settleEventStatus } from './settle-event-status.server'
 import { programmeCountsOf } from './template-item-reads.server'
 
 export type { PublishRefusal }
-// Its own module, so the job's writers reach it without the publishing's notices (rule-values.server).
-export { settleEventStatus }
 
-// Each schedule is published on its own (plan §10, D8, D51): its own conflicts block it, its own assignees are told,
-// its own pending notices go when it is withdrawn. `Event.status` stays written until PR 6: released while any of its
-// schedules is published (D51, the label following « has a published schedule »); an event holding no schedule keeps
-// its own (D46). Whoever publishes or withdraws goes through these, never releaseEvent, or the two drift apart.
+// Its own module, so the job's writers reach it without the publishing's notices (rule-values.server).
+
+// Each schedule is published on its own (plan §10, D8): its own conflicts block it, its own assignees are told, its own
+// pending notices go when it is withdrawn. An event has no status (D64): nothing here settles one. Whoever publishes or
+// withdraws goes through these (event-publishing for a whole event).
 
 const logger = createLogger('schedule-status')
 
@@ -80,7 +78,7 @@ export async function lockScheduleEvent(db: TransactionClient, scheduleId: numbe
 }
 
 /**
- * Publishes one schedule (tx-only, like releaseEvent). The caller fires the notices after commit from the targets
+ * Publishes one schedule (tx-only). The caller fires the notices after commit from the targets
  * returned, with the event it already holds (fireReleaseNotifications). Refused while its own items hold a conflict,
  * for a programme left without parts while its template has parts to give, and for any schedule with nothing in it:
  * none is mandatory, so none is published empty. Publishing it again writes nothing and tells no one; the event's row
@@ -133,7 +131,6 @@ export async function publishSchedule(
     where: { id_congregationId: { id: scheduleId, congregationId } },
     data: { status: ScheduleStatus.Published },
   })
-  await settleEventStatus(db, [ref.eventId], congregationId)
   await auditInTransaction(db, {
     action: AuditAction.SchedulePublished,
     congregationId,
@@ -150,7 +147,7 @@ export async function publishSchedule(
     actorId,
     itemCount: schedule.items.length,
   })
-  // Programme items have a second slot (the reader); duties have none, as releaseEvent reads them.
+  // Programme items have a second slot (the reader); duties have none.
   const isProgramme = ref.kind === ScheduleKind.Programme
   const parts = isProgramme ? lines : []
   const services = isProgramme ? [] : lines.map(({ assistantId: _assistant, ...service }) => service)
@@ -179,7 +176,6 @@ export async function unpublishSchedule(
     where: { id_congregationId: { id: scheduleId, congregationId } },
     data: { status: ScheduleStatus.Draft },
   })
-  await settleEventStatus(db, [ref.eventId], congregationId)
   const itemIds = schedule.items.map(item => item.id)
   const cancelledCount = await cancelPendingAssignmentNotices(db, congregationId, itemIds)
   await auditInTransaction(db, {

@@ -17,7 +17,7 @@ A **lista de eventos** mostra os eventos dos tipos que escolher: convenções, o
 
 - Os próximos eventos, a partir de hoje, agrupados por tipo e ordenados por data.
 - Para cada evento: a data, ou o intervalo de dias de um evento que dura vários dias, a hora se o documento a mostrar, as respostas mostradas, como « Lugar » ou « Sala », e o nome quando não é o do seu tipo, já escrito no topo do grupo.
-- Só aparecem os eventos cujo planeamento está publicado. Um evento sem planeamento só aparece quando estiver libertado.
+- Aparece cada evento dos tipos escolhidos, estejam os seus planeamentos publicados ou não: o documento mostra os eventos, não os planeamentos.
 - Uma resposta só aparece se a sua pergunta, nas definições do seu tipo de evento, estiver mostrada nos documentos (o olho). As respostas são impressas com o documento, para as pessoas sem conta.
 
 ## Acrescentar o documento

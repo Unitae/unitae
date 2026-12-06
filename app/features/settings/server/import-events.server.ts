@@ -20,14 +20,17 @@ const logger = createLogger('import-events')
  * A fresh congregation already has its first two months of meetings from seeding, untouched: the archive's meetings
  * replace them, and the recurring-events job starts again after the last imported one.
  *
- * Each event keeps its status from v2.16 on; an archive without one, or with a status this version does not know,
- * imports it as a draft — the latter said in the log.
+ * An event has no status (D64): the status its archive gave it (from v2.16 on) is not written, but kept in `archived`, by
+ * new event id, for the restore of its schedules (attachEventItems). An archive without one, or with a status this
+ * version does not know, gives a draft — the latter said in the log.
  */
 export async function importEvents(
   zip: JsZip,
   db: TransactionClient,
   idMap: EntityIdMap,
   congregationId: number,
+  archived = new Map<number, string>(),
+  marks = new Map<number, Date | null>(),
 ): Promise<number[]> {
   const records = await readNdjsonFile<{
     id: number
@@ -38,8 +41,10 @@ export async function importEvents(
     templateId: number | null
     createdById: number | null
     createdAt: string
-    status?: string // Since v2.16.
+    status?: string // Until v2.38: a 2.39 archive has none (D64).
     origin?: string // Since v2.18.
+    /** Since v2.39: the untouched mark (T13), null for an event nobody changed; absent before. */
+    contentChangedAt?: string | null
     allDay?: boolean // Since v2.32: whole days (D14); an older archive's events have hours.
   }>(zip, 'events')
   if (records.length === 0) return []
@@ -64,6 +69,7 @@ export async function importEvents(
   let rebuilt = 0
   let ownerless = 0
   let unknownStatus = 0
+  let unreadableMark = 0
   // Restored from an archive without origins (before v2.18): settleImportedEventOrigins decides them once their parts,
   // services and counts are in. One whose origin this version does not know stays « import ».
   let unknownOrigin = 0
@@ -95,12 +101,20 @@ export async function importEvents(
         allDay: record.allDay === true,
         templateId,
         createdById,
-        status: importedStatus(record.status, () => unknownStatus++),
         origin: isEventOrigin(record.origin) ? record.origin : EventOrigin.Import,
         congregationId,
       },
     })
+    archived.set(
+      created.id,
+      importedStatus(record.status, () => unknownStatus++),
+    )
     idMap.set('events', record.id, created.id)
+    if (record.contentChangedAt !== undefined) {
+      const mark = archivedMark(record.contentChangedAt)
+      if (mark.unreadable) unreadableMark++
+      marks.set(created.id, mark.at)
+    }
     if (record.origin == null) withoutOrigin.push(created.id)
     else if (!isEventOrigin(record.origin)) unknownOrigin++
   }
@@ -110,6 +124,9 @@ export async function importEvents(
   if (unknownStatus > 0) {
     logger.warn(`Imported ${unknownStatus} event(s) with an unknown status as drafts`, { congregationId })
   }
+  if (unreadableMark > 0) {
+    logger.warn(`Marked ${unreadableMark} event(s) with an unreadable content mark as changed`, { congregationId })
+  }
   if (ownerless > 0) {
     // Counted only when nothing else had them: the absences file did not cover these day-offs.
     logger.warn(`Skipped ${ownerless} absence(s) whose owner was not imported`, { congregationId })
@@ -118,6 +135,40 @@ export async function importEvents(
     logger.warn(`Rebuilt ${rebuilt} absence(s) from day-off events the absences file did not carry`, { congregationId })
   }
   return withoutOrigin
+}
+
+/**
+ * The untouched mark an archive gave an event (2.39). A value that is not a date is read as changed, from the restore:
+ * an event left untouched by mistake would move with its kind, which a person's change must never do.
+ */
+function archivedMark(value: string | null): { at: Date | null; unreadable: boolean } {
+  if (value == null) return { at: null, unreadable: false }
+  const at = new Date(value)
+  return Number.isNaN(at.getTime()) ? { at: new Date(), unreadable: true } : { at, unreadable: false }
+}
+
+/**
+ * Sets each restored event's untouched mark as the archive has it (2.39). Run after every writer of the events' content:
+ * the database marks an event on each item, schedule, room or answer written to it (event_content_changed), which would
+ * mark a job meeting the archive left untouched, and never unmarks one. An archive before 2.39 has no marks: nothing
+ * is set here, and the marks its writes gave stand.
+ */
+export async function restoreContentMarks(
+  db: TransactionClient,
+  marks: ReadonlyMap<number, Date | null>,
+  congregationId: number,
+): Promise<void> {
+  const untouched = [...marks].flatMap(([id, at]) => (at == null ? [id] : []))
+  if (untouched.length > 0) {
+    await db.event.updateMany({
+      where: { id: { in: untouched }, congregationId },
+      data: { contentChangedAt: null },
+    })
+  }
+  for (const [id, at] of marks) {
+    if (at == null) continue
+    await db.event.updateMany({ where: { id, congregationId }, data: { contentChangedAt: at } })
+  }
 }
 
 /**

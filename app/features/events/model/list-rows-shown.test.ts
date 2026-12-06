@@ -13,7 +13,6 @@ const row = (id: number, overrides: Partial<ProgrammeRowData>): ProgrammeRowData
   repeated: false,
   schedules: [],
   canAddSchedule: false,
-  unpublished: false,
   toPrepare: false,
   over: false,
   awaitingProgramme: false,

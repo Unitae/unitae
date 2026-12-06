@@ -8,7 +8,6 @@ vi.mock('~/features/events/server/schedules.server', () => ({
   eventScheduleId: vi.fn(),
   eventScheduleOfTemplate: vi.fn(),
   eventSchedulesOf: vi.fn(),
-  setEventSchedulesStatus: vi.fn(),
 }))
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   deleteTemplateScheduleTemplates: vi.fn(),
@@ -38,11 +37,8 @@ const CTX = { congregationId: 7, timezone: 'Europe/Paris', actorId: 42 }
 const TEMPLATE: TemplateWithRelations = {
   id: 270,
   name: 'Réunion de semaine',
-  weekDay: 4,
-  startTime: '19:00',
   wholeDays: false,
   durationDays: 1,
-  endTime: '20:45',
   parts: [
     {
       // The old row's page id is 11; the item it copies is 900 (the one the copy must point at).

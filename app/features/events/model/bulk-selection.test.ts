@@ -25,7 +25,6 @@ const row = (id: number, schedules: ScheduleChip[], overrides: Partial<Programme
   repeated: false,
   schedules,
   canAddSchedule: false,
-  unpublished: false,
   toPrepare: false,
   over: false,
   awaitingProgramme: false,
@@ -56,28 +55,26 @@ describe('what a selection of the events list holds', () => {
     expect(
       bulkSelection([row(1, [chip(11, false, true)], { canRelease: true, awaitingProgramme: true })]).mayPublish,
     ).toBe(false)
-    const bare = row(2, [], { unpublished: true, canRelease: true })
-    expect(bulkSelection([bare]).mayPublish).toBe(true)
-    // A meeting waiting for its programme has nothing to publish yet.
-    expect(bulkSelection([{ ...bare, awaitingProgramme: true }]).mayPublish).toBe(false)
+    // An event holding no schedule has nothing to publish (D64): it is never offered.
+    expect(bulkSelection([row(2, [], { canRelease: false })]).mayPublish).toBe(false)
   })
 
   it('withdraws the published schedules of the reader’s, and names the others left published', () => {
     const selection = bulkSelection([
       row(1, [chip(11, true, true), chip(12, true, false), chip(13, false, true)]),
+      // An event holding no schedule has nothing to withdraw (D64), whatever its publish action said.
       row(2, [], { canUnrelease: true }),
     ])
 
     expect(selection.withdraw.yours.map(each => each.chip.id)).toEqual([11])
     expect(selection.withdraw.others.map(each => each.chip.id)).toEqual([12])
-    expect(selection.withdraw.whole.map(each => each.id)).toEqual([2])
     expect(selection.mayWithdraw).toBe(true)
     expect(bulkSelection([row(1, [chip(12, true, false)])]).mayWithdraw).toBe(false)
   })
 
-  it('announces what « Retirer… » withdraws, by schedule and by event as a whole', () => {
+  it('announces what « Retirer… » withdraws, by schedule', () => {
     const selection = bulkSelection([row(1, [chip(11, true, true)]), row(2, [], { canUnrelease: true })])
 
-    expect(selection.withdraw.payload).toEqual({ ids: [1, 2], announced: { scheduleIds: [11], wholeIds: [2] } })
+    expect(selection.withdraw.payload).toEqual({ ids: [1], announced: { scheduleIds: [11] } })
   })
 })

@@ -87,7 +87,7 @@ describe('extendRecurringEvents', () => {
     expect(orderBy).toEqual({ id: 'asc' })
   })
 
-  it('creates bare draft events with no author at the template’s local hours, up to two months ahead', async () => {
+  it('creates bare events with no author and no status of their own (D64) at the template’s local hours, up to two months ahead', async () => {
     const created = await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
 
     const [[{ data }]] = mockDb.event.createMany.mock.calls
@@ -98,7 +98,6 @@ describe('extendRecurringEvents', () => {
         startDate: new Date('2027-01-07T18:00:00Z'),
         endDate: new Date('2027-01-07T19:45:00Z'),
         allDay: false,
-        status: 'draft',
         createdById: null,
         origin: 'job',
         restricted: false,
@@ -112,7 +111,6 @@ describe('extendRecurringEvents', () => {
         startDate: new Date('2027-01-14T18:00:00Z'),
         endDate: new Date('2027-01-14T19:45:00Z'),
         allDay: false,
-        status: 'draft',
         createdById: null,
         origin: 'job',
         restricted: false,

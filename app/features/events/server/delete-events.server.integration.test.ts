@@ -137,7 +137,7 @@ afterAll(async () => {
 
 const state = (m: Meeting) =>
   withScope(congregationId, async tx => ({
-    event: await tx.event.findFirst({ where: { id: m.eventId }, select: { status: true } }),
+    event: await tx.event.findFirst({ where: { id: m.eventId }, select: { id: true } }),
     attendance: await tx.attendance.findFirst({ where: { eventId: m.eventId } }),
     parts: await tx.item.count({ where: { eventId: m.eventId, schedule: { kind: 'programme' } } }),
     services: await tx.item.count({ where: { eventId: m.eventId, schedule: { kind: 'duty' } } }),
@@ -176,7 +176,8 @@ describe('bulkDeleteEvents', () => {
 
     expect(result).toEqual({ count: 1, emptied: 1 })
     const kept = await state(counted)
-    expect(kept.event).toEqual({ status: 'draft' })
+    // The meeting stays, with no status of its own: nothing on a schedule document (author rule, 2026-12-06).
+    expect(kept.event).toEqual({ id: counted.eventId })
     expect(kept.attendance).toMatchObject({ inPerson: 98, online: 21 })
     expect(kept.parts).toBe(0)
     expect(kept.services).toBe(0)
@@ -207,7 +208,7 @@ describe('deleteEvent', () => {
 
     expect(result).toEqual({ kept: true })
     const kept = await state(half)
-    expect(kept.event).toEqual({ status: 'draft' })
+    expect(kept.event).toEqual({ id: half.eventId })
     expect(kept.attendance).toMatchObject({ inPerson: 98 })
   })
 })

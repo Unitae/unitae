@@ -13,7 +13,7 @@ import {
 import { generateThumbnail } from '../../features/display-board/server/thumbnail.server'
 import { EventTemplateKey } from '../../features/events/model/event-template.type'
 import { PartPresetKey } from '../../features/events/model/part-preset.type'
-import { ScheduleKind } from '../../features/events/model/schedule.type'
+import { ScheduleKind, ScheduleStatus } from '../../features/events/model/schedule.type'
 import { normalizeCongregationName } from '../../features/events/model/speaker-congregation-name'
 import { DUTY_SLOT, ITEM_SLOT } from '../../features/events/server/allowed-roles.server'
 import { clearPartPeopleOnItems } from '../../features/events/server/part-room-writes.server'
@@ -402,7 +402,6 @@ async function writeMeetings(
       name: names[meeting.kind],
       startDate: meeting.start,
       endDate: meeting.end,
-      status: meeting.status,
       templateId: templateIds[meeting.kind],
       createdById,
       congregationId,
@@ -410,9 +409,10 @@ async function writeMeetings(
     select: { id: true },
   })
 
-  // Each meeting's items go into its own schedules, made as the app makes them: the programme and the duties, each
-  // with its event's status. Each item carries the roles its template item allows, as its own copy (as when the app
-  // creates an event from its type), and its rooms come from the schedule's own triggers (Item_room).
+  // Each meeting's items go into its own schedules, made as the app makes them: the programme and the duties, drafts
+  // until a released meeting publishes them (an event has no status, D64). Each item carries the roles its template
+  // item allows, as its own copy (as when the app creates an event from its type), and its rooms come from the
+  // schedule's own triggers (Item_room).
   const eventIds = events.map(event => event.id)
   const schedules = new Map<number, Record<ScheduleKind, number | null>>()
   for (const [index, meeting] of meetings.entries()) {
@@ -423,6 +423,13 @@ async function writeMeetings(
     ]
     schedules.set(eventId, await eventSchedulesOf(prisma, eventId, kinds, congregationId))
   }
+  const releasedIds = meetings.flatMap((meeting, index) =>
+    meeting.status === 'released' ? [events[index]?.id as number] : [],
+  )
+  await prisma.schedule.updateMany({
+    where: { eventId: { in: releasedIds }, congregationId },
+    data: { status: ScheduleStatus.Published },
+  })
 
   const parts = await prisma.item.createManyAndReturn({
     data: meetings.flatMap((meeting, index) => {

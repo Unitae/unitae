@@ -184,7 +184,7 @@ describe('importing the schedules of a 2.21 archive', () => {
     })
   })
 
-  it('leaves alone what the archive covered and gives a schedule to the items that came without one', async () => {
+  it('leaves alone what the archive covered and gives a schedule to the items that came without one, with its event’s archived status', async () => {
     await restored(async ({ db, congregationId, releasedId }) => {
       // A template and an event the archive covered whole: its schedule template named otherwise than the template,
       // and the event's programme published while the event is a draft — a restore keeps both as they came (nothing of theirs came without a schedule).
@@ -224,7 +224,15 @@ describe('importing the schedules of a 2.21 archive', () => {
       const zip = new JsZip()
       writeNdjsonFile(zip, 'schedules', [])
 
-      await settleImportedSchedules(zip, db, congregationId, [], new Map(), await unattachedItems(db, congregationId))
+      await settleImportedSchedules(
+        zip,
+        db,
+        congregationId,
+        [],
+        new Map(),
+        await unattachedItems(db, congregationId),
+        new Map([[releasedId, 'released']]),
+      )
 
       expect(await db.scheduleTemplate.findUnique({ where: { id: named.id }, select: { name: true } })).toEqual({
         name: 'Commémoration',
@@ -257,6 +265,7 @@ describe('settling the schedules of an archive that carries none (2.20 and older
         [],
         responsibles,
         await unattachedItems(db, congregationId),
+        new Map([[releasedId, 'released']]),
       )
 
       expect(
@@ -340,6 +349,7 @@ describe('settling the schedules of an archive that carries none (2.20 and older
         [],
         responsibles,
         await unattachedItems(db, congregationId),
+        new Map(),
       )
 
       expect(
@@ -759,7 +769,15 @@ describe('restoring a 2.21 archive that a real export could not have written', (
       const zip = new JsZip()
       writeNdjsonFile(zip, 'schedules', [])
 
-      await settleImportedSchedules(zip, db, congregationId, [], new Map(), await unattachedItems(db, congregationId))
+      await settleImportedSchedules(
+        zip,
+        db,
+        congregationId,
+        [],
+        new Map(),
+        await unattachedItems(db, congregationId),
+        new Map(),
+      )
 
       expect(await db.schedule.findMany({ where: { eventId: emptyId }, select: { id: true, status: true } })).toEqual([
         { id: archived.id, status: 'published' },

@@ -44,8 +44,13 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   // Phase 2: per-event scoped unrelease. See bulk-release.tsx for the
   // partial-progress rationale.
-  const { unreleased, refused, notFound, failed, heldSchedules, withdrawnSchedules, wholeEvents } =
-    await bulkUnreleaseEvents(seen, can, currentUser.id, congregationId, announcedOf(payload.data.announced))
+  const { unreleased, refused, notFound, failed, heldSchedules, withdrawnSchedules } = await bulkUnreleaseEvents(
+    seen,
+    can,
+    currentUser.id,
+    congregationId,
+    announcedOf(payload.data.announced),
+  )
   const missing = notFound.length + ids.length - seen.length
   logger.info(
     `Bulk unreleased ${unreleased.length} events; ${refused.length} refused; ${missing} not found; ${failed.length} failed; ${heldSchedules} schedules left to others.`,
@@ -58,7 +63,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 
   // See bulk-release.tsx for the flash-aggregation rationale.
-  const successMessage = withdrawnMessage(withdrawnSchedules, wholeEvents, unreleased.length)
+  const successMessage = withdrawnMessage(withdrawnSchedules, unreleased.length)
   if (successMessage) session.flash('success', successMessage)
   const errorMessage = joinMessages([
     failed.length > 0 && m.programs_unrelease_failed_bulk({ count: failed.length }),
@@ -73,12 +78,10 @@ export async function action({ request, context }: Route.ActionArgs) {
   )
 }
 
-/** What it withdrew: schedules, and events holding none withdrawn as a whole (D46); events with nothing new, as before. */
-function withdrawnMessage(schedules: number, wholeEvents: number, unreleased: number): string | null {
+/** What it withdrew: schedules; events with nothing new, as before. */
+function withdrawnMessage(schedules: number, unreleased: number): string | null {
   return (
-    joinMessages([
-      schedules > 0 && m.programs_bulk_schedules_withdrawn({ count: schedules }),
-      wholeEvents > 0 && m.programs_unrelease_success_bulk({ count: wholeEvents }),
-    ]) ?? (unreleased > 0 ? m.programs_unrelease_success_bulk({ count: unreleased }) : null)
+    joinMessages([schedules > 0 && m.programs_bulk_schedules_withdrawn({ count: schedules })]) ??
+    (unreleased > 0 ? m.programs_unrelease_success_bulk({ count: unreleased }) : null)
   )
 }

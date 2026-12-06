@@ -12,13 +12,6 @@ export interface PreviewSchedule {
   startDate: Date
 }
 
-/** A meeting holding no schedule, which publishes as a whole (D46). */
-export interface PreviewEvent {
-  id: number
-  name: string
-  startDate: Date
-}
-
 export interface BulkPublishPreview {
   /** Published, each with its slots nobody holds yet: it publishes anyway (the user's rule: warn, allow). */
   publish: (PreviewSchedule & { unfilled: number })[]
@@ -30,5 +23,4 @@ export interface BulkPublishPreview {
   empty: PreviewSchedule[]
   /** A programme still to give. */
   awaiting: PreviewSchedule[]
-  events: { publish: PreviewEvent[]; awaiting: PreviewEvent[]; notYours: PreviewEvent[] }
 }

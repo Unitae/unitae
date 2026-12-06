@@ -4,9 +4,8 @@
 // cleaning week and witnessing weekend is given its groups, as their responsibles would, and published.
 import { categorical } from '@unitae/tokens'
 import { FOR_EVERYONE } from '../../features/events/model/audience'
-import { EventStatus } from '../../features/events/model/event-status.type'
 import type { KindFieldType } from '../../features/events/model/kind-field.type'
-import { ScheduleKind } from '../../features/events/model/schedule.type'
+import { ScheduleKind, ScheduleStatus } from '../../features/events/model/schedule.type'
 import { createScheduleTemplate } from '../../features/events/server/create-schedule-template.server'
 import { setKindDuration } from '../../features/events/server/kind-duration.server'
 import { createKindField } from '../../features/events/server/kind-fields.server'
@@ -18,7 +17,6 @@ import {
 import { createProgrammeOnDay } from '../../features/events/server/programme-creation.server'
 import { extendRecurringEvents } from '../../features/events/server/recurring-events.server'
 import { createRepetition } from '../../features/events/server/repetition-writes.server'
-import { setEventSchedulesStatus } from '../../features/events/server/schedules.server'
 import { upsertTemplateServicePart } from '../../features/events/server/template-items.server'
 import { templateKey } from '../../features/settings/model/template-key'
 import { createEventTemplate } from '../../features/settings/server/event-template.server'
@@ -343,6 +341,9 @@ async function giveGroups(
     }
   }
   const ids = events.map(event => event.id)
-  await prisma.event.updateMany({ where: { id: { in: ids }, congregationId }, data: { status: EventStatus.Released } })
-  await setEventSchedulesStatus(prisma as unknown as TransactionClient, ids, EventStatus.Released, congregationId)
+  // The demo's kinds are published as they are: every schedule of these meetings (an event has no status, D64).
+  await prisma.schedule.updateMany({
+    where: { eventId: { in: ids }, congregationId },
+    data: { status: ScheduleStatus.Published },
+  })
 }

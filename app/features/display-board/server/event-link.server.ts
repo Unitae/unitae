@@ -2,7 +2,7 @@ import { type ProgrammeDynamicConfig, parseProgrammeConfig } from '~/features/di
 import type { ChosenSchedules } from '~/features/display-board/schemas/dynamic-config.schema'
 import { startOfCurrentMonth } from '~/features/display-board/server/dynamic-documents.server'
 import { isChosen } from '~/features/display-board/server/programme-schedules.server'
-import { eventIsVisible } from '~/features/events'
+import { eventShowsSchedules } from '~/features/events'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 
@@ -11,10 +11,10 @@ const logger = createLogger('event-link')
 /**
  * The event as a document would see it, or null if none could show it.
  *
- * Matching the template is not the same as holding the event: a document
- * renders the events members may see (D46) from the start of the current month onwards, so a
- * draft — or one that has aged out — would leave the reader on a programme
- * their assignment is not in, with nothing on the page to say why.
+ * Matching the template is not the same as holding the event: a document renders the events of its kinds from the
+ * start of the current month onwards, so one that has aged out would leave the reader on a programme their assignment
+ * is not in, with nothing on the page to say why. The link is a schedule surface's (D46, D64): it must point where the
+ * event appears, so an event with only draft schedules gets none.
  */
 async function readRenderableEvent(
   db: TransactionClient,
@@ -24,7 +24,6 @@ async function readRenderableEvent(
   const row = await db.event.findFirst({
     where: { id: event.id, congregationId },
     select: {
-      status: true,
       startDate: true,
       template: { select: { key: true } },
       schedules: {
@@ -49,7 +48,7 @@ async function readRenderableEvent(
     })
     return null
   }
-  if (!eventIsVisible(row)) return null
+  if (!eventShowsSchedules(row)) return null
   if (row.startDate < startOfCurrentMonth()) return null
   return row
 }

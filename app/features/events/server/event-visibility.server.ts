@@ -1,6 +1,6 @@
 import type { Prisma } from '~/database/generated/client'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
-import { VISIBLE_EVENT } from '~/features/events/model/visibility'
+import { SHOWN_ON_SCHEDULES } from '~/features/events/model/visibility'
 import { PART_HELD_BY } from '~/features/events/server/item-rooms.queries'
 import { resolveEffectiveRoleIds } from '~/shared/auth/permissions.server'
 import { currentAccountContext, permissionsContext, type RouteContext } from '~/shared/auth/route-context.server'
@@ -76,7 +76,7 @@ export function eventViewerOf(context: RouteContext, db: TransactionClient): Pro
 
 /**
  * The events a reader may see, an audience being the only question. Spread it into an event's where: it sets `AND` alone,
- * so it stands beside VISIBLE_EVENT's `OR`. From an item or a schedule, nest it under `event`.
+ * so it stands beside SHOWN_ON_SCHEDULES' `OR`. From an item or a schedule, nest it under `event`.
  */
 export function seenBy(viewer: EventViewer): { AND?: Prisma.EventWhereInput[] } {
   if (viewer.prepares) return {}
@@ -109,9 +109,13 @@ function assignedTo(memberId: number | null, groupIds: number[]): Prisma.ItemWhe
   return held
 }
 
-/** The events members see (VISIBLE_EVENT, D46) that this one may see. Spread it into an event's where (it sets `AND`). */
-export function visibleTo(viewer: EventViewer): { AND: Prisma.EventWhereInput[] } {
-  return { AND: [VISIBLE_EVENT, ...(seenBy(viewer).AND ?? [])] }
+/**
+ * The events a schedule surface shows this reader (D46, author rule 2026-12-06): those they may see, with a published
+ * schedule.
+ * Event surfaces take seenBy alone: an event has no status (D64). Spread it into an event's where (it sets `AND`).
+ */
+export function shownOnSchedules(viewer: EventViewer): { AND: Prisma.EventWhereInput[] } {
+  return { AND: [SHOWN_ON_SCHEDULES, ...(seenBy(viewer).AND ?? [])] }
 }
 
 /** Whether the event exists and the reader may see it: to a reader it is not for, it does not exist. */

@@ -169,14 +169,14 @@ about thirty non-test files; the read switch goes feature by feature.
 | 7d-3b-2 | Deleting a kind with its events, past ones included, after a warning; counts still block it (D67, D79) — shipped (#755) | — | yes |
 | 7d-3b-3 | Defaults reviewed (2026-12-03): a copied kind takes the repetitions, a kind of more than 7 days may have one, « Créer » on a past week opens on its day — shipped (#756) | — | yes |
 | 7e | Audiences — shipped: groups, roles, people; kind default (D62, D80), in steps so nothing can be private before every reader hides it: 7e-1 the storage and the archive (2.36) (#760), 7e-2 the visibility rule in every reader (#761), 7e-3a setting it, its copies and refusals, no screen (#764), 7e-3b « Pour qui » on kinds, repetitions and events, which makes it reachable (#767), 7e-3c the calendar feed (#766) | bump | yes |
-| 7f | Demo seed with the new kinds: field service meetings (eight recurrences, one by group on Sunday for that group), cleaning weeks and public witnessing by group, their board documents (in review) | — | none |
-| 8a | Redesigned list | — | yes |
-| 8b | Weekly calendar, in two PRs: 8b-1 the week grid on a wide screen, per-group events merged — shipped (#774); 8b-2 the phone layout (in review) | — | yes |
-| 9 | Schedules — contract, in steps (§15): 9a the type's old responsible — shipped (#777); 9b readers through template items (in review); 9c writers; 9d events without status; 9e the drop | — | none |
-| 10 | Rule contract, dropped with PR 9's 9e | — | none |
+| 7f | Demo seed with the new kinds: field service meetings (eight recurrences, one by group on Sunday for that group), cleaning weeks and public witnessing by group, their board documents — shipped (#770) | — | none |
+| 8a | Redesigned list — shipped (#771–#773, 8a-3a/3b #776) | — | yes |
+| 8b | Weekly calendar, in two PRs: 8b-1 the week grid on a wide screen, per-group events merged — shipped (#774); 8b-2 the phone layout — shipped (#775) | — | yes |
+| 9 | Schedules — contract, in steps (§15): 9a the type's old responsible — shipped (#777); 9b readers through template items — shipped (#778); 9c writers — shipped (#779); 9d events without status (in review); 9e the drop | — | none |
+| 10 | Rule contract, dropped with PR 9's 9e; its export prerequisite ships in 9d | — | none |
 | Doc 1 | Event documents: Liste d’évènements — shipped (#736) | — | yes |
 | Doc 2 | Event documents: Tableau — its group cells read group assignees (set from 7a-2) | — | yes |
-| Doc 3 | Event documents: Semaine type — reads repetitions with their names, fields and conductors (7d-2) and audiences (7e) | — | yes |
+| Doc 3 | Event documents: Agenda hebdomadaire — reads repetitions with their names, fields and conductors (7d-2) and audiences (7e) | — | yes |
 
 Outside the table: the dashboard's « Prochaine réunion » counts only the types that are counted in
 attendance — shipped (#734).
@@ -918,9 +918,18 @@ schedule-template sync, the restore and the export. So PR 9 ships in steps, each
   once more. The import refuses a part filed under a duty schedule template, or a duty under a programme one. All in one PR:
   the triggers copy an old row onto its item, so no writer of the old rows may remain once one writes an item directly;
   the guard `template-readers.test.ts` lists them.
-- **9d, events have no status (D64), an event holding no schedule following D46** (user, 2026-12-05): it has no
-  publication of its own and shows wherever a surface takes its kind, filtered by its audience; no « Brouillon » nor
-  « Tout publier » for it. Every reader moves to schedules; a restore still reads an older archive's status.
+- **9d, events have no status (D64)** (user, 2026-12-06: « Events have no status and appear on documents that show
+  events; schedules have a status and are created as draft. Once ready they are published and appear on documents that
+  show schedules. »). Nothing reads or writes `Event.status` any more (the column and its default stay until 9e). A
+  surface that shows events (the « Liste d’évènements » document, the events list and calendar, the calendar feed, an
+  event's page, the dashboard's « Prochaine réunion ») shows every event the reader may see by audience; one that shows
+  schedules (the programme and duty documents and their link, a person's assignments) shows an event only through a
+  published schedule, never one that holds none. Every schedule starts as a draft but the system's (D68): D52's
+  exception goes. No « Brouillon » nor « Tout publier » for an event holding no schedule, and bulk publishing counts
+  schedules only. A restore of an older archive gives an event's schedules the status the archive gave the event, read
+  from the archive. The archive moves to 2.39: events without their status, with their untouched mark
+  (`contentChangedAt`); the type's own weekday, hours and flag no longer exported (PR 10's prerequisite, so the drop has
+  no reader left).
 - **9e, the drop**, PR 10's with it, once nothing reads or writes them: the triggers and their functions, the legacy
   keys, the tables, the columns (the kind's own weekday, hours, flag and mark too), the NOT NULLs after a backfill of
   items without a schedule. Readers left fail the full suite against the migrated schema first (the data-migration
@@ -930,7 +939,7 @@ schedule-template sync, the restore and the export. So PR 9 ships in steps, each
 
 ## 16. PR 10 — Rule contract
 
-Ships with PR 9's drop (9e, user, 2026-12-05).
+Ships with PR 9's drop (9e, user, 2026-12-05); the export and the code naming the columns stop in 9d (archive 2.39).
 
 Once PR 9's image runs: drop the kind-level `weekDay`, `startTime`, `endTime`, `isRecurring` and
 `generatedUntil` (unwritten since PR 8; rules hold them, `defaultStartTime` / `defaultEndTime` prefill).
@@ -959,7 +968,7 @@ Doc 1 left open: the audience filter, added with 7e (§13b's board builders take
 and its artboard on the design canvas.
 
 `dynamicConfig` travels in the archive since PR 0, so the new types need no format change. The
-« Semaine type » prints a named rule's name in its cell (D34): no note of its own.
+« Agenda hebdomadaire » prints a named rule's name in its cell (D34): no note of its own.
 
 ## Appendix A — Where today's code reads what changes
 

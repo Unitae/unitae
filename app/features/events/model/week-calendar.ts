@@ -23,9 +23,9 @@ export interface CalendarMarks {
   noSchedule: boolean
 }
 
-export function marksOf(row: { schedules: readonly { published: boolean }[]; unpublished: boolean }): CalendarMarks {
+export function marksOf(row: { schedules: readonly { published: boolean }[] }): CalendarMarks {
   return {
-    draft: row.unpublished || row.schedules.some(schedule => !schedule.published),
+    draft: row.schedules.some(schedule => !schedule.published),
     noSchedule: row.schedules.length === 0,
   }
 }
@@ -39,7 +39,6 @@ interface CalendarRow {
   /** Whole days (D14): in the band, never in the hours. */
   allDay: boolean
   schedules: readonly { published: boolean }[]
-  unpublished: boolean
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { CadenceEntry, CadenceHelperResult, CadencePayload, PartSlot } from '~/features/events/model/cadence.type'
-import { itemStatusFor, ScheduleKind } from '~/features/events/model/schedule.type'
+import { itemStatusFor, ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
 
 export type { CadenceEntry, CadenceHelperResult, CadencePayload, PartSlot }
@@ -30,25 +30,32 @@ export function normalize(input: string): string {
   return stripDiacritics(input).trim()
 }
 
-// Bucket a raw Event.status string into the two states the strip actually
-// renders. Unknown values fall through as 'released' — the schema does not
-// use a Prisma enum today, and a stray value would otherwise silently
-// render as a firm commitment. The one-line comment beside call sites
-// documents the fall-through so behaviour is discoverable at the boundary.
+// Bucket a raw schedule status string into the two states the strip actually
+// renders. Unknown values fall through as 'released' — a stray value would
+// otherwise silently render as a draft commitment. Call sites read the
+// schedule's status (D64): an event has none of its own.
 export function toCadenceStatus(rawStatus: unknown): 'draft' | 'released' {
   return rawStatus === 'draft' ? 'draft' : 'released'
 }
 
-/** What a cadence row selects of its schedules: its programme's, which holds the parts the strip shows. */
+/** What a cadence row selects of its schedules: every one, its kind and status (an event has no status of its own, D64). */
 export const PROGRAMME_SCHEDULE_SELECT = {
-  schedules: { where: { kind: ScheduleKind.Programme }, select: { status: true } },
+  schedules: { select: { kind: true, status: true } },
 } as const
 
 /**
  * A cadence row's status by its programme's own schedule (plan §10, 5b), not its event: a meeting whose duties alone
- * are published reads as a draft here. A row without a programme holds no part, and keeps its event's own label.
+ * are published reads as a draft here. A row without a programme reads as released while any of its schedules is
+ * published, as an event did while one was (D51).
  */
-export function cadenceStatusOf(row: { status: string; schedules: { status: string }[] }): 'draft' | 'released' {
-  const programme = row.schedules[0]
-  return toCadenceStatus(programme == null ? row.status : itemStatusFor(programme.status))
+export function cadenceStatusOf(row: { schedules: { kind: string; status: string }[] }): 'draft' | 'released' {
+  const programme = row.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)
+  return programme == null ? cadenceOfSchedules(row.schedules) : toCadenceStatus(itemStatusFor(programme.status))
+}
+
+/** Released while any of these schedules is published (D51): the cadence label of a row with no programme. */
+export function cadenceOfSchedules(schedules: { status: string }[]): 'draft' | 'released' {
+  return toCadenceStatus(
+    schedules.some(schedule => schedule.status === ScheduleStatus.Published) ? 'released' : 'draft',
+  )
 }

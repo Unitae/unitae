@@ -13,7 +13,7 @@ import {
   importEventServiceParts,
 } from './import-event-items.server'
 import { importEventTemplates } from './import-event-templates.server'
-import { importEvents, settleImportedEventOrigins } from './import-events.server'
+import { importEvents, restoreContentMarks, settleImportedEventOrigins } from './import-events.server'
 import { importEventFieldValues, importKindFields } from './import-kind-fields.server'
 import { importKindScheduleTemplates } from './import-kind-schedule-templates.server'
 import { importMeetingRooms } from './import-meeting-rooms.server'
@@ -73,7 +73,9 @@ export async function importMeetings(
   const responsibles = await importTemplateResponsibles(zip, idMap)
   await progress()
 
-  const withoutOrigin = await importEvents(zip, db, idMap, congregationId)
+  const archivedStatuses = new Map<number, string>()
+  const archivedMarks = new Map<number, Date | null>()
+  const withoutOrigin = await importEvents(zip, db, idMap, congregationId, archivedStatuses, archivedMarks)
   // The archive's repetitions (2.34), once the seeded ones are gone, and each event's link to its occurrence.
   await importRecurrenceRules(zip, db, idMap, congregationId)
   // Who each kind, repetition and event is for (2.36), once they are all in.
@@ -103,10 +105,15 @@ export async function importMeetings(
   await progress()
 
   // Last: it finds the items that came without a schedule, so every item must be in.
-  await settleImportedSchedules(zip, db, congregationId, mergedTemplateIds, responsibles, [
-    ...unattachedParts,
-    ...unattachedServices,
-  ])
+  await settleImportedSchedules(
+    zip,
+    db,
+    congregationId,
+    mergedTemplateIds,
+    responsibles,
+    [...unattachedParts, ...unattachedServices],
+    archivedStatuses,
+  )
   // Once every template part is in its schedule template; an older archive's copies merge, their meeting parts too.
   await importTemplateRooms(zip, db, idMap, congregationId)
   // Then each meeting's rooms and its parts' rows (2.24).
@@ -126,5 +133,7 @@ export async function importMeetings(
     { congregationId, timeZone: timezone, now: new Date() },
     older ? archivedRecurrence : undefined,
   )
+  // Last of all: every writer of the events' content has run, so the marks the archive gave stand (2.39).
+  await restoreContentMarks(db, archivedMarks, congregationId)
   await progress()
 }

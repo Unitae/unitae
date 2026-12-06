@@ -8,7 +8,7 @@
       "startDate": "2027-03-13T09:00:00.000Z",
       "endDate": "2027-03-13T10:45:00.000Z",
       "allDay": false,
-      "status": "released",
+      "status": "draft",
       "restricted": false,
       "templateId": "<template:weekend>",
       "createdById": "<account:admin>",

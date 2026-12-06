@@ -62,13 +62,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const canPrepare = actsOnSchedules || canPublish || canAssign
 
     // Rows the reader may act on are never hidden behind « no event yet ».
-    const hasAnyProgramme =
-      programmes.length > 0 ||
-      (await congregationHasProgrammes(db, congregationId, {
-        viewer,
-        // Whoever may act on some draft: the programmes' rights, a kind's responsible, a schedule template's.
-        withDrafts: actsOnSchedules || canPublish || canAssign || kindIds.length > 0,
-      }))
+    const hasAnyProgramme = programmes.length > 0 || (await congregationHasProgrammes(db, congregationId, { viewer }))
 
     return {
       programmes,

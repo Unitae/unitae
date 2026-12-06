@@ -64,7 +64,7 @@ Cada planeamento é publicado ao seu ritmo: os serviços podem sair antes do pla
 
 Se alguns lugares ainda não têm ninguém, a página pergunta primeiro: **Publicar mesmo assim** publica, e esses lugares aparecem «Por preencher» no quadro.
 
-As pessoas desse planeamento são avisadas e, num serviço confiado a um grupo, o superintendente e o ajudante; as dos outros planeamentos não. No quadro, os membros veem os planeamentos publicados, e nada dos outros.
+As pessoas desse planeamento são avisadas e, num serviço confiado a um grupo, o superintendente e o ajudante; as dos outros planeamentos não. No quadro, os membros veem os planeamentos publicados, e nada dos outros. O próprio evento, o seu dia e a sua hora, aparece desde a criação onde se mostram eventos: uma lista de eventos no quadro, a próxima reunião na página inicial, a lista e o calendário de **Reuniões › Eventos**.
 
 No topo da página, **Publicar tudo** publica de uma vez todos os planeamentos em rascunho que pode publicar, e diz o que fica em rascunho, e porquê. Se publica os planeamentos de que é responsável, o botão chama-se **Publicar o seu planeamento** ou **Publicar os seus planeamentos**.
 
@@ -75,7 +75,7 @@ Um planeamento não é publicado:
 - enquanto alguém designado estiver ausente nesse dia: o seu bloco indica-o, e em que parte; designe outra pessoa, ou retire-a. Os outros planeamentos da reunião não ficam retidos;
 - enquanto estiver vazio: nenhum planeamento é obrigatório, por isso um sem partes nem serviços fica em rascunho.
 
-Uma reunião que ficou sem programa embora o seu tipo tenha um propõe **Criar o programa** em vez de a publicar.
+Uma reunião que ficou sem programa embora o seu tipo tenha um propõe **Criar o programa**: sem planeamento, não tem nada para publicar.
 
 Para retomar um planeamento, clique em **Voltar ao rascunho** no seu bloco: sai do quadro. Os outros planeamentos continuam publicados.
 

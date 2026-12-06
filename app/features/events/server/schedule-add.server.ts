@@ -11,7 +11,6 @@ import {
   type ScheduleAddOptions,
   ScheduleKind,
   ScheduleStatus,
-  scheduleStatusFor,
 } from '~/features/events/model/schedule.type'
 import { resolveEffectiveRoleIds } from '~/shared/auth/permissions.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
@@ -19,7 +18,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { TEMPLATE_PROGRAMME_COUNT, writeTemplateItems } from './give-programme.server'
-import { type ScheduleRef, settleEventStatus } from './schedule-status.server'
+import type { ScheduleRef } from './schedule-status.server'
 import {
   programmeCountsOf,
   TEMPLATE_ITEMS_INCLUDE,
@@ -96,7 +95,6 @@ async function lockEventForAdd(db: TransactionClient, eventId: number, congregat
   const event = await db.event.findFirst({
     where: { id: eventId, congregationId },
     select: {
-      status: true,
       origin: true,
       schedules: { select: { kind: true, scheduleTemplateId: true } },
       _count: { select: { items: true } },
@@ -194,8 +192,8 @@ export async function addSchedule(
       eventId,
       kind,
       order: SCHEDULE_ORDER[kind],
-      // D52: beside another, a draft; the first of an event published as it is, its status.
-      status: event.schedules.length === 0 ? scheduleStatusFor(event.status) : ScheduleStatus.Draft,
+      // Every schedule added starts as a draft, to be published on its own (author rule, 2026-12-06).
+      status: ScheduleStatus.Draft,
       scheduleTemplateId: template?.id ?? null,
       name,
       key: template?.key ?? null,
@@ -209,7 +207,6 @@ export async function addSchedule(
       data: { origin: EventOrigin.Manual, createdById: actorId },
     })
   }
-  await settleEventStatus(db, [eventId], congregationId)
   await auditInTransaction(db, {
     action: AuditAction.ScheduleAdded,
     congregationId,

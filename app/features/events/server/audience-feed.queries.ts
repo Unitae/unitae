@@ -1,5 +1,5 @@
 import type { Prisma } from '~/database/generated/client'
-import { type EventViewer, visibleTo } from '~/features/events/server/event-visibility.server'
+import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /** A private event a reader is in the audience of, with the answers its documents show (D81). */
@@ -36,7 +36,7 @@ export async function audienceEventsOf(
   if (ways.length === 0) return []
   const rows = await db.event.findMany({
     where: {
-      ...visibleTo(viewer),
+      ...seenBy(viewer),
       congregationId,
       startDate: { gte: since },
       audience: { some: { OR: ways } },

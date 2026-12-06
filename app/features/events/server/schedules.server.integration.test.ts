@@ -13,8 +13,7 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { attachEventItems, deleteEventSchedules, eventScheduleId, eventSchedulesOf, setEventSchedulesStatus } =
-  await import('./schedules.server')
+const { attachEventItems, deleteEventSchedules, eventScheduleId, eventSchedulesOf } = await import('./schedules.server')
 
 class Rollback extends Error {}
 
@@ -103,40 +102,39 @@ afterAll(async () => {
 })
 
 describe('eventScheduleId', () => {
-  it("makes an event's first schedule from its template's, published when the event was published as it is, once (D52)", async () => {
+  it("makes an event's first schedule from its template's, as a draft, once (author rule, 2026-12-06)", async () => {
     await inCongregation(async ({ db, congregationId, template, event, scheduleTemplateOf, schedules }) => {
       const midweek = await template('Réunion de semaine', { parts: 2, services: 1 })
-      const released = await event(midweek, 'released')
+      const draft = await event(midweek)
 
-      const id = await eventScheduleId(db, released, ScheduleKind.Programme, congregationId)
-      const again = await eventScheduleId(db, released, ScheduleKind.Programme, congregationId)
+      const id = await eventScheduleId(db, draft, ScheduleKind.Programme, congregationId)
+      const again = await eventScheduleId(db, draft, ScheduleKind.Programme, congregationId)
 
       expect(again).toBe(id)
-      expect(await schedules(released)).toEqual([
+      expect(await schedules(draft)).toEqual([
         {
           id,
           kind: 'programme',
           name: 'Réunion de semaine',
           key: null,
-          status: 'published',
+          status: 'draft',
           scheduleTemplateId: await scheduleTemplateOf(midweek, 'programme'),
         },
       ])
     })
   })
 
-  it('starts a schedule added beside another as a draft on a published event (D52)', async () => {
+  it('starts every schedule added beside another as a draft (author rule, 2026-12-06)', async () => {
     await inCongregation(async ({ db, congregationId, template, event, schedules }) => {
       const midweek = await template('Réunion de semaine', { parts: 2, services: 1 })
-      // Released as it is: its duties, made first, take its status.
-      const halfPublished = await event(midweek, 'released')
-      await eventScheduleId(db, halfPublished, ScheduleKind.Duty, congregationId)
+      const draft = await event(midweek)
+      await eventScheduleId(db, draft, ScheduleKind.Duty, congregationId)
 
-      await eventScheduleId(db, halfPublished, ScheduleKind.Programme, congregationId)
+      await eventScheduleId(db, draft, ScheduleKind.Programme, congregationId)
 
-      expect(await schedules(halfPublished)).toMatchObject([
+      expect(await schedules(draft)).toMatchObject([
         { kind: 'programme', status: 'draft' },
-        { kind: 'duty', status: 'published' },
+        { kind: 'duty', status: 'draft' },
       ])
     })
   })
@@ -202,16 +200,16 @@ describe('eventScheduleId', () => {
 })
 
 describe('eventSchedulesOf', () => {
-  it('gives a bare event published as it is every schedule an action brings, published alike (D52)', async () => {
+  it('gives a bare event every schedule an action brings, as drafts alike (author rule, 2026-12-06)', async () => {
     await inCongregation(async ({ db, congregationId, template, event, schedules }) => {
       const midweek = await template('Réunion de semaine', { parts: 1, services: 1 })
-      const bare = await event(midweek, 'released')
+      const bare = await event(midweek)
 
       const ids = await eventSchedulesOf(db, bare, [ScheduleKind.Programme, ScheduleKind.Duty], congregationId)
 
       expect(await schedules(bare)).toMatchObject([
-        { id: ids.programme, kind: 'programme', status: 'published' },
-        { id: ids.duty, kind: 'duty', status: 'published' },
+        { id: ids.programme, kind: 'programme', status: 'draft' },
+        { id: ids.duty, kind: 'duty', status: 'draft' },
       ])
     })
   })
@@ -237,21 +235,21 @@ describe('eventSchedulesOf', () => {
   it('starts as drafts the schedules it adds beside one the event holds', async () => {
     await inCongregation(async ({ db, congregationId, template, event, schedules }) => {
       const midweek = await template('Réunion de semaine', { parts: 1, services: 1 })
-      const halfPublished = await event(midweek, 'released')
-      await eventScheduleId(db, halfPublished, ScheduleKind.Duty, congregationId)
+      const held = await event(midweek)
+      await eventScheduleId(db, held, ScheduleKind.Duty, congregationId)
 
-      await eventSchedulesOf(db, halfPublished, [ScheduleKind.Programme, ScheduleKind.Duty], congregationId)
+      await eventSchedulesOf(db, held, [ScheduleKind.Programme, ScheduleKind.Duty], congregationId)
 
-      expect(await schedules(halfPublished)).toMatchObject([
+      expect(await schedules(held)).toMatchObject([
         { kind: 'programme', status: 'draft' },
-        { kind: 'duty', status: 'published' },
+        { kind: 'duty', status: 'draft' },
       ])
     })
   })
 })
 
 describe('attachEventItems, a restore keeping its statuses', () => {
-  it('gives parts that came without a schedule a programme of the event’s status beside the archive’s duties', async () => {
+  it('gives parts that came without a schedule a programme of the archived event status beside the archive’s duties', async () => {
     await inCongregation(async ({ db, congregationId, template, event, schedules }) => {
       const midweek = await template('Réunion de semaine', { parts: 1, services: 1 })
       const released = await event(midweek, 'released')
@@ -262,6 +260,7 @@ describe('attachEventItems, a restore keeping its statuses', () => {
 
       await attachEventItems(db, await unattachedItems(db, congregationId, [released]), congregationId, {
         keepStatuses: true,
+        archived: new Map([[released, 'released']]),
       })
 
       const byKind = (await schedules(released)).map(({ kind, status }) => [kind, status]).sort()
@@ -321,28 +320,6 @@ describe('eventScheduleId at the same moment', () => {
   })
 })
 
-describe('setEventSchedulesStatus', () => {
-  it("publishes or takes back every schedule of the events, and no one else's", async () => {
-    await inCongregation(async ({ db, congregationId, template, event, schedules }) => {
-      const midweek = await template('Réunion de semaine', { parts: 1, services: 1 })
-      const first = await event(midweek)
-      const other = await event(midweek)
-      for (const id of [first, other]) {
-        await eventScheduleId(db, id, ScheduleKind.Programme, congregationId)
-        await eventScheduleId(db, id, ScheduleKind.Duty, congregationId)
-      }
-
-      await setEventSchedulesStatus(db, [first], 'released', congregationId)
-      const published = (await schedules(first)).map(schedule => schedule.status)
-      await setEventSchedulesStatus(db, [first], 'draft', congregationId)
-
-      expect(published).toEqual(['published', 'published'])
-      expect((await schedules(first)).map(schedule => schedule.status)).toEqual(['draft', 'draft'])
-      expect((await schedules(other)).map(schedule => schedule.status)).toEqual(['draft', 'draft'])
-    })
-  })
-})
-
 describe('attachEventItems', () => {
   it('puts the items written without a schedule into their event schedule of their kind, with its status', async () => {
     await inCongregation(async ({ db, congregationId, template, event, schedules }) => {
@@ -353,8 +330,13 @@ describe('attachEventItems', () => {
       await db.eventPart.create({ data: { eventId: released, name: 'Lecture', congregationId } })
       await db.eventServicePart.create({ data: { eventId: released, name: 'Sono', congregationId } })
 
-      await attachEventItems(db, await unattachedItems(db, congregationId, [released, empty]), congregationId)
-      await attachEventItems(db, await unattachedItems(db, congregationId, [released, empty]), congregationId)
+      const archived = new Map([[released, 'released']])
+      await attachEventItems(db, await unattachedItems(db, congregationId, [released, empty]), congregationId, {
+        archived,
+      })
+      await attachEventItems(db, await unattachedItems(db, congregationId, [released, empty]), congregationId, {
+        archived,
+      })
 
       const made = await schedules(released)
       expect(made).toMatchObject([
@@ -379,7 +361,7 @@ describe('attachEventItems', () => {
 })
 
 describe('attachEventItems on schedules that exist', () => {
-  it('puts unattached items into the schedule the event has, and realigns every status on the event', async () => {
+  it('puts unattached items into the schedule the event has, and gives every schedule its archived status', async () => {
     await inCongregation(async ({ db, congregationId, template, event, schedules }) => {
       const midweek = await template('Réunion de semaine', { parts: 1, services: 1 })
       const taken = await event(midweek, 'draft')
@@ -392,7 +374,12 @@ describe('attachEventItems on schedules that exist', () => {
       await db.eventPart.create({ data: { eventId: taken, name: 'Discours', congregationId } })
       await db.eventServicePart.create({ data: { eventId: given, name: 'Sono', congregationId } })
 
-      await attachEventItems(db, await unattachedItems(db, congregationId, [taken, given]), congregationId)
+      await attachEventItems(db, await unattachedItems(db, congregationId, [taken, given]), congregationId, {
+        archived: new Map([
+          [taken, 'draft'],
+          [given, 'released'],
+        ]),
+      })
 
       expect(await schedules(taken)).toEqual([expect.objectContaining({ id: takenProgramme, status: 'draft' })])
       expect(

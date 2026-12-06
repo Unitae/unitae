@@ -12,7 +12,9 @@ import { unattachedItems } from './unattached-items'
  * hand is lost), and an event without items gets no schedule.
  */
 export async function settleFixtureSchedules(db: TransactionClient, congregationId: number): Promise<void> {
-  const events = await db.event.findMany({ where: { congregationId }, select: { id: true } })
+  const events = await db.event.findMany({ where: { congregationId }, select: { id: true, status: true } })
+  // The archived status of each event, as the restore reads it (an event has none, D64): the fixture writes it.
+  const archived = new Map(events.map(event => [event.id, event.status]))
   await attachEventItems(
     db,
     await unattachedItems(
@@ -21,5 +23,6 @@ export async function settleFixtureSchedules(db: TransactionClient, congregation
       events.map(event => event.id),
     ),
     congregationId,
+    { archived },
   )
 }

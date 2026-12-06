@@ -5,7 +5,6 @@ vi.mock('~/features/events/server/schedules.server', () => ({
   attachEventItems: vi.fn(),
   deleteEventSchedules: vi.fn(),
   eventScheduleId: vi.fn(),
-  setEventSchedulesStatus: vi.fn(),
 }))
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   deleteTemplateScheduleTemplates: vi.fn(),
@@ -110,11 +109,8 @@ describe('bulkDeleteEvents', () => {
 
     expect(mockDb.event.deleteMany).toHaveBeenCalledWith({ where: { id: { in: [10, 12] }, congregationId: 42 } })
     expect(mockDb.item.deleteMany).toHaveBeenCalledWith({ where: { eventId: { in: [11] }, congregationId: 42 } })
-    // Back to a draft, as a meeting without a programme is: nothing empty shows on the board.
-    expect(mockDb.event.updateMany).toHaveBeenCalledWith({
-      where: { id: { in: [11] }, congregationId: 42 },
-      data: { status: 'draft' },
-    })
+    // The event has no status of its own (author rule, 2026-12-06): its schedules go, and nothing else is written on it.
+    expect(mockDb.event.updateMany).not.toHaveBeenCalled()
     expect(result).toEqual({ count: 2, emptied: 1 })
     expect(vi.mocked(auditModule.auditInTransaction)).toHaveBeenCalledWith(
       mockDb,

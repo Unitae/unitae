@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.38'
+export const ARCHIVE_VERSION = '2.39'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -138,6 +138,13 @@ export const ARCHIVE_VERSION = '2.38'
 // events' `partId` / `servicePartId` and a repetition's assignees are keyed by the template item's id, not by the old
 // row's. An importer resolves every such id through its id map, whatever the version, so an archive of 2.37 or older
 // (the old rows' ids) restores as before.
+// v2.39 stops carrying what the drop of Event.status and of the kind-level recurrence columns removes (plan 9d, 9e, 16):
+// `events.ndjson` no longer has `status` (each schedule's own status is in `schedules.ndjson`), and
+// `programme-templates.ndjson` no longer has `weekDay`, `isRecurring`, `startTime` or `endTime` (a kind's repetitions are
+// in `recurrence-rules.ndjson`, 2.34). It carries each event's `contentChangedAt`, the untouched mark (T13), which a
+// restore sets once the event's content is in, so a restored event a person changed is not taken for an untouched one.
+// A 2.38 or older archive restores as before: its event statuses still go through the restore's archived map, and its
+// recurrence is read where it was; an archive without the mark gives each restored event the mark its content gives.
 // v2.37 stops carrying `programme-template-responsibles.ndjson`: a type holds no responsibles of its own besides its
 // role (`responsibleRoleId`, 2.26), each schedule template carrying its own (2.21). A restore still reads the file from
 // an older archive, without writing it anywhere: for a 2.20 or older archive, which has no schedule templates, it gives
@@ -183,6 +190,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.36',
   '2.37',
   '2.38',
+  '2.39',
 ] as const
 
 export interface ManifestJson {

@@ -4,7 +4,7 @@
 //   1. Manager creates a draft event with an assignee.
 //   2. Assignee creates an absence overlapping the event.
 //   3. Manager expects (a) the assignment's hasConflict flag to flip, and
-//      (b) releaseEvent to block until they resolve it.
+//      (b) publishing to block until they resolve it.
 //
 // Each `it` block creates its own scoped congregation so tests are
 // order-independent (per CLAUDE.md: "each test sets up its own state").
@@ -13,7 +13,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { createDayOff, deleteDayOff } from '~/features/events/server/days-off.server'
-import { releaseEvent } from '~/features/events/server/event-status.server'
+import { publishEvent } from '~/features/events/server/event-publishing.server'
 import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
 
 const adapter = new PrismaPg({
@@ -236,7 +236,7 @@ describe('Draft-event conflict flow (integration)', () => {
     expect(refreshed.hasConflict).toBe(true)
   })
 
-  it('blocks releaseEvent while a conflict is present on a draft event', async () => {
+  it('blocks publishing while a conflict is present on a draft event', async () => {
     const { congId, managerAccountId, bobAccountId, bobMemberId, draftEventId } = await provisionCongregation('block')
 
     await withScope(congId, tx =>
@@ -250,14 +250,14 @@ describe('Draft-event conflict flow (integration)', () => {
       ),
     )
 
-    const result = await withScope(congId, tx => releaseEvent(tx, draftEventId, congId, managerAccountId))
+    const result = await withScope(congId, tx => publishEvent(tx, () => true, managerAccountId, draftEventId, congId))
 
-    expect(result).not.toBeNull()
-    expect(result).toHaveProperty('error')
+    expect(result).toMatchObject({ changed: false, blocked: [{ reason: 'conflicts' }] })
 
-    const stillDraft = await withScope(congId, tx =>
-      tx.event.findFirstOrThrow({ where: { id: draftEventId, congregationId: congId }, select: { status: true } }),
+    // Nothing published: every schedule of the event is still a draft (an event has no status, author rule 2026-12-06).
+    const schedules = await withScope(congId, tx =>
+      tx.schedule.findMany({ where: { eventId: draftEventId, congregationId: congId }, select: { status: true } }),
     )
-    expect(stillDraft.status).toBe('draft')
+    expect(schedules.map(schedule => schedule.status)).not.toContain('published')
   })
 })

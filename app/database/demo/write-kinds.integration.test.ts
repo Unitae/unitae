@@ -110,7 +110,6 @@ describe('writeNewKinds', () => {
         where: { congregationId },
         select: {
           templateId: true,
-          status: true,
           restricted: true,
           schedules: { select: { status: true } },
           items: { select: { assigneeId: true, assigneeGroupId: true, assigneeText: true } },
@@ -126,7 +125,7 @@ describe('writeNewKinds', () => {
       expect(of(kinds.fieldService).filter(event => event.restricted).length).toBeGreaterThan(0)
       // Cleaning by a group, witnessing by groups or the neighbours' text; published with their events.
       for (const event of [...of(kinds.cleaning), ...of(kinds.witnessing)]) {
-        expect(event.status).toBe('released')
+        expect(event.schedules.length).toBeGreaterThan(0)
         expect(event.schedules.every(schedule => schedule.status === 'published')).toBe(true)
         for (const item of event.items) {
           expect(item.assigneeGroupId != null || item.assigneeText === 'Assemblée de Montreuil').toBe(true)

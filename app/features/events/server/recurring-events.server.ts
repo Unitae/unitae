@@ -1,7 +1,6 @@
 import { FOR_EVERYONE } from '~/features/events/model/audience'
 import { type EventKindDays, eventDatesOf } from '~/features/events/model/event-days'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
-import { EventStatus } from '~/features/events/model/event-status.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { type KindRecurrence, withinValidity } from '~/features/events/model/recurrence-rule'
 import { planRecurringEvents } from '~/features/events/model/recurring-events'
@@ -45,7 +44,6 @@ export async function createEmptyMeetings(
       templateId: template.id,
       // At its kind's hours, or over its days from its weekday (D14).
       ...eventDatesOf(template, day, timeZone),
-      status: EventStatus.Draft,
       createdById: null,
       origin: EventOrigin.Job,
       // Private from the start: who it is for is written next (giveAudience), in the same transaction.

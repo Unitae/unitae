@@ -12,7 +12,7 @@ import {
 import { writeAttendanceCount } from '~/features/events/server/attendance.aggregate'
 import { createDayOff } from '~/features/events/server/days-off.server'
 import { assignPart, assignServicePart } from '~/features/events/server/event-part-assignments.server'
-import { releaseEvent } from '~/features/events/server/event-status.server'
+import { publishEvent } from '~/features/events/server/event-publishing.server'
 import { createExternalSpeaker } from '~/features/events/server/external-speakers.server'
 import { createProgrammeOnDay } from '~/features/events/server/programme-creation.server'
 import { extendRecurringEvents } from '~/features/events/server/recurring-events.server'
@@ -314,9 +314,9 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
   await fillWeek(congregationId, event('midweek-2'), event('weekend-2'), people({ pierre: 'hugo' }), null)
   await withScope(congregationId, async db => {
     for (const name of ['midweek-1', 'weekend-1']) {
-      const result = await releaseEvent(db, event(name), congregationId, adminId)
-      if (!result || 'error' in result) {
-        throw new Error(`the fixture could not publish ${name}: ${result ? result.error : 'not found'}`)
+      const result = await publishEvent(db, () => true, adminId, event(name), congregationId)
+      if (!result || 'refused' in result || 'holdsNoSchedule' in result || result.blocked.length > 0) {
+        throw new Error(`the fixture could not publish ${name}`)
       }
     }
   })

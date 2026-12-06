@@ -26,6 +26,7 @@ vi.mock('./import-events.server', () => ({
     return []
   }),
   settleImportedEventOrigins: step('origins'),
+  restoreContentMarks: step('marks'),
 }))
 vi.mock('./import-event-items.server', () => ({
   importEventParts: vi.fn(() => {
@@ -98,7 +99,7 @@ describe('importMeetings', () => {
         'event part roles ·',
         'event services duty holders origins ·',
         'event service roles ·',
-        'settle schedules template rooms meeting rooms repetitions ·',
+        'settle schedules template rooms meeting rooms repetitions marks ·',
       ].join(' '),
     )
     expect(zones).toEqual(['America/Montreal'])

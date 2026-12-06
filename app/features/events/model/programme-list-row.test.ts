@@ -10,7 +10,6 @@ const event = (overrides: Partial<ListedEvent> = {}): ListedEvent => ({
   startDate: new Date('2027-03-14T09:00:00Z'),
   endDate: new Date('2027-03-14T10:45:00Z'),
   allDay: false,
-  status: 'released',
   kind: { id: 4, name: 'Réunion du week-end', color: '#2a7' },
   awaitingProgramme: false,
   repeated: true,
@@ -96,13 +95,13 @@ describe('an events list row', () => {
     expect(chipIds(row(CLEANING_RESPONSIBLE, schedules, { publishable: [CLEANING] }))).toEqual([PROGRAMME, CLEANING])
   })
 
-  it('lists no event a reader may not open: a draft one only for who may act on it', () => {
-    const draftEvent = event({ status: 'draft' })
+  it('lists every event the reader may see (D64): a draft schedule shows only to who may act on it', () => {
     const schedules = [schedule(PROGRAMME, { status: 'draft' })]
 
-    expect(row(NONE, schedules, { listed: draftEvent })).toBeNull()
-    expect(row(KIND_RESPONSIBLE, schedules, { listed: draftEvent })?.schedules).toEqual([])
-    expect(row(MANAGER, schedules, { listed: draftEvent })).not.toBeNull()
+    expect(row(NONE, schedules)).not.toBeNull()
+    expect(row(NONE, schedules)?.schedules).toEqual([])
+    expect(row(KIND_RESPONSIBLE, schedules)?.schedules).toEqual([])
+    expect(row(MANAGER, schedules)).not.toBeNull()
   })
 
   it('counts nothing on a duties schedule beside theirs that is not theirs', () => {
@@ -167,12 +166,9 @@ describe('an events list row', () => {
       expect(row(ASSIGNER, [empty])?.toPrepare).toBe(false)
     })
 
-    it('holds an event without schedules not yet published, for who may publish it (D46)', () => {
-      const bare = event({ status: 'draft' })
-
-      expect(row(MANAGER, [], { listed: bare, canRelease: true })).toMatchObject({ unpublished: true, toPrepare: true })
-      expect(row(KIND_RESPONSIBLE, [], { listed: bare })).toMatchObject({ unpublished: true, toPrepare: false })
-      expect(row(MANAGER, [], { canRelease: false })).toMatchObject({ unpublished: false, toPrepare: false })
+    it('never prepares an event holding no schedule: it has nothing to publish (D46, D64)', () => {
+      expect(row(MANAGER, [], { canRelease: true })).toMatchObject({ toPrepare: false })
+      expect(row(KIND_RESPONSIBLE, [])).toMatchObject({ toPrepare: false })
     })
 
     it('holds no event already over, nor one without schedules', () => {
@@ -246,7 +242,6 @@ describe('an events list row', () => {
         },
       ],
       canAddSchedule: false,
-      unpublished: false,
       toPrepare: false,
       over: false,
       awaitingProgramme: false,

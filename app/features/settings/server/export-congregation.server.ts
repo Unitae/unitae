@@ -581,10 +581,8 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             name: true,
             key: true,
             description: true,
-            weekDay: true,
-            isRecurring: true,
-            startTime: true,
-            endTime: true,
+            // Its recurrence is the repetitions' (recurrence-rules, 2.34): the kind's own weekday, hours and flag are not
+            // carried from 2.39 on (plan 16).
             color: true,
             attendanceKind: true,
             // The type's own responsible (2.26, D54).
@@ -767,7 +765,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             templateId: true,
             createdById: true,
             createdAt: true,
-            status: true,
+            // No status from 2.39 on (D64): each schedule carries its own (schedules.ndjson).
             origin: true,
             // The occurrence it stands for, whether it was changed on its own (D21) and when it got its kind's
             // schedules (D71) (2.34).
@@ -775,6 +773,9 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             occurrenceDay: true,
             changedOnce: true,
             schedulesGivenAt: true,
+            // The untouched mark (T13, 2.39): restored once the event's content is in, so a meeting a person changed
+            // is not taken for the job's untouched one.
+            contentChangedAt: true,
           },
         }),
     },

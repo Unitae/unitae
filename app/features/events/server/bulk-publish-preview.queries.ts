@@ -1,9 +1,7 @@
 import type { BulkPublishPreview, PreviewSchedule } from '~/features/events/model/bulk-publish-preview.type'
 import { type HolderColumns, isDutyHeld } from '~/features/events/model/duty-holder'
-import { isAwaitingProgramme, programmeTemplate } from '~/features/events/model/empty-meetings'
-import { EventStatus } from '~/features/events/model/event-status.type'
 import { itemsPerRoom } from '~/features/events/model/part-rooms'
-import { type EventPageRights, mayOpenEvent, maySeeSchedule } from '~/features/events/model/programme-access'
+import { type EventPageRights, maySeeSchedule } from '~/features/events/model/programme-access'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { unfilledSlots } from '~/features/events/model/unfilled-slots'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -35,7 +33,6 @@ export async function bulkPublishPreview(
     conflicts: [],
     empty: [],
     awaiting: [],
-    events: { publish: [], awaiting: [], notYours: [] },
   }
   if (eventIds.length === 0) return preview
   const events = await db.event.findMany({
@@ -44,7 +41,6 @@ export async function bulkPublishPreview(
       id: true,
       name: true,
       startDate: true,
-      status: true,
       templateId: true,
       template: { select: { key: true, ...TEMPLATE_PROGRAMME_COUNT } },
       schedules: {
@@ -94,24 +90,10 @@ export async function bulkPublishPreview(
   }
 
   for (const event of events) {
+    // An event holding no schedule has nothing to publish (D46, D64): it is not in the preview.
+    if (event._count.schedules === 0) continue
     const rights = pageRights(event.id)
-    if (!mayOpenEvent(event.status, rights)) continue
     const meeting = { eventId: event.id, eventName: event.name, startDate: event.startDate }
-    if (event._count.schedules === 0) {
-      if (event.status === EventStatus.Released) continue
-      const whole = { id: event.id, name: event.name, startDate: event.startDate }
-      if (!rights.canPublish) preview.events.notYours.push(whole)
-      else if (
-        isAwaitingProgramme({
-          parts: 0,
-          services: 0,
-          template: programmeTemplate(programmeCountsOf(event.template)),
-        })
-      ) {
-        preview.events.awaiting.push(whole)
-      } else preview.events.publish.push(whole)
-      continue
-    }
     // A draft duties schedule reaches its own responsible only: a meeting may hold several, each someone else's.
     const fillsThis = (each: { id: number; kind: string }) =>
       each.kind === ScheduleKind.Duty

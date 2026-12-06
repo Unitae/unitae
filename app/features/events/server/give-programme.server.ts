@@ -23,9 +23,6 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 export interface TemplateWithRelations {
   id: number
   name: string
-  weekDay: number | null
-  startTime: string
-  endTime: string
   /** Its events last whole days, this many by default (D14). */
   wholeDays: boolean
   durationDays: number
@@ -147,9 +144,6 @@ export async function writeKindSchedules(
   const event = { id: eventId }
   // Its parts go into the event's programme, made from the kind's; its services into one schedule per duties template
   // they come from (user, 2026-11-27), those of none into the event's duties schedule.
-  // Read once, before any is made, as eventSchedulesOf does: on an event holding none, every schedule this action
-  // brings takes the event's status; beside one it holds, they start as drafts (D52).
-  const takeEventStatus = (await db.schedule.count({ where: { eventId, congregationId } })) === 0
   const { programme: programmeId } = await eventSchedulesOf(
     db,
     eventId,
@@ -171,8 +165,8 @@ export async function writeKindSchedules(
     const adopt = scheduleTemplateId != null && scheduleTemplateId === first ? used : undefined
     const dutiesId =
       scheduleTemplateId == null
-        ? await eventScheduleId(db, eventId, ScheduleKind.Duty, congregationId, { takeEventStatus })
-        : await eventScheduleOfTemplate(db, eventId, scheduleTemplateId, congregationId, { takeEventStatus, adopt })
+        ? await eventScheduleId(db, eventId, ScheduleKind.Duty, congregationId)
+        : await eventScheduleOfTemplate(db, eventId, scheduleTemplateId, congregationId, { adopt })
     await writeTemplateItems(
       db,
       { eventId: event.id, programmeId: null, dutiesId, parts: [], services },

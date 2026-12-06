@@ -1,7 +1,6 @@
 import { isDutyHeld } from '~/features/events/model/duty-holder'
 import { isAwaitingProgramme, programmeTemplate } from '~/features/events/model/empty-meetings'
 import type { ScheduleHolder } from '~/features/events/model/programme-list.type'
-import { VISIBLE_EVENT } from '~/features/events/model/visibility'
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
 import { ITEM_KIND, SCHEDULED_ITEMS, splitItems } from '~/features/events/server/item-projection.server'
@@ -22,7 +21,6 @@ export interface ProgrammeListItem {
   endDate: Date
   /** Whole days (D14): no hours, shown as a range. */
   allDay: boolean
-  status: string
   /** Who may act on it follows its template. */
   templateId: number | null
   kind: { name: string; color: string } | null
@@ -41,8 +39,8 @@ function counts(slots: { filled: boolean; hasConflict: boolean }[]): SlotCounts 
 }
 
 /**
- * The programmes touching [from, to] that the reader may see (seenBy), soonest first, drafts included: the page decides
- * who sees those. Each carries the
+ * The events touching [from, to] that the reader may see (seenBy), soonest first, whatever their schedules' state (D64).
+ * Each carries the
  * counts the list shows, never its slots: a part is filled when its main slot has a person or an external speaker, as
  * the programme's page counts it, and a part held in several rooms is a slot in each.
  */
@@ -58,7 +56,6 @@ export async function listProgrammes(
       startDate: true,
       endDate: true,
       allDay: true,
-      status: true,
       templateId: true,
       template: { select: { name: true, color: true, key: true, ...TEMPLATE_PROGRAMME_COUNT } },
       items: {
@@ -238,14 +235,14 @@ export async function groupAudiences(
   return new Map(events.map(event => [event.id, event.audience.flatMap(row => (row.group ? [row.group.name] : []))]))
 }
 
-/** Whether a programme the reader may see exists at all, drafts counted only for a reader who may see them: the empty list says which. */
+/** Whether an event the reader may see exists at all: the empty list says which (D64, no draft to tell apart). */
 export async function congregationHasProgrammes(
   db: TransactionClient,
   congregationId: number,
-  { withDrafts, viewer }: { withDrafts: boolean; viewer: EventViewer },
+  { viewer }: { viewer: EventViewer },
 ): Promise<boolean> {
   const one = await db.event.findFirst({
-    where: { congregationId, ...(withDrafts ? {} : VISIBLE_EVENT), ...seenBy(viewer) },
+    where: { congregationId, ...seenBy(viewer) },
     select: { id: true },
   })
   return one != null

@@ -9,7 +9,6 @@ import {
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
 import { SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import { refreshConflictFlags, refreshEventsConflicts } from '~/features/events/server/refresh-conflict-flags.server'
-import { settleEventStatus } from '~/features/events/server/settle-event-status.server'
 import { asSystemContent } from '~/features/events/server/system-content.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -146,7 +145,6 @@ async function publishFilledSchedules(
       data: { status: ScheduleStatus.Published },
     }),
   )
-  await settleEventStatus(db, [eventId], congregationId)
   return filled.map(schedule => schedule.id)
 }
 
@@ -307,5 +305,4 @@ async function settleFilledSchedules(
       data: { status: ScheduleStatus.Draft },
     }),
   )
-  await settleEventStatus(db, [eventId], congregationId)
 }

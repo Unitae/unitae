@@ -38,7 +38,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const can = (p: Permission) => permissions.has(p)
     return publishEvent(db, can, currentUser.id, eventId, congregationId)
   })
-  if (result == null || 'refused' in result) throw redirect('/programs')
+  if (result == null || 'refused' in result || 'holdsNoSchedule' in result) throw redirect('/programs')
 
   // Phase 2: notifications, outside the publishing tx.
   await fireReleaseNotifications(result.event, result.notifyTargets, congregationId, currentUser.id, {

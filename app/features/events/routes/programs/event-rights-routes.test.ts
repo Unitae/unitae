@@ -211,7 +211,6 @@ vi.mock('~/features/events/server/event-status-bulk.server', () => ({
       heldSchedules: state.held,
       conflictedSchedules: 0,
       publishedSchedules: kept ? ids.length : 0,
-      wholeEvents: 0,
     })
   },
   bulkUnreleaseEvents: (ids: number[], _can: unknown, _actor: number, _cid: number, announced: unknown) => {
@@ -225,7 +224,6 @@ vi.mock('~/features/events/server/event-status-bulk.server', () => ({
       failed: [],
       heldSchedules: 0,
       withdrawnSchedules: kept ? ids.length : 0,
-      wholeEvents: 0,
     })
   },
 }))
@@ -649,17 +647,17 @@ describe('the bulk routes ask their own right', () => {
     state.flashed = []
     await post(bulkRelease.action as Action, '/programs/bulk-release', {
       ids: [40, 41],
-      announced: { scheduleIds: [7, 8], wholeIds: [] },
+      announced: { scheduleIds: [7, 8] },
     })
-    expect(state.announced).toEqual({ scheduleIds: new Set([7, 8]), wholeIds: new Set() })
+    expect(state.announced).toEqual({ scheduleIds: new Set([7, 8]) })
     expect(state.flashed).toEqual([`success:${m.programs_bulk_schedules_published({ count: 2 })}`])
 
     state.flashed = []
     await post(bulkUnrelease.action as Action, '/programs/bulk-unrelease', {
       ids: [40],
-      announced: { scheduleIds: [7], wholeIds: [] },
+      announced: { scheduleIds: [7] },
     })
-    expect(state.announced).toEqual({ scheduleIds: new Set([7]), wholeIds: new Set() })
+    expect(state.announced).toEqual({ scheduleIds: new Set([7]) })
     expect(state.flashed).toEqual([`success:${m.programs_bulk_schedules_withdrawn({ count: 1 })}`])
   })
 
@@ -672,7 +670,7 @@ describe('the bulk routes ask their own right', () => {
       state.flashed = []
       await post(bulkRelease.action as Action, '/programs/bulk-release', {
         ids: [40],
-        announced: { scheduleIds: [7], wholeIds: [] },
+        announced: { scheduleIds: [7] },
       })
       expect(state.flashed).toEqual([`success:${m.programs_bulk_schedules_published({ count: 1 })}`])
 
