@@ -143,6 +143,8 @@ function snapshot(): Promise<Result> {
           'eventServicePartAllowedRole',
           'legacyKeys',
           'templateItemTemplateId',
+          // The backfill writes items and template items the drop made NOT NULL (the old shape the test replays).
+          'nullableSchedules',
         )
         const stamp = `items-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
         const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
