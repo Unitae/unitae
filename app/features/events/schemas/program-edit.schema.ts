@@ -130,9 +130,8 @@ export const addPartSchema = z.object({
 
 export const deletePartSchema = z.object({
   intent: z.literal('delete-part'),
-  // The item's id (plan T12); `partAssignmentId` is the old row's, from a form the previous image rendered.
+  // The item's id (plan T12).
   partItemId: z.string().optional(),
-  partAssignmentId: z.string().optional(),
 })
 
 export const addServiceSchema = z
@@ -148,16 +147,14 @@ export const addServiceSchema = z
 
 export const deleteServiceSchema = z.object({
   intent: z.literal('delete-service'),
-  // The item's id (plan T12); `serviceAssignmentId` is the old row's, from a form the previous image rendered.
+  // The item's id (plan T12).
   serviceItemId: z.string().optional(),
-  serviceAssignmentId: z.string().optional(),
 })
 
 export const updatePartSchema = z.object({
   intent: z.literal('update-part'),
-  // The item's id (plan T12); `partAssignmentId` is the old row's, from a form the previous image rendered.
+  // The item's id (plan T12).
   partItemId: z.string().optional(),
-  partAssignmentId: z.string().optional(),
   partName: z.string().min(1),
   partSection: z.string().optional().default(''),
   partTrack: z.string().optional().default(''),
@@ -180,9 +177,8 @@ export const updatePartSchema = z.object({
 export const updateServiceSchema = z
   .object({
     intent: z.literal('update-service'),
-    // The item's id (plan T12); `serviceAssignmentId` is the old row's, from a form the previous image rendered.
+    // The item's id (plan T12).
     serviceItemId: z.string().optional(),
-    serviceAssignmentId: z.string().optional(),
     serviceName: z.string().min(1),
     allowedRoleIds: roleIdsField.default([]),
     ...dutyHoldersFields,

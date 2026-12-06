@@ -33,12 +33,7 @@ const base = {
   updatedAt: new Date('2026-11-02T00:00:00Z'),
   congregationId: 1,
 }
-const part = {
-  ...base,
-  legacyPartId: 40,
-  legacyServiceId: null,
-  schedule: { kind: 'programme' },
-}
+const part = { ...base, schedule: { kind: 'programme' } }
 const service = {
   ...base,
   name: 'Sono',
@@ -47,8 +42,6 @@ const service = {
   durationMin: null,
   readerLabel: null,
   assistantId: null,
-  legacyPartId: null,
-  legacyServiceId: 60,
   schedule: { kind: 'duty' },
 }
 
@@ -58,7 +51,7 @@ describe('item projection', () => {
     expect(itemKind(service)).toBe('service')
   })
 
-  it('takes the kind from the schedule, whatever row the item mirrors', () => {
+  it('takes the kind from the schedule alone', () => {
     const moved = { ...part, schedule: { kind: 'duty' } }
     expect(itemKind(moved)).toBe('service')
     expect(splitItems([moved, service])).toEqual({ parts: [], services: [moved, service] })
@@ -68,25 +61,18 @@ describe('item projection', () => {
     expect(() => itemKind({ schedule: null })).toThrow()
   })
 
-  it("hands out the item's own id, never the old row's, mirrored or not (5i-b)", () => {
+  it("hands out the item's own id", () => {
     expect(publicItemId(part)).toBe(900)
-    const madeHere = { ...part, legacyPartId: null }
-    expect(publicItemId(madeHere)).toBe(900)
   })
 
   it("splits items by kind, keeping each kind's order", () => {
-    const second = { ...part, legacyPartId: 41 }
+    const second = { ...part, id: 901 }
     expect(splitItems([part, service, second])).toEqual({ parts: [part, second], services: [service] })
   })
 
-  it("reads a part as today's EventPart: the item's id and its template part's", () => {
-    const { legacyPartId, legacyServiceId, templateItemId, schedule, ...columns } = part
+  it("reads a part as today's EventPart: the item's id and its template item's", () => {
+    const { templateItemId, schedule, ...columns } = part
     expect(asEventPart(part)).toEqual({ ...columns, id: 900, partId: 500 })
-  })
-
-  it('reads an item the app made, which mirrors no old row, as one with its own id', () => {
-    expect(asEventPart({ ...part, legacyPartId: null })).toMatchObject({ id: 900, partId: 500 })
-    expect(asEventServicePart({ ...service, legacyServiceId: null })).toMatchObject({ id: 900 })
   })
 
   it("reads a duty as today's EventServicePart, without the programme's columns", () => {
@@ -121,29 +107,14 @@ describe('item projection', () => {
 })
 
 describe('itemIdFromRequest', () => {
-  const db = (rows: { id: number; legacyPartId: number | null; legacyServiceId: number | null }[]) => ({
-    item: {
-      findFirst: async ({ where }: { where: Record<string, unknown> }) =>
-        rows.find(row =>
-          'legacyPartId' in where
-            ? row.legacyPartId === where.legacyPartId
-            : row.legacyServiceId === where.legacyServiceId,
-        ) ?? null,
-    },
+  it('takes an item id as it is', () => {
+    expect(itemIdFromRequest('12')).toBe(12)
   })
 
-  it('takes an item id posted under the new name as it is', async () => {
-    expect(await itemIdFromRequest(db([]), { itemId: '12', legacyId: null }, 'part', 1)).toBe(12)
-  })
-
-  it("translates an old row's id posted under the old name, of its kind only", async () => {
-    const rows = [{ id: 90, legacyPartId: 7, legacyServiceId: null }]
-    expect(await itemIdFromRequest(db(rows), { itemId: null, legacyId: '7' }, 'part', 1)).toBe(90)
-    expect(await itemIdFromRequest(db(rows), { itemId: null, legacyId: '7' }, 'service', 1)).toBeNull()
-  })
-
-  it('answers nothing for a missing or malformed id', async () => {
-    expect(await itemIdFromRequest(db([]), { itemId: null, legacyId: null }, 'part', 1)).toBeNull()
-    expect(await itemIdFromRequest(db([]), { itemId: 'x', legacyId: null }, 'part', 1)).toBeNull()
+  it('answers nothing for a missing or malformed id', () => {
+    expect(itemIdFromRequest(null)).toBeNull()
+    expect(itemIdFromRequest('x')).toBeNull()
+    expect(itemIdFromRequest('0')).toBeNull()
+    expect(itemIdFromRequest('-3')).toBeNull()
   })
 })

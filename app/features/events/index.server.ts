@@ -40,17 +40,16 @@ export {
   asEventPart,
   asEventServicePart,
   ITEM_KIND,
+  ITEM_TIE_BREAK,
   MIXED_ITEM_ORDER,
   PART_ITEM_ORDER,
   PART_ITEMS,
   PART_ITEMS_BY_DATE,
-  PART_TIE_BREAK,
   publicItemId,
   SCHEDULED_ITEMS,
   SERVICE_ITEM_ORDER,
   SERVICE_ITEMS,
   SERVICE_ITEMS_BY_DATE,
-  SERVICE_TIE_BREAK,
   splitItems,
 } from './server/item-projection.server'
 export { ITEM_ROOMS, PART_CONFLICT_OF, PART_HELD_BY } from './server/item-rooms.queries'
@@ -115,10 +114,10 @@ export {
 export { updateScheduleTemplate } from './server/schedule-template-settings.server'
 export {
   applyKindResponsibles,
+  ensureKindScheduleTemplate,
   type KindResponsibleRoles,
-  syncTemplateScheduleTemplates,
 } from './server/schedule-templates.server'
-export { attachEventItems, type UnattachedItem } from './server/schedules.server'
+export { restoredScheduleOf } from './server/schedules.server'
 export { PART_PRESET_COUNT, seedDefaultPartPresets } from './server/seed-part-presets.server'
 export { seedDefaultTemplates } from './server/seed-templates.server'
 export { asSystemContent } from './server/system-content.server'

@@ -106,15 +106,13 @@ describe('assignmentBelongsToEvent', () => {
   })
 })
 
-// The id a request names, read and checked in one call (plan T12, 5i-b): an item id under the new name, or the old row's
-// under the old name, translated through its legacy key, and only when it is an item of that kind on that event.
+// The id a request names, read and checked in one call (plan T12, 5i-b): the item's own id, and only when it is an item of
+// that kind on the event the caller was authorised on. The old names are not read (plan 9e).
 describe('resolveEventItem', () => {
   const EVENT = 31
-  // Item 900 is a part on the event, mirroring old part 12; nothing else exists.
+  // Item 900 is a part of the programme on the event; nothing else exists.
   function answer(where: Record<string, unknown>) {
     const kindOf = (where.AND as { schedule: { kind: string } }[] | undefined)?.[0]?.schedule.kind
-    if ('legacyPartId' in where) return where.legacyPartId === 12 ? { id: 900 } : null
-    if ('legacyServiceId' in where) return null
     return where.id === 900 && where.eventId === EVENT && kindOf === 'programme' ? { id: 900 } : null
   }
 
@@ -123,16 +121,21 @@ describe('resolveEventItem', () => {
       answer(where)) as never)
   })
 
-  it('takes an item of the kind asked on the event, by its id or its old row’s', async () => {
-    expect(await resolveEventItem(db, { itemId: '900', legacyId: null }, 'part', EVENT, CONGREGATION_ID)).toBe(900)
-    expect(await resolveEventItem(db, { itemId: null, legacyId: '12' }, 'part', EVENT, CONGREGATION_ID)).toBe(900)
+  it('takes an item of the kind asked on the event, by its id', async () => {
+    expect(await resolveEventItem(db, '900', 'part', EVENT, CONGREGATION_ID)).toBe(900)
   })
 
   it('refuses the same item asked as the other kind, on another event, or an id naming nothing', async () => {
-    expect(await resolveEventItem(db, { itemId: '900', legacyId: null }, 'service', EVENT, CONGREGATION_ID)).toBeNull()
-    expect(await resolveEventItem(db, { itemId: null, legacyId: '12' }, 'service', EVENT, CONGREGATION_ID)).toBeNull()
-    expect(await resolveEventItem(db, { itemId: '900', legacyId: null }, 'part', 32, CONGREGATION_ID)).toBeNull()
-    expect(await resolveEventItem(db, { itemId: null, legacyId: null }, 'part', EVENT, CONGREGATION_ID)).toBeNull()
-    expect(await resolveEventItem(db, { itemId: 'x', legacyId: '12' }, 'part', EVENT, CONGREGATION_ID)).toBeNull()
+    expect(await resolveEventItem(db, '900', 'service', EVENT, CONGREGATION_ID)).toBeNull()
+    expect(await resolveEventItem(db, '900', 'part', 32, CONGREGATION_ID)).toBeNull()
+    expect(await resolveEventItem(db, null, 'part', EVENT, CONGREGATION_ID)).toBeNull()
+    expect(await resolveEventItem(db, 'x', 'part', EVENT, CONGREGATION_ID)).toBeNull()
+  })
+
+  it('reads no old row id: an old id names no item, and nothing is looked up by a legacy key', async () => {
+    expect(await resolveEventItem(db, '12', 'part', EVENT, CONGREGATION_ID)).toBeNull()
+    expect(db.item.findFirst).not.toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ legacyPartId: expect.anything() }) }),
+    )
   })
 })

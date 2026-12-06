@@ -2,9 +2,9 @@ import { resolveProgrammeLink } from '~/features/display-board/index.server'
 import { DUTY_HELD_FOR, heldBy, partPresetReaderLabel, partPresetSpeakerLabel, VISIBLE_ITEM } from '~/features/events'
 import {
   ITEM_ROOMS,
+  ITEM_TIE_BREAK,
   PART_HELD_BY,
   PART_ITEMS,
-  PART_TIE_BREAK,
   publicItemId,
   SERVICE_ITEMS,
   SERVICE_ITEMS_BY_DATE,
@@ -112,7 +112,7 @@ export async function getUpcomingAssignments(
         event: eventSelect,
       },
       // The item's id breaks a tie the old query left to Postgres (in practice the rows' insertion order).
-      orderBy: [{ event: { startDate: 'asc' } }, ...PART_TIE_BREAK],
+      orderBy: [{ event: { startDate: 'asc' } }, ...ITEM_TIE_BREAK],
     }),
     db.item.findMany({
       // Theirs, or their group's (D24).

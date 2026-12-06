@@ -10,10 +10,8 @@ import { cn } from '~/shared/utils/utils'
 import type { PartEditorMode } from './PartEditor'
 
 export type ServiceData = {
-  /** The page id: the old row's id, or -templateItemId for an item with none (the template editor's `roleId`, plan 9c). */
+  /** The item's id: the template editor posts it as `templateItemId`, the event's as `serviceItemId`. */
   id?: number
-  /** The template item the duty is, posted as `templateItemId` (template editor only). */
-  templateItemId?: number
   name: string
   allowedRoleIds: number[]
   /** Whether it may go to a group or a text too (D61). */
@@ -56,10 +54,7 @@ export function ServiceEditor({ service, mode, fetcher, roles, formRef, classNam
   return (
     <fetcher.Form id={SERVICE_FORM_ID} ref={formRef} method="post" className={cn('flex flex-col gap-4', className)}>
       <input type="hidden" name="intent" value={intent} />
-      {mode === 'template' && service?.templateItemId != null && (
-        <input type="hidden" name="templateItemId" value={service.templateItemId} />
-      )}
-      {mode === 'template' && service?.id != null && <input type="hidden" name="roleId" value={service.id} />}
+      {mode === 'template' && service?.id != null && <input type="hidden" name="templateItemId" value={service.id} />}
       {mode === 'event' && service?.id && <input type="hidden" name="serviceItemId" value={service.id} />}
       {mode === 'event' && service == null && scheduleId != null && (
         <input type="hidden" name="scheduleId" value={scheduleId} />

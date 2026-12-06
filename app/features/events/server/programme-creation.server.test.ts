@@ -189,8 +189,9 @@ type LegacyRow = {
   key?: string
 }
 /**
- * A kind as the read gives it: its parts and duties as template items, each carrying the legacy id of the old row it
- * stands for, the slot of each allowed role (speaker « main », reader « second », a duty « main »).
+ * A kind as the read gives it (plan 9e): its schedule templates, a programme one holding its parts and a duties one its
+ * duties, each item carrying its own id (the parts 10000 plus the old row's id, the duties 20000 plus it), the slot of
+ * each allowed role (speaker « main », reader « second », a duty « main »).
  */
 function asKind(
   kind: { id: number; parts?: LegacyRow[]; serviceParts?: LegacyRow[]; [field: string]: unknown } | null,
@@ -208,29 +209,35 @@ function asKind(
     key: null,
     allowsGroup: false,
     allowsText: false,
-    scheduleTemplateId: null,
     presetId: null,
-    scheduleTemplate: null,
   }
-  const item = (row: LegacyRow, legacy: { legacyPartId: number | null; legacyServiceId: number | null }) => ({
+  const item = (row: LegacyRow, sort: 'programme' | 'duty') => ({
     ...base,
     ...row,
-    id: row.id + 10000 * (legacy.legacyServiceId == null ? 1 : 2),
-    ...legacy,
-    // A duty carries its catalogue key, which tells it from a part (templateItemKind).
-    key: legacy.legacyServiceId == null ? null : ((row as { key?: string }).key ?? `duty-${row.id}`),
-    templateId: kind.id,
+    id: row.id + (sort === 'duty' ? 20000 : 10000),
+    key: sort === 'duty' ? ((row as { key?: string }).key ?? `duty-${row.id}`) : null,
+    scheduleTemplateId: sort === 'duty' ? 6000 + kind.id : 5000 + kind.id,
+    scheduleTemplate: { kind: sort },
     presetId: row.presetId ?? null,
     allowedRoles: row.allowedRoles.map(role => ({
       roleId: role.roleId,
       slot: role.asKind === 'reader' ? 'second' : 'main',
     })),
   })
+  const link = (sort: 'programme' | 'duty', rows: LegacyRow[]) => ({
+    scheduleTemplate: {
+      id: sort === 'duty' ? 6000 + kind.id : 5000 + kind.id,
+      name: sort === 'duty' ? null : `${kind.name ?? ''}`,
+      kind: sort,
+      _count: { items: rows.length },
+      items: rows.map(row => item(row, sort)),
+    },
+  })
   return {
     ...rest,
-    items: [
-      ...parts.map(row => item(row, { legacyPartId: row.id, legacyServiceId: null })),
-      ...serviceParts.map(row => item(row, { legacyPartId: null, legacyServiceId: row.id })),
+    scheduleTemplates: [
+      ...(parts.length > 0 ? [link('programme', parts)] : []),
+      ...(serviceParts.length > 0 ? [link('duty', serviceParts)] : []),
     ],
   } as never
 }

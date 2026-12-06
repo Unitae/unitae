@@ -25,10 +25,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~
 import { cn } from '~/shared/utils/utils'
 
 export type PartData = {
-  /** The page id: the old row's id, or -templateItemId for an item with none (the template editor's `partId`, plan 9c). */
+  /** The item's id: the template editor posts it as `templateItemId`, the event's as `partItemId`. */
   id?: number
-  /** The template item the part is, posted as `templateItemId` (template editor only). */
-  templateItemId?: number
   name: string
   section: string
   track: string
@@ -212,10 +210,7 @@ export function PartEditor({
         }}
       />
       <input type="hidden" name="intent" value={intent} />
-      {mode === 'template' && part?.templateItemId != null && (
-        <input type="hidden" name="templateItemId" value={part.templateItemId} />
-      )}
-      {mode === 'template' && part?.id != null && <input type="hidden" name="partId" value={part.id} />}
+      {mode === 'template' && part?.id != null && <input type="hidden" name="templateItemId" value={part.id} />}
       {mode === 'event' && part?.id && <input type="hidden" name="partItemId" value={part.id} />}
 
       <EditorGroup title={m.programs_edit_group_identity()}>

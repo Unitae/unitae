@@ -45,7 +45,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
   const {
     itemId: postedItemId,
-    assignmentId: legacyAssignmentId,
     speakerType,
     assigneeId,
     assistantId,
@@ -70,14 +69,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       throw redirect('/programs')
     }
 
-    // The item's id, or the old row's from a form the previous image rendered (plan T12), of this kind on this event.
-    const assignmentId = await resolveEventItem(
-      db,
-      { itemId: postedItemId ?? null, legacyId: legacyAssignmentId ?? null },
-      'part',
-      eventId,
-      congregationId,
-    )
+    // The item's id, of this kind on this event.
+    const assignmentId = await resolveEventItem(db, postedItemId ?? null, 'part', eventId, congregationId)
     if (assignmentId == null) throw redirect('/programs')
 
     // In the room being assigned when the part is held in several (« Lecture — Salle B »).

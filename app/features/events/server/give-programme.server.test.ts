@@ -3,7 +3,6 @@ import type { TemplateWithRelations } from './give-programme.server'
 
 // Schedules are written beside the items (the schedules' expand step); their own tests cover them.
 vi.mock('~/features/events/server/schedules.server', () => ({
-  attachEventItems: vi.fn(),
   deleteEventSchedules: vi.fn(),
   eventScheduleId: vi.fn(),
   eventScheduleOfTemplate: vi.fn(),
@@ -11,7 +10,6 @@ vi.mock('~/features/events/server/schedules.server', () => ({
 }))
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   deleteTemplateScheduleTemplates: vi.fn(),
-  syncTemplateScheduleTemplates: vi.fn(),
 }))
 
 const auditInTransaction = vi.fn()
@@ -41,9 +39,8 @@ const TEMPLATE: TemplateWithRelations = {
   durationDays: 1,
   parts: [
     {
-      // The old row's page id is 11; the item it copies is 900 (the one the copy must point at).
-      id: 11,
-      templateItemId: 900,
+      // The template item it copies (its own id, which the copy points at).
+      id: 900,
       name: 'Discours',
       section: 'Joyaux',
       track: '',
@@ -54,8 +51,7 @@ const TEMPLATE: TemplateWithRelations = {
       speakerLabel: null,
       readerLabel: null,
       presetId: 3,
-      templateId: 270,
-      scheduleTemplateId: null,
+      scheduleTemplateId: 30,
       allowedRoles: [
         { roleId: 5, asKind: 'speaker' },
         { roleId: 6, asKind: 'reader' },
@@ -65,13 +61,11 @@ const TEMPLATE: TemplateWithRelations = {
   // The duty's template item allows a group and not a text (D61).
   serviceParts: [
     {
-      id: 21,
-      templateItemId: 901,
+      id: 901,
       name: 'Accueil',
       key: 'reception',
       order: 20,
-      templateId: 270,
-      scheduleTemplateId: null,
+      scheduleTemplateId: 31,
       presetId: null,
       allowsGroup: true,
       allowsText: false,

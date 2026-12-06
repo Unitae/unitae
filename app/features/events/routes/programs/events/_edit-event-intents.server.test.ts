@@ -35,30 +35,25 @@ vi.mock('./_event-field-answers.server', () => ({
 
 const { handleEditIntent, kindsFilledBy } = await import('./_edit-event-intents.server')
 const m = await import('~/i18n/paraglide/messages')
-const {
-  addServicePartAssignment,
-  deletePartAssignment,
-  deleteServicePartAssignment,
-  updateEvent,
-  updatePartAssignment,
-  updateServicePartAssignment,
-} = await import('~/features/events/server/event-parts.server')
+const { addServicePartAssignment, updateEvent, updateServicePartAssignment } = await import(
+  '~/features/events/server/event-parts.server'
+)
 
 // The savepoint « Modifier la réunion » saves its answers and audience in.
 const db = { $executeRawUnsafe: async () => undefined } as unknown as Parameters<typeof handleEditIntent>[2]
 const EVENT_ID = 31
 const CONGREGATION_ID = 4242
 const USER_ID = 7777
-// Parts and services: the first item belongs to the event in the URL, the second to another event. The old row the
-// first mirrors has its own id, which a form of the previous image posts under the old name (plan T12).
+// Parts and services: the first item belongs to the event in the URL, the second to another event. An old row's id,
+// which a form of a previous image posted under an old name, names no item (plan 9e).
 const OWN_ID = 11
 const FOREIGN_ID = 22
 const OWN_LEGACY_ID = 911
 
 const checks = {
-  // The route's check: the item a form names, by its id or its old row's, when it is on this event.
-  itemInEvent: async (_kind: 'part' | 'service', { itemId, legacyId }: { itemId?: string; legacyId?: string }) => {
-    const id = itemId != null ? Number(itemId) : legacyId === String(OWN_LEGACY_ID) ? OWN_ID : null
+  // The route's check: the item a form names, by its id, when it is on this event.
+  itemInEvent: (_kind: 'part' | 'service', itemId: string | undefined) => {
+    const id = itemId != null ? Number(itemId) : null
     return id === OWN_ID ? id : null
   },
 }
@@ -97,20 +92,12 @@ const INTENTS: [string, (id: number) => Record<string, string>][] = [
   ['delete-service', id => ({ serviceItemId: String(id) })],
 ]
 
-// The same intents as a form the previous image rendered posts them during the rollout: the old row's id, old names.
-const LEGACY_INTENTS: [string, (id: number) => Record<string, string>, () => unknown][] = [
-  [
-    'update-part',
-    id => ({ partAssignmentId: String(id), partName: 'Lecture de la Bible' }),
-    () => updatePartAssignment,
-  ],
-  ['delete-part', id => ({ partAssignmentId: String(id) }), () => deletePartAssignment],
-  [
-    'update-service',
-    id => ({ serviceAssignmentId: String(id), serviceName: 'Sono' }),
-    () => updateServicePartAssignment,
-  ],
-  ['delete-service', id => ({ serviceAssignmentId: String(id) }), () => deleteServicePartAssignment],
+// The same intents as a form the previous image rendered posted them: the old row's id, under the old names. Read no more.
+const LEGACY_INTENTS: [string, (id: number) => Record<string, string>][] = [
+  ['update-part', id => ({ partAssignmentId: String(id), partName: 'Lecture de la Bible' })],
+  ['delete-part', id => ({ partAssignmentId: String(id) })],
+  ['update-service', id => ({ serviceAssignmentId: String(id), serviceName: 'Sono' })],
+  ['delete-service', id => ({ serviceAssignmentId: String(id) })],
 ]
 
 describe('handleEditIntent — what a service may go to', () => {
@@ -141,14 +128,10 @@ describe('handleEditIntent — parts and services', () => {
     expect(result != null && 'message' in result).toBe(true)
   })
 
-  it.each(LEGACY_INTENTS)(
-    '%s from a previous form writes the item its old id names',
-    async (intent, fields, writer) => {
-      const result = await post({ intent, ...fields(OWN_LEGACY_ID) })
-      expect(result != null && 'message' in result).toBe(true)
-      expect(vi.mocked(writer() as (...args: unknown[]) => unknown).mock.calls[0][1]).toBe(OWN_ID)
-    },
-  )
+  it.each(LEGACY_INTENTS)('%s under the old names refuses: the old id names no item', async (intent, fields) => {
+    const result = await post({ intent, ...fields(OWN_LEGACY_ID) })
+    expect(result != null && 'reply' in result).toBe(true)
+  })
 
   it.each(INTENTS)('%s refuses a form naming no item', async intent => {
     const result = await post({ intent, partName: 'Lecture de la Bible', serviceName: 'Sono' })

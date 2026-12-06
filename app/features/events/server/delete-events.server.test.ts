@@ -149,16 +149,10 @@ describe('bulkDeleteEvents', () => {
     expect(where.OR).toEqual([{ inPerson: { not: null } }, { online: { not: null } }])
   })
 
-  // Items 1001 and 2001 are the programme's part and duty; the notices of the old rows they mirror (100, 200) go too.
+  // Items 1001 and 2001 are the programme's part and duty: the notices naming them are cancelled (plan 9e: by item).
   it('cancels the pending assignment notices of the parts it removes', async () => {
     mockDb.attendance.findMany.mockResolvedValue([{ eventId: 11 }])
-    mockDb.item.findMany.mockImplementation(((args: { select: Record<string, boolean> }) =>
-      'legacyPartId' in args.select
-        ? [
-            { legacyPartId: 100, legacyServiceId: null },
-            { legacyPartId: null, legacyServiceId: 200 },
-          ]
-        : [{ id: 1001 }, { id: 2001 }]) as never)
+    mockDb.item.findMany.mockResolvedValue([{ id: 1001 }, { id: 2001 }] as never)
     mockDb.event.deleteMany.mockResolvedValue({ count: 0 })
 
     await bulkDeleteEvents(mockDb as never, [11], 42, 7)
@@ -168,11 +162,8 @@ describe('bulkDeleteEvents', () => {
         congregationId: 42,
         status: 'pending',
         type: { not: 'programme.assignment.unassigned' },
-        OR: [
-          { entityType: 'Item', entityId: { in: [1001, 2001] } },
-          { entityType: 'EventPart', entityId: { in: [100] } },
-          { entityType: 'EventServicePart', entityId: { in: [200] } },
-        ],
+        entityType: 'Item',
+        entityId: { in: [1001, 2001] },
       },
       data: { status: 'cancelled', processedAt: expect.any(Date) },
     })

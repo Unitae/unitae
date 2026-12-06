@@ -54,8 +54,7 @@ vi.mock('~/features/events/server/programme-event.queries', () => ({
   eventKindCounts: () => Promise.resolve(false),
 }))
 vi.mock('~/features/events/server/events-auth.server', () => ({
-  resolveEventItem: (_db: unknown, posted: { itemId: string | null }) =>
-    Promise.resolve(posted.itemId == null ? null : Number(posted.itemId)),
+  resolveEventItem: (_db: unknown, itemId: string | null) => Promise.resolve(itemId == null ? null : Number(itemId)),
 }))
 vi.mock('~/features/events/server/schedule-rights.server', () => ({
   canChangeEvent: () => Promise.resolve(state.changesEvent),

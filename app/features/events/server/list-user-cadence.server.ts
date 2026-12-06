@@ -9,7 +9,7 @@ import {
   PROGRAMME_SCHEDULE_SELECT,
 } from '~/features/events/server/cadence-shared.server'
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
-import { PART_ITEMS, PART_TIE_BREAK } from '~/features/events/server/item-projection.server'
+import { ITEM_TIE_BREAK, PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { ITEM_ROOMS } from '~/features/events/server/item-rooms.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatPersonName } from '~/shared/utils/format-person-name'
@@ -52,7 +52,7 @@ export async function listUserCadence(
   const partsSelect = {
     where: PART_ITEMS,
     // The first matching part names the person: in the items' order, as the old relation returned its rows.
-    orderBy: PART_TIE_BREAK,
+    orderBy: ITEM_TIE_BREAK,
     select: {
       id: true,
       name: true,

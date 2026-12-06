@@ -6,7 +6,7 @@ import {
   normalize,
 } from '~/features/events/server/cadence-shared.server'
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
-import { SERVICE_ITEMS, SERVICE_TIE_BREAK } from '~/features/events/server/item-projection.server'
+import { ITEM_TIE_BREAK, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 
@@ -42,7 +42,7 @@ export async function listUserServiceCadence(
   const servicesSelect = {
     where: SERVICE_ITEMS,
     // The first matching duty names the person: in the items' order, as the old relation returned its rows.
-    orderBy: SERVICE_TIE_BREAK,
+    orderBy: ITEM_TIE_BREAK,
     select: {
       name: true,
       assigneeId: true,

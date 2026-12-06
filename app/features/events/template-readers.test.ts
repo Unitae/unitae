@@ -27,21 +27,16 @@ const OLD_TEMPLATE_USE = new RegExp(
 )
 
 /**
- * The old-table uses left per production file: the audit labels that name the old
- * entity types (the audit log keeps them, as the entities of past entries did).
+ * The old-table names left per production file (plan 9e): the audit labels that name the old entity types, which the
+ * audit log keeps as the entities of past entries did, and a fixture's projection of the old event names. Nothing reads
+ * or writes the old tables any more: a new use of one of these names fails here until it is decided.
  */
 const LEFT: Record<string, number> = {
-  // Type shapes of the old models (SameKeys, the personal-assignment types): no query, removed with the tables (9e).
-  'app/features/events/server/item-projection.server.ts': 4,
-  'app/features/events/server/personal-assignments.server.ts': 4,
   // A fixture projecting the old names of an event, not a query.
   'app/features/display-board/ui/dynamic/pdf/__fixtures__/board-sheets.ts': 3,
-  // The cleanup of a congregation's old rows, children first, until the drop (plan 9e): a database a previous image
-  // seeded holds them, and a congregation delete fails on their congregation FK. Nothing writes them any more.
-  'app/database/demo/seed-demo.ts': 9,
   // The legacy entity types of notices written before the items (a notice keeps its type).
-  'app/features/events/server/pending-notices.server.ts': 4,
   'app/features/events/server/duty-holder-kinds.server.ts': 1,
+  // The audit labels of an item's writes (the entity type the audit log keeps).
   'app/features/events/server/template-items.server.ts': 2,
   'app/features/settings/model/audit-entities.ts': 4,
   'app/features/settings/server/import-audit-consent.server.ts': 6,

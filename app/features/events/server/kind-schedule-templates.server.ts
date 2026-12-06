@@ -84,9 +84,8 @@ export async function addKindScheduleTemplate(
 }
 
 /**
- * The type stops using a schedule template. Its rows filed under the type in it become the template's own (as written
- * from « Modèles de planning » since 6b-1): left under the type, the kind's next sync would take them into a template
- * of its own, and deleting the type would take them from this one. Meetings made already keep their schedules.
+ * The type stops using a schedule template: its items stay in it, as the template's own, and the type no longer reaches
+ * them (its items are those of the schedule templates it links, plan 9e). Meetings made already keep their schedules.
  */
 export async function removeKindScheduleTemplate(
   db: TransactionClient,
@@ -99,8 +98,6 @@ export async function removeKindScheduleTemplate(
     where: { eventKindId: kindId, scheduleTemplateId, congregationId },
   })
   if (removed.count === 0) return null
-  const filed = { templateId: kindId, scheduleTemplateId, congregationId }
-  await db.templateItem.updateMany({ where: filed, data: { templateId: null } })
   changed(kindId, congregationId, actorId, { removed: scheduleTemplateId })
   return { ok: true }
 }

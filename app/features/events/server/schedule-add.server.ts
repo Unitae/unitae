@@ -21,11 +21,11 @@ import { TEMPLATE_PROGRAMME_COUNT, writeTemplateItems } from './give-programme.s
 import type { ScheduleRef } from './schedule-status.server'
 import {
   programmeCountsOf,
-  TEMPLATE_ITEMS_INCLUDE,
+  SCHEDULE_TEMPLATE_ITEMS_INCLUDE,
   type TemplatePartRead,
   type TemplateServiceRead,
   templateCountsOf,
-  withPartsAndDuties,
+  withItemsPartsAndDuties,
 } from './template-item-reads.server'
 
 // Adding one schedule to an event (D39): from a schedule template, with its parts or duties and who may take them, or
@@ -152,9 +152,9 @@ async function loadSourceTemplate(db: TransactionClient, source: ScheduleSource,
   if (!fromTemplate(source)) return { template: null }
   const loaded = await db.scheduleTemplate.findFirst({
     where: { id: source.scheduleTemplateId, congregationId },
-    include: TEMPLATE_ITEMS_INCLUDE,
+    include: SCHEDULE_TEMPLATE_ITEMS_INCLUDE,
   })
-  return loaded == null ? null : { template: withPartsAndDuties(loaded) }
+  return loaded == null ? null : { template: withItemsPartsAndDuties(loaded) }
 }
 
 /**
