@@ -44,7 +44,7 @@ describe('a type using several duties templates', () => {
             await tx.userAccount.create({ data: { email: `${stamp}@test.com`, password: 'x', congregationId } })
           ).id
           const kind = await tx.eventTemplate.create({
-            data: { name: 'Visite', key: stamp, weekDay: 3, startTime: '19:00', endTime: '21:00', congregationId },
+            data: { name: 'Visite', key: stamp, congregationId },
           })
           const template = (name: string, sort: 'programme' | 'duty') =>
             tx.scheduleTemplate.create({ data: { name, kind: sort, congregationId } })
@@ -58,7 +58,7 @@ describe('a type using several duties templates', () => {
               { eventKindId: kind.id, scheduleTemplateId: visio.id, order: 2, congregationId },
             ],
           })
-          await tx.templatePart.create({
+          await tx.templateItem.create({
             data: {
               name: 'Discours',
               section: '',
@@ -68,13 +68,14 @@ describe('a type using several duties templates', () => {
               congregationId,
             },
           })
-          const service = (name: string, order: number, data: { scheduleTemplateId?: number; templateId?: number }) =>
-            tx.templateServicePart.create({ data: { name, key: `${name}-${stamp}`, order, ...data, congregationId } })
-          await service('Porte', 0, { scheduleTemplateId: accueil.id })
-          await service('Zoom', 0, { scheduleTemplateId: visio.id })
-          await service('Caméra', 5, { scheduleTemplateId: visio.id })
-          // The type's own, not placed in a template yet.
-          await service('Parking', 10, { templateId: kind.id })
+          // A template item belongs to its schedule template alone (D2): there is no item of the type itself.
+          const service = (name: string, order: number, scheduleTemplateId: number) =>
+            tx.templateItem.create({
+              data: { name, key: `${name}-${stamp}`, order, scheduleTemplateId, congregationId },
+            })
+          await service('Porte', 0, accueil.id)
+          await service('Zoom', 0, visio.id)
+          await service('Caméra', 5, visio.id)
 
           const counted = programmeTemplate(
             withProgrammeCounts(
@@ -125,11 +126,11 @@ describe('a type using several duties templates', () => {
       if (!(error instanceof Rollback)) throw error
     }
     expect(read).toEqual({
-      counted: { parts: 1, services: 4 },
-      offered: ['programme:Visite:1', 'duty:Accueil:2', 'duty:Visioconférence:2'],
+      counted: { parts: 1, services: 3 },
+      offered: ['programme:Visite:1', 'duty:Accueil:1', 'duty:Visioconférence:2'],
       schedules: [
         { kind: 'programme', name: 'Visite', template: 0, items: ['Discours'] },
-        { kind: 'duty', name: 'Accueil', template: 1, items: ['Porte', 'Parking'] },
+        { kind: 'duty', name: 'Accueil', template: 1, items: ['Porte'] },
         { kind: 'duty', name: 'Visioconférence', template: 2, items: ['Zoom', 'Caméra'] },
       ],
     })
@@ -151,7 +152,7 @@ describe('a type using several duties templates', () => {
             await tx.userAccount.create({ data: { email: `${stamp}@test.com`, password: 'x', congregationId } })
           ).id
           const kind = await tx.eventTemplate.create({
-            data: { name: 'Visite', key: stamp, weekDay: 3, startTime: '19:00', endTime: '21:00', congregationId },
+            data: { name: 'Visite', key: stamp, congregationId },
           })
           const programme = await tx.scheduleTemplate.create({
             data: { name: 'Visite', kind: 'programme', congregationId },
@@ -168,7 +169,7 @@ describe('a type using several duties templates', () => {
               { eventKindId: kind.id, scheduleTemplateId: empty.id, order: 3, congregationId },
             ],
           })
-          await tx.templatePart.create({
+          await tx.templateItem.create({
             data: {
               name: 'Discours',
               section: '',
@@ -178,24 +179,23 @@ describe('a type using several duties templates', () => {
               congregationId,
             },
           })
-          await tx.templateServicePart.create({
+          await tx.templateItem.create({
             data: { name: 'Porte', key: `porte-${stamp}`, order: 0, scheduleTemplateId: accueil.id, congregationId },
           })
-          await tx.templateServicePart.create({
+          await tx.templateItem.create({
             data: { name: 'Zoom', key: `zoom-${stamp}`, order: 0, scheduleTemplateId: visio.id, congregationId },
           })
-          const meeting = (day: string, status: string) =>
+          const meeting = (day: string) =>
             tx.event.create({
               data: {
                 name: 'Visite',
                 startDate: new Date(`${day}T17:00:00Z`),
                 endDate: new Date(`${day}T19:00:00Z`),
-                status,
                 templateId: kind.id,
                 congregationId,
               },
             })
-          const held = await meeting('2099-04-01', 'draft')
+          const held = await meeting('2099-04-01')
           // An empty schedule from the type's empty template, made first: its template is the type's, never adopted.
           const fromEmpty = await tx.schedule.create({
             data: {
@@ -211,7 +211,7 @@ describe('a type using several duties templates', () => {
           const byHand = await tx.schedule.create({
             data: { eventId: held.id, kind: 'duty', name: 'ZZ Accueil', order: 1, status: 'draft', congregationId },
           })
-          const published = await meeting('2099-04-08', 'released')
+          const published = await meeting('2099-04-08')
           const ctx = { congregationId, timezone: 'Europe/Paris', actorId }
           await createMeetingProgramme(db, held.id, ctx)
           await createMeetingProgramme(db, published.id, ctx)
