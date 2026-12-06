@@ -1,6 +1,11 @@
 import type JsZip from 'jszip'
 import { isScheduleKind, ScheduleKind, ScheduleStatus, UNNAMED_SCHEDULE_KEY } from '~/features/events'
-import { applyKindResponsibles, attachEventItems, syncTemplateScheduleTemplates } from '~/features/events/index.server'
+import {
+  applyKindResponsibles,
+  attachEventItems,
+  syncTemplateScheduleTemplates,
+  type UnattachedItem,
+} from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
@@ -149,7 +154,7 @@ async function withInheritedServiceResponsibles(
   const inheriting = [...responsibles].filter(([, roles]) => roles.programme != null && roles.service == null)
   if (inheriting.length === 0) return responsibles
   const kinds = await db.eventTemplate.findMany({
-    where: { id: { in: inheriting.map(([id]) => id) }, congregationId, serviceParts: { some: {} } },
+    where: { id: { in: inheriting.map(([id]) => id) }, congregationId, items: { some: { key: { not: null } } } },
     select: {
       id: true,
       scheduleTemplates: {
@@ -170,14 +175,13 @@ async function withInheritedServiceResponsibles(
 }
 
 /**
- * Last: it finds the items that came without a schedule, so every item must be in. An archive that carries its
- * schedules keeps their names and statuses, but for a template it touches: a template merged into one the congregation
- * had (`mergedTemplateIds`), or holding an item that came without a schedule template, is brought up to date by the
- * add_schedules migration's rule (its schedule templates take its name, and an older archive's responsibles, its items
- * join them). An item
- * that came without a schedule (a writer that skipped the dual write, a schedule this version could not restore) joins
- * its event's of its kind, made if missing; the other schedules keep their status. An archive that carries none (2.20
- * and older) gets that rule on every template and event it restored, statuses included, so restoring it gives what
+ * Last: it files the items that came without a schedule (`unattached`, from the item importers), so every item must be
+ * in. For a template it touches: a template merged into one the congregation had (`mergedTemplateIds`), or holding an
+ * item that came without a schedule template, is brought up to date by the add_schedules migration's rule (its
+ * schedule templates take its name, and an older archive's responsibles, its items join them). An item that came
+ * without a schedule (a writer that skipped the dual write, a schedule this version could not restore) joins its
+ * event's of its kind, made if missing; the other schedules keep their status. An archive that carries none (2.20 and
+ * older) gets that rule on every template and event it restored, statuses included, so restoring it gives what
  * migrating live data gives.
  */
 export async function settleImportedSchedules(
@@ -187,6 +191,8 @@ export async function settleImportedSchedules(
   mergedTemplateIds: number[] = [],
   /** The archive's type-level responsibles (importTemplateResponsibles). */
   archivedResponsibles: KindResponsibles = new Map(),
+  /** The items the restore left without a schedule, with their event and kind (importEventParts, importEventServiceParts). */
+  unattached: readonly UnattachedItem[] = [],
 ) {
   const carriesSchedules = zip.file('data/schedules.ndjson') != null
   // Only an archive without schedule templates gives responsibles (2.20 and older): a newer one carries them there.
@@ -197,15 +203,7 @@ export async function settleImportedSchedules(
   const templates = await db.eventTemplate.findMany({
     where: {
       congregationId,
-      ...(carriesSchedules
-        ? {
-            OR: [
-              { id: { in: mergedTemplateIds } },
-              { parts: { some: withoutTemplate } },
-              { serviceParts: { some: withoutTemplate } },
-            ],
-          }
-        : {}),
+      ...(carriesSchedules ? { OR: [{ id: { in: mergedTemplateIds } }, { items: { some: withoutTemplate } }] } : {}),
     },
     select: { id: true },
   })
@@ -223,21 +221,9 @@ export async function settleImportedSchedules(
     if (!carriesSchedules && roles != null) await applyKindResponsibles(db, template.id, congregationId, roles)
   }
 
-  const withoutSchedule = carriesSchedules ? { scheduleId: null } : {}
-  const events = await db.event.findMany({
-    where: {
-      congregationId,
-      OR: [{ eventParts: { some: withoutSchedule } }, { eventServiceParts: { some: withoutSchedule } }],
-    },
-    select: { id: true },
-  })
-  if (carriesSchedules && events.length > 0) {
-    logger.info(`Gave the items of ${events.length} restored event(s) the schedules they lacked`, { congregationId })
+  const eventIds = [...new Set(unattached.map(item => item.eventId))]
+  if (carriesSchedules && eventIds.length > 0) {
+    logger.info(`Gave the items of ${eventIds.length} restored event(s) the schedules they lacked`, { congregationId })
   }
-  await attachEventItems(
-    db,
-    events.map(event => event.id),
-    congregationId,
-    { keepStatuses: carriesSchedules },
-  )
+  await attachEventItems(db, unattached, congregationId, { keepStatuses: carriesSchedules })
 }

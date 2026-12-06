@@ -3,50 +3,46 @@ import { programmeTemplate } from '~/features/events/model/empty-meetings'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { kindOfSlot, type PartRoleKind } from '~/features/events/server/allowed-roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { createLogger } from '~/shared/infra/logger.server'
 
 // The template side reads its items (plan 9b): a template part or duty is a TemplateItem, written beside the old
-// TemplatePart / TemplateServicePart rows its triggers mirror (`legacyPartId` / `legacyServiceId`). The readers hand out
-// the old ids, which the forms post back and the item projection and the archive carry, until the writers move (9c).
-// The template item's own id travels as `templateItemId`: what an item made from the template points at (plan T12), and
-// what a repetition's assignees are keyed by already (only the archive turns them into the old ids).
-// Rooms have no item twin yet (TemplatePartRoom), so their one read stays on the old table, here (partRoomsOf).
-
-const logger = createLogger('template-item-reads')
+// TemplatePart / TemplateServicePart rows its triggers mirror (`legacyPartId` / `legacyServiceId`).
+//
+// The page ids keep the previous image's meaning for one release (plan 9c). A template read type's `id` is the
+// old row's id when the item has one, else the item's id negated: what the forms of a page post as `partId` / `roleId`
+// / `orderedIds`, so a tab that outlived the deploy, or a page of the previous image, posts what it always did, and a
+// negative id is one no legacy lookup can match. The item's own id travels as `templateItemId`: what the forms post
+// first, what the writers take (templateOfItem translates the rest), and what the item projection, an item made from
+// the template and a repetition's assignees point at (plan T12). A consumer on the server takes `templateItemId`, never
+// `id`. The page ids become item ids with the drop of the old tables (plan 9e), and then `id` is the item's own.
+// Rooms are read through the item twin (TemplateItemRoom, 9c).
 
 export type TemplateItemKind = 'part' | 'service'
 
-/** What classifies a template item: its schedule template's kind, else the legacy key it mirrors. */
+/** What classifies a template item: its schedule template's kind, else whether it has a catalogue key (a duty has one). */
 export interface TemplateItemKindFields {
   scheduleTemplate: { kind: string } | null
-  legacyPartId: number | null
-  legacyServiceId: number | null
+  key: string | null
 }
 
 /**
- * An item's kind (plan 9b): a programme's items are parts, a duty schedule's duties. An item no schedule template
- * holds (`scheduleTemplateId` null, still owned by its kind) is a part when it mirrors a part and a duty when it mirrors
- * a duty. Null for an item of neither: a reader leaves it out and logs it.
+ * An item's kind (plan 9b): a programme's items are parts, a duty schedule's duties. An item no schedule template holds
+ * (`scheduleTemplateId` null, still owned by its kind) is a duty when it has a catalogue key, a part when it has none:
+ * a part never has one, a duty always does, whether the old rows wrote it or the app did.
  */
-export function templateItemKind(item: TemplateItemKindFields): TemplateItemKind | null {
+export function templateItemKind(item: TemplateItemKindFields): TemplateItemKind {
   if (item.scheduleTemplate?.kind === ScheduleKind.Programme) return 'part'
   if (item.scheduleTemplate?.kind === ScheduleKind.Duty) return 'service'
-  if (item.legacyPartId != null) return 'part'
-  if (item.legacyServiceId != null) return 'service'
-  return null
+  return item.key == null ? 'part' : 'service'
 }
 
 // The same rule as templateItemKind, as where clauses: a reader filters in the query with these and counts with the function.
 /** The parts of a kind or of a schedule template: the items templateItemKind calls parts. */
 export const TEMPLATE_PART_ITEMS = {
-  OR: [
-    { scheduleTemplate: { kind: ScheduleKind.Programme } },
-    { scheduleTemplateId: null, legacyPartId: { not: null } },
-  ],
+  OR: [{ scheduleTemplate: { kind: ScheduleKind.Programme } }, { scheduleTemplateId: null, key: null }],
 } satisfies Prisma.TemplateItemWhereInput
 /** The duties of a kind or of a schedule template. */
 export const TEMPLATE_SERVICE_ITEMS = {
-  OR: [{ scheduleTemplate: { kind: ScheduleKind.Duty } }, { scheduleTemplateId: null, legacyServiceId: { not: null } }],
+  OR: [{ scheduleTemplate: { kind: ScheduleKind.Duty } }, { scheduleTemplateId: null, key: { not: null } }],
 } satisfies Prisma.TemplateItemWhereInput
 
 /** What a reader selects of a template item to project it: its kind, its keys, its allowed roles and its order. */
@@ -75,8 +71,9 @@ export const TEMPLATE_ITEM_SELECT = {
 
 export type TemplateItemRow = Prisma.TemplateItemGetPayload<{ select: typeof TEMPLATE_ITEM_SELECT }>
 
-/** A template part as the old TemplatePart reads: `id` is its legacy id, `templateItemId` the item's own. */
+/** A template part as the readers hand it out (see the header for `id` and `templateItemId`). */
 export interface TemplatePartRead {
+  /** The old row's id, or -templateItemId for an item with none. */
   id: number
   templateItemId: number
   name: string
@@ -94,8 +91,9 @@ export interface TemplatePartRead {
   allowedRoles: { roleId: number; asKind: PartRoleKind }[]
 }
 
-/** A duty as the old TemplateServicePart reads: `id` is its legacy id, `templateItemId` the item's own. */
+/** A duty as the readers hand it out (see the header for `id` and `templateItemId`). */
 export interface TemplateServiceRead {
+  /** The old row's id, or -templateItemId for an item with none. */
   id: number
   templateItemId: number
   name: string
@@ -109,26 +107,39 @@ export interface TemplateServiceRead {
   allowedRoles: { roleId: number }[]
 }
 
-/** The items of one kind among `items`, projected, in the old order: by `order`, then the legacy id. */
-function projectKind<K extends TemplateItemKind, R extends { id: number; order: number }>(
+/**
+ * The items of one kind among `items`, projected, in the order the old rows had: by `order`, then the old row's id, the
+ * items with none last, then the item's own id (never the page id, negative for those). Direct items (no old row) keep
+ * their place once the writers stop mirroring.
+ */
+function projectKind<R extends { templateItemId: number; order: number }>(
   items: TemplateItemRow[],
-  kind: K,
-  project: (item: TemplateItemRow, legacyId: number) => R,
+  kind: TemplateItemKind,
+  project: (item: TemplateItemRow) => R,
   legacyIdOf: (item: TemplateItemRow) => number | null,
 ): R[] {
-  const rows: R[] = []
-  for (const item of items) {
-    if (templateItemKind(item) !== kind) continue
-    const legacyId = legacyIdOf(item)
-    if (legacyId == null) {
-      // The triggers mirror every old row, so a kind's item without its legacy id is a bug: left out and logged, not
-      // thrown (a read the recurring job also makes).
-      logger.error('Template item without its legacy id', { templateItemId: item.id, kind })
-      continue
-    }
-    rows.push(project(item, legacyId))
-  }
-  return rows.sort((a, b) => a.order - b.order || a.id - b.id)
+  const rows = items
+    .filter(item => templateItemKind(item) === kind)
+    .map(item => ({ row: project(item), legacy: legacyIdOf(item) }))
+  return rows
+    .sort(
+      (a, b) =>
+        a.row.order - b.row.order || compareLegacy(a.legacy, b.legacy) || a.row.templateItemId - b.row.templateItemId,
+    )
+    .map(({ row }) => row)
+}
+
+/** The page id of an item: its old row's id, else the item's id negated (no legacy lookup can match it). */
+function pageIdOf(item: TemplateItemRow, legacyId: number | null): number {
+  return legacyId ?? -item.id
+}
+
+/** Ascending, the items without an old row last. */
+function compareLegacy(a: number | null, b: number | null): number {
+  if (a === b) return 0
+  if (a == null) return 1
+  if (b == null) return -1
+  return a - b
 }
 
 /** A list of template items' parts, as the old TemplatePart rows read (without rooms), in the old order. */
@@ -136,8 +147,8 @@ export function templatePartsOf(items: TemplateItemRow[]): TemplatePartRead[] {
   return projectKind(
     items,
     'part',
-    (item, id) => ({
-      id,
+    item => ({
+      id: pageIdOf(item, item.legacyPartId),
       templateItemId: item.id,
       name: item.name,
       section: item.section,
@@ -163,8 +174,8 @@ export function templateServicesOf(items: TemplateItemRow[]): TemplateServiceRea
   return projectKind(
     items,
     'service',
-    (item, id) => ({
-      id,
+    item => ({
+      id: pageIdOf(item, item.legacyServiceId),
       templateItemId: item.id,
       name: item.name,
       // A duty's key is never null: the mirror copies TemplateServicePart.key, which is NOT NULL.
@@ -188,8 +199,8 @@ export interface TemplatePartRoomRead {
 }
 
 /**
- * The rooms of these template parts, by the legacy id, for the parts' placement (give-programme's placesOf). The one read
- * the template side keeps on the old table: TemplatePartRoom has no item twin until the rooms move (plan 9b).
+ * The rooms of these template parts, by their item ids, for the parts' placement (give-programme's placesOf). Read from the
+ * items' room twin (TemplateItemRoom), which an old row's room rows are mirrored onto (plan 9c).
  */
 export async function partRoomsOf(
   db: TransactionClient,
@@ -198,13 +209,11 @@ export async function partRoomsOf(
 ): Promise<Map<number, TemplatePartRoomRead[]>> {
   const rooms = new Map<number, TemplatePartRoomRead[]>()
   if (partIds.length === 0) return rooms
-  const rows = await db.templatePartRoom.findMany({
-    where: { templatePartId: { in: partIds }, congregationId },
-    select: { templatePartId: true, roomId: true, room: { select: { name: true, key: true, order: true } } },
+  const items = await db.templateItem.findMany({
+    where: { id: { in: partIds }, congregationId },
+    select: { id: true, rooms: { select: { roomId: true, room: { select: { name: true, key: true, order: true } } } } },
   })
-  for (const row of rows) {
-    rooms.set(row.templatePartId, [...(rooms.get(row.templatePartId) ?? []), { roomId: row.roomId, room: row.room }])
-  }
+  for (const item of items) rooms.set(item.id, item.rooms)
   return rooms
 }
 
@@ -233,7 +242,7 @@ export function countItems(items: TemplateItemKindFields[]): TemplateItemCounts 
 /** What withProgrammeCounts reads of a kind: its items not placed in a schedule template, and its schedule templates. */
 export interface ProgrammeCountRow {
   key: string | null
-  items: { legacyPartId: number | null; legacyServiceId: number | null; scheduleTemplate: { kind: string } | null }[]
+  items: { key: string | null; scheduleTemplate: { kind: string } | null }[]
   scheduleTemplates: { scheduleTemplate: { kind: string; _count: { items: number } } }[]
 }
 

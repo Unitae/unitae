@@ -18,7 +18,6 @@ import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programm
 import {
   asEventPart,
   asEventServicePart,
-  ITEM_ORIGIN_INCLUDE,
   PART_ITEM_ORDER,
   PART_ITEMS,
   SERVICE_ITEM_ORDER,
@@ -70,7 +69,6 @@ export async function getEventProgramme(db: TransactionClient, eventId: number, 
     db.item.findMany({
       where: { eventId, congregationId, ...PART_ITEMS },
       include: {
-        ...ITEM_ORIGIN_INCLUDE,
         assignee: true,
         assistant: true,
         // archivedAt and the congregation: a speaker retired after being planned is flagged on the programme.
@@ -91,7 +89,7 @@ export async function getEventProgramme(db: TransactionClient, eventId: number, 
     }),
     db.item.findMany({
       where: { eventId, congregationId, ...SERVICE_ITEMS },
-      include: { ...ITEM_ORIGIN_INCLUDE, assignee: true, assigneeGroup: DUTY_HOLDER_SELECT.assigneeGroup },
+      include: { assignee: true, assigneeGroup: DUTY_HOLDER_SELECT.assigneeGroup },
       orderBy: SERVICE_ITEM_ORDER,
     }),
   ])

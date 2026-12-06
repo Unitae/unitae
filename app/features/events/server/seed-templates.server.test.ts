@@ -1,18 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Schedules are written beside the items (the schedules' expand step); their own tests cover them.
-vi.mock('~/features/events/server/schedules.server', () => ({
-  attachEventItems: vi.fn(),
-  deleteEventSchedules: vi.fn(),
-  eventScheduleId: vi.fn(),
-  setEventSchedulesStatus: vi.fn(),
-}))
+// The seed files each part and duty as a template item in its kind's schedule template of its sort (ensureKindScheduleTemplate,
+// mocked here: its own tests cover it). Nothing is written to the old template tables (plan 9c).
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
-  deleteTemplateScheduleTemplates: vi.fn(),
+  ensureKindScheduleTemplate: vi.fn(),
   syncTemplateScheduleTemplates: vi.fn(),
 }))
 
 const { seedDefaultTemplates } = await import('./seed-templates.server')
+const { ensureKindScheduleTemplate } = await import('~/features/events/server/schedule-templates.server')
 
 // Sentinel ids, far from any array index, so a linked presetId cannot be
 // mistaken for a coincidental match.
@@ -21,12 +17,19 @@ const SEEDED_PRESETS = [
   { id: 902, key: 'midweek-talk' },
   { id: 903, key: 'bible-reading' },
 ]
+// The schedule templates the mocked creator files items in, by sort.
+const PROGRAMME_SCHEDULE = 500
+const DUTY_SCHEDULE = 600
 
 function makeDb() {
+  let nextTemplateId = 10
   return {
     eventTemplate: {
       findFirst: vi.fn(),
-      create: vi.fn(),
+      create: vi.fn().mockImplementation(async () => ({ id: nextTemplateId++ })),
+    },
+    templateItem: {
+      createMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
     // The meetings' repetitions (8a-3a): their integration test reads them.
     congregation: { findFirst: vi.fn().mockResolvedValue({ timezone: 'Europe/Paris' } as never) },
@@ -41,15 +44,37 @@ function makeDb() {
   }
 }
 
+type SeededItem = {
+  name: string
+  section: string
+  order: number
+  durationMin: number
+  allowExternalSpeaker: boolean
+  presetId: number | null
+  congregationId: number
+  templateId: number
+  scheduleTemplateId: number
+  key?: string
+}
+
+/** The items the seed wrote for one template, of one sort: the parts (programme) or the duties (duty). */
+function itemsOf(db: ReturnType<typeof makeDb>, templateId: number, scheduleTemplateId: number): SeededItem[] {
+  return db.templateItem.createMany.mock.calls
+    .flatMap(([arg]) => (arg as { data: SeededItem[] }).data)
+    .filter(item => item.templateId === templateId && item.scheduleTemplateId === scheduleTemplateId)
+}
+
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(ensureKindScheduleTemplate).mockImplementation(async (_db, _templateId, _congregationId, kind) =>
+    kind === 'programme' ? PROGRAMME_SCHEDULE : DUTY_SCHEDULE,
+  )
 })
 
 describe('seedDefaultTemplates', () => {
   it('seeds all 4 templates when none exist', async () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 1, 'fr')
 
@@ -64,7 +89,6 @@ describe('seedDefaultTemplates', () => {
       .mockResolvedValueOnce(null as never) // weekend does not
       .mockResolvedValueOnce(null as never) // memorial does not
       .mockResolvedValueOnce(null as never) // freeform does not
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 1, 'fr')
 
@@ -83,7 +107,6 @@ describe('seedDefaultTemplates', () => {
   it('creates templates with names from message functions', async () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 1, 'fr')
 
@@ -96,7 +119,6 @@ describe('seedDefaultTemplates', () => {
   it('makes the seeded meetings count in attendance, the Mémorial apart, and nothing else', async () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 1, 'fr')
 
@@ -113,10 +135,9 @@ describe('seedDefaultTemplates', () => {
   })
 
   // Absences are rows of their own: a congregation gets no day-off template.
-  it('creates the freeform template with the right key, empty parts, and colour, and no day-off one', async () => {
+  it('creates the freeform template with the right key, colour and no items, and no day-off one', async () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 1, 'fr')
 
@@ -127,28 +148,33 @@ describe('seedDefaultTemplates', () => {
 
     expect(freeform.key).toBe('freeform')
     // The kind's own weekday, hours and flag are written by nothing (8a-3b): its recurrences carry them.
-    for (const column of ['isRecurring', 'weekDay', 'startTime', 'endTime', 'generatedUntil']) {
+    for (const column of [
+      'isRecurring',
+      'weekDay',
+      'startTime',
+      'endTime',
+      'generatedUntil',
+      'parts',
+      'serviceParts',
+    ]) {
       expect(freeform).not.toHaveProperty(column)
     }
     expect(freeform.color).toBe('#6366f1')
-    expect((freeform.parts as { create: unknown[] }).create).toEqual([])
-    expect((freeform.serviceParts as { create: unknown[] }).create).toEqual([])
+    expect(itemsOf(db, 13, PROGRAMME_SCHEDULE)).toEqual([])
+    expect(itemsOf(db, 13, DUTY_SCHEDULE)).toEqual([])
   })
 
-  it('creates parts with correct structure', async () => {
+  it('creates the parts as template items of the programme, with their structure', async () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 1, 'fr')
 
-    // Check the midweek template (first create call)
-    const midweekData = db.eventTemplate.create.mock.calls[0][0].data
-    const midweekParts = midweekData.parts.create
-
+    // The midweek template is the first created (id 10).
+    const midweekParts = itemsOf(db, 10, PROGRAMME_SCHEDULE)
     expect(midweekParts.length).toBe(12)
+    expect(ensureKindScheduleTemplate).toHaveBeenCalledWith(db, 10, 1, 'programme')
 
-    // First part: song and prayer
     expect(midweekParts[0]).toEqual({
       name: 'Cantique et prière',
       section: '',
@@ -157,6 +183,8 @@ describe('seedDefaultTemplates', () => {
       allowExternalSpeaker: false,
       presetId: 901,
       congregationId: 1,
+      templateId: 10,
+      scheduleTemplateId: PROGRAMME_SCHEDULE,
     })
 
     // Every part has name, section, order, durationMin, allowExternalSpeaker, congregationId
@@ -173,12 +201,11 @@ describe('seedDefaultTemplates', () => {
   it('links a seeded part to its preset', async () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 1, 'fr')
 
-    const midweekParts = db.eventTemplate.create.mock.calls[0][0].data.parts.create
-    expect(midweekParts.find((p: { name: string }) => p.name === 'Lecture de la Bible').presetId).toBe(903)
+    const midweekParts = itemsOf(db, 10, PROGRAMME_SCHEDULE)
+    expect(midweekParts.find(p => p.name === 'Lecture de la Bible')?.presetId).toBe(903)
   })
 
   it('leaves the ministry parts unlinked — their kind changes every week', async () => {
@@ -186,69 +213,58 @@ describe('seedDefaultTemplates', () => {
     // seed must not guess: a wrong preset sends a confidently wrong message.
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 1, 'fr')
 
-    const midweekParts = db.eventTemplate.create.mock.calls[0][0].data.parts.create
-    const ministry = midweekParts.filter((p: { section: string }) => p.section === 'Appliquons-nous au ministère')
+    const ministry = itemsOf(db, 10, PROGRAMME_SCHEDULE).filter(p => p.section === 'Appliquons-nous au ministère')
     expect(ministry).toHaveLength(3)
-    expect(ministry.every((p: { presetId: number | null }) => p.presetId === null)).toBe(true)
+    expect(ministry.every(p => p.presetId === null)).toBe(true)
   })
 
   it('leaves a part unlinked when its preset is missing rather than mislinking it', async () => {
     const db = makeDb()
     db.partPreset.findMany.mockResolvedValue([] as never)
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 1, 'fr')
 
-    const midweekParts = db.eventTemplate.create.mock.calls[0][0].data.parts.create
-    expect(midweekParts.every((p: { presetId: number | null }) => p.presetId === null)).toBe(true)
+    const midweekParts = itemsOf(db, 10, PROGRAMME_SCHEDULE)
+    expect(midweekParts.every(p => p.presetId === null)).toBe(true)
   })
 
-  it('creates service roles for each meeting template', async () => {
+  it('creates service roles as duties of the duty schedule template, for each meeting template', async () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 1, 'fr')
 
     // Only the meeting-style templates (first 3) carry the shared service roles;
     // the freeform template is a structural placeholder with none.
-    for (const call of db.eventTemplate.create.mock.calls.slice(0, 3)) {
-      const roles = call[0].data.serviceParts.create
+    expect(ensureKindScheduleTemplate).toHaveBeenCalledWith(db, 10, 1, 'duty')
+    for (const templateId of [10, 11, 12]) {
+      const roles = itemsOf(db, templateId, DUTY_SCHEDULE)
       expect(roles.length).toBe(4)
-      expect(roles.map((r: { key: string }) => r.key)).toEqual(['sono', 'stage', 'welcome', 'cleaning'])
+      expect(roles.map(r => r.key)).toEqual(['sono', 'stage', 'welcome', 'cleaning'])
     }
   })
 
-  it('passes the congregationId to the template, parts, and service roles', async () => {
+  it('passes the congregationId to the template and to every item', async () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 7, 'fr')
 
     for (const call of db.eventTemplate.create.mock.calls) {
-      const data = call[0].data
-      expect(data.congregationId).toBe(7)
-
-      for (const part of data.parts.create) {
-        expect(part.congregationId).toBe(7)
-      }
-
-      for (const role of data.serviceParts.create) {
-        expect(role.congregationId).toBe(7)
-      }
+      expect((call[0] as { data: { congregationId: number } }).data.congregationId).toBe(7)
+    }
+    for (const [arg] of db.templateItem.createMany.mock.calls) {
+      for (const item of (arg as { data: { congregationId: number }[] }).data) expect(item.congregationId).toBe(7)
     }
   })
 
   it('checks existence with the correct key and congregationId', async () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
-    db.eventTemplate.create.mockResolvedValue({} as never)
 
     await seedDefaultTemplates(db, 3, 'fr')
 

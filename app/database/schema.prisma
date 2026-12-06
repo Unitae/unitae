@@ -167,6 +167,7 @@ model Congregation {
   scheduleTemplateRooms           ScheduleTemplateRoom[]
   scheduleRooms                   ScheduleRoom[]
   templatePartRooms               TemplatePartRoom[]
+  templateItemRooms               TemplateItemRoom[]
   itemRooms                       ItemRoom[]
   partPresets                     PartPreset[]
   externalSpeakers                ExternalSpeaker[]
@@ -1639,6 +1640,7 @@ model TemplateItem {
 
   items        Item[]
   allowedRoles TemplateItemAllowedRole[]
+  rooms        TemplateItemRoom[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id])
   congregationId Int
@@ -1861,6 +1863,7 @@ model ScheduleTemplateRoom {
   scheduleTemplate   ScheduleTemplate   @relation(fields: [scheduleTemplateId], references: [id], onDelete: Cascade)
   scheduleTemplateId Int
   parts              TemplatePartRoom[]
+  items              TemplateItemRoom[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
   congregationId Int
@@ -1908,6 +1911,22 @@ model TemplatePartRoom {
   congregationId Int
 
   @@id([templatePartId, roomId])
+  @@index([roomId])
+}
+
+/// The rooms a template item is held in: the main room alone for the whole congregation, several in parallel. The item
+/// twin of TemplatePartRoom (plan 9c): an old row's room rows are mirrored onto it, and a directly written part gets its
+/// rooms from the item trigger.
+model TemplateItemRoom {
+  templateItem   TemplateItem         @relation(fields: [templateItemId], references: [id], onDelete: Cascade)
+  templateItemId Int
+  room           ScheduleTemplateRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  roomId         Int
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  @@id([templateItemId, roomId])
   @@index([roomId])
 }
 

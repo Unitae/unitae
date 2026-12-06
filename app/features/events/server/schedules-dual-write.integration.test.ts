@@ -109,14 +109,14 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
               where: { eventKindId: templateId },
               orderBy: { order: 'asc' },
               include: {
-                scheduleTemplate: { include: { _count: { select: { parts: true, serviceParts: true } } } },
+                scheduleTemplate: { include: { _count: { select: { items: true } } } },
               },
             })
             return links.map(({ scheduleTemplate }) => ({
               kind: scheduleTemplate.kind,
               name: scheduleTemplate.name,
               responsibleRoleId: scheduleTemplate.responsibleRoleId,
-              items: scheduleTemplate._count.parts + scheduleTemplate._count.serviceParts,
+              items: scheduleTemplate._count.items,
             }))
           },
         })

@@ -35,10 +35,8 @@ export async function deleteScheduleTemplate(
   const schedules = await db.schedule.count({ where: { scheduleTemplateId, congregationId } })
   // The board documents choosing it keep showing its schedules, which stay (6c): recorded in the audit below.
   const boardDocuments = await rehomeScheduleTemplateChoice(db, [scheduleTemplateId], congregationId)
-  // Its items first: one of a template no kind uses has no other owner (TemplatePart_owner_check).
-  const where = { scheduleTemplateId, congregationId }
-  const parts = await db.templatePart.deleteMany({ where })
-  const services = await db.templateServicePart.deleteMany({ where })
+  // Its items first: one of a template no kind uses has no other owner (the item owner check).
+  const items = await db.templateItem.deleteMany({ where: { scheduleTemplateId, congregationId } })
   await db.scheduleTemplate.delete({ where: { id_congregationId: { id: scheduleTemplateId, congregationId } } })
   const deleted = {
     name: template.name,
@@ -51,7 +49,7 @@ export async function deleteScheduleTemplate(
     actorId,
     entityType: 'ScheduleTemplate',
     entityId: scheduleTemplateId,
-    metadata: { ...deleted, items: parts.count + services.count, ...(boardDocuments.length > 0 && { boardDocuments }) },
+    metadata: { ...deleted, items: items.count, ...(boardDocuments.length > 0 && { boardDocuments }) },
   })
   return deleted
 }

@@ -4,6 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { unattachedItems } from '~/tests/helpers/unattached-items'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -259,7 +260,9 @@ describe('attachEventItems, a restore keeping its statuses', () => {
       })
       await db.eventPart.create({ data: { eventId: released, name: 'Discours', congregationId } })
 
-      await attachEventItems(db, [released], congregationId, { keepStatuses: true })
+      await attachEventItems(db, await unattachedItems(db, congregationId, [released]), congregationId, {
+        keepStatuses: true,
+      })
 
       const byKind = (await schedules(released)).map(({ kind, status }) => [kind, status]).sort()
       expect(byKind).toEqual([
@@ -350,20 +353,25 @@ describe('attachEventItems', () => {
       await db.eventPart.create({ data: { eventId: released, name: 'Lecture', congregationId } })
       await db.eventServicePart.create({ data: { eventId: released, name: 'Sono', congregationId } })
 
-      await attachEventItems(db, [released, empty], congregationId)
-      await attachEventItems(db, [released, empty], congregationId)
+      await attachEventItems(db, await unattachedItems(db, congregationId, [released, empty]), congregationId)
+      await attachEventItems(db, await unattachedItems(db, congregationId, [released, empty]), congregationId)
 
       const made = await schedules(released)
       expect(made).toMatchObject([
         { kind: 'programme', status: 'published' },
         { kind: 'duty', status: 'published' },
       ])
-      expect(await db.eventPart.findMany({ where: { eventId: released }, select: { scheduleId: true } })).toEqual([
-        { scheduleId: made[0].id },
-        { scheduleId: made[0].id },
-      ])
       expect(
-        await db.eventServicePart.findMany({ where: { eventId: released }, select: { scheduleId: true } }),
+        await db.item.findMany({
+          where: { eventId: released, legacyPartId: { not: null } },
+          select: { scheduleId: true },
+        }),
+      ).toEqual([{ scheduleId: made[0].id }, { scheduleId: made[0].id }])
+      expect(
+        await db.item.findMany({
+          where: { eventId: released, legacyServiceId: { not: null } },
+          select: { scheduleId: true },
+        }),
       ).toEqual([{ scheduleId: made[1].id }])
       expect(await schedules(empty)).toEqual([])
     })
@@ -382,13 +390,17 @@ describe('attachEventItems on schedules that exist', () => {
       await db.schedule.updateMany({ where: { eventId: taken }, data: { status: 'published' } })
       await db.schedule.updateMany({ where: { eventId: given }, data: { status: 'draft' } })
       await db.eventPart.create({ data: { eventId: taken, name: 'Discours', congregationId } })
+      await db.eventServicePart.create({ data: { eventId: given, name: 'Sono', congregationId } })
 
-      await attachEventItems(db, [taken, given], congregationId)
+      await attachEventItems(db, await unattachedItems(db, congregationId, [taken, given]), congregationId)
 
       expect(await schedules(taken)).toEqual([expect.objectContaining({ id: takenProgramme, status: 'draft' })])
-      expect(await db.eventPart.findMany({ where: { eventId: taken }, select: { scheduleId: true } })).toEqual([
-        { scheduleId: takenProgramme },
-      ])
+      expect(
+        await db.item.findMany({
+          where: { eventId: taken, legacyPartId: { not: null } },
+          select: { scheduleId: true },
+        }),
+      ).toEqual([{ scheduleId: takenProgramme }])
       expect((await schedules(given)).map(schedule => schedule.status)).toEqual(['published'])
     })
   })

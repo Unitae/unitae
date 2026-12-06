@@ -162,12 +162,13 @@ beforeAll(async () => {
         congregationId: primaryCongId,
       },
     })
-    speakerPartId = speakerPart.id
+    // The writers take the items the old rows mirror (plan 9c).
+    speakerPartId = (await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: speakerPart.id } })).id
 
     const service = await tx.templateServicePart.create({
       data: { name: 'Son', key: `son-${ts}`, templateId, congregationId: primaryCongId },
     })
-    servicePartId = service.id
+    servicePartId = (await tx.templateItem.findFirstOrThrow({ where: { legacyServiceId: service.id } })).id
   })
 
   await withScope(foreignCongId, async tx => {
@@ -190,13 +191,13 @@ beforeAll(async () => {
         congregationId: foreignCongId,
       },
     })
-    foreignTemplatePartId = foreignPart.id
+    foreignTemplatePartId = (await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: foreignPart.id } })).id
 
-    await tx.templatePartAllowedRole.create({
+    await tx.templateItemAllowedRole.create({
       data: {
-        partId: foreignTemplatePartId,
+        itemId: foreignTemplatePartId,
         roleId: foreignElderRoleId,
-        asKind: 'speaker',
+        slot: 'main',
         congregationId: foreignCongId,
       },
     })
@@ -280,18 +281,18 @@ describe('upsertTemplatePart + RLS (integration)', () => {
     )
 
     const rows = await withScope(primaryCongId, tx =>
-      tx.templatePartAllowedRole.findMany({
-        where: { partId: speakerPartId },
-        orderBy: [{ asKind: 'asc' }, { roleId: 'asc' }],
+      tx.templateItemAllowedRole.findMany({
+        where: { itemId: speakerPartId },
+        orderBy: [{ slot: 'asc' }, { roleId: 'asc' }],
       }),
     )
     expect(rows).toHaveLength(2)
-    expect(rows.map(r => r.asKind).sort()).toEqual(['reader', 'speaker'])
+    expect(rows.map(r => ASK_KIND[r.slot]).sort()).toEqual(['reader', 'speaker'])
   })
 
   it('does not see allowed-role rows from another congregation', async () => {
     const rows = await withScope(primaryCongId, tx =>
-      tx.templatePartAllowedRole.findMany({ where: { partId: foreignTemplatePartId } }),
+      tx.templateItemAllowedRole.findMany({ where: { itemId: foreignTemplatePartId } }),
     )
     expect(rows).toEqual([])
   })
@@ -310,9 +311,9 @@ describe('upsertTemplateServicePart + RLS (integration)', () => {
     )
 
     const rows = await withScope(primaryCongId, tx =>
-      tx.templateServicePartAllowedRole.findMany({ where: { servicePartId } }),
+      tx.templateItemAllowedRole.findMany({ where: { itemId: servicePartId } }),
     )
-    expect(rows).toEqual([{ servicePartId, roleId: elderRoleId, congregationId: primaryCongId }])
+    expect(rows).toEqual([{ itemId: servicePartId, roleId: elderRoleId, slot: 'main', congregationId: primaryCongId }])
   })
 })
 

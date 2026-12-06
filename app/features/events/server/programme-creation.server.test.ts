@@ -218,6 +218,8 @@ function asKind(
     ...row,
     id: row.id + 10000 * (legacy.legacyServiceId == null ? 1 : 2),
     ...legacy,
+    // A duty carries its catalogue key, which tells it from a part (templateItemKind).
+    key: legacy.legacyServiceId == null ? null : ((row as { key?: string }).key ?? `duty-${row.id}`),
     templateId: kind.id,
     presetId: row.presetId ?? null,
     allowedRoles: row.allowedRoles.map(role => ({

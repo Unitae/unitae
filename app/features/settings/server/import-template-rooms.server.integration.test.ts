@@ -19,7 +19,7 @@ const testDb = new PrismaClient({
 
 const { importScheduleTemplates, settleImportedSchedules } = await import('./import-schedules.server')
 const { importKindScheduleTemplates } = await import('./import-kind-schedule-templates.server')
-const { importTemplateParts } = await import('./import-event-templates.server')
+const { importTemplateParts } = await import('./import-template-items.server')
 const { importTemplateRooms } = await import('./import-template-rooms.server')
 
 class Rollback extends Error {}
@@ -68,7 +68,7 @@ async function restore(fill: (zip: JsZip) => void) {
       const label = (room: { key: string | null; name: string | null }) =>
         room.key === 'main' ? `main:${room.name ?? '-'}` : (room.name ?? '?')
       const rooms = await tx.scheduleTemplateRoom.findMany({ where: { scheduleTemplateId }, orderBy: { order: 'asc' } })
-      const parts = await tx.templatePart.findMany({
+      const parts = await tx.templateItem.findMany({
         where: { scheduleTemplateId },
         include: { rooms: { include: { room: true } } },
         orderBy: [{ order: 'asc' }, { id: 'asc' }],

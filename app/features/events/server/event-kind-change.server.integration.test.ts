@@ -412,7 +412,7 @@ describe('changeEventKind: what the dialog sends', () => {
   it('refuses a suggestion with nothing of its kind, which it never offers, rather than fail half way', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, weekendId, programme, duties }) => {
       const weekend = await suggestedBy(db, weekendId)
-      await db.templateServicePart.deleteMany({ where: { scheduleTemplateId: weekend.duty } })
+      await db.templateItem.deleteMany({ where: { scheduleTemplateId: weekend.duty } })
       const result = await changeEventKind(
         db,
         manages,

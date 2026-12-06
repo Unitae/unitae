@@ -5,9 +5,12 @@ import {
   makeRoomAtTemplateOrder,
   orderAtEndOf,
   placeExists,
+  postedIdOf,
   renameTemplateSection,
   reorderTemplateParts,
   reorderTemplateServices,
+  type TemplateItemOf,
+  templateOfItem,
   templatePartPlace,
 } from '~/features/events/index.server'
 import { renameSectionSchema } from '~/features/settings/schemas/schedule-template.schema'
@@ -79,14 +82,29 @@ export async function handleScheduleTemplateItem(
   // meanwhile.
   if (intent === 'reorder-parts' || intent === 'reorder-services') {
     const of = intent === 'reorder-parts' ? 'parts' : 'services'
-    const ids = readIds(formData.get('orderedIds'))
+    // The page sends the items' ids (`orderedItemIds`); a page of the previous image sends the old rows' (`orderedIds`).
+    const itemIds = readIds(formData.get('orderedItemIds'))
+    const ids = itemIds ?? readIds(formData.get('orderedIds'))
     if (ids == null) {
       logger.warn('handleScheduleTemplateItem: an unreadable order', { scheduleTemplateId, of, ...actor })
       return refused([m.settings_schedule_templates_order_stale()])
     }
-    const expected = new Set((of === 'parts' ? items.parts : items.services).map(item => item.id))
-    const unknown = ids.filter(id => !expected.has(id)).length
-    if (ids.length !== expected.size || new Set(ids).size !== ids.length || unknown > 0) {
+    const kind = of === 'parts' ? 'part' : 'service'
+    const translated = await Promise.all(
+      ids.map(id =>
+        templateOfItem(db, itemIds ? { templateItemId: id } : { legacyId: id }, kind, owner, congregationId),
+      ),
+    )
+    const found = translated.filter((ref): ref is TemplateItemOf => ref != null)
+    // The items of the template, by their own ids (the page ids of its rows are the old rows', negative for a direct item).
+    const expected = new Set((of === 'parts' ? items.parts : items.services).map(item => item.templateItemId))
+    const unknown = found.filter(ref => !expected.has(ref.id)).length
+    if (
+      found.length !== ids.length ||
+      ids.length !== expected.size ||
+      new Set(ids).size !== ids.length ||
+      unknown > 0
+    ) {
       logger.warn('handleScheduleTemplateItem: an order that is not the template’s', {
         scheduleTemplateId,
         of,
@@ -97,10 +115,11 @@ export async function handleScheduleTemplateItem(
       })
       return refused([m.settings_schedule_templates_order_stale()], 409)
     }
+    const itemIdsOrdered = found.map(ref => ref.id)
     const written =
       of === 'parts'
-        ? await reorderTemplateParts(db, congregationId, owner, ids)
-        : await reorderTemplateServices(db, congregationId, owner, ids)
+        ? await reorderTemplateParts(db, congregationId, owner, itemIdsOrdered)
+        : await reorderTemplateServices(db, congregationId, owner, itemIdsOrdered)
     if (!written) {
       logger.warn('handleScheduleTemplateItem: the order refused at write', { scheduleTemplateId, of, ...actor })
       return refused([m.settings_schedule_templates_order_stale()], 409)
@@ -138,11 +157,20 @@ export async function handleScheduleTemplateItem(
     return { kind: 'saved', message: m.settings_schedule_templates_section_renamed() }
   }
 
-  const partId = Number(formData.get('partId'))
-  const was =
-    intent === 'upsert-part' && Number.isInteger(partId) && partId > 0
-      ? await templatePartPlace(db, owner, partId, congregationId)
+  // The part the form names (plan 9c): its item, or the old row of a page of the previous image, translated to
+  // the item the writers take. A part posted that is not the template's, or an id that is not positive, is refused here
+  // before any write (plan 9c).
+  const posted =
+    intent === 'upsert-part'
+      ? { templateItemId: postedIdOf(formData.get('templateItemId')), legacyId: postedIdOf(formData.get('partId')) }
       : null
+  const part = posted == null ? null : await templateOfItem(db, posted, 'part', owner, congregationId)
+  if (posted != null && part == null && (posted.templateItemId != null || posted.legacyId != null)) {
+    logger.warn('handleScheduleTemplateItem: a part not of the template', { scheduleTemplateId, ...actor })
+    return refused([m.settings_template_item_not_in_template()])
+  }
+  const partId = part?.id ?? null
+  const was = partId == null ? null : await templatePartPlace(db, owner, partId, congregationId)
   if (intent === 'upsert-part') {
     // A template part's rooms are its room rows (« Où »), never a track.
     formData.set('partTrack', '')
@@ -154,11 +182,11 @@ export async function handleScheduleTemplateItem(
         logger.warn('handleScheduleTemplateItem: a room no longer there', { scheduleTemplateId, partId, ...actor })
         return refused([m.settings_schedule_templates_room_gone()], 409)
       }
-      const isNew = !formData.get('partId')
+      const isNew = part == null
       const moved = was != null && was.section !== partSection
       // An edited part is moved among what exists: a section renamed or emptied elsewhere since its form opened is
       // not there any more (a new part may bring its own, from « Ajouter une section »).
-      if (moved && !(await placeExists(db, owner, partSection, partId, congregationId))) {
+      if (moved && partId != null && !(await placeExists(db, owner, partSection, partId, congregationId))) {
         logger.warn('handleScheduleTemplateItem: a part moved to a section no longer there', {
           scheduleTemplateId,
           partId,

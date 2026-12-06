@@ -3,6 +3,7 @@ import JsZip from 'jszip'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { unattachedItems } from '~/tests/helpers/unattached-items'
 import { EntityIdMap } from './data-transfer.type'
 import type { KindResponsibles } from './import-template-responsibles.server'
 import { writeNdjsonFile } from './ndjson-archive'
@@ -18,8 +19,8 @@ const { importEventSchedules, importScheduleTemplates, settleImportedSchedules }
   './import-schedules.server'
 )
 const { importKindScheduleTemplates } = await import('./import-kind-schedule-templates.server')
-const { importEventParts, importEventServiceParts } = await import('./import-events.server')
-const { importTemplateParts } = await import('./import-event-templates.server')
+const { importEventParts, importEventServiceParts } = await import('./import-event-items.server')
+const { importTemplateParts } = await import('./import-template-items.server')
 const { syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
 
 class Rollback extends Error {}
@@ -96,7 +97,7 @@ const schedulesOf = (db: TransactionClient) =>
       key: true,
       status: true,
       scheduleTemplateId: true,
-      _count: { select: { parts: true, serviceParts: true } },
+      _count: { select: { items: true } },
     },
     orderBy: { order: 'asc' },
   })
@@ -223,7 +224,7 @@ describe('importing the schedules of a 2.21 archive', () => {
       const zip = new JsZip()
       writeNdjsonFile(zip, 'schedules', [])
 
-      await settleImportedSchedules(zip, db, congregationId)
+      await settleImportedSchedules(zip, db, congregationId, [], new Map(), await unattachedItems(db, congregationId))
 
       expect(await db.scheduleTemplate.findUnique({ where: { id: named.id }, select: { name: true } })).toEqual({
         name: 'Commémoration',
@@ -249,7 +250,14 @@ describe('importing the schedules of a 2.21 archive', () => {
 describe('settling the schedules of an archive that carries none (2.20 and older)', () => {
   it('gives the restored templates and events the schedules the migration gives live ones', async () => {
     await restored(async ({ db, congregationId, roleId, releasedId, responsibles }) => {
-      await settleImportedSchedules(new JsZip(), db, congregationId, [], responsibles)
+      await settleImportedSchedules(
+        new JsZip(),
+        db,
+        congregationId,
+        [],
+        responsibles,
+        await unattachedItems(db, congregationId),
+      )
 
       expect(
         await db.scheduleTemplate.findMany({
@@ -261,12 +269,12 @@ describe('settling the schedules of an archive that carries none (2.20 and older
         { kind: 'duty', name: null, key: 'services', responsibleRoleId: roleId },
       ])
       expect(await schedulesOf(db)).toMatchObject([
-        { eventId: releasedId, kind: 'programme', status: 'published', _count: { parts: 1, serviceParts: 0 } },
-        { eventId: releasedId, kind: 'duty', status: 'published', _count: { parts: 0, serviceParts: 1 } },
+        { eventId: releasedId, kind: 'programme', status: 'published', _count: { items: 1 } },
+        { eventId: releasedId, kind: 'duty', status: 'published', _count: { items: 1 } },
       ])
       expect(
-        (await db.templatePart.count({ where: { scheduleTemplateId: null } })) +
-          (await db.templateServicePart.count({ where: { scheduleTemplateId: null } })),
+        (await db.templateItem.count({ where: { scheduleTemplateId: null } })) +
+          (await db.templateItem.count({ where: { scheduleTemplateId: null } })),
       ).toBe(0)
     })
   })
@@ -275,7 +283,14 @@ describe('settling the schedules of an archive that carries none (2.20 and older
   // gives its duties schedule template, as the upgrade did on live data; no type-level row is written (plan 9a).
   it('keeps the programme responsible on the duties of a kind naming only that one, past a later save', async () => {
     await restored(async ({ db, congregationId, roleId, templateId, responsibles }) => {
-      await settleImportedSchedules(new JsZip(), db, congregationId, [], responsibles)
+      await settleImportedSchedules(
+        new JsZip(),
+        db,
+        congregationId,
+        [],
+        responsibles,
+        await unattachedItems(db, congregationId),
+      )
       await syncTemplateScheduleTemplates(db, templateId, congregationId)
 
       expect(await db.templateResponsible.count({ where: { templateId } })).toBe(0)
@@ -298,7 +313,14 @@ describe('settling the schedules of an archive that carries none (2.20 and older
         data: { responsibleRoleId: roleId },
       })
 
-      await settleImportedSchedules(new JsZip(), db, congregationId, [], responsibles)
+      await settleImportedSchedules(
+        new JsZip(),
+        db,
+        congregationId,
+        [],
+        responsibles,
+        await unattachedItems(db, congregationId),
+      )
 
       const kept = await db.scheduleTemplate.findFirstOrThrow({ where: { eventKinds: { some: { eventKindId: own } } } })
       expect(kept.responsibleRoleId).toBe(roleId)
@@ -311,7 +333,14 @@ describe('settling the schedules of an archive that carries none (2.20 and older
       const service = (await db.role.create({ data: { key: `svc-${templateId}`, name: 'S', congregationId } })).id
       const responsibles = new Map([[templateId, { programme: roleId, service }]])
 
-      await settleImportedSchedules(new JsZip(), db, congregationId, [], responsibles)
+      await settleImportedSchedules(
+        new JsZip(),
+        db,
+        congregationId,
+        [],
+        responsibles,
+        await unattachedItems(db, congregationId),
+      )
 
       expect(
         await db.scheduleTemplate.findMany({ select: { kind: true, responsibleRoleId: true }, orderBy: { id: 'asc' } }),
@@ -328,7 +357,14 @@ describe('settling the schedules of an archive that carries none (2.20 and older
     await restored(async ({ db, congregationId, roleId, templateId, responsibles }) => {
       await syncTemplateScheduleTemplates(db, templateId, congregationId)
 
-      await settleImportedSchedules(new JsZip(), db, congregationId, [templateId], responsibles)
+      await settleImportedSchedules(
+        new JsZip(),
+        db,
+        congregationId,
+        [templateId],
+        responsibles,
+        await unattachedItems(db, congregationId),
+      )
 
       expect(
         await db.scheduleTemplate.findMany({ select: { kind: true, responsibleRoleId: true }, orderBy: { id: 'asc' } }),
@@ -361,7 +397,14 @@ describe('restoring a 2.21 archive exported before the duties had their own resp
 
       await importScheduleTemplates(zip, db, idMap, congregationId)
       await importKindScheduleTemplates(zip, db, idMap, congregationId)
-      await settleImportedSchedules(zip, db, congregationId, [], responsibles)
+      await settleImportedSchedules(
+        zip,
+        db,
+        congregationId,
+        [],
+        responsibles,
+        await unattachedItems(db, congregationId),
+      )
       // A later write of the kind leaves its schedule templates' responsibles to « Modèles de planning ».
       await syncTemplateScheduleTemplates(db, templateId, congregationId)
 
@@ -395,7 +438,14 @@ describe('restoring a 2.21 archive exported before the duties had their own resp
 
         await importScheduleTemplates(zip, db, idMap, congregationId)
         const merged = await importKindScheduleTemplates(zip, db, idMap, congregationId)
-        await settleImportedSchedules(zip, db, congregationId, merged, responsibles)
+        await settleImportedSchedules(
+          zip,
+          db,
+          congregationId,
+          merged,
+          responsibles,
+          await unattachedItems(db, congregationId),
+        )
 
         expect(merged).toEqual([templateId])
         const duties = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'duty' } })
@@ -411,7 +461,14 @@ describe('restoring a 2.21 archive exported before the duties had their own resp
       const zip = new JsZip()
       writeNdjsonFile(zip, 'schedules', [])
 
-      await settleImportedSchedules(zip, db, congregationId, [], responsibles)
+      await settleImportedSchedules(
+        zip,
+        db,
+        congregationId,
+        [],
+        responsibles,
+        await unattachedItems(db, congregationId),
+      )
 
       expect(await db.templateResponsible.count({ where: { templateId, scope: 'service' } })).toBe(0)
       expect((await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'duty' } })).responsibleRoleId).toBeNull()
@@ -463,7 +520,7 @@ describe('restoring a 2.21 archive into templates that already have schedule tem
         },
       ])
       await importTemplateParts(zip, db, idMap, congregationId)
-      expect(await db.templatePart.findFirst({ where: { order: 99 }, select: { scheduleTemplateId: true } })).toEqual({
+      expect(await db.templateItem.findFirst({ where: { order: 99 }, select: { scheduleTemplateId: true } })).toEqual({
         scheduleTemplateId: seeded.find(row => row.kind === 'programme')?.id,
       })
     })
@@ -501,7 +558,14 @@ describe('restoring an archive whose schedule templates hold their responsibles'
 
         await importScheduleTemplates(zip, db, idMap, congregationId)
         const merged = await importKindScheduleTemplates(zip, db, idMap, congregationId)
-        await settleImportedSchedules(zip, db, congregationId, merged, responsibles)
+        await settleImportedSchedules(
+          zip,
+          db,
+          congregationId,
+          merged,
+          responsibles,
+          await unattachedItems(db, congregationId),
+        )
 
         const programme = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'programme' } })
         expect(programme.responsibleRoleId).toBe(archived === 'changed' ? page : null)
@@ -661,7 +725,8 @@ describe('restoring a 2.21 archive that a real export could not have written', (
         { id: duties, key: 'services', status: 'draft' },
       ])
       expect(
-        await db.eventPart.findMany({
+        await db.item.findMany({
+          where: { name: 'Discours' },
           select: { name: true, order: true, scheduleId: true },
           orderBy: { order: 'asc' },
         }),
@@ -670,7 +735,11 @@ describe('restoring a 2.21 archive that a real export could not have written', (
         { name: 'Discours', order: 32, scheduleId: null },
       ])
       expect(
-        await db.eventServicePart.findMany({ select: { name: true, scheduleId: true }, orderBy: { order: 'asc' } }),
+        await db.item.findMany({
+          where: { name: { in: ['Sono', 'Accueil'] } },
+          select: { name: true, scheduleId: true },
+          orderBy: { order: 'asc' },
+        }),
       ).toEqual([
         { name: 'Sono', scheduleId: duties },
         { name: 'Accueil', scheduleId: null },
@@ -683,19 +752,19 @@ describe('restoring a 2.21 archive that a real export could not have written', (
       const archived = await db.schedule.create({
         data: { eventId: emptyId, kind: 'programme', key: 'programme', status: 'published', congregationId },
       })
-      await db.eventPart.create({
+      await db.item.create({
         data: { eventId: emptyId, scheduleId: archived.id, name: 'Discours', congregationId },
       })
-      await db.eventPart.create({ data: { eventId: emptyId, name: 'Lecture', congregationId } })
+      await db.item.create({ data: { eventId: emptyId, name: 'Lecture', congregationId } })
       const zip = new JsZip()
       writeNdjsonFile(zip, 'schedules', [])
 
-      await settleImportedSchedules(zip, db, congregationId)
+      await settleImportedSchedules(zip, db, congregationId, [], new Map(), await unattachedItems(db, congregationId))
 
       expect(await db.schedule.findMany({ where: { eventId: emptyId }, select: { id: true, status: true } })).toEqual([
         { id: archived.id, status: 'published' },
       ])
-      expect(await db.eventPart.count({ where: { eventId: emptyId, scheduleId: archived.id } })).toBe(2)
+      expect(await db.item.count({ where: { eventId: emptyId, scheduleId: archived.id } })).toBe(2)
     })
   })
 })

@@ -30,12 +30,6 @@ const db = {
       return Promise.resolve({ id: 700 + created.length })
     }),
   },
-  // The template duty restored as each legacy service: 200 → 2000, 210 → 2100.
-  templateItem: {
-    findMany: vi.fn(({ where }: { where: { legacyServiceId: { in: number[] } } }) =>
-      Promise.resolve(where.legacyServiceId.in.map(id => ({ id: id * 10, legacyServiceId: id }))),
-    ),
-  },
   event: {
     update: vi.fn((args: { where: unknown; data: Record<string, unknown> }) => {
       updated.push(args)
@@ -195,8 +189,8 @@ describe('importRecurrenceRules', () => {
     map.set('event-kind-fields', 4, 40)
     map.set('event-kind-fields', 5, 41)
     map.set('members', 50, 500)
-    map.set('programme-template-service-roles', 20, 200)
-    map.set('programme-template-service-roles', 21, 210)
+    map.set('programme-template-service-roles', 20, 2000)
+    map.set('programme-template-service-roles', 21, 2100)
 
     await importRecurrenceRules({} as never, db as never, map, 7)
 

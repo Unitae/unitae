@@ -6,94 +6,131 @@ import {
   ScheduleKind,
   UNNAMED_SCHEDULE_KEY,
 } from '~/features/events/model/schedule.type'
+import { TEMPLATE_PART_ITEMS, TEMPLATE_SERVICE_ITEMS } from '~/features/events/server/template-item-reads.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A template's schedule templates, written beside its own items until the readers move over. The rule
-// is the add_schedules migration's, for one template: keep the two in step. The sync makes and keeps up to date one
-// schedule template of each kind, the type's first of it; a type may use more duties templates since 6b-2 (« Utiliser »
-// on its page): the sync never makes or renames those, though it moves the type's own items into its first template of
-// their kind. The lock below keeps two syncs from making the same one twice.
+// A template's schedule templates, and where its items sit in them (plan 9c). The rule is the add_schedules migration's,
+// for one template: keep the two in step. The sync makes and keeps up to date one schedule template of each kind, the
+// type's first of it; a type may use more duties templates since 6b-2 (« Utiliser » on its page): the sync never makes or
+// renames those, though it moves the type's own items into its first template of their kind. The lock below keeps two
+// syncs (or a writer filing a new item) from making the same one twice.
+
+/** The kind's rows of a sort: its items, by the sort the schedule template they sit in gives (template-item-reads). */
+const SORT_ITEMS: Record<ScheduleKind, typeof TEMPLATE_PART_ITEMS | typeof TEMPLATE_SERVICE_ITEMS> = {
+  [ScheduleKind.Programme]: TEMPLATE_PART_ITEMS,
+  [ScheduleKind.Duty]: TEMPLATE_SERVICE_ITEMS,
+}
 
 /**
- * Gives a template the schedule templates its items call for, and brings them up to date: a programme one named after
- * it when it has parts, a duty one when it has services (no name: the catalogue names it), suggested by it in that
- * order. Each starts with no responsible, the managers': Réglages › « Modèles de planning » gives it one (6b-1b), a
- * type holding no responsibles of its own besides D54's (plan 9a). Names are written on creation only: « Modèles de
- * planning » owns them after. Its items join the one of their kind. Never a system template's (the freeform one, which the
- * migration names by its key). Idempotent.
+ * Locks a template's row, the one creator of its schedule templates: every path that makes one of a kind's goes through
+ * here, inside the caller's transaction (the order of every path that creates events of a template).
  */
-export async function syncTemplateScheduleTemplates(db: TransactionClient, templateId: number, congregationId: number) {
-  // Two writers syncing one template at the same moment would each make its schedule templates: inside the caller's
-  // transaction, its row is locked first (the order of every path that creates events of a template).
+async function lockTemplate(db: TransactionClient, templateId: number, congregationId: number) {
   await db.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${templateId} AND "congregationId" = ${congregationId} FOR UPDATE`
+}
+
+/**
+ * Makes the kind's schedule template of a sort, named after the type for a programme (none for a duty: the catalogue
+ * names it), suggested by the type, its schedule joining the type's new events (followLinkedScheduleTemplate). The only
+ * creator: the sync and the writers that file a new item both call it.
+ */
+export async function createKindScheduleTemplate(
+  db: TransactionClient,
+  template: { id: number; name: string },
+  congregationId: number,
+  kind: ScheduleKind,
+): Promise<number> {
+  const name = kind === ScheduleKind.Programme ? template.name : null
+  const created = await db.scheduleTemplate.create({
+    data: {
+      name,
+      key: name == null ? UNNAMED_SCHEDULE_KEY[kind] : null,
+      kind,
+      congregationId,
+      eventKinds: { create: { eventKindId: template.id, order: SCHEDULE_ORDER[kind], congregationId } },
+    },
+  })
+  // Its schedule joins the type's new events: the board documents showing the type show it too (6c). These rewrites
+  // leave no audit, unlike « Utiliser » on the type's page.
+  await followLinkedScheduleTemplate(db, template.id, created.id, congregationId)
+  return created.id
+}
+
+/**
+ * The schedule template a new item of the kind's sort is filed in: the type's first of the sort, made when missing
+ * (through createKindScheduleTemplate). Null for a type that holds no schedule templates of its own (a built-in one).
+ */
+export async function ensureKindScheduleTemplate(
+  db: TransactionClient,
+  templateId: number,
+  congregationId: number,
+  kind: ScheduleKind,
+): Promise<number | null> {
+  await lockTemplate(db, templateId, congregationId)
   const template = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
     select: {
       key: true,
       name: true,
-      _count: { select: { parts: true, serviceParts: true } },
       scheduleTemplates: {
         orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
-        select: { scheduleTemplate: { select: { id: true, kind: true, name: true, responsibleRoleId: true } } },
+        select: { scheduleTemplate: { select: { id: true, kind: true } } },
+      },
+    },
+  })
+  if (!template || isSystemTemplate(template.key)) return null
+  const existing = template.scheduleTemplates.find(link => link.scheduleTemplate.kind === kind)?.scheduleTemplate
+  if (existing) return existing.id
+  return createKindScheduleTemplate(db, { id: templateId, name: template.name }, congregationId, kind)
+}
+
+/**
+ * Gives a template the schedule templates its items call for, and brings them up to date: a programme one named after
+ * it when it has parts, a duty one when it has services (no name: the catalogue names it), suggested by it in that
+ * order. Each starts with no responsible: Réglages › « Modèles de planning » gives it one (6b-1b), a type holding no
+ * responsibles of its own besides D54's (plan 9a). Names are written on creation only: « Modèles de planning » owns them
+ * after. Its items, the ones of its kind with no schedule template included, are filed in the one of their sort.
+ * Never a system template's (the freeform one, which the migration names by its key). Idempotent.
+ */
+export async function syncTemplateScheduleTemplates(db: TransactionClient, templateId: number, congregationId: number) {
+  // Two writers syncing one template at the same moment would each make its schedule templates: inside the caller's
+  // transaction, its row is locked first.
+  await lockTemplate(db, templateId, congregationId)
+  const template = await db.eventTemplate.findFirst({
+    where: { id: templateId, congregationId },
+    select: {
+      key: true,
+      name: true,
+      scheduleTemplates: {
+        orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
+        select: { scheduleTemplate: { select: { id: true, kind: true } } },
       },
     },
   })
   if (!template || isSystemTemplate(template.key)) return
 
-  const wanted = {
-    [ScheduleKind.Programme]: { hasItems: template._count.parts > 0, name: template.name },
-    [ScheduleKind.Duty]: { hasItems: template._count.serviceParts > 0, name: null },
-  }
-
   for (const kind of SCHEDULE_KINDS) {
     const existing = template.scheduleTemplates.find(link => link.scheduleTemplate.kind === kind)?.scheduleTemplate
-    await syncScheduleTemplate(db, { templateId, congregationId, kind, existing, ...wanted[kind] })
-  }
-}
-
-/** One kind of a template's schedule template: brought up to date, or made when its items call for it. */
-async function syncScheduleTemplate(
-  db: TransactionClient,
-  input: {
-    templateId: number
-    congregationId: number
-    kind: ScheduleKind
-    existing: { id: number; name: string | null; responsibleRoleId: number | null } | undefined
-    hasItems: boolean
-    name: string | null
-  },
-) {
-  const { templateId, congregationId, kind, existing, hasItems, name } = input
-  let scheduleTemplateId: number
-  if (existing) {
-    scheduleTemplateId = existing.id
-    // Its name and responsible belong to Réglages › « Modèles de planning » (6a, 6b-1b): the kind gives them on
-    // creation only.
-  } else if (hasItems) {
-    const created = await db.scheduleTemplate.create({
-      data: {
-        name,
-        key: name == null ? UNNAMED_SCHEDULE_KEY[kind] : null,
-        kind,
+    const hasItems =
+      (await db.templateItem.count({ where: { templateId, congregationId, AND: [SORT_ITEMS[kind]] } })) > 0
+    const scheduleTemplateId =
+      existing?.id ??
+      (hasItems
+        ? await createKindScheduleTemplate(db, { id: templateId, name: template.name }, congregationId, kind)
+        : null)
+    if (scheduleTemplateId == null) continue
+    // The kind's own items of this sort that are not in it yet (rows with no schedule template, or in another one).
+    await db.templateItem.updateMany({
+      where: {
+        templateId,
         congregationId,
-        eventKinds: { create: { eventKindId: templateId, order: SCHEDULE_ORDER[kind], congregationId } },
+        AND: [
+          SORT_ITEMS[kind],
+          { OR: [{ scheduleTemplateId: null }, { scheduleTemplateId: { not: scheduleTemplateId } }] },
+        ],
       },
+      data: { scheduleTemplateId },
     })
-    scheduleTemplateId = created.id
-    // Its schedule joins the type's new events: the board documents showing the type show it too (6c). These rewrites
-    // leave no audit, unlike « Utiliser » on the type's page.
-    await followLinkedScheduleTemplate(db, templateId, created.id, congregationId)
-  } else return
-
-  const elsewhere = {
-    templateId,
-    congregationId,
-    OR: [{ scheduleTemplateId: null }, { scheduleTemplateId: { not: scheduleTemplateId } }],
-  }
-  if (kind === ScheduleKind.Programme) {
-    await db.templatePart.updateMany({ where: elsewhere, data: { scheduleTemplateId } })
-  } else {
-    await db.templateServicePart.updateMany({ where: elsewhere, data: { scheduleTemplateId } })
   }
 }
 
@@ -140,8 +177,8 @@ export async function applyKindResponsibles(
 
 /**
  * Deletes the schedule templates only this template suggests: they go with it, every item in them first — the kind's
- * own rows and those a template holds under no kind (6b-1), which could not be left with no owner. The kind's rows in
- * a template another kind uses stay there, as that template's own. The board documents choosing the templates going
+ * own items and those a template holds under no kind (6b-1), which could not be left with no owner. The kind's items in
+ * a template another type uses stay there, as that template's own. The board documents choosing the templates going
  * are moved onto their schedules first (6c, rehomeScheduleTemplateChoice): returned, for the deletion's audit.
  */
 export async function deleteTemplateScheduleTemplates(
@@ -160,15 +197,14 @@ export async function deleteTemplateScheduleTemplates(
   // The board documents choosing them keep showing their schedules, which stay (6c).
   const boardDocuments = await rehomeScheduleTemplateChoice(db, ids, congregationId)
   if (ids.length > 0) {
-    const where = { scheduleTemplateId: { in: ids }, congregationId }
-    await db.templatePart.deleteMany({ where })
-    await db.templateServicePart.deleteMany({ where })
+    await db.templateItem.deleteMany({ where: { scheduleTemplateId: { in: ids }, congregationId } })
     await db.scheduleTemplate.deleteMany({ where: { id: { in: ids }, congregationId } })
   }
-  // Its rows in the templates other types still use become those templates' own (6b-2): the kind's cascade would take
+  // Its items in the templates other types still use become those templates' own (6b-2): the kind's cascade would take
   // them out of a template another type gives its meetings.
-  const kept = { templateId, scheduleTemplateId: { not: null }, congregationId }
-  await db.templatePart.updateMany({ where: kept, data: { templateId: null } })
-  await db.templateServicePart.updateMany({ where: kept, data: { templateId: null } })
+  await db.templateItem.updateMany({
+    where: { templateId, scheduleTemplateId: { not: null }, congregationId },
+    data: { templateId: null },
+  })
   return { boardDocuments }
 }

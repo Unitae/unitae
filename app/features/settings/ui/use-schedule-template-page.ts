@@ -4,7 +4,10 @@ import { toast } from 'sonner'
 import * as m from '~/i18n/paraglide/messages'
 import type { ItemKind, PartDraft } from './ScheduleTemplateItemList'
 
-/** The item open at the panel's second level: one of the template's, or a new one (`id: null`). */
+/**
+ * The item open at the panel's second level: one of the template's, or a new one (`id: null`). `id` is the item's own
+ * id (`templateItemId`), never a page id: the address names the item the same whatever its old row (plan 9c).
+ */
 export interface OpenItem {
   kind: ItemKind
   id: number | null
@@ -15,10 +18,11 @@ export interface OpenItem {
 /** A new part's starting point in the address: kept by a reload, dropped with the item. */
 const DRAFT_PARAMS = ['section', 'order'] as const
 
+// The address names an item by its template item id, always positive (`part-12`).
 const ITEM = /^(part|service)-(\d+)$/
 const NEW_ITEM = /^new-(part|service)$/
 
-/** The item the address opens: one of the template's (`part-12`), or a new one with its starting point. */
+/** The item the address opens: one of the template's by its item id (`part-12`), or a new one with its starting point. */
 export function readItem(params: URLSearchParams): OpenItem | null {
   const value = params.get('item')
   const existing = value?.match(ITEM)

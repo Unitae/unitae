@@ -4,8 +4,9 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // A schedule template no kind uses (6a-1c-2) has items of its own: « Modèles de planning » writes its parts and
-// services under no kind, mirrored into template items like any, its parts in its main room. It cannot be deleted from
-// under them. In a congregation of its own, rolled back.
+// services under no kind, written as template items directly (plan 9c), its parts in its main room. Its deletion goes through
+// the app, which takes its items first (deleteScheduleTemplate): the database itself no longer refuses a delete under
+// them, since the old tables' owner checks went (plan 9c). In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -17,6 +18,7 @@ const testDb = new PrismaClient({
 
 const { handleScheduleTemplateItem } = await import('./schedule-template-item-action.server')
 const { getScheduleTemplateItems } = await import('./schedule-template-items.queries')
+const { deleteScheduleTemplate } = await import('~/features/events/index.server')
 
 class Rollback extends Error {}
 
@@ -42,7 +44,7 @@ interface Read {
   foreignKept: boolean
   adopted: string[]
   services: { name: string; templateId: number | null; mirrored: boolean }[]
-  deleteRefused: boolean
+  deletedWithItems: boolean
 }
 
 describe('a schedule template no kind uses', () => {
@@ -89,7 +91,7 @@ describe('a schedule template no kind uses', () => {
             actor,
           )
           const names = async () => (await getScheduleTemplateItems(db, programme.id, congregationId))?.parts ?? []
-          const rows = await tx.templatePart.findMany({
+          const rows = await tx.templateItem.findMany({
             where: { scheduleTemplateId: programme.id },
             orderBy: { order: 'asc' },
             include: { rooms: { include: { room: true } } },
@@ -111,31 +113,36 @@ describe('a schedule template no kind uses', () => {
           await handleScheduleTemplateItem(
             db,
             programme.id,
-            form({ intent: 'reorder-parts', orderedIds: JSON.stringify([...ids].reverse()) }),
+            form({ intent: 'reorder-parts', orderedItemIds: JSON.stringify([...ids].reverse()) }),
             actor,
           )
           const afterReorder = (await names()).map(each => each.name)
           await handleScheduleTemplateItem(
             db,
             programme.id,
-            form({ intent: 'delete-part', partId: String(ids[0]) }),
+            form({ intent: 'delete-part', templateItemId: String(ids[0]) }),
             actor,
           )
           const afterDelete = (await names()).map(each => each.name)
 
           // Edited in place, then moved to a section another part carries; another template's part is not its own.
-          await part({ partId: String(ids[1]), partName: 'Prière finale', partSection: 'Après-midi', partOrder: '' })
+          await part({
+            templateItemId: String(ids[1]),
+            partName: 'Prière finale',
+            partSection: 'Après-midi',
+            partOrder: '',
+          })
           await part({ partName: 'Cantique', partSection: 'Soir', partOrder: '' })
-          await part({ partId: String(ids[1]), partName: 'Prière finale', partSection: 'Soir', partOrder: '' })
+          await part({ templateItemId: String(ids[1]), partName: 'Prière finale', partSection: 'Soir', partOrder: '' })
           const placed = (await names()).map(each => `${each.section}:${each.name}`)
-          const elsewhere = await tx.templatePart.findFirstOrThrow({ where: { scheduleTemplateId: other.id } })
+          const elsewhere = await tx.templateItem.findFirstOrThrow({ where: { scheduleTemplateId: other.id } })
           const foreign = await handleScheduleTemplateItem(
             db,
             programme.id,
-            form({ intent: 'delete-part', partId: String(elsewhere.id) }),
+            form({ intent: 'delete-part', templateItemId: String(elsewhere.id) }),
             actor,
           )
-          const foreignKept = (await tx.templatePart.count({ where: { id: elsewhere.id } })) === 1
+          const foreignKept = (await tx.templateItem.count({ where: { id: elsewhere.id } })) === 1
 
           // A second service, then the two in the other order.
           await handleScheduleTemplateItem(
@@ -145,7 +152,7 @@ describe('a schedule template no kind uses', () => {
             actor,
           )
           const serviceIds = (
-            await tx.templateServicePart.findMany({
+            await tx.templateItem.findMany({
               where: { scheduleTemplateId: duties.id },
               orderBy: { order: 'asc' },
             })
@@ -153,10 +160,10 @@ describe('a schedule template no kind uses', () => {
           await handleScheduleTemplateItem(
             db,
             duties.id,
-            form({ intent: 'reorder-services', orderedIds: JSON.stringify([...serviceIds].reverse()) }),
+            form({ intent: 'reorder-services', orderedItemIds: JSON.stringify([...serviceIds].reverse()) }),
             actor,
           )
-          const services = await tx.templateServicePart.findMany({
+          const services = await tx.templateItem.findMany({
             where: { scheduleTemplateId: duties.id },
             orderBy: { order: 'asc' },
           })
@@ -175,14 +182,14 @@ describe('a schedule template no kind uses', () => {
           await part({ partName: 'Conclusion', partSection: '', partOrder: '' })
           const adopted = (await names()).map(each => `${each.name}:${each.templateId === kind.id ? 'kind' : 'own'}`)
 
-          let deleteRefused = false
-          try {
-            await tx.$executeRawUnsafe('SAVEPOINT before_delete')
-            await tx.scheduleTemplate.delete({ where: { id: programme.id } })
-          } catch {
-            deleteRefused = true
-            await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT before_delete')
-          }
+          // Deleted through the app, which takes the items first: the template and its parts are gone.
+          await tx.$executeRawUnsafe('SAVEPOINT before_delete')
+          const removed = await deleteScheduleTemplate(tx, programme.id, congregationId, actor.id)
+          const deletedWithItems =
+            removed != null &&
+            (await tx.scheduleTemplate.count({ where: { id: programme.id } })) === 0 &&
+            (await tx.templateItem.count({ where: { scheduleTemplateId: programme.id } })) === 0
+          await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT before_delete')
 
           read = {
             written,
@@ -206,7 +213,7 @@ describe('a schedule template no kind uses', () => {
               templateId: row.templateId,
               mirrored: serviceMirrors.some(mirror => mirror.legacyServiceId === row.id),
             })),
-            deleteRefused,
+            deletedWithItems,
           }
           throw new Rollback()
         },
@@ -218,8 +225,8 @@ describe('a schedule template no kind uses', () => {
     if (read == null) throw new Error('nothing read')
     expect(read.written).toEqual(['saved', 'saved', 'saved'])
     expect(read.parts).toEqual([
-      { name: 'Discours', section: 'Matin', templateId: null, mirrored: true, rooms: ['main'] },
-      { name: 'Prière', section: 'Matin', templateId: null, mirrored: true, rooms: ['main'] },
+      { name: 'Discours', section: 'Matin', templateId: null, mirrored: false, rooms: ['main'] },
+      { name: 'Prière', section: 'Matin', templateId: null, mirrored: false, rooms: ['main'] },
     ])
     expect(read.listed).toEqual(['Discours', 'Prière'])
     expect(read.afterRename).toEqual(['Après-midi', 'Après-midi'])
@@ -230,9 +237,9 @@ describe('a schedule template no kind uses', () => {
     // A part added once a kind uses the template is the template's alone too (6b-1).
     expect(read.adopted).toEqual(['Cantique:own', 'Prière finale:own', 'Conclusion:own'])
     expect(read.services).toEqual([
-      { name: 'Son', templateId: null, mirrored: true },
-      { name: 'Zoom', templateId: null, mirrored: true },
+      { name: 'Son', templateId: null, mirrored: false },
+      { name: 'Zoom', templateId: null, mirrored: false },
     ])
-    expect(read.deleteRefused).toBe(true)
+    expect(read.deletedWithItems).toBe(true)
   })
 })

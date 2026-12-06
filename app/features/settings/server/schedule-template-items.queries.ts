@@ -33,7 +33,8 @@ export async function getScheduleTemplateItems(
   if (template == null) return null
   const kindId = template.eventKinds[0]?.eventKindId ?? null
   const own = { ...ownerWhere({ scheduleTemplateId, templateId: kindId }), congregationId }
-  // Its items, read as the old parts and duties (template-item-reads): the legacy ids the page keys its forms by.
+  // Its items, read as the old parts and duties (template-item-reads): the page ids its forms key by, and each item's
+  // own id as `templateItemId`, which the writers take.
   const [items, roles, presets] = await Promise.all([
     db.templateItem.findMany({ where: own, select: TEMPLATE_ITEM_SELECT }),
     listRoles(db, congregationId),
@@ -60,17 +61,17 @@ export async function getScheduleTemplateItems(
           }),
           partRoomsOf(
             db,
-            parts.map(part => part.id),
+            parts.map(part => part.templateItemId),
             congregationId,
           ),
         ])
       : [[], new Map<number, { roomId: number }[]>()]
   const heldRooms = [...held.values()].flat()
-  const roomIdsOf = (partId: number) => (held.get(partId) ?? []).map(row => row.roomId)
+  const roomIdsOf = (templateItemId: number) => (held.get(templateItemId) ?? []).map(row => row.roomId)
   return {
     kind: template.kind,
     kindId,
-    parts: parts.map(part => ({ ...part, roomIds: roomIdsOf(part.id) })),
+    parts: parts.map(part => ({ ...part, roomIds: roomIdsOf(part.templateItemId) })),
     /** Its rooms, the main room first: its name null until someone names it (read « Salle principale »). */
     rooms: rooms.map(room => ({
       id: room.id,

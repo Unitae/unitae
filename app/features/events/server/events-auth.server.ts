@@ -6,6 +6,7 @@ import {
   SERVICE_ITEMS,
 } from '~/features/events/server/item-projection.server'
 import { canFillSchedule, responsibleKindIds } from '~/features/events/server/schedule-rights.server'
+import { TEMPLATE_PART_ITEMS, TEMPLATE_SERVICE_ITEMS } from '~/features/events/server/template-item-reads.server'
 import { type ItemOwner, ownerWhere } from '~/features/events/server/template-owner'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -96,34 +97,72 @@ export async function resolveEventItem(
   return (await assignmentBelongsToEvent(db, kind, id, eventId, congregationId)) ? id : null
 }
 
+/** The kind of a template item the editor and the writers name: a part of a programme, or a duty of a duties template. */
+export type TemplateItemKindName = 'part' | 'service'
+
+/** The template item a request names, of the kind and owner it was checked against (plan 9c). */
+export interface TemplateItemOf {
+  id: number
+}
+
+const TEMPLATE_KIND_ITEMS = { part: TEMPLATE_PART_ITEMS, service: TEMPLATE_SERVICE_ITEMS } as const
+
 /**
- * Whether a template's part or service really belongs to the template the caller was authorised on — the template
- * editor's counterpart of assignmentBelongsToEvent. A template's responsible may edit it, while the writers find a
- * part or a service by (id, congregationId) alone.
+ * A posted id as the request sent it (plan 9c): null when the field is absent or empty, else the number. A
+ * non-positive number is kept, not read as absent: templateOfItem refuses it, so the caller refuses the request before
+ * any write (a `numberOrNull` that maps it to null would let a create through).
+ */
+export function postedIdOf(value: FormDataEntryValue | null | undefined): number | null {
+  if (value == null || value === '') return null
+  return Number(value)
+}
+
+/**
+ * The template item a template editor's request names, of the kind, within the owner's items (plan 9c). The
+ * item's own id (`templateItemId`) wins, and is what the forms post; without it, an old row's id (`legacyId`) is
+ * translated through the legacy key the item mirrors, the previous image's only path. A non-positive or malformed id
+ * is refused (null), never read as a lookup that could match another row. Null for none, for an id that is not the
+ * owner's, or for an item of another kind. The one call that reads and checks, so no route takes the first without
+ * the second.
+ */
+export async function templateOfItem(
+  db: TransactionClient,
+  posted: { templateItemId?: number | null; legacyId?: number | null },
+  kind: TemplateItemKindName,
+  owner: ItemOwner,
+  congregationId: number,
+): Promise<TemplateItemOf | null> {
+  const useItem = posted.templateItemId != null
+  const key = useItem ? posted.templateItemId : posted.legacyId
+  if (key == null || !Number.isInteger(key) || key <= 0) {
+    logger.warn('templateOfItem: an id that is not a positive whole number', { kind, owner, congregationId })
+    return null
+  }
+  const named = useItem ? { id: key } : kind === 'service' ? { legacyServiceId: key } : { legacyPartId: key }
+  const row = await db.templateItem.findFirst({
+    where: { ...named, AND: [TEMPLATE_KIND_ITEMS[kind]], ...ownerWhere(owner), congregationId },
+    select: { id: true },
+  })
+  if (row == null) {
+    logger.warn('templateOfItem: item not the authorised template’s', { kind, owner, congregationId })
+    return null
+  }
+  return { id: row.id }
+}
+
+/**
+ * Whether a template's part or service (by its item's id) really belongs to the template the caller was authorised on —
+ * the template editor's counterpart of assignmentBelongsToEvent. A template's responsible may edit it, while the writers
+ * find a part or a service by (id, congregationId) alone.
  */
 export async function templateItemBelongsToTemplate(
   db: TransactionClient,
-  kind: 'part' | 'service',
-  id: number,
+  kind: TemplateItemKindName,
+  itemId: number,
   owner: ItemOwner,
   congregationId: number,
 ): Promise<boolean> {
-  if (!Number.isInteger(id)) return false
-
-  // The id the editor posts is the old row's (its legacy key, plan 9b): the template item mirroring it is found by that.
-  const legacy = kind === 'service' ? { legacyServiceId: id } : { legacyPartId: id }
-  const where = { ...legacy, ...ownerWhere(owner), congregationId }
-  const row = await db.templateItem.findFirst({ where, select: { id: true } })
-
-  if (row == null) {
-    logger.warn('templateItemBelongsToTemplate: item does not belong to the authorised template', {
-      kind,
-      id,
-      owner,
-      congregationId,
-    })
-  }
-  return row != null
+  return (await templateOfItem(db, { templateItemId: itemId }, kind, owner, congregationId)) != null
 }
 
 /**

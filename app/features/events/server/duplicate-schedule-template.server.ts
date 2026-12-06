@@ -1,6 +1,5 @@
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { scheduleTemplateNameTaken } from '~/features/events/server/create-schedule-template.server'
-import { setTemplateDutyHolderKinds, templateDutyHolderKinds } from '~/features/events/server/duty-holder-kinds.server'
 import { setTemplatePartRooms } from '~/features/events/server/template-rooms.server'
 import * as m from '~/i18n/paraglide/messages'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
@@ -22,11 +21,16 @@ export async function duplicateScheduleTemplate(
     where: { id: scheduleTemplateId, congregationId },
     include: {
       rooms: { orderBy: [{ order: 'asc' }, { id: 'asc' }] },
-      parts: {
-        orderBy: [{ order: 'asc' }, { id: 'asc' }],
+      items: {
+        // The order the old rows had: by order, then the old row's id (the items with none last), then the item's own.
+        orderBy: [
+          { order: 'asc' },
+          { legacyPartId: { sort: 'asc', nulls: 'last' } },
+          { legacyServiceId: { sort: 'asc', nulls: 'last' } },
+          { id: 'asc' },
+        ],
         include: { allowedRoles: true, rooms: { select: { roomId: true } } },
       },
-      serviceParts: { orderBy: [{ order: 'asc' }, { id: 'asc' }], include: { allowedRoles: true } },
     },
   })
   if (source == null) return null
@@ -38,60 +42,42 @@ export async function duplicateScheduleTemplate(
   })
   const roomIds = await copyRooms(db, source.rooms, id, congregationId)
 
-  for (const part of source.parts) {
-    const copy = await db.templatePart.create({
+  for (const item of source.items) {
+    const copy = await db.templateItem.create({
       data: {
-        name: part.name,
-        section: part.section,
-        track: part.track,
-        trackOrder: part.trackOrder,
-        order: part.order,
-        durationMin: part.durationMin,
-        allowExternalSpeaker: part.allowExternalSpeaker,
-        speakerLabel: part.speakerLabel,
-        readerLabel: part.readerLabel,
-        presetId: part.presetId,
+        name: item.name,
+        // A duty's key is its catalogue's: the copy's is made unique as it always was.
+        key: source.kind === ScheduleKind.Duty ? `${item.key}-copy-${Date.now()}` : null,
+        section: item.section,
+        track: item.track,
+        trackOrder: item.trackOrder,
+        order: item.order,
+        durationMin: item.durationMin,
+        allowExternalSpeaker: item.allowExternalSpeaker,
+        speakerLabel: item.speakerLabel,
+        readerLabel: item.readerLabel,
+        allowsGroup: item.allowsGroup,
+        allowsText: item.allowsText,
+        presetId: source.kind === ScheduleKind.Programme ? item.presetId : null,
         templateId: null,
         scheduleTemplateId: id,
         congregationId,
       },
     })
-    if (part.allowedRoles.length > 0) {
-      await db.templatePartAllowedRole.createMany({
-        data: part.allowedRoles.map(role => ({
-          partId: copy.id,
+    if (item.allowedRoles.length > 0) {
+      await db.templateItemAllowedRole.createMany({
+        data: item.allowedRoles.map(role => ({
+          itemId: copy.id,
           roleId: role.roleId,
-          asKind: role.asKind,
+          slot: role.slot,
           congregationId,
         })),
       })
     }
     // Its rooms as the source's: the part comes with the main room alone (its trigger), the rest is set over it.
-    const held = part.rooms.flatMap(row => roomIds.get(row.roomId) ?? [])
-    if (held.length > 0) await setTemplatePartRooms(db, id, copy.id, held, congregationId)
-  }
-  const holders = await templateDutyHolderKinds(
-    db,
-    source.serviceParts.map(service => service.id),
-    congregationId,
-  )
-  for (const service of source.serviceParts) {
-    const copy = await db.templateServicePart.create({
-      data: {
-        name: service.name,
-        key: `${service.key}-copy-${Date.now()}`,
-        order: service.order,
-        templateId: null,
-        scheduleTemplateId: id,
-        congregationId,
-      },
-    })
-    const kinds = holders.get(service.id)
-    if (kinds != null) await setTemplateDutyHolderKinds(db, copy.id, kinds, congregationId)
-    if (service.allowedRoles.length > 0) {
-      await db.templateServicePartAllowedRole.createMany({
-        data: service.allowedRoles.map(role => ({ servicePartId: copy.id, roleId: role.roleId, congregationId })),
-      })
+    const held = item.rooms.flatMap(row => roomIds.get(row.roomId) ?? [])
+    if (source.kind === ScheduleKind.Programme && held.length > 0) {
+      await setTemplatePartRooms(db, id, copy.id, held, congregationId)
     }
   }
 

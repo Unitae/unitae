@@ -81,14 +81,13 @@ export async function importRecurrenceRules(
 
   const faults: Record<RuleFault, number[]> = { kind: [], weekday: [], hours: [], validity: [] }
   const withoutValues: number[] = []
-  const duties = await restoredDuties(db, rules, idMap, congregationId)
   for (const rule of rules) {
     const data = readRule(rule, idMap.getOptional('programme-templates', rule.eventKindId))
     if (typeof data === 'string') {
       faults[data].push(rule.id)
       continue
     }
-    const values = restoreValues(rule, idMap, duties)
+    const values = restoreValues(rule, idMap)
     if (values.dropped) withoutValues.push(rule.id)
     const created = await db.recurrenceRule.create({
       data: {
@@ -182,29 +181,8 @@ function instantOf(value: unknown): Date | null {
   return Number.isNaN(instant.getTime()) ? null : instant
 }
 
-/** Each restored template duty by its restored template service: what an archived assignee's key comes back as. */
-async function restoredDuties(
-  db: TransactionClient,
-  rules: ArchivedRule[],
-  idMap: EntityIdMap,
-  congregationId: number,
-): Promise<Map<number, number>> {
-  const services = rules.flatMap(rule =>
-    Object.keys(readRuleAssignees(rule.assignees)).flatMap(key => {
-      const id = idMap.getOptional('programme-template-service-roles', Number(key))
-      return id == null ? [] : [id]
-    }),
-  )
-  if (services.length === 0) return new Map()
-  const items = await db.templateItem.findMany({
-    where: { congregationId, legacyServiceId: { in: services } },
-    select: { id: true, legacyServiceId: true },
-  })
-  return new Map(items.flatMap(item => (item.legacyServiceId == null ? [] : [[item.legacyServiceId, item.id]])))
-}
-
 /** A repetition's answers and assignees re-pointed through the restored questions, duties and people. */
-function restoreValues(rule: ArchivedRule, idMap: EntityIdMap, duties: Map<number, number>): RestoredValues {
+function restoreValues(rule: ArchivedRule, idMap: EntityIdMap): RestoredValues {
   const member = (id: number | null) => (id == null ? null : idMap.getOptional('members', id))
   const fieldValues: RuleAnswers = {}
   const assignees: RuleAssignees = {}
@@ -219,8 +197,8 @@ function restoreValues(rule: ArchivedRule, idMap: EntityIdMap, duties: Map<numbe
     fieldValues[fieldId] = { value: answer.value, memberId }
   }
   for (const [key, archivedMember] of Object.entries(readRuleAssignees(rule.assignees))) {
-    const service = idMap.getOptional('programme-template-service-roles', Number(key))
-    const duty = service == null ? undefined : duties.get(service)
+    // The archived duty's template item, as restored.
+    const duty = idMap.getOptional('programme-template-service-roles', Number(key))
     const memberId = member(archivedMember)
     if (duty == null || memberId == null) {
       dropped = true

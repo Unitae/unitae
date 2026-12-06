@@ -64,8 +64,7 @@ async function roundTrip(): Promise<ReadBack> {
         const midweek = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
         const [first, second] = await tx.templateItem.findMany({
           where: {
-            legacyServiceId: { not: null },
-            scheduleTemplate: { eventKinds: { some: { eventKindId: midweek.id } } },
+            scheduleTemplate: { kind: 'duty', eventKinds: { some: { eventKindId: midweek.id } } },
           },
           orderBy: { id: 'asc' },
           take: 2,
@@ -118,7 +117,7 @@ async function roundTrip(): Promise<ReadBack> {
           tx.templateItem.findFirst({
             where: {
               name,
-              legacyServiceId: { not: null },
+              key: { not: null },
               congregationId: targetId,
               scheduleTemplate: { eventKinds: { some: { eventKind: { key: 'midweek-meeting' } } } },
             },

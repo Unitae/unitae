@@ -108,6 +108,7 @@ export const TENANT_MODELS = [
   'scheduleTemplateRoom',
   'scheduleRoom',
   'templatePartRoom',
+  'templateItemRoom',
   'itemRoom',
   'auditLog',
   'dataDeletionRecord',

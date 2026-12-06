@@ -4,6 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { type ItemTables, readNewItems, readOldItems } from '~/tests/helpers/item-mirror'
 import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { unattachedItems } from '~/tests/helpers/unattached-items'
 
 // Parts and duties are one item (plan T12). The writers write the item tables alone; triggers still copy every write of
 // the eight old item tables into TemplateItem, Item and their allowed roles, and that copy is what these check. The
@@ -18,7 +19,7 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { seedDefaultTemplates } = await import('./seed-templates.server')
+const { seedLegacyDefaultTemplates } = await import('~/tests/helpers/legacy-seed-templates')
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const { addPartAssignment, addServicePartAssignment } = await import('./event-parts.server')
 const { changeEventKind } = await import('./event-kind-change.server')
@@ -45,7 +46,11 @@ interface Fixture {
   roleId: number
 }
 
-/** The rows a trigger made: every new row with a legacy key. The writers' own rows have none. */
+/**
+ * The rows a trigger made: every new row with a legacy key. The writers' own rows have none. A template item's schedule
+ * template is left out of the comparison: since plan 9c the schedule template sync files the items itself, on the
+ * new table only, so the old rows lag behind on that column (by change, as the header of 20261220090000 says).
+ */
 function mirroredRowsOnly(tables: ItemTables): ItemTables {
   const legacy = (rows: Record<string, unknown>[]) => rows.filter(row => row.k !== null)
   return {
@@ -53,6 +58,15 @@ function mirroredRowsOnly(tables: ItemTables): ItemTables {
     templateItemRoles: legacy(tables.templateItemRoles),
     items: legacy(tables.items),
     itemRoles: legacy(tables.itemRoles),
+  }
+}
+
+/** The tables without the filing: a template item's schedule template, an item's schedule and its stamp (attaching one writes the items alone, so the old rows stay as they were; a directly written item is stamped when it is written). */
+function withoutFiling(tables: ItemTables): ItemTables {
+  return {
+    ...tables,
+    templateItems: tables.templateItems.map(({ scheduleTemplateId: _filed, ...row }) => row),
+    items: tables.items.map(({ scheduleId: _scheduled, updatedAt: _touched, ...row }) => row),
   }
 }
 
@@ -68,7 +82,7 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
           await tx.userAccount.create({ data: { email: `${stamp}@test.com`, password: 'x', congregationId } })
         ).id
         const db = tx as unknown as TransactionClient
-        await seedDefaultTemplates(db, congregationId, 'fr')
+        await seedLegacyDefaultTemplates(db, congregationId, 'fr')
         // The seed writes no allowed roles: one role in both slots of every part and on every duty, so the four
         // allowed-role tables have rows to mirror.
         const role = await tx.role.create({ data: { key: `brother-${stamp}`, name: 'brother', congregationId } })
@@ -92,7 +106,7 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
           actorId,
           inStep: async () => {
             const [old, mirrored] = [await readOldItems(tx, congregationId), await readNewItems(tx, congregationId)]
-            expect(mirroredRowsOnly(mirrored)).toEqual(old)
+            expect(withoutFiling(mirroredRowsOnly(mirrored))).toEqual(withoutFiling(old))
           },
           templateId: async key => (await tx.eventTemplate.findFirstOrThrow({ where: { key } })).id,
           roleId: role.id,
@@ -231,7 +245,7 @@ describe('old item tables mirrored into the new ones', () => {
   })
 
   it('removes one slot of allowed roles and keeps the other, on templates, programmes and duties', async () => {
-    await inCongregation(async ({ db, congregationId, actorId, inStep, templateId, roleId }) => {
+    await inCongregation(async ({ db, congregationId, actorId, templateId, roleId }) => {
       const midweek = await templateId('midweek-meeting')
       const templatePart = await db.templatePart.findFirstOrThrow({ where: { templateId: midweek } })
       const templateService = await db.templateServicePart.findFirstOrThrow({ where: { templateId: midweek } })
@@ -246,8 +260,9 @@ describe('old item tables mirrored into the new ones', () => {
       })
 
       // The template and the programme's old rows: the triggers mirror both.
-      await setTemplatePartAllowedRoles(db, templatePart.id, 'reader', [], congregationId)
-      await inStep()
+      const templateItem = await db.templateItem.findFirstOrThrow({ where: { legacyPartId: templatePart.id } })
+      // The writer edits the item alone (plan 9c): the old row keeps its reader, so the tables are not in step here.
+      await setTemplatePartAllowedRoles(db, templateItem.id, 'reader', [], congregationId)
       const slots = async (where: object) =>
         (await db.templateItemAllowedRole.findMany({ where, select: { slot: true } })).map(row => row.slot)
       expect(await slots({ item: { legacyPartId: templatePart.id }, roleId })).toEqual(['main'])
@@ -433,7 +448,7 @@ describe('old item tables mirrored into the new ones', () => {
         },
       })
       const part = await db.eventPart.create({ data: { eventId: event.id, name: 'Lecture', order: 2, congregationId } })
-      await attachEventItems(db, [event.id], congregationId)
+      await attachEventItems(db, await unattachedItems(db, congregationId, [event.id]), congregationId)
       await db.eventPart.update({ where: { id: part.id }, data: { assigneeId: member.id, topic: 'Actes 2' } })
 
       expect(

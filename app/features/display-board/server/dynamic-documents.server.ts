@@ -30,7 +30,6 @@ import {
   asEventServicePart,
   type EventViewer,
   ITEM_KIND,
-  ITEM_ORIGIN_INCLUDE,
   ITEM_ROOMS,
   type LastWeekMeeting,
   listLastWeekAttendance,
@@ -552,7 +551,6 @@ function programmeItems(withServices: boolean) {
   return {
     where: { ...(withServices ? SCHEDULED_ITEMS : PART_ITEMS), ...VISIBLE_ITEM },
     include: {
-      ...ITEM_ORIGIN_INCLUDE,
       ...ITEM_KIND,
       assignee: { select: userSelect },
       assistant: { select: userSelect },

@@ -14,8 +14,8 @@ const { importDutyHolders } = await import('./import-duty-holders.server')
 const { EntityIdMap } = await import('./data-transfer.type')
 
 const db = {
-  templateItem: { updateMany: vi.fn() },
-  item: { updateMany: vi.fn() },
+  templateItem: { update: vi.fn() },
+  item: { update: vi.fn() },
 }
 
 beforeEach(() => {
@@ -47,17 +47,17 @@ describe('importDutyHolders', () => {
       },
     ]
     await importDutyHolders({} as never, db as never, mapped(), 1)
-    expect(db.templateItem.updateMany).toHaveBeenCalledWith({
-      where: { legacyServiceId: 30, congregationId: 1 },
+    expect(db.templateItem.update).toHaveBeenCalledWith({
+      where: { id_congregationId: { id: 30, congregationId: 1 } },
       data: { allowsGroup: true, allowsText: false },
     })
-    expect(db.item.updateMany.mock.calls.map(([args]) => args)).toEqual([
+    expect(db.item.update.mock.calls.map(([args]) => args)).toEqual([
       {
-        where: { legacyServiceId: 50, congregationId: 1 },
+        where: { id_congregationId: { id: 50, congregationId: 1 } },
         data: { allowsGroup: true, allowsText: true, assigneeGroupId: 90, assigneeText: null },
       },
       {
-        where: { legacyServiceId: 60, congregationId: 1 },
+        where: { id_congregationId: { id: 60, congregationId: 1 } },
         data: { allowsGroup: false, allowsText: true, assigneeGroupId: null, assigneeText: 'Vénissieux' },
       },
     ])
@@ -71,8 +71,8 @@ describe('importDutyHolders', () => {
       { id: 7, allowsGroup: true, allowsText: true, assigneeGroupId: 9 },
     ]
     await importDutyHolders({} as never, db as never, mapped(), 1)
-    expect(db.templateItem.updateMany).not.toHaveBeenCalled()
-    expect(db.item.updateMany).not.toHaveBeenCalled()
+    expect(db.templateItem.update).not.toHaveBeenCalled()
+    expect(db.item.update).not.toHaveBeenCalled()
   })
 
   // A restore keeps what the app would save, by its own rules, and names what it leaves out.
@@ -96,7 +96,7 @@ describe('importDutyHolders', () => {
       duty(14, { assigneeId: 4, assigneeText: 'Vénissieux' }), // a text beside a person
     ]
     await importDutyHolders({} as never, db as never, idMap, 1)
-    expect(db.item.updateMany.mock.calls.map(([args]) => [args.where.legacyServiceId, args.data])).toEqual([
+    expect(db.item.update.mock.calls.map(([args]) => [args.where.id_congregationId.id, args.data])).toEqual([
       [50, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
       [60, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
       [100, { allowsGroup: true, allowsText: true, assigneeGroupId: null, assigneeText: null }],
@@ -128,7 +128,7 @@ describe('importDutyHolders', () => {
       { id: 7, allowsGroup: true, allowsText: false, assigneeId: null, assigneeText: 'Vénissieux' },
     ]
     await importDutyHolders({} as never, db as never, idMap, 1)
-    expect(db.item.updateMany.mock.calls.map(([args]) => args.data)).toEqual([
+    expect(db.item.update.mock.calls.map(([args]) => args.data)).toEqual([
       { allowsGroup: false, allowsText: true, assigneeGroupId: expect.any(Number), assigneeText: null },
       { allowsGroup: true, allowsText: false, assigneeGroupId: null, assigneeText: 'Vénissieux' },
     ])
@@ -140,7 +140,7 @@ describe('importDutyHolders', () => {
       { id: 5, allowsGroup: false, allowsText: true, assigneeId: null, assigneeText: ` ${'x'.repeat(120)} ` },
     ]
     await importDutyHolders({} as never, db as never, mapped(), 1)
-    expect(db.item.updateMany.mock.calls[0]?.[0].data.assigneeText).toBe('x'.repeat(120))
+    expect(db.item.update.mock.calls[0]?.[0].data.assigneeText).toBe('x'.repeat(120))
     expect(warn).not.toHaveBeenCalled()
   })
 

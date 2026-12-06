@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const scopedDb = {
   eventKind: { upsert: vi.fn() },
   eventTemplate: { findFirst: vi.fn(), create: vi.fn() },
+  // The seeded types' parts and duties, written as template items.
+  templateItem: { createMany: vi.fn() },
   // The meetings' repetitions start today in the congregation's zone (8a-3a).
   congregation: { findFirst: vi.fn(async () => ({ timezone: 'Europe/Paris' })) },
   recurrenceRule: { create: vi.fn() },
@@ -32,7 +34,10 @@ vi.mock('~/shared/infra/logger.server', () => ({
 }))
 
 // The seeded templates' schedule templates are the events feature's to test.
-vi.mock('~/features/events/server/schedule-templates.server', () => ({ syncTemplateScheduleTemplates: vi.fn() }))
+vi.mock('~/features/events/server/schedule-templates.server', () => ({
+  syncTemplateScheduleTemplates: vi.fn(),
+  ensureKindScheduleTemplate: vi.fn(),
+}))
 
 const extendRecurringEvents = vi.fn()
 vi.mock('~/features/events/server/recurring-events.server', () => ({

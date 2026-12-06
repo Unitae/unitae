@@ -58,20 +58,19 @@ beforeAll(async () => {
     templateId = await template('this')
     const otherTemplateId = await template('other')
     templateServices = []
+    // Written as old rows; the writers take the items they mirror (plan 9c).
+    const itemOfOld = async (legacyServiceId: number) =>
+      (await tx.templateItem.findFirstOrThrow({ where: { legacyServiceId } })).id
     for (const [index, name] of ['Sono', 'Estrade', 'Accueil'].entries()) {
-      templateServices.push(
-        (
-          await tx.templateServicePart.create({
-            data: { name, key: name.toLowerCase(), order: index * 5, templateId, congregationId },
-          })
-        ).id,
-      )
-    }
-    otherTemplateService = (
-      await tx.templateServicePart.create({
-        data: { name: 'Elsewhere', key: 'elsewhere', templateId: otherTemplateId, congregationId },
+      const old = await tx.templateServicePart.create({
+        data: { name, key: name.toLowerCase(), order: index * 5, templateId, congregationId },
       })
-    ).id
+      templateServices.push(await itemOfOld(old.id))
+    }
+    const elsewhere = await tx.templateServicePart.create({
+      data: { name: 'Elsewhere', key: 'elsewhere', templateId: otherTemplateId, congregationId },
+    })
+    otherTemplateService = await itemOfOld(elsewhere.id)
 
     // The event's services are named by item id: settle them into their schedule, then take the mirrored items.
     await settleFixtureSchedules(tx as never, congregationId)
@@ -102,7 +101,7 @@ beforeEach(async () => {
       await tx.item.update({ where: { id }, data: { order: index * 5 } })
     }
     for (const [index, id] of templateServices.entries()) {
-      await tx.templateServicePart.update({ where: { id }, data: { order: index * 5 } })
+      await tx.templateItem.update({ where: { id_congregationId: { id, congregationId } }, data: { order: index * 5 } })
     }
   })
 })
@@ -114,7 +113,11 @@ const eventOrder = () =>
   ).then(rows => rows.map(row => row.order))
 const templateOrder = () =>
   withScope(congregationId, tx =>
-    tx.templateServicePart.findMany({ where: { templateId }, orderBy: { id: 'asc' }, select: { order: true } }),
+    tx.templateItem.findMany({
+      where: { templateId, legacyServiceId: { not: null } },
+      orderBy: { id: 'asc' },
+      select: { order: true },
+    }),
   ).then(rows => rows.map(row => row.order))
 
 // The routes authorise the caller on one event or template; the ids come from the request. A service of another event

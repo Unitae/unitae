@@ -3,6 +3,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
 import { daysOnWeekday } from '~/features/events/model/programme-dates'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { getDefaultTemplates } from '~/features/events/model/seed-templates.data'
 import {
   setTemplatePartAllowedRoles,
@@ -17,6 +18,7 @@ import { createProgrammeOnDay } from '~/features/events/server/programme-creatio
 import { extendRecurringEvents } from '~/features/events/server/recurring-events.server'
 import { deleteSchedule } from '~/features/events/server/schedule-changes.server'
 import { seedDefaultTemplates } from '~/features/events/server/seed-templates.server'
+import { TEMPLATE_PART_ITEMS } from '~/features/events/server/template-item-reads.server'
 import { createDirect } from '~/features/publishers/server/member.aggregate'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { seedCongregationDefaults, seedPermissions } from '~/shared/domain/setup.server'
@@ -180,14 +182,15 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
     const weekend = template('weekend')
 
     // Allowed roles: the midweek talk to elders, the weekend sound to elders and servants.
-    const talk = await db.templatePart.findFirstOrThrow({
-      where: { templateId: midweek, congregationId, allowExternalSpeaker: true },
+    // The writers take the template items (plan 9c): the talk's item, and the sound's.
+    const talk = await db.templateItem.findFirstOrThrow({
+      where: { templateId: midweek, congregationId, allowExternalSpeaker: true, AND: [TEMPLATE_PART_ITEMS] },
       orderBy: { order: 'asc' },
       select: { id: true },
     })
     const talkRoles = await setTemplatePartAllowedRoles(db, talk.id, 'speaker', [role('elder')], congregationId)
     if (talkRoles.added.length !== 1) throw new Error('the fixture could not restrict the midweek talk to elders')
-    const sound = await db.templateServicePart.findFirstOrThrow({
+    const sound = await db.templateItem.findFirstOrThrow({
       where: { templateId: weekend, key: 'sono', congregationId },
       select: { id: true },
     })
@@ -406,17 +409,28 @@ async function labelSeededRows(db: TransactionClient, congregationId: number, la
     [EventTemplateKey.Memorial, 'memorial'],
     [EventTemplateKey.Freeform, 'freeform'],
   ])
-  const all = await db.eventTemplate.findMany({
+  const all = await db.eventTemplate.findMany({ where: { congregationId }, select: { id: true, key: true } })
+  // The readers hand out template items' ids (plan 9c), so the parts are labelled by their items.
+  const items = await db.templateItem.findMany({
     where: { congregationId },
-    include: { parts: { select: { id: true, order: true } }, serviceParts: { select: { id: true, key: true } } },
+    select: { id: true, key: true, order: true, templateId: true, scheduleTemplate: { select: { kind: true } } },
   })
+  const nameOf = new Map<number, string>()
   for (const template of all) {
     const name = byKey.get(template.key)
     if (!name) throw new Error(`the reference fixture does not know the seeded template « ${template.key} »`)
+    nameOf.set(template.id, name)
     label('template', template.id, name)
-    for (const part of template.parts) label('templatePart', part.id, `${name}/part-${part.order}`)
-    for (const service of template.serviceParts)
-      label('templateServicePart', service.id, `${name}/service-${service.key}`)
+  }
+  // Every item mirroring an old row is labelled by its template and place: a kind's own and the ones a schedule template
+  // holds alike, so the events' parts (copied from either) read the same label.
+  for (const item of items) {
+    const name = item.templateId == null ? undefined : nameOf.get(item.templateId)
+    if (name == null) continue
+    if (item.scheduleTemplate?.kind === ScheduleKind.Programme)
+      label('templatePart', item.id, `${name}/part-${item.order}`)
+    if (item.scheduleTemplate?.kind === ScheduleKind.Duty)
+      label('templateServicePart', item.id, `${name}/service-${item.key}`)
   }
 }
 

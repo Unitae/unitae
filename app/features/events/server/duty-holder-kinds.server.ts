@@ -4,38 +4,35 @@ import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // Whether a duty may go to a publisher group or to a text, beside a person (spec D61): on an event's duty, and on a
-// schedule template's, whose items the database mirrors from its services without these two columns.
+// schedule template's duty (a template item).
 
 /** A duty that goes to a person only. */
 export const NO_HOLDER_KINDS: DutyHolderKinds = { allowsGroup: false, allowsText: false }
 
-/** What these template duties allow, by the id « Modèles de planning » knows them by. */
+/** What these template duties allow, by their items' ids (plan 9c: a duty is a template item). */
 export async function templateDutyHolderKinds(
   db: TransactionClient,
-  servicePartIds: number[],
+  itemIds: number[],
   congregationId: number,
 ): Promise<Map<number, DutyHolderKinds>> {
-  if (servicePartIds.length === 0) return new Map()
+  if (itemIds.length === 0) return new Map()
   const rows = await db.templateItem.findMany({
-    where: { legacyServiceId: { in: servicePartIds }, congregationId },
-    select: { legacyServiceId: true, allowsGroup: true, allowsText: true },
+    where: { id: { in: itemIds }, congregationId },
+    select: { id: true, allowsGroup: true, allowsText: true },
   })
-  return new Map(
-    rows.flatMap(({ legacyServiceId, ...kinds }) => (legacyServiceId == null ? [] : [[legacyServiceId, kinds]])),
-  )
+  return new Map(rows.map(({ id, allowsGroup, allowsText }) => [id, { allowsGroup, allowsText }]))
 }
 
-/** Sets what a template's duty allows. Null when it already did, else what it allowed. */
+/** Sets what a template's duty allows, by its item's id. Null when it already did, else what it allowed. */
 export async function setTemplateDutyHolderKinds(
   db: TransactionClient,
-  servicePartId: number,
+  itemId: number,
   kinds: DutyHolderKinds,
   congregationId: number,
 ): Promise<DutyHolderKinds | null> {
-  const before =
-    (await templateDutyHolderKinds(db, [servicePartId], congregationId)).get(servicePartId) ?? NO_HOLDER_KINDS
+  const before = (await templateDutyHolderKinds(db, [itemId], congregationId)).get(itemId) ?? NO_HOLDER_KINDS
   if (sameKinds(before, kinds)) return null
-  await db.templateItem.updateMany({ where: { legacyServiceId: servicePartId, congregationId }, data: kinds })
+  await db.templateItem.update({ where: { id_congregationId: { id: itemId, congregationId } }, data: kinds })
   return before
 }
 

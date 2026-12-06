@@ -2,8 +2,8 @@ import { type EventPart, type EventServicePart, type Item, Prisma } from '~/data
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 
 // Parts and duties are items (plan T12). Readers read `Item` and hand out its own id, projected into today's EventPart and
-// EventServicePart shapes (`partId` / `servicePartId` being the template item's legacy key while the template side's writers
-// stay on its tables, plan 9b). An item's kind is its schedule's: a programme holds parts, a duty schedule
+// EventServicePart shapes, where `partId` / `servicePartId` are the id of the template item the part copies (its
+// `templateItemId`, plan 9c; the template pages' own ids are the old rows', see template-item-reads). An item's kind is its schedule's: a programme holds parts, a duty schedule
 // duties. The item's own legacy keys serve only to break ties in the old rows' order (PART_TIE_BREAK), to cancel notices
 // the previous image wrote, and to translate the ids a page of that image posts (itemIdFromRequest).
 
@@ -14,7 +14,7 @@ interface ItemOrigin {
 
 interface WithTemplateItem extends ItemOrigin {
   id: number
-  templateItem: ItemOrigin | null
+  templateItemId: number | null
 }
 
 export type ItemKind = 'part' | 'service'
@@ -28,11 +28,6 @@ export const SCHEDULE_KIND_OF: Readonly<Record<ItemKind, ScheduleKind>> = {
 interface WithScheduleKind {
   schedule: { kind: string } | null
 }
-
-/** What a reader includes to project an item: the row its template item mirrors (its own columns come anyway). */
-export const ITEM_ORIGIN_INCLUDE = {
-  templateItem: { select: { legacyPartId: true, legacyServiceId: true } },
-} satisfies Prisma.ItemInclude
 
 // The kinds go through `AND`, so that VISIBLE_ITEM (which sets `schedule`) spreads beside them without either losing.
 // A reader writes no top-level `AND` of its own beside them: one would replace the other.
@@ -108,7 +103,6 @@ export const SERVICE_ITEM_ORDER = [
 const ORIGIN_KEYS = [
   'legacyPartId',
   'legacyServiceId',
-  'templateItem',
   'templateItemId',
   'schedule',
   // A duty's group or text holder and whether it may take one (spec D13): the old rows never had them, so the old
@@ -186,19 +180,19 @@ export function splitItems<T extends WithScheduleKind>(items: T[]): { parts: T[]
   }
 }
 
-/** A part as an EventPart reads: the item's id, and its template part's legacy id as `partId`. */
+/** A part as an EventPart reads: the item's id, and the id of the template item it copies as `partId`. */
 export function asEventPart<T extends WithTemplateItem>(
   item: T,
 ): Omit<T, OriginKey> & { id: number; partId: number | null } {
   return inColumnOrder(
-    { ...without(item, ORIGIN_KEYS), id: item.id, partId: item.templateItem?.legacyPartId ?? null },
+    { ...without(item, ORIGIN_KEYS), id: item.id, partId: item.templateItemId ?? null },
     EVENT_PART_COLUMNS,
   )
 }
 
 /**
- * A duty as an EventServicePart reads: the item's id, its template service's legacy id as `servicePartId`, no programme
- * columns.
+ * A duty as an EventServicePart reads: the item's id, the id of the template item it copies as `servicePartId`, no
+ * programme columns.
  */
 export function asEventServicePart<T extends WithTemplateItem>(
   item: T,
@@ -207,7 +201,7 @@ export function asEventServicePart<T extends WithTemplateItem>(
     {
       ...without(item, [...ORIGIN_KEYS, ...PROGRAMME_KEYS]),
       id: item.id,
-      servicePartId: item.templateItem?.legacyServiceId ?? null,
+      servicePartId: item.templateItemId ?? null,
     },
     EVENT_SERVICE_PART_COLUMNS,
   )

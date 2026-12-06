@@ -77,19 +77,13 @@ export {
 } from './import-buildings.server'
 export { importRolePermissions, importRoles, importSettings } from './import-configuration.server'
 export {
-  importEventTemplates,
-  importTemplatePartAllowedRoles,
-  importTemplateParts,
-  importTemplateServicePartAllowedRoles,
-  importTemplateServiceParts,
-} from './import-event-templates.server'
-export {
   importEventPartAllowedRoles,
   importEventParts,
   importEventServicePartAllowedRoles,
   importEventServiceParts,
-  importEvents,
-} from './import-events.server'
+} from './import-event-items.server'
+export { importEventTemplates } from './import-event-templates.server'
+export { importEvents } from './import-events.server'
 export * from './import-external-speakers.server'
 export { importPartPresets } from './import-part-presets.server'
 export {
@@ -101,6 +95,12 @@ export {
   updateMemberPublisherGroups,
 } from './import-publishers.server'
 export { importMemberRoleAssignments, importUserRoleAssignments } from './import-role-assignments.server'
+export {
+  importTemplatePartAllowedRoles,
+  importTemplateParts,
+  importTemplateServicePartAllowedRoles,
+  importTemplateServiceParts,
+} from './import-template-items.server'
 export { importTemplateResponsibles } from './import-template-responsibles.server'
 export {
   importAttributions,

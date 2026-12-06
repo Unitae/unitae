@@ -98,3 +98,67 @@ describe('a role alone on a programme slot', () => {
     expect(programmeSlots).toBe(2)
   })
 })
+
+describe('a template item written directly, with no old row', () => {
+  it('counts its allowed roles as a mirrored one, in a programme or a duty schedule template', async () => {
+    let found: Awaited<ReturnType<typeof findSoleReservations>> | undefined
+    try {
+      await testDb.$transaction(async tx => {
+        const stamp = `direct-items-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+        const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+        await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+        const role = await tx.role.create({ data: { key: `readers-${stamp}`, name: 'Lecteurs', congregationId } })
+        const other = await tx.role.create({ data: { key: `elders-${stamp}`, name: 'Anciens', congregationId } })
+        const programme = await tx.scheduleTemplate.create({
+          data: { name: `Programme ${stamp}`, kind: 'programme', congregationId },
+        })
+        const duties = await tx.scheduleTemplate.create({
+          data: { key: 'services', kind: 'duty', congregationId },
+        })
+
+        // Alone on its reader slot: reserved (the second slot, ITEM_SLOT's reader).
+        await tx.templateItem.create({
+          data: {
+            name: 'Lecture directe',
+            order: 0,
+            scheduleTemplateId: programme.id,
+            congregationId,
+            allowedRoles: { create: [{ roleId: role.id, slot: 'second', congregationId }] },
+          },
+        })
+        // Shared on its speaker slot: not reserved.
+        await tx.templateItem.create({
+          data: {
+            name: 'Discours directe',
+            order: 5,
+            scheduleTemplateId: programme.id,
+            congregationId,
+            allowedRoles: {
+              create: [
+                { roleId: role.id, slot: 'main', congregationId },
+                { roleId: other.id, slot: 'main', congregationId },
+              ],
+            },
+          },
+        })
+        // Alone on a duty: reserved.
+        await tx.templateItem.create({
+          data: {
+            name: 'Sono directe',
+            order: 0,
+            scheduleTemplateId: duties.id,
+            congregationId,
+            allowedRoles: { create: [{ roleId: role.id, slot: 'main', congregationId }] },
+          },
+        })
+
+        found = await findSoleReservations(tx as unknown as TransactionClient, role.id, congregationId)
+        throw new Rollback()
+      })
+    } catch (error) {
+      if (!(error instanceof Rollback)) throw error
+    }
+
+    expect(found?.templateSlots.map(slot => slot.name).sort()).toEqual(['Lecture directe', 'Sono directe'])
+  })
+})

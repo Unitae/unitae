@@ -913,9 +913,9 @@ schedule-template sync, the restore and the export. So PR 9 ships in steps, each
   the event side included, write items; the template rooms move to an item twin (a migration and its backfill); the old
   part and duty ids give way to the items' own in the forms, the item projection and a new archive version. Nothing the
   app looks a template item up by is stored under the old ids: a repetition's assignees name template items already,
-  only the archive turns them into the old ids, and past audit entries keep the old rows' ids as history. An older
-  archive's ids still map through the legacy keys, and a page of the previous image may still post an old id, read once
-  more. The import refuses a part filed under a duty schedule template, or a duty under a programme one. All in one PR:
+  the archive carries them under the item's id (2.38), and past audit entries keep the old rows' ids as history. An older
+  archive's ids map through the restore's own id map, and a page of the previous image may still post an old id, read
+  once more. The import refuses a part filed under a duty schedule template, or a duty under a programme one. All in one PR:
   the triggers copy an old row onto its item, so no writer of the old rows may remain once one writes an item directly;
   the guard `template-readers.test.ts` lists them.
 - **9d, events have no status (D64), an event holding no schedule following D46** (user, 2026-12-05): it has no
@@ -924,7 +924,9 @@ schedule-template sync, the restore and the export. So PR 9 ships in steps, each
 - **9e, the drop**, PR 10's with it, once nothing reads or writes them: the triggers and their functions, the legacy
   keys, the tables, the columns (the kind's own weekday, hours, flag and mark too), the NOT NULLs after a backfill of
   items without a schedule. Readers left fail the full suite against the migrated schema first (the data-migration
-  check).
+  check). The page ids (plan 9c): until the drop, a template read type's `id` is the old row's id, or the item's id
+  negated for an item with none, and the item's own id is `templateItemId`. The drop makes `id` the item's own id; the
+  forms and the reorder post `templateItemId` already, so only the readers' `id` and the page's keys change then.
 
 ## 16. PR 10 — Rule contract
 

@@ -84,9 +84,13 @@ describe('deleteScheduleTemplate', () => {
             standalone,
             missing,
             programmeLeft: await tx.scheduleTemplate.count({ where: { id: { in: [programme.id, own.id] } } }),
-            kindParts: await tx.templatePart.count({ where: { templateId: kind.id } }),
-            ownParts: await tx.templatePart.count({ where: { scheduleTemplateId: own.id } }),
-            kindServices: await tx.templateServicePart.count({
+            kindParts: await tx.templateItem.count({
+              where: { templateId: kind.id, scheduleTemplate: { kind: 'programme' } },
+            }),
+            ownParts: await tx.templateItem.count({
+              where: { scheduleTemplateId: own.id, scheduleTemplate: { kind: 'programme' } },
+            }),
+            kindServices: await tx.templateItem.count({
               where: { templateId: kind.id, scheduleTemplateId: duties.id },
             }),
             links: await tx.eventKindScheduleTemplate.count({ where: { eventKindId: kind.id } }),

@@ -25,7 +25,8 @@ interface PartRoomRecord {
  * placed every part in a schedule template, and the database gave each a room). A 2.22 archive carries them
  * (`schedule-template-rooms.ndjson`, `programme-template-part-rooms.ndjson`): the main room takes its name, the others
  * come back in their order, and each part is held in its rooms. An older archive brings a part in several rooms as one
- * copy per room: `merge_template_part_copies` makes them one part held in their rooms, the migration's rule.
+ * copy per room: `merge_template_item_copies` makes them one part held in their rooms, the migration's rule, on the items
+ * (plan 9c: the sync files a restored copy's item directly, so the old rows no longer tell its schedule template).
  */
 export async function importTemplateRooms(
   zip: JsZip,
@@ -35,7 +36,7 @@ export async function importTemplateRooms(
 ): Promise<void> {
   if (zip.file('data/schedule-template-rooms.ndjson') == null) {
     const [result] = await db.$queryRaw<{ merged: number }[]>`
-      SELECT "merge_template_part_copies"(${congregationId}::int) AS merged`
+      SELECT "merge_template_item_copies"(${congregationId}::int) AS merged`
     if ((result?.merged ?? 0) > 0) {
       logger.info(`Made ${result?.merged} restored part copies one part held in their rooms`, { congregationId })
     }
@@ -73,17 +74,17 @@ export async function importTemplateRooms(
 
   const held = new Map<number, number[]>()
   for (const record of await readNdjsonFile<PartRoomRecord>(zip, 'programme-template-part-rooms')) {
-    const partId = idMap.getOptional('programme-template-parts', record.templatePartId)
+    const itemId = idMap.getOptional('programme-template-parts', record.templatePartId)
     const roomId = idMap.getOptional('schedule-template-rooms', record.roomId)
-    if (partId == null || roomId == null) continue
-    held.set(partId, [...(held.get(partId) ?? []), roomId])
+    if (itemId == null || roomId == null) continue
+    held.set(itemId, [...(held.get(itemId) ?? []), roomId])
   }
-  for (const [templatePartId, roomIds] of held) {
-    await db.templatePartRoom.deleteMany({
-      where: { templatePartId, congregationId, NOT: { roomId: { in: roomIds } } },
+  for (const [templateItemId, roomIds] of held) {
+    await db.templateItemRoom.deleteMany({
+      where: { templateItemId, congregationId, NOT: { roomId: { in: roomIds } } },
     })
-    await db.templatePartRoom.createMany({
-      data: roomIds.map(roomId => ({ templatePartId, roomId, congregationId })),
+    await db.templateItemRoom.createMany({
+      data: roomIds.map(roomId => ({ templateItemId, roomId, congregationId })),
       skipDuplicates: true,
     })
   }

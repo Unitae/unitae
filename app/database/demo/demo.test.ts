@@ -396,14 +396,14 @@ describe('the demo meetings', () => {
   it('gives each part to a holder of its role, the student parts to two publishers of the same sex', () => {
     for (const meeting of meetings) {
       for (const part of meeting.parts) {
-        if (part.templatePart === 10 && part.externalSpeaker == null && part.assignee != null) {
+        if (part.templateItem === 10 && part.externalSpeaker == null && part.assignee != null) {
           expect(holders.get('discours-publics')).toContain(part.assignee)
         }
-        if ((part.templatePart === 5 || part.templatePart === 6) && part.assignee != null && part.assistant != null) {
+        if ((part.templateItem === 5 || part.templateItem === 6) && part.assignee != null && part.assistant != null) {
           expect(demo.people[part.assignee]?.isMale).toBe(demo.people[part.assistant]?.isMale)
         }
-        if (part.templatePart === 4 && part.assignee != null) expect(demo.people[part.assignee]?.isMale).toBe(true)
-        if (part.templatePart === 8) expect(part.assignee).toBeNull()
+        if (part.templateItem === 4 && part.assignee != null) expect(demo.people[part.assignee]?.isMale).toBe(true)
+        if (part.templateItem === 8) expect(part.assignee).toBeNull()
       }
     }
   })
@@ -415,7 +415,7 @@ describe('the demo meetings', () => {
   it('gives the student talk to a brother alone, every other student part to a pair as a demonstration', () => {
     const studentParts = meetings
       .flatMap(meeting => meeting.parts)
-      .filter(part => (part.templatePart === 5 || part.templatePart === 6) && part.assignee != null)
+      .filter(part => (part.templateItem === 5 || part.templateItem === 6) && part.assignee != null)
     const talks = studentParts.filter(part => part.preset === PartPresetKey.SchoolTalk)
     expect(talks.length).toBeGreaterThan(0)
     for (const part of talks) {

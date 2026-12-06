@@ -18,7 +18,6 @@ const db = {
   scheduleTemplate: { findFirst },
   templateItem: { findMany: items },
   scheduleTemplateRoom: { findMany: vi.fn() },
-  templatePartRoom: { findMany: vi.fn() },
 }
 
 /** A template item as the read gives it (TEMPLATE_ITEM_SELECT): its legacy key, its kind and its allowed roles. */
@@ -60,19 +59,28 @@ const PARTS = [
   item({ id: 102, legacyPartId: 2, section: 'Vie chrétienne' }),
 ]
 
+const ROOMS_OF_ITEMS = [
+  { id: 101, rooms: [{ roomId: 50, room: { name: null, key: 'main', order: 0 } }] },
+  {
+    id: 102,
+    rooms: [
+      { roomId: 50, room: { name: null, key: 'main', order: 0 } },
+      { roomId: 51, room: { name: 'Salle B', key: null, order: 1 } },
+    ],
+  },
+]
+
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(listRoles).mockResolvedValue([{ id: 5, key: 'elder', name: null, isBuiltIn: true, extra: 1 }] as never)
   vi.mocked(listPartPresets).mockResolvedValue([{ id: 6 }] as never)
-  items.mockResolvedValue(PARTS)
+  // The items' rooms are read with `rooms` selected, the items with their own select.
+  items.mockImplementation(async (args: { select?: Record<string, unknown> }) =>
+    args.select && 'rooms' in args.select ? ROOMS_OF_ITEMS : PARTS,
+  )
   db.scheduleTemplateRoom.findMany.mockResolvedValue([
     { id: 50, name: null, key: 'main' },
     { id: 51, name: 'Salle B', key: null },
-  ])
-  db.templatePartRoom.findMany.mockResolvedValue([
-    { templatePartId: 1, roomId: 50, room: { name: null, key: 'main', order: 0 } },
-    { templatePartId: 2, roomId: 50, room: { name: null, key: 'main', order: 0 } },
-    { templatePartId: 2, roomId: 51, room: { name: 'Salle B', key: null, order: 1 } },
   ])
 })
 
@@ -100,7 +108,7 @@ describe('getScheduleTemplateItems', () => {
       roles: [{ id: 5, key: 'elder', name: null, isBuiltIn: true }],
       presets: [{ id: 6 }],
     })
-    // The legacy id the page keys its forms by, and the item's own (templateItemId).
+    // The part is handed out by its item's id, the id the page keys its forms by.
     expect(read?.parts[0]).toMatchObject({
       id: 1,
       templateItemId: 101,
@@ -120,9 +128,9 @@ describe('getScheduleTemplateItems', () => {
       { id: 50, name: null, isMain: true, partCount: 2 },
       { id: 51, name: 'Salle B', isMain: false, partCount: 1 },
     ])
-    expect(read?.parts.map(part => [part.id, part.roomIds])).toEqual([
-      [1, [50]],
-      [2, [50, 51]],
+    expect(read?.parts.map(part => [part.templateItemId, part.roomIds])).toEqual([
+      [101, [50]],
+      [102, [50, 51]],
     ])
   })
 
@@ -170,7 +178,7 @@ describe('getScheduleTemplateItems', () => {
 
     expect(await getScheduleTemplateItems(db as never, 40, 3)).toMatchObject({
       kindId: null,
-      services: [{ id: 7 }],
+      services: [{ id: 7, templateItemId: 107 }],
     })
     expect(items).toHaveBeenCalledWith(
       expect.objectContaining({ where: { scheduleTemplateId: 40, congregationId: 3 } }),

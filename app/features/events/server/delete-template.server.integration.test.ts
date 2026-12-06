@@ -230,8 +230,8 @@ describe('deleteTemplate, on its schedule templates', () => {
             templates: (await tx.scheduleTemplate.findMany({ where: { congregationId }, select: { name: true } })).map(
               each => each.name,
             ),
-            parts: await tx.templatePart.count({ where: { congregationId } }),
-            services: await tx.templateServicePart.count({ where: { congregationId } }),
+            parts: await tx.templateItem.count({ where: { congregationId, scheduleTemplate: { kind: 'programme' } } }),
+            services: await tx.templateItem.count({ where: { congregationId, scheduleTemplate: { kind: 'duty' } } }),
           }
           throw new Rollback()
         },

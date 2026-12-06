@@ -76,7 +76,7 @@ export interface AbsenceSeed {
 }
 
 export interface PartSeed {
-  templatePart: number
+  templateItem: number
   assignee: number | null
   assistant: number | null
   externalSpeaker: number | null
@@ -212,7 +212,7 @@ function assignPart(
   used: Set<number>,
   day: Date,
   planned: boolean,
-): Omit<PartSeed, 'templatePart'> {
+): Omit<PartSeed, 'templateItem'> {
   const none = { assignee: null, assistant: null, externalSpeaker: null, topic: '', preset: null }
   if (kind === 'song' || !planned) return none
   if (kind === 'public-talk' && ctx.random.chance(MEETINGS.externalTalkRate)) {
@@ -273,7 +273,7 @@ export function generateMeetings(
       const used = new Set<number>()
       const programmed = week < MEETINGS.midweekFutureWeeks
       const parts = template.parts.map(part => ({
-        templatePart: part.id,
+        templateItem: part.id,
         // Beyond two months only the public talk is booked.
         ...assignPart(ctx, part.kind, template.kind, used, day, programmed || part.kind === 'public-talk'),
       }))

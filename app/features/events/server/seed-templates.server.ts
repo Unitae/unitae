@@ -1,5 +1,9 @@
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { getDefaultTemplates, type Locale } from '~/features/events/model/seed-templates.data'
-import { syncTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
+import {
+  ensureKindScheduleTemplate,
+  syncTemplateScheduleTemplates,
+} from '~/features/events/server/schedule-templates.server'
 import { dayOf } from '~/shared/utils/calendar-day'
 import { seedDefaultPartPresets } from './seed-part-presets.server'
 
@@ -38,29 +42,46 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
         attendanceKind: tpl.attendanceKind,
         color: tpl.color,
         congregationId,
-        parts: {
-          create: tpl.parts.map(part => ({
-            name: part.name,
-            section: part.section,
-            order: part.order,
-            durationMin: part.durationMin,
-            allowExternalSpeaker: part.allowExternalSpeaker,
-            // `?? null` rather than a non-null assertion: a part whose kind the
-            // seed cannot know stays unlinked instead of pointing somewhere wrong.
-            presetId: part.preset ? (presetIdByKey.get(part.preset) ?? null) : null,
-            congregationId,
-          })),
-        },
-        serviceParts: {
-          create: tpl.serviceParts.map((role, index) => ({
-            name: role.name,
-            key: role.key,
-            order: index * 5,
-            congregationId,
-          })),
-        },
       },
     })
+    // The parts, then the duties, as template items filed in the kind's schedule template of their sort (made when
+    // missing, by the one creator): no old row is written, the items are the template's (plan 9c).
+    if (tpl.parts.length > 0) {
+      const scheduleTemplateId = await ensureKindScheduleTemplate(
+        db,
+        created.id,
+        congregationId,
+        ScheduleKind.Programme,
+      )
+      await db.templateItem.createMany({
+        data: tpl.parts.map(part => ({
+          name: part.name,
+          section: part.section,
+          order: part.order,
+          durationMin: part.durationMin,
+          allowExternalSpeaker: part.allowExternalSpeaker,
+          // `?? null` rather than a non-null assertion: a part whose kind the
+          // seed cannot know stays unlinked instead of pointing somewhere wrong.
+          presetId: part.preset ? (presetIdByKey.get(part.preset) ?? null) : null,
+          templateId: created.id,
+          scheduleTemplateId,
+          congregationId,
+        })),
+      })
+    }
+    if (tpl.serviceParts.length > 0) {
+      const scheduleTemplateId = await ensureKindScheduleTemplate(db, created.id, congregationId, ScheduleKind.Duty)
+      await db.templateItem.createMany({
+        data: tpl.serviceParts.map((role, index) => ({
+          name: role.name,
+          key: role.key,
+          order: index * 5,
+          templateId: created.id,
+          scheduleTemplateId,
+          congregationId,
+        })),
+      })
+    }
     await syncTemplateScheduleTemplates(db, created.id, congregationId)
     // Its repetition from the first day (8a-3a): the job no longer reads a kind's own weekday to give it one.
     if (tpl.isRecurring && tpl.weekDay != null) {

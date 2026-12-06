@@ -490,7 +490,7 @@ beforeAll(async () => {
     await settleFixtureSchedules(tx as never, sourceId)
 
     // The part in two rooms of its schedule template, the main one named (2.22).
-    const placed = await tx.templatePart.findUniqueOrThrow({ where: { id: part.id } })
+    const placed = await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: part.id } })
     if (placed.scheduleTemplateId == null) throw new Error('the fixture part is in no schedule template')
     await tx.scheduleTemplateRoom.updateMany({
       where: { scheduleTemplateId: placed.scheduleTemplateId, key: 'main' },
@@ -930,20 +930,20 @@ describe('Export/Import round-trip', () => {
       expect(templates).toHaveLength(1)
       // colour survived the round-trip
       expect(templates[0].color).toBe('#ff0000')
-      const templateParts = await tx.templatePart.findMany({})
+      const templateParts = await tx.templateItem.findMany({ where: { scheduleTemplate: { kind: 'programme' } } })
       expect(templateParts).toHaveLength(1)
       expect(templateParts[0].templateId).toBe(templates[0].id)
       expect(templateParts[0].trackOrder).toBe(1)
       // Its rooms survived too, the main room's name with them.
-      const partRooms = await tx.templatePartRoom.findMany({
-        where: { templatePartId: templateParts[0].id },
+      const partRooms = await tx.templateItemRoom.findMany({
+        where: { templateItemId: templateParts[0].id },
         select: { room: { select: { key: true, name: true } } },
       })
       expect(partRooms.map(row => `${row.room.key ?? '-'}:${row.room.name}`).sort()).toEqual([
         '-:Annexe',
         'main:Auditorium',
       ])
-      const serviceParts = await tx.templateServicePart.findMany({})
+      const serviceParts = await tx.templateItem.findMany({ where: { scheduleTemplate: { kind: 'duty' } } })
       expect(serviceParts).toHaveLength(1)
       // A type holds no responsibles of its own besides D54's (plan 9a): a restore writes none, its schedule templates
       // carrying theirs.
@@ -978,14 +978,17 @@ describe('Export/Import round-trip', () => {
         [events[0].id, questions[0].id, 'Annexe', null],
         [events[0].id, questions[1].id, '', aliceMember.id],
       ])
-      const eventParts = await tx.eventPart.findMany({})
+      const restoredItems = await tx.item.findMany({ orderBy: { id: 'asc' } })
+      const eventParts = restoredItems.filter(item => item.name === 'Opening')
       expect(eventParts).toHaveLength(1)
-      expect(eventParts[0].assigneeId).toBe(aliceMember.id)
-      expect(eventParts[0].assistantId).toBe(bobMember.id)
+      // A part's people end on its room rows (the rooms contract), its item keeps none.
+      const partRoom = await tx.itemRoom.findFirstOrThrow({ where: { itemId: eventParts[0].id } })
+      expect(partRoom.assigneeId).toBe(aliceMember.id)
+      expect(partRoom.assistantId).toBe(bobMember.id)
       expect(eventParts[0].topic).toBe('Welcome')
       expect(eventParts[0].trackOrder).toBe(2)
       expect(eventParts[0].allowExternalSpeaker).toBe(true)
-      const srAssignments = await tx.eventServicePart.findMany({})
+      const srAssignments = restoredItems.filter(item => item.name === 'Sound')
       expect(srAssignments).toHaveLength(1)
       expect(srAssignments[0].assigneeId).toBe(bobMember.id)
 
@@ -1038,7 +1041,7 @@ describe('Export/Import round-trip', () => {
       expect(speakers).toHaveLength(1)
       expect(speakers[0].name).toBe('Frère Visiteur')
       expect(speakers[0]).toMatchObject({ phone2: '+33987654321', talks: [12, 54] })
-      expect(eventParts[0].externalSpeakerId).toBe(speakers[0].id)
+      expect(partRoom.externalSpeakerId).toBe(speakers[0].id)
       // …and onto its congregation, recreated with its contact.
       const speakerCongregations = await tx.speakerCongregation.findMany({})
       expect(speakerCongregations).toHaveLength(1)
@@ -1073,24 +1076,20 @@ describe('Export/Import round-trip', () => {
 
       // Allowed-role join rows — anchor onto the elder built-in role on target.
       const elderOnTarget = roles.find(r => r.key === 'elder')!
-      const partAllowed = await tx.templatePartAllowedRole.findMany({})
+      const partAllowed = await tx.templateItemAllowedRole.findMany({ where: { itemId: templateParts[0].id } })
       expect(partAllowed).toHaveLength(1)
-      expect(partAllowed[0].partId).toBe(templateParts[0].id)
       expect(partAllowed[0].roleId).toBe(elderOnTarget.id)
-      expect(partAllowed[0].asKind).toBe('speaker')
+      expect(partAllowed[0].slot).toBe('main')
 
-      const servicePartAllowed = await tx.templateServicePartAllowedRole.findMany({})
+      const servicePartAllowed = await tx.templateItemAllowedRole.findMany({ where: { itemId: serviceParts[0].id } })
       expect(servicePartAllowed).toHaveLength(1)
-      expect(servicePartAllowed[0].servicePartId).toBe(serviceParts[0].id)
 
-      const partAssignmentAllowed = await tx.eventPartAllowedRole.findMany({})
+      const partAssignmentAllowed = await tx.itemAllowedRole.findMany({ where: { itemId: eventParts[0].id } })
       expect(partAssignmentAllowed).toHaveLength(1)
-      expect(partAssignmentAllowed[0].eventPartId).toBe(eventParts[0].id)
-      expect(partAssignmentAllowed[0].asKind).toBe('speaker')
+      expect(partAssignmentAllowed[0].slot).toBe('main')
 
-      const servicePartAssignmentAllowed = await tx.eventServicePartAllowedRole.findMany({})
+      const servicePartAssignmentAllowed = await tx.itemAllowedRole.findMany({ where: { itemId: srAssignments[0].id } })
       expect(servicePartAssignmentAllowed).toHaveLength(1)
-      expect(servicePartAssignmentAllowed[0].eventServicePartId).toBe(srAssignments[0].id)
 
       // Part presets: the kind of each part, and the message sent to whoever is
       // assigned it. Without these the archive would restore a congregation
@@ -1753,8 +1752,8 @@ describe('the order of services on import', () => {
   let runs = 0
   async function importServices(lines: { templates: object[]; events: object[] }) {
     runs += 1
-    const { importTemplateServiceParts } = await import('./import-event-templates.server')
-    const { importEventServiceParts } = await import('./import-events.server')
+    const { importTemplateServiceParts } = await import('./import-template-items.server')
+    const { importEventServiceParts } = await import('./import-event-items.server')
     const cong = await testDb.congregation.create({
       data: { name: `Services order ${ts}`, slug: `services-order-${ts}-${runs}`, active: true },
     })
@@ -1782,8 +1781,8 @@ describe('the order of services on import', () => {
 
         const byOrder = { orderBy: [{ order: 'asc' as const }, { id: 'asc' as const }], select: { name: true } }
         return {
-          template: (await tx.templateServicePart.findMany(byOrder)).map(row => row.name),
-          event: (await tx.eventServicePart.findMany(byOrder)).map(row => row.name),
+          template: (await tx.templateItem.findMany(byOrder)).map(row => row.name),
+          event: (await tx.item.findMany(byOrder)).map(row => row.name),
         }
       })
     } finally {
@@ -1827,7 +1826,7 @@ describe('the order of services on import', () => {
   })
 
   it('numbers an older archive’s services in steps of 5', async () => {
-    const { importTemplateServiceParts } = await import('./import-event-templates.server')
+    const { importTemplateServiceParts } = await import('./import-template-items.server')
     const cong = await testDb.congregation.create({
       data: { name: `Services steps ${ts}`, slug: `services-steps-${ts}`, active: true },
     })
@@ -1846,7 +1845,7 @@ describe('the order of services on import', () => {
             [service(9, 'Estrade'), service(4, 'Sono')].map(r => `${JSON.stringify(r.template)}\n`).join(''),
           )
         await importTemplateServiceParts(zip, tx, idMap, cong.id)
-        const rows = await tx.templateServicePart.findMany({
+        const rows = await tx.templateItem.findMany({
           orderBy: { order: 'asc' },
           select: { name: true, order: true },
         })
@@ -1864,9 +1863,8 @@ describe('the order of services on import', () => {
 // what an empty meeting was — comes back as the job's, so it still moves with its template; any other as « import ».
 describe('the origin of restored events', () => {
   it('keeps a 2.18 archive’s origin and gives an older one’s by the migration’s rule', async () => {
-    const { importEvents, importEventParts, importEventServiceParts, settleImportedEventOrigins } = await import(
-      './import-events.server'
-    )
+    const { importEvents, settleImportedEventOrigins } = await import('./import-events.server')
+    const { importEventParts, importEventServiceParts } = await import('./import-event-items.server')
     const { importAttendance } = await import('./import-attendance.server')
     const cong = await testDb.congregation.create({
       data: { name: `Origins ${ts}`, slug: `origins-${ts}`, active: true },
@@ -2196,6 +2194,174 @@ describe('an existing account linked to a record by a restore', () => {
         await tx.member.deleteMany({})
       })
       await testDb.congregation.delete({ where: { id: cong.id } })
+    }
+  })
+})
+
+// A template's ids in the archive (plan 9c): from 2.38 the template parts, duties, rooms and allowed roles, the
+// events' parts and duties and a repetition's assignees are keyed by the template item's id; 2.37 and older keep the old
+// rows' ids. The same archive, in either shape, restores the same template and the same meetings.
+describe('a template archive keyed by template items (2.38)', () => {
+  /**
+   * Its own source congregation, with a programme template in a schedule template room, a duties template, roles and
+   * their allowed roles: the other tests of this file empty the shared source's templates as they go.
+   */
+  async function templateSource(): Promise<number> {
+    const cong = await testDb.congregation.create({
+      data: { name: `Ids source ${ts}`, slug: `ids-source-${ts}`, active: true },
+    })
+    await withScope(cong.id, async tx => {
+      const elder = await tx.role.create({ data: { key: `ids-elder-${ts}`, name: 'Ancien', congregationId: cong.id } })
+      const template = await tx.eventTemplate.create({
+        data: { name: 'Ids', key: `ids-${ts}`, isRecurring: true, attendanceKind: 'weekend', congregationId: cong.id },
+      })
+      const schedule = await tx.scheduleTemplate.create({
+        data: { name: 'Programme', kind: 'programme', congregationId: cong.id },
+      })
+      const room = await tx.scheduleTemplateRoom.create({
+        data: { name: 'Annexe', scheduleTemplateId: schedule.id, order: 1, congregationId: cong.id },
+      })
+      const part = await tx.templatePart.create({
+        data: { name: 'Discours', section: 'Joyaux', order: 1, templateId: template.id, congregationId: cong.id },
+      })
+      await tx.templatePartAllowedRole.create({
+        data: { partId: part.id, roleId: elder.id, asKind: 'speaker', congregationId: cong.id },
+      })
+      await tx.templatePartRoom.create({ data: { templatePartId: part.id, roomId: room.id, congregationId: cong.id } })
+      const service = await tx.templateServicePart.create({
+        data: { name: 'Sono', key: `sono-${ts}`, order: 2, templateId: template.id, congregationId: cong.id },
+      })
+      await tx.templateServicePartAllowedRole.create({
+        data: { servicePartId: service.id, roleId: elder.id, congregationId: cong.id },
+      })
+    })
+    return cong.id
+  }
+
+  /** A 2.38 archive turned back into the 2.37 shape, its template ids the old rows' (what an older version wrote). */
+  async function toOldShape(buffer: Buffer, fromId: number): Promise<Buffer> {
+    const zip = await JsZip.loadAsync(buffer)
+    const items = await testDb.templateItem.findMany({
+      where: { congregationId: fromId },
+      select: { id: true, legacyPartId: true, legacyServiceId: true },
+    })
+    const partOf = new Map(items.flatMap(i => (i.legacyPartId == null ? [] : [[i.id, i.legacyPartId]])))
+    const serviceOf = new Map(items.flatMap(i => (i.legacyServiceId == null ? [] : [[i.id, i.legacyServiceId]])))
+    const rewrite = async (name: string, field: string, from: Map<number, number>) => {
+      const file = zip.file(`data/${name}.ndjson`)
+      if (file == null) return
+      const lines = (await file.async('string')).split('\n').filter(line => line !== '')
+      const out = lines.map(line => {
+        const row = JSON.parse(line) as Record<string, unknown>
+        const legacy = from.get(row[field] as number)
+        if (legacy != null) row[field] = legacy
+        return JSON.stringify(row)
+      })
+      zip.file(`data/${name}.ndjson`, `${out.join('\n')}\n`)
+    }
+    await rewrite('programme-template-parts', 'id', partOf)
+    await rewrite('programme-template-part-rooms', 'templatePartId', partOf)
+    await rewrite('programme-template-part-allowed-roles', 'partId', partOf)
+    await rewrite('programme-part-assignments', 'partId', partOf)
+    await rewrite('programme-template-service-roles', 'id', serviceOf)
+    await rewrite('programme-template-service-role-allowed-roles', 'servicePartId', serviceOf)
+    await rewrite('programme-service-role-assignments', 'servicePartId', serviceOf)
+    const manifest = JSON.parse(await zip.file('manifest.json')!.async('string')) as ManifestJson
+    zip.file('manifest.json', JSON.stringify({ ...manifest, version: '2.37' }))
+    return zip.generateAsync({ type: 'nodebuffer' })
+  }
+
+  /** The template side and the meetings' parts and duties, by their names and places, not their ids. */
+  function shapeOf(congregationId: number): Promise<string[]> {
+    return withScope(congregationId, async tx => {
+      const templates = new Map(
+        (await tx.eventTemplate.findMany({ where: { congregationId }, select: { id: true, key: true } })).map(t => [
+          t.id,
+          t.key,
+        ]),
+      )
+      const roles = new Map(
+        (await tx.role.findMany({ where: { congregationId }, select: { id: true, key: true } })).map(r => [
+          r.id,
+          r.key,
+        ]),
+      )
+      const items = await tx.templateItem.findMany({
+        where: { congregationId },
+        select: {
+          name: true,
+          section: true,
+          order: true,
+          key: true,
+          templateId: true,
+          scheduleTemplate: { select: { kind: true } },
+          allowedRoles: { select: { roleId: true, slot: true } },
+          rooms: { select: { room: { select: { name: true, key: true } } } },
+        },
+      })
+      const templateRows = items.map(item =>
+        JSON.stringify({
+          name: item.name,
+          section: item.section,
+          order: item.order,
+          key: item.key,
+          template: templates.get(item.templateId ?? -1) ?? null,
+          kind: item.scheduleTemplate?.kind ?? null,
+          roles: item.allowedRoles.map(role => `${role.slot}:${roles.get(role.roleId)}`).sort(),
+          rooms: item.rooms.map(row => row.room.key ?? row.room.name).sort(),
+        }),
+      )
+      const meetings = await tx.item.findMany({
+        where: { congregationId },
+        select: {
+          name: true,
+          order: true,
+          event: { select: { startDate: true } },
+          templateItem: { select: { name: true, order: true } },
+        },
+      })
+      const meetingRows = meetings.map(item =>
+        JSON.stringify({
+          name: item.name,
+          order: item.order,
+          day: item.event.startDate.toISOString(),
+          of: item.templateItem ? `${item.templateItem.name} ${item.templateItem.order}` : null,
+        }),
+      )
+      return [...templateRows.sort(), ...meetingRows.sort()]
+    })
+  }
+
+  it('restores a 2.38 archive and its 2.37 rewrite to the same template and meetings', async () => {
+    // Accounts' e-mails are unique across the instance, so the two targets get none (nothing here is about them).
+    const fromId = await templateSource()
+    const { buffer: full } = await exportToZip(fromId)
+    const zip = await JsZip.loadAsync(full)
+    zip.remove('data/user-accounts.ndjson')
+    zip.remove('data/user-role-assignments.ndjson')
+    const buffer = await zip.generateAsync({ type: 'nodebuffer' })
+    const oldBuffer = await toOldShape(buffer, fromId)
+    const targets = await Promise.all(
+      ['new', 'old'].map(name =>
+        testDb.congregation.create({ data: { name: `Ids ${name} ${ts}`, slug: `ids-${name}-${ts}`, active: true } }),
+      ),
+    )
+    const [newId, oldId] = targets.map(target => target.id)
+    try {
+      await importFromZip(buffer, newId)
+      await importFromZip(oldBuffer, oldId)
+      const shape = await shapeOf(newId)
+      expect(shape.length).toBeGreaterThan(0)
+      expect(await shapeOf(oldId)).toEqual(shape)
+      expect(shape.join('\n')).toContain('"section":"Joyaux"')
+    } finally {
+      // Best effort: a restored congregation holds rows a plain delete cannot order (its board, its accounts), and its name
+      // is unique to this run, so a leftover one stays out of the way. A failure here must not hide the assertions.
+      await flushPendingAuditWrites()
+      for (const id of [newId, oldId]) {
+        await testDb.auditLog.deleteMany({ where: { congregationId: id } }).catch(() => undefined)
+        await testDb.congregation.delete({ where: { id } }).catch(() => undefined)
+      }
     }
   })
 })

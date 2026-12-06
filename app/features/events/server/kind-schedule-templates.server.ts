@@ -100,8 +100,7 @@ export async function removeKindScheduleTemplate(
   })
   if (removed.count === 0) return null
   const filed = { templateId: kindId, scheduleTemplateId, congregationId }
-  await db.templatePart.updateMany({ where: filed, data: { templateId: null } })
-  await db.templateServicePart.updateMany({ where: filed, data: { templateId: null } })
+  await db.templateItem.updateMany({ where: filed, data: { templateId: null } })
   changed(kindId, congregationId, actorId, { removed: scheduleTemplateId })
   return { ok: true }
 }

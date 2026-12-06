@@ -1,5 +1,6 @@
 import { attachEventItems } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { unattachedItems } from './unattached-items'
 
 // A fixture that writes events and their parts straight to the tables, without the app's writers, leaves the parts
 // outside any schedule. Readers decide what members may see by schedule (spec D46), so the fixture settles them as the
@@ -14,7 +15,11 @@ export async function settleFixtureSchedules(db: TransactionClient, congregation
   const events = await db.event.findMany({ where: { congregationId }, select: { id: true } })
   await attachEventItems(
     db,
-    events.map(event => event.id),
+    await unattachedItems(
+      db,
+      congregationId,
+      events.map(event => event.id),
+    ),
     congregationId,
   )
 }

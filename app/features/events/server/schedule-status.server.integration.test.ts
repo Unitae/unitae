@@ -224,7 +224,7 @@ describe('publishSchedule', () => {
       expect(await publishSchedule(db, duties.id, congregationId, actorId)).toMatchObject({ reason: 'empty' })
       expect(await statusOf(db, duties.id)).toBe('draft')
 
-      await db.templatePart.deleteMany({ where: { templateId: midweekId } })
+      await db.templateItem.deleteMany({ where: { templateId: midweekId, scheduleTemplate: { kind: 'programme' } } })
       expect(await publishSchedule(db, programme.id, congregationId, actorId)).toMatchObject({ reason: 'empty' })
       expect(await statusOf(db, programme.id)).toBe('draft')
     })
