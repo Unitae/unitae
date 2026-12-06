@@ -69,15 +69,7 @@ describe('syncKindRule', () => {
   beforeAll(async () => {
     outcome = await inCongregation(PARIS, async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
-        data: {
-          name: 'Réunion de semaine',
-          key: 'midweek',
-          weekDay: 4,
-          startTime: '19:00',
-          endTime: '20:45',
-          generatedUntil: '2027-01-28',
-          congregationId,
-        },
+        data: { name: 'Réunion de semaine', key: 'midweek', congregationId },
       })
       const event = (name: string, startDate: string, endDate: string, origin = 'job') =>
         tx.event.create({
@@ -91,7 +83,12 @@ describe('syncKindRule', () => {
       await event('wednesday', '2026-12-16T18:00:00Z', '2026-12-16T19:45:00Z')
 
       const loaded = await tx.eventTemplate.findFirstOrThrow({ where: { id: kind.id } })
-      await syncKindRule(tx, loaded, { congregationId, timeZone: PARIS, today: TODAY }, loaded)
+      await syncKindRule(
+        tx,
+        loaded,
+        { congregationId, timeZone: PARIS, today: TODAY },
+        { weekDay: 4, startTime: '19:00', endTime: '20:45', generatedUntil: '2027-01-28' },
+      )
       const rule = await tx.recurrenceRule.findFirstOrThrow({ where: { eventKindId: kind.id } })
       const read = async () =>
         (
@@ -102,7 +99,12 @@ describe('syncKindRule', () => {
         ).map(({ recurrenceRuleId, ...row }) => ({ ...row, linked: recurrenceRuleId === rule.id }))
       const events = await read()
 
-      await syncKindRule(tx, loaded, { congregationId, timeZone: PARIS, today: TODAY }, loaded)
+      await syncKindRule(
+        tx,
+        loaded,
+        { congregationId, timeZone: PARIS, today: TODAY },
+        { weekDay: 4, startTime: '19:00', endTime: '20:45', generatedUntil: '2027-01-28' },
+      )
       const again = {
         rules: await tx.recurrenceRule.count(),
         linked: (await read()).filter(row => row.linked).length,
@@ -136,7 +138,7 @@ describe('syncKindRule', () => {
   it('gives no repetition from the kind’s own weekday when no archive brings one', async () => {
     const made = await inCongregation(PARIS, async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
-        data: { name: 'Réunion', key: 'midweek', weekDay: 4, startTime: '19:00', endTime: '20:45', congregationId },
+        data: { name: 'Réunion', key: 'midweek', congregationId },
       })
       await tx.event.create({
         data: {
@@ -161,7 +163,7 @@ describe('syncKindRule', () => {
     // 23:30 on Wednesday in UTC is Thursday morning in Tokyo, the kind's weekday there.
     const linked = await inCongregation('Asia/Tokyo', async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
-        data: { name: 'Matin', key: 'morning', weekDay: 4, startTime: '08:30', endTime: '10:00', congregationId },
+        data: { name: 'Matin', key: 'morning', congregationId },
       })
       await tx.event.create({
         data: {
@@ -174,42 +176,24 @@ describe('syncKindRule', () => {
         },
       })
       const loaded = await tx.eventTemplate.findFirstOrThrow({ where: { id: kind.id } })
-      await syncKindRule(tx, loaded, { congregationId, timeZone: 'Asia/Tokyo', today: TODAY }, loaded)
+      await syncKindRule(
+        tx,
+        loaded,
+        { congregationId, timeZone: 'Asia/Tokyo', today: TODAY },
+        { weekDay: 4, startTime: '08:30', endTime: '10:00', generatedUntil: null },
+      )
       return tx.event.findFirstOrThrow({ select: { occurrenceDay: true, changedOnce: true } })
     })
     expect(linked).toEqual({ occurrenceDay: '2026-12-03', changedOnce: false })
   })
 
   // From the repetition form on (plan 7d-2d), Réglages' day and hours no longer reach a kind's repetition.
-  it('leaves a repetition as it is when its kind moves to another day, or stops recurring, in Réglages', async () => {
-    const steps = await inCongregation(PARIS, async (tx, congregationId) => {
-      const kind = await tx.eventTemplate.create({
-        data: { name: 'Week-end', key: 'weekend', weekDay: 6, startTime: '10:00', endTime: '11:45', congregationId },
-      })
-      const ctx = { congregationId, timeZone: PARIS, today: TODAY }
-      const sync = async (data: { weekDay: number | null; startTime?: string }) => {
-        const loaded = await tx.eventTemplate.update({ where: { id: kind.id }, data })
-        await syncKindRule(tx, loaded, ctx, loaded)
-        return tx.recurrenceRule.findMany({
-          select: { weekDay: true, startTime: true, validFrom: true, validUntil: true },
-        })
-      }
-      const first = await sync({ weekDay: 6 })
-      return { first, moved: await sync({ weekDay: 0, startTime: '09:30' }), stopped: await sync({ weekDay: null }) }
-    })
-    const kept = [{ weekDay: 6, startTime: '10:00', validFrom: TODAY, validUntil: null }]
-    expect(steps.first).toEqual(kept)
-    expect(steps.moved).toEqual(kept)
-    expect(steps.stopped).toEqual(kept)
-  })
-
   it('gives a whole-days kind its repetition by its first day and length', async () => {
     const rows = await inCongregation(PARIS, async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
         data: {
           name: 'Semaine de nettoyage',
           key: 'cleaning',
-          weekDay: 1,
           wholeDays: true,
           durationDays: 7,
           congregationId,
@@ -233,7 +217,12 @@ describe('syncKindRule', () => {
         })
       }
       const loaded = await tx.eventTemplate.findFirstOrThrow({ where: { id: kind.id } })
-      await syncKindRule(tx, loaded, { congregationId, timeZone: PARIS, today: TODAY }, loaded)
+      await syncKindRule(
+        tx,
+        loaded,
+        { congregationId, timeZone: PARIS, today: TODAY },
+        { weekDay: 1, startTime: '00:00', endTime: '23:59', generatedUntil: null },
+      )
       return tx.event.findMany({ orderBy: { startDate: 'asc' }, select: { occurrenceDay: true, changedOnce: true } })
     })
     expect(rows).toEqual([
@@ -246,7 +235,7 @@ describe('syncKindRule', () => {
   it('gives no new repetition to a kind whose repetition has ended, and leaves its events linked to it', async () => {
     const result = await inCongregation(PARIS, async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
-        data: { name: 'Semaine', key: 'again', weekDay: 4, startTime: '19:00', endTime: '20:45', congregationId },
+        data: { name: 'Semaine', key: 'again', congregationId },
       })
       const ctx = { congregationId, timeZone: PARIS, today: TODAY }
       // Thursday 10 December, ahead, at its hours.
@@ -261,10 +250,15 @@ describe('syncKindRule', () => {
         },
       })
       const loaded = await tx.eventTemplate.findFirstOrThrow({ where: { id: kind.id } })
-      const { rules } = await syncKindRule(tx, loaded, ctx, loaded)
+      const { rules } = await syncKindRule(tx, loaded, ctx, {
+        weekDay: 4,
+        startTime: '19:00',
+        endTime: '20:45',
+        generatedUntil: null,
+      })
       const first = rules[0]?.id
       await tx.recurrenceRule.updateMany({ data: { validFrom: '2026-10-01', validUntil: '2026-11-26' } })
-      await syncKindRule(tx, loaded, ctx, loaded)
+      await syncKindRule(tx, loaded, ctx, { weekDay: 4, startTime: '19:00', endTime: '20:45', generatedUntil: null })
       return {
         first,
         rules: await tx.recurrenceRule.count(),
@@ -278,7 +272,7 @@ describe('syncKindRule', () => {
   it('never links a second event to an occurrence already held, nor two events of one day', async () => {
     const rows = await inCongregation(PARIS, async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
-        data: { name: 'Semaine', key: 'held', weekDay: 4, startTime: '19:00', endTime: '20:45', congregationId },
+        data: { name: 'Semaine', key: 'held', congregationId },
       })
       const ctx = { congregationId, timeZone: PARIS, today: TODAY }
       // At the kind's hours, 19:00 to 20:45 Paris.
@@ -295,12 +289,12 @@ describe('syncKindRule', () => {
         })
       await event('linked', '2026-12-03T18:00:00Z')
       const loaded = await tx.eventTemplate.findFirstOrThrow({ where: { id: kind.id } })
-      await syncKindRule(tx, loaded, ctx, loaded)
+      await syncKindRule(tx, loaded, ctx, { weekDay: 4, startTime: '19:00', endTime: '20:45', generatedUntil: null })
       // A second event at the same hours on a Thursday already held, then two on the next one.
       await event('same day', '2026-12-03T18:00:00Z')
       await event('first of two', '2026-12-10T18:00:00Z')
       await event('second of two', '2026-12-10T18:00:00Z')
-      await syncKindRule(tx, loaded, ctx, loaded)
+      await syncKindRule(tx, loaded, ctx, { weekDay: 4, startTime: '19:00', endTime: '20:45', generatedUntil: null })
       return tx.event.findMany({ orderBy: { id: 'asc' }, select: { name: true, occurrenceDay: true } })
     })
     expect(rows).toEqual([
@@ -316,7 +310,7 @@ describe('syncKindRule', () => {
     logged.length = 0
     const result = await inCongregation(PARIS, async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
-        data: { name: 'Semaine', key: 'several', weekDay: 4, startTime: '19:00', endTime: '20:45', congregationId },
+        data: { name: 'Semaine', key: 'several', congregationId },
       })
       for (const weekDay of [4, 6]) {
         await tx.recurrenceRule.create({
@@ -340,8 +334,8 @@ describe('syncKindRule', () => {
         })
       }
       // Réglages would set Friday on the kind: with two repetitions, neither follows it.
-      const loaded = await tx.eventTemplate.update({ where: { id: kind.id }, data: { weekDay: 5 } })
-      const rules = await syncKindRule(tx, loaded, { congregationId, timeZone: PARIS, today: TODAY }, loaded)
+      const loaded = await tx.eventTemplate.findFirstOrThrow({ where: { id: kind.id } })
+      const rules = await syncKindRule(tx, loaded, { congregationId, timeZone: PARIS, today: TODAY })
       const links = await tx.event.findMany({
         orderBy: { startDate: 'asc' },
         select: { occurrenceDay: true, recurrenceRule: { select: { weekDay: true } } },
@@ -364,7 +358,7 @@ describe('syncKindRule', () => {
         ['weekday', { weekDay: 7, startTime: '19:00', endTime: '20:45' }],
         ['hours', { weekDay: 4, startTime: '7pm', endTime: '20:45' }],
       ] as const) {
-        const kind = await tx.eventTemplate.create({ data: { name: key, key, ...data, congregationId } })
+        const kind = await tx.eventTemplate.create({ data: { name: key, key, congregationId } })
         await tx.event.create({
           data: {
             name: key,
@@ -374,7 +368,7 @@ describe('syncKindRule', () => {
             congregationId,
           },
         })
-        expect(await syncKindRule(tx, kind, ctx, kind)).toEqual({ rules: [], total: 0 })
+        expect(await syncKindRule(tx, kind, ctx, { ...data, generatedUntil: null })).toEqual({ rules: [], total: 0 })
       }
       return tx.recurrenceRule.count()
     })
