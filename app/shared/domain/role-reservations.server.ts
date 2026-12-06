@@ -1,3 +1,4 @@
+import type { Prisma } from '~/database/generated/client'
 import { TEMPLATE_PART_ITEMS, TEMPLATE_SERVICE_ITEMS } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { ConflictError } from '~/shared/errors/app-error.server'
@@ -127,20 +128,30 @@ export async function findSoleReservations(
 }
 
 /**
- * Where a template item is named from: its kind, or the schedule template it belongs to when no kind uses it
- * (6a-1c-2), by its name or, unnamed, by its kind's label (as « Modèles de planning » shows it).
+ * Where a template item is named from: the first type using its schedule template (a type stands for its schedule
+ * templates, plan 9e-1), else the schedule template itself by its name or, unnamed, by its sort's label (as « Modèles
+ * de planning » shows it).
  */
 const FILED_UNDER = {
-  template: { select: { name: true } },
-  scheduleTemplate: { select: { name: true, kind: true } },
-} as const
+  scheduleTemplate: {
+    select: {
+      name: true,
+      kind: true,
+      eventKinds: {
+        orderBy: [{ order: 'asc' }, { eventKindId: 'asc' }],
+        take: 1,
+        select: { eventKind: { select: { name: true } } },
+      },
+    },
+  },
+} satisfies Prisma.TemplateItemSelect
 
 function filedUnder(item: {
-  template: { name: string } | null
-  scheduleTemplate: { name: string | null; kind: string } | null
+  scheduleTemplate: { name: string | null; kind: string; eventKinds: { eventKind: { name: string } }[] } | null
 }) {
-  if (item.template != null) return item.template.name
   const scheduleTemplate = item.scheduleTemplate
+  const kind = scheduleTemplate?.eventKinds[0]?.eventKind.name
+  if (kind != null) return kind
   if (scheduleTemplate?.name != null) return scheduleTemplate.name
   return scheduleTemplate?.kind === 'duty' ? m.programs_schedule_kind_duty() : m.programs_schedule_kind_programme()
 }

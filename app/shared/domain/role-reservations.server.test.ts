@@ -55,13 +55,20 @@ function templateItemRoles(tables: Partial<Record<string, Slot[]>>) {
     partIds.has(id)
       ? {
           name: `Part ${id}`,
-          template: id >= 50 ? null : { name: 'Réunion de semaine' },
-          scheduleTemplate: { name: id >= 50 ? 'Visite' : 'Réunion de semaine', kind: 'programme' },
+          // A schedule template a type uses is named after its first type; one no type uses, after itself (9e-1).
+          scheduleTemplate: {
+            name: id >= 50 ? 'Visite' : 'Programme de semaine',
+            kind: 'programme',
+            eventKinds: id >= 50 ? [] : [{ eventKind: { name: 'Réunion de semaine' } }],
+          },
         }
       : {
           name: `Service ${id}`,
-          template: id >= 50 ? null : { name: 'Réunion du week-end' },
-          scheduleTemplate: { name: null, kind: 'duty' },
+          scheduleTemplate: {
+            name: null,
+            kind: 'duty',
+            eventKinds: id >= 50 ? [] : [{ eventKind: { name: 'Réunion du week-end' } }],
+          },
         }
   const ofKind = (itemId: number, item: unknown) =>
     item === TEMPLATE_PART_ITEMS ? partIds.has(itemId) : !partIds.has(itemId)
