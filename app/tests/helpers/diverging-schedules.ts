@@ -1,5 +1,5 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { settleFixtureSchedules } from './settle-fixture-schedules'
+import { writeFixtureEvent } from './fixture-schedules'
 
 // One upcoming released meeting whose two schedules disagree, the shape per-schedule publishing makes (spec D46): its
 // programme holds a member's part and its duties the same member's duty, both flagged in an absence. A test sets each
@@ -26,36 +26,40 @@ export async function divergingMeeting(db: TransactionClient, stamp: string): Pr
     data: { name: 'Réunion de semaine', key: templateKey, attendanceKind: 'midweek', congregationId },
   })
   const startDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
-  const event = await db.event.create({
-    data: {
+  const partName = 'Lecture de la Bible'
+  const dutyName = 'Sonorisation'
+  const written = await writeFixtureEvent(
+    db,
+    congregationId,
+    {
       name: 'Réunion de semaine',
       startDate,
       endDate: new Date(startDate.getTime() + 105 * 60 * 1000),
-      status: 'released',
       templateId: template.id,
-      congregationId,
     },
-  })
-  const partName = 'Lecture de la Bible'
-  const dutyName = 'Sonorisation'
-  await db.eventPart.create({
-    data: { name: partName, eventId: event.id, assigneeId: member.id, hasConflict: true, congregationId },
-  })
-  await db.eventServicePart.create({
-    data: { name: dutyName, eventId: event.id, assigneeId: member.id, hasConflict: true, congregationId },
-  })
-  await settleFixtureSchedules(db, congregationId)
+    {
+      schedules: [
+        { kind: 'programme', status: 'published' },
+        { kind: 'duty', status: 'published' },
+      ],
+      items: [
+        { name: partName, kind: 'programme', assigneeId: member.id, hasConflict: true },
+        { name: dutyName, kind: 'duty', assigneeId: member.id, hasConflict: true },
+      ],
+    },
+  )
+  const [programmeId, dutyId] = written.scheduleIds
 
   return {
     congregationId,
     memberId: member.id,
     templateKey,
-    eventId: event.id,
+    eventId: written.eventId,
     partName,
     dutyName,
     publish: async ({ programme, duty }) => {
-      await db.schedule.updateMany({ where: { eventId: event.id, kind: 'programme' }, data: { status: programme } })
-      await db.schedule.updateMany({ where: { eventId: event.id, kind: 'duty' }, data: { status: duty } })
+      await db.schedule.update({ where: { id: programmeId }, data: { status: programme } })
+      await db.schedule.update({ where: { id: dutyId }, data: { status: duty } })
     },
   }
 }
