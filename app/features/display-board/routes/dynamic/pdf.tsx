@@ -32,6 +32,7 @@ const FALLBACK_FILENAMES: Record<DynamicType, () => string> = {
   [DynamicType.Pioneers]: m.board_dynamic_type_pioneers,
   [DynamicType.Programme]: m.board_dynamic_type_programme,
   [DynamicType.EventsList]: m.board_dynamic_type_events_list,
+  [DynamicType.Table]: m.board_dynamic_type_table,
 }
 
 /**

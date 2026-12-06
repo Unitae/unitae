@@ -6,7 +6,7 @@ summary: O programa, os grupos, os pioneiros ou o organigrama, atualizados pela 
 module: board
 permission: CanManageDynamicBoardDocuments
 keywords: documento dinâmico, dinâmico, programa, reuniões, grupos de serviço de campo, pioneiros, organigrama, aspeto, disposição, tipo de letra, cor, quadro
-related: board-sections, board-add-pdf, board-events-list
+related: board-sections, board-add-pdf, board-events-list, board-table
 order: 5
 ---
 

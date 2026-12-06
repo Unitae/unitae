@@ -597,6 +597,46 @@
     "board_events_list_unreadable": "This document couldn’t be saved. Tick at least one event kind, then try again.",
     "board_events_list_empty_title": "No event to show",
     "board_events_list_empty_description": "Events of the chosen kinds appear here as soon as they are published.",
+    "board_dynamic_type_table": "Table",
+    "board_dynamic_type_table_description": "One row per week (or weekend): the duties of a schedule, or the groups, with who holds each.",
+    "board_table_content_title": "Table",
+    "board_table_content_description": "The event type and its schedule, the orientation, the row label and the period. Only published events appear.",
+    "board_table_kind_label": "Event type",
+    "board_table_schedule_label": "Schedule",
+    "board_table_schedule_hint": "One schedule per table: its duties become the columns, or its groups.",
+    "board_table_orientation_label": "Orientation",
+    "board_table_orientation_duties": "One column per duty",
+    "board_table_orientation_duties_hint": "One row per week; each cell names the person, group or text holding the duty.",
+    "board_table_orientation_groups": "One column per group",
+    "board_table_orientation_groups_hint": "Each cell gives the duty the group takes that week.",
+    "board_table_row_label_label": "Row label",
+    "board_table_row_week": "The week « 30 Nov. – 6 Dec. »",
+    "board_table_row_day": "The first day « 30 Nov. »",
+    "board_table_range_label": "Period",
+    "board_table_range_next": "The next 12 weeks",
+    "board_table_range_service": "Current service year",
+    "board_table_text_label": "Text block",
+    "board_table_text_hint": "Printed under the table, written once: instructions, keys, access.",
+    "board_table_unreadable": "This table could not be saved. Choose an event type and its schedule, then try again.",
+    "board_table_empty_title": "No published event in this period.",
+    "board_table_empty_description": "Weeks appear here once their schedule is published.",
+    "board_table_row_head_week": "Week",
+    "board_table_row_head_day": "Day",
+    "board_table_current": "This week",
+    "board_table_upcoming": "Coming up",
+    "board_table_preview": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} week",
+                "countPlural=*": "{count} weeks"
+            }
+        }
+    ],
     "board_events_list_preview": [
         {
             "declarations": [

@@ -134,6 +134,14 @@ const SCHEMATICS: Record<
       <Lines x={4} y={13} width={34} count={12} />
     </Page>
   ),
+  table: () => (
+    <Page>
+      <rect x={4} y={13} width={34} height={0.8} />
+      {[17, 24, 31, 38].map(y => (
+        <rect key={y} x={4} y={y} width={34} height={0.6} opacity={0.6} />
+      ))}
+    </Page>
+  ),
 }
 
 export function LayoutSchematic({ type, layout }: { type: DynamicType; layout: BoardLayout }) {

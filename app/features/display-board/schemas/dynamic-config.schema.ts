@@ -1,5 +1,11 @@
 import { z } from 'zod'
 import type { EventsListConfig } from '~/features/display-board/model/events-list-sheet'
+import {
+  TABLE_ORIENTATIONS,
+  TABLE_RANGES,
+  TABLE_ROW_LABELS,
+  type TableConfig,
+} from '~/features/display-board/model/table-sheet'
 
 const eventTemplateConfigSchema = z.object({
   templateId: z.number().int().positive(),
@@ -115,6 +121,24 @@ export function parseEventsListConfig(raw: unknown): EventsListConfig | null {
   return read.success ? read.data : null
 }
 
+/** The longest text a « Tableau » prints under its table (about a page). */
+export const TABLE_TEXT_MAX = 5000
+
+const tableConfigSchema = z.object({
+  kindId: z.number().int().positive(),
+  scheduleTemplateId: z.number().int().positive(),
+  orientation: z.enum(TABLE_ORIENTATIONS),
+  rowLabel: z.enum(TABLE_ROW_LABELS),
+  range: z.enum(TABLE_RANGES),
+  text: z.string().max(TABLE_TEXT_MAX).default(''),
+})
+
+/** A « Tableau »'s configuration as stored; null when it does not read. */
+export function parseTableConfig(raw: unknown): TableConfig | null {
+  const read = tableConfigSchema.safeParse(raw)
+  return read.success ? read.data : null
+}
+
 /** The same JSON, whatever the order of its keys. */
 function sameJson(a: unknown, b: unknown): boolean {
   const sorted = (value: unknown): unknown =>
@@ -139,8 +163,14 @@ export function submittedDynamicConfig(
   dynamicType: string,
   raw: string | undefined,
 ):
-  | { ok: true; config: ProgrammeScheduleSelection | EventsListConfig | Record<string, unknown> | undefined }
-  | { ok: false; reason: 'not-json' | 'not-chosen-schedules' | 'does-not-read-back' | 'not-events-list' } {
+  | {
+      ok: true
+      config: ProgrammeScheduleSelection | EventsListConfig | TableConfig | Record<string, unknown> | undefined
+    }
+  | {
+      ok: false
+      reason: 'not-json' | 'not-chosen-schedules' | 'does-not-read-back' | 'not-events-list' | 'not-table'
+    } {
   if (!raw) return { ok: true, config: undefined }
   let parsed: unknown
   try {
@@ -152,6 +182,11 @@ export function submittedDynamicConfig(
     // Read back as sent, and with at least one kind: a list of nothing would print a blank sheet.
     const config = parseEventsListConfig(parsed)
     return config == null ? { ok: false, reason: 'not-events-list' } : { ok: true, config }
+  }
+  if (dynamicType === 'table') {
+    // Read back as sent: a table with no type or no schedule would print nothing it can name.
+    const config = parseTableConfig(parsed)
+    return config == null ? { ok: false, reason: 'not-table' } : { ok: true, config }
   }
   if (dynamicType !== 'programme') {
     // Another type's JSON as it is, an object only (`null` would reach the column as null; a list means nothing).

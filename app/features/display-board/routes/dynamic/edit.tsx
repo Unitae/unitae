@@ -7,6 +7,7 @@ import type { Prisma } from '~/database/generated/client'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { type DisplayState, displayState } from '~/features/display-board/model/display-state'
 import { fromDisplayWindow, toDisplayWindow } from '~/features/display-board/model/display-window'
+import { unreadableDocumentMessage } from '~/features/display-board/model/unreadable-document'
 import { dynamicDocumentSchema } from '~/features/display-board/schemas/board-document.schema'
 import { submittedDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import { loadDynamicForm } from '~/features/display-board/server/dynamic-form.queries'
@@ -232,8 +233,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       documentId: dynamicId,
     })
     if (!config.ok) {
-      const unreadable =
-        current.document.type === 'events-list' ? m.board_events_list_unreadable() : m.board_programme_unreadable()
+      const unreadable = unreadableDocumentMessage(current.document.type)
       return data(submission.reply({ fieldErrors: { dynamicConfig: [unreadable] } }), { status: 400 })
     }
 

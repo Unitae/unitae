@@ -20,6 +20,7 @@ const SHIPPED_SLUGS = [
   'board-download',
   'board-dynamic',
   'board-events-list',
+  'board-table',
   'board-read',
   'board-reads',
   'board-sections',

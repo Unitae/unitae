@@ -1,5 +1,6 @@
 import { DynamicType } from './dynamic-document.type'
 import type { EventsListPlan } from './events-list-sheet'
+import type { TablePlan } from './table-sheet'
 
 // Whether a dynamic document can be downloaded as a PDF. One rule for the viewer's button and
 // for the download route, so the button never offers a file the route would refuse. An empty
@@ -13,6 +14,7 @@ type DynamicDocumentShape =
   | { type: typeof DynamicType.Pioneers; pioneers: readonly unknown[] }
   | { type: typeof DynamicType.Programme; events: readonly unknown[] }
   | { type: typeof DynamicType.EventsList; plan: EventsListPlan }
+  | { type: typeof DynamicType.Table; plan: TablePlan }
 
 export function isPrintableDynamicDocument(data: DynamicDocumentShape): boolean {
   switch (data.type) {
@@ -26,6 +28,8 @@ export function isPrintableDynamicDocument(data: DynamicDocumentShape): boolean 
       return data.events.length > 0
     case DynamicType.EventsList:
       return data.plan.groups.length > 0
+    case DynamicType.Table:
+      return data.plan.rows.length > 0
     default:
       return false
   }

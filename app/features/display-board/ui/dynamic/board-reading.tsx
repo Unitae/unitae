@@ -12,9 +12,11 @@ interface BoardReading {
   reader: BoardReader | null
   /** The search, as `boardSearchQuery` folds it; null when there is none. */
   query: string | null
+  /** Whether the reader may manage the board's documents: an empty document offers to. Never printed. */
+  canManage?: boolean
 }
 
-const BoardReadingContext = createContext<BoardReading>({ reader: null, query: null })
+const BoardReadingContext = createContext<BoardReading>({ reader: null, query: null, canManage: false })
 
 export function BoardReadingProvider({ value, children }: { value: BoardReading; children: ReactNode }) {
   return <BoardReadingContext.Provider value={value}>{children}</BoardReadingContext.Provider>

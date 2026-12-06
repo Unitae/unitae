@@ -1,11 +1,12 @@
 import { parseWithZod } from '@conform-to/zod/v4'
-import { Calendar, CalendarDays, ChevronRight, Network, Star, Users } from 'lucide-react'
+import { Calendar, CalendarDays, ChevronRight, Network, Star, Table2, Users } from 'lucide-react'
 import { useCallback } from 'react'
 import { data, Link, redirect } from 'react-router'
 import type { Prisma } from '~/database/generated/client'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { fromDisplayWindow, toDisplayWindow } from '~/features/display-board/model/display-window'
 import { DynamicType, isDynamicType } from '~/features/display-board/model/dynamic-document.type'
+import { unreadableDocumentMessage } from '~/features/display-board/model/unreadable-document'
 import { newDynamicDocumentSchema } from '~/features/display-board/schemas/board-document.schema'
 import { submittedDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import { createDynamicDocument } from '~/features/display-board/server/board-document.server'
@@ -63,6 +64,11 @@ const TYPES: Record<DynamicType, { icon: typeof Users; title: () => string; desc
     icon: CalendarDays,
     title: m.board_dynamic_type_events_list,
     description: m.board_dynamic_type_events_list_description,
+  },
+  [DynamicType.Table]: {
+    icon: Table2,
+    title: m.board_dynamic_type_table,
+    description: m.board_dynamic_type_table_description,
   },
 }
 
@@ -253,8 +259,7 @@ export async function action({ request, context }: Route.ActionArgs) {
         congregationId,
         userId: actorId,
       })
-      const unreadable =
-        dynamicType === DynamicType.EventsList ? m.board_events_list_unreadable() : m.board_programme_unreadable()
+      const unreadable = unreadableDocumentMessage(dynamicType)
       return data(submission.reply({ fieldErrors: { dynamicConfig: [unreadable] } }), { status: 400 })
     }
     const dynamicConfig = config.config as Prisma.InputJsonValue | undefined

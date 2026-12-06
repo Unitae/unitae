@@ -7,10 +7,10 @@ import { cn } from '~/shared/utils/utils'
 import { useBoardReading, usePersonReading } from './board-reading'
 
 /** A name the search lights up; on paper it is a name like the others. */
-const HIT =
+export const HIT =
   'rounded-[2px] bg-warning-soft shadow-[0_0_0_2px_var(--color-warning-soft)] print:bg-transparent print:shadow-none'
 /** A name the search passes over. */
-const DIMMED = 'opacity-30 print:opacity-100'
+export const DIMMED = 'opacity-30 print:opacity-100'
 
 /**
  * « Prénom NOM » as the board lists show it: muted first name, bold uppercase last name. On screen

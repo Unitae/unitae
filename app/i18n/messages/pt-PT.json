@@ -597,6 +597,46 @@
     "board_events_list_unreadable": "Não foi possível guardar este documento. Marque pelo menos um tipo de evento e tente novamente.",
     "board_events_list_empty_title": "Nenhum evento para mostrar",
     "board_events_list_empty_description": "Os eventos dos tipos escolhidos aparecem aqui assim que forem publicados.",
+    "board_dynamic_type_table": "Tabela",
+    "board_dynamic_type_table_description": "Uma linha por semana (ou fim de semana): os postos de um plano, ou os grupos, com quem assume cada um.",
+    "board_table_content_title": "Tabela",
+    "board_table_content_description": "O tipo de evento e o seu plano, a orientação, o rótulo das linhas e o período. Só aparecem os eventos publicados.",
+    "board_table_kind_label": "Tipo de evento",
+    "board_table_schedule_label": "Plano",
+    "board_table_schedule_hint": "Um só plano por tabela: os seus postos tornam-se colunas, ou os seus grupos.",
+    "board_table_orientation_label": "Orientação",
+    "board_table_orientation_duties": "Uma coluna por posto",
+    "board_table_orientation_duties_hint": "Uma linha por semana; cada célula indica a pessoa, o grupo ou o texto que assume o posto.",
+    "board_table_orientation_groups": "Uma coluna por grupo",
+    "board_table_orientation_groups_hint": "Cada célula indica o posto que o grupo assume nessa semana.",
+    "board_table_row_label_label": "Rótulo das linhas",
+    "board_table_row_week": "A semana « 30 nov. – 6 dez. »",
+    "board_table_row_day": "O primeiro dia « 30 nov. »",
+    "board_table_range_label": "Período",
+    "board_table_range_next": "As próximas 12 semanas",
+    "board_table_range_service": "Ano de serviço em curso",
+    "board_table_text_label": "Bloco de texto",
+    "board_table_text_hint": "Impresso sob a tabela, escrito uma vez: instruções, chaves, acesso.",
+    "board_table_unreadable": "Esta tabela não pôde ser guardada. Escolha um tipo de evento e o seu plano, e tente de novo.",
+    "board_table_empty_title": "Nenhum evento publicado neste período.",
+    "board_table_empty_description": "As semanas aparecem aqui assim que o seu plano for publicado.",
+    "board_table_row_head_week": "Semana",
+    "board_table_row_head_day": "Dia",
+    "board_table_current": "Esta semana",
+    "board_table_upcoming": "A seguir",
+    "board_table_preview": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} semana",
+                "countPlural=*": "{count} semanas"
+            }
+        }
+    ],
     "board_events_list_preview": [
         {
             "declarations": [
