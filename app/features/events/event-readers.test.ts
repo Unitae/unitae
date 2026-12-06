@@ -28,8 +28,12 @@ const TOLD = 'for who is assigned'
 const SETTINGS = 'counts for who manages the types'
 /** The congregation's archive and an account's own data, by their own rights. */
 const ARCHIVE = 'an archive'
+/** The « Agenda hebdomadaire » reads the days its occurrences stand for, of every event (a deleted one is « no meeting »),
+ * and its changes only through shownOnSchedules, which is seenBy with published schedules. */
+const SHOWN_ON_SCHEDULES = 'shownOnSchedules: seenBy with published schedules, and the days only for « no meeting »'
 
 const WITHOUT: Record<string, string> = {
+  'app/features/display-board/server/week-agenda-document.server.ts': SHOWN_ON_SCHEDULES,
   'app/features/dashboard/server/get-imminent-assignments.server.ts': OWN,
   'app/features/dashboard/server/get-open-parts.server.ts': SCHEDULE,
   'app/features/dashboard/server/get-responsible-conflicts.server.ts': SCHEDULE,

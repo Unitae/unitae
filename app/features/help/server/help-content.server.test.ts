@@ -21,6 +21,7 @@ const SHIPPED_SLUGS = [
   'board-dynamic',
   'board-events-list',
   'board-table',
+  'board-week-agenda',
   'board-read',
   'board-reads',
   'board-sections',

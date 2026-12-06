@@ -6,7 +6,7 @@ summary: Le programme, les groupes, les pionniers ou l’organigramme, tenus à 
 module: board
 permission: CanManageDynamicBoardDocuments
 keywords: document dynamique, dynamique, programme, réunions, groupes de prédication, pionniers, organigramme, apparence, mise en page, police, couleur, tableau
-related: board-sections, board-add-pdf, board-events-list, board-table
+related: board-sections, board-add-pdf, board-events-list, board-table, board-week-agenda
 order: 5
 ---
 

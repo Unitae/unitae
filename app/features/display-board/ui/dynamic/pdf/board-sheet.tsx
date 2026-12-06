@@ -17,6 +17,7 @@ import { programmePdfOptions } from '~/features/display-board/model/programme-pd
 import type { ProgrammeSheetEvent, ServiceSchedule } from '~/features/display-board/model/programme-sheet.type'
 import { fitGroupsSheet, type SheetPublisherGroup } from '~/features/display-board/model/publisher-groups-sheet'
 import type { TablePlan } from '~/features/display-board/model/table-sheet'
+import type { WeekPlan } from '~/features/display-board/model/week-agenda'
 import { loadBoardPdfTypeface } from '~/features/display-board/server/board-pdf-fonts.server'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { OrganigramNode } from '~/shared/domain/organigram.queries'
@@ -27,6 +28,7 @@ import { PioneersDocument } from './PioneersDocument'
 import { ProgrammeDocument } from './ProgrammeDocument'
 import { PublisherGroupsDocument } from './PublisherGroupsDocument'
 import { TableDocument } from './TableDocument'
+import { WeekAgendaDocument } from './WeekAgendaDocument'
 
 // The printable sheet of a dynamic document, in the look and layout chosen for it: loads its
 // typeface, measures with it where the sheet plans its own pages, and draws it.
@@ -38,6 +40,7 @@ export type BoardSheetData =
   | { type: typeof DynamicType.Pioneers; pioneers: SheetPioneer[] }
   | { type: typeof DynamicType.EventsList; plan: EventsListPlan }
   | { type: typeof DynamicType.Table; plan: TablePlan }
+  | { type: typeof DynamicType.Week; plan: WeekPlan; today: string; text: string }
   | {
       type: typeof DynamicType.Programme
       events: (ProgrammeSheetEvent & { templateId: number | null })[]
@@ -105,6 +108,10 @@ export async function buildBoardSheet(
       return <EventsListDocument {...common} plan={data.plan} />
     case DynamicType.Table:
       return <TableDocument {...common} plan={data.plan} />
+    case DynamicType.Week:
+      return (
+        <WeekAgendaDocument {...common} plan={data.plan} today={data.today} locale={getLocale()} text={data.text} />
+      )
     case DynamicType.Programme: {
       // The board document's own template choices: which templates print parts and services.
       const { configMap, groupBy } = programmePdfOptions(data)

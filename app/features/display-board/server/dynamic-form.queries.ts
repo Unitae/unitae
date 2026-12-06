@@ -71,12 +71,26 @@ function newDocument(
 }
 
 /** The event kinds a « Liste d’évènements » may list, by name. */
-function eventKindChoices(db: TransactionClient, congregationId: number) {
-  return db.eventTemplate.findMany({
+async function eventKindChoices(db: TransactionClient, congregationId: number) {
+  const kinds = await db.eventTemplate.findMany({
     where: { congregationId },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
-    select: { id: true, name: true },
+    select: {
+      id: true,
+      name: true,
+      // Its duty schedules whose in-form duties are its conductors: the « Agenda hebdomadaire » chooses one of them.
+      scheduleTemplates: {
+        where: { inForm: true, scheduleTemplate: { kind: 'duty' } },
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
+        select: { scheduleTemplate: { select: { id: true, name: true } } },
+      },
+    },
   })
+  return kinds.map(kind => ({
+    id: kind.id,
+    name: kind.name,
+    duties: kind.scheduleTemplates.map(link => link.scheduleTemplate),
+  }))
 }
 
 /** The event kinds a « Tableau » may show, each with its duty schedules: the schedule it reads is one of them. */
@@ -110,7 +124,7 @@ function tableKindChoices(db: TransactionClient, congregationId: number) {
 
 /** The kinds a document's form offers: a « Liste d’évènements » lists any kind, a « Tableau » one with its schedules. */
 function kindChoicesOf(db: TransactionClient, congregationId: number, type: DynamicType) {
-  if (type === DynamicType.EventsList) return eventKindChoices(db, congregationId)
+  if (type === DynamicType.EventsList || type === DynamicType.Week) return eventKindChoices(db, congregationId)
   if (type === DynamicType.Table) return tableKindChoices(db, congregationId)
   return Promise.resolve([])
 }

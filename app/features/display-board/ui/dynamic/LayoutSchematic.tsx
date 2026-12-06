@@ -129,6 +129,19 @@ const SCHEMATICS: Record<
       ))}
     </Page>
   ),
+  grid: () => (
+    <Page>
+      {[12, 20, 28, 36].map(y => (
+        <rect key={y} x={4} y={y} width={38} height={0.9} rx={0.4} />
+      ))}
+      {[4, 16, 28].map(x => (
+        <rect key={x} x={x} y={8} width={0.9} height={28} rx={0.4} />
+      ))}
+      <Lines x={5} y={14} width={9} count={1} />
+      <Lines x={17} y={22} width={9} count={1} />
+      <Lines x={29} y={30} width={8} count={1} />
+    </Page>
+  ),
   list: () => (
     <Page>
       <Lines x={4} y={13} width={34} count={12} />

@@ -70,6 +70,11 @@ const TYPES: Record<DynamicType, { icon: typeof Users; title: () => string; desc
     title: m.board_dynamic_type_table,
     description: m.board_dynamic_type_table_description,
   },
+  [DynamicType.Week]: {
+    icon: CalendarDays,
+    title: m.board_dynamic_type_week,
+    description: m.board_dynamic_type_week_description,
+  },
 }
 
 const keyOf = (type: string, ref: string | null) => `${type}|${ref ?? ''}`

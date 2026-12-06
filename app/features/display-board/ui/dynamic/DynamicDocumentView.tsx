@@ -10,6 +10,7 @@ import { PioneersView } from './PioneersView'
 import { ProgrammeView } from './ProgrammeView'
 import { PublisherGroupsView } from './PublisherGroupsView'
 import { TableView } from './TableView'
+import { WeekAgendaView } from './WeekAgendaView'
 
 // A dynamic document's content on the board screen, in the layout chosen for it.
 
@@ -55,6 +56,8 @@ export function DynamicDocumentView({
       return <EventsListView plan={data.plan} />
     case DynamicType.Table:
       return <TableView plan={data.plan} />
+    case DynamicType.Week:
+      return <WeekAgendaView doc={data} />
     case DynamicType.Programme:
       return (
         <ProgrammeView

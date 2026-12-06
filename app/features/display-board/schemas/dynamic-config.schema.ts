@@ -139,6 +139,23 @@ export function parseTableConfig(raw: unknown): TableConfig | null {
   return read.success ? read.data : null
 }
 
+/** The « Agenda hebdomadaire »'s configuration: its event type, its horizon, its duty schedule and its text block. */
+const weekConfigSchema = z.object({
+  kind: z.number().int().positive(),
+  horizon: z.union([z.literal(4), z.literal(8)]).default(8),
+  // The duty schedule whose in-form duties are the conductors; absent: the kind's first one that has in-form duties.
+  dutyTemplateId: z.number().int().positive().nullable().optional(),
+  text: z.string().max(EVENTS_LIST_TEXT_MAX).default(''),
+})
+
+export type WeekDynamicConfig = z.infer<typeof weekConfigSchema>
+
+/** An « Agenda hebdomadaire »'s configuration as stored; null when it does not read. */
+export function parseWeekConfig(raw: unknown): WeekDynamicConfig | null {
+  const read = weekConfigSchema.safeParse(raw)
+  return read.success ? read.data : null
+}
+
 /** The same JSON, whatever the order of its keys. */
 function sameJson(a: unknown, b: unknown): boolean {
   const sorted = (value: unknown): unknown =>
@@ -165,11 +182,17 @@ export function submittedDynamicConfig(
 ):
   | {
       ok: true
-      config: ProgrammeScheduleSelection | EventsListConfig | TableConfig | Record<string, unknown> | undefined
+      config:
+        | ProgrammeScheduleSelection
+        | EventsListConfig
+        | TableConfig
+        | WeekDynamicConfig
+        | Record<string, unknown>
+        | undefined
     }
   | {
       ok: false
-      reason: 'not-json' | 'not-chosen-schedules' | 'does-not-read-back' | 'not-events-list' | 'not-table'
+      reason: 'not-json' | 'not-chosen-schedules' | 'does-not-read-back' | 'not-events-list' | 'not-table' | 'not-week'
     } {
   if (!raw) return { ok: true, config: undefined }
   let parsed: unknown
@@ -187,6 +210,11 @@ export function submittedDynamicConfig(
     // Read back as sent: a table with no type or no schedule would print nothing it can name.
     const config = parseTableConfig(parsed)
     return config == null ? { ok: false, reason: 'not-table' } : { ok: true, config }
+  }
+  if (dynamicType === 'week') {
+    // An event type and a horizon, read back as sent: anything else would print another week than the one chosen.
+    const config = parseWeekConfig(parsed)
+    return config == null ? { ok: false, reason: 'not-week' } : { ok: true, config }
   }
   if (dynamicType !== 'programme') {
     // Another type's JSON as it is, an object only (`null` would reach the column as null; a list means nothing).

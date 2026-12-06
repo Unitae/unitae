@@ -99,6 +99,8 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
         showServices: settings.showServices,
         dynamicConfig: settings.dynamicConfig,
         attendance: { timeZone: timezone, now: new Date() },
+        // The « Agenda hebdomadaire » marks the reader's own group on the screen.
+        week: { screen: true, groupId: currentUser.member?.publisherGroupId ?? null },
       },
     )
     const narrowed = filterDynamicDataToEvent(rawData, eventIdFilter)
