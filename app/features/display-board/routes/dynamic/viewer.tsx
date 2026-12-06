@@ -131,6 +131,7 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
     return {
       settings,
       data,
+      canManage: permissions.has(Permission.CanManageDynamicBoardDocuments),
       requestedEventMissing,
       pdfUrl,
       printable,
@@ -251,7 +252,7 @@ export default function DynamicViewerPage({ loaderData }: Route.ComponentProps) 
           )}
         </div>
         {data && (
-          <BoardReadingProvider value={{ reader, query }}>
+          <BoardReadingProvider value={{ reader, query, canManage: loaderData.canManage }}>
             <DynamicDocumentView data={data} layout={appearance?.layout} now={now} timeZone={timeZone} />
           </BoardReadingProvider>
         )}

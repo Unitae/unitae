@@ -5,6 +5,7 @@ import {
   type TableColumn,
   type TablePlan,
   type TableRow,
+  type TableRowLabel,
 } from '~/features/display-board/model/table-sheet'
 import * as m from '~/i18n/paraglide/messages'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
@@ -45,7 +46,15 @@ export function printedSegments(count: number): number[][] {
   return [all.slice(0, half), all.slice(half)]
 }
 
-function HeadRow({ columns, segments }: { columns: TableColumn[]; segments: number[][] }) {
+function HeadRow({
+  columns,
+  segments,
+  rowLabel,
+}: {
+  columns: TableColumn[]
+  segments: number[][]
+  rowLabel: TableRowLabel
+}) {
   return (
     <View fixed style={styles.head}>
       {segments.map((indexes, segmentIndex) => (
@@ -54,7 +63,9 @@ function HeadRow({ columns, segments }: { columns: TableColumn[]; segments: numb
           style={[styles.segment, segmentIndex > 0 ? styles.segmentGap : undefined]}
         >
           <View style={styles.label}>
-            <SheetText style={styles.labelText}>{m.board_table_row_head()}</SheetText>
+            <SheetText style={styles.labelText}>
+              {rowLabel === 'day' ? m.board_table_row_head_day() : m.board_table_row_head_week()}
+            </SheetText>
           </View>
           {indexes.map(index => (
             <SheetText key={columns[index]?.key ?? index} style={styles.columnHead}>
@@ -132,7 +143,7 @@ export function TableDocument({
         orientation={plan.orientation === 'groups' ? 'landscape' : 'portrait'}
       >
         <BoardPdfMasthead congregationName={congregationName} title={title} asOf={asOf} />
-        {plan.columns.length > 0 && <HeadRow columns={plan.columns} segments={segments} />}
+        {plan.columns.length > 0 && <HeadRow columns={plan.columns} segments={segments} rowLabel={plan.rowLabel} />}
         {printed.map(row => (
           <BodyRow key={row.id} row={row} segments={segments} />
         ))}

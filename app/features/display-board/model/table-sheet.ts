@@ -32,9 +32,9 @@ export interface TableConfig {
   text: string
 }
 
-/** Who holds a duty: a person, a publisher group, or a text (spec D13). `mine` is the reader's own, screen only. */
+/** Who holds a duty: a person, a publisher group, or a text (spec D13). `mine` is the reader's own group, screen only. */
 export type TableHolder =
-  | { kind: 'person'; person: Omit<BoardPerson, 'id'>; mine: boolean }
+  | { kind: 'person'; person: Omit<BoardPerson, 'id'>; memberId: number | null }
   | { kind: 'group'; id: number; name: string; mine: boolean }
   | { kind: 'text'; text: string }
 
@@ -65,11 +65,12 @@ export interface TableColumn {
 }
 
 export interface TableCell {
-  /** What the cell holds, or null for a duty or a group nobody holds: « — » on paper. */
+  /** What the cell holds, as paper prints it, or null for a duty or a group nobody holds: « — ». */
   text: string | null
-  /** A person's name, which the search can light up. */
-  person: boolean
-  /** The reader's own, screen only. */
+  /** The person holding it, whose name the reading layer shows and the search lights up. */
+  person: Omit<BoardPerson, 'id'> | null
+  memberId: number | null
+  /** The reader's own group, screen only. */
   mine: boolean
 }
 
@@ -86,6 +87,8 @@ export interface TableRow {
 
 export interface TablePlan {
   orientation: TableOrientation
+  /** How the rows are labelled: names the first column. */
+  rowLabel: TableRowLabel
   columns: TableColumn[]
   rows: TableRow[]
   text: EventsListTextBlock[]
@@ -129,22 +132,22 @@ function rowLabel(event: TableEvent, config: TableConfig, options: PlanOptions):
   return sanitizeText(`${first} – ${shortDay(event.endDate, { timeZone, locale })}`)
 }
 
-function holderText(holder: TableHolder): { text: string; person: boolean; mine: boolean } {
-  switch (holder.kind) {
-    case 'person': {
-      const name = formatBoardPersonName(holder.person)
-      return { text: sanitizeText(name.plain), person: name.kind === 'named', mine: holder.mine }
-    }
-    case 'group':
-      return { text: sanitizeText(formatGroupName(holder.name)), person: false, mine: holder.mine }
-    case 'text':
-      return { text: sanitizeText(holder.text), person: false, mine: false }
-  }
-}
-
 function cellOf(duty: TableDuty | undefined): TableCell {
-  if (duty?.holder == null) return { text: null, person: false, mine: false }
-  return { ...holderText(duty.holder) }
+  const holder = duty?.holder
+  if (holder == null) return { text: null, person: null, memberId: null, mine: false }
+  switch (holder.kind) {
+    case 'person':
+      return {
+        text: sanitizeText(formatBoardPersonName(holder.person).plain),
+        person: holder.person,
+        memberId: holder.memberId,
+        mine: false,
+      }
+    case 'group':
+      return { text: sanitizeText(formatGroupName(holder.name)), person: null, memberId: null, mine: holder.mine }
+    case 'text':
+      return { text: sanitizeText(holder.text), person: null, memberId: null, mine: false }
+  }
 }
 
 /** The duties orientation: a column per duty position, the holder of each duty in each row. */
@@ -165,24 +168,27 @@ function dutyCells(event: TableEvent, columns: TableColumn[]): TableCell[] {
   })
 }
 
-/** The groups orientation: a column per group that holds a duty in the table, the duty it takes in each row. */
-function groupColumns(events: TableEvent[]): { id: number; column: TableColumn }[] {
+/**
+ * The groups orientation: a column per group that holds a duty in the table, in the order the publisher groups
+ * document lists them (by name), the duty it takes in each row.
+ */
+function groupColumns(events: TableEvent[], locale: string): { id: number; column: TableColumn }[] {
   const groups = new Map<number, string>()
   for (const event of events) {
     for (const duty of event.duties) {
       if (duty.holder?.kind === 'group') groups.set(duty.holder.id, duty.holder.name)
     }
   }
-  return [...groups.keys()]
-    .sort((a, b) => a - b)
-    .map(id => ({ id, column: { key: `group-${id}`, label: sanitizeText(formatGroupName(groups.get(id) ?? '')) } }))
+  return [...groups.entries()]
+    .sort(([, a], [, b]) => a.localeCompare(b, locale))
+    .map(([id, name]) => ({ id, column: { key: `group-${id}`, label: sanitizeText(formatGroupName(name)) } }))
 }
 
 function groupCells(event: TableEvent, groups: { id: number }[]): TableCell[] {
   return groups.map(({ id }) => {
     const duty = event.duties.find(each => each.holder?.kind === 'group' && each.holder.id === id)
-    if (duty == null || duty.holder?.kind !== 'group') return { text: null, person: false, mine: false }
-    return { text: sanitizeText(duty.name), person: false, mine: duty.holder.mine }
+    if (duty == null || duty.holder?.kind !== 'group') return { text: null, person: null, memberId: null, mine: false }
+    return { text: sanitizeText(duty.name), person: null, memberId: null, mine: duty.holder.mine }
   })
 }
 
@@ -199,6 +205,7 @@ export function planTable(events: TableEvent[], config: TableConfig, options: Pl
     const columns = dutyColumns(sorted)
     return {
       orientation: 'duties',
+      rowLabel: config.rowLabel,
       columns,
       text,
       rows: sorted.map(event => ({
@@ -213,9 +220,10 @@ export function planTable(events: TableEvent[], config: TableConfig, options: Pl
     }
   }
 
-  const groups = groupColumns(sorted)
+  const groups = groupColumns(sorted, options.locale)
   return {
     orientation: 'groups',
+    rowLabel: config.rowLabel,
     columns: groups.map(group => group.column),
     text,
     rows: sorted.map(event => ({

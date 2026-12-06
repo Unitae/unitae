@@ -119,7 +119,7 @@ describe('planTable: duties orientation', () => {
       [
         week(1, '2026-11-30', '2026-12-06', {
           duties: [
-            { order: 0, name: 'Accueil', holder: { kind: 'person', person: ANNA, mine: true } },
+            { order: 0, name: 'Accueil', holder: { kind: 'person', person: ANNA, memberId: 7 } },
             { order: 1, name: 'Parking', holder: { kind: 'text', text: 'Autre congrégation' } },
           ],
         }),
@@ -128,8 +128,8 @@ describe('planTable: duties orientation', () => {
       { timeZone: TZ, locale: LOCALE, now: NOW },
     )
     expect(plan.rows[0]?.cells).toEqual([
-      { text: 'Anna MARTIN', person: true, mine: true },
-      { text: 'Autre congrégation', person: false, mine: false },
+      { text: 'Anna MARTIN', person: ANNA, memberId: 7, mine: false },
+      { text: 'Autre congrégation', person: null, memberId: null, mine: false },
     ])
   })
 
@@ -172,7 +172,7 @@ describe('planTable: groups orientation', () => {
     const plan = planTable(
       [
         week(1, '2026-12-05', '2026-12-06', {
-          duties: [{ order: 0, name: 'Gare', holder: { kind: 'person', person: ANNA, mine: false } }],
+          duties: [{ order: 0, name: 'Gare', holder: { kind: 'person', person: ANNA, memberId: 7 } }],
         }),
       ],
       config({ orientation: 'groups' }),

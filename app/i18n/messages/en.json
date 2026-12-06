@@ -620,7 +620,8 @@
     "board_table_unreadable": "This table could not be saved. Choose an event type and its schedule, then try again.",
     "board_table_empty_title": "No published event in this period.",
     "board_table_empty_description": "Weeks appear here once their schedule is published.",
-    "board_table_row_head": "Week",
+    "board_table_row_head_week": "Week",
+    "board_table_row_head_day": "Day",
     "board_table_current": "This week",
     "board_table_upcoming": "Coming up",
     "board_table_preview": [

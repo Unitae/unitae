@@ -269,7 +269,7 @@ describe('tableDocument', () => {
 
     expect(plan.columns.map(column => column.label)).toEqual(['Groupe chargé'])
     expect(plan.rows.map(row => row.cells.map(cell => cell.text))).toEqual([['CENTRE'], ['Marie DUPONT']])
-    expect(plan.rows[1]?.cells[0]).toMatchObject({ person: true, mine: false })
+    expect(plan.rows[1]?.cells[0]).toMatchObject({ person: { firstname: 'Marie', lastname: 'Dupont' }, mine: false })
   })
 
   it('shows the marker and the instructions of a row from its displayed answers only', async () => {

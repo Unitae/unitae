@@ -158,8 +158,11 @@ function documentNames(document: SearchableDocument): (string | null)[] {
         group.entries.flatMap(entry => entry.fields.filter(field => field.person).flatMap(field => field.lines)),
       )
     case DynamicType.Table:
-      // The people a duty names, as the table prints them.
-      return document.plan.rows.flatMap(row => row.cells.filter(cell => cell.person).map(cell => cell.text))
+      // The people a duty names, as the search reads them; a group or a text holder is matched as its text, as the
+      // programme's services are.
+      return document.plan.rows.flatMap(row =>
+        row.cells.map(cell => (cell.person != null ? searchableName(cell.person) : cell.text)),
+      )
   }
 }
 

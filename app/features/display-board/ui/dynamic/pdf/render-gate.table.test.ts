@@ -43,7 +43,7 @@ function weeksOf(count: number, orientation: TableOrientation): TableEvent[] {
               name: 'Groupe chargé',
               holder: { kind: 'group' as const, id: 1, name: 'Centre', mine: false },
             },
-            { order: 1, name: 'Accueil', holder: { kind: 'person' as const, person: ANNA, mine: false } },
+            { order: 1, name: 'Accueil', holder: { kind: 'person' as const, person: ANNA, memberId: 7 } },
             { order: 2, name: 'Parking', holder: { kind: 'text' as const, text: 'Autre congrégation' } },
             { order: 3, name: 'Clés', holder: null },
           ]

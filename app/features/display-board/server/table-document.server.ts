@@ -59,11 +59,7 @@ function holderOf(
 ): TableHolder | null {
   if (item.assignee != null) {
     const { id, firstname, lastname, anonymizedAt } = item.assignee
-    return {
-      kind: 'person',
-      person: { firstname, lastname, anonymizedAt },
-      mine: reader.memberId != null && reader.memberId === id,
-    }
+    return { kind: 'person', person: { firstname, lastname, anonymizedAt }, memberId: id }
   }
   if (item.assigneeGroup != null) {
     return {

@@ -620,7 +620,8 @@
     "board_table_unreadable": "Esta tabela não pôde ser guardada. Escolha um tipo de evento e o seu plano, e tente de novo.",
     "board_table_empty_title": "Nenhum evento publicado neste período.",
     "board_table_empty_description": "As semanas aparecem aqui assim que o seu plano for publicado.",
-    "board_table_row_head": "Semana",
+    "board_table_row_head_week": "Semana",
+    "board_table_row_head_day": "Dia",
     "board_table_current": "Esta semana",
     "board_table_upcoming": "A seguir",
     "board_table_preview": [

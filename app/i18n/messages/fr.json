@@ -622,7 +622,8 @@
     "board_table_unreadable": "Ce tableau n’a pas pu être enregistré. Choisissez un type d’évènement et son planning, puis réessayez.",
     "board_table_empty_title": "Aucun évènement publié sur cette période.",
     "board_table_empty_description": "Les semaines apparaissent ici dès que leur planning est publié.",
-    "board_table_row_head": "Semaine",
+    "board_table_row_head_week": "Semaine",
+    "board_table_row_head_day": "Jour",
     "board_table_current": "Cette semaine",
     "board_table_upcoming": "À venir",
     "board_table_preview": [
