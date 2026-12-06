@@ -17,9 +17,10 @@ let answers: Partial<Record<'programme' | 'duty', object[]>> = {}
 
 function answer(kind: 'programme' | 'duty', rows: object[]) {
   answers[kind] = rows
-  vi.mocked(db.item.findMany).mockImplementation(
-    (async (args: Args) => answers[kindOf(args.where) ?? ''] ?? []) as never,
-  )
+  vi.mocked(db.item.findMany).mockImplementation((async (args: Args) => {
+    const sort = kindOf(args.where)
+    return sort === 'programme' || sort === 'duty' ? (answers[sort] ?? []) : []
+  }) as never)
 }
 
 /** The first query of one kind, as its arguments. */
