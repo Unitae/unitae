@@ -1,22 +1,38 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('~/shared/infra/db.server', async () => {
-  const { withItemMock } = await import('~/tests/helpers/item-mock')
-  return {
-    unscopedDb: withItemMock({
-      eventPart: { findMany: vi.fn() },
-      eventServicePart: { findMany: vi.fn() },
-    }),
-  }
-})
+vi.mock('~/shared/infra/db.server', () => ({
+  unscopedDb: { item: { findMany: vi.fn() } },
+}))
 
 const { listUserSameEventAssignments } = await import('./list-user-same-event-assignments.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
+type Args = { where: Record<string, unknown>; select?: Record<string, unknown> }
+
+/** The schedule kind a query names at its top level: PART_ITEMS (programme) or SERVICE_ITEMS (duty) spread into `AND`. */
+function kindOf(where: Record<string, unknown>): string | undefined {
+  const clauses = Array.isArray(where.AND) ? (where.AND as { schedule?: { kind?: string } }[]) : []
+  return clauses.find(clause => clause.schedule?.kind)?.schedule?.kind
+}
+
+/** Answers the part query with `parts` and the service query with `services`, and keeps the calls to read them back. */
+function answerItems(parts: object[], services: object[]) {
+  vi.mocked(db.item.findMany).mockImplementation((async (args: Args) =>
+    kindOf(args.where) === 'programme' ? parts : services) as never)
+}
+
+function queryOf(kind: 'programme' | 'duty'): Args {
+  const call = vi
+    .mocked(db.item.findMany)
+    .mock.calls.map(([args]) => args as Args)
+    .find(args => kindOf(args.where) === kind)
+  if (!call) throw new Error(`no ${kind} query`)
+  return call
+}
+
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(db.eventPart.findMany).mockResolvedValue([] as never)
-  vi.mocked(db.eventServicePart.findMany).mockResolvedValue([] as never)
+  answerItems([], [])
 })
 
 describe('listUserSameEventAssignments', () => {
@@ -34,7 +50,7 @@ describe('listUserSameEventAssignments', () => {
   ]
 
   it('leaves out the part being edited when the person holds it in that room only', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue(parts as never)
+    answerItems(parts, [])
     const result = await listUserSameEventAssignments(db, {
       userId: 5,
       eventId: 10,
@@ -45,7 +61,7 @@ describe('listUserSameEventAssignments', () => {
   })
 
   it('keeps the part being edited when the person holds another of its rooms', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue(parts as never)
+    answerItems(parts, [])
     const result = await listUserSameEventAssignments(db, {
       userId: 5,
       eventId: 10,
@@ -57,7 +73,7 @@ describe('listUserSameEventAssignments', () => {
   })
 
   it('keeps every part when no part is being edited', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue(parts as never)
+    answerItems(parts, [])
     const result = await listUserSameEventAssignments(db, { userId: 5, eventId: 10, congregationId: 1 })
     expect(result.map(each => each.name)).toEqual(['Lecture', 'Prière'])
   })
@@ -70,20 +86,17 @@ describe('listUserSameEventAssignments', () => {
       excludeServiceAssignmentId: 77,
     })
 
-    const call = vi.mocked(db.eventServicePart.findMany).mock.calls[0][0]
-    expect(call?.where).toMatchObject({ NOT: { id: 77 } })
+    expect(queryOf('duty').where).toMatchObject({ NOT: { id: 77 } })
   })
 
   it('does not filter the service query when excludeServiceAssignmentId is omitted', async () => {
     await listUserSameEventAssignments(db, { userId: 5, eventId: 10, congregationId: 1 })
 
-    const call = vi.mocked(db.eventServicePart.findMany).mock.calls[0][0]
-    expect(call?.where).not.toHaveProperty('NOT')
+    expect(queryOf('duty').where).not.toHaveProperty('NOT')
   })
 
   it('returns parts tagged "part" and services tagged "service", parts first', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([{ id: 1, name: 'Reading', section: 'Ministry' }] as never)
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([{ id: 2, name: 'Sound' }] as never)
+    answerItems([{ id: 1, name: 'Reading', section: 'Ministry' }], [{ id: 2, name: 'Sound' }])
 
     const result = await listUserSameEventAssignments(db, { userId: 5, eventId: 10, congregationId: 1 })
 
