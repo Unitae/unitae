@@ -17,7 +17,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { listProgrammes } = await import('./programme-list.queries')
 const { bulkPublishPreview } = await import('./bulk-publish-preview.queries')
 const { getOpenParts } = await import('~/features/dashboard/server/get-open-parts.server')
@@ -56,7 +56,6 @@ async function readCounts({ withSecond, flagSecond }: { withSecond: boolean; fla
         ).id
         await seedDefaultTemplates(db, congregationId, 'fr')
         const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-        await syncTemplateScheduleTemplates(db, kind.id, congregationId)
         const person = async (firstname: string) =>
           (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id
         const paul = await person('Paul')
