@@ -10,6 +10,10 @@ describe('readItem', () => {
     expect(read('item=new-service')).toEqual({ kind: 'service', id: null, draft: undefined })
   })
 
+  it('reads the page id of an item with no old row, negative: part--5', () => {
+    expect(read('item=part--5')).toEqual({ kind: 'part', id: -5 })
+  })
+
   it('reads a new part’s starting point: its section and place', () => {
     expect(read('item=new-part&section=Joyaux&order=11')).toEqual({
       kind: 'part',

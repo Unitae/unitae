@@ -45,8 +45,9 @@ const TEMPLATE: TemplateWithRelations = {
   endTime: '20:45',
   parts: [
     {
-      id: 900,
-      legacyId: 11,
+      // The old row's page id is 11; the item it copies is 900 (the one the copy must point at).
+      id: 11,
+      templateItemId: 900,
       name: 'Discours',
       section: 'Joyaux',
       track: '',
@@ -68,8 +69,8 @@ const TEMPLATE: TemplateWithRelations = {
   // The duty's template item allows a group and not a text (D61).
   serviceParts: [
     {
-      id: 901,
-      legacyId: 21,
+      id: 21,
+      templateItemId: 901,
       name: 'Accueil',
       key: 'reception',
       order: 20,

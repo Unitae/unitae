@@ -12,8 +12,9 @@ const { writes, own } = vi.hoisted(() => ({
 }))
 
 vi.mock('~/features/events/index.server', () => ({
-  templateOfItem: vi.fn((_db: unknown, posted: { itemId?: number | null; legacyId?: number | null }, kind: string) => {
-    const key = posted.itemId != null ? `${kind}:item:${posted.itemId}` : `${kind}:legacy:${posted.legacyId}`
+  templateOfItem: vi.fn((_db: unknown, posted: { templateItemId?: number | null; legacyId?: number | null }, kind: string) => {
+    const key =
+      posted.templateItemId != null ? `${kind}:item:${posted.templateItemId}` : `${kind}:legacy:${posted.legacyId}`
     return Promise.resolve(own.get(key) ?? null)
   }),
   upsertTemplatePart: vi.fn((_db: unknown, templateId: number, part: { id?: number; name: string }) => {
@@ -102,6 +103,17 @@ describe('handleTemplateItemAction', () => {
       ACTOR,
     )
     expect(writes).toEqual(['upsert-part 4 111 Discours'])
+  })
+
+  it('refuses a page id of a direct item (negative) sent as the old row, with nothing written', async () => {
+    const refused = await handleTemplateItemAction(
+      {} as never,
+      4,
+      form({ intent: 'upsert-part', partId: '-111', partName: 'Discours' }),
+      ACTOR,
+    )
+    expect(refused?.kind).toBe('refused')
+    expect(writes).toEqual([])
   })
 
   it('refuses an item id that is not one of this template’s, with nothing written', async () => {

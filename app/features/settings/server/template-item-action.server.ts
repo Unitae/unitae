@@ -56,7 +56,7 @@ export async function handleTemplateItemAction(
     // The part's old row is what the writers write (plan 9c, round 2): the item the form names translates to it.
     const part = await templateOfItem(
       db,
-      { itemId: value.templateItemId, legacyId: value.partId },
+      { templateItemId: value.templateItemId, legacyId: value.partId },
       'part',
       owner,
       congregationId,
@@ -98,7 +98,7 @@ export async function handleTemplateItemAction(
     const submission = parseWithZod(formData, { schema: deletePartSchema })
     if (submission.status !== 'success') return refused(submission.reply())
     const { templateItemId, partId } = submission.value
-    const part = await templateOfItem(db, { itemId: templateItemId, legacyId: partId }, 'part', owner, congregationId)
+    const part = await templateOfItem(db, { templateItemId, legacyId: partId }, 'part', owner, congregationId)
     if (part == null) return refused(submission.reply({ formErrors: [m.settings_template_item_not_in_template()] }))
     await deleteTemplatePart(db, part.id, congregationId)
     return { kind: 'saved', message: m.settings_template_edit_part_deleted() }
@@ -110,7 +110,7 @@ export async function handleTemplateItemAction(
     const { templateItemId, roleId, roleName, roleKey, allowedRoleIds, holders } = submission.value
     const duty = await templateOfItem(
       db,
-      { itemId: templateItemId, legacyId: roleId },
+      { templateItemId, legacyId: roleId },
       'service',
       owner,
       congregationId,
@@ -138,7 +138,7 @@ export async function handleTemplateItemAction(
     const { templateItemId, roleId } = submission.value
     const duty = await templateOfItem(
       db,
-      { itemId: templateItemId, legacyId: roleId },
+      { templateItemId, legacyId: roleId },
       'service',
       owner,
       congregationId,

@@ -22,8 +22,8 @@ function readIds(value: FormDataEntryValue | null | undefined): number[] | null 
  * order (the list changed meanwhile) says why, and the page reads the list again.
  */
 export function useTemplateReorder<
-  P extends ListedPart & { legacyId: number | null },
-  S extends { id: number; legacyId: number | null },
+  P extends ListedPart & { templateItemId: number },
+  S extends { id: number; templateItemId: number },
 >({
   templateId,
   of,
@@ -50,7 +50,7 @@ export function useTemplateReorder<
   const say = (text: string) => setAnnouncement(current => ({ text, count: current.count + 1 }))
   // A move is said once it is saved; refused, the refusal is said instead.
   const pendingSaid = useRef('')
-  const pending = readIds(fetcher.formData?.get('orderedItemIds'))
+  const pending = readIds(fetcher.formData?.get('orderedIds'))
   const inPendingOrder = <T extends { id: number }>(list: T[]) =>
     pending == null
       ? list
@@ -77,16 +77,18 @@ export function useTemplateReorder<
     if (said !== '') say(said)
   }, [fetcher.state, fetcher.data])
 
-  // The order goes under the items' ids, and, when every item has its old row, under the old rows' ids too: a previous
-  // image of the page reads the old list (plan 9c, round 2). The server prefers the new list.
+  // The order goes as the page ids (`orderedIds`: the old rows' ids, or negative for an item with none, plan 9c round 4)
+  // and as the items' ids (`orderedItemIds`), which the server takes first; a previous image reads the page ids alone.
   const save = (ids: number[] | null, said: string) => {
     if (ids == null) return
+    const itemOf = new Map<number, number>([...parts, ...services].map(item => [item.id, item.templateItemId]))
+    const itemIds = ids.map(id => itemOf.get(id))
+    if (!itemIds.every((id): id is number => id != null)) return
     pendingSaid.current = said
-    const legacy = new Map<number, number | null>([...parts, ...services].map(item => [item.id, item.legacyId]))
-    const oldIds = ids.map(id => legacy.get(id) ?? null)
-    const body: Record<string, string> = { intent: `reorder-${of}`, orderedItemIds: JSON.stringify(ids) }
-    if (oldIds.every((id): id is number => id != null)) body.orderedIds = JSON.stringify(oldIds)
-    fetcher.submit(body, { method: 'post' })
+    fetcher.submit(
+      { intent: `reorder-${of}`, orderedIds: JSON.stringify(ids), orderedItemIds: JSON.stringify(itemIds) },
+      { method: 'post' },
+    )
   }
   // A part or a section is feminine in French, a service masculine: each says its own move.
   const told = (from: number, to: number, name: string) => {

@@ -5,6 +5,7 @@ import {
   makeRoomAtTemplateOrder,
   orderAtEndOf,
   placeExists,
+  postedIdOf,
   renameTemplateSection,
   reorderTemplateParts,
   reorderTemplateServices,
@@ -90,10 +91,11 @@ export async function handleScheduleTemplateItem(
     }
     const kind = of === 'parts' ? 'part' : 'service'
     const translated = await Promise.all(
-      ids.map(id => templateOfItem(db, itemIds ? { itemId: id } : { legacyId: id }, kind, owner, congregationId)),
+      ids.map(id => templateOfItem(db, itemIds ? { templateItemId: id } : { legacyId: id }, kind, owner, congregationId)),
     )
     const found = translated.filter((ref): ref is TemplateItemOf => ref != null)
-    const expected = new Set((of === 'parts' ? items.parts : items.services).map(item => item.id))
+    // The items of the template, by their own ids (the page ids of its rows are the old rows', negative for a direct item).
+    const expected = new Set((of === 'parts' ? items.parts : items.services).map(item => item.templateItemId))
     const unknown = found.filter(ref => !expected.has(ref.id)).length
     if (
       found.length !== ids.length ||
@@ -154,13 +156,14 @@ export async function handleScheduleTemplateItem(
   }
 
   // The part the form names (plan 9c, round 2): its item, or the old row of a page of the previous image, translated to
-  // the old row the writers take. A part posted that is not the template's is refused here.
+  // the item the writers take. A part posted that is not the template's, or an id that is not positive, is refused here
+  // before any write (plan 9c, round 4).
   const posted =
     intent === 'upsert-part'
-      ? { itemId: numberOrNull(formData.get('templateItemId')), legacyId: numberOrNull(formData.get('partId')) }
+      ? { templateItemId: postedIdOf(formData.get('templateItemId')), legacyId: postedIdOf(formData.get('partId')) }
       : null
   const part = posted == null ? null : await templateOfItem(db, posted, 'part', owner, congregationId)
-  if (posted != null && part == null && (posted.itemId ?? posted.legacyId) != null) {
+  if (posted != null && part == null && (posted.templateItemId != null || posted.legacyId != null)) {
     logger.warn('handleScheduleTemplateItem: a part not of the template', { scheduleTemplateId, ...actor })
     return refused([m.settings_template_item_not_in_template()])
   }
@@ -205,12 +208,6 @@ export async function handleScheduleTemplateItem(
     }
   }
   return (await handleTemplateItemAction(db, owner, formData, actor)) ?? null
-}
-
-/** A form's id as a number, null when it is missing or not one. */
-function numberOrNull(value: FormDataEntryValue | null): number | null {
-  const id = Number(value)
-  return value != null && value !== '' && Number.isInteger(id) && id > 0 ? id : null
 }
 
 /** The ids a reorder sends, as JSON; null for anything else. */

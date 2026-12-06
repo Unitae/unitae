@@ -110,7 +110,8 @@ describe('getScheduleTemplateItems', () => {
     })
     // The part is handed out by its item's id, the id the page keys its forms by.
     expect(read?.parts[0]).toMatchObject({
-      id: 101,
+      id: 1,
+      templateItemId: 101,
       allowedSpeakerRoleIds: [30],
       allowedReaderRoleIds: [31],
     })
@@ -127,7 +128,7 @@ describe('getScheduleTemplateItems', () => {
       { id: 50, name: null, isMain: true, partCount: 2 },
       { id: 51, name: 'Salle B', isMain: false, partCount: 1 },
     ])
-    expect(read?.parts.map(part => [part.id, part.roomIds])).toEqual([
+    expect(read?.parts.map(part => [part.templateItemId, part.roomIds])).toEqual([
       [101, [50]],
       [102, [50, 51]],
     ])
@@ -151,7 +152,8 @@ describe('getScheduleTemplateItems', () => {
 
     expect(read?.services).toEqual([
       expect.objectContaining({
-        id: 107,
+        id: 7,
+        templateItemId: 107,
         allowedRoleIds: [40],
         allowsGroup: true,
         allowsText: false,
@@ -176,7 +178,7 @@ describe('getScheduleTemplateItems', () => {
 
     expect(await getScheduleTemplateItems(db as never, 40, 3)).toMatchObject({
       kindId: null,
-      services: [{ id: 107 }],
+      services: [{ id: 7, templateItemId: 107 }],
     })
     expect(items).toHaveBeenCalledWith(
       expect.objectContaining({ where: { scheduleTemplateId: 40, congregationId: 3 } }),

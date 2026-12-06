@@ -30,7 +30,12 @@ export {
   seenEventIds,
   visibleTo,
 } from './server/event-visibility.server'
-export { type TemplateItemOf, templateItemBelongsToTemplate, templateOfItem } from './server/events-auth.server'
+export {
+  postedIdOf,
+  type TemplateItemOf,
+  templateItemBelongsToTemplate,
+  templateOfItem,
+} from './server/events-auth.server'
 export {
   asEventPart,
   asEventServicePart,

@@ -13,8 +13,8 @@ const { calls, items, outcome, who } = vi.hoisted(() => ({
     current: null as {
       kind: string
       kindId: number | null
-      parts?: { id: number }[]
-      services?: { id: number }[]
+      parts?: { id: number; templateItemId: number }[]
+      services?: { id: number; templateItemId: number }[]
       rooms?: { id: number }[]
     } | null,
   },
@@ -44,6 +44,8 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
 }))
 
 vi.mock('~/features/events/index.server', () => ({
+  // The real reading of a posted id (events-auth.server): a non-positive one is kept, so the handler refuses it.
+  postedIdOf: (value: FormDataEntryValue | null) => (value == null || value === '' ? null : Number(value)),
   reorderTemplateServices: vi.fn(async (_db: unknown, _congregationId: number, owner: Owner, ids: number[]) => {
     calls.push(['reorder-services', who(owner), ids])
     return true
@@ -62,8 +64,11 @@ vi.mock('~/features/events/index.server', () => ({
   }),
   // The writers take the item's own id (plan 9c, round 3): the id a form names, or the old row's id of a previous image
   // (the one legacy path), whose item the fixtures number 100 more (old row 1 is item 101).
-  templateOfItem: vi.fn(async (_db: unknown, posted: { itemId?: number | null; legacyId?: number | null }) => {
-    const id = posted.itemId ?? (posted.legacyId == null ? null : posted.legacyId + 100)
+  templateOfItem: vi.fn(async (_db: unknown, posted: { templateItemId?: number | null; legacyId?: number | null }) => {
+    // A non-positive id is refused, as the real reader does (plan 9c, round 4).
+    if (posted.templateItemId != null && posted.templateItemId <= 0) return null
+    if (posted.templateItemId == null && posted.legacyId != null && posted.legacyId <= 0) return null
+    const id = posted.templateItemId ?? (posted.legacyId == null ? null : posted.legacyId + 100)
     if (id == null || id <= 100) return null
     return { id }
   }),
@@ -107,7 +112,7 @@ describe('handleScheduleTemplateItem', () => {
   })
 
   it('places an edited part by the item the form names, whatever the old id beside it says', async () => {
-    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 111 }, { id: 102 }] }
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 11, templateItemId: 111 }, { id: 2, templateItemId: 102 }] }
     // Item 111 mirrors old row 11 (in « Ministère », at order 33); the old id 2 names another part, not in that place.
     await handleScheduleTemplateItem(
       {} as never,
@@ -119,7 +124,7 @@ describe('handleScheduleTemplateItem', () => {
   })
 
   it('takes an old page’s old row id when no item id is sent (the previous image)', async () => {
-    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 111 }] }
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 11, templateItemId: 111 }] }
     await handleScheduleTemplateItem(
       {} as never,
       3,
@@ -130,7 +135,7 @@ describe('handleScheduleTemplateItem', () => {
   })
 
   it('reorders by the new list when both lists come, and by the old one alone from a previous image', async () => {
-    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 101 }, { id: 102 }, { id: 103 }] }
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 1, templateItemId: 101 }, { id: 2, templateItemId: 102 }, { id: 3, templateItemId: 103 }] }
     await handleScheduleTemplateItem(
       {} as never,
       3,
@@ -145,9 +150,34 @@ describe('handleScheduleTemplateItem', () => {
   })
 
   it('reorders by the items’ ids, and hands the writer the items’ ids', async () => {
-    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 101 }, { id: 102 }, { id: 103 }] }
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 1, templateItemId: 101 }, { id: 2, templateItemId: 102 }, { id: 3, templateItemId: 103 }] }
     await handleScheduleTemplateItem({} as never, 3, form('reorder-parts', { orderedItemIds: '[103,101,102]' }), ACTOR)
     expect(calls).toContainEqual(['reorder', '3:270', [103, 101, 102]])
+  })
+
+  it('refuses a negative old id before any write: a direct item’s page id never reads as a new part', async () => {
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: -5, templateItemId: 5 }] }
+    // The form of a direct part, sent to a page that reads no item id: no room is made, no order moves, nothing saved.
+    const result = await handleScheduleTemplateItem(
+      {} as never,
+      3,
+      form('upsert-part', { partId: '-5', partName: 'X', partSection: 'Joyaux', partOrder: '4' }),
+      ACTOR,
+    )
+    expect(result?.kind).toBe('refused')
+    expect(calls).toEqual([])
+  })
+
+  it('refuses a non-positive item id even beside a valid old id, before any write', async () => {
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 11, templateItemId: 111 }] }
+    const result = await handleScheduleTemplateItem(
+      {} as never,
+      3,
+      form('upsert-part', { templateItemId: '-111', partId: '11', partName: 'X', partSection: 'Joyaux', partOrder: '4' }),
+      ACTOR,
+    )
+    expect(result?.kind).toBe('refused')
+    expect(calls).toEqual([])
   })
 
   it('refuses a service intent on a programme template, and a part intent on a duties one', async () => {
@@ -327,7 +357,7 @@ describe('handleScheduleTemplateItem', () => {
   })
 
   it('writes a new order of the programme’s parts as its own, without a toast', async () => {
-    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 101 }, { id: 102 }, { id: 103 }] }
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 1, templateItemId: 101 }, { id: 2, templateItemId: 102 }, { id: 3, templateItemId: 103 }] }
     const result = await handleScheduleTemplateItem(
       {} as never,
       3,
@@ -342,7 +372,7 @@ describe('handleScheduleTemplateItem', () => {
   })
 
   it('refuses an order that is not exactly the programme’s parts (one added or gone meanwhile), and a duties one', async () => {
-    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 101 }, { id: 102 }, { id: 103 }] }
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 1, templateItemId: 101 }, { id: 2, templateItemId: 102 }, { id: 3, templateItemId: 103 }] }
     const outcomes = []
     for (const orderedIds of ['[3,1]', '[3,1,2,9]', '[3,1,1]', '[3,1,9]', 'not json', '']) {
       outcomes.push(
@@ -358,7 +388,7 @@ describe('handleScheduleTemplateItem', () => {
   })
 
   it('answers an incomplete order 409 with « la liste a changé », so the page reloads; an unreadable one 400', async () => {
-    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 101 }, { id: 102 }] }
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 1, templateItemId: 101 }, { id: 2, templateItemId: 102 }] }
     const incomplete = await handleScheduleTemplateItem(
       {} as never,
       3,
@@ -376,7 +406,7 @@ describe('handleScheduleTemplateItem', () => {
   })
 
   it('answers 409 when the write itself is refused', async () => {
-    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 199 }, { id: 102 }] }
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 99, templateItemId: 199 }, { id: 2, templateItemId: 102 }] }
     const result = await handleScheduleTemplateItem(
       {} as never,
       3,
@@ -387,7 +417,7 @@ describe('handleScheduleTemplateItem', () => {
   })
 
   it('writes a duties template’s new services order as its own, and audits it', async () => {
-    items.current = { kind: 'duty', kindId: 270, services: [{ id: 105 }, { id: 106 }] }
+    items.current = { kind: 'duty', kindId: 270, services: [{ id: 5, templateItemId: 105 }, { id: 6, templateItemId: 106 }] }
     const result = await handleScheduleTemplateItem(
       {} as never,
       4,
@@ -402,14 +432,14 @@ describe('handleScheduleTemplateItem', () => {
   })
 
   it('refuses a services order that is not exactly the template’s services, and one on a programme', async () => {
-    items.current = { kind: 'duty', kindId: 270, services: [{ id: 105 }, { id: 106 }] }
+    items.current = { kind: 'duty', kindId: 270, services: [{ id: 5, templateItemId: 105 }, { id: 6, templateItemId: 106 }] }
     const incomplete = await handleScheduleTemplateItem(
       {} as never,
       4,
       form('reorder-services', { orderedIds: '[6]' }),
       ACTOR,
     )
-    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 101 }] }
+    items.current = { kind: 'programme', kindId: 270, parts: [{ id: 1, templateItemId: 101 }] }
     const onProgramme = await handleScheduleTemplateItem(
       {} as never,
       3,

@@ -29,7 +29,7 @@ export interface TemplateWithRelations {
   /** Its events last whole days, this many by default (D14). */
   wholeDays: boolean
   durationDays: number
-  /** The parts, each with the template item it copies: its `id` (template-item-reads). */
+  /** The parts, each with the template item it copies (its `templateItemId`, template-item-reads). */
   parts: TemplatePartRead[]
   serviceParts: TemplateServiceRead[]
   /** Every duties template the kind uses, in its order, empty ones included (kindTemplate). */
@@ -207,16 +207,16 @@ export async function writeTemplateItems(
   // Each item points at the template item it copies (plan T12), and a part is held in the rooms its template part is.
   const rooms = await partRoomsOf(
     db,
-    parts.map(part => part.id),
+    parts.map(part => part.templateItemId),
     congregationId,
   )
   for (const part of parts) {
-    const { place, others } = placesOf(part, rooms.get(part.id) ?? [])
+    const { place, others } = placesOf(part, rooms.get(part.templateItemId) ?? [])
     const assignment = await db.item.create({
       data: {
         eventId: eventId,
         scheduleId: programmeId,
-        templateItemId: part.id,
+        templateItemId: part.templateItemId,
         name: part.name,
         section: part.section,
         track: place.track,
@@ -254,7 +254,7 @@ export async function writeTemplateItems(
       data: {
         eventId: eventId,
         scheduleId: dutiesId,
-        templateItemId: service.id,
+        templateItemId: service.templateItemId,
         name: service.name,
         order: service.order,
         allowsGroup: service.allowsGroup,

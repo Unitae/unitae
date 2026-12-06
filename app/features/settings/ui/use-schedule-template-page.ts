@@ -15,7 +15,8 @@ export interface OpenItem {
 /** A new part's starting point in the address: kept by a reload, dropped with the item. */
 const DRAFT_PARAMS = ['section', 'order'] as const
 
-const ITEM = /^(part|service)-(\d+)$/
+// A page id is negative for an item with no old row (plan 9c, round 4): `part--5`.
+const ITEM = /^(part|service)-(-?\d+)$/
 const NEW_ITEM = /^new-(part|service)$/
 
 /** The item the address opens: one of the template's (`part-12`), or a new one with its starting point. */

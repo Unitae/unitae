@@ -60,17 +60,17 @@ export async function getScheduleTemplateItems(
           }),
           partRoomsOf(
             db,
-            parts.map(part => part.id),
+            parts.map(part => part.templateItemId),
             congregationId,
           ),
         ])
       : [[], new Map<number, { roomId: number }[]>()]
   const heldRooms = [...held.values()].flat()
-  const roomIdsOf = (partId: number) => (held.get(partId) ?? []).map(row => row.roomId)
+  const roomIdsOf = (templateItemId: number) => (held.get(templateItemId) ?? []).map(row => row.roomId)
   return {
     kind: template.kind,
     kindId,
-    parts: parts.map(part => ({ ...part, roomIds: roomIdsOf(part.id) })),
+    parts: parts.map(part => ({ ...part, roomIds: roomIdsOf(part.templateItemId) })),
     /** Its rooms, the main room first: its name null until someone names it (read « Salle principale »). */
     rooms: rooms.map(room => ({
       id: room.id,

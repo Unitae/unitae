@@ -5,10 +5,15 @@ import { kindOfSlot, type PartRoleKind } from '~/features/events/server/allowed-
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // The template side reads its items (plan 9b): a template part or duty is a TemplateItem, written beside the old
-// TemplatePart / TemplateServicePart rows its triggers mirror (`legacyPartId` / `legacyServiceId`). The readers hand out
-// the item's own id as `id` (plan 9c, round 2): what the forms post back, what the item projection and an item made from
-// the template point at (plan T12), and what a repetition's assignees are keyed by. The old row's id is not handed out,
-// and the writers take the item's id (plan 9c, round 3); a previous image's old id is translated once, by templateOfItem.
+// TemplatePart / TemplateServicePart rows its triggers mirror (`legacyPartId` / `legacyServiceId`).
+//
+// The page ids keep the previous image's meaning for one release (plan 9c, round 4). A template read type's `id` is the
+// old row's id when the item has one, else the item's id negated: what the forms of a page post as `partId` / `roleId`
+// / `orderedIds`, so a tab that outlived the deploy, or a page of the previous image, posts what it always did, and a
+// negative id is one no legacy lookup can match. The item's own id travels as `templateItemId`: what the forms post
+// first, what the writers take (templateOfItem translates the rest), and what the item projection, an item made from
+// the template and a repetition's assignees point at (plan T12). A consumer on the server takes `templateItemId`, never
+// `id`. The page ids become item ids with the drop of the old tables (plan 9e), and then `id` is the item's own.
 // Rooms are read through the item twin (TemplateItemRoom, 9c).
 
 export type TemplateItemKind = 'part' | 'service'
@@ -66,14 +71,11 @@ export const TEMPLATE_ITEM_SELECT = {
 
 export type TemplateItemRow = Prisma.TemplateItemGetPayload<{ select: typeof TEMPLATE_ITEM_SELECT }>
 
-/**
- * A template part as the readers hand it out: `id` is the template item's id. `legacyId` is the old row it mirrors, for
- * the hidden field an old page of the previous image reads (plan 9c, round 2): never a stand-in for `id`, and null for an
- * item with no old row.
- */
+/** A template part as the readers hand it out (see the header for `id` and `templateItemId`). */
 export interface TemplatePartRead {
+  /** The old row's id, or -templateItemId for an item with none. */
   id: number
-  legacyId: number | null
+  templateItemId: number
   name: string
   section: string
   track: string
@@ -89,10 +91,11 @@ export interface TemplatePartRead {
   allowedRoles: { roleId: number; asKind: PartRoleKind }[]
 }
 
-/** A duty as the readers hand it out: `id` is the template item's id, `legacyId` the old row it mirrors (as a part's). */
+/** A duty as the readers hand it out (see the header for `id` and `templateItemId`). */
 export interface TemplateServiceRead {
+  /** The old row's id, or -templateItemId for an item with none. */
   id: number
-  legacyId: number | null
+  templateItemId: number
   name: string
   key: string
   order: number
@@ -106,9 +109,10 @@ export interface TemplateServiceRead {
 
 /**
  * The items of one kind among `items`, projected, in the order the old rows had: by `order`, then the old row's id, the
- * items with none last, then the item's own id. Direct items (no old row) keep their place once the writers stop mirroring.
+ * items with none last, then the item's own id (never the page id, negative for those). Direct items (no old row) keep
+ * their place once the writers stop mirroring.
  */
-function projectKind<R extends { id: number; order: number }>(
+function projectKind<R extends { templateItemId: number; order: number }>(
   items: TemplateItemRow[],
   kind: TemplateItemKind,
   project: (item: TemplateItemRow) => R,
@@ -118,8 +122,16 @@ function projectKind<R extends { id: number; order: number }>(
     .filter(item => templateItemKind(item) === kind)
     .map(item => ({ row: project(item), legacy: legacyIdOf(item) }))
   return rows
-    .sort((a, b) => a.row.order - b.row.order || compareLegacy(a.legacy, b.legacy) || a.row.id - b.row.id)
+    .sort(
+      (a, b) =>
+        a.row.order - b.row.order || compareLegacy(a.legacy, b.legacy) || a.row.templateItemId - b.row.templateItemId,
+    )
     .map(({ row }) => row)
+}
+
+/** The page id of an item: its old row's id, else the item's id negated (no legacy lookup can match it). */
+function pageIdOf(item: TemplateItemRow, legacyId: number | null): number {
+  return legacyId ?? -item.id
 }
 
 /** Ascending, the items without an old row last. */
@@ -136,8 +148,8 @@ export function templatePartsOf(items: TemplateItemRow[]): TemplatePartRead[] {
     items,
     'part',
     item => ({
-      id: item.id,
-      legacyId: item.legacyPartId,
+      id: pageIdOf(item, item.legacyPartId),
+      templateItemId: item.id,
       name: item.name,
       section: item.section,
       track: item.track,
@@ -163,8 +175,8 @@ export function templateServicesOf(items: TemplateItemRow[]): TemplateServiceRea
     items,
     'service',
     item => ({
-      id: item.id,
-      legacyId: item.legacyServiceId,
+      id: pageIdOf(item, item.legacyServiceId),
+      templateItemId: item.id,
       name: item.name,
       // A duty's key is never null: the mirror copies TemplateServicePart.key, which is NOT NULL.
       key: item.key ?? '',

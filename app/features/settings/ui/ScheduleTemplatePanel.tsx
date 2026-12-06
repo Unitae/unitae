@@ -36,16 +36,18 @@ const FORM_ID = 'schedule-template-form'
 export interface PanelItems {
   kindId: number | null
   parts: (React.ComponentProps<typeof PartEditor>['part'] & {
+    /** The old row's id, or -templateItemId for an item with none: what the forms post as `partId`. */
     id: number
-    /** The old row it mirrors: the hidden field a previous image's page reads (plan 9c, round 2). */
-    legacyId: number | null
+    /** The item it is: what the forms post as `templateItemId` (plan 9c, round 4). */
+    templateItemId: number
     allowedSpeakerRoleIds: number[]
     allowedReaderRoleIds: number[]
     roomIds: number[]
   })[]
   services: {
+    /** The old row's id, or -templateItemId for an item with none: what the forms post as `roleId`. */
     id: number
-    legacyId: number | null
+    templateItemId: number
     name: string
     key: string
     allowedRoleIds: number[]
@@ -298,12 +300,15 @@ export function ScheduleTemplatePanel({
     if (item?.id == null) return
     const formData = new FormData()
     formData.set('intent', item.kind === 'part' ? 'delete-part' : 'delete-service-role')
-    formData.set('templateItemId', String(item.id))
-    // The old row too, for a page of the previous image (the server takes the item's id when both come).
-    const rows: { id: number; legacyId: number | null }[] =
-      (item.kind === 'part' ? items?.parts : items?.services) ?? []
-    const legacyId = rows.find(row => row.id === item.id)?.legacyId
-    if (legacyId != null) formData.set(item.kind === 'part' ? 'partId' : 'roleId', String(legacyId))
+    // The row the selection names, by its page id: its item, and its page id as the old row's (plan 9c, round 4).
+    const rows: { id: number; templateItemId: number }[] = (item.kind === 'part' ? items?.parts : items?.services) ?? []
+    const row = rows.find(each => each.id === item.id)
+    if (row == null) {
+      setDeleting(false)
+      return
+    }
+    formData.set('templateItemId', String(row.templateItemId))
+    formData.set(item.kind === 'part' ? 'partId' : 'roleId', String(row.id))
     deleteFetcher.submit(formData, { method: 'post' })
     setDeletedMark(mark)
     setDeleting(false)

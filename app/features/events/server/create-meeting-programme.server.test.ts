@@ -77,7 +77,8 @@ describe('createMeetingProgramme', () => {
       expect.objectContaining({
         id: 270,
         dutiesTemplateIds: [],
-        parts: [expect.objectContaining({ id: 901 })],
+        // The item the part copies (901), not the old row's page id (1).
+        parts: [expect.objectContaining({ templateItemId: 901 })],
         serviceParts: [],
       }),
       55,

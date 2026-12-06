@@ -710,7 +710,7 @@ describe('templateItemBelongsToTemplate (integration)', () => {
       templateOfItem(tx, { legacyId: ownedPartId }, 'part', templateOwnedId, primaryCongId),
     )
     const byItem = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { itemId: ownedItem }, 'part', templateOwnedId, primaryCongId),
+      templateOfItem(tx, { templateItemId: ownedItem }, 'part', templateOwnedId, primaryCongId),
     )
     expect(byLegacy).toEqual({ id: ownedItem })
     expect(byItem).toEqual({ id: ownedItem })
@@ -721,11 +721,11 @@ describe('templateItemBelongsToTemplate (integration)', () => {
     const otherItem = await itemOf(otherPartId, null)
     // The item named is not the template's: the old id of the owned part does not rescue it.
     const notOwned = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { itemId: otherItem, legacyId: ownedPartId }, 'part', templateOwnedId, primaryCongId),
+      templateOfItem(tx, { templateItemId: otherItem, legacyId: ownedPartId }, 'part', templateOwnedId, primaryCongId),
     )
     // The item named is the template's: the other template’s old id beside it is ignored.
     const owned = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, { itemId: ownedItem, legacyId: otherPartId }, 'part', templateOwnedId, primaryCongId),
+      templateOfItem(tx, { templateItemId: ownedItem, legacyId: otherPartId }, 'part', templateOwnedId, primaryCongId),
     )
     expect(notOwned).toBeNull()
     expect(owned).toEqual({ id: ownedItem })
@@ -736,6 +736,42 @@ describe('templateItemBelongsToTemplate (integration)', () => {
       templateOfItem(tx, { legacyId: otherPartId }, 'part', templateOwnedId, primaryCongId),
     )
     expect(translated).toBeNull()
+  })
+
+  // The page ids of a direct item are negative (plan 9c, round 4): no legacy lookup may match them, and an old id that
+  // happens to equal another item's own id must not reach that item.
+  it('refuses a non-positive old id: a page id of a direct item never matches a row', async () => {
+    const ownedItem = await itemOf(ownedPartId, null)
+    const negative = await withScope(primaryCongId, tx =>
+      templateOfItem(tx, { legacyId: -ownedItem }, 'part', templateOwnedId, primaryCongId),
+    )
+    const zero = await withScope(primaryCongId, tx =>
+      templateOfItem(tx, { legacyId: 0 }, 'part', templateOwnedId, primaryCongId),
+    )
+    expect([negative, zero]).toEqual([null, null])
+  })
+
+  it('never reads an old id as an item id: it answers only the item that mirrors that old row', async () => {
+    const ownedItem = await itemOf(ownedPartId, null)
+    // An old id equal to the owned item's own id is looked up as a legacy key: it answers the owned template's item
+    // mirroring that old row, if any, and never the item whose id it equals.
+    const mirror = await withScope(primaryCongId, tx =>
+      tx.templateItem.findFirst({
+        where: { congregationId: primaryCongId, templateId: templateOwnedId, legacyPartId: ownedItem },
+        select: { id: true },
+      }),
+    )
+    const translated = await withScope(primaryCongId, tx =>
+      templateOfItem(tx, { legacyId: ownedItem }, 'part', templateOwnedId, primaryCongId),
+    )
+    expect(translated).toEqual(mirror == null ? null : { id: mirror.id })
+  })
+
+  it('refuses a non-positive item id even beside a valid old id: the item id wins and is refused', async () => {
+    const ownedPart = await withScope(primaryCongId, tx =>
+      templateOfItem(tx, { templateItemId: -1, legacyId: ownedPartId }, 'part', templateOwnedId, primaryCongId),
+    )
+    expect(ownedPart).toBeNull()
   })
 })
 
