@@ -71,7 +71,10 @@ describe('bulkReleaseEvents', () => {
     state.publish.set(10, published(10, { blocked: [{ reason: 'empty', error: 'z' }] }))
     state.publish.set(11, published(11, { changed: false, published: [], blocked: [{ reason: 'empty', error: 'z' }] }))
 
-    const result = await bulkReleaseEvents([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], can, 9, 1, nctx)
+    // An event holding no schedule has nothing to publish: it is in no bucket and no count (author rule, 2026-12-06).
+    state.publish.set(12, { holdsNoSchedule: true })
+
+    const result = await bulkReleaseEvents([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], can, 9, 1, nctx)
 
     expect(result).toEqual({
       released: [1, 2, 8, 9, 10],
@@ -97,6 +100,24 @@ describe('bulkReleaseEvents', () => {
       released: [1, 2, 3],
       publishedSchedules: 2,
     })
+  })
+
+  it('leaves an event holding no schedule out of the result and of every count (author rule, 2026-12-06)', async () => {
+    state.publish.set(1, { holdsNoSchedule: true })
+
+    expect(await bulkReleaseEvents([1], can, 9, 1, nctx)).toEqual({
+      released: [],
+      blocked: [],
+      awaiting: [],
+      refused: [],
+      notFound: [],
+      failed: [],
+      heldSchedules: 0,
+      conflictedSchedules: 0,
+      emptySchedules: 0,
+      publishedSchedules: 0,
+    })
+    expect(fireReleaseNotifications).not.toHaveBeenCalled()
   })
 
   it('counts an event published already, nothing left to publish, as published', async () => {
@@ -128,6 +149,19 @@ describe('bulkUnreleaseEvents', () => {
       failed: [{ id: 5, error: 'boom' }],
       heldSchedules: 1,
       withdrawnSchedules: 2,
+    })
+  })
+
+  it('leaves an event holding no schedule out of the result and of every count (author rule, 2026-12-06)', async () => {
+    state.unpublish.set(1, { holdsNoSchedule: true })
+
+    expect(await bulkUnreleaseEvents([1], can, 9, 1)).toEqual({
+      unreleased: [],
+      refused: [],
+      notFound: [],
+      failed: [],
+      heldSchedules: 0,
+      withdrawnSchedules: 0,
     })
   })
 

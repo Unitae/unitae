@@ -210,8 +210,9 @@ describe('publishEvent, « Tout publier »', () => {
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
       await db.event.update({ where: { id: meetingId }, data: { templateId: null } })
 
-      expect(await publishEvent(db, nothing, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
-      expect(await publishEvent(db, publishes, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
+      // Counted nowhere: neither released, blocked nor awaiting (author rule, 2026-12-06).
+      expect(await publishEvent(db, nothing, actorId, meetingId, congregationId)).toEqual({ holdsNoSchedule: true })
+      expect(await publishEvent(db, publishes, actorId, meetingId, congregationId)).toEqual({ holdsNoSchedule: true })
       expect(await db.schedule.count({ where: { eventId: meetingId } })).toBe(0)
     })
   })
@@ -257,11 +258,11 @@ describe('publishEvent and unpublishEvent, limited to what was announced', () =>
       await db.event.update({ where: { id: meetingId }, data: { templateId: null } })
       const none = { schedules: new Set<number>() }
 
-      expect(await publishEvent(db, publishes, actorId, meetingId, congregationId, none)).toMatchObject({
-        changed: false,
+      expect(await publishEvent(db, publishes, actorId, meetingId, congregationId, none)).toEqual({
+        holdsNoSchedule: true,
       })
-      expect(await publishEvent(db, publishes, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
-      expect(await unpublishEvent(db, publishes, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
+      expect(await publishEvent(db, publishes, actorId, meetingId, congregationId)).toEqual({ holdsNoSchedule: true })
+      expect(await unpublishEvent(db, publishes, actorId, meetingId, congregationId)).toEqual({ holdsNoSchedule: true })
       expect(await db.schedule.count({ where: { eventId: meetingId } })).toBe(0)
     })
   })
@@ -288,8 +289,8 @@ describe('unpublishEvent, « Tout retirer »', () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
 
-      expect(await unpublishEvent(db, nothing, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
-      expect(await unpublishEvent(db, publishes, actorId, meetingId, congregationId)).toMatchObject({ changed: false })
+      expect(await unpublishEvent(db, nothing, actorId, meetingId, congregationId)).toEqual({ holdsNoSchedule: true })
+      expect(await unpublishEvent(db, publishes, actorId, meetingId, congregationId)).toEqual({ holdsNoSchedule: true })
     })
   })
 })

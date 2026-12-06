@@ -87,6 +87,8 @@ export async function bulkReleaseEvents(
       out.notFound.push(id)
       continue
     }
+    // Nothing to publish: an event holding no schedule is in no bucket and no count (author rule, 2026-12-06).
+    if ('holdsNoSchedule' in result) continue
     if ('refused' in result) {
       out.refused.push(id)
       continue
@@ -155,6 +157,7 @@ export async function bulkUnreleaseEvents(
       continue
     }
     if (result == null) out.notFound.push(id)
+    else if ('holdsNoSchedule' in result) continue
     else if ('refused' in result) out.refused.push(id)
     else {
       out.unreleased.push(id)

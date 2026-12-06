@@ -24,7 +24,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const { congregationId } = currentUser
     const can = (p: Permission) => permissions.has(p)
     const result = await unpublishEvent(db, can, currentUser.id, eventId, congregationId)
-    if (result == null || 'refused' in result) throw redirect('/programs')
+    if (result == null || 'refused' in result || 'holdsNoSchedule' in result) throw redirect('/programs')
 
     logger.info(
       `Event unpublished. User: ${currentUser.id}. Event: ${eventId}. Schedules withdrawn: ${result.withdrawn.length}; skipped: ${result.skipped}.`,

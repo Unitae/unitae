@@ -31,6 +31,8 @@ export interface PublishedEvent {
 export type PublishEventResult =
   /** Nothing of it is the person's to publish. */
   | { refused: true }
+  /** An event holding no schedule has nothing to publish: counted nowhere (author rule, 2026-12-06, D46). */
+  | { holdsNoSchedule: true }
   | {
       event: PublishedEvent
       /** Something was published by this call: a schedule, or the bare event. */
@@ -44,7 +46,11 @@ export type PublishEventResult =
       notifyTargets: NotifyTarget[]
     }
 
-export type UnpublishEventResult = { refused: true } | { changed: boolean; withdrawn: ScheduleRef[]; skipped: number }
+export type UnpublishEventResult =
+  | { refused: true }
+  /** An event holding no schedule has nothing to withdraw: counted nowhere (author rule, 2026-12-06, D46). */
+  | { holdsNoSchedule: true }
+  | { changed: boolean; withdrawn: ScheduleRef[]; skipped: number }
 
 /**
  * The schedules of these events the person may publish and withdraw (plan §10, D8): every one with « Publier »;
@@ -94,9 +100,6 @@ export interface Announced {
 /** Whether a schedule was asked to change: every one without an announcement. */
 const asksSchedule = (announced: Announced | undefined, id: number) => announced?.schedules.has(id) ?? true
 
-/** A result publishing nothing, its lists fresh each time. */
-const nothingPublished = () => ({ changed: false, published: [], blocked: [], skipped: 0, notifyTargets: [] })
-
 /**
  * « Tout publier »: every draft schedule of the event the person may publish, or only those `announced` (tx-only;
  * notices fire after commit).
@@ -112,8 +115,8 @@ export async function publishEvent(
   const found = await eventWithSchedules(db, eventId, congregationId)
   if (found == null) return null
   const { schedules, ...event } = found
-  // Nothing to publish on an event holding no schedule (D46, D64).
-  if (schedules.length === 0) return { event, ...nothingPublished() }
+  // Nothing to publish on an event holding no schedule (D46, D64): it is neither released, blocked nor awaiting.
+  if (schedules.length === 0) return { holdsNoSchedule: true }
 
   const mine = await publishableScheduleIds(db, can, userId, [eventId], congregationId)
   if (mine.size === 0) return { refused: true }
@@ -148,7 +151,7 @@ export async function unpublishEvent(
   const found = await eventWithSchedules(db, eventId, congregationId)
   if (found == null) return null
   // Nothing to withdraw on an event holding no schedule (D46, D64).
-  if (found.schedules.length === 0) return { changed: false, withdrawn: [], skipped: 0 }
+  if (found.schedules.length === 0) return { holdsNoSchedule: true }
 
   const mine = await publishableScheduleIds(db, can, userId, [eventId], congregationId)
   if (mine.size === 0) return { refused: true }
