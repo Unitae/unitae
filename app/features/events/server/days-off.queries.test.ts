@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { conflicts } = vi.hoisted(() => ({ conflicts: { calls: [] as unknown[][], rows: [] as unknown[] } }))
+const { conflicts, itemReads } = vi.hoisted(() => ({
+  conflicts: { calls: [] as unknown[][], rows: [] as unknown[] },
+  // The item reads, by the schedule kind they answer: the stand-in keys item-mock.ts names (its contract, not the
+  // tables; the readers query db.item).
+  itemReads: { parts: vi.fn(), services: vi.fn() },
+}))
 
 vi.mock('~/features/events/server/list-user-conflicts-in-range.server', () => ({
   listUserConflictsInRange: (...args: unknown[]) => {
@@ -15,8 +20,8 @@ vi.mock('~/shared/infra/db.server', async () => {
     unscopedDb: withItemMock({
       event: { findMany: vi.fn(), findFirst: vi.fn() },
       absence: { findMany: vi.fn(), findFirst: vi.fn() },
-      eventPart: { findMany: vi.fn() },
-      eventServicePart: { findMany: vi.fn() },
+      eventPart: { findMany: itemReads.parts },
+      eventServicePart: { findMany: itemReads.services },
     }),
   }
 })
@@ -96,8 +101,8 @@ describe('listCongregationAbsences', () => {
   // picking someone matched nobody. An absence now names its person by their member record.
   it('names the person away by their member record, not by the account that declared the absence', async () => {
     vi.mocked(db.absence.findMany).mockResolvedValue([elodie] as never)
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([])
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([])
+    vi.mocked(itemReads.parts).mockResolvedValue([])
+    vi.mocked(itemReads.services).mockResolvedValue([])
 
     const [absence] = await listCongregationAbsences(db, {
       viewer: { prepares: true },
@@ -112,7 +117,7 @@ describe('listCongregationAbsences', () => {
   // Whether its schedule is published already: red once people rely on it, orange while it is a draft.
   it('gives each absence the flagged assignments of its own person that fall during it', async () => {
     vi.mocked(db.absence.findMany).mockResolvedValue([elodie, paul] as never)
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(itemReads.parts).mockResolvedValue([
       {
         id: 12,
         name: 'Lecture de la Bible',
@@ -143,7 +148,7 @@ describe('listCongregationAbsences', () => {
         schedule: { status: 'draft', scheduleTemplate: null },
       },
     ] as never)
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([
+    vi.mocked(itemReads.services).mockResolvedValue([
       {
         id: 7,
         name: 'Sonorisation',
@@ -208,7 +213,7 @@ describe('listCongregationAbsences', () => {
   it('gives a conflict to the person of a flagged room only, not to someone away in another room of the part', async () => {
     const both = { ...elodie, endDate: paul.endDate }
     vi.mocked(db.absence.findMany).mockResolvedValue([both, { ...paul, startDate: elodie.startDate }] as never)
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(itemReads.parts).mockResolvedValue([
       {
         id: 12,
         name: 'Lecture',
@@ -220,7 +225,7 @@ describe('listCongregationAbsences', () => {
         ],
       },
     ] as never)
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([])
+    vi.mocked(itemReads.services).mockResolvedValue([])
 
     const result = await listCongregationAbsences(db, {
       viewer: { prepares: true },
@@ -237,7 +242,7 @@ describe('listCongregationAbsences', () => {
 
   it("takes « published » from the assignment's own schedule", async () => {
     vi.mocked(db.absence.findMany).mockResolvedValue([elodie] as never)
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(itemReads.parts).mockResolvedValue([
       {
         id: 12,
         name: 'Lecture',
@@ -257,7 +262,7 @@ describe('listCongregationAbsences', () => {
         schedule: null,
       },
     ] as never)
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([])
+    vi.mocked(itemReads.services).mockResolvedValue([])
 
     const [absence] = await listCongregationAbsences(db, {
       viewer: { prepares: true },
@@ -274,13 +279,13 @@ describe('listCongregationAbsences', () => {
 
   it('reads the flagged assignments of everyone away in one query per kind', async () => {
     vi.mocked(db.absence.findMany).mockResolvedValue([elodie, paul] as never)
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([])
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([])
+    vi.mocked(itemReads.parts).mockResolvedValue([])
+    vi.mocked(itemReads.services).mockResolvedValue([])
 
     await listCongregationAbsences(db, { viewer: { prepares: true }, congregationId: 1, from: FROM, to: TO })
 
-    expect(vi.mocked(db.eventPart.findMany).mock.calls).toHaveLength(1)
-    expect(vi.mocked(db.eventServicePart.findMany).mock.calls).toHaveLength(1)
+    expect(vi.mocked(itemReads.parts).mock.calls).toHaveLength(1)
+    expect(vi.mocked(itemReads.services).mock.calls).toHaveLength(1)
   })
 
   it('looks for no assignment when nobody away has a member, which alone can hold one', async () => {
@@ -294,6 +299,6 @@ describe('listCongregationAbsences', () => {
     })
 
     expect(absence).toMatchObject({ memberId: null, firstname: 'Admin (compte)', conflicts: [] })
-    expect(vi.mocked(db.eventPart.findMany).mock.calls).toHaveLength(0)
+    expect(vi.mocked(itemReads.parts).mock.calls).toHaveLength(0)
   })
 })
