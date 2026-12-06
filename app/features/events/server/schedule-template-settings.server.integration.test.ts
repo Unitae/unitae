@@ -14,7 +14,7 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { listScheduleTemplatesForSettings } = await import('./schedule-template-settings.queries')
 const { updateScheduleTemplate } = await import('./schedule-template-settings.server')
 
@@ -121,8 +121,6 @@ describe('updateScheduleTemplate', () => {
       // In the order written: Postgres returns rows in no set order.
       orderBy: { id: 'asc' },
     })
-  const rowsOf = (db: TransactionClient, templateId: number) =>
-    db.templateResponsible.findMany({ where: { templateId }, select: { scope: true, roleId: true } })
 
   it('saves its name and responsible, audits what is stored, and the kind’s derivation leaves them alone after', async () => {
     await inCongregation(async ({ db, congregationId, actorId, role, midweekId, templateOf, roleOf }) => {
@@ -137,7 +135,6 @@ describe('updateScheduleTemplate', () => {
         actorId,
       )
       expect(saved).toEqual({ ok: true })
-      await syncTemplateScheduleTemplates(db, midweekId, congregationId)
 
       expect(await db.scheduleTemplate.findFirstOrThrow({ where: { id: programme.id } })).toMatchObject({
         name: 'Vie et ministère',
@@ -161,15 +158,12 @@ describe('updateScheduleTemplate', () => {
       const roleId = await role('Coordinateur')
 
       await updateScheduleTemplate(db, programme.id, { responsibleRoleId: roleId }, congregationId, actorId)
-      await syncTemplateScheduleTemplates(db, midweekId, congregationId)
 
-      expect(await rowsOf(db, midweekId)).toEqual([])
       expect(await roleOf(programme.id)).toBe(roleId)
       // A duties template answers for itself: without its own responsible it is the managers' (user, 2026-11-24).
       expect(await roleOf(duties.id)).toBeNull()
 
       await updateScheduleTemplate(db, programme.id, { responsibleRoleId: null }, congregationId, actorId)
-      expect(await rowsOf(db, midweekId)).toEqual([])
       expect(await roleOf(programme.id)).toBeNull()
       expect(await roleOf(duties.id)).toBeNull()
     })
@@ -184,14 +178,11 @@ describe('updateScheduleTemplate', () => {
       expect(
         await updateScheduleTemplate(db, duties.id, { responsibleRoleId: roleId }, congregationId, actorId),
       ).toEqual({ ok: true })
-      await syncTemplateScheduleTemplates(db, midweekId, congregationId)
 
-      expect(await rowsOf(db, midweekId)).toEqual([])
       expect(await roleOf(duties.id)).toBe(roleId)
       expect(await roleOf(programme.id)).toBeNull()
 
       await updateScheduleTemplate(db, duties.id, { responsibleRoleId: null }, congregationId, actorId)
-      expect(await rowsOf(db, midweekId)).toEqual([])
       expect(await roleOf(duties.id)).toBeNull()
     })
   })
@@ -315,9 +306,7 @@ describe('updateScheduleTemplate', () => {
         data: { eventKindId: weekendId, scheduleTemplateId: shared.id, order: 9, congregationId },
       })
       await updateScheduleTemplate(db, shared.id, { responsibleRoleId: roleId }, congregationId, actorId)
-      await syncTemplateScheduleTemplates(db, weekendId, congregationId)
       expect(await roleOf(shared.id)).toBe(roleId)
-      expect([...(await rowsOf(db, midweekId)), ...(await rowsOf(db, weekendId))]).toEqual([])
     })
   })
 

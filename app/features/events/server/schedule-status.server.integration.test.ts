@@ -18,7 +18,7 @@ const adapter = new PrismaPg({
 const testDb = new PrismaClient({ adapter })
 
 const { setScheduleResponsible } = await import('~/tests/helpers/schedule-responsible')
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const { canPublishSchedule, publishSchedule, unpublishSchedule } = await import('./schedule-status.server')
 
@@ -68,7 +68,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
         ] as const) {
           await setScheduleResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
-        await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const meetingOn = async (day: string) =>
           (
             await createProgrammeOnDay(
@@ -217,7 +216,9 @@ describe('publishSchedule', () => {
       expect(await publishSchedule(db, duties.id, congregationId, actorId)).toMatchObject({ reason: 'empty' })
       expect(await statusOf(db, duties.id)).toBe('draft')
 
-      await db.templateItem.deleteMany({ where: { templateId: midweekId, scheduleTemplate: { kind: 'programme' } } })
+      await db.templateItem.deleteMany({
+        where: { scheduleTemplate: { kind: 'programme', eventKinds: { some: { eventKindId: midweekId } } } },
+      })
       expect(await publishSchedule(db, programme.id, congregationId, actorId)).toMatchObject({ reason: 'empty' })
       expect(await statusOf(db, programme.id)).toBe('draft')
     })

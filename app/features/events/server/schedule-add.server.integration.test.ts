@@ -17,9 +17,7 @@ const adapter = new PrismaPg({
 })
 const testDb = new PrismaClient({ adapter })
 
-const { addTemplateRoom, seedDefaultTemplates, setTemplatePartRooms, syncTemplateScheduleTemplates } = await import(
-  '~/features/events/index.server'
-)
+const { addTemplateRoom, seedDefaultTemplates, setTemplatePartRooms } = await import('~/features/events/index.server')
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const { duplicateTemplate } = await import('./duplicate-template.server')
 const { publishSchedule } = await import('./schedule-status.server')
@@ -38,6 +36,7 @@ interface Fixture {
   programmeLead: number
   dutyLead: number
   meetingId: number
+  midweekId: number
   programme: { id: number; itemIds: number[] }
   duties: { id: number; itemIds: number[] }
   statuses: () => Promise<{ programme: string; duty: string }>
@@ -72,7 +71,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
         ] as const) {
           await setScheduleResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
-        await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const meeting = await createProgrammeOnDay(
           db,
           { templateId: midweekId, day: '2027-03-03' },
@@ -96,6 +94,7 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           programmeLead: programmeLead.userId,
           dutyLead: dutyLead.userId,
           meetingId: meeting.id,
+          midweekId,
           programme,
           duties,
           statuses: async () => ({
@@ -271,12 +270,12 @@ describe('addSchedule, beside what the event holds', () => {
   })
 
   it('gives a duplicated meeting type the same template, its rooms with it', async () => {
-    await withMeeting(async ({ db, congregationId, actorId, programme }) => {
+    await withMeeting(async ({ db, congregationId, actorId, programme, midweekId }) => {
       const programmeTemplate = await templateOf(db, programme.id)
       const first = await db.templateItem.findFirstOrThrow({
         where: { scheduleTemplateId: programmeTemplate },
         orderBy: { order: 'asc' },
-        select: { id: true, order: true, templateId: true },
+        select: { id: true, order: true },
       })
       await db.scheduleTemplateRoom.updateMany({
         where: { scheduleTemplateId: programmeTemplate, key: 'main' },
@@ -290,9 +289,8 @@ describe('addSchedule, beside what the event holds', () => {
         [added.outcome === 'added' ? added.id : 0],
         congregationId,
       )
-      if (first.templateId == null) throw new Error('a kind’s part')
       // The copy uses the same programme template (user, 2026-11-27): its rooms and its parts' rooms with it.
-      const copy = await duplicateTemplate(db, first.templateId, congregationId, actorId, {
+      const copy = await duplicateTemplate(db, midweekId, congregationId, actorId, {
         today: '2026-12-03',
         withRepetitions: false,
       })
