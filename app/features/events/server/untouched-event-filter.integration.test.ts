@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { isUntouched } from '~/features/events/model/untouched-event'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 import { UNTOUCHED_EVENT } from './untouched-event-filter'
 
 // UNTOUCHED_EVENT decides which events the system may move or delete with their kind (spec §5.1a): created by the job,
@@ -56,13 +57,29 @@ describe('UNTOUCHED_EVENT', () => {
         })
         await tx.$executeRawUnsafe(`SET LOCAL app.system_content = ''`)
 
-        const withDuty = await meeting('Avec un service')
-        await tx.eventServicePart.create({ data: { name: 'Sono', eventId: withDuty.id, congregationId } })
-        const withPart = await meeting('Avec une partie')
-        await tx.eventPart.create({ data: { name: 'Discours', eventId: withPart.id, congregationId } })
+        const fixtureEvent = (name: string) => ({
+          name,
+          origin: EventOrigin.Job,
+          startDate: new Date('2027-06-03T18:00:00Z'),
+          endDate: new Date('2027-06-03T19:45:00Z'),
+          templateId: kind.id,
+        })
+        await writeFixtureEvent(tx, congregationId, fixtureEvent('Avec un service'), {
+          schedules: [{ kind: 'duty' }],
+          items: [{ name: 'Sono', kind: 'duty' }],
+        })
+        await writeFixtureEvent(tx, congregationId, fixtureEvent('Avec une partie'), {
+          schedules: [{ kind: 'programme' }],
+          items: [{ name: 'Discours', kind: 'programme' }],
+        })
         // Prepared, then emptied: it holds no item, yet a person changed it.
         const emptied = await meeting('Préparée puis vidée')
-        const part = await tx.item.create({ data: { name: 'Discours', eventId: emptied.id, congregationId } })
+        const emptiedSchedule = await tx.schedule.create({
+          data: { eventId: emptied.id, kind: 'programme', key: 'programme', congregationId },
+        })
+        const part = await tx.item.create({
+          data: { name: 'Discours', eventId: emptied.id, scheduleId: emptiedSchedule.id, congregationId },
+        })
         await tx.item.delete({ where: { id: part.id } })
         const answered = await meeting('Avec une réponse')
         const field = await tx.eventKindField.create({

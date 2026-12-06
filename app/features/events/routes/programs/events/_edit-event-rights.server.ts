@@ -120,10 +120,7 @@ export async function serviceScheduleNamed(
     const value = formData.get(name)
     return typeof value === 'string' && value !== '' ? value : undefined
   }
-  const itemId = await checks.itemInEvent('service', {
-    itemId: field('serviceItemId'),
-    legacyId: field('serviceAssignmentId'),
-  })
+  const itemId = await checks.itemInEvent('service', field('serviceItemId'))
   if (itemId == null) return null
   const item = await db.item.findFirst({
     where: { id: itemId, congregationId },

@@ -16,7 +16,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { updatePartAssignment } = await import('./event-parts.server')
 const { meetingPartPlaces } = await import('./event-part-rooms.queries')
 
@@ -44,7 +44,6 @@ async function save(): Promise<Out> {
         ).id
         await seedDefaultTemplates(db, congregationId, 'fr')
         const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-        await syncTemplateScheduleTemplates(db, kind.id, congregationId)
         const seeded = await seedMeetingsInRooms(
           db,
           { kindId: kind.id, days: ['2099-03-04', '2099-03-11'], speakers: [null, null] },

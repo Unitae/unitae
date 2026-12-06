@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // 20261217090000_untouched_events records when a person first changed what an event holds (spec §5.1a, plan T13):
 // "Event"."contentChangedAt", set on the events that already hold items or answers, then kept by a trigger on the six
@@ -49,11 +50,12 @@ async function migrated<T>(
     await testDb.$transaction(
       async raw => {
         const tx = raw as unknown as Tx
+        // The kind's weekday and EventPart (read by the backfill) are dropped by PR 9e-2: stand-ins for this transaction.
+        await applyStandIns(tx, 'kindRecurrence', 'eventPart', 'eventServicePart', 'legacyKeys')
         const stamp = `untouched-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
         const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
-        const kindId = (
-          await tx.eventTemplate.create({ data: { name: 'Type', key: stamp, weekDay: 4, congregationId } })
-        ).id
+        const kindId = (await tx.eventTemplate.create({ data: { name: 'Type', key: stamp, congregationId } })).id
+        await tx.$executeRaw`UPDATE "EventTemplate" SET "weekDay" = 4 WHERE "id" = ${kindId}`
         const fixture: Fixture = {
           congregationId,
           kindId,
@@ -200,10 +202,8 @@ describe('untouched_events', () => {
             data: { eventId: ids.withEmptySchedule, kind: 'duty', key: 'duties', congregationId },
           })
           // A legacy part whose item the app later deleted on its own: the part row is all that is left of it.
-          const part = await tx.eventPart.create({
-            data: { name: 'Discours', eventId: ids.withLegacyPart, congregationId },
-          })
-          await tx.item.deleteMany({ where: { legacyPartId: part.id } })
+          await tx.$executeRaw`INSERT INTO "EventPart" ("name", "eventId", "congregationId")
+            VALUES ('Discours', ${ids.withLegacyPart}, ${congregationId})`
           await tx.event.updateMany({ where: { congregationId }, data: { contentChangedAt: null } })
         },
       )

@@ -19,7 +19,7 @@ const adapter = new PrismaPg({
 const testDb = new PrismaClient({ adapter })
 
 const { setScheduleResponsible } = await import('~/tests/helpers/schedule-responsible')
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const { publishSchedule } = await import('./schedule-status.server')
 const { changeEventKind, kindChangeOptions } = await import('./event-kind-change.server')
@@ -40,7 +40,7 @@ interface Fixture {
   programme: { id: number; itemIds: number[] }
   duties: { id: number; itemIds: number[] }
   weekendId: number
-  statuses: () => Promise<{ programme: string; duty: string; event: string }>
+  statuses: () => Promise<{ programme: string; duty: string }>
   member: () => Promise<number>
 }
 
@@ -65,7 +65,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
         await seedDefaultTemplates(db, congregationId, 'fr')
         const midweekId = (await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })).id
         const weekend = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'weekend-meeting' } })
-        await syncTemplateScheduleTemplates(db, weekend.id, congregationId)
         const programmeLead = await lead('programme')
         const dutyLead = await lead('duty')
         for (const [roleId, scope] of [
@@ -74,7 +73,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
         ] as const) {
           await setScheduleResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
-        await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const meeting = await createProgrammeOnDay(
           db,
           { templateId: midweekId, day: '2027-03-03' },
@@ -104,7 +102,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           statuses: async () => ({
             programme: await statusOf(programme.id),
             duty: await statusOf(duties.id),
-            event: (await tx.event.findFirstOrThrow({ where: { id: meeting.id }, select: { status: true } })).status,
           }),
           member: async () =>
             (await tx.member.create({ data: { firstname: 'Paul', lastname: 'TEST', congregationId } })).id,
@@ -372,7 +369,6 @@ const dutiesOfBothKinds = async (
 ) => {
   const roleId = await roleOf(db, dutyLead)
   await setScheduleResponsible(db, weekendId, roleId, congregationId, 'service' as never)
-  await syncTemplateScheduleTemplates(db, weekendId, congregationId)
   const midweek = await db.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' }, select: { id: true } })
   await responsibleOfKinds(db, dutyLead, [midweek.id, weekendId])
 }

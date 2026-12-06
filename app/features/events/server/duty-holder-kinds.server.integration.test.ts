@@ -81,7 +81,7 @@ describe('a template’s duty', () => {
   const upsert = (run: Run, duty: { id?: number; name?: string; holders?: typeof both }) =>
     upsertTemplateServicePart(
       run.db,
-      { scheduleTemplateId: run.templateId, templateId: null },
+      { scheduleTemplateId: run.templateId },
       { name: 'Confluence', key: 'confluence', allowedRoleIds: [], ...duty },
       run.congregationId,
       run.actorId,

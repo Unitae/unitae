@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // An absence is its Absence row alone, owned by the person's record when the account has one and by the account
 // otherwise; cancelling it deletes that row.
@@ -155,15 +155,18 @@ describe('an absence', () => {
           data: { email: `paul-bare-${ts}@test.com`, password: 'x', memberId: member.id, congregationId },
         })
         // A published meeting during the absence, with a part the person holds.
-        const meeting = await tx.event.create({
-          data: { name: 'Réunion', startDate: START, endDate: START, status: 'released', congregationId },
-        })
-        const part = await tx.eventPart.create({
-          data: { name: 'Lecture', eventId: meeting.id, assigneeId: member.id, congregationId },
-        })
-        // The fixture's part lives in its meeting's schedule, as the writers put it; its flag on its room row (R4).
-        await settleFixtureSchedules(tx as never, congregationId)
-        const item = await tx.item.findFirstOrThrow({ where: { legacyPartId: part.id }, select: { id: true } })
+        // A published meeting during the absence, with a part the person holds, written with its schedule.
+        const written = await writeFixtureEvent(
+          tx,
+          congregationId,
+          { name: 'Réunion', startDate: START, endDate: START },
+          {
+            schedules: [{ kind: 'programme', status: 'published' }],
+            items: [{ name: 'Lecture', kind: 'programme', assigneeId: member.id }],
+          },
+        )
+        const item = { id: written.itemIds[0] as number }
+        const meeting = { id: written.eventId }
         const created = await createDayOff(tx, account.id, member.id, START, END, congregationId)
         const row = await tx.absence.findFirst({ where: { id: created?.absenceId }, select: { memberId: true } })
         const flagged = (await tx.itemRoom.findFirstOrThrow({ where: { itemId: item.id } })).hasConflict

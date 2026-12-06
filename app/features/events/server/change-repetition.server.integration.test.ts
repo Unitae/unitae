@@ -81,7 +81,7 @@ async function fixture(tx: Tx, congregationId: number, rule: RuleData = {}) {
     await tx.userAccount.create({ data: { email: `actor-${seq++}@test.invalid`, password: 'x', congregationId } })
   ).id
   const kind = await tx.eventTemplate.create({
-    data: { name: 'Prédication', key: `p-${seq++}`, startTime: '09:30', endTime: '11:00', congregationId },
+    data: { name: 'Prédication', key: `p-${seq++}`, congregationId },
   })
   const place = await tx.eventKindField.create({
     data: { eventKindId: kind.id, name: 'Lieu', type: 'text', order: 1, congregationId },
@@ -362,17 +362,10 @@ describe('changeRepetition, then the job', () => {
     extendRecurringEvents(tx, { congregationId: f.congregationId, timeZone: PARIS, now: NOW })
 
   /** Every Wednesday made up to the mark, but `without`; the change; then the job: the weeks and days there are. */
-  async function weeks(
-    rule: RuleData,
-    without: string[],
-    to: number,
-    from = '2026-12-07',
-    kindMark: string | null = null,
-  ) {
+  function weeks(rule: RuleData, without: string[], to: number, from = '2026-12-07') {
     return inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId, rule)
-      if (kindMark != null) await tx.eventTemplate.update({ where: { id: f.kind }, data: { generatedUntil: kindMark } })
-      const mark = rule.generatedUntil ?? kindMark ?? ''
+      const mark = rule.generatedUntil ?? ''
       for (let day = '2026-12-02'; day <= mark; day = addDays(day, 1)) {
         const weekDay = new Date(`${day}T12:00:00Z`).getUTCDay()
         if (weekDay === (rule.weekDay ?? 3) && !without.includes(day)) await f.event(day)
@@ -398,45 +391,15 @@ describe('changeRepetition, then the job', () => {
     expect(days).toContain('2026-12-24')
   })
 
-  // Its own mark, which every job since PR 7 raises with the kind's: the kind's is never read (8a-3a), even ahead.
-  it('reads its own mark, never its kind’s', async () => {
-    // Its last two Thursdays were deleted: read as never made, they would come back as Mondays.
-    const days = await weeks(
-      { weekDay: 4, generatedUntil: '2027-01-26' },
-      ['2027-01-14', '2027-01-21'],
-      1,
-      '2026-12-07',
-      '2027-03-01',
-    )
-    expect(days.slice(-2)).toEqual(['2027-01-04', '2027-01-25'])
-  })
-
-  it('leaves no week out when changed in place, the kind’s mark following', async () => {
+  it('leaves no week out when changed in place, its mark following', async () => {
     const days = await weeks(
       { weekDay: 4, validFrom: '2026-12-04', generatedUntil: '2027-01-26' },
       ['2026-12-03'],
       1,
       '2026-12-04',
-      '2027-01-26',
     )
     expect(days[0]).toBe('2026-12-07')
     expect(days.slice(-2)).toEqual(['2027-01-18', '2027-01-25'])
-  })
-
-  // Nothing writes the kind's own mark any more (8a-3b): no job since 8a-3a reads it.
-  it('leaves its kind’s mark alone when changed in place', async () => {
-    const marks = await inCongregation(async (tx, congregationId) => {
-      const f = await fixture(tx, congregationId, { weekDay: 4, validFrom: '2026-12-04', generatedUntil: '2027-01-26' })
-      // A mark an older job left on the kind: it stays as it is.
-      await tx.eventTemplate.update({ where: { id: f.kind }, data: { generatedUntil: '2027-01-12' } })
-      await change(tx, f, { from: '2026-12-04', weekDay: 1 })
-      return {
-        kind: (await tx.eventTemplate.findFirstOrThrow({ where: { id: f.kind } })).generatedUntil,
-        rule: (await tx.recurrenceRule.findFirstOrThrow({ where: { eventKindId: f.kind } })).generatedUntil,
-      }
-    })
-    expect(marks.rule).not.toBeNull()
-    expect(marks.kind).toBe('2027-01-12')
   })
 
   it('keeps that week’s event when the new weekday falls before its first day', async () => {

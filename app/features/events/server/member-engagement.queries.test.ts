@@ -17,7 +17,7 @@ const MEMBER_ID = 7 as MemberId
 describe('findUpcomingAssignmentsForMember', () => {
   it('merges part and service assignments sorted by event date', async () => {
     const db = {
-      eventPart: {
+      programmeItems: {
         findMany: vi.fn().mockResolvedValue([
           {
             id: 1,
@@ -26,7 +26,7 @@ describe('findUpcomingAssignmentsForMember', () => {
           },
         ]),
       },
-      eventServicePart: {
+      dutyItems: {
         findMany: vi.fn().mockResolvedValue([
           {
             id: 2,
@@ -52,9 +52,9 @@ describe('findUpcomingAssignmentsForMember', () => {
       partName: 'Sonorisation',
     })
     // Only published schedules count, and both the assignee and assistant slots.
-    const partWhere = db.eventPart.findMany.mock.calls[0][0].where
+    const partWhere = db.programmeItems.findMany.mock.calls[0][0].where
     expect(partWhere.schedule).toEqual({ status: 'published' })
-    expect(db.eventServicePart.findMany.mock.calls[0][0].where.schedule).toEqual({ status: 'published' })
+    expect(db.dutyItems.findMany.mock.calls[0][0].where.schedule).toEqual({ status: 'published' })
     expect(partWhere.rooms).toEqual({ some: { OR: [{ assigneeId: MEMBER_ID }, { assistantId: MEMBER_ID }] } })
     expect(partWhere.event.congregationId).toBe(CONGREGATION_ID)
   })
@@ -62,12 +62,12 @@ describe('findUpcomingAssignmentsForMember', () => {
   it('keeps a deterministic order when a part and a service share the same date', async () => {
     const sameDay = new Date(2026, 8, 3)
     const db = {
-      eventPart: {
+      programmeItems: {
         findMany: vi
           .fn()
           .mockResolvedValue([{ id: 1, name: 'Partie', event: { id: 10, name: 'R', startDate: sameDay } }]),
       },
-      eventServicePart: {
+      dutyItems: {
         findMany: vi
           .fn()
           .mockResolvedValue([{ id: 2, name: 'Sono', event: { id: 11, name: 'R', startDate: sameDay } }]),
@@ -93,8 +93,8 @@ describe('findUpcomingAssignmentsForMember', () => {
       event: { id: 100 + id, name: 'Réunion', startDate: new Date(2026, 8, day) },
     })
     const db = {
-      eventPart: { findMany: vi.fn().mockResolvedValue([part(1, 1), part(2, 2), part(3, 3), part(4, 4)]) },
-      eventServicePart: { findMany: vi.fn().mockResolvedValue([part(5, 5), part(6, 6)]) },
+      programmeItems: { findMany: vi.fn().mockResolvedValue([part(1, 1), part(2, 2), part(3, 3), part(4, 4)]) },
+      dutyItems: { findMany: vi.fn().mockResolvedValue([part(5, 5), part(6, 6)]) },
     }
 
     const assignments = await findUpcomingAssignmentsForMember(
@@ -132,14 +132,14 @@ describe('findLastAssignmentsForMembers', () => {
   it('keeps each member’s latest past part, as assignee, assistant or on a service part', async () => {
     const event = (day: number) => ({ startDate: new Date(2026, 7, day) })
     const db = {
-      eventPart: {
+      programmeItems: {
         findMany: vi.fn().mockResolvedValue([
           { name: 'Discours', assigneeId: 1, assistantId: null, event: event(20) },
           { name: 'Lecture de la Bible', assigneeId: 1, assistantId: null, event: event(6) },
           { name: 'Engage la conversation', assigneeId: 3, assistantId: 2, event: event(13) },
         ]),
       },
-      eventServicePart: {
+      dutyItems: {
         findMany: vi.fn().mockResolvedValue([{ name: 'Sonorisation', assigneeId: 2, event: event(16) }]),
       },
     }
@@ -158,7 +158,7 @@ describe('findLastAssignmentsForMembers', () => {
   })
 
   it('asks nothing for an empty list', async () => {
-    const db = { eventPart: { findMany: vi.fn() }, eventServicePart: { findMany: vi.fn() } }
+    const db = { programmeItems: { findMany: vi.fn() }, dutyItems: { findMany: vi.fn() } }
     expect(
       (await findLastAssignmentsForMembers(withItemMock(db) as never, [], CONGREGATION_ID, { prepares: true }, NOW))
         .size,

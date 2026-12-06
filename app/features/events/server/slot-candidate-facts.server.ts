@@ -1,11 +1,6 @@
 import { normalize, type PartSlot } from '~/features/events/server/cadence-shared.server'
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
-import {
-  PART_ITEMS,
-  PART_TIE_BREAK,
-  SERVICE_ITEMS,
-  SERVICE_TIE_BREAK,
-} from '~/features/events/server/item-projection.server'
+import { ITEM_TIE_BREAK, PART_ITEMS, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /** The slot being assigned: one of a part's two people, or a service. */
@@ -227,7 +222,7 @@ async function alreadyAtEvent(
   const [parts, services] = await Promise.all([
     db.item.findMany({
       where: { ...PART_ITEMS, eventId: event.id, congregationId },
-      orderBy: [{ order: 'asc' }, ...PART_TIE_BREAK],
+      orderBy: [{ order: 'asc' }, ...ITEM_TIE_BREAK],
       select: { id: true, name: true, assigneeId: true, assistantId: true, ...ROOM_PEOPLE },
     }),
     db.item.findMany({
@@ -237,7 +232,7 @@ async function alreadyAtEvent(
         congregationId,
         ...(target.kind === 'service' ? { NOT: { id: target.assignmentId } } : {}),
       },
-      orderBy: SERVICE_TIE_BREAK,
+      orderBy: ITEM_TIE_BREAK,
       select: { name: true, assigneeId: true },
     }),
   ])
@@ -301,7 +296,7 @@ async function speakerFacts(
         congregationId,
         OR: [{ externalSpeakerId: { not: null } }, { rooms: { some: { externalSpeakerId: { not: null } } } }],
       },
-      orderBy: [{ order: 'asc' }, ...PART_TIE_BREAK],
+      orderBy: [{ order: 'asc' }, ...ITEM_TIE_BREAK],
       select: { id: true, name: true, externalSpeakerId: true, ...ROOM_PEOPLE },
     }),
   ])

@@ -17,7 +17,7 @@ const adapter = new PrismaPg({
 const testDb = new PrismaClient({ adapter })
 
 const { setScheduleResponsible } = await import('~/tests/helpers/schedule-responsible')
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { createProgrammeOnDay } = await import('./programme-creation.server')
 const { publishEvent } = await import('./event-publishing.server')
 const { bulkPublishPreview } = await import('./bulk-publish-preview.queries')
@@ -37,7 +37,7 @@ interface Fixture {
   meetingId: number
   programme: { id: number; itemIds: number[] }
   duties: { id: number; itemIds: number[] }
-  statuses: () => Promise<{ programme: string; duty: string; event: string }>
+  statuses: () => Promise<{ programme: string; duty: string }>
   member: () => Promise<number>
 }
 
@@ -69,7 +69,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
         ] as const) {
           await setScheduleResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
-        await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const meeting = await createProgrammeOnDay(
           db,
           { templateId: midweekId, day: '2027-03-03' },
@@ -98,7 +97,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
           statuses: async () => ({
             programme: await statusOf(programme.id),
             duty: await statusOf(duties.id),
-            event: (await tx.event.findFirstOrThrow({ where: { id: meeting.id }, select: { status: true } })).status,
           }),
           member: async () =>
             (await tx.member.create({ data: { firstname: 'Paul', lastname: 'TEST', congregationId } })).id,

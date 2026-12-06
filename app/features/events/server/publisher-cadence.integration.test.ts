@@ -2,7 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // A publisher's cadence on a part and on a duty, against real rows (plan T12): the readers read items, one kind each. In
 // every meeting a part is named like the duty and a duty like the part, both held by someone else: they must never show
@@ -57,34 +57,38 @@ function snapshot() {
             duty: 0,
           }
           for (const [index, day] of DAYS.entries()) {
-            const event = await tx.event.create({
-              data: {
-                name: 'Réunion',
-                startDate: new Date(`${day}T18:00:00Z`),
-                endDate: new Date(`${day}T19:45:00Z`),
-                status: 'released',
-                templateId: template.id,
-                congregationId,
-              },
-            })
-            // Paul reads and runs the sound in the first two meetings; the third has nobody on either.
+            const startDate = new Date(`${day}T18:00:00Z`)
+            // Paul reads and runs the sound in the first two meetings; the third has nobody on either. In every meeting a
+            // part is named like the duty and a duty like the part, held by Luc.
             const holder = index < 2 ? paul.id : null
-            const part = await tx.eventPart.create({
-              data: { name: 'Lecture', eventId: event.id, assigneeId: holder, congregationId },
-            })
-            const duty = await tx.eventServicePart.create({
-              data: { name: 'Sono', eventId: event.id, assigneeId: holder, congregationId },
-            })
-            await tx.eventPart.create({ data: { name: 'Sono', eventId: event.id, assigneeId: luc.id, congregationId } })
-            await tx.eventServicePart.create({
-              data: { name: 'Lecture', eventId: event.id, assigneeId: luc.id, congregationId },
-            })
-            if (index === CURRENT) current = { event, part: part.id, duty: duty.id }
+            const written = await writeFixtureEvent(
+              db,
+              congregationId,
+              { name: 'Réunion', startDate, endDate: new Date(`${day}T19:45:00Z`), templateId: template.id },
+              {
+                schedules: [
+                  { kind: 'programme', status: 'published' },
+                  { kind: 'duty', status: 'published' },
+                ],
+                items: [
+                  { name: 'Lecture', assigneeId: holder },
+                  { name: 'Sono', kind: 'duty', assigneeId: holder },
+                  { name: 'Sono', assigneeId: luc.id },
+                  { name: 'Lecture', kind: 'duty', assigneeId: luc.id },
+                ],
+              },
+            )
+            if (index === CURRENT) {
+              current = {
+                event: { id: written.eventId, templateId: template.id, startDate },
+                part: written.itemIds[0],
+                duty: written.itemIds[1],
+              }
+            }
           }
-          await settleFixtureSchedules(db, congregationId)
-          // The readers and the cadence exclusions take item ids: the mirrored item of each old row.
-          const partItemId = (await tx.item.findUniqueOrThrow({ where: { legacyPartId: current.part } })).id
-          const dutyItemId = (await tx.item.findUniqueOrThrow({ where: { legacyServiceId: current.duty } })).id
+          // The readers and the cadence exclusions take item ids.
+          const partItemId = current.part
+          const dutyItemId = current.duty
           const ask = (anchor: { excludePartAssignmentId: number | null; excludeServiceAssignmentId: number | null }) =>
             resolvePublisherCadence(db, {
               viewer: { prepares: true },

@@ -1,6 +1,6 @@
 import type JsZip from 'jszip'
-import { ScheduleKind, type ScheduleKind as ScheduleKindType } from '~/features/events'
-import { DUTY_SLOT, type UnattachedItem } from '~/features/events/index.server'
+import { ScheduleKind } from '~/features/events'
+import { DUTY_SLOT, restoredScheduleOf } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { carriesMeetingRooms } from './import-meeting-rooms.server'
@@ -9,22 +9,18 @@ import { slotOfPartKind } from './import-template-items.server'
 import { fallbackServiceOrders, readNdjsonFile } from './ndjson-archive'
 
 /**
- * The meeting items of an archive: its parts and duties restored straight onto items of their event (plan 9c), with no
- * old row written. The id map keeps the archive's part and duty ids, pointing at the items. An item the archive gave no
- * schedule of its event's kind is returned, for settleImportedSchedules to attach to one.
+ * The meeting items of an archive: its parts and duties restored straight onto items of their event (plan 9c, 9e). The
+ * id map keeps the archive's part and duty ids, pointing at the items. Each item is written with its schedule: the one
+ * its archive gave, else the event's schedule of its kind (restoredScheduleOf), never a null.
  */
-
-/** A part or a duty whose schedule did not come, by its archived schedule (see scheduleOfItem). */
-function unscheduled(itemId: number, eventId: number, scheduleId: number | null, kind: ScheduleKindType) {
-  return scheduleId == null ? [{ itemId, eventId, kind }] : []
-}
 
 export async function importEventParts(
   zip: JsZip,
   db: TransactionClient,
   idMap: EntityIdMap,
   congregationId: number,
-): Promise<UnattachedItem[]> {
+  archived: ReadonlyMap<number, string>,
+): Promise<void> {
   const records = await readNdjsonFile<{
     id: number
     topic: string
@@ -45,7 +41,6 @@ export async function importEventParts(
     externalSpeakerId?: number | null
     scheduleId?: number | null
   }>(zip, 'programme-part-assignments')
-  const missing: UnattachedItem[] = []
   // A 2.24 archive's copies for older versions (negative ids) come back as rooms instead (importMeetingRooms).
   const roomsApart = carriesMeetingRooms(zip)
   // Main-room copies first: one in another room met first would name the meeting's still unnamed main room after it.
@@ -54,9 +49,10 @@ export async function importEventParts(
     const eventId = idMap.getOptional('events', record.eventId)
     if (!eventId) continue
 
-    // Null before 2.21, or when its schedule did not come or is not one of this event's programmes:
-    // settleImportedSchedules gives it one.
-    const scheduleId = scheduleOfItem(idMap, record.scheduleId, eventId, 'programme')
+    // Its archived schedule when it came (2.21 on) and is one of this event's programmes; else the event's own.
+    const scheduleId =
+      scheduleOfItem(idMap, record.scheduleId, eventId, 'programme') ??
+      (await restoredScheduleOf(db, eventId, ScheduleKind.Programme, congregationId, archived.get(eventId)))
     const created = await db.item.create({
       data: {
         topic: record.topic,
@@ -82,9 +78,7 @@ export async function importEventParts(
       },
     })
     idMap.set('programme-part-assignments', record.id, created.id)
-    missing.push(...unscheduled(created.id, eventId, scheduleId, ScheduleKind.Programme))
   }
-  return missing
 }
 
 export async function importEventServiceParts(
@@ -92,7 +86,8 @@ export async function importEventServiceParts(
   db: TransactionClient,
   idMap: EntityIdMap,
   congregationId: number,
-): Promise<UnattachedItem[]> {
+  archived: ReadonlyMap<number, string>,
+): Promise<void> {
   const records = await readNdjsonFile<{
     id: number
     note: string
@@ -105,14 +100,14 @@ export async function importEventServiceParts(
     order?: number
     scheduleId?: number | null
   }>(zip, 'programme-service-role-assignments')
-  const missing: UnattachedItem[] = []
-
   const fallback = fallbackServiceOrders(records, record => record.eventId)
   for (const record of records) {
     const eventId = idMap.getOptional('events', record.eventId)
     if (!eventId) continue
 
-    const scheduleId = scheduleOfItem(idMap, record.scheduleId, eventId, 'duty')
+    const scheduleId =
+      scheduleOfItem(idMap, record.scheduleId, eventId, 'duty') ??
+      (await restoredScheduleOf(db, eventId, ScheduleKind.Duty, congregationId, archived.get(eventId)))
     const created = await db.item.create({
       data: {
         note: record.note,
@@ -128,9 +123,7 @@ export async function importEventServiceParts(
       },
     })
     idMap.set('programme-service-role-assignments', record.id, created.id)
-    missing.push(...unscheduled(created.id, eventId, scheduleId, ScheduleKind.Duty))
   }
-  return missing
 }
 
 export async function importEventPartAllowedRoles(

@@ -47,8 +47,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     if (!event) throw redirect('/programs')
 
     const checks = {
-      itemInEvent: (kind: ItemKind, { itemId, legacyId }: { itemId?: string; legacyId?: string }) =>
-        resolveEventItem(db, { itemId: itemId ?? null, legacyId: legacyId ?? null }, kind, eventId, congregationId),
+      itemInEvent: (kind: ItemKind, itemId: string | undefined) =>
+        resolveEventItem(db, itemId ?? null, kind, eventId, congregationId),
     }
     const asked = { userId: currentUser.id, congregationId }
     // An intent writing no item changes the event itself: its kind's responsible's (D54). One writing items asks for

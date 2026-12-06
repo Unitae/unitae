@@ -21,7 +21,7 @@ const logger = createLogger('import-events')
  * replace them, and the recurring-events job starts again after the last imported one.
  *
  * An event has no status (D64): the status its archive gave it (from v2.16 on) is not written, but kept in `archived`, by
- * new event id, for the restore of its schedules (attachEventItems). An archive without one, or with a status this
+ * new event id, for the restore of its schedules (restoredScheduleOf). An archive without one, or with a status this
  * version does not know, gives a draft — the latter said in the log.
  */
 export async function importEvents(

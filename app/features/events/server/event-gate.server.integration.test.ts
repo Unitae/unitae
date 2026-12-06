@@ -28,7 +28,6 @@ beforeAll(async () => {
           name: 'Prédication',
           startDate: new Date('2027-01-03T08:30:00Z'),
           endDate: new Date('2027-01-03T10:00:00Z'),
-          status: 'released',
           restricted: isRestricted,
           congregationId,
         },

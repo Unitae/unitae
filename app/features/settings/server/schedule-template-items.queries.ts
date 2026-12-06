@@ -1,7 +1,6 @@
 import { ScheduleKind } from '~/features/events'
 import {
   listPartPresets,
-  ownerWhere,
   partRoomsOf,
   TEMPLATE_ITEM_SELECT,
   templatePartsOf,
@@ -13,10 +12,9 @@ import { distinct } from '~/shared/utils/distinct'
 
 /**
  * A schedule template's items as « Modèles de planning » edits them: a programme template's parts, or a duties
- * template's services, with who may take each and what their forms offer. They are its own (6a-1c-2), filed under the
- * first kind that uses it too when one does; a row of that kind not placed in a schedule template yet counts as its.
- * A programme template's rooms come with it, the main room first, and each part with the rooms it is held in. Null
- * when the template is not the congregation's.
+ * template's services, with who may take each and what their forms offer. They are its own (plan 9e: every row the
+ * template holds, whatever kind uses it). A programme template's rooms come with it, the main room first, and each part
+ * with the rooms it is held in. Null when the template is not the congregation's.
  */
 export async function getScheduleTemplateItems(
   db: TransactionClient,
@@ -27,14 +25,11 @@ export async function getScheduleTemplateItems(
     where: { id: scheduleTemplateId, congregationId },
     select: {
       kind: true,
-      eventKinds: { select: { eventKindId: true }, orderBy: [{ order: 'asc' }, { id: 'asc' }], take: 1 },
     },
   })
   if (template == null) return null
-  const kindId = template.eventKinds[0]?.eventKindId ?? null
-  const own = { ...ownerWhere({ scheduleTemplateId, templateId: kindId }), congregationId }
-  // Its items, read as the old parts and duties (template-item-reads): the page ids its forms key by, and each item's
-  // own id as `templateItemId`, which the writers take.
+  const own = { scheduleTemplateId, congregationId }
+  // Its items, read as parts and duties (template-item-reads), each by its own id.
   const [items, roles, presets] = await Promise.all([
     db.templateItem.findMany({ where: own, select: TEMPLATE_ITEM_SELECT }),
     listRoles(db, congregationId),
@@ -61,17 +56,16 @@ export async function getScheduleTemplateItems(
           }),
           partRoomsOf(
             db,
-            parts.map(part => part.templateItemId),
+            parts.map(part => part.id),
             congregationId,
           ),
         ])
       : [[], new Map<number, { roomId: number }[]>()]
   const heldRooms = [...held.values()].flat()
-  const roomIdsOf = (templateItemId: number) => (held.get(templateItemId) ?? []).map(row => row.roomId)
+  const roomIdsOf = (itemId: number) => (held.get(itemId) ?? []).map(row => row.roomId)
   return {
     kind: template.kind,
-    kindId,
-    parts: parts.map(part => ({ ...part, roomIds: roomIdsOf(part.templateItemId) })),
+    parts: parts.map(part => ({ ...part, roomIds: roomIdsOf(part.id) })),
     /** Its rooms, the main room first: its name null until someone names it (read « Salle principale »). */
     rooms: rooms.map(room => ({
       id: room.id,

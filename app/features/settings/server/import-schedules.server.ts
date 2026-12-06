@@ -1,11 +1,6 @@
 import type JsZip from 'jszip'
 import { isScheduleKind, ScheduleKind, ScheduleStatus, UNNAMED_SCHEDULE_KEY } from '~/features/events'
-import {
-  applyKindResponsibles,
-  attachEventItems,
-  syncTemplateScheduleTemplates,
-  type UnattachedItem,
-} from '~/features/events/index.server'
+import { applyKindResponsibles } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
@@ -127,7 +122,7 @@ function archivedStatus(status: string): ScheduleStatus | null {
 
 /**
  * The restored schedule an item names, when it is one of the item's own event and of its kind; null otherwise (not in
- * the archive, or naming another event's), and settleImportedSchedules gives the item one.
+ * the archive, or naming another event's), and the item's event's schedule of its kind is given instead.
  */
 export function scheduleOfItem(
   idMap: EntityIdMap,
@@ -140,27 +135,51 @@ export function scheduleOfItem(
 }
 
 /**
+ * The duties schedule templates the congregation had before a restore of an archive without schedule templates (2.20
+ * and older), noted before any kind is restored: settleImportedSchedules tells them from the ones the restore made.
+ * Empty for a newer archive, which carries its responsibles on its schedule templates.
+ */
+export async function dutyTemplatesBeforeRestore(
+  zip: JsZip,
+  db: TransactionClient,
+  congregationId: number,
+): Promise<ReadonlySet<number>> {
+  if (zip.file('data/schedules.ndjson') != null) return new Set()
+  const duties = await db.scheduleTemplate.findMany({
+    where: { congregationId, kind: ScheduleKind.Duty },
+    select: { id: true },
+  })
+  return new Set(duties.map(duty => duty.id))
+}
+
+/**
  * An archive from before the duties had their own responsible (2026-11-24) restores as the upgrade migrated live data
  * (20261128090000_duties_own_responsible): a kind naming a programme responsible and no services one, with services,
- * gives its duties the role they inherited: its duties schedule template's role when it already has one (a kind merged
- * into the congregation's), or the programme's when it has none yet. Read from the archive, kept in memory: a type
- * holds no responsibles of its own besides D54's (plan 9a).
+ * gives its duties the role they inherited: its duties schedule template's role when the congregation already had that
+ * one (a kind merged into the congregation's, `hadBefore`), or the programme's when the restore made it. Read from the
+ * archive, kept in memory: a type holds no responsibles of its own besides D54's (plan 9a).
  */
 async function withInheritedServiceResponsibles(
   db: TransactionClient,
   responsibles: KindResponsibles,
   congregationId: number,
+  hadBefore: ReadonlySet<number>,
 ): Promise<KindResponsibles> {
   const inheriting = [...responsibles].filter(([, roles]) => roles.programme != null && roles.service == null)
   if (inheriting.length === 0) return responsibles
   const kinds = await db.eventTemplate.findMany({
-    where: { id: { in: inheriting.map(([id]) => id) }, congregationId, items: { some: { key: { not: null } } } },
+    // A kind's items are its schedule templates' (9e-1): one of them a duty with a key.
+    where: {
+      id: { in: inheriting.map(([id]) => id) },
+      congregationId,
+      scheduleTemplates: { some: { scheduleTemplate: { items: { some: { key: { not: null } } } } } },
+    },
     select: {
       id: true,
       scheduleTemplates: {
         where: { scheduleTemplate: { kind: ScheduleKind.Duty } },
         orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
-        select: { scheduleTemplate: { select: { responsibleRoleId: true } } },
+        select: { scheduleTemplate: { select: { id: true, responsibleRoleId: true } } },
       },
     },
   })
@@ -168,64 +187,33 @@ async function withInheritedServiceResponsibles(
   for (const kind of kinds) {
     const roles = responsibles.get(kind.id)
     if (roles == null) continue
+    // The restore makes a kind's missing duties schedule template at insert (9e-1): that one inherits the programme's.
     const duties = kind.scheduleTemplates[0]?.scheduleTemplate
-    settled.set(kind.id, { ...roles, service: duties == null ? roles.programme : duties.responsibleRoleId })
+    const kept = duties != null && hadBefore.has(duties.id)
+    settled.set(kind.id, { ...roles, service: kept ? duties.responsibleRoleId : roles.programme })
   }
   return settled
 }
 
 /**
- * Last: it files the items that came without a schedule (`unattached`, from the item importers), so every item must be
- * in. For a template it touches: a template merged into one the congregation had (`mergedTemplateIds`), or holding an
- * item that came without a schedule template, is brought up to date by the add_schedules migration's rule (its
- * schedule templates take its name, and an older archive's responsibles, its items join them). An item that came
- * without a schedule (a writer that skipped the dual write, a schedule this version could not restore) joins its
- * event's of its kind, made if missing; the other schedules keep their status. An archive that carries none (2.20 and
- * older) gets that rule on every template and event it restored, statuses included, so restoring it gives what
- * migrating live data gives.
+ * Last: an archive from 2.20 and older holds its responsibles on its kinds alone (no schedule templates): they go onto
+ * the schedule templates the restore gave each kind, of their sort (applyKindResponsibles). The items and their
+ * schedules were written with theirs (plan 9e): nothing is filed afterwards.
  */
 export async function settleImportedSchedules(
   zip: JsZip,
   db: TransactionClient,
   congregationId: number,
-  mergedTemplateIds: number[] = [],
   /** The archive's type-level responsibles (importTemplateResponsibles). */
   archivedResponsibles: KindResponsibles = new Map(),
-  /** The items the restore left without a schedule, with their event and kind (importEventParts, importEventServiceParts). */
-  unattached: readonly UnattachedItem[] = [],
-  /** The status each restored event's archive gave it (importEvents): its schedules take it (an event has none, D64). */
-  archivedStatuses = new Map<number, string>(),
+  /** The duties schedule templates the congregation had before the restore (dutyTemplatesBeforeRestore). */
+  hadBefore: ReadonlySet<number> = new Set(),
 ) {
   const carriesSchedules = zip.file('data/schedules.ndjson') != null
   // Only an archive without schedule templates gives responsibles (2.20 and older): a newer one carries them there.
-  const responsibles = carriesSchedules
-    ? archivedResponsibles
-    : await withInheritedServiceResponsibles(db, archivedResponsibles, congregationId)
-  const withoutTemplate = { scheduleTemplateId: null }
-  const templates = await db.eventTemplate.findMany({
-    where: {
-      congregationId,
-      ...(carriesSchedules ? { OR: [{ id: { in: mergedTemplateIds } }, { items: { some: withoutTemplate } }] } : {}),
-    },
-    select: { id: true },
-  })
-  const repaired = templates.filter(template => !mergedTemplateIds.includes(template.id)).length
-  if (carriesSchedules && repaired > 0) {
-    logger.info(`Gave ${repaired} restored template(s) the schedule templates their items lacked`, { congregationId })
+  if (carriesSchedules) return
+  const responsibles = await withInheritedServiceResponsibles(db, archivedResponsibles, congregationId, hadBefore)
+  for (const [templateId, roles] of responsibles) {
+    await applyKindResponsibles(db, templateId, congregationId, roles)
   }
-  for (const template of templates) {
-    await syncTemplateScheduleTemplates(db, template.id, congregationId)
-    // The sync gives a new schedule template no responsible (plan 9a). An archive without schedule templates (2.20 and
-    // older) held its responsibles on its kinds alone: they go onto each restored kind's schedule templates, never onto
-    // a kind of the congregation's own it does not carry. A newer one carries them on its schedule templates, its kinds'
-    // rows, stale since 6b-1b, saying nothing.
-    const roles = responsibles.get(template.id)
-    if (!carriesSchedules && roles != null) await applyKindResponsibles(db, template.id, congregationId, roles)
-  }
-
-  const eventIds = [...new Set(unattached.map(item => item.eventId))]
-  if (carriesSchedules && eventIds.length > 0) {
-    logger.info(`Gave the items of ${eventIds.length} restored event(s) the schedules they lacked`, { congregationId })
-  }
-  await attachEventItems(db, unattached, congregationId, { keepStatuses: carriesSchedules, archived: archivedStatuses })
 }

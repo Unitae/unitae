@@ -80,7 +80,6 @@ describe('importTemplateParts', () => {
         order: 2,
         durationMin: 10,
         allowExternalSpeaker: true,
-        templateId: 10,
         scheduleTemplateId: 70,
         congregationId: 1,
       }),
@@ -138,9 +137,7 @@ describe('importTemplateServiceParts', () => {
     ]
     const idMap = mapped()
     await importTemplateServiceParts({} as never, db as never, idMap, 1)
-    expect(created).toEqual([
-      expect.objectContaining({ name: 'Sono', key: 'sono', templateId: 10, scheduleTemplateId: 80 }),
-    ])
+    expect(created).toEqual([expect.objectContaining({ name: 'Sono', key: 'sono', scheduleTemplateId: 80 })])
     expect(idMap.get('programme-template-service-roles', 9)).toBe(501)
   })
 })

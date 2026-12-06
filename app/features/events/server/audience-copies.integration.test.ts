@@ -109,17 +109,14 @@ describe('the recurring-events job', () => {
     for (const event of made.events) expect(event.audience).toEqual(made.nobody)
   })
 
-  // Only a restore of an older archive gives a kind its first repetition now (8a-3a): it copies the kind's default.
+  // Only a restore of an older archive gives a kind its first repetition now (8a-3a): the archive's own recurrence (the
+  // map below) is what it copies, the kind's columns no longer hold one.
   it('gives the repetition a restore of an older archive makes that kind’s default', async () => {
     const made = await inAudienceCongregation(async f => {
       const kind = await f.db.eventTemplate.create({
         data: {
           name: 'Ancien',
           key: `old-${f.kindId}`,
-          weekDay: 2,
-          isRecurring: true,
-          startTime: '19:00',
-          endTime: '20:00',
           congregationId: f.congregationId,
         },
       })

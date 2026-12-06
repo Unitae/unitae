@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/domain/audit.server')>()),
@@ -53,25 +53,24 @@ beforeAll(async () => {
       await tx.userAccount.create({ data: { email: `empty-${ts}@test.invalid`, password: 'x', congregationId } })
     ).id
     templateId = (
-      await tx.eventTemplate.create({
-        data: {
-          name: 'Réunion de semaine',
-          key: `midweek-${ts}`,
-          weekDay: 2,
-          startTime: '19:00',
-          endTime: '20:45',
-          congregationId,
-          parts: { create: [{ name: 'Joyaux', order: 1, congregationId }] },
-        },
-      })
+      await tx.eventTemplate.create({ data: { name: 'Réunion de semaine', key: `midweek-${ts}`, congregationId } })
     ).id
+    // The type's programme: its one part is a template item of the programme template it links (D2).
+    const programme = await tx.scheduleTemplate.create({
+      data: { name: 'Réunion de semaine', kind: 'programme', congregationId },
+    })
+    await tx.templateItem.create({
+      data: { name: 'Joyaux', section: '', track: '', order: 1, scheduleTemplateId: programme.id, congregationId },
+    })
+    await tx.eventKindScheduleTemplate.create({
+      data: { eventKindId: templateId, scheduleTemplateId: programme.id, order: 0, congregationId },
+    })
     // The job's meetings: no author, nothing on them.
     const meeting = (day: string, extra: object = {}) =>
       tx.event.create({
         data: {
           name: 'Réunion de semaine',
           templateId,
-          status: 'draft',
           origin: 'job',
           congregationId,
           ...tuesday(day),
@@ -83,21 +82,21 @@ beforeAll(async () => {
     ids.counted = (await meeting('2026-12-08')).id
     await tx.attendance.create({ data: { eventId: ids.counted, inPerson: 80, congregationId } })
     // One with its programme.
+    // One with its programme: its part written with its schedule.
     ids.prepared = (
-      await tx.event.create({
-        data: {
+      await writeFixtureEvent(
+        tx as never,
+        congregationId,
+        {
           name: 'Réunion de semaine',
           templateId,
-          status: 'draft',
-          congregationId,
           createdById: actorId,
           startDate: new Date('2026-12-03T18:00:00Z'),
           endDate: new Date('2026-12-03T19:45:00Z'),
-          eventParts: { create: [{ name: 'Joyaux', congregationId }] },
         },
-      })
-    ).id
-    await settleFixtureSchedules(tx as never, congregationId)
+        { schedules: [{ kind: 'programme' }], items: [{ name: 'Joyaux', kind: 'programme' }] },
+      )
+    ).eventId
   })
 })
 
@@ -105,7 +104,12 @@ afterAll(async () => {
   if (congregationId) {
     await withScope(congregationId, async tx => {
       await tx.auditLog.deleteMany({})
+      await tx.item.deleteMany({})
+      await tx.schedule.deleteMany({})
       await tx.event.deleteMany({})
+      await tx.eventKindScheduleTemplate.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.userAccount.deleteMany({})
     })
@@ -120,7 +124,7 @@ describe('meetings created ahead, against the database', () => {
     const day = tuesday('2027-01-12')
     const id = await withScope(congregationId, async tx => {
       const meeting = await tx.event.create({
-        data: { name: 'Réunion déplacée', templateId, status: 'draft', origin: 'manual', congregationId, ...day },
+        data: { name: 'Réunion déplacée', templateId, origin: 'manual', congregationId, ...day },
       })
       await createMeetingProgramme(tx, meeting.id, { congregationId, timezone: PARIS, actorId })
       return meeting.id
@@ -141,7 +145,7 @@ describe('meetings created ahead, against the database', () => {
   it('makes a meeting the job created someone’s once they move it by hand', async () => {
     const id = await withScope(congregationId, async tx => {
       const meeting = await tx.event.create({
-        data: { name: 'Réunion', templateId, status: 'draft', origin: 'job', congregationId, ...tuesday('2027-01-05') },
+        data: { name: 'Réunion', templateId, origin: 'job', congregationId, ...tuesday('2027-01-05') },
       })
       await updateEvent(tx, meeting.id, congregationId, tuesday('2027-01-06'), actorId)
       return meeting.id

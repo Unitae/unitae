@@ -23,7 +23,6 @@ const {
   setKindScheduleTemplateInForm,
 } = await import('./kind-schedule-templates.server')
 const { kindTemplate, TEMPLATE_INCLUDE } = await import('./give-programme.server')
-const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
 const { deleteTemplate } = await import('./delete-template.server')
 
 class Rollback extends Error {}
@@ -64,13 +63,11 @@ async function inCongregation<T>(fn: (fixture: Fixture) => Promise<T>): Promise<
         await tx.eventKindScheduleTemplate.create({
           data: { eventKindId: kindId, scheduleTemplateId: own, order: 0, congregationId },
         })
-        const part = { section: '', track: '', order: 0, congregationId }
-        await tx.templatePart.create({
-          data: { ...part, name: 'Du type', templateId: kindId, scheduleTemplateId: own },
-        })
+        const item = { section: '', track: '', order: 0, congregationId }
+        await tx.templateItem.create({ data: { ...item, name: 'Du type', scheduleTemplateId: own } })
         const loose = { programme: await template('Libre', 'programme'), duty: await template('Accueil', 'duty') }
-        await tx.templatePart.create({ data: { ...part, name: 'Du libre', scheduleTemplateId: loose.programme } })
-        await tx.templateServicePart.create({
+        await tx.templateItem.create({ data: { ...item, name: 'Du libre', scheduleTemplateId: loose.programme } })
+        await tx.templateItem.create({
           data: { name: 'Porte', key: 'porte', order: 0, scheduleTemplateId: loose.duty, congregationId },
         })
         out = await fn({ tx, db, congregationId, actorId, kindId, own, loose })
@@ -106,7 +103,6 @@ describe('addKindScheduleTemplate', () => {
     const read = await inCongregation(async fixture => {
       const { db, kindId, loose, congregationId, actorId } = fixture
       const result = await addKindScheduleTemplate(db, kindId, loose.duty, congregationId, actorId)
-      await syncTemplateScheduleTemplates(db, kindId, congregationId)
       return {
         result,
         links: (await links(fixture)).map(each => each.scheduleTemplateId),
@@ -179,8 +175,7 @@ describe('removeKindScheduleTemplate', () => {
     const read = await inCongregation(async fixture => {
       const { tx, db, kindId, own, congregationId, actorId } = fixture
       const result = await removeKindScheduleTemplate(db, kindId, own, congregationId, actorId)
-      await syncTemplateScheduleTemplates(db, kindId, congregationId)
-      const afterSync = {
+      const afterRemoval = {
         links: await links(fixture),
         templates: await tx.scheduleTemplate.count({ where: { congregationId } }),
         copied: await copied(fixture),
@@ -188,13 +183,13 @@ describe('removeKindScheduleTemplate', () => {
       await deleteTemplate(db, kindId, { congregationId, actorId, timeZone: 'Europe/Paris', now: new Date() })
       const parts = await tx.templateItem.findMany({
         where: { scheduleTemplateId: own },
-        select: { name: true, templateId: true },
+        select: { name: true, scheduleTemplateId: true },
       })
-      return { result, afterSync, parts }
+      return { result, afterRemoval, parts, own }
     })
     expect(read.result).toEqual({ ok: true })
-    expect(read.afterSync).toEqual({ links: [], templates: 3, copied: { parts: [], services: [] } })
-    expect(read.parts).toEqual([{ name: 'Du type', templateId: null }])
+    expect(read.afterRemoval).toEqual({ links: [], templates: 3, copied: { parts: [], services: [] } })
+    expect(read.parts).toEqual([{ name: 'Du type', scheduleTemplateId: read.own }])
   })
 
   it('answers null for a template the type does not use', async () => {

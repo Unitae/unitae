@@ -423,7 +423,6 @@ async function ask(reader: Reader, who: 'outside' | 'nobody' | 'group' | 'prepar
               startDate: at(days),
               endDate: new Date(at(days).getTime() + 60 * 60 * 1000),
               templateId: kind.id,
-              status: draft ? 'draft' : 'released',
               restricted,
               congregationId,
             },

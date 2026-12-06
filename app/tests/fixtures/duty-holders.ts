@@ -41,7 +41,6 @@ export async function heldDuties(tx: Tx, congregationId: number, day = '2027-03-
     data: {
       name: 'Témoignage public',
       templateId: kind.id,
-      status: 'released',
       startDate: combineLocalDateTime(day, '09:30', PARIS),
       endDate: combineLocalDateTime(day, '11:00', PARIS),
       congregationId,

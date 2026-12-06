@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the
 // schema owner, and this one creates a temp table.
@@ -141,6 +142,15 @@ async function executeMigrationOverFixture(): Promise<Captured> {
   try {
     await testDb.$transaction(
       async tx => {
+        // The part tables' allowed-role rows are counted by this migration, and dropped by PR 9e-2: stand-ins.
+        await applyStandIns(
+          tx,
+          'templateServicePart',
+          'templatePartAllowedRole',
+          'eventPartAllowedRole',
+          'templateServicePartAllowedRole',
+          'eventServicePartAllowedRole',
+        )
         const stamp = `autorole-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
 
         const permissionId = async (key: string) => {
@@ -202,12 +212,12 @@ async function executeMigrationOverFixture(): Promise<Captured> {
         const template = await tx.eventTemplate.create({
           data: { name: 'Réunion', key: `${stamp}-tpl`, congregationId: congA.id },
         })
-        const servicePart = await tx.templateServicePart.create({
-          data: { name: 'Accueil', key: `${stamp}-sp`, templateId: template.id, congregationId: congA.id },
-        })
-        await tx.templateServicePartAllowedRole.create({
-          data: { servicePartId: servicePart.id, roleId: aTerritoriesRole.id, congregationId: congA.id },
-        })
+        const [servicePartRow] = await tx.$queryRaw<{ id: number }[]>`
+          INSERT INTO "TemplateServicePart" ("name", "key", "templateId", "congregationId")
+          VALUES ('Accueil', ${`${stamp}-sp`}, ${template.id}, ${congA.id}) RETURNING "id"`
+        const servicePart = { id: servicePartRow.id }
+        await tx.$executeRaw`INSERT INTO "TemplateServicePartAllowedRole" ("servicePartId", "roleId", "congregationId")
+          VALUES (${servicePart.id}, ${aTerritoriesRole.id}, ${congA.id})`
 
         // A role an admin has since extended to two permissions. Keyed like an auto-role,
         // but no longer one — the shape test must spare it.
@@ -312,7 +322,10 @@ async function executeMigrationOverFixture(): Promise<Captured> {
           auditMetadataA: auditA?.metadata ?? null,
           territoryKindRuleRemoved: (await tx.territoryKindAllowedRole.count({ where: { kindId: kind.id } })) === 0,
           servicePartRuleRemoved:
-            (await tx.templateServicePartAllowedRole.count({ where: { servicePartId: servicePart.id } })) === 0,
+            (
+              await tx.$queryRaw<{ n: bigint }[]>`
+                SELECT count(*) AS n FROM "TemplateServicePartAllowedRole" WHERE "servicePartId" = ${servicePart.id}`
+            )[0].n === 0n,
           bCollisionAuditRows: await tx.auditLog.count({
             where: { congregationId: congB.id, action: 'permission.admin_role_key_taken' },
           }),

@@ -1,15 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Schedules are written beside the items (the schedules' expand step); their own tests cover them.
+// Schedules are written beside the items; their own tests cover them.
 vi.mock('~/features/events/server/schedules.server', () => ({
-  attachEventItems: vi.fn(),
   deleteEventSchedules: vi.fn(),
   eventScheduleId: vi.fn(),
 }))
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   deleteTemplateScheduleTemplates: vi.fn(),
   ensureKindScheduleTemplate: vi.fn(),
-  syncTemplateScheduleTemplates: vi.fn(),
 }))
 
 vi.mock('~/shared/infra/db.server', () => ({
@@ -170,14 +168,18 @@ describe('upsertTemplateServicePart', () => {
 
     await upsertTemplateServicePart(db, 4, { name: 'Accueil', key: 'accueil', allowedRoleIds: [] }, 1, 99)
 
-    // A duty's order is read among the kind's duties (the sort), and the new one is filed in the kind's duties template.
+    // A duty's order is read among the kind's duties (the sort, through the schedule templates it links), and the new
+    // one is filed in the kind's first duties schedule template.
     expect(db.templateItem.aggregate).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ congregationId: 1, AND: expect.arrayContaining([{ templateId: 4 }]) }),
+        where: expect.objectContaining({
+          congregationId: 1,
+          AND: expect.arrayContaining([{ scheduleTemplate: { eventKinds: { some: { eventKindId: 4 } } } }]),
+        }),
       }),
     )
     expect(db.templateItem.create).toHaveBeenCalledWith({
-      data: { name: 'Accueil', key: 'accueil', order: 15, templateId: 4, scheduleTemplateId: 77, congregationId: 1 },
+      data: { name: 'Accueil', key: 'accueil', order: 15, scheduleTemplateId: 77, congregationId: 1 },
     })
   })
 

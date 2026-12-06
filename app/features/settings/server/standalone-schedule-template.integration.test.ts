@@ -34,7 +34,7 @@ const form = (fields: Record<string, string>) => {
 
 interface Read {
   written: (string | undefined)[]
-  parts: { name: string; section: string; templateId: number | null; mirrored: boolean; rooms: string[] }[]
+  parts: { name: string; section: string; rooms: string[] }[]
   listed: string[]
   afterRename: string[]
   afterReorder: string[]
@@ -43,7 +43,7 @@ interface Read {
   foreign: string | undefined
   foreignKept: boolean
   adopted: string[]
-  services: { name: string; templateId: number | null; mirrored: boolean }[]
+  services: { name: string }[]
   deletedWithItems: boolean
 }
 
@@ -95,10 +95,6 @@ describe('a schedule template no kind uses', () => {
             where: { scheduleTemplateId: programme.id },
             orderBy: { order: 'asc' },
             include: { rooms: { include: { room: true } } },
-          })
-          const mirrors = await tx.templateItem.findMany({
-            where: { congregationId },
-            select: { legacyPartId: true, legacyServiceId: true },
           })
           const listed = (await names()).map(each => each.name)
 
@@ -167,10 +163,6 @@ describe('a schedule template no kind uses', () => {
             where: { scheduleTemplateId: duties.id },
             orderBy: { order: 'asc' },
           })
-          const serviceMirrors = await tx.templateItem.findMany({
-            where: { congregationId, legacyServiceId: { not: null } },
-            select: { legacyServiceId: true },
-          })
 
           // A kind coming to use it hides none of its parts, and a part added then goes after them, the template's alone.
           const kind = await tx.eventTemplate.create({
@@ -180,7 +172,9 @@ describe('a schedule template no kind uses', () => {
             data: { eventKindId: kind.id, scheduleTemplateId: programme.id, congregationId },
           })
           await part({ partName: 'Conclusion', partSection: '', partOrder: '' })
-          const adopted = (await names()).map(each => `${each.name}:${each.templateId === kind.id ? 'kind' : 'own'}`)
+          const adopted = (
+            await tx.templateItem.findMany({ where: { scheduleTemplateId: programme.id }, orderBy: { order: 'asc' } })
+          ).map(each => `${each.name}:${each.scheduleTemplateId === programme.id ? 'own' : 'kind'}`)
 
           // Deleted through the app, which takes the items first: the template and its parts are gone.
           await tx.$executeRawUnsafe('SAVEPOINT before_delete')
@@ -196,8 +190,6 @@ describe('a schedule template no kind uses', () => {
             parts: rows.map(row => ({
               name: row.name,
               section: row.section,
-              templateId: row.templateId,
-              mirrored: mirrors.some(mirror => mirror.legacyPartId === row.id),
               rooms: row.rooms.map(each => each.room.key ?? each.room.name ?? ''),
             })),
             listed,
@@ -208,11 +200,7 @@ describe('a schedule template no kind uses', () => {
             foreign: foreign?.kind,
             foreignKept,
             adopted,
-            services: services.map(row => ({
-              name: row.name,
-              templateId: row.templateId,
-              mirrored: serviceMirrors.some(mirror => mirror.legacyServiceId === row.id),
-            })),
+            services: services.map(row => ({ name: row.name })),
             deletedWithItems,
           }
           throw new Rollback()
@@ -225,8 +213,8 @@ describe('a schedule template no kind uses', () => {
     if (read == null) throw new Error('nothing read')
     expect(read.written).toEqual(['saved', 'saved', 'saved'])
     expect(read.parts).toEqual([
-      { name: 'Discours', section: 'Matin', templateId: null, mirrored: false, rooms: ['main'] },
-      { name: 'Prière', section: 'Matin', templateId: null, mirrored: false, rooms: ['main'] },
+      { name: 'Discours', section: 'Matin', rooms: ['main'] },
+      { name: 'Prière', section: 'Matin', rooms: ['main'] },
     ])
     expect(read.listed).toEqual(['Discours', 'Prière'])
     expect(read.afterRename).toEqual(['Après-midi', 'Après-midi'])
@@ -236,10 +224,7 @@ describe('a schedule template no kind uses', () => {
     expect([read.foreign, read.foreignKept]).toEqual(['refused', true])
     // A part added once a kind uses the template is the template's alone too (6b-1).
     expect(read.adopted).toEqual(['Cantique:own', 'Prière finale:own', 'Conclusion:own'])
-    expect(read.services).toEqual([
-      { name: 'Son', templateId: null, mirrored: false },
-      { name: 'Zoom', templateId: null, mirrored: false },
-    ])
+    expect(read.services).toEqual([{ name: 'Son' }, { name: 'Zoom' }])
     expect(read.deletedWithItems).toBe(true)
   })
 })

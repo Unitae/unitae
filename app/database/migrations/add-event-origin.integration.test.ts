@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner. Its statements are read from
 // the shipped file and run inside a rolled-back transaction.
@@ -49,8 +50,12 @@ function snapshot(): Promise<Result> {
           withCounts: (await event('counts, no author', null)).id,
           handMade: (await event('empty, an author', author.id)).id,
         }
-        await tx.eventPart.create({ data: { name: 'Cantique', eventId: ids.withPart, congregationId } })
-        await tx.eventServicePart.create({ data: { name: 'Sono', eventId: ids.withService, congregationId } })
+        // The two part tables are dropped by PR 9e-2: recreated for this fixture, written as raw SQL.
+        await applyStandIns(tx, 'eventPart', 'eventServicePart')
+        await tx.$executeRaw`INSERT INTO "EventPart" ("name", "eventId", "congregationId")
+          VALUES ('Cantique', ${ids.withPart}, ${congregationId})`
+        await tx.$executeRaw`INSERT INTO "EventServicePart" ("name", "eventId", "congregationId")
+          VALUES ('Sono', ${ids.withService}, ${congregationId})`
         await tx.attendance.create({ data: { eventId: ids.withCounts, inPerson: 40, congregationId } })
 
         const read = async () => {

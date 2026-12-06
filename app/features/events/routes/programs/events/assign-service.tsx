@@ -40,7 +40,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     return data(submission.reply(), { status: 400 })
   }
 
-  const { itemId: postedItemId, assignmentId: legacyAssignmentId, assigneeId: holder } = submission.value
+  const { itemId: postedItemId, assigneeId: holder } = submission.value
 
   return withScopeFromContext(context, async db => {
     const { congregationId } = currentUser
@@ -49,13 +49,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     if (!event) throw redirect('/programs')
 
     // The item's id, or the old row's from a form the previous image rendered (plan T12), of this kind on this event.
-    const assignmentId = await resolveEventItem(
-      db,
-      { itemId: postedItemId ?? null, legacyId: legacyAssignmentId ?? null },
-      'service',
-      eventId,
-      congregationId,
-    )
+    const assignmentId = await resolveEventItem(db, postedItemId ?? null, 'service', eventId, congregationId)
     if (assignmentId == null) throw redirect('/programs')
     // « Attribuer », « Gérer », or the responsible of this service's schedule (plan §10, D7): a meeting may hold several.
     const scheduleId = await scheduleOfItems(db, [assignmentId], congregationId)

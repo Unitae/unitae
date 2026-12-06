@@ -17,7 +17,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { setMeetingPartRooms } = await import('./meeting-part-rooms.server')
 
 class Rollback extends Error {}
@@ -48,7 +48,6 @@ async function inWorld<T>(run: (world: World) => Promise<T>): Promise<T> {
         ).id
         await seedDefaultTemplates(db, congregationId, 'fr')
         const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-        await syncTemplateScheduleTemplates(db, kind.id, congregationId)
         const person = async (firstname: string) =>
           (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id
         const ids = { paul: await person('Paul'), marc: await person('Marc') }

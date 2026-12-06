@@ -13,7 +13,7 @@ const owner = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 1, connectionTimeoutMillis: 5000 }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { buildAssignmentContext, dispatchAssignmentDiffs, notifyAssignment, partAssignmentDiffs } = await import(
   './notify-assignment.server'
 )
@@ -48,7 +48,6 @@ async function run(): Promise<Read> {
         ).id
         await seedDefaultTemplates(tx, congregationId, 'fr')
         const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting', congregationId } })
-        await syncTemplateScheduleTemplates(tx, kind.id, congregationId)
         const withAccount = async (firstname: string) => {
           const memberId = (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id
           const accountId = (

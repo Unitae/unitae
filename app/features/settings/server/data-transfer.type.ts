@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.39'
+export const ARCHIVE_VERSION = '2.40'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -138,6 +138,10 @@ export const ARCHIVE_VERSION = '2.39'
 // events' `partId` / `servicePartId` and a repetition's assignees are keyed by the template item's id, not by the old
 // row's. An importer resolves every such id through its id map, whatever the version, so an archive of 2.37 or older
 // (the old rows' ids) restores as before.
+// v2.40 stops naming the type a template part or duty is filed under (`templateId`, plan 9e, D9): a schedule template
+// owns its items, and a type reaches them through the schedule templates it links. Its parts and duties come in order
+// (by position, then id). An importer files an item of an older archive, which names its type alone, into the type's
+// first schedule template of its sort, made when missing (ensureKindScheduleTemplate), as a 2.20 archive's are.
 // v2.39 stops carrying what the drop of Event.status and of the kind-level recurrence columns removes (plan 9d, 9e, 16):
 // `events.ndjson` no longer has `status` (each schedule's own status is in `schedules.ndjson`), and
 // `programme-templates.ndjson` no longer has `weekDay`, `isRecurring`, `startTime` or `endTime` (a kind's repetitions are
@@ -191,6 +195,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.37',
   '2.38',
   '2.39',
+  '2.40',
 ] as const
 
 export interface ManifestJson {

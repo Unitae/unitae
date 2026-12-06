@@ -5,11 +5,8 @@ import {
   setTemplateServicePartAllowedRoles,
 } from '~/features/events/server/allowed-roles.server'
 import { auditDutyRights, setTemplateDutyHolderKinds } from '~/features/events/server/duty-holder-kinds.server'
-import {
-  ensureKindScheduleTemplate,
-  syncTemplateScheduleTemplates,
-} from '~/features/events/server/schedule-templates.server'
-import { dutiesWhere, type ItemOwner, ownerKind, partsWhere } from '~/features/events/server/template-owner'
+import { ensureKindScheduleTemplate } from '~/features/events/server/schedule-templates.server'
+import { dutiesWhere, type ItemOwner, partsWhere } from '~/features/events/server/template-owner'
 import { setTemplatePartRooms } from '~/features/events/server/template-rooms.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { ConflictError } from '~/shared/errors/app-error.server'
@@ -74,7 +71,6 @@ export async function upsertTemplatePart(
           congregationId,
         },
       })
-  await syncKind(db, owner, congregationId)
   if (partData.roomIds !== undefined) await holdInRooms(db, part.id, partData.roomIds, congregationId, actorId)
 
   const noChange = { added: [] as number[], removed: [] as number[] }
@@ -144,8 +140,6 @@ export async function upsertTemplateServicePart(
           congregationId,
         },
       })
-  await syncKind(db, owner, congregationId)
-
   const diff = await setTemplateServicePartAllowedRoles(db, servicePart.id, roleData.allowedRoleIds, congregationId)
   const { holders } = roleData
   const heldBefore =
@@ -193,22 +187,22 @@ export async function reorderTemplateParts(
 }
 
 /**
- * Where a new item of the owner is filed: a kind's, in its first schedule template of the sort (made when missing), the
- * kind's too; a schedule template's, in that template alone (ownerData). Throws for a kind that holds no schedule
- * template of its own (a built-in one): its items are refused by the caller already.
+ * Where a new item of the owner is filed: a kind's, in its first schedule template of the sort (made when missing); a
+ * schedule template's, in that template alone. Throws for a kind that holds no schedule template of its own (a built-in
+ * one): its items are refused by the caller already. An item is never written without its schedule template (plan 9e).
  */
 async function placeNewItem(
   db: TransactionClient,
   owner: ItemOwner,
   sort: ScheduleKind,
   congregationId: number,
-): Promise<{ templateId: number | null; scheduleTemplateId: number }> {
+): Promise<{ scheduleTemplateId: number }> {
   if (typeof owner === 'number') {
     const scheduleTemplateId = await ensureKindScheduleTemplate(db, owner, congregationId, sort)
     if (scheduleTemplateId == null) throw new ConflictError('The type holds no schedule template for the item')
-    return { templateId: owner, scheduleTemplateId }
+    return { scheduleTemplateId }
   }
-  return { templateId: null, scheduleTemplateId: owner.scheduleTemplateId }
+  return { scheduleTemplateId: owner.scheduleTemplateId }
 }
 
 /** Holds a part in its rooms, in the schedule template it sits in; its caller checked the rooms first. */
@@ -226,10 +220,4 @@ async function holdInRooms(
   if (placed?.scheduleTemplateId == null) throw new ConflictError('The part is in no schedule template')
   const outcome = await setTemplatePartRooms(db, placed.scheduleTemplateId, itemId, roomIds, congregationId, actorId)
   if (outcome !== 'saved') throw new ConflictError(`The part's rooms were refused: ${outcome}`)
-}
-
-/** After a write, a kind's schedule templates follow its items; a schedule template no kind uses has none to follow. */
-async function syncKind(db: TransactionClient, owner: ItemOwner, congregationId: number) {
-  const kindId = ownerKind(owner)
-  if (kindId != null) await syncTemplateScheduleTemplates(db, kindId, congregationId)
 }

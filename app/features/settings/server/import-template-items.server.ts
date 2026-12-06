@@ -1,14 +1,15 @@
 import type JsZip from 'jszip'
 import { ScheduleKind } from '~/features/events'
-import { DUTY_SLOT, ITEM_SLOT, type PartRoleKind } from '~/features/events/index.server'
+import { DUTY_SLOT, ensureKindScheduleTemplate, ITEM_SLOT, type PartRoleKind } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { fallbackServiceOrders, readNdjsonFile } from './ndjson-archive'
 
 /**
- * The template items of an archive: its parts and duties restored straight onto the template items (plan 9c), with no
- * old row written. Each is filed under its kind and its schedule template, which the archive names (2.21 on) or
- * settleImportedSchedules gives it. The id map keeps the archive's part and duty ids, pointing at the items.
+ * The template items of an archive: its parts and duties restored straight onto the template items (plan 9c, 9e). Each
+ * is written with its schedule template: the one its archive names (2.21 on), else its kind's first of the sort, made
+ * when missing (ensureKindScheduleTemplate), never a null. The id map keeps the archive's part and duty ids, pointing
+ * at the items.
  */
 
 /** The kind of a schedule template of this congregation, cached for the restore. */
@@ -29,32 +30,34 @@ async function scheduleKindOf(
 }
 
 /**
- * Whose a template item is once restored: its kind's, with its schedule template when that came too; or, for an item
- * of a schedule template no kind uses (2.23, `templateId` null), that schedule template's alone. Null when its owner
- * did not come: the item is left out, as before. A part filed under a duty schedule template, or a duty under a
- * programme one, is refused: no export writes one.
+ * The schedule template a restored item is filed in: the one its archive names (2.21 on, the item's own), else, for an
+ * archive from before, its kind's first schedule template of the sort (made when missing). Null when neither came: the
+ * item is left out, as before. A part filed under a duty schedule template, or a duty under a programme one, is refused:
+ * no export writes one.
  */
 async function ownerOf(
   db: TransactionClient,
   idMap: EntityIdMap,
-  record: { templateId: number | null; scheduleTemplateId?: number | null },
+  record: { templateId?: number | null; scheduleTemplateId?: number | null },
   sort: 'part' | 'duty',
   kinds: Map<number, string>,
   congregationId: number,
-): Promise<{ templateId: number | null; scheduleTemplateId: number | null } | null> {
+): Promise<{ scheduleTemplateId: number } | null> {
+  const expected = sort === 'part' ? ScheduleKind.Programme : ScheduleKind.Duty
   const scheduleTemplateId = idMap.getOptional('schedule-templates', record.scheduleTemplateId) ?? null
   if (scheduleTemplateId != null) {
     const kind = await scheduleKindOf(db, kinds, scheduleTemplateId, congregationId)
-    const expected = sort === 'part' ? ScheduleKind.Programme : ScheduleKind.Duty
     if (kind !== expected) {
       throw new Error(
         `An archived ${sort === 'part' ? 'part' : 'duty'} is filed under a ${kind} schedule template: no export writes one`,
       )
     }
+    return { scheduleTemplateId }
   }
-  if (record.templateId == null) return scheduleTemplateId == null ? null : { templateId: null, scheduleTemplateId }
-  const templateId = idMap.getOptional('programme-templates', record.templateId)
-  return templateId ? { templateId, scheduleTemplateId } : null
+  const kindId = record.templateId == null ? null : idMap.getOptional('programme-templates', record.templateId)
+  if (kindId == null) return null
+  const made = await ensureKindScheduleTemplate(db, kindId, congregationId, expected)
+  return made == null ? null : { scheduleTemplateId: made }
 }
 
 export async function importTemplateParts(
@@ -93,7 +96,7 @@ export async function importTemplateParts(
         allowExternalSpeaker: record.allowExternalSpeaker,
         // Absent in pre-2.5 archives, which resolves to null.
         presetId: idMap.getOptional('part-presets', record.presetId),
-        // Its schedule template: null before 2.21, or when it did not come (settleImportedSchedules gives it one).
+        // Its schedule template (never null, plan 9e): the archive's, or its kind's first of the sort.
         ...owner,
         congregationId,
       },

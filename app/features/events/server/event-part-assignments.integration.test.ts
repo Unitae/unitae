@@ -2,7 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // Parts and duties share one table and one id space (plan T12, 5i-b): the assignment writers tell them apart by their
 // schedule's kind, so a duty's id given to a part's writer, or the reverse, finds nothing and writes nothing. Against
@@ -37,21 +37,19 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
       await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
       const db = tx as unknown as TransactionClient
       const memberId = (await tx.member.create({ data: { firstname: 'Luc', lastname: 'ROUX', congregationId } })).id
-      const event = await tx.event.create({
-        data: {
-          name: 'Réunion',
-          startDate: new Date('2027-06-03T17:00:00Z'),
-          endDate: new Date('2027-06-03T19:00:00Z'),
-          congregationId,
+      const written = await writeFixtureEvent(
+        db,
+        congregationId,
+        { name: 'Réunion', startDate: new Date('2027-06-03T17:00:00Z'), endDate: new Date('2027-06-03T19:00:00Z') },
+        {
+          schedules: [{ kind: 'programme' }, { kind: 'duty' }],
+          items: [
+            { name: 'Discours', kind: 'programme' },
+            { name: 'Sono', kind: 'duty', assigneeId: memberId },
+          ],
         },
-      })
-      const part = await tx.eventPart.create({ data: { eventId: event.id, name: 'Discours', congregationId } })
-      const duty = await tx.eventServicePart.create({
-        data: { eventId: event.id, name: 'Sono', congregationId, assigneeId: memberId },
-      })
-      await settleFixtureSchedules(db, congregationId)
-      const partItemId = (await tx.item.findUniqueOrThrow({ where: { legacyPartId: part.id } })).id
-      const dutyItemId = (await tx.item.findUniqueOrThrow({ where: { legacyServiceId: duty.id } })).id
+      )
+      const [partItemId, dutyItemId] = written.itemIds as [number, number]
       await fn({ db, congregationId, memberId, partItemId, dutyItemId })
       throw new Rollback()
     })

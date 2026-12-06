@@ -1,9 +1,6 @@
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { getDefaultTemplates, type Locale } from '~/features/events/model/seed-templates.data'
-import {
-  ensureKindScheduleTemplate,
-  syncTemplateScheduleTemplates,
-} from '~/features/events/server/schedule-templates.server'
+import { ensureKindScheduleTemplate } from '~/features/events/server/schedule-templates.server'
 import { dayOf } from '~/shared/utils/calendar-day'
 import { seedDefaultPartPresets } from './seed-part-presets.server'
 
@@ -45,7 +42,7 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
       },
     })
     // The parts, then the duties, as template items filed in the kind's schedule template of their sort (made when
-    // missing, by the one creator): no old row is written, the items are the template's (plan 9c).
+    // missing, by the one creator): the items are the template's (plan 9c, 9e).
     if (tpl.parts.length > 0) {
       const scheduleTemplateId = await ensureKindScheduleTemplate(
         db,
@@ -63,7 +60,6 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
           // `?? null` rather than a non-null assertion: a part whose kind the
           // seed cannot know stays unlinked instead of pointing somewhere wrong.
           presetId: part.preset ? (presetIdByKey.get(part.preset) ?? null) : null,
-          templateId: created.id,
           scheduleTemplateId,
           congregationId,
         })),
@@ -76,13 +72,11 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
           name: role.name,
           key: role.key,
           order: index * 5,
-          templateId: created.id,
           scheduleTemplateId,
           congregationId,
         })),
       })
     }
-    await syncTemplateScheduleTemplates(db, created.id, congregationId)
     // Its repetition from the first day (8a-3a): the job no longer reads a kind's own weekday to give it one.
     if (tpl.isRecurring && tpl.weekDay != null) {
       await db.recurrenceRule.create({

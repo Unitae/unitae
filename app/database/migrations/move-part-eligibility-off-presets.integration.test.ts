@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the
 // schema owner, and this test recreates a dropped table, which the RLS-bound
@@ -69,6 +70,14 @@ async function runMigrationOverFixture(): Promise<Captured> {
   try {
     await testDb.$transaction(
       async tx => {
+        // The programme's part tables are dropped by PR 9e-2: stand-ins, written as raw SQL below.
+        await applyStandIns(tx, 'templatePart', 'eventPart', 'templatePartAllowedRole', 'eventPartAllowedRole')
+        const insertPart = async (name: string, order: number, templateId: number, presetId: number | null) => {
+          const [row] = await tx.$queryRaw<{ id: number }[]>`
+            INSERT INTO "TemplatePart" ("name", "order", "templateId", "presetId", "congregationId")
+            VALUES (${name}, ${order}, ${templateId}, ${presetId}, ${congregationId}) RETURNING "id"`
+          return { id: row.id }
+        }
         const stamp = `mig-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
         const congregation = await tx.congregation.create({
           data: { name: stamp, slug: stamp, active: true },
@@ -93,7 +102,7 @@ async function runMigrationOverFixture(): Promise<Captured> {
         })
 
         const template = await tx.eventTemplate.create({
-          data: { name: stamp, key: `${stamp}-tpl`, startTime: '19:00', endTime: '21:00', congregationId },
+          data: { name: stamp, key: `${stamp}-tpl`, congregationId },
         })
         const author = await tx.userAccount.create({
           data: {
@@ -118,31 +127,22 @@ async function runMigrationOverFixture(): Promise<Captured> {
 
         // The kind restricts this slot, so under the old rule the kind's list
         // was the answer and the part's own row lay dormant.
-        const partKindWins = await tx.templatePart.create({
-          data: { name: 'A', order: 1, templateId: template.id, presetId: gems.id, congregationId },
-        })
+        const partKindWins = await insertPart('A', 1, template.id, gems.id)
         // The kind says nothing about the reader slot, so the part's own row
         // was already the answer and has to survive untouched.
-        const partReaderOwn = await tx.templatePart.create({
-          data: { name: 'B', order: 2, templateId: template.id, presetId: gems.id, congregationId },
-        })
-        const partNoPreset = await tx.templatePart.create({
-          data: { name: 'C', order: 3, templateId: template.id, congregationId },
-        })
-        const eventPart = await tx.eventPart.create({
-          data: { name: 'D', order: 1, eventId: event.id, presetId: christianLife.id, congregationId },
-        })
+        const partReaderOwn = await insertPart('B', 2, template.id, gems.id)
+        const partNoPreset = await insertPart('C', 3, template.id, null)
+        const [eventPartRow] = await tx.$queryRaw<{ id: number }[]>`
+          INSERT INTO "EventPart" ("name", "order", "eventId", "presetId", "congregationId")
+          VALUES ('D', 1, ${event.id}, ${christianLife.id}, ${congregationId}) RETURNING "id"`
+        const eventPart = { id: eventPartRow.id }
 
-        await tx.templatePartAllowedRole.createMany({
-          data: [
-            { partId: partKindWins.id, roleId: roleFromPart.id, asKind: 'speaker', congregationId },
-            { partId: partReaderOwn.id, roleId: roleFromPart.id, asKind: 'reader', congregationId },
-            { partId: partNoPreset.id, roleId: roleFromPart.id, asKind: 'speaker', congregationId },
-          ],
-        })
-        await tx.eventPartAllowedRole.createMany({
-          data: [{ eventPartId: eventPart.id, roleId: roleFromPart.id, asKind: 'speaker', congregationId }],
-        })
+        await tx.$executeRaw`INSERT INTO "TemplatePartAllowedRole" ("partId", "roleId", "asKind", "congregationId")
+          VALUES (${partKindWins.id}, ${roleFromPart.id}, 'speaker', ${congregationId}),
+                 (${partReaderOwn.id}, ${roleFromPart.id}, 'reader', ${congregationId}),
+                 (${partNoPreset.id}, ${roleFromPart.id}, 'speaker', ${congregationId})`
+        await tx.$executeRaw`INSERT INTO "EventPartAllowedRole" ("eventPartId", "roleId", "asKind", "congregationId")
+          VALUES (${eventPart.id}, ${roleFromPart.id}, 'speaker', ${congregationId})`
 
         await tx.$executeRawUnsafe(RECREATE_DROPPED_TABLE)
         await tx.$executeRawUnsafe(
@@ -158,13 +158,20 @@ async function runMigrationOverFixture(): Promise<Captured> {
           await tx.$executeRawUnsafe(statement)
         }
 
-        const speakerRoles = async (partId: number) =>
+        const rolesOf = async (
+          table: 'TemplatePartAllowedRole' | 'EventPartAllowedRole',
+          key: string,
+          id: number,
+          kind: string,
+        ) =>
           (
-            await tx.templatePartAllowedRole.findMany({
-              where: { partId, asKind: 'speaker' },
-              select: { roleId: true },
-            })
+            await tx.$queryRawUnsafe<{ roleId: number }[]>(
+              `SELECT "roleId" FROM "${table}" WHERE "${key}" = $1 AND "asKind" = $2`,
+              id,
+              kind,
+            )
           ).map(r => r.roleId)
+        const speakerRoles = (partId: number) => rolesOf('TemplatePartAllowedRole', 'partId', partId, 'speaker')
 
         const merged = await tx.partPreset.findMany({
           where: { congregationId, id: { not: custom.id } },
@@ -175,19 +182,9 @@ async function runMigrationOverFixture(): Promise<Captured> {
           roleFromKindId: roleFromKind.id,
           roleFromPartId: roleFromPart.id,
           templateSpeaker: await speakerRoles(partKindWins.id),
-          templateReaderUntouchedByKind: (
-            await tx.templatePartAllowedRole.findMany({
-              where: { partId: partReaderOwn.id, asKind: 'reader' },
-              select: { roleId: true },
-            })
-          ).map(r => r.roleId),
+          templateReaderUntouchedByKind: await rolesOf('TemplatePartAllowedRole', 'partId', partReaderOwn.id, 'reader'),
           templateNoPreset: await speakerRoles(partNoPreset.id),
-          eventSpeaker: (
-            await tx.eventPartAllowedRole.findMany({
-              where: { eventPartId: eventPart.id, asKind: 'speaker' },
-              select: { roleId: true },
-            })
-          ).map(r => r.roleId),
+          eventSpeaker: await rolesOf('EventPartAllowedRole', 'eventPartId', eventPart.id, 'speaker'),
           mergedKeys: merged.map(p => p.key).sort(),
           customPresetSurvives: await tx.partPreset.count({ where: { id: custom.id } }),
           legacyPresetsGone: await tx.partPreset.count({

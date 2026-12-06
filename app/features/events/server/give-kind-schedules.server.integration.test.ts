@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { addDays, dayOf } from '~/shared/utils/calendar-day'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 
@@ -34,7 +35,7 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
 
 const { giveKindSchedules } = await import('./give-kind-schedules.server')
 const { extendRecurringEvents, UNTOUCHED_EVENT } = await import('~/features/events/index.server')
-const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
+const { ensureKindScheduleTemplate } = await import('./schedule-templates.server')
 const { addTemplateRoom, setTemplatePartRooms } = await import('./template-rooms.server')
 const { runWithLocale } = await import('~/shared/utils/locale-scope.server')
 
@@ -59,6 +60,20 @@ let creationEntries: number
 /** A person's write in the same transaction, after the job's pass, still marks the event. */
 let markedAfterSystemBlock: Date | null
 
+/** Writes the kind's items, each into its first schedule template of the sort (made when missing, as the kind's writers do). */
+async function seedKindItems(
+  tx: Tx,
+  kindId: number,
+  items: { kind: ScheduleKind; name: string; key: string | null }[],
+) {
+  for (const [index, item] of items.entries()) {
+    const scheduleTemplateId = await ensureKindScheduleTemplate(tx as never, kindId, congregationId, item.kind)
+    await tx.templateItem.create({
+      data: { name: item.name, key: item.key, order: index + 1, scheduleTemplateId, congregationId },
+    })
+  }
+}
+
 beforeAll(async () => {
   congregationId = (
     await testDb.congregation.create({
@@ -71,18 +86,13 @@ beforeAll(async () => {
     ).id
     // Not recurring: the pass is the subject here, the job's creation another test's.
     kindId = (
-      await tx.eventTemplate.create({
-        data: {
-          name: 'Réunion de semaine',
-          key: `midweek-${ts}`,
-          startTime: '19:00',
-          endTime: '20:45',
-          congregationId,
-          parts: { create: [{ name: 'Joyaux', order: 1, congregationId }] },
-          serviceParts: { create: [{ name: 'Sono', key: 'sono', order: 1, congregationId }] },
-        },
-      })
+      await tx.eventTemplate.create({ data: { name: 'Réunion de semaine', key: `midweek-${ts}`, congregationId } })
     ).id
+    // The kind's items: a part in its programme schedule template, a service in its duties one (9e-1).
+    await seedKindItems(tx, kindId, [
+      { kind: ScheduleKind.Programme, name: 'Joyaux', key: null },
+      { kind: ScheduleKind.Duty, name: 'Sono', key: 'sono' },
+    ])
     bareKindId = (await tx.eventTemplate.create({ data: { name: 'Nettoyage', key: `cleaning-${ts}`, congregationId } }))
       .id
     const meeting = async (name: string, day: string, data: object = {}) =>
@@ -92,7 +102,6 @@ beforeAll(async () => {
             name,
             templateId: kindId,
             origin: 'job',
-            status: 'draft',
             startDate: combineLocalDateTime(day, '19:00', PARIS),
             endDate: combineLocalDateTime(day, '20:45', PARIS),
             congregationId,
@@ -102,7 +111,7 @@ beforeAll(async () => {
       ).id
     const soon = addDays(today, 7)
     ids.bare = await meeting('Créée d’avance', soon)
-    ids.published = await meeting('Publiée sans planning', addDays(soon, 1), { status: 'released' })
+    ids.published = await meeting('Publiée sans planning', addDays(soon, 1))
     ids.given = await meeting('Plannings retirés', addDays(soon, 2), { schedulesGivenAt: new Date('2026-11-02') })
     ids.authored = await meeting('Avec un auteur', addDays(soon, 3), { createdById: accountId })
     ids.manual = await meeting('Faite à la main', addDays(soon, 4), { origin: 'manual' })
@@ -122,7 +131,13 @@ beforeAll(async () => {
   const ctx = { congregationId, timeZone: PARIS, today }
   ;[firstRun, markedAfterSystemBlock] = await withScope(congregationId, async tx => {
     const { given } = await giveKindSchedules(tx, ctx)
-    await tx.item.create({ data: { name: 'Ajoutée', eventId: ids.bare, congregationId } as never })
+    const bareProgramme = await tx.schedule.findFirstOrThrow({
+      where: { eventId: ids.bare, kind: 'programme' },
+      select: { id: true },
+    })
+    await tx.item.create({
+      data: { name: 'Ajoutée', eventId: ids.bare, scheduleId: bareProgramme.id, congregationId },
+    })
     const marked = (await tx.event.findFirstOrThrow({ where: { id: ids.bare }, select: { contentChangedAt: true } }))
       .contentChangedAt
     // Rolled back: the person's write was only there to prove it marks.
@@ -173,6 +188,8 @@ afterAll(async () => {
     await withScope(congregationId, async tx => {
       await tx.auditLog.deleteMany({})
       await tx.event.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.userAccount.deleteMany({})
     })
@@ -241,14 +258,10 @@ describe('the recurring-events job', () => {
       // A kind with no repetition, holding a meeting the job made before: not one the job extends.
       const stoppedKind = (
         await tx.eventTemplate.create({
-          data: {
-            name: 'Ancienne réunion',
-            key: `stopped-${ts}`,
-            congregationId,
-            parts: { create: [{ name: 'Discours', order: 1, congregationId }] },
-          },
+          data: { name: 'Ancienne réunion', key: `stopped-${ts}`, congregationId },
         })
       ).id
+      await seedKindItems(tx, stoppedKind, [{ kind: ScheduleKind.Programme, name: 'Discours', key: null }])
       const day = addDays(today, 12)
       const stoppedMeeting = (
         await tx.event.create({
@@ -256,7 +269,6 @@ describe('the recurring-events job', () => {
             name: 'Ancienne réunion',
             templateId: stoppedKind,
             origin: 'job',
-            status: 'draft',
             startDate: combineLocalDateTime(day, '19:00', PARIS),
             endDate: combineLocalDateTime(day, '20:45', PARIS),
             congregationId,
@@ -298,16 +310,9 @@ describe('a kind whose second room reads like its unnamed main room', () => {
   it('still has its meetings given their schedules', async () => {
     const outcome = await withScope(congregationId, async tx => {
       const roomsKind = (
-        await tx.eventTemplate.create({
-          data: {
-            name: 'Assemblée',
-            key: `rooms-${ts}`,
-            congregationId,
-            parts: { create: [{ name: 'Lecture', order: 1, congregationId }] },
-          },
-        })
+        await tx.eventTemplate.create({ data: { name: 'Assemblée', key: `rooms-${ts}`, congregationId } })
       ).id
-      await syncTemplateScheduleTemplates(tx, roomsKind, congregationId)
+      await seedKindItems(tx, roomsKind, [{ kind: ScheduleKind.Programme, name: 'Lecture', key: null }])
       const programme = await tx.templateItem.findFirstOrThrow({
         where: { scheduleTemplate: { eventKinds: { some: { eventKindId: roomsKind } } } },
         select: { id: true, scheduleTemplateId: true },
@@ -327,7 +332,6 @@ describe('a kind whose second room reads like its unnamed main room', () => {
             name: 'Assemblée',
             templateId: roomsKind,
             origin: 'job',
-            status: 'draft',
             startDate: combineLocalDateTime(day, '10:00', PARIS),
             endDate: combineLocalDateTime(day, '12:00', PARIS),
             congregationId,

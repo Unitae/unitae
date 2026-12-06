@@ -90,7 +90,7 @@ beforeAll(async () => {
       templateId: number,
       startDate: string,
       endDate: string,
-      options: { allDay?: boolean; schedule?: 'published' | 'draft' | null; status?: string } = {},
+      options: { allDay?: boolean; schedule?: 'published' | 'draft' | null } = {},
     ) {
       const created = await tx.event.create({
         data: {
@@ -99,7 +99,6 @@ beforeAll(async () => {
           startDate: new Date(startDate),
           endDate: new Date(endDate),
           allDay: options.allDay ?? false,
-          status: options.status ?? 'draft',
           congregationId,
         },
       })
@@ -116,10 +115,8 @@ beforeAll(async () => {
       schedule: 'published',
     })
     await event('Brouillon', memorial, '2026-12-06T08:00:00Z', '2026-12-06T10:00:00Z', { schedule: 'draft' })
-    // A kind's event with no schedule at all: listed only when released.
-    await event('Sans planning libéré', memorial, '2026-12-07T08:00:00Z', '2026-12-07T10:00:00Z', {
-      status: 'released',
-    })
+    // A kind's event with no schedule at all: listed too, an event having no status.
+    await event('Sans planning', memorial, '2026-12-07T08:00:00Z', '2026-12-07T10:00:00Z')
     await event('Sans planning brouillon', memorial, '2026-12-08T08:00:00Z', '2026-12-08T10:00:00Z')
     // Yesterday: behind the window.
     await event('Hier', memorial, '2026-12-03T08:00:00Z', '2026-12-03T10:00:00Z', { schedule: 'published' })
@@ -162,7 +159,6 @@ beforeAll(async () => {
         templateId: kind.id,
         startDate: new Date('2026-12-05T08:00:00Z'),
         endDate: new Date('2026-12-05T10:00:00Z'),
-        status: 'released',
         congregationId: otherCongregationId,
       },
     })
@@ -196,7 +192,7 @@ describe('the events list document', () => {
       'Dans quatre mois',
       'Réunion du soir',
       'Brouillon',
-      'Sans planning libéré',
+      'Sans planning',
       'Sans planning brouillon',
     ])
   })

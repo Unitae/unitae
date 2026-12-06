@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The assignment routes across the id flip (plan T12, 5i-b). A form of this image posts an item's id under a new name;
-// one the previous image rendered posts the old row's id under the old name, which the route translates through the
-// item's legacy key, of the kind it writes only. An id of the wrong kind, of another event or of no item is refused,
-// never written. The real resolveEventItem runs, over an in-memory item table answering Prisma's where as the database
+// The assignment routes read the item's id alone (plan 9e). An id of the wrong kind, of another event, an old row's id
+// under an old name, or no item at all is refused, never written. The real resolveEventItem runs, over an in-memory item table answering Prisma's where as the database
 // would (the kind is the schedule's); who may assign, and the writers, are faked.
 
 const { state } = vi.hoisted(() => ({
@@ -159,9 +157,10 @@ describe('assigning a part', () => {
     expect(state.noticed).toEqual(['900@null'])
   })
 
-  it('writes the item whose old row a previous form names', async () => {
-    await postAssignPart({ assignmentId: '12', assigneeId: '5' })
-    expect(state.written).toEqual([{ writer: 'assignPart', id: 900 }])
+  it('reads no old row: a form under the old name names no item and writes nothing', async () => {
+    const response = await respond(() => postAssignPart({ assignmentId: '12', assigneeId: '5' }))
+    expect(response.headers.get('Location')).toBe('/programs')
+    expect(state.written).toEqual([])
   })
 
   it('writes a part the app made, which only its own id names', async () => {
@@ -180,14 +179,12 @@ describe('assigning a part', () => {
 })
 
 describe('assigning a duty', () => {
-  it('writes the duty its old id names, never the part sharing that number', async () => {
-    await postAssignService({ assignmentId: '12', assigneeId: '5' })
+  it('writes the duty its item id names, and refuses an old row’s id under the old name', async () => {
+    const response = await respond(() => postAssignService({ assignmentId: '12', assigneeId: '5' }))
+    expect(response.headers.get('Location')).toBe('/programs')
     await postAssignService({ itemId: '901', assigneeId: '5' })
-    expect(state.written).toEqual([
-      { writer: 'assignServicePart', id: 901 },
-      { writer: 'assignServicePart', id: 901 },
-    ])
-    expect(state.noticed).toEqual(['Sono', 'Sono'])
+    expect(state.written).toEqual([{ writer: 'assignServicePart', id: 901 }])
+    expect(state.noticed).toEqual(['Sono'])
   })
 
   it('refuses a part posted as a duty', async () => {
@@ -198,14 +195,12 @@ describe('assigning a duty', () => {
 })
 
 describe('removing an assignment', () => {
-  it('unassigns the item a link of this image names, or the one whose old row a previous link names', async () => {
+  it('unassigns the item a link names, and refuses the old row’s id under the old name', async () => {
     await postRemove('type=part&item=900')
-    await postRemove('type=service&id=12')
-    expect(state.written).toEqual([
-      { writer: 'unassignPart', id: 900 },
-      { writer: 'unassignServicePart', id: 901 },
-    ])
-    expect(state.noticed).toEqual(['900@null', 'Sono'])
+    const response = await respond(() => postRemove('type=service&id=12'))
+    expect(response.headers.get('Location')).toBe('/programs')
+    expect(state.written).toEqual([{ writer: 'unassignPart', id: 900 }])
+    expect(state.noticed).toEqual(['900@null'])
   })
 
   // The room freed names the notice's part, never the main room in its place.

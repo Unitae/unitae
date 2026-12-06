@@ -1,18 +1,12 @@
-import { type EventPart, type EventServicePart, type Item, Prisma } from '~/database/generated/client'
+import type { Item, Prisma } from '~/database/generated/client'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 
-// Parts and duties are items (plan T12). Readers read `Item` and hand out its own id, projected into today's EventPart and
-// EventServicePart shapes, where `partId` / `servicePartId` are the id of the template item the part copies (its
-// `templateItemId`, plan 9c; the template pages' own ids are the old rows', see template-item-reads). An item's kind is its schedule's: a programme holds parts, a duty schedule
-// duties. The item's own legacy keys serve only to break ties in the old rows' order (PART_TIE_BREAK), to cancel notices
-// the previous image wrote, and to translate the ids a page of that image posts (itemIdFromRequest).
+// Parts and duties are items (plan T12). Readers read `Item` and hand out its own id, projected into the part and
+// duty shapes the events read, where `partId` / `servicePartId` are the id of the template item the part copies (its
+// `templateItemId`). An item's kind is its schedule's: a programme holds parts, a duty schedule duties. The old rows and
+// their legacy keys are gone (plan 9e): an item's order is its position, then its own id (ITEM_TIE_BREAK, D6).
 
-interface ItemOrigin {
-  legacyPartId: number | null
-  legacyServiceId: number | null
-}
-
-interface WithTemplateItem extends ItemOrigin {
+interface WithTemplateItem {
   id: number
   templateItemId: number | null
 }
@@ -35,78 +29,54 @@ interface WithScheduleKind {
 export const PART_ITEMS = { AND: [{ schedule: { kind: ScheduleKind.Programme } }] } satisfies Prisma.ItemWhereInput
 /** The duties: the items of a duty schedule. */
 export const SERVICE_ITEMS = { AND: [{ schedule: { kind: ScheduleKind.Duty } }] } satisfies Prisma.ItemWhereInput
-/** The items in a schedule, parts and duties. A row the previous image wrote before its backfill has none, and no kind. */
+/** The items in a schedule, parts and duties (every item, since scheduleId is required, plan 9e). */
 export const SCHEDULED_ITEMS = { scheduleId: { not: null } } satisfies Prisma.ItemWhereInput
 /** What a reader includes or selects to tell an item's kind with itemKind or splitItems. */
 export const ITEM_KIND = { schedule: { select: { kind: true } } } satisfies Prisma.ItemInclude
 
-/**
- * The last tie-breaks of every item order: the old row's id, then the item's. The backfill copied the old rows in no
- * set order, so item ids need not follow theirs; an item mirroring an old row keeps the place that row had, and one the
- * app made (no old row, 5i-b) comes after them, in the order it was made.
- */
-export const PART_TIE_BREAK = [
-  { legacyPartId: { sort: 'asc', nulls: 'last' } },
-  { id: 'asc' },
-] satisfies Prisma.ItemOrderByWithRelationInput[]
-export const SERVICE_TIE_BREAK = [
-  { legacyServiceId: { sort: 'asc', nulls: 'last' } },
-  { id: 'asc' },
-] satisfies Prisma.ItemOrderByWithRelationInput[]
+/** The last tie-break of every item order: the item's own id, after the position (D6). */
+export const ITEM_TIE_BREAK = [{ id: 'asc' }] satisfies Prisma.ItemOrderByWithRelationInput[]
 
-/**
- * Today's order of a programme's parts. The old query left its last ties to Postgres (in practice the rows' insertion
- * order), which the tie-breaks make explicit.
- */
+/** Today's order of a programme's parts. */
 export const PART_ITEM_ORDER = [
   { order: 'asc' },
   { trackOrder: { sort: 'asc', nulls: 'last' } },
-  ...PART_TIE_BREAK,
+  ...ITEM_TIE_BREAK,
 ] satisfies Prisma.ItemOrderByWithRelationInput[]
 
 /**
- * Parts across events in the programme's order: by event date, then position in the programme, the tie-breaks making
+ * Parts across events in the programme's order: by event date, then position in the programme, the tie-break making
  * sure the order never depends on how Postgres stores the rows. A reader that lists parts then services and sorts the
  * whole by date (a stable sort) shows each meeting's parts, then its services, each in theirs.
  */
 export const PART_ITEMS_BY_DATE = [
   { event: { startDate: 'asc' } },
   { order: 'asc' },
-  ...PART_TIE_BREAK,
+  ...ITEM_TIE_BREAK,
 ] satisfies Prisma.ItemOrderByWithRelationInput[]
 
-/**
- * Parts and duties of one list together (the board's programme with its services): by position, a part's track, then each
- * kind's old rows in their order, then what the app made.
- */
+/** Parts and duties of one list together (the board's programme with its services): by position, a part's track, then id. */
 export const MIXED_ITEM_ORDER = [
   { order: 'asc' },
   { trackOrder: { sort: 'asc', nulls: 'last' } },
-  { legacyPartId: { sort: 'asc', nulls: 'last' } },
-  { legacyServiceId: { sort: 'asc', nulls: 'last' } },
-  { id: 'asc' },
+  ...ITEM_TIE_BREAK,
 ] satisfies Prisma.ItemOrderByWithRelationInput[]
 
 /** Services across events, the same way. */
 export const SERVICE_ITEMS_BY_DATE = [
   { event: { startDate: 'asc' } },
   { order: 'asc' },
-  ...SERVICE_TIE_BREAK,
+  ...ITEM_TIE_BREAK,
 ] satisfies Prisma.ItemOrderByWithRelationInput[]
 
 /** Today's order of an event's services. */
-export const SERVICE_ITEM_ORDER = [
-  { order: 'asc' },
-  ...SERVICE_TIE_BREAK,
-] satisfies Prisma.ItemOrderByWithRelationInput[]
+export const SERVICE_ITEM_ORDER = [{ order: 'asc' }, ...ITEM_TIE_BREAK] satisfies Prisma.ItemOrderByWithRelationInput[]
 
+// What a projection leaves out of an item: its template item, its schedule, its duty columns and the programme's.
 const ORIGIN_KEYS = [
-  'legacyPartId',
-  'legacyServiceId',
   'templateItemId',
   'schedule',
-  // A duty's group or text holder and whether it may take one (spec D13): the old rows never had them, so the old
-  // shape leaves them out.
+  // A duty's group or text holder and whether it may take one (spec D13): the shape of a part or a duty leaves them out.
   'allowsGroup',
   'allowsText',
   'assigneeGroupId',
@@ -132,18 +102,58 @@ const PROGRAMME_KEYS = [
 type OriginKey = (typeof ORIGIN_KEYS)[number]
 type ProgrammeKey = (typeof PROGRAMME_KEYS)[number]
 
-// Compile-time: the projections carry today's columns, no more and no fewer, so a column added to one side fails here.
+// The columns of a part and of a duty, in their schema order: a row comes out with its keys in that order, so anything
+// that prints a row (the reference files) reads the same.
+const PART_COLUMNS = [
+  'id',
+  'topic',
+  'note',
+  'hasConflict',
+  'name',
+  'section',
+  'track',
+  'trackOrder',
+  'order',
+  'durationMin',
+  'speakerLabel',
+  'readerLabel',
+  'eventId',
+  'scheduleId',
+  'partId',
+  'presetId',
+  'assigneeId',
+  'assistantId',
+  'allowExternalSpeaker',
+  'externalSpeakerId',
+  'createdAt',
+  'updatedAt',
+  'congregationId',
+] as const
+const SERVICE_COLUMNS = [
+  'id',
+  'note',
+  'hasConflict',
+  'name',
+  'order',
+  'eventId',
+  'scheduleId',
+  'servicePartId',
+  'presetId',
+  'assigneeId',
+  'createdAt',
+  'updatedAt',
+  'congregationId',
+] as const
+
+// Compile-time: the projections carry those columns, no more and no fewer, so a column added to one side fails here.
 type SameKeys<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
-const PART_SHAPE: SameKeys<Exclude<keyof Item, OriginKey> | 'partId', keyof EventPart> = true
-const SERVICE_SHAPE: SameKeys<Exclude<keyof Item, OriginKey | ProgrammeKey> | 'servicePartId', keyof EventServicePart> =
-  true
+const PART_SHAPE: SameKeys<Exclude<keyof Item, OriginKey> | 'partId', (typeof PART_COLUMNS)[number]> = true
+const SERVICE_SHAPE: SameKeys<
+  Exclude<keyof Item, OriginKey | ProgrammeKey> | 'servicePartId',
+  (typeof SERVICE_COLUMNS)[number]
+> = true
 void PART_SHAPE
 void SERVICE_SHAPE
-
-// Today's columns in their schema order: a row comes out with its keys where Prisma put them, so anything that prints a
-// row (the reference files) reads the same.
-const EVENT_PART_COLUMNS: readonly string[] = Object.values(Prisma.EventPartScalarFieldEnum)
-const EVENT_SERVICE_PART_COLUMNS: readonly string[] = Object.values(Prisma.EventServicePartScalarFieldEnum)
 
 /** The row with `columns` first, in that order, then its other keys (the included relations) as they came. */
 function inColumnOrder<T extends object>(row: T, columns: readonly string[]): T {
@@ -167,7 +177,7 @@ export function itemKind(item: WithScheduleKind): ItemKind {
   throw new Error('An item outside a schedule has no kind: read SCHEDULED_ITEMS only')
 }
 
-/** The id a reader hands out for an item: its own (plan T12). A part and a duty never share one. */
+/** The id a reader hands out for an item: its own. A part and a duty never share one. */
 export function publicItemId(item: { id: number }): number {
   return item.id
 }
@@ -180,19 +190,19 @@ export function splitItems<T extends WithScheduleKind>(items: T[]): { parts: T[]
   }
 }
 
-/** A part as an EventPart reads: the item's id, and the id of the template item it copies as `partId`. */
+/** A part as the events read it: the item's id, and the id of the template item it copies as `partId`. */
 export function asEventPart<T extends WithTemplateItem>(
   item: T,
 ): Omit<T, OriginKey> & { id: number; partId: number | null } {
   return inColumnOrder(
     { ...without(item, ORIGIN_KEYS), id: item.id, partId: item.templateItemId ?? null },
-    EVENT_PART_COLUMNS,
+    PART_COLUMNS,
   )
 }
 
 /**
- * A duty as an EventServicePart reads: the item's id, the id of the template item it copies as `servicePartId`, no
- * programme columns.
+ * A duty as the events read it: the item's id, the id of the template item it copies as `servicePartId`, no programme
+ * columns.
  */
 export function asEventServicePart<T extends WithTemplateItem>(
   item: T,
@@ -203,38 +213,17 @@ export function asEventServicePart<T extends WithTemplateItem>(
       id: item.id,
       servicePartId: item.templateItemId ?? null,
     },
-    EVENT_SERVICE_PART_COLUMNS,
+    SERVICE_COLUMNS,
   )
 }
 
 /**
- * The item a request names (plan T12, 5i-b). A form or link of this image carries the item's id under a new name; one
- * the previous image rendered during the rollout carries the old row's id under the old name, translated here through
- * its legacy key, of the kind asked only. The two id spaces overlap, so they never share a name: an old pod given a new
- * form finds nothing, a new pod given an old form translates, and neither touches the wrong row. Answers null for a
- * missing or malformed id, or an old id no item mirrors, which the caller refuses. A new-name id is returned unchecked:
- * resolveEventItem is the one call that reads and checks it (an item of that kind on that event).
+ * The item a request names (`itemId`, the form's `templateItemId` or the item's own id). Answers null for a missing or
+ * malformed id, which the caller refuses. The id is returned unchecked: resolveEventItem is the one call that reads and
+ * checks it (an item of that kind on that event). The old names (`partId`, `roleId`, legacy event ids) are not read.
  */
-export async function itemIdFromRequest(
-  db: {
-    item: {
-      findFirst: (args: { where: Prisma.ItemWhereInput; select: { id: true } }) => Promise<{ id: number } | null>
-    }
-  },
-  { itemId, legacyId }: { itemId: string | null; legacyId: string | null },
-  kind: ItemKind,
-  congregationId: number,
-): Promise<number | null> {
-  if (itemId != null) {
-    const id = Number(itemId)
-    return Number.isInteger(id) && id > 0 ? id : null
-  }
-  if (legacyId == null) return null
-  const old = Number(legacyId)
-  if (!Number.isInteger(old) || old <= 0) return null
-  const item = await db.item.findFirst({
-    where: { congregationId, ...(kind === 'part' ? { legacyPartId: old } : { legacyServiceId: old }) },
-    select: { id: true },
-  })
-  return item?.id ?? null
+export function itemIdFromRequest(itemId: string | null): number | null {
+  if (itemId == null) return null
+  const id = Number(itemId)
+  return Number.isInteger(id) && id > 0 ? id : null
 }

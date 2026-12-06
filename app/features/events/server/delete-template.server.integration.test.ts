@@ -205,23 +205,13 @@ describe('deleteTemplate, on its schedule templates', () => {
               { eventKindId: other.id, scheduleTemplateId: shared.id, congregationId },
             ],
           })
-          await tx.templatePart.create({
-            data: {
-              name: 'Du type',
-              section: '',
-              track: '',
-              order: 0,
-              templateId: gone.id,
-              scheduleTemplateId: own.id,
-              congregationId,
-            },
-          })
-          await tx.templatePart.create({
+          // A template item belongs to its schedule template alone (D2): the own template's parts go with it, the
+          // duty item stays with the shared template another type still uses.
+          await tx.templateItem.create({
             data: { name: 'Du modèle', section: '', track: '', order: 1, scheduleTemplateId: own.id, congregationId },
           })
-          // Filed under the type going, in a template another type still uses (seeded rows are filed under their type).
-          await tx.templateServicePart.create({
-            data: { name: 'Zoom', key: 'zoom', templateId: gone.id, scheduleTemplateId: shared.id, congregationId },
+          await tx.templateItem.create({
+            data: { name: 'Zoom', key: 'zoom', order: 0, scheduleTemplateId: shared.id, congregationId },
           })
 
           const result = await deleteTemplate(db, gone.id, { congregationId, actorId, timeZone: PARIS, now: NOW })

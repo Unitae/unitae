@@ -23,7 +23,7 @@ const owner = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 1, connectionTimeoutMillis: 5000 }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 
 const SQL = readFileSync(join(import.meta.dirname, '20261207090000_room_fold_keeps_people', 'migration.sql'), 'utf8')
 
@@ -98,7 +98,6 @@ async function fold({ collides }: { collides: boolean }): Promise<Read> {
         ).id
         await seedDefaultTemplates(tx, congregationId, 'fr')
         const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-        await syncTemplateScheduleTemplates(tx, kind.id, congregationId)
         const person = async (firstname: string) =>
           (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id
         const people = {

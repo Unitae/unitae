@@ -8,7 +8,9 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { createProgrammeOnDay } from '~/features/events/server/programme-creation.server'
+import { ensureKindScheduleTemplate } from '~/features/events/server/schedule-templates.server'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { fillFromKind } from '~/tests/helpers/fill-from-kind'
 
@@ -42,42 +44,47 @@ interface SeedTemplateResult {
   templateId: number
 }
 
-function seedTemplate(key: string, weekDay: number | null = null): Promise<SeedTemplateResult> {
+function seedTemplate(key: string): Promise<SeedTemplateResult> {
   return withScope(congId, async tx => {
     const template = await tx.eventTemplate.create({
-      data: {
-        name: `Midweek ${key}`,
-        key,
-        weekDay,
-        congregationId: congId,
-        parts: {
-          create: [
-            {
-              name: 'Bible reading',
-              order: 1,
-              durationMin: 5,
-              speakerLabel: P1_SPEAKER,
-              readerLabel: null,
-              congregationId: congId,
-            },
-            {
-              name: 'Return visit',
-              order: 2,
-              durationMin: 10,
-              speakerLabel: P2_SPEAKER,
-              readerLabel: P2_READER,
-              congregationId: congId,
-            },
-            {
-              name: 'Instruction talk',
-              order: 3,
-              durationMin: 15,
-              // No labels — the assignment row should also carry null on both.
-              congregationId: congId,
-            },
-          ],
+      data: { name: `Midweek ${key}`, key, congregationId: congId },
+    })
+    // The parts are the kind's programme items: its first schedule template of the sort holds them (9e-1).
+    const scheduleTemplateId = await ensureKindScheduleTemplate(
+      tx as never,
+      template.id,
+      congId,
+      ScheduleKind.Programme,
+    )
+    await tx.templateItem.createMany({
+      data: [
+        {
+          name: 'Bible reading',
+          order: 1,
+          durationMin: 5,
+          speakerLabel: P1_SPEAKER,
+          readerLabel: null,
+          scheduleTemplateId,
+          congregationId: congId,
         },
-      },
+        {
+          name: 'Return visit',
+          order: 2,
+          durationMin: 10,
+          speakerLabel: P2_SPEAKER,
+          readerLabel: P2_READER,
+          scheduleTemplateId,
+          congregationId: congId,
+        },
+        {
+          name: 'Instruction talk',
+          order: 3,
+          durationMin: 15,
+          // No labels — the assignment row should also carry null on both.
+          scheduleTemplateId,
+          congregationId: congId,
+        },
+      ],
     })
     return { templateId: template.id }
   })
@@ -103,10 +110,9 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  await testDb.eventPartAllowedRole.deleteMany({ where: { congregationId: congId } })
-  await testDb.eventPart.deleteMany({ where: { congregationId: congId } })
-  await testDb.templatePartAllowedRole.deleteMany({ where: { congregationId: congId } })
-  await testDb.templatePart.deleteMany({ where: { congregationId: congId } })
+  await testDb.item.deleteMany({ where: { congregationId: congId } })
+  await testDb.templateItem.deleteMany({ where: { congregationId: congId } })
+  await testDb.scheduleTemplate.deleteMany({ where: { congregationId: congId } })
   await testDb.event.deleteMany({ where: { congregationId: congId } })
   await testDb.eventTemplate.deleteMany({ where: { congregationId: congId } })
   // Drain fire-and-forget audit writes so the deleteMany below clears them all, otherwise an in-flight write can
@@ -129,7 +135,6 @@ describe('per-part role labels — end-to-end', () => {
           endDate: new Date('2028-02-05T21:00:00Z'),
           createdById: managerAccountId,
           congregationId: congId,
-          status: 'draft',
           templateId,
         },
       }),
@@ -151,7 +156,7 @@ describe('per-part role labels — end-to-end', () => {
   })
 
   it('createProgrammeOnDay copies speakerLabel/readerLabel onto every created assignment', async () => {
-    const { templateId } = await seedTemplate(`generate-${ts}`, 2)
+    const { templateId } = await seedTemplate(`generate-${ts}`)
 
     const created = await withScope(congId, tx =>
       createProgrammeOnDay(

@@ -3,8 +3,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// Every writer of items, templates, responsibles and statuses also writes schedules and schedule templates (the schedules' expand step),
-// so that the readers can move over to them. What it reads does not change.
+// Every writer of items, templates, responsibles and statuses writes the schedules and schedule templates they belong to,
+// beside the items themselves.
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -32,7 +32,7 @@ interface Fixture {
   actorId: number
   /** A template with `parts` parts and `services` services. */
   template: (name: string, items?: { parts?: number; services?: number }) => Promise<number>
-  event: (templateId: number | null, status?: string) => Promise<number>
+  event: (templateId: number | null) => Promise<number>
   /** The event's schedules by kind, each with the number of items inside and its schedule template's template. */
   schedules: (eventId: number) => Promise<{ kind: string; status: string; items: number; madeFrom: number | null }[]>
   /** The template's schedule templates by kind, with their name, responsible and number of items inside. */
@@ -53,34 +53,50 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
           await tx.userAccount.create({ data: { email: `${stamp}@test.com`, password: 'x', congregationId } })
         ).id
         let counter = 0
+        const db = tx as unknown as TransactionClient
         await fn({
-          db: tx as unknown as TransactionClient,
+          db,
           congregationId,
           actorId,
           template: async (name, { parts = 0, services = 0 } = {}) => {
             const template = await tx.eventTemplate.create({
-              data: { name, key: `${stamp}-${counter++}`, weekDay: 2, congregationId },
+              data: { name, key: `${stamp}-${counter++}`, congregationId },
             })
+            // The writers file each item in its kind's schedule template of its sort, made when missing.
             for (let i = 0; i < parts; i++) {
-              await tx.templatePart.create({
-                data: { name: `Partie ${i}`, order: i * 5, templateId: template.id, congregationId },
-              })
+              await upsertTemplatePart(
+                db,
+                template.id,
+                {
+                  name: `Partie ${i}`,
+                  section: '',
+                  track: '',
+                  order: i * 5,
+                  durationMin: 30,
+                  allowExternalSpeaker: false,
+                },
+                congregationId,
+                actorId,
+              )
             }
             for (let i = 0; i < services; i++) {
-              await tx.templateServicePart.create({
-                data: { name: `Service ${i}`, key: `${stamp}-s${counter++}`, templateId: template.id, congregationId },
-              })
+              await upsertTemplateServicePart(
+                db,
+                template.id,
+                { name: `Service ${i}`, key: `${stamp}-s${counter++}`, allowedRoleIds: [] },
+                congregationId,
+                actorId,
+              )
             }
             return template.id
           },
-          event: async (templateId, status = 'draft') =>
+          event: async templateId =>
             (
               await tx.event.create({
                 data: {
                   name: 'Réunion',
                   startDate: new Date('2027-04-06T17:00:00Z'),
                   endDate: new Date('2027-04-06T19:00:00Z'),
-                  status,
                   templateId,
                   createdById: actorId,
                   congregationId,

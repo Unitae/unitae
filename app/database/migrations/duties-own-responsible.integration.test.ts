@@ -3,8 +3,8 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { syncTemplateScheduleTemplates } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner. The shipped SQL is read
 // and run inside a transaction that is rolled back, so a later edit of the file is what gets tested.
@@ -28,13 +28,19 @@ const statements = readFileSync(
 
 class Rollback extends Error {}
 
+/** Rows naming a template, optionally one scope of it. */
+async function countResponsibles(tx: TransactionClient, templateId: number, scope?: string): Promise<number> {
+  const rows = await tx.$queryRaw<{ n: bigint }[]>`
+    SELECT count(*) AS n FROM "TemplateResponsible"
+    WHERE "templateId" = ${templateId} AND (${scope ?? null}::text IS NULL OR "scope" = ${scope ?? null})`
+  return Number(rows[0].n)
+}
+
 interface Snapshot {
   programmeOnly: (number | null)[]
   /** The services rows of the kind naming a programme responsible only, after the migration. */
   writtenOnce: { roleId: number; scope: string; congregationId: number }[]
   congregationId: number
-  /** The duties of the written-once kind after the kind's next save re-derives them. */
-  afterSave: number | null
   /** A kind with both rows: its programme template, and its duties holding the programme's role before. */
   weekendProgramme: number | null
   /** The services rows of a kind with parts only (a programme responsible, no duties template). */
@@ -64,6 +70,8 @@ function migrated(): Promise<Snapshot> {
     try {
       await testDb.$transaction(
         async tx => {
+          // TemplateResponsible is dropped by PR 9e-2: a stand-in for this transaction, written as raw SQL.
+          await applyStandIns(tx, 'templateResponsible', 'templateResponsibleScopeKey')
           const stamp = `duties-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
           const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
           const role = async (suffix: string) =>
@@ -76,7 +84,8 @@ function migrated(): Promise<Snapshot> {
               await tx.eventTemplate.create({ data: { name: suffix, key: `${stamp}-${suffix}`, congregationId } })
             ).id
             for (const [roleId, scope] of scopes) {
-              await tx.templateResponsible.create({ data: { templateId: id, roleId, scope, congregationId } })
+              await tx.$executeRaw`INSERT INTO "TemplateResponsible" ("templateId", "roleId", "scope", "congregationId")
+                VALUES (${id}, ${roleId}, ${scope}, ${congregationId})`
             }
             return id
           }
@@ -138,19 +147,14 @@ function migrated(): Promise<Snapshot> {
 
           captured = {
             programmeOnly: [once.midweek, await roleOf(midweekDuties)],
-            writtenOnce: await tx.templateResponsible.findMany({
-              where: { templateId: midweek, scope: 'service' },
-              select: { roleId: true, scope: true, congregationId: true },
-            }),
+            writtenOnce: await tx.$queryRaw<{ roleId: number; scope: string; congregationId: number }[]>`
+              SELECT "roleId", "scope", "congregationId" FROM "TemplateResponsible"
+              WHERE "templateId" = ${midweek} AND "scope" = 'service'`,
             congregationId,
-            afterSave: await (async () => {
-              await syncTemplateScheduleTemplates(tx as unknown as TransactionClient, midweek, congregationId)
-              return roleOf(midweekDuties)
-            })(),
             weekendProgramme: await roleOf(weekendProgramme),
-            partsOnlyRows: await tx.templateResponsible.count({ where: { templateId: talks, scope: 'service' } }),
+            partsOnlyRows: await countResponsibles(tx, talks, 'service'),
             nobody: [once.visit, await roleOf(visitDuties)],
-            nobodyRows: await tx.templateResponsible.count({ where: { templateId: visit } }),
+            nobodyRows: await countResponsibles(tx, visit),
             stray: await roleOf(strayDuties),
             shared: await roleOf(sharedDuties),
             other,
@@ -176,11 +180,9 @@ function migrated(): Promise<Snapshot> {
 
 describe('20261128090000_duties_own_responsible', () => {
   it('writes the role a duties template inherits from the programme once, as the kind’s services responsible', async () => {
-    const { programmeOnly, writtenOnce, programmeRole, congregationId, afterSave } = await migrated()
+    const { programmeOnly, writtenOnce, programmeRole, congregationId } = await migrated()
     expect(programmeOnly).toEqual([programmeRole, programmeRole])
     expect(writtenOnce).toEqual([{ roleId: programmeRole, scope: 'service', congregationId }])
-    // The reason for it: the kind's next save, which derives the duties from the services row only, keeps the role.
-    expect(afterSave).toBe(programmeRole)
   })
 
   it('names no one for a kind that names no responsible', async () => {

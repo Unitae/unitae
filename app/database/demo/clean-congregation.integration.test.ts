@@ -12,6 +12,16 @@ const testDb = new PrismaClient({
 
 class Rollback extends Error {}
 
+// The old part tables are no longer in the client: a previous image still writes them during a rollout, so the cleanup
+// must still take their rows away, and the tests write and count them in SQL.
+async function oldRows(tx: PrismaClient, table: string, congregationId: number): Promise<number> {
+  const [row] = await tx.$queryRawUnsafe<{ n: number }[]>(
+    `SELECT count(*)::int AS "n" FROM "${table}" WHERE "congregationId" = $1`,
+    congregationId,
+  )
+  return row?.n ?? 0
+}
+
 afterAll(async () => {
   await testDb.$disconnect()
 })
@@ -57,12 +67,18 @@ describe('cleanCongregationData', () => {
           const kind = await tx.eventTemplate.create({
             data: { name: 'Réunion', key: `kind-${stamp}`, congregationId },
           })
-          await tx.templatePart.create({
-            data: { name: 'Discours', section: '', track: '', order: 0, templateId: kind.id, congregationId },
-          })
-          await tx.templateServicePart.create({
-            data: { name: 'Zoom', key: 'zoom', templateId: kind.id, congregationId },
-          })
+          await tx.$executeRawUnsafe(
+            `INSERT INTO "TemplatePart" ("name", "section", "track", "order", "templateId", "congregationId")
+             VALUES ('Discours', '', '', 0, $1, $2)`,
+            kind.id,
+            congregationId,
+          )
+          await tx.$executeRawUnsafe(
+            `INSERT INTO "TemplateServicePart" ("name", "key", "templateId", "congregationId")
+             VALUES ('Zoom', 'zoom', $1, $2)`,
+            kind.id,
+            congregationId,
+          )
           await tx.event.create({
             data: {
               name: 'Réunion',
@@ -74,9 +90,9 @@ describe('cleanCongregationData', () => {
           })
           await cleanCongregationData(tx as unknown as PrismaClient, congregationId)
           left = [
-            await tx.templatePart.count({ where: { congregationId } }),
-            await tx.templateServicePart.count({ where: { congregationId } }),
-            await tx.eventPart.count({ where: { congregationId } }),
+            await oldRows(tx as unknown as PrismaClient, 'TemplatePart', congregationId),
+            await oldRows(tx as unknown as PrismaClient, 'TemplateServicePart', congregationId),
+            await oldRows(tx as unknown as PrismaClient, 'EventPart', congregationId),
             await tx.event.count({ where: { congregationId } }),
           ]
           throw new Rollback()
@@ -87,45 +103,5 @@ describe('cleanCongregationData', () => {
       if (!(error instanceof Rollback)) throw error
     }
     expect(left).toEqual([0, 0, 0, 0])
-  })
-
-  it('empties the old rows of a standalone schedule template, which no type owns (a database a previous image seeded)', async () => {
-    let left: number[] | undefined
-    try {
-      await testDb.$transaction(
-        async tx => {
-          const stamp = `clean-orphan-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
-          const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
-          const standalone = await tx.scheduleTemplate.create({
-            data: { name: 'Visite seule', kind: 'programme', congregationId },
-          })
-          // Old rows only: nothing of the template side but them, as a previous image left a standalone template.
-          await tx.templatePart.create({
-            data: {
-              name: 'Discours',
-              section: '',
-              track: '',
-              order: 0,
-              scheduleTemplateId: standalone.id,
-              congregationId,
-            },
-          })
-          await tx.templateServicePart.create({
-            data: { name: 'Zoom', key: 'zoom', scheduleTemplateId: standalone.id, congregationId },
-          })
-          await cleanCongregationData(tx as unknown as PrismaClient, congregationId)
-          left = [
-            await tx.templatePart.count({ where: { congregationId } }),
-            await tx.templateServicePart.count({ where: { congregationId } }),
-            await tx.scheduleTemplate.count({ where: { congregationId } }),
-          ]
-          throw new Rollback()
-        },
-        { timeout: 30_000 },
-      )
-    } catch (error) {
-      if (!(error instanceof Rollback)) throw error
-    }
-    expect(left).toEqual([0, 0, 0])
   })
 })

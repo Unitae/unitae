@@ -5,7 +5,6 @@ import {
   ScheduleStatus,
   UNNAMED_SCHEDULE_KEY,
 } from '~/features/events/model/schedule.type'
-import { syncTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
 import { NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -19,8 +18,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
  * The schedule template, name and key a schedule of this kind takes from the event's template: none and the
- * catalogue's key when there is none. Syncs the template's schedule templates first, so it may create them, and locks
- * the template's row.
+ * catalogue's key when there is none.
  */
 async function scheduleTemplateFor(
   db: TransactionClient,
@@ -29,8 +27,6 @@ async function scheduleTemplateFor(
   congregationId: number,
 ): Promise<{ scheduleTemplateId: number | null; name: string | null; key: string | null }> {
   if (templateId != null) {
-    // A template the previous image created or filled has none yet: it gets them first.
-    await syncTemplateScheduleTemplates(db, templateId, congregationId)
     const link = await db.eventKindScheduleTemplate.findFirst({
       where: { eventKindId: templateId, congregationId, scheduleTemplate: { kind } },
       orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
@@ -176,70 +172,28 @@ export async function eventSchedulesOf(
   return ids
 }
 
-/** An item a restore left with no schedule: its event, and the kind of schedule it belongs to (the archive's part or duty). */
-export type UnattachedItem = { itemId: number; eventId: number; kind: ScheduleKind }
-
 /**
- * Gives the restored items their schedule: each event's programme (or duty schedule) of the item's kind, made when the
- * event has none. `items` lists what the restore left without one, so an item the app moved on from is never touched.
- * Idempotent, and it serves a demo's items written without a schedule too.
- *
- * An event has no status (D64), so its schedules' statuses come from the archive: `archived` maps each event to the
- * status its archive gave it (an older archive, without schedules, gave its schedules the event's). A released one's
- * schedules are published, the others' drafts. With `keepStatuses`, the statuses the restored schedules have stay (a
- * restored archive's own); only the schedules made here take the archived status.
+ * The schedule a restored item goes into when its archive gave none of its event's kind: the event's own of that kind,
+ * made on the spot (eventScheduleId) at the item's insert, never a null. An event has no status (D64): a schedule made
+ * here takes the status its archive gave the event (`archivedStatus`): published when released, a draft otherwise. The
+ * schedules the archive carried keep theirs.
  */
-export async function attachEventItems(
+export async function restoredScheduleOf(
   db: TransactionClient,
-  items: readonly UnattachedItem[],
+  eventId: number,
+  kind: ScheduleKind,
   congregationId: number,
-  {
-    keepStatuses = false,
-    archived = new Map<number, string>(),
-  }: { keepStatuses?: boolean; archived?: ReadonlyMap<number, string> } = {},
-) {
-  if (items.length === 0) return
-  const eventIds = [...new Set(items.map(item => item.eventId))]
-  const made: number[] = []
-  for (const eventId of eventIds) {
-    for (const kind of [ScheduleKind.Programme, ScheduleKind.Duty]) {
-      const itemIds = items.filter(item => item.eventId === eventId && item.kind === kind).map(item => item.itemId)
-      if (itemIds.length === 0) continue
-      const existed = (await db.schedule.count({ where: { eventId, kind, congregationId } })) > 0
-      const scheduleId = await eventScheduleId(db, eventId, kind, congregationId)
-      if (!existed) made.push(scheduleId)
-      await db.item.updateMany({
-        where: { id: { in: itemIds }, congregationId, scheduleId: null },
-        data: { scheduleId },
-      })
-    }
-  }
-  const released = eventIds.filter(eventId => archived.get(eventId) === EventStatus.Released)
-  if (keepStatuses) {
-    // The schedules made here take their event's archived status, as the restore gives its own.
-    const madeReleased = await db.schedule.findMany({
-      where: { id: { in: made }, eventId: { in: released }, congregationId },
-      select: { id: true },
-    })
-    await db.schedule.updateMany({
-      where: { id: { in: madeReleased.map(schedule => schedule.id) }, congregationId },
+  archivedStatus: string | undefined,
+): Promise<number> {
+  const had = (await db.schedule.count({ where: { eventId, kind, congregationId } })) > 0
+  const scheduleId = await eventScheduleId(db, eventId, kind, congregationId)
+  if (!had && archivedStatus === EventStatus.Released) {
+    await db.schedule.update({
+      where: { id_congregationId: { id: scheduleId, congregationId } },
       data: { status: ScheduleStatus.Published },
     })
-    return
   }
-  // The archived status, in two writes rather than one per event.
-  await db.schedule.updateMany({
-    where: { eventId: { in: released }, congregationId, status: { not: ScheduleStatus.Published } },
-    data: { status: ScheduleStatus.Published },
-  })
-  await db.schedule.updateMany({
-    where: {
-      eventId: { in: eventIds.filter(eventId => !released.includes(eventId)) },
-      congregationId,
-      status: { not: ScheduleStatus.Draft },
-    },
-    data: { status: ScheduleStatus.Draft },
-  })
+  return scheduleId
 }
 
 /** Deletes the events' schedules, and with them the items inside (Cascade). The events stay. */

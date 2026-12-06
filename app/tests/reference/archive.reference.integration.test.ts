@@ -173,11 +173,15 @@ async function labelsOfImport(congregationId: number): Promise<Map<string, strin
           id: true,
           key: true,
           order: true,
-          templateId: true,
-          scheduleTemplateId: true,
-          scheduleTemplate: { select: { kind: true } },
-          legacyPartId: true,
-          legacyServiceId: true,
+          // A type stands for its schedule templates (9e-1): an item is told by the types its schedule template serves.
+          scheduleTemplate: {
+            select: {
+              kind: true,
+              key: true,
+              name: true,
+              eventKinds: { select: { eventKind: { select: { key: true } } } },
+            },
+          },
         },
       }),
       events: await db.event.findMany({
@@ -261,17 +265,21 @@ async function labelsOfImport(congregationId: number): Promise<Map<string, strin
   )
   const eventKey = (row: (typeof source.events)[number]) => `${row.template?.key} ${row.startDate.toISOString()}`
   match('event', source.events, target.events, eventKey, eventKey)
-  // A placed item (one a schedule template holds) and a kind's own with the same place are told apart by « placed ».
-  const templateItemKey = (side: typeof source, item: (typeof source.templateItems)[number], place: string) =>
-    `${side.templates.find(t => t.id === item.templateId)?.key} ${place}${item.scheduleTemplateId == null ? '' : ' placed'}`
+  // An item by its schedule template (the types it serves, else its own key or name) and its place in it.
+  const templateItemKey = (item: (typeof source.templateItems)[number], place: string) => {
+    const scheduleTemplate = item.scheduleTemplate
+    const kinds = (scheduleTemplate?.eventKinds ?? []).map(link => link.eventKind.key).sort()
+    const owner = kinds.length > 0 ? kinds.join(',') : (scheduleTemplate?.key ?? scheduleTemplate?.name)
+    return `${scheduleTemplate?.kind} ${owner} ${place}`
+  }
   const partsOf = (side: typeof source) =>
     side.templateItems
       .filter(item => templateItemKind(item) === 'part')
-      .map(item => ({ id: item.id, key: templateItemKey(side, item, String(item.order)) }))
+      .map(item => ({ id: item.id, key: templateItemKey(item, String(item.order)) }))
   const servicesOf = (side: typeof source) =>
     side.templateItems
       .filter(item => templateItemKind(item) === 'service')
-      .map(item => ({ id: item.id, key: templateItemKey(side, item, String(item.key)) }))
+      .map(item => ({ id: item.id, key: templateItemKey(item, String(item.key)) }))
   match(
     'templatePart',
     partsOf(source),
@@ -425,23 +433,14 @@ describe('the archive', () => {
         reference(withoutMark(originals[index].data), fixture.labels),
       )
     }
-    const statuses = await withScope(targetId, db =>
-      db.event.groupBy({
-        by: ['status'],
-        where: { congregationId: targetId },
-        _count: true,
-        orderBy: { status: 'asc' },
-      }),
-    )
-
     await expect(
-      reference({ archive: meetingFiles(reimported, imported), eventStatuses: statuses, programmeDocuments }, imported),
+      reference({ archive: meetingFiles(reimported, imported), programmeDocuments }, imported),
     ).toMatchFileSnapshot('./__references__/archive-after-import.json')
     // No restored item is left without a schedule (which one is the archive's, the snapshot above pins).
     expect(await itemsWithoutSchedule(targetId)).toBe(0)
   })
 
-  it('from before v2.16 imports as it always did: drafts, default hours, no configuration', async () => {
+  it('from before v2.16 imports as it always did: drafts, no configuration', async () => {
     const exported = await exportArchive(fixture.congregationId)
     const renamed = (exported['user-accounts'] ?? []).map(line => ({
       ...(line as object),
@@ -450,17 +449,7 @@ describe('the archive', () => {
     await importArchive(await zipOf({ ...asBefore216(exported), 'user-accounts': renamed }), olderTargetId)
 
     const after = await withScope(olderTargetId, async db => ({
-      statuses: await db.event.groupBy({
-        by: ['status'],
-        where: { congregationId: olderTargetId },
-        _count: true,
-        orderBy: { status: 'asc' },
-      }),
-      hours: await db.eventTemplate.findMany({
-        where: { congregationId: olderTargetId },
-        select: { key: true, startTime: true, endTime: true },
-        orderBy: { key: 'asc' },
-      }),
+      meetings: await db.event.count({ where: { congregationId: olderTargetId } }),
       configurations: await db.boardDynamicDocumentSettings.findMany({
         where: { congregationId: olderTargetId },
         select: { title: true, dynamicConfig: true },
@@ -473,7 +462,7 @@ describe('the archive', () => {
     }))
 
     // Hugo's day-off is not restored as an event, nor its template: an absence is its row alone.
-    expect(after.statuses).toEqual([{ _count: 17, status: 'draft' }])
+    expect(after.meetings).toBe(17)
     // No schedules in the archive: the restore gives them by the migration's rule, drafts like their events. Every
     // archived meeting holds items, the fixture's job having given its meetings their kind's schedules (D65), but the
     // one whose programme a person removed: two schedules for each of the other sixteen.
@@ -483,10 +472,7 @@ describe('the archive', () => {
         db.schedule.groupBy({ by: ['status'], where: { congregationId: olderTargetId }, _count: true }),
       ),
     ).toEqual([{ _count: 32, status: 'draft' }])
-    expect(after.hours.map(template => template.key)).not.toContain('day-off')
-    expect(new Set(after.hours.map(template => `${template.startTime}–${template.endTime}`))).toEqual(
-      new Set(['19:00–21:00']),
-    )
+    // A type keeps no hours of its own (D5): its meetings carry theirs, and the older archive's day-off is no event.
     expect(after.configurations).toHaveLength(4)
     expect(after.configurations.every(document => document.dynamicConfig === null)).toBe(true)
     // No absences file: Hugo's absence comes back from his day-off, on his record, without the event.

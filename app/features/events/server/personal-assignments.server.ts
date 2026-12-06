@@ -1,4 +1,4 @@
-import type { Absence, Event, EventPart, EventServicePart } from '~/database/generated/client'
+import type { Absence, Event, Item } from '~/database/generated/client'
 import { DUTY_HELD_FOR, DUTY_HOLDER_SELECT } from '~/features/events/model/duty-holder'
 import { heldBy } from '~/features/events/model/part-rooms'
 import { VISIBLE_ITEM } from '~/features/events/model/visibility'
@@ -35,9 +35,11 @@ export type PersonalCalendarItem = {
 /** A day as a « date » question stores it. */
 const LOCAL_DAY = /^\d{4}-\d{2}-\d{2}$/
 
-type PartWithEvent = EventPart & { event: Event }
+type PartWithEvent = Pick<Item, 'id' | 'name' | 'section' | 'topic' | 'note' | 'assistantId' | 'updatedAt'> & {
+  event: Event
+}
 /** `group`: the reader's, when the duty is the group's. */
-type ServicePartWithEvent = EventServicePart & { event: Event; group: string | null }
+type ServicePartWithEvent = Pick<Item, 'id' | 'name' | 'note' | 'updatedAt'> & { event: Event; group: string | null }
 
 /**
  * A person's assignments, days off and the private events they are in the audience of (D81). `userId` is a UserAccount id. Event parts and service roles are member-bound (assigneeId/assistantId), and so are

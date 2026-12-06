@@ -4,6 +4,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { dayOf } from '~/shared/utils/calendar-day'
+import { applyStandIns } from './stand-ins'
 
 // 20261219090000_kind_recurrence_catch_up does once what the previous image's job still did from a kind's own weekday,
 // hours and mark (plan 8a-3a): a recurring kind holding no repetition gets its first, as planKindRule makes it, and a
@@ -18,6 +19,31 @@ const SQL = readFileSync(join(import.meta.dirname, '20261219090000_kind_recurren
 const ZONE = 'Pacific/Auckland'
 
 class Rollback extends Error {}
+
+type Tx = Pick<typeof testDb, '$executeRaw'>
+
+/** The kind's columns PR 9e-2 drops, as the fixtures set them. */
+interface KindFields {
+  weekDay?: number | null
+  startTime?: string
+  endTime?: string
+  generatedUntil?: string | null
+  [column: string]: unknown
+}
+
+/** A kind's dropped columns, in SQL: an unset hour keeps its default, a null day or mark is written as null. */
+async function setDroppedColumns(
+  tx: Tx,
+  id: number,
+  values: { weekDay?: number | null; startTime?: string; endTime?: string; generatedUntil?: string | null },
+) {
+  await tx.$executeRaw`UPDATE "EventTemplate" SET
+    "weekDay" = ${values.weekDay ?? null},
+    "startTime" = COALESCE(${values.startTime ?? null}, "startTime"),
+    "endTime" = COALESCE(${values.endTime ?? null}, "endTime"),
+    "generatedUntil" = ${values.generatedUntil ?? null}
+    WHERE "id" = ${id}`
+}
 
 interface RuleRead {
   kind: string
@@ -41,20 +67,19 @@ beforeAll(async () => {
         const congregationId = (
           await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true, timezone: ZONE } })
         ).id
+        // The kind's weekday, hours and mark are dropped by PR 9e-2: stand-ins, written in SQL by setDroppedColumns.
+        await applyStandIns(tx, 'kindRecurrence')
         const member = (await tx.member.create({ data: { firstname: 'Marie', lastname: 'M', congregationId } })).id
-        const kind = (key: string, data: Record<string, unknown> = {}) =>
-          tx.eventTemplate
-            .create({
-              data: {
-                name: key,
-                key: `${stamp}-${key}`,
-                startTime: '19:00',
-                endTime: '20:45',
-                congregationId,
-                ...data,
-              },
-            })
-            .then(row => row.id)
+        const kind = async (
+          key: string,
+          { weekDay = null, startTime = '19:00', endTime = '20:45', generatedUntil = null, ...data }: KindFields = {},
+        ) => {
+          const row = await tx.eventTemplate.create({
+            data: { name: key, key: `${stamp}-${key}`, congregationId, ...data },
+          })
+          await setDroppedColumns(tx, row.id, { weekDay, startTime, endTime, generatedUntil })
+          return row.id
+        }
         const rule = (eventKindId: number, data: Record<string, unknown> = {}) =>
           tx.recurrenceRule.create({
             data: {
@@ -94,9 +119,13 @@ beforeAll(async () => {
         const several = await kind('several', { weekDay: 4, generatedUntil: '2027-02-01' })
         await rule(several)
         await rule(several, { weekDay: 5 })
-        await tx.eventTemplate.create({
-          data: { name: 'Autre', key: 'freeform', weekDay: 2, congregationId },
-        })
+        await setDroppedColumns(
+          tx,
+          (await tx.eventTemplate.create({ data: { name: 'Autre', key: 'freeform', congregationId } })).id,
+          {
+            weekDay: 2,
+          },
+        )
 
         // A zone Postgres does not know, which a restored archive or a hand edit could carry: the file must still run.
         const lost = (
@@ -104,16 +133,10 @@ beforeAll(async () => {
             data: { name: `${stamp}-lost`, slug: `${stamp}-lost`, active: true, timezone: 'Mars/Olympus' },
           })
         ).id
-        await tx.eventTemplate.create({
-          data: {
-            name: 'lost',
-            key: `${stamp}-lost`,
-            weekDay: 3,
-            startTime: '19:00',
-            endTime: '20:45',
-            congregationId: lost,
-          },
+        const lostKind = await tx.eventTemplate.create({
+          data: { name: 'lost', key: `${stamp}-lost`, congregationId: lost },
         })
+        await setDroppedColumns(tx, lostKind.id, { weekDay: 3, startTime: '19:00', endTime: '20:45' })
 
         await tx.$executeRawUnsafe(SQL)
         const unknownZone = (

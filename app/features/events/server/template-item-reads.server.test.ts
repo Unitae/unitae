@@ -5,14 +5,13 @@ import {
   templateItemKind,
   templatePartsOf,
   templateServicesOf,
+  withItemsPartsAndDuties,
   withPartsAndDuties,
   withProgrammeCounts,
 } from '~/features/events/server/template-item-reads.server'
 
 function item(overrides: Partial<TemplateItemRow> & { id: number }): TemplateItemRow {
   return {
-    legacyPartId: null,
-    legacyServiceId: null,
     name: 'Item',
     key: null,
     section: '',
@@ -25,10 +24,9 @@ function item(overrides: Partial<TemplateItemRow> & { id: number }): TemplateIte
     readerLabel: null,
     allowsGroup: false,
     allowsText: false,
-    templateId: 1,
-    scheduleTemplateId: null,
+    scheduleTemplateId: 1,
     presetId: null,
-    scheduleTemplate: null,
+    scheduleTemplate: { kind: 'programme' },
     allowedRoles: [],
     ...overrides,
   }
@@ -47,51 +45,25 @@ describe('templateItemKind', () => {
 })
 
 describe('templatePartsOf', () => {
-  it('hands out the old row’s id as `id`, and the item’s own as `templateItemId`, ordered by position then old row', () => {
-    const parts = templatePartsOf([
-      item({ id: 30, legacyPartId: 7, order: 1 }),
-      item({ id: 10, legacyPartId: 5, order: 1 }),
-      item({ id: 20, legacyPartId: 2, order: 0 }),
-    ])
-    expect(parts.map(part => [part.id, part.templateItemId, part.order])).toEqual([
-      [2, 20, 0],
-      [5, 10, 1],
-      [7, 30, 1],
+  it('hands out the item’s own id as `id`, ordered by position then item id (D6)', () => {
+    const parts = templatePartsOf([item({ id: 30, order: 1 }), item({ id: 10, order: 1 }), item({ id: 20, order: 0 })])
+    expect(parts.map(part => [part.id, part.order])).toEqual([
+      [20, 0],
+      [10, 1],
+      [30, 1],
     ])
   })
 
-  it('hands out an item with no old row a negative id: no legacy lookup can match it (plan 9c)', () => {
-    const [part] = templatePartsOf([item({ id: 9, scheduleTemplate: { kind: 'programme' } })])
-    expect(part).toMatchObject({ id: -9, templateItemId: 9 })
-  })
-
-  it('never hands out an old row’s id that another item of the template holds as its own id', () => {
-    // Item 5 is direct (id -5 on the page); item 9 mirrors old row 5. The page ids must not collide with item ids.
-    const parts = templatePartsOf([
-      item({ id: 5, scheduleTemplate: { kind: 'programme' }, order: 0 }),
-      item({ id: 9, legacyPartId: 5, order: 1 }),
-    ])
-    expect(parts.map(part => [part.id, part.templateItemId])).toEqual([
-      [-5, 5],
-      [5, 9],
-    ])
-  })
-
-  it('keeps an item with no old row after the ones that have one at its position, then by item id', () => {
-    const parts = templatePartsOf([
-      item({ id: 9, scheduleTemplate: { kind: 'programme' }, order: 1 }),
-      item({ id: 4, legacyPartId: 6, order: 1 }),
-      item({ id: 3, scheduleTemplate: { kind: 'programme' }, order: 1 }),
-      item({ id: 8, legacyPartId: 2, order: 0 }),
-    ])
-    expect(parts.map(part => part.templateItemId)).toEqual([8, 4, 3, 9])
+  it('never hands out a negative page id: an item is its own id (plan 9e)', () => {
+    const [part] = templatePartsOf([item({ id: 9 })])
+    expect(part).toMatchObject({ id: 9 })
+    expect(part).not.toHaveProperty('templateItemId')
   })
 
   it('reads the slot back as the kind of the role: main is a speaker, second a reader', () => {
     const [part] = templatePartsOf([
       item({
         id: 1,
-        legacyPartId: 1,
         allowedRoles: [
           { roleId: 11, slot: 'second' },
           { roleId: 12, slot: 'main' },
@@ -105,31 +77,32 @@ describe('templatePartsOf', () => {
   })
 
   it('leaves out a duty', () => {
-    const parts = templatePartsOf([item({ id: 1, legacyServiceId: 3, key: 'sono' }), item({ id: 2, legacyPartId: 4 })])
-    expect(parts.map(part => part.templateItemId)).toEqual([2])
+    const parts = templatePartsOf([
+      item({ id: 1, key: 'sono', scheduleTemplate: { kind: 'duty' } }),
+      item({ id: 2, scheduleTemplate: { kind: 'programme' } }),
+    ])
+    expect(parts.map(part => part.id)).toEqual([2])
   })
 })
 
 describe('templateServicesOf', () => {
-  it('projects the duties with the old row’s id and the item’s own, holders, roles without a slot', () => {
+  it('projects the duties with the item’s own id, holders and roles without a slot', () => {
     const [service] = templateServicesOf([
       item({
         id: 40,
-        legacyServiceId: 8,
         key: 'reader-duty',
         order: 2,
         allowsGroup: true,
         allowedRoles: [{ roleId: 5, slot: 'main' }],
         scheduleTemplateId: 3,
+        scheduleTemplate: { kind: 'duty' },
       }),
     ])
     expect(service).toEqual({
-      id: 8,
-      templateItemId: 40,
+      id: 40,
       name: 'Item',
       key: 'reader-duty',
       order: 2,
-      templateId: 1,
       scheduleTemplateId: 3,
       presetId: null,
       allowsGroup: true,
@@ -140,42 +113,51 @@ describe('templateServicesOf', () => {
 })
 
 describe('withProgrammeCounts', () => {
-  it('counts a kind’s own items by kind, and each schedule template’s items by its kind', () => {
+  it('counts each schedule template’s items by its kind, and keeps the row’s own count of events', () => {
     const row = withProgrammeCounts({
       key: 'midweek',
       _count: { events: 2 },
-      items: [
-        { key: null, scheduleTemplate: null },
-        { key: null, scheduleTemplate: null },
-        { key: 'sono', scheduleTemplate: null },
-      ],
       scheduleTemplates: [
         { scheduleTemplate: { kind: 'programme', _count: { items: 4 } } },
         { scheduleTemplate: { kind: 'duty', _count: { items: 3 } } },
       ],
     })
-    expect(row._count).toEqual({ events: 2, parts: 2, serviceParts: 1 })
+    expect(row._count).toEqual({ events: 2 })
     expect(row.scheduleTemplates).toEqual([
       { scheduleTemplate: { kind: 'programme', _count: { parts: 4, serviceParts: 0 } } },
       { scheduleTemplate: { kind: 'duty', _count: { parts: 0, serviceParts: 3 } } },
     ])
-    expect(row).not.toHaveProperty('items')
   })
 })
 
 describe('withPartsAndDuties', () => {
-  it('projects the items of a row as its parts and duties, keeping the rest of the row', () => {
+  it('projects the items of a kind’s schedule templates as its parts and duties, keeping the rest of the row', () => {
     const row = withPartsAndDuties({
       id: 3,
       name: 'Semaine',
-      items: [item({ id: 1, legacyPartId: 4 }), item({ id: 2, legacyServiceId: 6, key: 'sono' })],
+      scheduleTemplates: [
+        { scheduleTemplate: { items: [item({ id: 1 })] } },
+        { scheduleTemplate: { items: [item({ id: 2, key: 'sono', scheduleTemplate: { kind: 'duty' } })] } },
+      ],
     })
     expect(row).toMatchObject({
       id: 3,
       name: 'Semaine',
-      parts: [{ id: 4, templateItemId: 1 }],
-      serviceParts: [{ id: 6, templateItemId: 2 }],
+      parts: [{ id: 1 }],
+      serviceParts: [{ id: 2 }],
     })
+    expect(row).not.toHaveProperty('scheduleTemplates')
+  })
+})
+
+describe('withItemsPartsAndDuties', () => {
+  it('projects a schedule template’s own items as its parts or duties, by their sort', () => {
+    const row = withItemsPartsAndDuties({
+      id: 9,
+      kind: 'duty',
+      items: [item({ id: 4, key: 'sono', scheduleTemplate: { kind: 'duty' } })],
+    })
+    expect(row).toMatchObject({ id: 9, kind: 'duty', parts: [], serviceParts: [{ id: 4 }] })
     expect(row).not.toHaveProperty('items')
   })
 })

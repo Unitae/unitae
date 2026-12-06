@@ -19,7 +19,12 @@ import { importKindScheduleTemplates } from './import-kind-schedule-templates.se
 import { importMeetingRooms } from './import-meeting-rooms.server'
 import { importPartPresets } from './import-part-presets.server'
 import { importRecurrenceRules } from './import-recurrence-rules.server'
-import { importEventSchedules, importScheduleTemplates, settleImportedSchedules } from './import-schedules.server'
+import {
+  dutyTemplatesBeforeRestore,
+  importEventSchedules,
+  importScheduleTemplates,
+  settleImportedSchedules,
+} from './import-schedules.server'
 import {
   importTemplatePartAllowedRoles,
   importTemplateParts,
@@ -46,6 +51,8 @@ export async function importMeetings(
   await importPartPresets(zip, db, idMap, congregationId)
   await progress()
 
+  // Before any kind is restored: the settle step keeps the responsible of a duties schedule template the congregation had.
+  const dutyTemplatesBefore = await dutyTemplatesBeforeRestore(zip, db, congregationId)
   const archivedRecurrence = await importEventTemplates(zip, db, idMap, congregationId)
   // Its questions (2.27): before the events' answers, which name them.
   await importKindFields(zip, db, idMap, congregationId)
@@ -55,7 +62,7 @@ export async function importMeetings(
   await importScheduleTemplates(zip, db, idMap, congregationId)
   await progress()
 
-  const mergedTemplateIds = await importKindScheduleTemplates(zip, db, idMap, congregationId)
+  await importKindScheduleTemplates(zip, db, idMap, congregationId)
   await progress()
 
   await importTemplateParts(zip, db, idMap, congregationId)
@@ -89,13 +96,13 @@ export async function importMeetings(
   await importEventSchedules(zip, db, idMap, congregationId)
   await progress()
 
-  const unattachedParts = await importEventParts(zip, db, idMap, congregationId)
+  await importEventParts(zip, db, idMap, congregationId, archivedStatuses)
   await progress()
 
   await importEventPartAllowedRoles(zip, db, idMap, congregationId)
   await progress()
 
-  const unattachedServices = await importEventServiceParts(zip, db, idMap, congregationId)
+  await importEventServiceParts(zip, db, idMap, congregationId, archivedStatuses)
   // Once template and meeting services are mirrored: their group or text holders (2.33).
   await importDutyHolders(zip, db, idMap, congregationId)
   await settleImportedEventOrigins(db, withoutOrigin, congregationId)
@@ -104,16 +111,8 @@ export async function importMeetings(
   await importEventServicePartAllowedRoles(zip, db, idMap, congregationId)
   await progress()
 
-  // Last: it finds the items that came without a schedule, so every item must be in.
-  await settleImportedSchedules(
-    zip,
-    db,
-    congregationId,
-    mergedTemplateIds,
-    responsibles,
-    [...unattachedParts, ...unattachedServices],
-    archivedStatuses,
-  )
+  // Last: an archive without schedule templates gives its responsibles to the ones the restore made.
+  await settleImportedSchedules(zip, db, congregationId, responsibles, dutyTemplatesBefore)
   // Once every template part is in its schedule template; an older archive's copies merge, their meeting parts too.
   await importTemplateRooms(zip, db, idMap, congregationId)
   // Then each meeting's rooms and its parts' rows (2.24).

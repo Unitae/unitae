@@ -58,6 +58,9 @@ afterAll(async () => {
       await tx.auditLog.deleteMany({})
       await tx.event.deleteMany({})
       await tx.recurrenceRule.deleteMany({})
+      await tx.eventKindScheduleTemplate.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.userAccount.deleteMany({})
     })
@@ -73,6 +76,22 @@ function repetition(tx: Tx, eventKindId: number, weekDay: number) {
   })
 }
 
+/**
+ * A kind with a programme template of one part, as « Modèles de planning » holds them: the job gives each meeting one
+ * schedule of it and that part as an item (the template's items, not the kind's old parts).
+ */
+async function kindWithProgramme(tx: Tx, name: string, key: string): Promise<number> {
+  const id = (await tx.eventTemplate.create({ data: { name, key, congregationId } })).id
+  const programme = await tx.scheduleTemplate.create({ data: { kind: 'programme', name: 'Programme', congregationId } })
+  await tx.eventKindScheduleTemplate.create({
+    data: { eventKindId: id, scheduleTemplateId: programme.id, order: 0, inForm: true, congregationId },
+  })
+  await tx.templateItem.create({
+    data: { name: 'Discours', order: 1, scheduleTemplateId: programme.id, congregationId },
+  })
+  return id
+}
+
 describe('the recurring-events job and a person creating an event, at the same moment', () => {
   it('never creates a day twice', async () => {
     const today = dayOf(new Date(), PARIS)
@@ -82,14 +101,7 @@ describe('the recurring-events job and a person creating an event, at the same m
       const weekDay = round + 1
       const templateId = await withScope(congregationId, async tx => {
         const template = await tx.eventTemplate.create({
-          data: {
-            name: 'Réunion de semaine',
-            key: `midweek-${ts}-${round}`,
-            weekDay,
-            startTime: '19:00',
-            endTime: '20:45',
-            congregationId,
-          },
+          data: { name: 'Réunion de semaine', key: `midweek-${ts}-${round}`, congregationId },
         })
         await repetition(tx, template.id, weekDay)
         return template.id
@@ -127,19 +139,7 @@ describe('the recurring-events job and a person creating an event, at the same m
 describe('the job giving its meetings their kind’s schedules, beside other writers', () => {
   function kindWithPart(name: string, weekDay: number | null) {
     return withScope(congregationId, async tx => {
-      const id = (
-        await tx.eventTemplate.create({
-          data: {
-            name,
-            key: `${name}-${ts}`,
-            weekDay,
-            startTime: '19:00',
-            endTime: '20:45',
-            congregationId,
-            parts: { create: [{ name: 'Discours', order: 1, congregationId }] },
-          },
-        })
-      ).id
+      const id = await kindWithProgramme(tx, name, `${name}-${ts}`)
       if (weekDay != null) await repetition(tx, id, weekDay)
       return id
     })
@@ -313,23 +313,9 @@ async function untilWaiting({ blockedBy, count = 1 }: { blockedBy?: number; coun
 describe('the job and a kind change, at the same moment', () => {
   it('never wait on each other in a cycle', async () => {
     const [stoppedKind, recurringKind] = await withScope(congregationId, async tx => {
-      const make = async (key: string, weekDay: number | null) =>
-        (
-          await tx.eventTemplate.create({
-            data: {
-              name: key,
-              key: `${key}-${ts}`,
-              weekDay,
-              startTime: '19:00',
-              endTime: '20:45',
-              congregationId,
-              parts: { create: [{ name: 'Discours', order: 1, congregationId }] },
-            },
-          })
-        ).id
       // The lower id first: the stopped kind, with a meeting the job made before, waiting for its schedules.
-      const stopped = await make('stopped-kind', null)
-      const recurring = await make('recurring-kind', 4)
+      const stopped = await kindWithProgramme(tx, 'stopped-kind', `stopped-kind-${ts}`)
+      const recurring = await kindWithProgramme(tx, 'recurring-kind', `recurring-kind-${ts}`)
       await repetition(tx, recurring, 4)
       const day = addDays(dayOf(new Date(), PARIS), 10)
       const start = startOfDay(day, PARIS)

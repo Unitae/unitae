@@ -4,7 +4,6 @@ import type { TemplateItemRow } from '~/features/events/server/template-item-rea
 vi.mock('~/features/events/index.server', async () => ({
   ...(await import('~/features/events/server/template-item-reads.server')),
   listPartPresets: vi.fn(),
-  ownerWhere: (await import('~/features/events/server/template-owner')).ownerWhere,
 }))
 vi.mock('~/shared/domain/roles.server', () => ({ listRoles: vi.fn() }))
 
@@ -20,11 +19,9 @@ const db = {
   scheduleTemplateRoom: { findMany: vi.fn() },
 }
 
-/** A template item as the read gives it (TEMPLATE_ITEM_SELECT): its legacy key, its kind and its allowed roles. */
+/** A template item as the read gives it (TEMPLATE_ITEM_SELECT): its kind, its keys and its allowed roles. */
 function item(overrides: Partial<TemplateItemRow> & { id: number }): TemplateItemRow {
   return {
-    legacyPartId: null,
-    legacyServiceId: null,
     name: 'Item',
     key: null,
     section: '',
@@ -37,10 +34,9 @@ function item(overrides: Partial<TemplateItemRow> & { id: number }): TemplateIte
     readerLabel: null,
     allowsGroup: false,
     allowsText: false,
-    templateId: 270,
     scheduleTemplateId: 30,
     presetId: null,
-    scheduleTemplate: null,
+    scheduleTemplate: { kind: 'programme' },
     allowedRoles: [],
     ...overrides,
   }
@@ -49,14 +45,13 @@ function item(overrides: Partial<TemplateItemRow> & { id: number }): TemplateIte
 const PARTS = [
   item({
     id: 101,
-    legacyPartId: 1,
     section: 'Joyaux',
     allowedRoles: [
       { roleId: 30, slot: 'main' },
       { roleId: 31, slot: 'second' },
     ],
   }),
-  item({ id: 102, legacyPartId: 2, section: 'Vie chrétienne' }),
+  item({ id: 102, section: 'Vie chrétienne' }),
 ]
 
 const ROOMS_OF_ITEMS = [
@@ -85,33 +80,22 @@ beforeEach(() => {
 })
 
 describe('getScheduleTemplateItems', () => {
-  it('reads a programme template’s parts: its first kind’s in it or not yet placed, and its own, with who may take each', async () => {
-    findFirst.mockResolvedValue({ kind: 'programme', eventKinds: [{ eventKindId: 270 }] })
+  it('reads a programme template’s parts, its own, with who may take each, each by its item id', async () => {
+    findFirst.mockResolvedValue({ kind: 'programme' })
 
     const read = await getScheduleTemplateItems(db as never, 30, 3)
 
     expect(items).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          OR: [
-            { templateId: 270, scheduleTemplateId: 30 },
-            { templateId: 270, scheduleTemplateId: null },
-            { templateId: null, scheduleTemplateId: 30 },
-          ],
-          congregationId: 3,
-        },
-      }),
+      expect.objectContaining({ where: { scheduleTemplateId: 30, congregationId: 3 } }),
     )
     expect(read).toMatchObject({
       kind: 'programme',
-      kindId: 270,
       roles: [{ id: 5, key: 'elder', name: null, isBuiltIn: true }],
       presets: [{ id: 6 }],
     })
-    // The part is handed out by its item's id, the id the page keys its forms by.
+    expect(read).not.toHaveProperty('kindId')
     expect(read?.parts[0]).toMatchObject({
-      id: 1,
-      templateItemId: 101,
+      id: 101,
       allowedSpeakerRoleIds: [30],
       allowedReaderRoleIds: [31],
     })
@@ -120,7 +104,7 @@ describe('getScheduleTemplateItems', () => {
   })
 
   it('gives a programme template’s rooms, the main room’s name unset, and each part’s rooms', async () => {
-    findFirst.mockResolvedValue({ kind: 'programme', eventKinds: [{ eventKindId: 270 }] })
+    findFirst.mockResolvedValue({ kind: 'programme' })
 
     const read = await getScheduleTemplateItems(db as never, 30, 3)
 
@@ -128,7 +112,7 @@ describe('getScheduleTemplateItems', () => {
       { id: 50, name: null, isMain: true, partCount: 2 },
       { id: 51, name: 'Salle B', isMain: false, partCount: 1 },
     ])
-    expect(read?.parts.map(part => [part.templateItemId, part.roomIds])).toEqual([
+    expect(read?.parts.map(part => [part.id, part.roomIds])).toEqual([
       [101, [50]],
       [102, [50, 51]],
     ])
@@ -138,7 +122,6 @@ describe('getScheduleTemplateItems', () => {
     items.mockResolvedValue([
       item({
         id: 107,
-        legacyServiceId: 7,
         key: 'sound',
         scheduleTemplateId: 31,
         allowsGroup: true,
@@ -146,14 +129,13 @@ describe('getScheduleTemplateItems', () => {
         allowedRoles: [{ roleId: 40, slot: 'main' }],
       }),
     ])
-    findFirst.mockResolvedValue({ kind: 'duty', eventKinds: [{ eventKindId: 270 }] })
+    findFirst.mockResolvedValue({ kind: 'duty' })
 
     const read = await getScheduleTemplateItems(db as never, 31, 3)
 
     expect(read?.services).toEqual([
       expect.objectContaining({
-        id: 7,
-        templateItemId: 107,
+        id: 107,
         allowedRoleIds: [40],
         allowsGroup: true,
         allowsText: false,
@@ -164,21 +146,14 @@ describe('getScheduleTemplateItems', () => {
     expect(db.scheduleTemplateRoom.findMany).not.toHaveBeenCalled()
   })
 
-  it('reads the items of a template no kind uses by it alone, and has nothing for one not there', async () => {
+  it('reads the items of a template by it alone, and has nothing for one not there', async () => {
     items.mockResolvedValue([
-      item({
-        id: 107,
-        legacyServiceId: 7,
-        scheduleTemplateId: 40,
-        templateId: null,
-        scheduleTemplate: { kind: 'duty' },
-      }),
+      item({ id: 107, key: 'sound', scheduleTemplateId: 40, scheduleTemplate: { kind: 'duty' } }),
     ])
-    findFirst.mockResolvedValueOnce({ kind: 'duty', eventKinds: [] }).mockResolvedValueOnce(null)
+    findFirst.mockResolvedValueOnce({ kind: 'duty' }).mockResolvedValueOnce(null)
 
     expect(await getScheduleTemplateItems(db as never, 40, 3)).toMatchObject({
-      kindId: null,
-      services: [{ id: 7, templateItemId: 107 }],
+      services: [{ id: 107 }],
     })
     expect(items).toHaveBeenCalledWith(
       expect.objectContaining({ where: { scheduleTemplateId: 40, congregationId: 3 } }),

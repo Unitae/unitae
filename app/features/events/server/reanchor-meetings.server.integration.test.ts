@@ -55,7 +55,6 @@ describe('reanchorEmptyMeetings, for events of whole days', () => {
         data: {
           name: 'Nettoyage',
           key: `cleaning-${congregationId}`,
-          weekDay: 1,
           wholeDays: true,
           durationDays: 3,
           congregationId,
@@ -108,11 +107,12 @@ describe('reanchorEmptyMeetings, for events of whole days', () => {
 })
 
 describe('reanchorEmptyMeetings, for events of a repetition', () => {
-  // A kind's repetitions hold their own hours (plan 7d-2d): an untouched event keeps its repetition's, not its kind's.
-  it('keeps an untouched event at its repetition’s hours in the new zone, not its kind’s', async () => {
+  // A kind's repetitions hold their own hours (plan 7d-2d); a kind holds none of its own (D5), so the event keeps its
+  // repetition's.
+  it('keeps an untouched event at its repetition’s hours in the new zone', async () => {
     await inCongregation(async ({ db, congregationId }) => {
       const kind = await db.eventTemplate.create({
-        data: { name: 'Prédication', key: 'preaching', startTime: '19:00', endTime: '20:00', congregationId },
+        data: { name: 'Prédication', key: 'preaching', congregationId },
       })
       const rule = await db.recurrenceRule.create({
         data: {

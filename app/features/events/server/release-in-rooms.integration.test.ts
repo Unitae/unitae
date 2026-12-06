@@ -17,7 +17,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { publishEvent } = await import('./event-publishing.server')
 const { publishSchedule } = await import('./schedule-status.server')
 const { deleteSchedule } = await import('./schedule-changes.server')
@@ -52,7 +52,6 @@ async function read({ flagSecond }: { flagSecond: boolean }): Promise<Out> {
         ).id
         await seedDefaultTemplates(db, congregationId, 'fr')
         const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-        await syncTemplateScheduleTemplates(db, kind.id, congregationId)
         const person = async (firstname: string) =>
           (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id
         const paul = await person('Paul')

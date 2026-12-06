@@ -645,11 +645,11 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             order: true,
             durationMin: true,
             allowExternalSpeaker: true,
-            templateId: true,
             presetId: true,
             scheduleTemplateId: true,
           },
-          orderBy: [{ legacyPartId: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+          // By position, then the item's id (2.40, D6, D9): a part says no type it is filed under.
+          orderBy: [{ order: 'asc' }, { id: 'asc' }],
         })
         return items
       },
@@ -696,18 +696,13 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             name: true,
             key: true,
             order: true,
-            templateId: true,
             presetId: true,
             scheduleTemplateId: true,
             allowsGroup: true,
             allowsText: true,
           },
-          orderBy: [
-            { templateId: 'asc' },
-            { order: 'asc' },
-            { legacyServiceId: { sort: 'asc', nulls: 'last' } },
-            { id: 'asc' },
-          ],
+          // By position, then the item's id (2.40, D6, D9): a duty says no type it is filed under.
+          orderBy: [{ order: 'asc' }, { id: 'asc' }],
         })
         return items
       },

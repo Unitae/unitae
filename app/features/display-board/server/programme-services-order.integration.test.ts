@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // The board prints a meeting's services in their order, on screen and in the PDF, both read through this data. The
 // services are created in one order and ordered in another, so a reader sorting by id, by name, or not at all shows it.
@@ -39,24 +39,19 @@ beforeAll(async () => {
       await tx.eventTemplate.create({ data: { name: 'Réunion de semaine', key: 'midweek-meeting', congregationId } })
     ).id
     const day = new Date(Date.now() + 5 * 86_400_000)
-    const event = await tx.event.create({
-      data: {
-        name: 'Réunion de semaine',
-        startDate: day,
-        endDate: day,
-        status: 'released',
-        templateId: ids.template,
-        congregationId,
+    await writeFixtureEvent(
+      tx,
+      congregationId,
+      { name: 'Réunion de semaine', startDate: day, endDate: day, templateId: ids.template },
+      {
+        schedules: [{ kind: 'duty', status: 'published' }],
+        items: [
+          { name: 'Nettoyage', kind: 'duty', order: 20 },
+          { name: 'Accueil', kind: 'duty', order: 10 },
+          { name: 'Sono', kind: 'duty', order: 0 },
+        ],
       },
-    })
-    for (const [name, order] of [
-      ['Nettoyage', 20],
-      ['Accueil', 10],
-      ['Sono', 0],
-    ] as const) {
-      await tx.eventServicePart.create({ data: { name, order, eventId: event.id, congregationId } })
-    }
-    await settleFixtureSchedules(tx as never, congregationId)
+    )
   })
 })
 

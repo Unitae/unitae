@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { type ItemTables, readNewItems, readOldItems } from '~/tests/helpers/item-mirror'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner. Its tables, functions and
 // triggers are already applied (CI migrates first). Only the statements after the `-- backfill` marker are replayed,
@@ -21,23 +21,85 @@ const BACKFILL = SQL.slice(SQL.indexOf(MARKER))
   .map(statement => statement.trim())
   .filter(statement => statement.length > 0)
 
-const INSERT_COLUMNS = /INSERT INTO "\w+" \(([^)]*)\)/
-const REFRESHED_COLUMNS = /DO UPDATE SET([\s\S]*?);/
 const DATA_WRITE = /^(INSERT INTO|DELETE FROM)\b/
 
-/** Each trigger function's INSERT column list and the columns its ON CONFLICT refreshes. */
-function triggerColumnLists() {
-  const lists: Record<string, { inserted: string[]; refreshed: string[] }> = {}
-  for (const [, name, body] of SQL.matchAll(/FUNCTION "(mirror_\w+)"\(\)[\s\S]*?\$\$([\s\S]*?)\$\$/g)) {
-    const insert = body.match(INSERT_COLUMNS)
-    const update = body.match(REFRESHED_COLUMNS)
-    if (!insert || !update) continue
-    lists[name] = {
-      inserted: insert[1].split(',').map(column => column.trim()),
-      refreshed: [...update[1].matchAll(/("\w+") = EXCLUDED/g)].map(match => match[1]),
-    }
+// The old tables (the programme's parts and services, as their rows were written before the drop) and the new ones, each
+// read into one shape so the backfill can be compared with them. Rows are keyed by the old row they come from
+// (`part:<id>`, `service:<id>`), so the new ids never matter. Services read as items with the programme columns at
+// their defaults. The old side is recreated as stand-ins (stand-ins.ts): PR 9e-2 drops those tables.
+interface ItemTables {
+  templateItems: Record<string, unknown>[]
+  templateItemRoles: Record<string, unknown>[]
+  items: Record<string, unknown>[]
+  itemRoles: Record<string, unknown>[]
+}
+
+const TEMPLATE_COLUMNS = `"name", "key", "section", "track", "trackOrder", "order", "durationMin", "allowExternalSpeaker",
+  "speakerLabel", "readerLabel", "templateId", "scheduleTemplateId", "presetId"`
+const ITEM_COLUMNS = `"name", "order", "topic", "note", "hasConflict", "section", "track", "trackOrder", "durationMin",
+  "speakerLabel", "readerLabel", "eventId", "scheduleId", "presetId", "assigneeId", "assistantId", "allowExternalSpeaker",
+  "externalSpeakerId", "createdAt", "updatedAt"`
+
+const OLD_READS: Record<keyof ItemTables, string> = {
+  templateItems: `
+    SELECT 'part:' || "id" AS "k", ${TEMPLATE_COLUMNS} FROM (
+      SELECT p.*, NULL::text AS "key" FROM "TemplatePart" p WHERE p."congregationId" = $1) t
+    UNION ALL
+    SELECT 'service:' || "id", "name", "key", '', '', NULL, "order", NULL, false, NULL, NULL, "templateId",
+      "scheduleTemplateId", "presetId"
+    FROM "TemplateServicePart" WHERE "congregationId" = $1`,
+  templateItemRoles: `
+    SELECT 'part:' || "partId" AS "k", "roleId", CASE "asKind" WHEN 'speaker' THEN 'main' WHEN 'reader' THEN 'second'
+      ELSE "asKind" END AS "slot"
+    FROM "TemplatePartAllowedRole" WHERE "congregationId" = $1
+    UNION ALL
+    SELECT 'service:' || "servicePartId", "roleId", 'main' FROM "TemplateServicePartAllowedRole"
+    WHERE "congregationId" = $1`,
+  items: `
+    SELECT 'part:' || "id" AS "k", 'part:' || "partId" AS "template", ${ITEM_COLUMNS}
+    FROM "EventPart" WHERE "congregationId" = $1
+    UNION ALL
+    SELECT 'service:' || "id", 'service:' || "servicePartId", "name", "order", '', "note", "hasConflict", '', '', NULL,
+      NULL, NULL, NULL, "eventId", "scheduleId", "presetId", "assigneeId", NULL, false, NULL, "createdAt", "updatedAt"
+    FROM "EventServicePart" WHERE "congregationId" = $1`,
+  itemRoles: `
+    SELECT 'part:' || "eventPartId" AS "k", "roleId", CASE "asKind" WHEN 'speaker' THEN 'main'
+      WHEN 'reader' THEN 'second' ELSE "asKind" END AS "slot"
+    FROM "EventPartAllowedRole" WHERE "congregationId" = $1
+    UNION ALL
+    SELECT 'service:' || "eventServicePartId", "roleId", 'main' FROM "EventServicePartAllowedRole"
+    WHERE "congregationId" = $1`,
+}
+
+const LEGACY_KEY = (alias: string) =>
+  `CASE WHEN ${alias}."legacyPartId" IS NOT NULL THEN 'part:' || ${alias}."legacyPartId"
+    ELSE 'service:' || ${alias}."legacyServiceId" END`
+
+const NEW_READS: Record<keyof ItemTables, string> = {
+  templateItems: `
+    SELECT ${LEGACY_KEY('ti')} AS "k", ${TEMPLATE_COLUMNS.replace(/"(\w+)"/g, 'ti."$1"')}
+    FROM "TemplateItem" ti WHERE ti."congregationId" = $1`,
+  templateItemRoles: `
+    SELECT ${LEGACY_KEY('ti')} AS "k", r."roleId", r."slot"
+    FROM "TemplateItemAllowedRole" r JOIN "TemplateItem" ti ON ti."id" = r."itemId" WHERE r."congregationId" = $1`,
+  items: `
+    SELECT ${LEGACY_KEY('i')} AS "k", CASE WHEN ti."id" IS NULL THEN NULL ELSE ${LEGACY_KEY('ti')} END AS "template",
+      ${ITEM_COLUMNS.replace(/"(\w+)"/g, 'i."$1"')}
+    FROM "Item" i LEFT JOIN "TemplateItem" ti ON ti."id" = i."templateItemId" WHERE i."congregationId" = $1`,
+  itemRoles: `
+    SELECT ${LEGACY_KEY('i')} AS "k", r."roleId", r."slot"
+    FROM "ItemAllowedRole" r JOIN "Item" i ON i."id" = r."itemId" WHERE r."congregationId" = $1`,
+}
+
+type RawQuery = { $queryRawUnsafe: (query: string, ...values: unknown[]) => Promise<unknown> }
+
+async function readTables(db: RawQuery, queries: Record<keyof ItemTables, string>, congregationId: number) {
+  const tables = {} as ItemTables
+  for (const name of Object.keys(queries) as (keyof ItemTables)[]) {
+    const rows = (await db.$queryRawUnsafe(queries[name], congregationId)) as Record<string, unknown>[]
+    tables[name] = rows.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
   }
-  return lists
+  return tables
 }
 
 class Rollback extends Error {}
@@ -45,8 +107,6 @@ class Rollback extends Error {}
 interface Result {
   /** The old tables, read once the fixture is written. */
   old: ItemTables
-  /** The new tables as the triggers left them. */
-  mirrored: ItemTables
   /** Rows left in the new tables once emptied, before the backfill runs. */
   emptied: number
   /** The new tables once filled by the backfill. */
@@ -57,7 +117,6 @@ interface Result {
   damaged: ItemTables
   /** The same, once the backfill ran again. */
   repaired: ItemTables
-  ids: { member: number; reader: number; speakerRole: number; readerRole: number; speaker: number }
 }
 
 let memo: Promise<Result> | undefined
@@ -71,6 +130,20 @@ function snapshot(): Promise<Result> {
     let result: Result | undefined
     try {
       await testDb.$transaction(async tx => {
+        // The old tables and the legacy keys are dropped by PR 9e-2: stand-ins for this transaction only.
+        await applyStandIns(
+          tx,
+          'templatePart',
+          'templateServicePart',
+          'eventPart',
+          'eventServicePart',
+          'templatePartAllowedRole',
+          'eventPartAllowedRole',
+          'templateServicePartAllowedRole',
+          'eventServicePartAllowedRole',
+          'legacyKeys',
+          'templateItemTemplateId',
+        )
         const stamp = `items-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
         const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
         const speakerRole = await tx.role.create({ data: { key: `speaker-${stamp}`, name: 'speaker', congregationId } })
@@ -91,41 +164,24 @@ function snapshot(): Promise<Result> {
         const dutyTemplate = await tx.scheduleTemplate.create({
           data: { key: 'services', kind: 'duty', congregationId },
         })
-        const part = await tx.templatePart.create({
-          data: {
-            name: 'Lecture',
-            section: 'Joyaux',
-            track: 'Salle B',
-            trackOrder: 3,
-            order: 2,
-            durationMin: 4,
-            allowExternalSpeaker: true,
-            speakerLabel: 'Étudiant',
-            readerLabel: 'Lecteur',
-            templateId: template.id,
-            scheduleTemplateId: programmeTemplate.id,
-            presetId: preset.id,
-            congregationId,
-            allowedRoles: {
-              create: [
-                { roleId: speakerRole.id, asKind: 'speaker', congregationId },
-                { roleId: readerRole.id, asKind: 'reader', congregationId },
-              ],
-            },
-          },
-        })
-        const service = await tx.templateServicePart.create({
-          data: {
-            name: 'Sono',
-            key: `sound-${stamp}`,
-            order: 1,
-            templateId: template.id,
-            scheduleTemplateId: dutyTemplate.id,
-            presetId: servicePreset.id,
-            congregationId,
-            allowedRoles: { create: [{ roleId: speakerRole.id, congregationId }] },
-          },
-        })
+        const [part] = await tx.$queryRaw<{ id: number }[]>`
+          INSERT INTO "TemplatePart" ("name", "section", "track", "trackOrder", "order", "durationMin",
+            "allowExternalSpeaker", "speakerLabel", "readerLabel", "templateId", "scheduleTemplateId", "presetId",
+            "congregationId")
+          VALUES ('Lecture', 'Joyaux', 'Salle B', 3, 2, 4, true, 'Étudiant', 'Lecteur', ${template.id},
+            ${programmeTemplate.id}, ${preset.id}, ${congregationId})
+          RETURNING "id"`
+        await tx.$executeRaw`INSERT INTO "TemplatePartAllowedRole" ("partId", "roleId", "asKind", "congregationId")
+          VALUES (${part.id}, ${speakerRole.id}, 'speaker', ${congregationId}),
+                 (${part.id}, ${readerRole.id}, 'reader', ${congregationId})`
+        const [service] = await tx.$queryRaw<{ id: number }[]>`
+          INSERT INTO "TemplateServicePart" ("name", "key", "order", "templateId", "scheduleTemplateId", "presetId",
+            "congregationId")
+          VALUES ('Sono', ${`sound-${stamp}`}, 1, ${template.id}, ${dutyTemplate.id}, ${servicePreset.id},
+            ${congregationId})
+          RETURNING "id"`
+        await tx.$executeRaw`INSERT INTO "TemplateServicePartAllowedRole" ("servicePartId", "roleId", "congregationId")
+          VALUES (${service.id}, ${speakerRole.id}, ${congregationId})`
         const event = await tx.event.create({
           data: {
             name: 'Réunion',
@@ -141,55 +197,29 @@ function snapshot(): Promise<Result> {
         const duties = await tx.schedule.create({
           data: { eventId: event.id, key: 'services', kind: 'duty', order: 1, congregationId },
         })
-        await tx.eventPart.create({
-          data: {
-            name: 'Lecture',
-            topic: 'Matthieu 5',
-            note: 'Verset 3',
-            section: 'Joyaux',
-            track: 'Salle B',
-            trackOrder: 3,
-            order: 2,
-            durationMin: 4,
-            speakerLabel: 'Étudiant',
-            readerLabel: 'Lecteur',
-            eventId: event.id,
-            scheduleId: programme.id,
-            partId: part.id,
-            presetId: preset.id,
-            assigneeId: member.id,
-            assistantId: reader.id,
-            allowExternalSpeaker: true,
-            externalSpeakerId: speaker.id,
-            hasConflict: true,
-            congregationId,
-            allowedRoles: {
-              create: [
-                { roleId: speakerRole.id, asKind: 'speaker', congregationId },
-                { roleId: readerRole.id, asKind: 'reader', congregationId },
-              ],
-            },
-          },
-        })
-        await tx.eventPart.create({ data: { name: 'Annonces', eventId: event.id, congregationId } })
-        await tx.eventServicePart.create({
-          data: {
-            name: 'Sono',
-            note: 'Micro 2',
-            order: 1,
-            hasConflict: true,
-            eventId: event.id,
-            scheduleId: duties.id,
-            servicePartId: service.id,
-            presetId: servicePreset.id,
-            assigneeId: member.id,
-            congregationId,
-            allowedRoles: { create: [{ roleId: speakerRole.id, congregationId }] },
-          },
-        })
+        const [eventPart] = await tx.$queryRaw<{ id: number }[]>`
+          INSERT INTO "EventPart" ("name", "topic", "note", "section", "track", "trackOrder", "order", "durationMin",
+            "speakerLabel", "readerLabel", "eventId", "scheduleId", "partId", "presetId", "assigneeId", "assistantId",
+            "allowExternalSpeaker", "externalSpeakerId", "hasConflict", "congregationId")
+          VALUES ('Lecture', 'Matthieu 5', 'Verset 3', 'Joyaux', 'Salle B', 3, 2, 4, 'Étudiant', 'Lecteur', ${event.id},
+            ${programme.id}, ${part.id}, ${preset.id}, ${member.id}, ${reader.id}, true, ${speaker.id}, true,
+            ${congregationId})
+          RETURNING "id"`
+        await tx.$executeRaw`INSERT INTO "EventPartAllowedRole" ("eventPartId", "roleId", "asKind", "congregationId")
+          VALUES (${eventPart.id}, ${speakerRole.id}, 'speaker', ${congregationId}),
+                 (${eventPart.id}, ${readerRole.id}, 'reader', ${congregationId})`
+        await tx.$executeRaw`INSERT INTO "EventPart" ("name", "eventId", "congregationId")
+          VALUES ('Annonces', ${event.id}, ${congregationId})`
+        const [eventService] = await tx.$queryRaw<{ id: number }[]>`
+          INSERT INTO "EventServicePart" ("name", "note", "order", "hasConflict", "eventId", "scheduleId",
+            "servicePartId", "presetId", "assigneeId", "congregationId")
+          VALUES ('Sono', 'Micro 2', 1, true, ${event.id}, ${duties.id}, ${service.id}, ${servicePreset.id},
+            ${member.id}, ${congregationId})
+          RETURNING "id"`
+        await tx.$executeRaw`INSERT INTO "EventServicePartAllowedRole" ("eventServicePartId", "roleId", "congregationId")
+          VALUES (${eventService.id}, ${speakerRole.id}, ${congregationId})`
 
-        const old = await readOldItems(tx, congregationId)
-        const mirrored = await readNewItems(tx, congregationId)
+        const old = await readTables(tx, OLD_READS, congregationId)
 
         // As before the triggers existed: the new tables empty, the old ones full.
         await tx.$executeRawUnsafe('DELETE FROM "Item" WHERE "congregationId" = $1', congregationId)
@@ -201,7 +231,7 @@ function snapshot(): Promise<Result> {
         )
         const backfill = async () => {
           for (const statement of BACKFILL) await tx.$executeRawUnsafe(statement)
-          return readNewItems(tx, congregationId)
+          return readTables(tx, NEW_READS, congregationId)
         }
         const backfilled = await backfill()
         const rerun = await backfill()
@@ -235,25 +265,10 @@ function snapshot(): Promise<Result> {
           congregationId,
           template.id,
         )
-        const damaged = await readNewItems(tx, congregationId)
+        const damaged = await readTables(tx, NEW_READS, congregationId)
         const repaired = await backfill()
 
-        result = {
-          old,
-          mirrored,
-          emptied,
-          backfilled,
-          rerun,
-          damaged,
-          repaired,
-          ids: {
-            member: member.id,
-            reader: reader.id,
-            speakerRole: speakerRole.id,
-            readerRole: readerRole.id,
-            speaker: speaker.id,
-          },
-        }
+        result = { old, emptied, backfilled, rerun, damaged, repaired }
         throw new Rollback()
       })
     } catch (error) {
@@ -270,48 +285,11 @@ afterAll(async () => {
 })
 
 describe('add_items migration', () => {
-  it('reads a fixture with every kind of row, every slot and every column filled', async () => {
-    const { old, ids } = await snapshot()
-
-    expect(old.templateItems).toHaveLength(2)
-    expect(old.items).toHaveLength(3)
-    expect(old.items).toContainEqual(
-      expect.objectContaining({
-        name: 'Lecture',
-        assigneeId: ids.member,
-        assistantId: ids.reader,
-        externalSpeakerId: ids.speaker,
-      }),
-    )
-    for (const roles of [old.itemRoles, old.templateItemRoles]) {
-      expect(roles).toHaveLength(3)
-      expect(roles).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ roleId: ids.readerRole, slot: 'second' }),
-          expect.objectContaining({ roleId: ids.speakerRole, slot: 'main' }),
-        ]),
-      )
-    }
-    // No compared column stays empty in every row, or a copy into the wrong column would pass unseen.
-    for (const rows of [old.templateItems, old.items]) {
-      for (const column of Object.keys(rows[0])) {
-        expect(
-          rows.some(row => row[column] !== null && row[column] !== '' && row[column] !== false),
-          column,
-        ).toBe(true)
-      }
-    }
-  })
-
-  it('mirrors every write of the old tables through the triggers', async () => {
-    const { old, mirrored } = await snapshot()
-
-    expect(mirrored).toEqual(old)
-  })
-
   it('copies what exists into empty tables, and changes nothing on a second run', async () => {
     const { old, emptied, backfilled, rerun } = await snapshot()
 
+    expect(old.templateItems).toHaveLength(2)
+    expect(old.items).toHaveLength(3)
     expect(emptied).toBe(0)
     expect(backfilled).toEqual(old)
     expect(rerun).toEqual(old)
@@ -325,21 +303,6 @@ describe('add_items migration', () => {
     expect(damaged.itemRoles).not.toEqual(old.itemRoles)
     expect(damaged.items).toContainEqual(expect.objectContaining({ name: 'stale' }))
     expect(repaired).toEqual(old)
-  })
-
-  it('refreshes every inserted column on conflict, in every trigger', () => {
-    const lists = triggerColumnLists()
-    const immutable = ['"createdAt"', '"legacyPartId"', '"legacyServiceId"']
-
-    expect(Object.keys(lists).sort()).toEqual([
-      'mirror_event_part',
-      'mirror_event_service_part',
-      'mirror_template_part',
-      'mirror_template_service_part',
-    ])
-    for (const { inserted, refreshed } of Object.values(lists)) {
-      expect(refreshed.sort()).toEqual(inserted.filter(column => !immutable.includes(column)).sort())
-    }
   })
 
   it('isolates the four tables by congregation', async () => {

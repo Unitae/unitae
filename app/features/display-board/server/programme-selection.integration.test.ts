@@ -72,7 +72,6 @@ async function read(): Promise<Read> {
               name,
               startDate: days(n),
               endDate: days(n),
-              status: 'released',
               templateId: kindId,
               congregationId,
             },

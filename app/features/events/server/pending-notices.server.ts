@@ -7,9 +7,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 /**
  * Cancels the assignment notices still waiting for these items: they are going, or going back to a draft, and nobody
  * should be told about them. Not those telling someone they no longer have one (a batch's): they had it, and do not.
- * Returns how many were cancelled. A notice the previous image wrote during the rollout
- * names the old row (plan T12), so it is found through the items' legacy keys. Never runs an empty `in: []`, which a
- * refactor could turn into every pending notice of the congregation.
+ * Returns how many were cancelled. Never runs an empty `in: []`, which a refactor could turn into every pending notice
+ * of the congregation.
  */
 export async function cancelPendingAssignmentNotices(
   db: TransactionClient,
@@ -17,22 +16,13 @@ export async function cancelPendingAssignmentNotices(
   itemIds: number[],
 ): Promise<number> {
   if (itemIds.length === 0) return 0
-  const legacy = await db.item.findMany({
-    where: { id: { in: itemIds }, congregationId },
-    select: { legacyPartId: true, legacyServiceId: true },
-  })
-  const partIds = legacy.flatMap(item => (item.legacyPartId == null ? [] : [item.legacyPartId]))
-  const serviceIds = legacy.flatMap(item => (item.legacyServiceId == null ? [] : [item.legacyServiceId]))
   const result = await db.notificationEvent.updateMany({
     where: {
       congregationId,
       status: 'pending',
       type: { not: PROGRAMME_ASSIGNMENT_TYPE.unassigned },
-      OR: [
-        { entityType: 'Item', entityId: { in: itemIds } },
-        ...(partIds.length > 0 ? [{ entityType: 'EventPart', entityId: { in: partIds } }] : []),
-        ...(serviceIds.length > 0 ? [{ entityType: 'EventServicePart', entityId: { in: serviceIds } }] : []),
-      ],
+      entityType: 'Item',
+      entityId: { in: itemIds },
     },
     data: { status: 'cancelled', processedAt: new Date() },
   })
@@ -43,7 +33,7 @@ export async function cancelPendingAssignmentNotices(
  * Who among these targets has a « vous êtes assigné » still waiting out its debounce on these items. On a schedule's
  * first publication they were never told; after a withdraw and a republish they may have been, since sent notices
  * are cleaned up after seven days: the caller decides (deleteSchedule). Read before the notices are cancelled;
- * matched by item and by the account a notice goes to, the item's legacy keys included (plan T12).
+ * matched by item and by the account a notice goes to.
  */
 export async function awaitingAssignedNotice<T extends { entityId: number; memberId: number }>(
   db: TransactionClient,
@@ -52,28 +42,16 @@ export async function awaitingAssignedNotice<T extends { entityId: number; membe
 ): Promise<(target: T) => boolean> {
   if (targets.length === 0) return () => false
   const itemIds = [...new Set(targets.map(target => target.entityId))]
-  const items = await db.item.findMany({
-    where: { id: { in: itemIds }, congregationId },
-    select: { id: true, legacyPartId: true, legacyServiceId: true },
-  })
-  const itemOf = new Map<string, number>()
-  for (const item of items) {
-    itemOf.set(`Item:${item.id}`, item.id)
-    if (item.legacyPartId != null) itemOf.set(`EventPart:${item.legacyPartId}`, item.id)
-    if (item.legacyServiceId != null) itemOf.set(`EventServicePart:${item.legacyServiceId}`, item.id)
-  }
   const notices = await db.notificationEvent.findMany({
     where: {
       congregationId,
       status: 'pending',
       type: PROGRAMME_ASSIGNMENT_TYPE.assigned,
       recipientId: { not: null },
-      OR: [...itemOf.keys()].map(key => {
-        const [entityType, id] = key.split(':')
-        return { entityType, entityId: Number(id) }
-      }),
+      entityType: 'Item',
+      entityId: { in: itemIds },
     },
-    select: { entityType: true, entityId: true, recipientId: true },
+    select: { entityId: true, recipientId: true },
   })
   if (notices.length === 0) return () => false
   const accounts = await db.userAccount.findMany({
@@ -81,8 +59,7 @@ export async function awaitingAssignedNotice<T extends { entityId: number; membe
     select: { id: true, memberId: true },
   })
   const memberOf = new Map(accounts.map(account => [account.id, account.memberId]))
-  const keyOf = (notice: (typeof notices)[number]) =>
-    `${itemOf.get(`${notice.entityType}:${notice.entityId}`)}:${memberOf.get(notice.recipientId ?? 0)}`
+  const keyOf = (notice: (typeof notices)[number]) => `${notice.entityId}:${memberOf.get(notice.recipientId ?? 0)}`
   const waiting = new Set(notices.map(keyOf))
   return target => waiting.has(`${target.entityId}:${target.memberId}`)
 }

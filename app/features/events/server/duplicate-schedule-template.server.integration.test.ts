@@ -60,7 +60,6 @@ const partShape = {
   readerLabel: true,
   presetId: true,
   allowExternalSpeaker: true,
-  templateId: true,
   allowedRoles: { select: { roleId: true, slot: true }, orderBy: { slot: 'asc' } },
   rooms: { select: { room: { select: { key: true, name: true } } }, orderBy: { roomId: 'asc' } },
 } as const
@@ -86,7 +85,7 @@ describe('duplicateScheduleTemplate', () => {
         data: { name: 'Salle B', order: 1, scheduleTemplateId: source.id, congregationId },
       })
       const base = { track: '', scheduleTemplateId: source.id, congregationId }
-      const reading = await tx.templatePart.create({
+      const reading = await tx.templateItem.create({
         data: {
           ...base,
           name: 'Lecture',
@@ -94,21 +93,19 @@ describe('duplicateScheduleTemplate', () => {
           order: 0,
           durationMin: 4,
           speakerLabel: 'Lecteur',
-          templateId: kind,
         },
       })
-      const prayer = await tx.templatePart.create({
+      const prayer = await tx.templateItem.create({
         data: { ...base, name: 'Prière', section: '', order: 1, readerLabel: 'Frère' },
       })
       // A role in the reader's slot: the copy keeps each role's slot.
-      await tx.templatePartAllowedRole.create({
-        data: { partId: prayer.id, roleId: role, asKind: 'reader', congregationId },
+      await tx.templateItemAllowedRole.create({
+        data: { itemId: prayer.id, roleId: role, slot: 'second', congregationId },
       })
-      await tx.templatePartAllowedRole.create({
-        data: { partId: reading.id, roleId: role, asKind: 'speaker', congregationId },
+      await tx.templateItemAllowedRole.create({
+        data: { itemId: reading.id, roleId: role, slot: 'main', congregationId },
       })
-      // The main room's row comes with the part (its trigger): Salle B is added beside it.
-      await tx.templatePartRoom.create({ data: { templatePartId: reading.id, roomId: salleB.id, congregationId } })
+      await tx.templateItemRoom.create({ data: { templateItemId: reading.id, roomId: salleB.id, congregationId } })
       const before = await tx.templateItem.count({ where: { scheduleTemplateId: source.id } })
 
       const result = await duplicateScheduleTemplate(db, source.id, congregationId, actorId)
@@ -155,7 +152,6 @@ describe('duplicateScheduleTemplate', () => {
         readerLabel: null,
         presetId: null,
         allowExternalSpeaker: false,
-        templateId: null,
         allowedRoles: [{ roleId: read.role, slot: 'main' }],
         rooms: [{ room: { key: 'main', name: 'Auditorium' } }, { room: { key: null, name: 'Salle B' } }],
       },
@@ -168,7 +164,6 @@ describe('duplicateScheduleTemplate', () => {
         readerLabel: 'Frère',
         presetId: null,
         allowExternalSpeaker: false,
-        templateId: null,
         allowedRoles: [{ roleId: read.role, slot: 'second' }],
         // Every part is held in the main room, as its source.
         rooms: [{ room: { key: 'main', name: 'Auditorium' } }],
@@ -181,11 +176,11 @@ describe('duplicateScheduleTemplate', () => {
     const read = await inCongregation(async (tx, db, congregationId, actorId) => {
       const role = (await tx.role.create({ data: { key: `r-${congregationId}`, name: 'Sono', congregationId } })).id
       const source = await tx.scheduleTemplate.create({ data: { key: 'services', kind: 'duty', congregationId } })
-      const service = await tx.templateServicePart.create({
+      const service = await tx.templateItem.create({
         data: { name: 'Micro', key: 'micro', order: 2, scheduleTemplateId: source.id, congregationId },
       })
-      await tx.templateServicePartAllowedRole.create({
-        data: { servicePartId: service.id, roleId: role, congregationId },
+      await tx.templateItemAllowedRole.create({
+        data: { itemId: service.id, roleId: role, slot: 'main', congregationId },
       })
       const first = await duplicateScheduleTemplate(db, source.id, congregationId, actorId)
       const second = await duplicateScheduleTemplate(db, source.id, congregationId, actorId)
@@ -196,7 +191,7 @@ describe('duplicateScheduleTemplate', () => {
       })
       const services = await tx.templateItem.findMany({
         where: { scheduleTemplateId: first?.id ?? -1 },
-        select: { name: true, order: true, templateId: true, allowedRoles: { select: { roleId: true } } },
+        select: { name: true, order: true, allowedRoles: { select: { roleId: true } } },
       })
       return { names, services, role }
     })
@@ -204,9 +199,7 @@ describe('duplicateScheduleTemplate', () => {
       { name: 'Services (copie)', key: null },
       { name: 'Services (copie 2)', key: null },
     ])
-    expect(read.services).toEqual([
-      { name: 'Micro', order: 2, templateId: null, allowedRoles: [{ roleId: read.role }] },
-    ])
+    expect(read.services).toEqual([{ name: 'Micro', order: 2, allowedRoles: [{ roleId: read.role }] }])
   })
 
   it('answers null for a template it cannot read', async () => {

@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // Services have an order of their own, like parts: a template's services in the order its programmes start with, an
 // event's in the order they print. Every writer keeps it: a service added goes last, a copy keeps its source's order.
@@ -30,7 +30,6 @@ const { TEMPLATE_SERVICE_ITEMS } = await import('./template-item-reads.server')
 const { getEventProgramme } = await import('./event-part-assignments.server')
 const { duplicateTemplate } = await import('./duplicate-template.server')
 const { kindTemplate, TEMPLATE_INCLUDE } = await import('./give-programme.server')
-const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
 const { createMeetingProgramme } = await import('./create-meeting-programme.server')
 const { seedDefaultTemplates } = await import('./seed-templates.server')
 
@@ -49,8 +48,9 @@ beforeAll(async () => {
       await tx.userAccount.create({ data: { email: `order-${ts}@test.com`, password: 'x', congregationId } })
     ).id
     ids.template = (
-      await tx.eventTemplate.create({ data: { name: 'Semaine', key: `semaine-${ts}`, weekDay: 4, congregationId } })
+      await tx.eventTemplate.create({ data: { name: 'Semaine', key: `semaine-${ts}`, congregationId } })
     ).id
+    const dutyOf = await dutyScheduleTemplate(tx, ids.template, congregationId)
     // An order the names and the ids do not follow, with uneven gaps: whoever copies them must copy the values.
     for (const [name, order] of [
       ['Accueil', 30],
@@ -58,8 +58,8 @@ beforeAll(async () => {
       ['Nettoyage', 45],
       ['Estrade', 12],
     ] as const) {
-      await tx.templateServicePart.create({
-        data: { name, key: name.toLowerCase(), order, templateId: ids.template, congregationId },
+      await tx.templateItem.create({
+        data: { name, key: name.toLowerCase(), order, scheduleTemplateId: dutyOf, congregationId },
       })
     }
   })
@@ -70,6 +70,8 @@ afterAll(async () => {
     if (!congregationId) continue
     await withScope(congregationId, async tx => {
       await tx.event.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.partPreset.deleteMany({})
       await tx.userAccount.deleteMany({})
@@ -80,6 +82,19 @@ afterAll(async () => {
   }
   await testDb.$disconnect()
 })
+
+/** A kind's duty schedule template, which its services are the items of. */
+async function dutyScheduleTemplate(tx: Tx, kindId: number, congregationId: number): Promise<number> {
+  const created = await tx.scheduleTemplate.create({
+    data: {
+      key: 'services',
+      kind: 'duty',
+      congregationId,
+      eventKinds: { create: { eventKindId: kindId, congregationId } },
+    },
+  })
+  return created.id
+}
 
 const BY_ORDER = { orderBy: [{ order: 'asc' as const }, { id: 'asc' as const }], select: { name: true, order: true } }
 
@@ -93,7 +108,10 @@ function eventServices(tx: Tx, eventId: number) {
 
 function templateServices(tx: Tx, templateId: number) {
   return tx.templateItem
-    .findMany({ where: { templateId, AND: [TEMPLATE_SERVICE_ITEMS] }, ...BY_ORDER })
+    .findMany({
+      where: { AND: [TEMPLATE_SERVICE_ITEMS], scheduleTemplate: { eventKinds: { some: { eventKindId: templateId } } } },
+      ...BY_ORDER,
+    })
     .then(rows => rows.map(row => `${row.order} ${row.name}`))
 }
 
@@ -144,11 +162,11 @@ describe('the order of services', () => {
       const template = await tx.eventTemplate.create({
         data: { name: 'Week-end', key: `weekend-${ts}`, congregationId: ids.cong },
       })
+      const weekendDuties = await dutyScheduleTemplate(tx, template.id, ids.cong)
       // Already there, at 10: a new service goes after it, not at 0 before it.
-      const oldSono = await tx.templateServicePart.create({
-        data: { name: 'Sono', key: 'sono', order: 10, templateId: template.id, congregationId: ids.cong },
+      const sono = await tx.templateItem.create({
+        data: { name: 'Sono', key: 'sono', order: 10, scheduleTemplateId: weekendDuties, congregationId: ids.cong },
       })
-      const sono = await tx.templateItem.findFirstOrThrow({ where: { legacyServiceId: oldSono.id } })
       await upsertTemplateServicePart(
         tx,
         template.id,
@@ -172,7 +190,6 @@ describe('the order of services', () => {
   // A copy uses the same schedule templates (user, 2026-11-27): its meetings get the services in the same order.
   it('keeps the order in a duplicated template', async () => {
     const names = await withScope(ids.cong, async tx => {
-      await syncTemplateScheduleTemplates(tx, ids.template, ids.cong)
       const copy = await duplicateTemplate(tx, ids.template, ids.cong, ids.actor, {
         today: '2026-12-03',
         withRepetitions: false,
@@ -188,16 +205,20 @@ describe('the order of services', () => {
   // Created in one order, ordered in another: a reader that sorted by id, by name, or not at all would show it.
   it('shows the services in their order on the event and template pages', async () => {
     const read = await withScope(ids.cong, async tx => {
-      const event = await newEvent(tx, 'Lecture')
-      for (const [name, order] of [
-        ['Nettoyage', 20],
-        ['Accueil', 10],
-        ['Zoom', 0],
-      ] as const) {
-        await tx.eventServicePart.create({ data: { name, order, eventId: event.id, congregationId: ids.cong } })
-      }
-      await settleFixtureSchedules(tx as never, ids.cong)
-      const page = await getEventProgramme(tx, event.id, ids.cong)
+      const { eventId } = await writeFixtureEvent(
+        tx,
+        ids.cong,
+        { name: 'Lecture', startDate: DAY, endDate: DAY, createdById: ids.actor },
+        {
+          schedules: [{ kind: 'duty' }],
+          items: [
+            { name: 'Nettoyage', kind: 'duty', order: 20 },
+            { name: 'Accueil', kind: 'duty', order: 10 },
+            { name: 'Zoom', kind: 'duty', order: 0 },
+          ],
+        },
+      )
+      const page = await getEventProgramme(tx, eventId, ids.cong)
       const template = await getTemplateById(tx, ids.template, ids.cong)
       return {
         event: page?.eventServiceParts.map(service => service.name),
@@ -211,33 +232,26 @@ describe('the order of services', () => {
     })
   })
 
-  // Ties go by the old row's id (order_services), and a programme's parts with the same order and track position too,
-  // even where the items were written in another order than the rows they mirror.
-  it('breaks ties by the order the old rows were created in, whatever their items’ ids, then the app’s own items', async () => {
+  // Ties go by the item's id, after the position and a part's track position (D6): what was written first comes first.
+  it('breaks ties by item id, after the position and a part’s track', async () => {
     const read = await withScope(ids.cong, async tx => {
-      const event = await newEvent(tx, 'Égalités')
-      const congregationId = ids.cong
-      const first = await tx.eventServicePart.create({
-        data: { name: 'A', order: 0, eventId: event.id, congregationId },
-      })
-      await tx.eventServicePart.create({ data: { name: 'B', order: 0, eventId: event.id, congregationId } })
-      const lead = await tx.eventPart.create({ data: { name: 'P1', order: 5, eventId: event.id, congregationId } })
-      await tx.eventPart.create({ data: { name: 'P2', order: 5, eventId: event.id, congregationId } })
-      await tx.eventPart.create({ data: { name: 'P0', order: 5, trackOrder: 1, eventId: event.id, congregationId } })
-      await settleFixtureSchedules(tx as never, congregationId)
-      // A duty the app made (no old row), tied with A and B, written before the copies below: its id is lower than theirs.
-      const b = await tx.item.findFirstOrThrow({ where: { eventId: event.id, name: 'B' } })
-      await tx.item.create({
-        data: { name: 'C', order: 0, eventId: event.id, scheduleId: b.scheduleId, congregationId },
-      })
-      // The first row of each pair gets its item copied to a newer id than the second's, as a backfill in another order
-      // would have left it.
-      for (const where of [{ legacyServiceId: first.id }, { legacyPartId: lead.id }]) {
-        const { id: _id, ...item } = await tx.item.findUniqueOrThrow({ where })
-        await tx.item.delete({ where })
-        await tx.item.create({ data: item })
-      }
-      const page = await getEventProgramme(tx, event.id, congregationId)
+      const { eventId } = await writeFixtureEvent(
+        tx,
+        ids.cong,
+        { name: 'Égalités', startDate: DAY, endDate: DAY, createdById: ids.actor },
+        {
+          schedules: [{ kind: 'duty' }, { kind: 'programme' }],
+          items: [
+            { name: 'A', kind: 'duty', order: 0 },
+            { name: 'B', kind: 'duty', order: 0 },
+            { name: 'C', kind: 'duty', order: 0 },
+            { name: 'P1', kind: 'programme', order: 5 },
+            { name: 'P2', kind: 'programme', order: 5 },
+            { name: 'P0', kind: 'programme', order: 5, trackOrder: 1 },
+          ],
+        },
+      )
+      const page = await getEventProgramme(tx, eventId, ids.cong)
       return {
         services: page?.eventServiceParts.map(service => service.name),
         parts: page?.eventParts.map(part => part.name),
@@ -252,7 +266,10 @@ describe('the order of services', () => {
       await seedDefaultTemplates(tx, ids.seededCong, 'fr')
       const template = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
       const rows = await tx.templateItem.findMany({
-        where: { templateId: template.id, AND: [TEMPLATE_SERVICE_ITEMS] },
+        where: {
+          AND: [TEMPLATE_SERVICE_ITEMS],
+          scheduleTemplate: { eventKinds: { some: { eventKindId: template.id } } },
+        },
         orderBy: { id: 'asc' },
         select: { key: true, order: true },
       })

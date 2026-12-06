@@ -5,10 +5,10 @@ import { COUNTED_EVENT, itemsPerRoom, VISIBLE_ITEM } from '~/features/events'
 import {
   getNextDaysOffs,
   ITEM_ROOMS,
+  ITEM_TIE_BREAK,
   PART_CONFLICT_OF,
   PART_ITEMS,
   PART_ITEMS_BY_DATE,
-  PART_TIE_BREAK,
   publicItemId,
   SERVICE_ITEM_ORDER,
   SERVICE_ITEMS,
@@ -226,7 +226,7 @@ export async function getNextMeeting(
       },
       // The old query's order, by position alone (never the track's, unlike PART_ITEM_ORDER), the item's id breaking a
       // tie it left to Postgres.
-      orderBy: [{ order: 'asc' }, ...PART_TIE_BREAK],
+      orderBy: [{ order: 'asc' }, ...ITEM_TIE_BREAK],
     }),
     db.item.findMany({
       where: { eventId: event.id, ...SERVICE_ITEMS, ...VISIBLE_ITEM },

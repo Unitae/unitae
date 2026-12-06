@@ -1,9 +1,12 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { ensureKindScheduleTemplate } from '~/features/events/index.server'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
+import { setItemPeople } from '~/tests/helpers/part-people'
 import { setScheduleResponsible } from '~/tests/helpers/schedule-responsible'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -20,12 +23,6 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
     return fn(tx)
   })
 }
-
-// The readers hand out item ids: a part or a service written to the old tables is read as the item it mirrors.
-const itemIdOfPart = async (tx: Tx, legacyPartId: number) =>
-  (await tx.item.findUniqueOrThrow({ where: { legacyPartId }, select: { id: true } })).id
-const itemIdOfService = async (tx: Tx, legacyServiceId: number) =>
-  (await tx.item.findUniqueOrThrow({ where: { legacyServiceId }, select: { id: true } })).id
 
 const ts = Date.now()
 let congregationId: number
@@ -143,87 +140,56 @@ beforeAll(async () => {
       data: { name: 'Midweek', key: `midweek-${ts}`, color: '#00aa00', attendanceKind: 'midweek', congregationId },
     })
 
-    const futureEvent = await tx.event.create({
-      data: {
+    const future = await writeFixtureEvent(
+      tx,
+      congregationId,
+      {
         name: `Future Meeting ${ts}`,
         templateId: eventKind.id,
         startDate: new Date('2027-06-01T19:00:00Z'),
         endDate: new Date('2027-06-01T21:00:00Z'),
         createdById: aliceAccountId,
-        congregationId,
-        status: 'released',
       },
-    })
-
-    await tx.eventPart.create({
-      data: {
-        eventId: futureEvent.id,
-        assigneeId: aliceId,
-        assistantId: bobId,
-        name: 'Talk',
-        section: 'main',
-        order: 1,
-        topic: 'Love',
-        durationMin: 10,
-        congregationId,
+      {
+        schedules: [
+          { kind: 'programme', status: 'published' },
+          { kind: 'duty', status: 'published' },
+        ],
+        items: [
+          { name: 'Talk', order: 1, section: 'main', topic: 'Love', durationMin: 10 },
+          { name: 'Reading', order: 2, section: 'main' },
+          { name: 'Public talk', order: 3, section: 'main', allowExternalSpeaker: true },
+          { name: 'Sound', kind: 'duty' },
+        ],
       },
-    })
-
-    await tx.eventPart.create({
-      data: {
-        eventId: futureEvent.id,
-        assigneeId: bobId,
-        name: 'Reading',
-        section: 'main',
-        order: 2,
-        congregationId,
-      },
-    })
-
+    )
+    const [talkId, readingId, publicId, soundId] = future.itemIds as [number, number, number, number]
+    await setItemPeople(tx, talkId, { assigneeId: aliceId, assistantId: bobId })
+    await setItemPeople(tx, readingId, { assigneeId: bobId })
     // A visiting speaker holds this part instead of a member.
     const visitor = await tx.externalSpeaker.create({ data: { name: 'Paul Visiteur', congregationId } })
-    await tx.eventPart.create({
-      data: {
-        eventId: futureEvent.id,
-        externalSpeakerId: visitor.id,
-        allowExternalSpeaker: true,
-        name: 'Public talk',
-        section: 'main',
-        order: 3,
-        congregationId,
-      },
-    })
-
-    await tx.eventServicePart.create({
-      data: {
-        eventId: futureEvent.id,
-        assigneeId: bobId,
-        name: 'Sound',
-        congregationId,
-      },
-    })
+    await setItemPeople(tx, publicId, { externalSpeakerId: visitor.id })
+    await setItemPeople(tx, soundId, { assigneeId: bobId })
 
     // Past meeting of a counted type (should not appear in getNextMeeting)
-    const past = await tx.event.create({
-      data: {
+    const past = await writeFixtureEvent(
+      tx,
+      congregationId,
+      {
         name: `Past Meeting ${ts}`,
         templateId: eventKind.id,
         startDate: new Date('2025-01-01T19:00:00Z'),
         endDate: new Date('2025-01-01T21:00:00Z'),
         createdById: aliceAccountId,
-        congregationId,
-        status: 'released',
       },
-    })
-    pastEventId = past.id
-    await settleFixtureSchedules(tx as never, congregationId)
+      {},
+    )
+    pastEventId = past.eventId
   })
 })
 
 afterAll(async () => {
   await withScope(congregationId, async tx => {
-    await tx.eventServicePart.deleteMany({ where: { congregationId } })
-    await tx.eventPart.deleteMany({ where: { congregationId } })
     await tx.externalSpeaker.deleteMany({ where: { congregationId } })
     await tx.event.deleteMany({ where: { congregationId } })
     await tx.eventTemplate.deleteMany({ where: { congregationId } })
@@ -350,63 +316,50 @@ describe('getConflictingAssignments (integration)', () => {
       const eventKind = await tx.eventTemplate.findFirstOrThrow({
         where: { congregationId: cong, key: { not: 'day-off' } },
       })
-      const event = await tx.event.create({
-        data: {
+      const parts = opts.eventParts ?? []
+      const services = opts.eventServiceParts ?? []
+      const written = await writeFixtureEvent(
+        tx,
+        cong,
+        {
           name: opts.name,
           templateId: eventKind.id,
           startDate: opts.startDate,
           endDate: opts.endDate ?? new Date(opts.startDate.getTime() + 2 * 60 * 60 * 1000),
           createdById: opts.createdById ?? aliceAccountId,
-          congregationId: cong,
-          // Every publisher-facing query reads published schedules only: released, the fixture's schedules come
-          // out published when settleFixtureSchedules settles them.
-          status: 'released',
         },
-      })
-      const partIds = await Promise.all(
-        (opts.eventParts ?? []).map(async (p, i) => {
-          const created = await tx.eventPart.create({
-            data: {
-              eventId: event.id,
-              assigneeId: p.assigneeId ?? null,
-              assistantId: p.assistantId ?? null,
-              name: p.name ?? `Part ${i}`,
-              section: 'main',
-              order: i,
-              hasConflict: p.hasConflict ?? false,
-              congregationId: cong,
-            },
-          })
-          return created.id
-        }),
+        {
+          schedules: [
+            ...(parts.length ? [{ kind: 'programme' as const, status: 'published' as const }] : []),
+            ...(services.length ? [{ kind: 'duty' as const, status: 'published' as const }] : []),
+          ],
+          items: [
+            ...parts.map((p, i) => ({ name: p.name ?? `Part ${i}`, order: i, section: 'main' })),
+            ...services.map(sr => ({ name: sr.name ?? 'Service', kind: 'duty' as const })),
+          ],
+        },
       )
-      const servicePartIds = await Promise.all(
-        (opts.eventServiceParts ?? []).map(async sr => {
-          const created = await tx.eventServicePart.create({
-            data: {
-              eventId: event.id,
-              assigneeId: sr.assigneeId,
-              name: sr.name ?? 'Service',
-              hasConflict: sr.hasConflict ?? false,
-              congregationId: cong,
-            },
-          })
-          return created.id
-        }),
-      )
-      await settleFixtureSchedules(tx as never, cong)
-      return {
-        eventId: event.id,
-        partIds: await Promise.all(partIds.map(id => itemIdOfPart(tx, id))),
-        servicePartIds: await Promise.all(servicePartIds.map(id => itemIdOfService(tx, id))),
+      const partIds = written.itemIds.slice(0, parts.length)
+      const servicePartIds = written.itemIds.slice(parts.length)
+      for (const [index, p] of parts.entries()) {
+        await setItemPeople(tx, partIds[index] as number, {
+          assigneeId: p.assigneeId ?? null,
+          assistantId: p.assistantId ?? null,
+          hasConflict: p.hasConflict ?? false,
+        })
       }
+      for (const [index, sr] of services.entries()) {
+        await setItemPeople(tx, servicePartIds[index] as number, {
+          assigneeId: sr.assigneeId,
+          hasConflict: sr.hasConflict ?? false,
+        })
+      }
+      return { eventId: written.eventId, partIds, servicePartIds }
     })
   }
 
   async function cleanupEvent(eventId: number, cong: number = congregationId) {
     await withScope(cong, async tx => {
-      await tx.eventServicePart.deleteMany({ where: { eventId, congregationId: cong } })
-      await tx.eventPart.deleteMany({ where: { eventId, congregationId: cong } })
       await tx.event.delete({ where: { id_congregationId: { id: eventId, congregationId: cong } } })
     })
   }
@@ -533,36 +486,30 @@ describe('getConflictingAssignments (integration)', () => {
           congregationId: otherCong.id,
         },
       })
-      const event = await tx.event.create({
-        data: {
+      const written = await writeFixtureEvent(
+        tx,
+        otherCong.id,
+        {
           name: 'Other Cong Event',
           templateId: otherKind.id,
           startDate: new Date('2027-11-01T19:00:00Z'),
           endDate: new Date('2027-11-01T21:00:00Z'),
           createdById: otherAccount.id,
-          congregationId: otherCong.id,
-          status: 'released',
         },
-      })
+        {
+          schedules: [{ kind: 'programme', status: 'published' }],
+          items: [{ name: 'Discours', order: 1, section: 'main' }],
+        },
+      )
       // Same numeric id range as Alice — guarantees that without RLS the other-cong row would match
-      const part = await tx.eventPart.create({
-        data: {
-          eventId: event.id,
-          assigneeId: otherMember.id,
-          name: 'Discours',
-          section: 'main',
-          order: 1,
-          hasConflict: true,
-          congregationId: otherCong.id,
-        },
-      })
-      await settleFixtureSchedules(tx as never, otherCong.id)
+      const [partItemId] = written.itemIds as [number]
+      await setItemPeople(tx, partItemId, { assigneeId: otherMember.id, hasConflict: true })
       return {
         otherKindId: otherKind.id,
         otherMemberId: otherMember.id,
         otherAccountId: otherAccount.id,
-        eventId: event.id,
-        partId: part.id,
+        eventId: written.eventId,
+        partId: partItemId,
       }
     })
 
@@ -577,9 +524,6 @@ describe('getConflictingAssignments (integration)', () => {
       expect(aliceFromHerCong).toBeNull()
     } finally {
       await withScope(otherCong.id, async tx => {
-        await tx.eventPart.delete({
-          where: { id_congregationId: { id: otherSeed.partId, congregationId: otherCong.id } },
-        })
         await tx.event.delete({
           where: { id_congregationId: { id: otherSeed.eventId, congregationId: otherCong.id } },
         })
@@ -607,46 +551,36 @@ describe('getConflictingAssignments (integration)', () => {
           congregationId,
         },
       })
-      const event = await tx.event.create({
-        data: {
+      const written = await writeFixtureEvent(
+        tx,
+        congregationId,
+        {
           name: 'Invariant Event',
           templateId: template.id,
           startDate: new Date('2027-12-01T19:00:00Z'),
           endDate: new Date('2027-12-01T21:00:00Z'),
           createdById: aliceAccountId,
-          congregationId,
-          status: 'released',
         },
-      })
+        {
+          schedules: [
+            { kind: 'programme', status: 'published' },
+            { kind: 'duty', status: 'published' },
+          ],
+          items: [
+            { name: 'Discours', order: 1, section: 'main' },
+            { name: 'Son', kind: 'duty' },
+          ],
+        },
+      )
       // Pre-set the flag to true to simulate a stale conflict left over from a now-deleted day-off.
-      const part = await tx.eventPart.create({
-        data: {
-          eventId: event.id,
-          assigneeId: aliceId,
-          name: 'Discours',
-          section: 'main',
-          order: 1,
-          hasConflict: true,
-          congregationId,
-        },
-      })
-      const servicePart = await tx.eventServicePart.create({
-        data: {
-          eventId: event.id,
-          assigneeId: aliceId,
-          name: 'Son',
-          hasConflict: true,
-          congregationId,
-        },
-      })
-      await settleFixtureSchedules(tx as never, congregationId)
+      const [partId, servicePartId] = written.itemIds as [number, number]
+      await setItemPeople(tx, partId, { assigneeId: aliceId, hasConflict: true })
+      await setItemPeople(tx, servicePartId, { assigneeId: aliceId, hasConflict: true })
       return {
         templateId: template.id,
-        eventId: event.id,
-        partId: await itemIdOfPart(tx, part.id),
-        servicePartId: await itemIdOfService(tx, servicePart.id),
-        oldPartId: part.id,
-        oldServicePartId: servicePart.id,
+        eventId: written.eventId,
+        partId,
+        servicePartId,
       }
     })
 
@@ -682,12 +616,6 @@ describe('getConflictingAssignments (integration)', () => {
       expect(after).toBeNull()
     } finally {
       await withScope(congregationId, async tx => {
-        await tx.eventServicePart.delete({
-          where: { id_congregationId: { id: setup.oldServicePartId, congregationId } },
-        })
-        await tx.eventPart.delete({
-          where: { id_congregationId: { id: setup.oldPartId, congregationId } },
-        })
         await tx.event.delete({ where: { id_congregationId: { id: setup.eventId, congregationId } } })
         await tx.eventTemplate.delete({
           where: { id_congregationId: { id: setup.templateId, congregationId } },
@@ -718,41 +646,33 @@ describe('getConflictingAssignments (integration)', () => {
       await tx.userRoleAssignment.create({
         data: { userId: bobAccountId, roleId: responsibleRole.id, kind: 'leader', congregationId },
       })
-      await tx.templateResponsible.create({
-        data: {
-          templateId: template.id,
-          roleId: responsibleRole.id,
-          congregationId,
-        },
-      })
       // As Réglages does: the template holds a part, so it has a programme schedule template, which takes Bob's role
       // (plan §10, « Modèles de planning »).
-      await tx.templatePart.create({ data: { name: 'Discours', order: 0, templateId: template.id, congregationId } })
-      await setScheduleResponsible(tx as never, template.id, responsibleRole.id, congregationId)
-      const event = await tx.event.create({
-        data: {
+      const scheduleTemplateId = (await ensureKindScheduleTemplate(
+        tx,
+        template.id,
+        congregationId,
+        ScheduleKind.Programme,
+      )) as number
+      await setScheduleResponsible(tx, template.id, responsibleRole.id, congregationId)
+      const written = await writeFixtureEvent(
+        tx,
+        congregationId,
+        {
           name: 'Responsible Invariant Event',
           templateId: template.id,
           startDate: new Date('2028-01-05T19:00:00Z'),
           endDate: new Date('2028-01-05T21:00:00Z'),
           createdById: aliceAccountId,
-          congregationId,
-          status: 'released',
         },
-      })
-      const part = await tx.eventPart.create({
-        data: {
-          eventId: event.id,
-          assigneeId: aliceId,
-          name: 'Discours',
-          section: 'main',
-          order: 1,
-          hasConflict: true,
-          congregationId,
+        {
+          schedules: [{ kind: 'programme', status: 'published', scheduleTemplateId }],
+          items: [{ name: 'Discours', order: 1, section: 'main' }],
         },
-      })
-      await settleFixtureSchedules(tx as never, congregationId)
-      return { templateId: template.id, eventId: event.id, partId: part.id }
+      )
+      const [partId] = written.itemIds as [number]
+      await setItemPeople(tx, partId, { assigneeId: aliceId, hasConflict: true })
+      return { templateId: template.id, eventId: written.eventId, partId }
     })
 
     try {
@@ -767,7 +687,7 @@ describe('getConflictingAssignments (integration)', () => {
       // (either the absence went away or the assignment was reassigned).
       // A part's conflict lives on its row (parallel rooms R5).
       await withScope(congregationId, tx =>
-        tx.itemRoom.updateMany({ where: { item: { legacyPartId: setup.partId } }, data: { hasConflict: false } }),
+        tx.itemRoom.updateMany({ where: { itemId: setup.partId }, data: { hasConflict: false } }),
       )
 
       const after = await withScope(congregationId, tx =>
@@ -776,11 +696,7 @@ describe('getConflictingAssignments (integration)', () => {
       expect(after).toEqual({ count: 0, absenteeNames: [], totalAbsenteesCount: 0 })
     } finally {
       await withScope(congregationId, async tx => {
-        await tx.eventPart.delete({
-          where: { id_congregationId: { id: setup.partId, congregationId } },
-        })
         await tx.event.delete({ where: { id_congregationId: { id: setup.eventId, congregationId } } })
-        await tx.templateResponsible.deleteMany({ where: { templateId: setup.templateId } })
         await tx.userRoleAssignment.deleteMany({ where: { userId: bobAccountId } })
         await tx.role.deleteMany({ where: { key: `resp-invariant-role-${ts}` } })
         await tx.eventTemplate.delete({
@@ -796,30 +712,24 @@ describe('getConflictingAssignments (integration)', () => {
   // the filter (the non-manager path is covered by unit tests).
   it('getResponsibleConflicts includes untemplated events for ProgramManager users', async () => {
     const setup = await withScope(congregationId, async tx => {
-      const event = await tx.event.create({
-        data: {
+      const written = await writeFixtureEvent(
+        tx,
+        congregationId,
+        {
           name: 'Untemplated Manager Event',
           templateId: null,
           startDate: new Date('2028-02-10T19:00:00Z'),
           endDate: new Date('2028-02-10T21:00:00Z'),
           createdById: aliceAccountId,
-          congregationId,
-          status: 'released',
         },
-      })
-      const part = await tx.eventPart.create({
-        data: {
-          eventId: event.id,
-          assigneeId: aliceId,
-          name: 'Custom part',
-          section: 'main',
-          order: 1,
-          hasConflict: true,
-          congregationId,
+        {
+          schedules: [{ kind: 'programme', status: 'published' }],
+          items: [{ name: 'Custom part', order: 1, section: 'main' }],
         },
-      })
-      await settleFixtureSchedules(tx as never, congregationId)
-      return { eventId: event.id, partId: part.id }
+      )
+      const [partId] = written.itemIds as [number]
+      await setItemPeople(tx, partId, { assigneeId: aliceId, hasConflict: true })
+      return { eventId: written.eventId, partId }
     })
 
     try {
@@ -837,9 +747,6 @@ describe('getConflictingAssignments (integration)', () => {
       expect(asManager.absenteeNames).toEqual(['Alice Dupont'])
     } finally {
       await withScope(congregationId, async tx => {
-        await tx.eventPart.delete({
-          where: { id_congregationId: { id: setup.partId, congregationId } },
-        })
         await tx.event.delete({ where: { id_congregationId: { id: setup.eventId, congregationId } } })
       })
     }

@@ -34,20 +34,16 @@ const FORM_ID = 'schedule-template-form'
 
 /** A schedule template's items as its panel shows and edits them (getScheduleTemplateItems, serialised). */
 export interface PanelItems {
-  kindId: number | null
   parts: (React.ComponentProps<typeof PartEditor>['part'] & {
-    /** The old row's id, or -templateItemId for an item with none: what the forms post as `partId`. */
+    /** The item's id: what the forms post as `templateItemId`. */
     id: number
-    /** The item it is: what the forms post as `templateItemId` (plan 9c). */
-    templateItemId: number
     allowedSpeakerRoleIds: number[]
     allowedReaderRoleIds: number[]
     roomIds: number[]
   })[]
   services: {
-    /** The old row's id, or -templateItemId for an item with none: what the forms post as `roleId`. */
+    /** The item's id: what the forms post as `templateItemId`. */
     id: number
-    templateItemId: number
     name: string
     key: string
     allowedRoleIds: number[]
@@ -130,8 +126,8 @@ export function ScheduleTemplatePanel({
   const refusal = replyMessages(itemFetcher) ?? (deletedMark === mark ? replyMessages(deleteFetcher) : null)
 
   // Found by item id, as the address names it.
-  const part = item?.kind === 'part' ? items?.parts.find(each => each.templateItemId === item.id) : undefined
-  const service = item?.kind === 'service' ? items?.services.find(each => each.templateItemId === item.id) : undefined
+  const part = item?.kind === 'part' ? items?.parts.find(each => each.id === item.id) : undefined
+  const service = item?.kind === 'service' ? items?.services.find(each => each.id === item.id) : undefined
   const dirty = item == null ? fields.changes > 0 : itemForm.changes > 0
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
   // Closed with changes discarded: the page has nothing unsaved any more.
@@ -300,12 +296,10 @@ export function ScheduleTemplatePanel({
     if (item?.id == null) return
     const formData = new FormData()
     formData.set('intent', item.kind === 'part' ? 'delete-part' : 'delete-service-role')
-    // The row's item, and its page id as the old row's (plan 9c).
-    const rows: { id: number; templateItemId: number }[] = (item.kind === 'part' ? items?.parts : items?.services) ?? []
-    const row = rows.find(each => each.templateItemId === item.id)
+    const rows: { id: number }[] = (item.kind === 'part' ? items?.parts : items?.services) ?? []
+    const row = rows.find(each => each.id === item.id)
     if (row != null) {
-      formData.set('templateItemId', String(row.templateItemId))
-      formData.set(item.kind === 'part' ? 'partId' : 'roleId', String(row.id))
+      formData.set('templateItemId', String(row.id))
       deleteFetcher.submit(formData, { method: 'post' })
       setDeletedMark(mark)
     }

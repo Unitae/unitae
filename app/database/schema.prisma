@@ -144,11 +144,11 @@ model Congregation {
   auditLogs                    AuditLog[]
 
   eventTemplates                  EventTemplate[]
-  templateParts                   TemplatePart[]
-  templateServiceParts            TemplateServicePart[]
-  eventParts                      EventPart[]
-  eventServiceParts               EventServicePart[]
-  templateResponsibles            TemplateResponsible[]
+  templateParts                   TemplatePart[] @ignore
+  templateServiceParts            TemplateServicePart[] @ignore
+  eventParts                      EventPart[] @ignore
+  eventServiceParts               EventServicePart[] @ignore
+  templateResponsibles            TemplateResponsible[] @ignore
   scheduleTemplates               ScheduleTemplate[]
   eventKindScheduleTemplates      EventKindScheduleTemplate[]
   eventKindFields                 EventKindField[]
@@ -156,17 +156,17 @@ model Congregation {
   eventFieldValues                EventFieldValue[]
   eventAudiences                  EventAudience[]
   schedules                       Schedule[]
-  templatePartAllowedRoles        TemplatePartAllowedRole[]
-  eventPartAllowedRoles           EventPartAllowedRole[]
-  templateServicePartAllowedRoles TemplateServicePartAllowedRole[]
-  eventServicePartAllowedRoles    EventServicePartAllowedRole[]
+  templatePartAllowedRoles        TemplatePartAllowedRole[] @ignore
+  eventPartAllowedRoles           EventPartAllowedRole[] @ignore
+  templateServicePartAllowedRoles TemplateServicePartAllowedRole[] @ignore
+  eventServicePartAllowedRoles    EventServicePartAllowedRole[] @ignore
   templateItems                   TemplateItem[]
   templateItemAllowedRoles        TemplateItemAllowedRole[]
   items                           Item[]
   itemAllowedRoles                ItemAllowedRole[]
   scheduleTemplateRooms           ScheduleTemplateRoom[]
   scheduleRooms                   ScheduleRoom[]
-  templatePartRooms               TemplatePartRoom[]
+  templatePartRooms               TemplatePartRoom[] @ignore
   templateItemRooms               TemplateItemRoom[]
   itemRooms                       ItemRoom[]
   partPresets                     PartPreset[]
@@ -268,9 +268,9 @@ model Member {
   attributions                Attribution[]       @relation("publisher")
   activities                  PublisherActivity[] @relation("publisherActivity")
   pioneerEnrolments           PioneerEnrolment[]
-  eventPartsAsAssignee        EventPart[]         @relation("partAssignee")
-  eventPartsAsAssistant       EventPart[]         @relation("partAssistant")
-  eventServicePartsAsAssignee EventServicePart[]  @relation("servicePartAssignee")
+  eventPartsAsAssignee        EventPart[]         @relation("partAssignee") @ignore
+  eventPartsAsAssistant       EventPart[]         @relation("partAssistant") @ignore
+  eventServicePartsAsAssignee EventServicePart[]  @relation("servicePartAssignee") @ignore
   itemsAsAssignee             Item[]              @relation("itemAssignee")
   itemsAsAssistant            Item[]              @relation("itemAssistant")
   itemRoomsAsAssignee         ItemRoom[]          @relation("itemRoomAssignee")
@@ -412,15 +412,15 @@ model Role {
   members           UserRoleAssignment[]
   memberAssignments MemberRoleAssignment[]
 
-  allowedForTemplateParts          TemplatePartAllowedRole[]
-  allowedForEventParts             EventPartAllowedRole[]
-  allowedForTemplateServiceParts   TemplateServicePartAllowedRole[]
-  allowedForEventServiceParts      EventServicePartAllowedRole[]
+  allowedForTemplateParts          TemplatePartAllowedRole[] @ignore
+  allowedForEventParts             EventPartAllowedRole[] @ignore
+  allowedForTemplateServiceParts   TemplateServicePartAllowedRole[] @ignore
+  allowedForEventServiceParts      EventServicePartAllowedRole[] @ignore
   allowedForTemplateItems          TemplateItemAllowedRole[]
   allowedForItems                  ItemAllowedRole[]
   allowedForBoardSections          BoardSectionVisibilityRole[]
   allowedForTerritoryKinds         TerritoryKindAllowedRole[]
-  templateResponsibilities         TemplateResponsible[]            @relation("templateResponsible")
+  templateResponsibilities         TemplateResponsible[]            @relation("templateResponsible") @ignore
   scheduleTemplateResponsibilities ScheduleTemplate[]               @relation("scheduleTemplateResponsible")
   eventKindResponsibilities        EventTemplate[]                  @relation("eventKindResponsible")
   audienceOf                       EventAudience[]
@@ -1064,7 +1064,7 @@ model Event {
   // Whole days (D14, D59): startDate is its first day at 00:00 and endDate its last day at 23:59, in the congregation's
   // zone, and no hours show. Copied from its kind at creation (D53); a single event may run longer than its kind.
   allDay      Boolean  @default(false)
-  status      String   @default("draft")
+  status      String   @default("draft") @ignore
   // For its `audience` only (and whoever prepares it or is assigned on it), not for the whole congregation. Apart from
   // the rows: an audience whose groups, roles and people are all gone stays private.
   restricted  Boolean  @default(false)
@@ -1072,8 +1072,8 @@ model Event {
   template   EventTemplate? @relation("templateEvents", fields: [templateId], references: [id])
   templateId Int?
 
-  eventParts        EventPart[]
-  eventServiceParts EventServicePart[]
+  eventParts        EventPart[] @ignore
+  eventServiceParts EventServicePart[] @ignore
   items             Item[]
   // Its programme and duty schedules, each published on its own. Written beside `status` and the items' `eventId`
   // until the readers move to them.
@@ -1132,10 +1132,10 @@ model EventTemplate {
   description String  @default("")
   // The four below are not written or read by the app since 8a-3b: a kind's repetitions (RecurrenceRule) hold its weekday
   // and hours. Dropped with Event.status in PR 9e (plan 16); an archive from before 2.34 is read for them on restore.
-  weekDay     Int?
-  isRecurring Boolean @default(true)
-  startTime   String  @default("19:00")
-  endTime     String  @default("21:00")
+  weekDay     Int? @ignore
+  isRecurring Boolean @default(true) @ignore
+  startTime   String  @default("19:00") @ignore
+  endTime     String  @default("21:00") @ignore
   color       String  @default("#cfcfcf")
 
   // How its events count in attendance: 'none' | 'midweek' | 'weekend' | 'separate' (kept apart from averages and
@@ -1148,7 +1148,7 @@ model EventTemplate {
   durationDays   Int     @default(1)
   // Not written by the app since 8a-3b (the repetition's own mark is RecurrenceRule.generatedUntil); dropped in PR 9e
   // (plan 16). A local day `YYYY-MM-DD`, inclusive, like every other day in the events model.
-  generatedUntil String?
+  generatedUntil String? @ignore
 
   // The audience its new events and repetitions start with (spec D62), `restricted` apart from the rows as on an event.
   // Never on a midweek or weekend kind (EventTemplate_restricted_check).
@@ -1160,11 +1160,11 @@ model EventTemplate {
   responsibleRole   Role? @relation("eventKindResponsible", fields: [responsibleRoleId], references: [id], onDelete: SetNull)
   responsibleRoleId Int?
 
-  parts             TemplatePart[]
-  serviceParts      TemplateServicePart[]
-  items             TemplateItem[]
+  parts             TemplatePart[] @ignore
+  serviceParts      TemplateServicePart[] @ignore
+  items             TemplateItem[] @ignore
   events            Event[]                     @relation("templateEvents")
-  responsibles      TemplateResponsible[]
+  responsibles      TemplateResponsible[] @ignore
   // The schedule templates its events start with, in order: the event kind's suggestions (plan T2: this row is the kind).
   scheduleTemplates EventKindScheduleTemplate[]
   // The questions each of its events answers (spec D15, D59, D60), in order.
@@ -1224,6 +1224,7 @@ model TemplatePart {
   @@index([templateId])
   @@index([presetId])
   @@index([scheduleTemplateId])
+  @@ignore
 }
 
 model TemplateServicePart {
@@ -1254,6 +1255,7 @@ model TemplateServicePart {
   @@index([templateId])
   @@index([presetId])
   @@index([scheduleTemplateId])
+  @@ignore
 }
 
 model EventPart {
@@ -1318,6 +1320,7 @@ model EventPart {
   @@index([partId])
   @@index([presetId])
   @@index([scheduleId])
+  @@ignore
 }
 
 model ExternalSpeaker {
@@ -1342,7 +1345,7 @@ model ExternalSpeaker {
   speakerCongregation   SpeakerCongregation? @relation(fields: [speakerCongregationId], references: [id], onDelete: SetNull)
   speakerCongregationId Int?
 
-  eventParts EventPart[]
+  eventParts EventPart[] @ignore
   items      Item[]
   itemRooms  ItemRoom[]
 
@@ -1470,6 +1473,7 @@ model EventServicePart {
   @@index([servicePartId])
   @@index([presetId])
   @@index([scheduleId])
+  @@ignore
 }
 
 // What a programme part *is*, and what it *can do* — a talk, a Sujet, a
@@ -1530,10 +1534,10 @@ model PartPreset {
   // the isSystemTemplate() convention on EventTemplate.
   isSystem Boolean @default(false)
 
-  templateParts        TemplatePart[]
-  eventParts           EventPart[]
-  templateServiceParts TemplateServicePart[]
-  eventServiceParts    EventServicePart[]
+  templateParts        TemplatePart[] @ignore
+  eventParts           EventPart[] @ignore
+  templateServiceParts TemplateServicePart[] @ignore
+  eventServiceParts    EventServicePart[] @ignore
   templateItems        TemplateItem[]
   items                Item[]
 
@@ -1561,6 +1565,7 @@ model TemplatePartAllowedRole {
   @@id([partId, roleId, asKind])
   @@index([roleId])
   @@index([congregationId])
+  @@ignore
 }
 
 model EventPartAllowedRole {
@@ -1576,6 +1581,7 @@ model EventPartAllowedRole {
   @@id([eventPartId, roleId, asKind])
   @@index([roleId])
   @@index([congregationId])
+  @@ignore
 }
 
 model TemplateServicePartAllowedRole {
@@ -1590,6 +1596,7 @@ model TemplateServicePartAllowedRole {
   @@id([servicePartId, roleId])
   @@index([roleId])
   @@index([congregationId])
+  @@ignore
 }
 
 model EventServicePartAllowedRole {
@@ -1604,6 +1611,7 @@ model EventServicePartAllowedRole {
   @@id([eventServicePartId, roleId])
   @@index([roleId])
   @@index([congregationId])
+  @@ignore
 }
 
 // A part or a duty of a schedule template (plan T12): one table where TemplatePart and TemplateServicePart are two.
@@ -1629,16 +1637,16 @@ model TemplateItem {
   allowsText           Boolean @default(false)
 
   // Nullable from the start: the template stops owning its items once they live in schedule templates.
-  template           EventTemplate?    @relation(fields: [templateId], references: [id], onDelete: Cascade)
-  templateId         Int?
+  template           EventTemplate?    @relation(fields: [templateId], references: [id], onDelete: Cascade) @ignore
+  templateId         Int? @ignore
   scheduleTemplate   ScheduleTemplate? @relation(fields: [scheduleTemplateId], references: [id], onDelete: SetNull)
   scheduleTemplateId Int?
   preset             PartPreset?       @relation(fields: [presetId], references: [id], onDelete: SetNull)
   presetId           Int?
 
   // The row it mirrors, at most one (TemplateItem_legacy_check). Dropped with the old tables.
-  legacyPartId    Int? @unique
-  legacyServiceId Int? @unique
+  legacyPartId    Int? @unique @ignore
+  legacyServiceId Int? @unique @ignore
 
   items        Item[]
   allowedRoles TemplateItemAllowedRole[]
@@ -1717,8 +1725,8 @@ model Item {
   assigneeText         String?
 
   // The row it mirrors, at most one (Item_legacy_check). Dropped with the old tables.
-  legacyPartId    Int? @unique
-  legacyServiceId Int? @unique
+  legacyPartId    Int? @unique @ignore
+  legacyServiceId Int? @unique @ignore
 
   allowedRoles ItemAllowedRole[]
   rooms        ItemRoom[]
@@ -1771,8 +1779,8 @@ model ScheduleTemplate {
   responsibleRole   Role? @relation("scheduleTemplateResponsible", fields: [responsibleRoleId], references: [id], onDelete: SetNull)
   responsibleRoleId Int?
 
-  parts        TemplatePart[]
-  serviceParts TemplateServicePart[]
+  parts        TemplatePart[] @ignore
+  serviceParts TemplateServicePart[] @ignore
   items        TemplateItem[]
   eventKinds   EventKindScheduleTemplate[]
   schedules    Schedule[]
@@ -1833,8 +1841,8 @@ model Schedule {
   // 'draft' | 'published'. Constrained in SQL by Schedule_status_check.
   status String  @default("draft")
 
-  parts        EventPart[]
-  serviceParts EventServicePart[]
+  parts        EventPart[] @ignore
+  serviceParts EventServicePart[] @ignore
   items        Item[]
   rooms        ScheduleRoom[]
 
@@ -1864,7 +1872,7 @@ model ScheduleTemplateRoom {
 
   scheduleTemplate   ScheduleTemplate   @relation(fields: [scheduleTemplateId], references: [id], onDelete: Cascade)
   scheduleTemplateId Int
-  parts              TemplatePartRoom[]
+  parts              TemplatePartRoom[] @ignore
   items              TemplateItemRoom[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
@@ -1914,6 +1922,7 @@ model TemplatePartRoom {
 
   @@id([templatePartId, roomId])
   @@index([roomId])
+  @@ignore
 }
 
 /// The rooms a template item is held in: the main room alone for the whole congregation, several in parallel. The item
@@ -1990,6 +1999,7 @@ model TemplateResponsible {
   @@unique([templateId, scope, congregationId])
   @@unique([id, congregationId])
   @@index([roleId])
+  @@ignore
 }
 
 model PasswordResetToken {

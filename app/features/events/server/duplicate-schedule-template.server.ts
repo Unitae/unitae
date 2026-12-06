@@ -22,13 +22,8 @@ export async function duplicateScheduleTemplate(
     include: {
       rooms: { orderBy: [{ order: 'asc' }, { id: 'asc' }] },
       items: {
-        // The order the old rows had: by order, then the old row's id (the items with none last), then the item's own.
-        orderBy: [
-          { order: 'asc' },
-          { legacyPartId: { sort: 'asc', nulls: 'last' } },
-          { legacyServiceId: { sort: 'asc', nulls: 'last' } },
-          { id: 'asc' },
-        ],
+        // By position, then the item's own id (D6).
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
         include: { allowedRoles: true, rooms: { select: { roomId: true } } },
       },
     },
@@ -59,7 +54,6 @@ export async function duplicateScheduleTemplate(
         allowsGroup: item.allowsGroup,
         allowsText: item.allowsText,
         presetId: source.kind === ScheduleKind.Programme ? item.presetId : null,
-        templateId: null,
         scheduleTemplateId: id,
         congregationId,
       },

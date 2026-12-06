@@ -1,14 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('~/shared/infra/db.server', async () => {
-  const { withItemMock } = await import('~/tests/helpers/item-mock')
-  return {
-    unscopedDb: withItemMock({
-      event: { findMany: vi.fn() },
-      eventPart: { findMany: vi.fn().mockResolvedValue([]) },
-    }),
-  }
-})
+vi.mock('~/shared/infra/db.server', () => ({
+  unscopedDb: {
+    event: { findMany: vi.fn() },
+    item: { findMany: vi.fn().mockResolvedValue([]) },
+  },
+}))
 
 const { listUserCadence } = await import('./list-user-cadence.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
@@ -29,7 +26,7 @@ const DEFAULT_ARGS = {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(db.event.findMany).mockResolvedValue([] as never)
-  vi.mocked(db.eventPart.findMany).mockResolvedValue([] as never)
+  vi.mocked(db.item.findMany).mockResolvedValue([] as never)
 })
 
 describe('listUserCadence', () => {
@@ -427,7 +424,7 @@ describe('listUserCadence', () => {
   })
 
   it('returns hasHistory=false when the person has never been on the slot at any past template instance', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([] as never)
+    vi.mocked(db.item.findMany).mockResolvedValue([] as never)
 
     const result = await listUserCadence(db, DEFAULT_ARGS)
 
@@ -435,7 +432,7 @@ describe('listUserCadence', () => {
   })
 
   it('returns hasHistory=true when the person appears on the matching slot in a historical row (any age)', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.item.findMany).mockResolvedValue([
       { name: 'Bible Reading', section: 'Ministry', event: { startDate: new Date('2024-03-01') } },
     ] as never)
 
@@ -446,7 +443,7 @@ describe('listUserCadence', () => {
 
   // Beyond the visible window: « pas sur cette partie depuis le … » needs the date, not just that there was one.
   it('reports when the person was last on the slot, across all past instances', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.item.findMany).mockResolvedValue([
       { name: 'Bible Reading', section: 'Ministry', event: { startDate: new Date('2024-03-01') } },
       { name: 'bible reading ', section: 'Ministry', event: { startDate: new Date('2025-08-18') } },
       { name: 'Song', section: 'Ministry', event: { startDate: new Date('2026-06-01') } },
@@ -458,7 +455,7 @@ describe('listUserCadence', () => {
   })
 
   it('hasHistory ignores rows whose normalized name/section do not match the anchor', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.item.findMany).mockResolvedValue([
       { name: 'Song', section: 'Ministry' },
       { name: 'Bible Reading', section: 'Weekend' },
     ] as never)
@@ -468,10 +465,10 @@ describe('listUserCadence', () => {
     expect(result.hasHistory).toBe(false)
   })
 
-  it('hasHistory query filters eventPart by the slot-matching FK', async () => {
+  it('hasHistory query filters item by the slot-matching FK', async () => {
     await listUserCadence(db, DEFAULT_ARGS)
 
-    const call = vi.mocked(db.eventPart.findMany).mock.calls[0][0]
+    const call = vi.mocked(db.item.findMany).mock.calls[0][0]
     // Held in one of its rooms (parallel rooms), on that slot only.
     expect(call?.where).toMatchObject({ rooms: { some: { assigneeId: 5 } } })
     expect(call?.where).not.toHaveProperty('assistantId')
@@ -547,7 +544,7 @@ describe('listUserCadence', () => {
   it("hasHistory query filters on assistantId when slot='assistant'", async () => {
     await listUserCadence(db, { ...DEFAULT_ARGS, slot: 'assistant' })
 
-    const call = vi.mocked(db.eventPart.findMany).mock.calls[0][0]
+    const call = vi.mocked(db.item.findMany).mock.calls[0][0]
     expect(call?.where).toMatchObject({ rooms: { some: { assistantId: 5 } } })
     expect(call?.where).not.toHaveProperty('assigneeId')
   })

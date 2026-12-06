@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // mocked here: its own tests cover it). Nothing is written to the old template tables (plan 9c).
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   ensureKindScheduleTemplate: vi.fn(),
-  syncTemplateScheduleTemplates: vi.fn(),
 }))
 
 const { seedDefaultTemplates } = await import('./seed-templates.server')
@@ -17,9 +16,9 @@ const SEEDED_PRESETS = [
   { id: 902, key: 'midweek-talk' },
   { id: 903, key: 'bible-reading' },
 ]
-// The schedule templates the mocked creator files items in, by sort.
-const PROGRAMME_SCHEDULE = 500
-const DUTY_SCHEDULE = 600
+// The schedule templates the mocked creator files a kind's items in, by sort: each kind's own.
+const PROGRAMME_SCHEDULE = (templateId: number) => 500 + templateId
+const DUTY_SCHEDULE = (templateId: number) => 600 + templateId
 
 function makeDb() {
   let nextTemplateId = 10
@@ -52,22 +51,21 @@ type SeededItem = {
   allowExternalSpeaker: boolean
   presetId: number | null
   congregationId: number
-  templateId: number
   scheduleTemplateId: number
   key?: string
 }
 
-/** The items the seed wrote for one template, of one sort: the parts (programme) or the duties (duty). */
-function itemsOf(db: ReturnType<typeof makeDb>, templateId: number, scheduleTemplateId: number): SeededItem[] {
+/** The items the seed wrote into one schedule template: the parts (programme) or the duties (duty). */
+function itemsOf(db: ReturnType<typeof makeDb>, scheduleTemplateId: number): SeededItem[] {
   return db.templateItem.createMany.mock.calls
     .flatMap(([arg]) => (arg as { data: SeededItem[] }).data)
-    .filter(item => item.templateId === templateId && item.scheduleTemplateId === scheduleTemplateId)
+    .filter(item => item.scheduleTemplateId === scheduleTemplateId)
 }
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(ensureKindScheduleTemplate).mockImplementation(async (_db, _templateId, _congregationId, kind) =>
-    kind === 'programme' ? PROGRAMME_SCHEDULE : DUTY_SCHEDULE,
+  vi.mocked(ensureKindScheduleTemplate).mockImplementation(async (_db, templateId, _congregationId, kind) =>
+    kind === 'programme' ? PROGRAMME_SCHEDULE(templateId) : DUTY_SCHEDULE(templateId),
   )
 })
 
@@ -160,8 +158,8 @@ describe('seedDefaultTemplates', () => {
       expect(freeform).not.toHaveProperty(column)
     }
     expect(freeform.color).toBe('#6366f1')
-    expect(itemsOf(db, 13, PROGRAMME_SCHEDULE)).toEqual([])
-    expect(itemsOf(db, 13, DUTY_SCHEDULE)).toEqual([])
+    expect(itemsOf(db, PROGRAMME_SCHEDULE(13))).toEqual([])
+    expect(itemsOf(db, DUTY_SCHEDULE(13))).toEqual([])
   })
 
   it('creates the parts as template items of the programme, with their structure', async () => {
@@ -171,7 +169,7 @@ describe('seedDefaultTemplates', () => {
     await seedDefaultTemplates(db, 1, 'fr')
 
     // The midweek template is the first created (id 10).
-    const midweekParts = itemsOf(db, 10, PROGRAMME_SCHEDULE)
+    const midweekParts = itemsOf(db, PROGRAMME_SCHEDULE(10))
     expect(midweekParts.length).toBe(12)
     expect(ensureKindScheduleTemplate).toHaveBeenCalledWith(db, 10, 1, 'programme')
 
@@ -183,8 +181,7 @@ describe('seedDefaultTemplates', () => {
       allowExternalSpeaker: false,
       presetId: 901,
       congregationId: 1,
-      templateId: 10,
-      scheduleTemplateId: PROGRAMME_SCHEDULE,
+      scheduleTemplateId: PROGRAMME_SCHEDULE(10),
     })
 
     // Every part has name, section, order, durationMin, allowExternalSpeaker, congregationId
@@ -204,7 +201,7 @@ describe('seedDefaultTemplates', () => {
 
     await seedDefaultTemplates(db, 1, 'fr')
 
-    const midweekParts = itemsOf(db, 10, PROGRAMME_SCHEDULE)
+    const midweekParts = itemsOf(db, PROGRAMME_SCHEDULE(10))
     expect(midweekParts.find(p => p.name === 'Lecture de la Bible')?.presetId).toBe(903)
   })
 
@@ -216,7 +213,7 @@ describe('seedDefaultTemplates', () => {
 
     await seedDefaultTemplates(db, 1, 'fr')
 
-    const ministry = itemsOf(db, 10, PROGRAMME_SCHEDULE).filter(p => p.section === 'Appliquons-nous au ministère')
+    const ministry = itemsOf(db, PROGRAMME_SCHEDULE(10)).filter(p => p.section === 'Appliquons-nous au ministère')
     expect(ministry).toHaveLength(3)
     expect(ministry.every(p => p.presetId === null)).toBe(true)
   })
@@ -228,7 +225,7 @@ describe('seedDefaultTemplates', () => {
 
     await seedDefaultTemplates(db, 1, 'fr')
 
-    const midweekParts = itemsOf(db, 10, PROGRAMME_SCHEDULE)
+    const midweekParts = itemsOf(db, PROGRAMME_SCHEDULE(10))
     expect(midweekParts.every(p => p.presetId === null)).toBe(true)
   })
 
@@ -242,7 +239,7 @@ describe('seedDefaultTemplates', () => {
     // the freeform template is a structural placeholder with none.
     expect(ensureKindScheduleTemplate).toHaveBeenCalledWith(db, 10, 1, 'duty')
     for (const templateId of [10, 11, 12]) {
-      const roles = itemsOf(db, templateId, DUTY_SCHEDULE)
+      const roles = itemsOf(db, DUTY_SCHEDULE(templateId))
       expect(roles.length).toBe(4)
       expect(roles.map(r => r.key)).toEqual(['sono', 'stage', 'welcome', 'cleaning'])
     }

@@ -15,6 +15,7 @@ import {
   templateServicesOf,
 } from '~/features/events/server/template-item-reads.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
+import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // Copying a template's programme onto an event: when a programme is created, when a meeting created ahead still without
@@ -34,18 +35,11 @@ export interface TemplateWithRelations {
 }
 
 /**
- * The counts programmeTemplate needs, from the kind's items (withProgrammeCounts): its own items not placed in a schedule
- * template, and each schedule template's count of items. They follow the copy's rule (kindTemplate): its first programme
- * template's parts, every duties template's services, and its own rows not placed in a template yet.
+ * The counts programmeTemplate needs, from the kind's schedule templates (withProgrammeCounts): each one's count of items,
+ * by its sort. They follow the copy's rule (kindTemplate): its first programme template's parts, every duties template's
+ * services.
  */
 export const TEMPLATE_PROGRAMME_COUNT = {
-  items: {
-    where: { scheduleTemplateId: null },
-    select: {
-      key: true,
-      scheduleTemplate: { select: { kind: true } },
-    },
-  },
   scheduleTemplates: {
     orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
     select: { scheduleTemplate: { select: { kind: true, _count: { select: { items: true } } } } },
@@ -53,11 +47,10 @@ export const TEMPLATE_PROGRAMME_COUNT = {
 } satisfies Prisma.EventTemplateInclude
 
 /**
- * What a new meeting of the kind copies (6b-0): the items of the schedule templates it uses, in their order, and any of
- * the kind's own not placed in one yet (its writers leave that to syncTemplateScheduleTemplates).
+ * What a new meeting of the kind copies (6b-0): the items of the schedule templates it uses, in their order (D2: a kind
+ * stands for the schedule templates it links).
  */
 export const TEMPLATE_INCLUDE = {
-  items: { where: { scheduleTemplateId: null }, select: TEMPLATE_ITEM_SELECT },
   scheduleTemplates: {
     orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
     select: {
@@ -72,26 +65,19 @@ type LoadedKind = Prisma.EventTemplateGetPayload<{ include: typeof TEMPLATE_INCL
 
 /**
  * A kind as loaded with TEMPLATE_INCLUDE, its items those of its first programme template (an event holds one
- * programme) and of every duties template, in the kind's order (one schedule each, user 2026-11-27), then the kind's
- * not placed yet, the services among them with its first duties template: the rule its counts follow too
- * (TEMPLATE_PROGRAMME_COUNT, programmeTemplate).
+ * programme) and of every duties template, in the kind's order (one schedule each, user 2026-11-27): the rule its counts
+ * follow too (TEMPLATE_PROGRAMME_COUNT, programmeTemplate).
  */
-export function kindTemplate<T extends LoadedKind>(
-  loaded: T,
-): Omit<T, 'items' | 'scheduleTemplates'> & TemplateWithRelations {
-  // A kind read without its links (an older caller, a test's stub) has only its own items.
-  const { items = [], scheduleTemplates = [], ...kind } = loaded
+export function kindTemplate<T extends LoadedKind>(loaded: T): Omit<T, 'scheduleTemplates'> & TemplateWithRelations {
+  // A kind read without its links (an older caller, a test's stub) has no items.
+  const { scheduleTemplates = [], ...kind } = loaded
   const first = (sort: string) => scheduleTemplates.find(link => link.scheduleTemplate.kind === sort)?.scheduleTemplate
   const duties = scheduleTemplates.filter(link => link.scheduleTemplate.kind === ScheduleKind.Duty)
-  const firstDuties = duties[0]?.scheduleTemplate.id ?? null
   return {
     ...kind,
     dutiesTemplateIds: duties.map(link => link.scheduleTemplate.id),
-    parts: templatePartsOf([...(first(ScheduleKind.Programme)?.items ?? []), ...items]),
-    serviceParts: [
-      ...duties.flatMap(link => templateServicesOf(link.scheduleTemplate.items)),
-      ...templateServicesOf(items).map(service => ({ ...service, scheduleTemplateId: firstDuties })),
-    ],
+    parts: templatePartsOf(first(ScheduleKind.Programme)?.items ?? []),
+    serviceParts: duties.flatMap(link => templateServicesOf(link.scheduleTemplate.items)),
   }
 }
 
@@ -199,18 +185,20 @@ export async function writeTemplateItems(
   congregationId: number,
 ) {
   // Each item points at the template item it copies (plan T12), and a part is held in the rooms its template part is.
+  // An item is always in a schedule (plan 9e): the parts need the event's programme, the duties its duties schedule.
   const rooms = await partRoomsOf(
     db,
-    parts.map(part => part.templateItemId),
+    parts.map(part => part.id),
     congregationId,
   )
   for (const part of parts) {
-    const { place, others } = placesOf(part, rooms.get(part.templateItemId) ?? [])
+    if (programmeId == null) throw new ConflictError('A part is written into its programme schedule')
+    const { place, others } = placesOf(part, rooms.get(part.id) ?? [])
     const assignment = await db.item.create({
       data: {
         eventId: eventId,
         scheduleId: programmeId,
-        templateItemId: part.templateItemId,
+        templateItemId: part.id,
         name: part.name,
         section: part.section,
         track: place.track,
@@ -226,7 +214,7 @@ export async function writeTemplateItems(
         congregationId,
       },
     })
-    if (programmeId != null && others.length > 0) {
+    if (others.length > 0) {
       await holdInRooms(db, { id: assignment.id, scheduleId: programmeId }, others, congregationId)
     }
     if (part.allowedRoles.length > 0) {
@@ -244,11 +232,12 @@ export async function writeTemplateItems(
 
   // Whether each duty may go to a group or to free text: its template item's, copied like its allowed roles (D61).
   for (const service of services) {
+    if (dutiesId == null) throw new ConflictError('A duty is written into its duties schedule')
     const assignment = await db.item.create({
       data: {
         eventId: eventId,
         scheduleId: dutiesId,
-        templateItemId: service.templateItemId,
+        templateItemId: service.id,
         name: service.name,
         order: service.order,
         allowsGroup: service.allowsGroup,

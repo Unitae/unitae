@@ -18,9 +18,8 @@ export type ScheduleTemplateRefusal = 'role' | 'name' | 'taken'
 
 /**
  * Saves a schedule template's name and responsible, as the page asks; null when the template is not the
- * congregation's. The kind's derivation (syncTemplateScheduleTemplates) no longer writes a name over it, and takes the
- * responsible from where this writes it (saveResponsible), so the next save of the kind keeps both. Schedules already
- * made keep their own names. Only what changes is written and audited: a role is checked, and written to the kinds,
+ * congregation's. Nothing derives a schedule template from its kind any more (9e-1): its name and responsible are
+ * what this writes (saveResponsible). Schedules already made keep their own names. Only what changes is written and audited: a role is checked, and written to the kinds,
  * only when it is not the one stored, so a stored role nobody may pick any more survives a rename.
  */
 export async function updateScheduleTemplate(

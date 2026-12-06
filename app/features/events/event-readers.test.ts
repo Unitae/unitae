@@ -68,7 +68,6 @@ const WITHOUT: Record<string, string> = {
   'app/features/events/server/external-speakers.server.ts': WRITES,
   'app/features/events/server/give-kind-schedules.server.ts': WRITES,
   'app/features/events/server/in-form-schedules.queries.ts': ADDRESS,
-  'app/features/events/server/item-projection.server.ts': ADDRESS,
   'app/features/events/server/kind-deletion.queries.ts': SETTINGS,
   'app/features/events/server/kind-fields.queries.ts': ADDRESS,
   'app/features/events/server/kind-fields.server.ts': WRITES,
@@ -133,7 +132,7 @@ const WITH: Record<string, number> = {
 }
 
 const READS =
-  /\b(?:db|tx|unscopedDb|scoped)\.(?:event|item|itemRoom|schedule|eventFieldValue|attendance|recurrenceRule|eventPart|eventServicePart)\.(?:find\w+|count|aggregate|groupBy)\(/g
+  /\b(?:db|tx|unscopedDb|scoped)\.(?:event|item|itemRoom|schedule|eventFieldValue|attendance|recurrenceRule)\.(?:find\w+|count|aggregate|groupBy)\(/g
 const SOURCE = /\.tsx?$/
 const TESTS = /\.test[.-]/
 const RULE = /\b(?:seenBy|visibleTo)\(/

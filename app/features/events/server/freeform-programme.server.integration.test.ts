@@ -43,7 +43,7 @@ beforeAll(async () => {
     })
     accountId = account.id
     await tx.eventTemplate.create({
-      data: { name: 'Autre évènement', key: 'freeform', isRecurring: false, congregationId: congId },
+      data: { name: 'Autre évènement', key: 'freeform', congregationId: congId },
     })
   })
 })

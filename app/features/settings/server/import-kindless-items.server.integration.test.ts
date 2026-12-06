@@ -58,9 +58,13 @@ describe('restoring a schedule template no kind uses', () => {
         await importTemplateServiceParts(zip, db, idMap, congregationId)
         await settleImportedSchedules(zip, db, congregationId)
 
-        const label = async (scheduleTemplateId: number | null, item: { name: string; templateId: number | null }) => {
-          const template = await tx.scheduleTemplate.findFirst({ where: { id: scheduleTemplateId ?? -1 } })
-          return `${template?.name ?? '-'}:${item.name}:${item.templateId ?? 'no kind'}`
+        // An item is kindless when its schedule template is used by no kind.
+        const label = async (scheduleTemplateId: number | null, item: { name: string }) => {
+          const template = await tx.scheduleTemplate.findFirst({
+            where: { id: scheduleTemplateId ?? -1 },
+            select: { name: true, eventKinds: { select: { eventKindId: true } } },
+          })
+          return `${template?.name ?? '-'}:${item.name}:${template?.eventKinds.length ? 'kind' : 'no kind'}`
         }
         const parts = await tx.templateItem.findMany({ where: { congregationId, key: null }, orderBy: { id: 'asc' } })
         const services = await tx.templateItem.findMany({ where: { congregationId, key: { not: null } } })

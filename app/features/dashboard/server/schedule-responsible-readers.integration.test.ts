@@ -16,7 +16,7 @@ const adapter = new PrismaPg({
 const testDb = new PrismaClient({ adapter })
 
 const { setScheduleResponsible } = await import('~/tests/helpers/schedule-responsible')
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { createProgrammeOnDay } = await import('~/features/events/server/programme-creation.server')
 const { getOpenParts, programmeResponsibleRoleIds } = await import('./get-open-parts.server')
 const { getResponsibleConflicts } = await import('./get-responsible-conflicts.server')
@@ -58,7 +58,6 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
         ] as const) {
           await setScheduleResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
-        await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const soon = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
         const meeting = await createProgrammeOnDay(
           db,

@@ -64,11 +64,10 @@ export function kindsFilledBy(intent: FormDataEntryValue | null): readonly ItemK
 /** The decisions that depend on who is asking, made by the route. */
 export interface IntentChecks {
   /**
-   * The item a form names (its id, or the old row's from a form of the previous image), when it belongs to the event
-   * the caller was authorised on; null otherwise. The writers find it by its id alone, so an id from another event of
-   * the congregation would otherwise ride on this event's check.
+   * The item a form names, when it belongs to the event the caller was authorised on; null otherwise. The writers find it
+   * by its id alone, so an id from another event of the congregation would otherwise ride on this event's check.
    */
-  itemInEvent: (kind: ItemKind, posted: { itemId?: string; legacyId?: string }) => Promise<number | null>
+  itemInEvent: (kind: ItemKind, itemId: string | undefined) => Promise<number | null>
 }
 
 /** The reply refusing a part or service of another event. */
@@ -165,10 +164,7 @@ async function handleUpdatePart(
 ): Promise<IntentResult> {
   const submission = parseWithZod(formData, { schema: updatePartSchema })
   if (submission.status !== 'success') return submission
-  const partAssignmentId = await checks.itemInEvent('part', {
-    itemId: submission.value.partItemId,
-    legacyId: submission.value.partAssignmentId,
-  })
+  const partAssignmentId = await checks.itemInEvent('part', submission.value.partItemId)
   if (partAssignmentId == null) return notInEvent(submission)
 
   const {
@@ -238,10 +234,7 @@ async function handleDeletePart(
 ): Promise<IntentResult> {
   const submission = parseWithZod(formData, { schema: deletePartSchema })
   if (submission.status !== 'success') return submission
-  const partAssignmentId = await checks.itemInEvent('part', {
-    itemId: submission.value.partItemId,
-    legacyId: submission.value.partAssignmentId,
-  })
+  const partAssignmentId = await checks.itemInEvent('part', submission.value.partItemId)
   if (partAssignmentId == null) return notInEvent(submission)
 
   await deletePartAssignment(db, partAssignmentId, congregationId)
@@ -282,10 +275,7 @@ async function handleUpdateService(
 ): Promise<IntentResult> {
   const submission = parseWithZod(formData, { schema: updateServiceSchema })
   if (submission.status !== 'success') return submission
-  const serviceAssignmentId = await checks.itemInEvent('service', {
-    itemId: submission.value.serviceItemId,
-    legacyId: submission.value.serviceAssignmentId,
-  })
+  const serviceAssignmentId = await checks.itemInEvent('service', submission.value.serviceItemId)
   if (serviceAssignmentId == null) return notInEvent(submission)
 
   await updateServicePartAssignment(
@@ -310,10 +300,7 @@ async function handleDeleteService(
 ): Promise<IntentResult> {
   const submission = parseWithZod(formData, { schema: deleteServiceSchema })
   if (submission.status !== 'success') return submission
-  const serviceAssignmentId = await checks.itemInEvent('service', {
-    itemId: submission.value.serviceItemId,
-    legacyId: submission.value.serviceAssignmentId,
-  })
+  const serviceAssignmentId = await checks.itemInEvent('service', submission.value.serviceItemId)
   if (serviceAssignmentId == null) return notInEvent(submission)
 
   await deleteServicePartAssignment(db, serviceAssignmentId, congregationId)

@@ -10,7 +10,6 @@ vi.mock('~/features/events/server/event-audience.server', () => ({
   audienceRefusalMessage: (refused: string) => refused,
 }))
 vi.mock('~/features/events/server/schedules.server', () => ({
-  attachEventItems: vi.fn(),
   deleteEventSchedules: vi.fn(),
   eventScheduleId: vi.fn(),
   eventScheduleOfTemplate: vi.fn(),
@@ -18,7 +17,6 @@ vi.mock('~/features/events/server/schedules.server', () => ({
 }))
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   deleteTemplateScheduleTemplates: vi.fn(),
-  syncTemplateScheduleTemplates: vi.fn(),
 }))
 
 vi.mock('~/shared/domain/audit.server', () => ({
@@ -40,7 +38,6 @@ vi.mock('~/shared/infra/db.server', () => ({
     },
     item: { create: vi.fn() },
     schedule: { count: vi.fn().mockResolvedValue(0) },
-    templatePartRoom: { findMany: vi.fn() },
     itemAllowedRole: { createMany: vi.fn() },
     templateItem: { findMany: vi.fn() },
     recurrenceRule: { findMany: vi.fn() },
@@ -64,14 +61,11 @@ const CTX = { congregationId: 7, timezone: MARTINIQUE, actorId: 42 }
 const PROGRAMME_SCHEDULE = 500
 const DUTY_SCHEDULE = 600
 
-// A kind's own hours are no longer read (D77): an older one's, here, on purpose unlike its repetition's.
+// A kind holds no hours of its own (D5, D77): its repetitions give them (THURSDAYS).
 const MIDWEEK = {
   id: 270,
   key: 'midweek-meeting',
   name: 'Réunion de semaine',
-  weekDay: 4,
-  startTime: '06:00',
-  endTime: '07:00',
   parts: [],
   serviceParts: [],
 }
@@ -89,8 +83,6 @@ const WEEKEND = {
   id: 271,
   key: 'weekend-meeting',
   name: 'Réunion du week-end',
-  weekDay: 0,
-  startTime: '10:00',
 }
 
 interface CreatedEvent {
@@ -133,7 +125,6 @@ beforeEach(() => {
   vi.mocked(db.item.create).mockImplementation((({ data }: { data: { scheduleId: number } }) =>
     Promise.resolve({ id: data.scheduleId === DUTY_SCHEDULE ? 800 : 700 })) as never)
   vi.mocked(db.templateItem.findMany).mockResolvedValue([] as never)
-  vi.mocked(db.templatePartRoom.findMany).mockResolvedValue([] as never)
   vi.mocked(db.recurrenceRule.findMany).mockResolvedValue([THURSDAYS] as never)
 })
 
@@ -189,8 +180,9 @@ type LegacyRow = {
   key?: string
 }
 /**
- * A kind as the read gives it: its parts and duties as template items, each carrying the legacy id of the old row it
- * stands for, the slot of each allowed role (speaker « main », reader « second », a duty « main »).
+ * A kind as the read gives it (plan 9e): its schedule templates, a programme one holding its parts and a duties one its
+ * duties, each item carrying its own id (the parts 10000 plus the old row's id, the duties 20000 plus it), the slot of
+ * each allowed role (speaker « main », reader « second », a duty « main »).
  */
 function asKind(
   kind: { id: number; parts?: LegacyRow[]; serviceParts?: LegacyRow[]; [field: string]: unknown } | null,
@@ -208,29 +200,35 @@ function asKind(
     key: null,
     allowsGroup: false,
     allowsText: false,
-    scheduleTemplateId: null,
     presetId: null,
-    scheduleTemplate: null,
   }
-  const item = (row: LegacyRow, legacy: { legacyPartId: number | null; legacyServiceId: number | null }) => ({
+  const item = (row: LegacyRow, sort: 'programme' | 'duty') => ({
     ...base,
     ...row,
-    id: row.id + 10000 * (legacy.legacyServiceId == null ? 1 : 2),
-    ...legacy,
-    // A duty carries its catalogue key, which tells it from a part (templateItemKind).
-    key: legacy.legacyServiceId == null ? null : ((row as { key?: string }).key ?? `duty-${row.id}`),
-    templateId: kind.id,
+    id: row.id + (sort === 'duty' ? 20000 : 10000),
+    key: sort === 'duty' ? ((row as { key?: string }).key ?? `duty-${row.id}`) : null,
+    scheduleTemplateId: sort === 'duty' ? 6000 + kind.id : 5000 + kind.id,
+    scheduleTemplate: { kind: sort },
     presetId: row.presetId ?? null,
     allowedRoles: row.allowedRoles.map(role => ({
       roleId: role.roleId,
       slot: role.asKind === 'reader' ? 'second' : 'main',
     })),
   })
+  const link = (sort: 'programme' | 'duty', rows: LegacyRow[]) => ({
+    scheduleTemplate: {
+      id: sort === 'duty' ? 6000 + kind.id : 5000 + kind.id,
+      name: sort === 'duty' ? null : `${kind.name ?? ''}`,
+      kind: sort,
+      _count: { items: rows.length },
+      items: rows.map(row => item(row, sort)),
+    },
+  })
   return {
     ...rest,
-    items: [
-      ...parts.map(row => item(row, { legacyPartId: row.id, legacyServiceId: null })),
-      ...serviceParts.map(row => item(row, { legacyPartId: null, legacyServiceId: row.id })),
+    scheduleTemplates: [
+      ...(parts.length > 0 ? [link('programme', parts)] : []),
+      ...(serviceParts.length > 0 ? [link('duty', serviceParts)] : []),
     ],
   } as never
 }

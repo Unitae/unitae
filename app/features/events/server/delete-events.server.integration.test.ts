@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // What a mocked client cannot vouch for: `Attendance.eventId` cascades on delete, so only the code stands between
 // deleting a programme and losing a meeting's counts. Run for real, under the runtime role, so row-level security
@@ -37,23 +37,32 @@ interface Meeting {
   serviceId: number
   noticeId: number
   serviceNoticeId: number
-  /** Notices the previous image wrote about the old rows during a rollout (plan T12, 5i-b). */
-  legacyNoticeIds: number[]
 }
 
 /** A published meeting with one part, one service and a pending notice for its part; counts as given. */
 function meeting(counts: { inPerson: number | null; online: number | null } | null): Promise<Meeting> {
   return withScope(congregationId, async tx => {
     const day = new Date('2026-11-15T09:00:00Z')
-    const event = await tx.event.create({
-      data: { name: 'Réunion', templateId, startDate: day, endDate: day, status: 'released', congregationId },
-    })
-    const part = await tx.eventPart.create({ data: { eventId: event.id, name: 'Discours', congregationId } })
-    const service = await tx.eventServicePart.create({ data: { eventId: event.id, name: 'Accueil', congregationId } })
-    // The writers hand out item ids and name items in notices: the mirrored item of each old row, in its schedule.
-    await settleFixtureSchedules(tx, congregationId)
-    const partItem = await tx.item.findUniqueOrThrow({ where: { legacyPartId: part.id } })
-    const serviceItem = await tx.item.findUniqueOrThrow({ where: { legacyServiceId: service.id } })
+    // A released meeting: its programme and its services are published schedules, each item in its own.
+    const written = await writeFixtureEvent(
+      tx,
+      congregationId,
+      { name: 'Réunion', templateId, startDate: day, endDate: day },
+      {
+        schedules: [
+          { kind: 'programme', status: 'published' },
+          { kind: 'duty', status: 'published' },
+        ],
+        items: [
+          { name: 'Discours', kind: 'programme' },
+          { name: 'Accueil', kind: 'duty' },
+        ],
+      },
+    )
+    const event = { id: written.eventId }
+    const [partItemId, serviceItemId] = written.itemIds as [number, number]
+    const partItem = { id: partItemId }
+    const serviceItem = { id: serviceItemId }
     const notice = await tx.notificationEvent.create({
       data: {
         type: 'part_assigned',
@@ -72,22 +81,6 @@ function meeting(counts: { inPerson: number | null; online: number | null } | nu
         congregationId,
       },
     })
-    const legacyNotices = await Promise.all(
-      [
-        ['EventPart', part.id],
-        ['EventServicePart', service.id],
-      ].map(([entityType, entityId]) =>
-        tx.notificationEvent.create({
-          data: {
-            type: 'part_assigned',
-            entityType: entityType as string,
-            entityId: entityId as number,
-            debounceKey: `${entityType}:${entityId}:user:1`,
-            congregationId,
-          },
-        }),
-      ),
-    )
     if (counts) await tx.attendance.create({ data: { eventId: event.id, ...counts, congregationId } })
     return {
       eventId: event.id,
@@ -95,7 +88,6 @@ function meeting(counts: { inPerson: number | null; online: number | null } | nu
       serviceId: serviceItem.id,
       noticeId: notice.id,
       serviceNoticeId: serviceNotice.id,
-      legacyNoticeIds: legacyNotices.map(legacy => legacy.id),
     }
   })
 }
@@ -124,8 +116,8 @@ afterAll(async () => {
       await tx.notificationEvent.deleteMany({})
       await tx.auditLog.deleteMany({})
       await tx.attendance.deleteMany({})
-      await tx.eventServicePart.deleteMany({})
-      await tx.eventPart.deleteMany({})
+      await tx.item.deleteMany({})
+      await tx.schedule.deleteMany({})
       await tx.event.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.userAccount.deleteMany({})
@@ -143,29 +135,10 @@ const state = (m: Meeting) =>
     services: await tx.item.count({ where: { eventId: m.eventId, schedule: { kind: 'duty' } } }),
     notice: await tx.notificationEvent.findFirst({ where: { id: m.noticeId }, select: { status: true } }),
     serviceNotice: await tx.notificationEvent.findFirst({ where: { id: m.serviceNoticeId }, select: { status: true } }),
-    legacyNotices: (
-      await tx.notificationEvent.findMany({ where: { id: { in: m.legacyNoticeIds } }, select: { status: true } })
-    ).map(row => row.status),
     audits: (await tx.auditLog.findMany({ where: { entityType: 'Event', entityId: m.eventId } })).map(a => a.action),
   }))
 
 describe('bulkDeleteEvents', () => {
-  it('cancels the notices the previous image wrote about the old rows of a programme it removes', async () => {
-    const counted = await meeting({ inPerson: 80, online: 12 })
-    const plain = await meeting(null)
-
-    await withScope(congregationId, tx =>
-      bulkDeleteEvents(tx, [counted.eventId, plain.eventId], congregationId, actorId),
-    )
-
-    expect((await state(counted)).legacyNotices).toEqual(['cancelled', 'cancelled'])
-    const left = await withScope(congregationId, tx =>
-      tx.notificationEvent.findMany({ where: { id: { in: plain.legacyNoticeIds } }, select: { status: true } }),
-    )
-    // A deleted event's notices are cancelled before it goes; they stay as history.
-    expect(left.map(row => row.status)).toEqual(['cancelled', 'cancelled'])
-  })
-
   it('keeps a meeting with counts as a draft without its programme, and deletes the others', async () => {
     const counted = await meeting({ inPerson: 98, online: 21 })
     const plain = await meeting(null)

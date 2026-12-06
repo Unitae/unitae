@@ -66,7 +66,7 @@ async function read(
         const day = new Date(Date.now() + days * 86_400_000)
         return (
           await tx.event.create({
-            data: { name: 'Réunion', startDate: day, endDate: day, status: 'released', templateId, congregationId },
+            data: { name: 'Réunion', startDate: day, endDate: day, templateId, congregationId },
           })
         ).id
       }

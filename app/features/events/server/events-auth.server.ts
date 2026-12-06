@@ -82,17 +82,16 @@ export async function assignmentBelongsToEvent(
 
 /**
  * The item a request names, when it is an item of that kind on the event the caller was authorised on; null otherwise
- * (plan T12, 5i-b). Reading the id and checking it are one call, so no route can take the first without the second:
- * an id under the new name is the item's, unchecked until here; one under the old name is the old row's, translated.
+ * (plan T12). Reading the id and checking it are one call, so no route can take the first without the second.
  */
 export async function resolveEventItem(
   db: TransactionClient,
-  posted: { itemId: string | null; legacyId: string | null },
+  itemId: string | null,
   kind: ItemKind,
   eventId: number,
   congregationId: number,
 ): Promise<number | null> {
-  const id = await itemIdFromRequest(db, posted, kind, congregationId)
+  const id = itemIdFromRequest(itemId)
   if (id == null) return null
   return (await assignmentBelongsToEvent(db, kind, id, eventId, congregationId)) ? id : null
 }
@@ -118,29 +117,25 @@ export function postedIdOf(value: FormDataEntryValue | null | undefined): number
 }
 
 /**
- * The template item a template editor's request names, of the kind, within the owner's items (plan 9c). The
- * item's own id (`templateItemId`) wins, and is what the forms post; without it, an old row's id (`legacyId`) is
- * translated through the legacy key the item mirrors, the previous image's only path. A non-positive or malformed id
- * is refused (null), never read as a lookup that could match another row. Null for none, for an id that is not the
- * owner's, or for an item of another kind. The one call that reads and checks, so no route takes the first without
- * the second.
+ * The template item a template editor's request names, of the kind, within the owner's items (plan 9c, 9e). The item's
+ * own id is what the forms post. A non-positive or malformed id is refused (null), never read as a lookup that could
+ * match another row. Null for none, for an id that is not the owner's, or for an item of another kind. The one call
+ * that reads and checks, so no route takes the first without the second.
  */
 export async function templateOfItem(
   db: TransactionClient,
-  posted: { templateItemId?: number | null; legacyId?: number | null },
+  templateItemId: number | null | undefined,
   kind: TemplateItemKindName,
   owner: ItemOwner,
   congregationId: number,
 ): Promise<TemplateItemOf | null> {
-  const useItem = posted.templateItemId != null
-  const key = useItem ? posted.templateItemId : posted.legacyId
+  const key = templateItemId
   if (key == null || !Number.isInteger(key) || key <= 0) {
     logger.warn('templateOfItem: an id that is not a positive whole number', { kind, owner, congregationId })
     return null
   }
-  const named = useItem ? { id: key } : kind === 'service' ? { legacyServiceId: key } : { legacyPartId: key }
   const row = await db.templateItem.findFirst({
-    where: { ...named, AND: [TEMPLATE_KIND_ITEMS[kind]], ...ownerWhere(owner), congregationId },
+    where: { id: key, AND: [TEMPLATE_KIND_ITEMS[kind]], ...ownerWhere(owner), congregationId },
     select: { id: true },
   })
   if (row == null) {
@@ -162,7 +157,7 @@ export async function templateItemBelongsToTemplate(
   owner: ItemOwner,
   congregationId: number,
 ): Promise<boolean> {
-  return (await templateOfItem(db, { templateItemId: itemId }, kind, owner, congregationId)) != null
+  return (await templateOfItem(db, itemId, kind, owner, congregationId)) != null
 }
 
 /**

@@ -72,7 +72,6 @@ async function read(via: 'template' | 'type'): Promise<Read> {
               name: 'Réunion',
               startDate: day,
               endDate: day,
-              status: 'released',
               templateId: midweek,
               congregationId,
             },

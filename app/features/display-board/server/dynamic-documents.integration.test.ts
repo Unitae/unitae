@@ -130,7 +130,6 @@ afterAll(async () => {
     await tx.boardDynamicDocumentView.deleteMany({ where: { settings: { congregationId } } })
     await tx.boardDynamicDocumentSettings.deleteMany({ where: { congregationId } })
     await tx.boardSection.deleteMany({ where: { congregationId } })
-    await tx.eventPart.deleteMany({ where: { congregationId } })
     await tx.event.deleteMany({ where: { congregationId } })
     await tx.eventTemplate.deleteMany({ where: { congregationId } })
     await tx.publisherGroup.deleteMany({ where: { congregationId } })

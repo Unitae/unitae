@@ -7,13 +7,8 @@ import type { CreationTemplate } from '~/features/events/model/programme-creatio
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { audienceChoices } from '~/features/events/server/audience-choices.queries'
 import { audienceFrom } from '~/features/events/server/event-audience.server'
-import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
 import { kindHabits } from '~/features/events/server/kind-habit.queries'
-import {
-  countItems,
-  type TemplateItemKindFields,
-  templateCountsOf,
-} from '~/features/events/server/template-item-reads.server'
+import { templateCountsOf } from '~/features/events/server/template-item-reads.server'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -49,8 +44,6 @@ export async function getProgrammeCreationData(
       attendanceKind: true,
       restricted: true,
       audience: { select: { groupId: true, roleId: true, memberId: true }, orderBy: { id: 'asc' } },
-      // Its rows not placed in a schedule template yet: a new meeting copies them too (kindTemplate).
-      items: TEMPLATE_PROGRAMME_COUNT.items,
       scheduleTemplates: {
         select: {
           scheduleTemplate: {
@@ -118,15 +111,13 @@ function byWeekThenName(a: CreationTemplate, b: CreationTemplate): number {
 /**
  * What « Créer » gives a new meeting of the kind, as kindTemplate copies it: its parts and services, its programme
  * schedule and one schedule per duties template (user, 2026-11-27) that has items (none empty), in the order the kind
- * lists its templates. The kind's own items not placed yet go with its first template of their sort.
+ * lists its templates.
  */
 function copiedBy(row: {
-  items: TemplateItemKindFields[]
   scheduleTemplates: {
     scheduleTemplate: { name: string | null; kind: string; _count: { items: number } }
   }[]
 }) {
-  const own = countItems(row.items)
   const links = row.scheduleTemplates.map((link, at) => ({
     at,
     name: link.scheduleTemplate.name,
@@ -137,20 +128,18 @@ function copiedBy(row: {
   const duties = links
     .filter(link => link.kind === ScheduleKind.Duty)
     .map(link => ({ at: link.at, name: link.name, services: link.counts.serviceParts }))
-  // No duties template: the kind's own services still make one, unnamed.
-  const dutySchedules = duties.length > 0 ? duties : [{ at: Number.MAX_SAFE_INTEGER, name: null, services: 0 }]
   const schedules = [
     {
       kind: ScheduleKind.Programme,
       at: programme?.at ?? Number.MAX_SAFE_INTEGER,
       name: programme?.name ?? null,
-      items: (programme?.counts.parts ?? 0) + own.parts,
+      items: programme?.counts.parts ?? 0,
     },
-    ...dutySchedules.map((duty, index) => ({
+    ...duties.map(duty => ({
       kind: ScheduleKind.Duty,
       at: duty.at,
       name: duty.name,
-      items: duty.services + (index === 0 ? own.serviceParts : 0),
+      items: duty.services,
     })),
   ]
   return {

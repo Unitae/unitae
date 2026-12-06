@@ -14,8 +14,8 @@ function makeDb(rows: {
   return withItemMock({
     userAccount: { findUnique: vi.fn().mockResolvedValue({ memberId: rows.memberId ?? 42 }) },
     congregation: { findUnique: vi.fn().mockResolvedValue({ timezone: rows.timezone ?? 'Europe/Paris' }) },
-    eventPart: { findMany: vi.fn().mockResolvedValue(rows.parts ?? []) },
-    eventServicePart: { findMany: vi.fn().mockResolvedValue(rows.serviceParts ?? []) },
+    programmeItems: { findMany: vi.fn().mockResolvedValue(rows.parts ?? []) },
+    dutyItems: { findMany: vi.fn().mockResolvedValue(rows.serviceParts ?? []) },
     absence: { findMany: vi.fn().mockResolvedValue(rows.daysOff ?? []) },
     // Who the reader is, for the private events of their audiences (D81): none here, the integration test owns them.
     role: { findMany: vi.fn().mockResolvedValue([]) },
@@ -35,8 +35,8 @@ describe('getPersonalAssignments', () => {
       .findUnique.mock.calls[0][0] as { where: Record<string, unknown> }
     expect(accountCall.where).toEqual({ id_congregationId: { id: 42, congregationId: 7 } })
 
-    const partsCall = (db as never as { eventPart: { findMany: { mock: { calls: unknown[][] } } } }).eventPart.findMany
-      .mock.calls[0][0] as { where: Record<string, unknown> }
+    const partsCall = (db as never as { programmeItems: { findMany: { mock: { calls: unknown[][] } } } }).programmeItems
+      .findMany.mock.calls[0][0] as { where: Record<string, unknown> }
     // Personal calendar / ICS is publisher-facing — drafts must not appear
     // there. Only published schedules flow through.
     expect(partsCall.where).toMatchObject({
@@ -45,8 +45,8 @@ describe('getPersonalAssignments', () => {
       event: { startDate: { gte: since } },
     })
 
-    const rolesCall = (db as never as { eventServicePart: { findMany: { mock: { calls: unknown[][] } } } })
-      .eventServicePart.findMany.mock.calls[0][0] as { where: Record<string, unknown> }
+    const rolesCall = (db as never as { dutyItems: { findMany: { mock: { calls: unknown[][] } } } }).dutyItems.findMany
+      .mock.calls[0][0] as { where: Record<string, unknown> }
     expect(rolesCall.where).toMatchObject({
       OR: [{ assigneeId: 42 }, { assigneeGroup: { members: { some: { id: 42, leftAt: null } } } }],
       schedule: { status: 'published' },

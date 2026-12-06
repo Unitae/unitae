@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // The congregation's absences page lists, under each absence, the assignments it clashes with. Several of one meeting
 // are listed in the programme's order — its parts, then its services — not in whatever order the table returns them.
@@ -45,24 +45,24 @@ beforeAll(async () => {
         congregationId,
       },
     })
-    const event = await tx.event.create({
-      data: { name: 'Réunion', startDate: DAY, endDate: DAY, status: 'released', congregationId },
-    })
-    const clash = { eventId: event.id, assigneeId: member, hasConflict: true, congregationId }
-    // Created in an order the programme does not follow.
-    for (const [name, order] of [
-      ['Cantique de conclusion', 20],
-      ['Lecture de la Bible', 10],
-    ] as const) {
-      await tx.eventPart.create({ data: { name, order, ...clash } })
-    }
-    for (const [name, order] of [
-      ['Nettoyage', 5],
-      ['Accueil', 0],
-    ] as const) {
-      await tx.eventServicePart.create({ data: { name, order, ...clash } })
-    }
-    await settleFixtureSchedules(tx as never, ids.cong)
+    // Created in an order the programme does not follow: the items' own order decides the listing.
+    await writeFixtureEvent(
+      tx as never,
+      congregationId,
+      { name: 'Réunion', startDate: DAY, endDate: DAY },
+      {
+        schedules: [
+          { kind: 'programme', status: 'published' },
+          { kind: 'duty', status: 'published' },
+        ],
+        items: [
+          { name: 'Cantique de conclusion', kind: 'programme', order: 20, assigneeId: member, hasConflict: true },
+          { name: 'Lecture de la Bible', kind: 'programme', order: 10, assigneeId: member, hasConflict: true },
+          { name: 'Nettoyage', kind: 'duty', order: 5, assigneeId: member, hasConflict: true },
+          { name: 'Accueil', kind: 'duty', order: 0, assigneeId: member, hasConflict: true },
+        ],
+      },
+    )
   })
 })
 

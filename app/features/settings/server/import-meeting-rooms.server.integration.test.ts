@@ -18,7 +18,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { buildExportSteps } = await import('./export-congregation.server')
 const mod = await import('./import-congregation.server')
 const { importMeetings } = await import('./import-meetings.server')
@@ -79,7 +79,6 @@ async function roundTrip({ legacy = false } = {}): Promise<Read> {
         ).id
         await seedDefaultTemplates(tx, source, 'fr')
         const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-        await syncTemplateScheduleTemplates(tx, kind.id, source)
         const person = async (firstname: string) =>
           (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId: source } })).id
         const marc = await person('Marc')

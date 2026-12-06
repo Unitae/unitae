@@ -30,6 +30,8 @@ interface Fixture {
   actorId: number
   scheduleTemplateId: number
   otherTemplateId: number
+  /** The kind, which its schedule template is linked to by the test that needs it. */
+  kindId: number
   mainId: number
   partId: number
   rooms: () => Promise<string[]>
@@ -52,18 +54,12 @@ async function inTemplate(fn: (fixture: Fixture) => Promise<void>) {
         await tx.scheduleTemplate.create({ data: { name: `${stamp}-o`, kind: 'programme', congregationId } })
       ).id
       const kindId = (await tx.eventTemplate.create({ data: { name: stamp, key: `${stamp}-k`, congregationId } })).id
-      // Written as an old row (the previous image's writer); the room writers take its item's id (plan 9c).
-      const oldPart = await tx.templatePart.create({
-        data: {
-          name: 'Lecture',
-          section: 'Joyaux',
-          order: 1,
-          templateId: kindId,
-          scheduleTemplateId,
-          congregationId,
-        },
-      })
-      const partId = (await tx.templateItem.findFirstOrThrow({ where: { legacyPartId: oldPart.id } })).id
+      // A part of the template: its item, in the schedule template (the room writers take the item's id, plan 9c).
+      const partId = (
+        await tx.templateItem.create({
+          data: { name: 'Lecture', section: 'Joyaux', order: 1, scheduleTemplateId, congregationId },
+        })
+      ).id
       const main = await tx.scheduleTemplateRoom.findFirstOrThrow({ where: { scheduleTemplateId, key: 'main' } })
       const label = (room: { key: string | null; name: string | null }) => (room.key === 'main' ? 'main' : room.name)
       const rooms = async () =>
@@ -80,6 +76,7 @@ async function inTemplate(fn: (fixture: Fixture) => Promise<void>) {
         actorId,
         scheduleTemplateId,
         otherTemplateId,
+        kindId,
         mainId: main.id,
         partId,
         rooms,
@@ -279,11 +276,9 @@ describe('setTemplatePartRooms', () => {
 
 describe('upsertTemplatePart, with « Où »', () => {
   it('holds a new part in the rooms it is saved with, and an edited one in its new rooms', async () => {
-    await inTemplate(async ({ db, congregationId, actorId, scheduleTemplateId, partId, partRooms }) => {
+    await inTemplate(async ({ db, congregationId, actorId, scheduleTemplateId, kindId, partRooms }) => {
       const b = await addTemplateRoom(db, scheduleTemplateId, 'Salle B', congregationId, actorId)
       const bId = b.outcome === 'added' ? b.id : 0
-      const kindId = (await db.templateItem.findFirstOrThrow({ where: { id: partId } })).templateId
-      if (kindId == null) throw new Error('a kind’s part')
       // The kind uses the template, so the part stays in it when the kind's templates are synced.
       await db.eventKindScheduleTemplate.create({ data: { scheduleTemplateId, eventKindId: kindId, congregationId } })
       const write = (id: number | undefined, roomIds?: number[]) =>

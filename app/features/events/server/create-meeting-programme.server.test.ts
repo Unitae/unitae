@@ -22,32 +22,36 @@ const TEMPLATE = {
   weekDay: 4,
   startTime: '19:00',
   endTime: '20:45',
-  // Its own part, a template item mirroring the legacy part 1 (the kind's rows, read as items).
-  items: [
+  // Its programme schedule template holds one part, the template item it copies (901).
+  scheduleTemplates: [
     {
-      id: 901,
-      legacyPartId: 1,
-      legacyServiceId: null,
-      name: 'Discours',
-      key: null,
-      section: '',
-      track: '',
-      trackOrder: null,
-      order: 0,
-      durationMin: null,
-      allowExternalSpeaker: false,
-      speakerLabel: null,
-      readerLabel: null,
-      allowsGroup: false,
-      allowsText: false,
-      templateId: 270,
-      scheduleTemplateId: null,
-      presetId: null,
-      scheduleTemplate: null,
-      allowedRoles: [],
+      scheduleTemplate: {
+        id: 5270,
+        kind: 'programme',
+        items: [
+          {
+            id: 901,
+            name: 'Discours',
+            key: null,
+            section: '',
+            track: '',
+            trackOrder: null,
+            order: 0,
+            durationMin: null,
+            allowExternalSpeaker: false,
+            speakerLabel: null,
+            readerLabel: null,
+            allowsGroup: false,
+            allowsText: false,
+            scheduleTemplateId: 5270,
+            presetId: null,
+            scheduleTemplate: { kind: 'programme' },
+            allowedRoles: [],
+          },
+        ],
+      },
     },
   ],
-  scheduleTemplates: [],
 }
 // Thursday 19 November 2026 at 19:30 in Martinique: moved by hand from the template's 19:00.
 const MEETING = {
@@ -71,14 +75,14 @@ describe('createMeetingProgramme', () => {
     const created = await createMeetingProgramme(db as never, 55, CTX)
 
     expect(created).toEqual({ id: 55, templateId: 270, day: '2026-11-19' })
-    // kindTemplate's copy: the kind uses no duties template here, its part is the legacy part 1.
+    // kindTemplate's copy: the kind uses no duties template here, its part is the item 901.
     expect(giveProgramme).toHaveBeenCalledWith(
       db,
       expect.objectContaining({
         id: 270,
         dutiesTemplateIds: [],
-        // The item the part copies (901), not the old row's page id (1).
-        parts: [expect.objectContaining({ templateItemId: 901 })],
+        // The item the part copies (901).
+        parts: [expect.objectContaining({ id: 901 })],
         serviceParts: [],
       }),
       55,

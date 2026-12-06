@@ -4,11 +4,12 @@ import { PrismaClient } from '~/database/generated/client'
 import { PartPresetKey } from '~/features/events/model/part-preset.type'
 import { getPersonalAssignments } from '~/features/events/server/personal-assignments.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
+import { setItemPeople } from '~/tests/helpers/part-people'
 
 // The demo seed's publisher login (a sister) gets a demonstration another sister held (giveStudentPart), written where the app reads it:
 // on the part's room row (parallel rooms R5), kept when the seed lets the items' people go. A released midweek meeting
-// in a week, written through its old part as the seed writes it, rolled back.
+// in a week, written as the seed writes it, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -62,31 +63,28 @@ async function run(): Promise<Read> {
         })
         const now = new Date()
         const startDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
-        const event = await tx.event.create({
-          data: {
-            name: 'Réunion de semaine',
-            startDate,
-            endDate: new Date(startDate.getTime() + 105 * 60 * 1000),
-            status: 'released',
-            templateId: template.id,
-            congregationId,
-          },
-        })
         const preset = await tx.partPreset.create({
           data: { key: PartPresetKey.SchoolDemonstration, congregationId },
         })
-        await tx.eventPart.create({
-          data: {
-            name: 'Commencer une conversation',
-            eventId: event.id,
-            presetId: preset.id,
-            assigneeId: sister,
-            // As the seed's demonstrations: a student and an assistant (one without is not picked).
-            assistantId: assistant,
-            congregationId,
+        const written = await writeFixtureEvent(
+          tx,
+          congregationId,
+          {
+            name: 'Réunion de semaine',
+            startDate,
+            endDate: new Date(startDate.getTime() + 105 * 60 * 1000),
+            templateId: template.id,
           },
-        })
-        await settleFixtureSchedules(tx, congregationId)
+          {
+            schedules: [{ kind: 'programme', status: 'published' }],
+            items: [{ name: 'Commencer une conversation', presetId: preset.id }],
+          },
+        )
+        const [demonstration] = written.itemIds as [number]
+        // As the seed's demonstrations: a student and an assistant (one without is not picked).
+        await setItemPeople(tx, demonstration, { assigneeId: sister, assistantId: assistant })
+        // The item carries its people too: the seed's search for a student reads the item's own slots.
+        await tx.item.update({ where: { id: demonstration }, data: { assigneeId: sister, assistantId: assistant } })
         const coming = async () =>
           (await getPersonalAssignments(tx, account.id, congregationId, now)).filter(
             each => each.kind === 'programme-part',

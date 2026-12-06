@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { type FixtureItem, writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 // The programmes' slots a role alone may take, against real rows (plan T12): read from the items' allowed roles, per
 // slot (a part's speaker the main slot, its reader the second, a duty's single list the main slot). Only upcoming
@@ -32,60 +33,44 @@ describe('a role alone on a programme slot', () => {
         await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
         const role = await tx.role.create({ data: { key: `readers-${stamp}`, name: 'Lecteurs', congregationId } })
         const other = await tx.role.create({ data: { key: `elders-${stamp}`, name: 'Anciens', congregationId } })
-        const meeting = (startDate: Date) =>
-          tx.event.create({
-            data: { name: 'Réunion', startDate, endDate: new Date(startDate.getTime() + 2 * 3600_000), congregationId },
-          })
-        const upcoming = await meeting(new Date(Date.now() + 7 * 24 * 3600_000))
-        const past = await meeting(new Date(Date.now() - 7 * 24 * 3600_000))
-
-        // Shared on the speaker, alone on the reader: one slot, counted once.
-        await tx.eventPart.create({
-          data: {
-            name: 'Lecture',
-            eventId: upcoming.id,
+        const meeting = (startDate: Date, items: FixtureItem[], duties: FixtureItem[] = []) =>
+          writeFixtureEvent(
+            tx,
             congregationId,
-            allowedRoles: {
-              create: [
-                { roleId: role.id, asKind: 'speaker', congregationId },
-                { roleId: other.id, asKind: 'speaker', congregationId },
-                { roleId: role.id, asKind: 'reader', congregationId },
+            { name: 'Réunion', startDate, endDate: new Date(startDate.getTime() + 2 * 3600_000) },
+            {
+              schedules: [{ kind: 'programme' }, ...(duties.length ? [{ kind: 'duty' as const }] : [])],
+              items: [...items, ...duties],
+            },
+          )
+        await meeting(
+          new Date(Date.now() + 7 * 24 * 3600_000),
+          [
+            // Shared on the speaker, alone on the reader: one slot, counted once.
+            {
+              name: 'Lecture',
+              allowedRoles: [
+                { roleId: role.id, slot: 'main' },
+                { roleId: other.id, slot: 'main' },
+                { roleId: role.id, slot: 'second' },
               ],
             },
-          },
-        })
-        // Shared on its only slot: not reserved.
-        await tx.eventPart.create({
-          data: {
-            name: 'Discours',
-            eventId: upcoming.id,
-            congregationId,
-            allowedRoles: {
-              create: [
-                { roleId: role.id, asKind: 'speaker', congregationId },
-                { roleId: other.id, asKind: 'speaker', congregationId },
+            // Shared on its only slot: not reserved.
+            {
+              name: 'Discours',
+              allowedRoles: [
+                { roleId: role.id, slot: 'main' },
+                { roleId: other.id, slot: 'main' },
               ],
             },
-          },
-        })
-        // Alone on a duty.
-        await tx.eventServicePart.create({
-          data: {
-            name: 'Sono',
-            eventId: upcoming.id,
-            congregationId,
-            allowedRoles: { create: [{ roleId: role.id, congregationId }] },
-          },
-        })
+          ],
+          // Alone on a duty.
+          [{ name: 'Sono', kind: 'duty', allowedRoles: [{ roleId: role.id, slot: 'main' }] }],
+        )
         // Alone, but the meeting is past.
-        await tx.eventPart.create({
-          data: {
-            name: 'Lecture',
-            eventId: past.id,
-            congregationId,
-            allowedRoles: { create: [{ roleId: role.id, asKind: 'reader', congregationId }] },
-          },
-        })
+        await meeting(new Date(Date.now() - 7 * 24 * 3600_000), [
+          { name: 'Lecture', allowedRoles: [{ roleId: role.id, slot: 'second' }] },
+        ])
 
         programmeSlots = (await findSoleReservations(tx as unknown as TransactionClient, role.id, congregationId))
           .programmeSlots

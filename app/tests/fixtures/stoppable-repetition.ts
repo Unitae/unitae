@@ -54,7 +54,7 @@ interface RuleData {
   name?: string | null
 }
 
-/** A field service kind with one repetition on Wednesdays 9:30, conducted by Alain, on a kind still holding its weekday. */
+/** A field service kind with one repetition on Wednesdays 9:30, conducted by Alain. The weekday and hours live on the rule. */
 export async function stoppable(tx: Tx, congregationId: number, of: RuleData = {}) {
   const person = async (lastname: string) => {
     const member = await tx.member.create({ data: { firstname: 'A', lastname, congregationId } })
@@ -70,10 +70,6 @@ export async function stoppable(tx: Tx, congregationId: number, of: RuleData = {
     data: {
       name: 'Prédication',
       key: `p-${seq++}`,
-      weekDay: 3,
-      startTime: '09:30',
-      endTime: '11:00',
-      generatedUntil: '2027-01-30',
       congregationId,
     },
   })
@@ -81,12 +77,9 @@ export async function stoppable(tx: Tx, congregationId: number, of: RuleData = {
   await tx.eventKindScheduleTemplate.create({
     data: { eventKindId: kind.id, scheduleTemplateId: template.id, order: 0, inForm: true, congregationId },
   })
-  // As « Modèles de planning » writes it: the item is the database's mirror of the duty, and goes with it.
-  const duty = await tx.templateServicePart.create({
+  // The duty of « Modèles de planning », an item of its schedule template.
+  const conductor = await tx.templateItem.create({
     data: { name: 'Conducteur', key: `duty-${seq++}`, scheduleTemplateId: template.id, congregationId },
-  })
-  const conductor = await tx.templateItem.findFirstOrThrow({
-    where: { legacyServiceId: duty.id, congregationId },
     select: { id: true },
   })
   const alain = await person('DUBOIS')

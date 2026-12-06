@@ -273,7 +273,7 @@ async function schedule(
   for (const duty of duties) {
     await upsertTemplateServicePart(
       db,
-      { scheduleTemplateId: made.id, templateId: null },
+      { scheduleTemplateId: made.id },
       { name: duty.name, key: templateKey(duty.name, []), allowedRoleIds: duty.allowedRoleIds, holders: duty.holders },
       congregationId,
       actorId,

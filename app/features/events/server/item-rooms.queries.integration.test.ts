@@ -16,7 +16,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { ITEM_ROOMS } = await import('./item-rooms.queries')
 const { partsInRooms } = await import('~/features/events/model/part-rooms')
 
@@ -41,7 +41,6 @@ describe('a programme’s parts read in their rooms', () => {
           ).id
           await seedDefaultTemplates(db, congregationId, 'fr')
           const kindId = (await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })).id
-          await syncTemplateScheduleTemplates(db, kindId, congregationId)
           const person = async (firstname: string) =>
             (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id
           const [paul, jean] = [await person('Paul'), await person('Jean')]

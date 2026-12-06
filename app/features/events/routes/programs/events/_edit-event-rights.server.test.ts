@@ -56,7 +56,7 @@ const db = {
   },
 } as never
 const checks = {
-  itemInEvent: (_kind: string, { itemId }: { itemId?: string }) =>
+  itemInEvent: (_kind: string, itemId: string | undefined) =>
     Promise.resolve(['70', '80', '90'].includes(itemId ?? '') ? Number(itemId) : null),
 }
 const form = (fields: Record<string, string>) => {

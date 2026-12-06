@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner. Its statements are read from
 // the shipped file and run inside a rolled-back transaction.
@@ -59,6 +60,8 @@ function snapshot(): Promise<Result> {
         await tx.$executeRawUnsafe(
           'CREATE UNIQUE INDEX IF NOT EXISTS "Absence_legacyEventId_key" ON "Absence"("legacyEventId")',
         )
+        // Event.status, EventPart and EventServicePart are dropped by PR 9e-2: stand-ins for this transaction only.
+        await applyStandIns(tx, 'eventStatus', 'eventPart', 'eventServicePart')
         const stamp = `drop-day-off-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
         const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
         const dayOff = await tx.eventTemplate.create({ data: { name: 'Absence', key: 'day-off', congregationId } })
@@ -70,20 +73,22 @@ function snapshot(): Promise<Result> {
           data: { email: `paul-${stamp}@test.com`, password: 'x', memberId: member.id, congregationId },
         })
         const day = (iso: string) => new Date(`${iso}T00:00:00Z`)
-        const event = (name: string, templateId: number, createdById: number | null, iso: string) =>
-          tx.event.create({
+        const event = async (name: string, templateId: number, createdById: number | null, iso: string) => {
+          const created = await tx.event.create({
             data: {
               name,
               description: name,
               startDate: day(iso),
               endDate: day(iso),
-              status: 'released',
               templateId,
               createdById,
               createdAt: new Date('2026-10-01T08:00:00Z'),
               congregationId,
             },
           })
+          await tx.$executeRaw`UPDATE "Event" SET "status" = 'released' WHERE "id" = ${created.id}`
+          return created
+        }
         // legacyEventId is out of the client (@ignore): written and read in SQL, as the migration does.
         const row = (name: string, data: { memberId?: number; accountId?: number; legacyEventId?: number }) =>
           tx.$executeRaw`
@@ -115,7 +120,8 @@ function snapshot(): Promise<Result> {
         // A day-off with a part on it, which no path leaves either: left as it is, with its template.
         ids.withPart = (await event('with part', dayOff.id, account.id, '2027-01-25')).id
         await row('with part', { memberId: member.id, accountId: account.id, legacyEventId: ids.withPart })
-        await tx.eventPart.create({ data: { name: 'Lecture', eventId: ids.withPart, congregationId } })
+        await tx.$executeRaw`INSERT INTO "EventPart" ("name", "eventId", "congregationId")
+          VALUES ('Lecture', ${ids.withPart}, ${congregationId})`
         // The same with a service, and with attendance counts.
         for (const [name, iso] of [
           ['with service', '2027-02-01'],
@@ -124,7 +130,8 @@ function snapshot(): Promise<Result> {
           ids[name] = (await event(name, dayOff.id, account.id, iso)).id
           await row(name, { memberId: member.id, accountId: account.id, legacyEventId: ids[name] })
         }
-        await tx.eventServicePart.create({ data: { name: 'Sono', eventId: ids['with service'], congregationId } })
+        await tx.$executeRaw`INSERT INTO "EventServicePart" ("name", "eventId", "congregationId")
+          VALUES ('Sono', ${ids['with service']}, ${congregationId})`
         await tx.attendance.create({ data: { eventId: ids['with attendance'], inPerson: 40, congregationId } })
         // Written alone by an older version, by an account without a record: its absence is the account's.
         const loner = await tx.userAccount.create({

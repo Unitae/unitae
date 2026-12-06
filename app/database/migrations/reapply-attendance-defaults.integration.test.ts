@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner. Its statements are read from
 // the shipped file and run inside a rolled-back transaction.
@@ -40,10 +41,22 @@ async function snapshot(): Promise<{ first: Row[]; second: Row[] }> {
       if (!finished[0]?.finished_at) throw new Error('20261116120000_add_meeting_attendance has not been applied')
       const after = new Date(finished[0].finished_at.getTime() + 60_000)
       const before = new Date('2020-01-01T00:00:00Z')
-      const template = (name: string, key: string, createdAt: Date, updatedAt: Date, extra: object = {}) =>
-        tx.eventTemplate.create({
-          data: { name, key, createdAt, updatedAt, congregationId: congregation.id, attendanceKind: 'none', ...extra },
+      // The kind's weekday is dropped by PR 9e-2: a stand-in, set in SQL, as the migration reads it.
+      await applyStandIns(tx, 'kindRecurrence')
+      const template = async (
+        name: string,
+        key: string,
+        createdAt: Date,
+        updatedAt: Date,
+        extra: { weekDay?: number } = {},
+      ) => {
+        const created = await tx.eventTemplate.create({
+          data: { name, key, createdAt, updatedAt, congregationId: congregation.id, attendanceKind: 'none' },
         })
+        if (extra.weekDay !== undefined) {
+          await tx.$executeRaw`UPDATE "EventTemplate" SET "weekDay" = ${extra.weekDay} WHERE "id" = ${created.id}`
+        }
+      }
       // Seeded by the old image during the window: repaired.
       await template('a-window-midweek', 'midweek-meeting', after, after, { weekDay: 4 })
       await template('b-window-memorial', 'memorial', after, after)
@@ -53,11 +66,9 @@ async function snapshot(): Promise<{ first: Row[]; second: Row[] }> {
       await template('d-window-other', 'field-service', after, after, { weekDay: 3 })
 
       const read = () =>
-        tx.eventTemplate.findMany({
-          where: { congregationId: congregation.id },
-          select: { name: true, attendanceKind: true, isRecurring: true },
-          orderBy: { name: 'asc' },
-        })
+        tx.$queryRaw<Row[]>`
+          SELECT "name", "attendanceKind", "isRecurring" FROM "EventTemplate"
+          WHERE "congregationId" = ${congregation.id} ORDER BY "name" ASC`
       for (const statement of STATEMENTS) await tx.$executeRawUnsafe(statement)
       const first = await read()
       for (const statement of STATEMENTS) await tx.$executeRawUnsafe(statement)
@@ -74,6 +85,7 @@ async function editedSnapshot(): Promise<string | undefined> {
   let kind: string | undefined
   try {
     await testDb.$transaction(async tx => {
+      await applyStandIns(tx, 'kindRecurrence')
       const stamp = `reapply-edit-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
       const congregation = await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })
       const created = new Date(Date.now() + 60_000)

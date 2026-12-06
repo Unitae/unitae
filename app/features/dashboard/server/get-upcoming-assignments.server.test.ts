@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { itemMockParts } from '~/tests/helpers/item-mock'
 
 vi.mock('~/shared/infra/db.server', async () => {
   const { withItemMock } = await import('~/tests/helpers/item-mock')
   return {
     unscopedDb: withItemMock({
-      eventPart: { findMany: vi.fn() },
-      eventServicePart: { findMany: vi.fn() },
+      programmeItems: { findMany: vi.fn() },
+      dutyItems: { findMany: vi.fn() },
     }),
   }
 })
@@ -18,7 +19,8 @@ vi.mock('~/features/display-board/index.server', () => ({
 }))
 
 const { getUpcomingAssignments } = await import('./get-upcoming-assignments.server')
-const { unscopedDb: db } = await import('~/shared/infra/db.server')
+const { unscopedDb } = await import('~/shared/infra/db.server')
+const db = itemMockParts(unscopedDb)
 const { resolveProgrammeLink } = await import('~/features/display-board/index.server')
 
 const CONGREGATION_ID = 55
@@ -42,8 +44,8 @@ function partRow(over: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(db.eventPart.findMany).mockResolvedValue([] as never)
-  vi.mocked(db.eventServicePart.findMany).mockResolvedValue([] as never)
+  vi.mocked(db.programmeItems.findMany).mockResolvedValue([] as never)
+  vi.mocked(db.dutyItems.findMany).mockResolvedValue([] as never)
   vi.mocked(resolveProgrammeLink).mockResolvedValue('/board')
 })
 
@@ -65,7 +67,7 @@ describe('getUpcomingAssignments', () => {
   it('scopes the part query to my published parts within the four-week window', async () => {
     await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
 
-    const where = vi.mocked(db.eventPart.findMany).mock.calls[0][0]?.where as Record<string, unknown>
+    const where = vi.mocked(db.programmeItems.findMany).mock.calls[0][0]?.where as Record<string, unknown>
     // Found by the room that holds me (parallel rooms).
     expect(where.rooms).toEqual({ some: { OR: [{ assigneeId: 100 }, { assistantId: 100 }] } })
     expect(where.schedule).toEqual({ status: 'published' })
@@ -75,7 +77,7 @@ describe('getUpcomingAssignments', () => {
   it('scopes the service-role query to my published duties within the four-week window', async () => {
     await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
 
-    const where = vi.mocked(db.eventServicePart.findMany).mock.calls[0][0]?.where as Record<string, unknown>
+    const where = vi.mocked(db.dutyItems.findMany).mock.calls[0][0]?.where as Record<string, unknown>
     // Mine, or my group's (D24).
     expect(where.OR).toEqual([{ assigneeId: 100 }, { assigneeGroup: { members: { some: { id: 100, leftAt: null } } } }])
     expect(where.schedule).toEqual({ status: 'published' })
@@ -85,7 +87,7 @@ describe('getUpcomingAssignments', () => {
   // A demonstration is prepared with someone: the speaker needs to know the assistant, and the
   // assistant who leads it.
   it('names the partner on a part held by two people', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       partRow({
         id: 8,
         assigneeId: 100,
@@ -103,12 +105,10 @@ describe('getUpcomingAssignments', () => {
   })
 
   it('names no partner on a part held alone or on a service role', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       partRow({ assignee: { firstname: 'Élodie', lastname: 'Martin' }, assistant: null }),
     ] as never)
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([
-      { id: 3, name: 'Sono', event: partRow().event },
-    ] as never)
+    vi.mocked(db.dutyItems.findMany).mockResolvedValue([{ id: 3, name: 'Sono', event: partRow().event }] as never)
 
     const result = await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
     expect(result.map(a => a.partner)).toEqual([null, null])
@@ -116,7 +116,7 @@ describe('getUpcomingAssignments', () => {
 
   // A cleaning week under way is still to do (D14): its duty shows, before what comes later.
   it('lists a duty on an event of whole days under way first', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([partRow()] as never)
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([partRow()] as never)
     const underWay = {
       ...partRow().event,
       id: 2,
@@ -125,7 +125,7 @@ describe('getUpcomingAssignments', () => {
       startDate: new Date('2026-04-19T22:00:00Z'),
       endDate: new Date('2026-04-25T21:59:00Z'),
     }
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([{ id: 3, name: 'Salle', event: underWay }] as never)
+    vi.mocked(db.dutyItems.findMany).mockResolvedValue([{ id: 3, name: 'Salle', event: underWay }] as never)
 
     const result = await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
     expect(result[0]).toMatchObject({ key: 'service-3', eventName: 'Nettoyage', eventAllDay: true })
@@ -133,7 +133,7 @@ describe('getUpcomingAssignments', () => {
   })
 
   it('maps a part where I am the assignee to a speaker role', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([partRow()] as never)
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([partRow()] as never)
     vi.mocked(resolveProgrammeLink).mockResolvedValue('/board/dynamic/5/viewer?eventId=1')
 
     const [item] = await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
@@ -152,7 +152,7 @@ describe('getUpcomingAssignments', () => {
   })
 
   it('maps a part where I am the assistant to a reader role', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       partRow({
         id: 8,
         name: 'Lecture de la Bible',
@@ -171,7 +171,7 @@ describe('getUpcomingAssignments', () => {
   })
 
   it('maps a service role to a service item', async () => {
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([
+    vi.mocked(db.dutyItems.findMany).mockResolvedValue([
       {
         id: 3,
         name: 'Sonorisation',
@@ -195,7 +195,7 @@ describe('getUpcomingAssignments', () => {
   })
 
   it('merges parts and service roles sorted by event start date, soonest first', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       partRow({
         id: 7,
         name: 'Discours',
@@ -203,7 +203,7 @@ describe('getUpcomingAssignments', () => {
         event: { id: 1, templateId: 9, name: 'Week-end', startDate: new Date('2026-04-26T18:00:00.000Z') },
       }),
     ] as never)
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([
+    vi.mocked(db.dutyItems.findMany).mockResolvedValue([
       {
         id: 3,
         name: 'Sonorisation',
@@ -218,7 +218,7 @@ describe('getUpcomingAssignments', () => {
   // The deep link is shared with notification emails: same resolver, same
   // (event id, templateId) input, same congregation.
   it('resolves each assignment link through resolveProgrammeLink with its event', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([partRow()] as never)
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([partRow()] as never)
 
     await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
     expect(resolveProgrammeLink).toHaveBeenCalledWith(db, { id: 1, templateId: 9 }, CONGREGATION_ID)
@@ -227,7 +227,7 @@ describe('getUpcomingAssignments', () => {
   // Two assignments on the same meeting share one resolved link — we must not
   // hit the resolver (and its board-document query) once per row.
   it('gives assignments on the same event one shared link, resolving it once', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       partRow({ id: 7 }),
       partRow({ id: 8, name: 'Lecture' }),
     ] as never)
@@ -243,7 +243,7 @@ describe('getUpcomingAssignments', () => {
   })
 
   it('caps the list at five items', async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue(
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue(
       Array.from({ length: 8 }, (_, i) =>
         partRow({
           id: i + 1,
@@ -264,14 +264,14 @@ describe('slot labels when the part carries a kind', () => {
   // the catalogue. Reading the part's own column here showed every assignee a
   // generic "Orateur" on the one screen where they read their own assignment.
   it("uses the kind's label rather than the part's empty column", async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       partRow({
         speakerLabel: null,
         readerLabel: null,
         preset: { key: 'watchtower-study', speakerLabel: null, readerLabel: null },
       }),
     ] as never)
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([] as never)
+    vi.mocked(db.dutyItems.findMany).mockResolvedValue([] as never)
     vi.mocked(resolveProgrammeLink).mockResolvedValue('/board/1')
 
     const [assignment] = await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
@@ -281,13 +281,13 @@ describe('slot labels when the part carries a kind', () => {
   })
 
   it("prefers the kind's own wording over the catalogue", async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       partRow({
         speakerLabel: 'IGNORED-PART-SENTINEL',
         preset: { key: 'watchtower-study', speakerLabel: 'PRESET-SENTINEL', readerLabel: null },
       }),
     ] as never)
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([] as never)
+    vi.mocked(db.dutyItems.findMany).mockResolvedValue([] as never)
     vi.mocked(resolveProgrammeLink).mockResolvedValue('/board/1')
 
     const [assignment] = await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
@@ -296,10 +296,10 @@ describe('slot labels when the part carries a kind', () => {
   })
 
   it("keeps the part's own label when it has no kind", async () => {
-    vi.mocked(db.eventPart.findMany).mockResolvedValue([
+    vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       partRow({ speakerLabel: 'PART-SENTINEL', preset: null }),
     ] as never)
-    vi.mocked(db.eventServicePart.findMany).mockResolvedValue([] as never)
+    vi.mocked(db.dutyItems.findMany).mockResolvedValue([] as never)
     vi.mocked(resolveProgrammeLink).mockResolvedValue('/board/1')
 
     const [assignment] = await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)

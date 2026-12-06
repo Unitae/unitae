@@ -17,7 +17,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { getDynamicDocumentData } = await import('./dynamic-documents.server')
 
 class Rollback extends Error {}
@@ -41,7 +41,6 @@ describe('the programme document, a part in two rooms', () => {
           ).id
           await seedDefaultTemplates(db, congregationId, 'fr')
           const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-          await syncTemplateScheduleTemplates(db, kind.id, congregationId)
           const person = async (firstname: string) =>
             (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id
           const seeded = await seedMeetingsInRooms(
@@ -54,10 +53,6 @@ describe('the programme document, a part in two rooms', () => {
             { congregationId, actorId },
           )
           // Published, as the board shows nothing else.
-          await tx.event.updateMany({
-            where: { id: { in: [seeded.copies, seeded.rows] } },
-            data: { status: 'released' },
-          })
           await tx.schedule.updateMany({
             where: { eventId: { in: [seeded.copies, seeded.rows] } },
             data: { status: 'published' },

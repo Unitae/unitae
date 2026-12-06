@@ -17,7 +17,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { getPersonalAssignments } = await import('./personal-assignments.server')
 const { listUserConflictsInRange } = await import('./list-user-conflicts-in-range.server')
 const { listUserSameEventAssignments } = await import('./list-user-same-event-assignments.server')
@@ -65,7 +65,6 @@ describe('a person in another room', () => {
           ).id
           await seedDefaultTemplates(db, congregationId, 'fr')
           const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-          await syncTemplateScheduleTemplates(db, kind.id, congregationId)
           const person = async (firstname: string) =>
             (await tx.member.create({ data: { firstname, lastname: 'TEST', congregationId } })).id
           const [paul, jean, luc] = [await person('Paul'), await person('Jean'), await person('Luc')]
@@ -82,7 +81,6 @@ describe('a person in another room', () => {
             { congregationId, actorId },
           )
           const events = [seeded.copies, seeded.rows]
-          await tx.event.updateMany({ where: { id: { in: events } }, data: { status: 'released' } })
           await tx.schedule.updateMany({ where: { eventId: { in: events } }, data: { status: 'published' } })
           // Jean's row is flagged on both meetings (on the copies' through the copy, which its trigger mirrors).
           await tx.itemRoom.updateMany({
@@ -163,10 +161,8 @@ describe('a person in another room', () => {
           })
           const notice = await getConflictingAssignments(db, jean)
           // The next meeting, once the copies' is a draft again: Jean's line is his room's.
-          await tx.event.update({ where: { id: seeded.copies }, data: { status: 'draft' } })
           await tx.schedule.updateMany({ where: { eventId: seeded.copies }, data: { status: 'draft' } })
           const next = await getNextMeeting(db, jean, congregationId, { prepares: true })
-          await tx.event.update({ where: { id: seeded.copies }, data: { status: 'released' } })
           await tx.schedule.updateMany({ where: { eventId: seeded.copies }, data: { status: 'published' } })
           const sameEvent = async (eventId: number) =>
             (await listUserSameEventAssignments(db, { userId: jean, eventId, congregationId })).map(each => each.name)

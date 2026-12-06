@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { readNewItems, readOldItems } from '~/tests/helpers/item-mirror'
+import { applyStandIns } from './stand-ins'
 
 // Runs against DB_URL rather than DB_RUNTIME_URL: a migration executes as the schema owner. The catch-up only writes
 // data, so its statements run inside a rolled-back transaction over a fixture the previous image could have left.
@@ -36,12 +36,11 @@ interface Result {
   dutyResponsible: (number | null)[]
   programmeRoleId: number
   serviceRoleId: number
-  /** The schedule of a part and a duty an older image wrote without one, in the old table and in its mirror. */
-  strayPartSchedule: { old: number | null; mirror: number | null }
-  strayDutySchedule: { old: number | null; mirror: number | null }
+  /** The schedule of a part and a duty an older image wrote without one, in the old table. */
+  strayPartSchedule: number | null
+  strayDutySchedule: number | null
   programmeScheduleId: number | null
   dutyScheduleId: number | null
-  itemsInStep: boolean
 }
 
 let memo: Promise<Result> | undefined
@@ -51,9 +50,21 @@ function snapshot(): Promise<Result> {
     let result: Result | undefined
     try {
       await testDb.$transaction(async tx => {
+        // Only the schedules half of the catch-up: the items half mirrors the old tables and is retired with them (D8).
+        // The old tables and Event.status are dropped by PR 9e-2, so they are recreated here as stand-ins.
         const run = async () => {
-          for (const statement of CATCH_UP) await tx.$executeRawUnsafe(statement)
+          for (const statement of SCHEDULES) await tx.$executeRawUnsafe(statement)
         }
+        await applyStandIns(
+          tx,
+          'templatePart',
+          'templateServicePart',
+          'templateResponsible',
+          'eventPart',
+          'eventServicePart',
+          'eventStatus',
+          'withoutOwnerCheck',
+        )
         const stamp = `catch-up-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
         const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
         const programmeRole = await tx.role.create({ data: { key: `p-${stamp}`, name: 'p', congregationId } })
@@ -61,15 +72,16 @@ function snapshot(): Promise<Result> {
         const template = await tx.eventTemplate.create({
           data: { name: 'Réunion de semaine', key: `midweek-${stamp}`, congregationId },
         })
-        await tx.templatePart.create({ data: { name: 'Discours', order: 0, templateId: template.id, congregationId } })
-        await tx.templateServicePart.create({
-          data: { name: 'Sono', key: `sound-${stamp}`, templateId: template.id, congregationId },
-        })
+        await tx.$executeRaw`INSERT INTO "TemplatePart" ("name", "order", "templateId", "congregationId")
+          VALUES ('Discours', 0, ${template.id}, ${congregationId})`
+        await tx.$executeRaw`INSERT INTO "TemplateServicePart" ("name", "key", "templateId", "congregationId")
+          VALUES ('Sono', ${`sound-${stamp}`}, ${template.id}, ${congregationId})`
         for (const [roleId, scope] of [
           [programmeRole.id, 'programme'],
           [serviceRole.id, 'service'],
         ] as const) {
-          await tx.templateResponsible.create({ data: { templateId: template.id, roleId, scope, congregationId } })
+          await tx.$executeRaw`INSERT INTO "TemplateResponsible" ("templateId", "roleId", "scope", "congregationId")
+            VALUES (${template.id}, ${roleId}, ${scope}, ${congregationId})`
         }
         const event = await tx.event.create({
           data: {
@@ -81,10 +93,14 @@ function snapshot(): Promise<Result> {
           },
         })
         // Written by an older image: no schedule, a part and a duty.
-        const stray = await tx.eventPart.create({ data: { name: 'Discours', eventId: event.id, congregationId } })
-        const strayDuty = await tx.eventServicePart.create({
-          data: { name: 'Sono', eventId: event.id, congregationId },
-        })
+        const [stray] = await tx.$queryRaw<
+          { id: number }[]
+        >`INSERT INTO "EventPart" ("name", "eventId", "congregationId")
+          VALUES ('Discours', ${event.id}, ${congregationId}) RETURNING "id"`
+        const [strayDuty] = await tx.$queryRaw<
+          { id: number }[]
+        >`INSERT INTO "EventServicePart" ("name", "eventId", "congregationId")
+          VALUES ('Sono', ${event.id}, ${congregationId}) RETURNING "id"`
 
         const dutyResponsible = async () =>
           (
@@ -102,21 +118,21 @@ function snapshot(): Promise<Result> {
 
         const programme = await tx.schedule.findFirst({ where: { eventId: event.id, kind: 'programme' } })
         const duties = await tx.schedule.findFirst({ where: { eventId: event.id, kind: 'duty' } })
-        const old = await tx.eventPart.findUniqueOrThrow({ where: { id: stray.id } })
-        const mirror = await tx.item.findUniqueOrThrow({ where: { legacyPartId: stray.id } })
-        const oldDuty = await tx.eventServicePart.findUniqueOrThrow({ where: { id: strayDuty.id } })
-        const dutyMirror = await tx.item.findUniqueOrThrow({ where: { legacyServiceId: strayDuty.id } })
+        const scheduleOf = async (table: 'EventPart' | 'EventServicePart', id: number) =>
+          (
+            await tx.$queryRawUnsafe<{ scheduleId: number | null }[]>(
+              `SELECT "scheduleId" FROM "${table}" WHERE "id" = $1`,
+              id,
+            )
+          )[0].scheduleId
         result = {
           dutyResponsible: [first, second],
           programmeRoleId: programmeRole.id,
           serviceRoleId: serviceRole.id,
-          strayPartSchedule: { old: old.scheduleId, mirror: mirror.scheduleId },
-          strayDutySchedule: { old: oldDuty.scheduleId, mirror: dutyMirror.scheduleId },
+          strayPartSchedule: await scheduleOf('EventPart', stray.id),
+          strayDutySchedule: await scheduleOf('EventServicePart', strayDuty.id),
           programmeScheduleId: programme?.id ?? null,
           dutyScheduleId: duties?.id ?? null,
-          itemsInStep:
-            JSON.stringify(await readOldItems(tx, congregationId)) ===
-            JSON.stringify(await readNewItems(tx, congregationId)),
         }
         throw new Rollback()
       })
@@ -146,13 +162,12 @@ describe('catch_up_schedules migration', () => {
     expect(dutyResponsible).toEqual([serviceRoleId, programmeRoleId])
   })
 
-  it('puts a part and a duty an older image wrote without a schedule in theirs, in both shapes', async () => {
-    const { strayPartSchedule, strayDutySchedule, programmeScheduleId, dutyScheduleId, itemsInStep } = await snapshot()
+  it('puts a part and a duty an older image wrote without a schedule in theirs', async () => {
+    const { strayPartSchedule, strayDutySchedule, programmeScheduleId, dutyScheduleId } = await snapshot()
 
     expect(programmeScheduleId).not.toBeNull()
     expect(dutyScheduleId).not.toBeNull()
-    expect(strayPartSchedule).toEqual({ old: programmeScheduleId, mirror: programmeScheduleId })
-    expect(strayDutySchedule).toEqual({ old: dutyScheduleId, mirror: dutyScheduleId })
-    expect(itemsInStep).toBe(true)
+    expect(strayPartSchedule).toBe(programmeScheduleId)
+    expect(strayDutySchedule).toBe(dutyScheduleId)
   })
 })

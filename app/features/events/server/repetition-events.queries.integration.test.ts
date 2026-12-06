@@ -45,14 +45,13 @@ async function inCongregation<T>(fn: (tx: Tx, congregationId: number) => Promise
 }
 
 interface Marks {
-  kind?: string
   rule?: string
   validUntil?: string
 }
 
 async function fixture(tx: Tx, congregationId: number, marks: Marks = {}) {
   const kind = await tx.eventTemplate.create({
-    data: { name: 'Prédication', key: `c-${seq++}`, generatedUntil: marks.kind ?? null, congregationId },
+    data: { name: 'Prédication', key: `c-${seq++}`, congregationId },
   })
   const rule = await tx.recurrenceRule.create({
     data: {
@@ -106,8 +105,8 @@ describe('repetitionComing', () => {
     ])
   })
 
-  // Its own mark, never its kind's, which nothing reads (8a-3a) nor writes (8a-3b).
-  it('names the days deleted, up to its own mark and to its end, never its kind’s mark', async () => {
+  // Its own mark: a kind holds none any more (D5), so only the repetition's is read.
+  it('names the days deleted, up to its own mark and to its end', async () => {
     const read = (marks: Marks, second = false) =>
       inCongregation(async (tx, congregationId) => {
         const f = await fixture(tx, congregationId, marks)
@@ -127,7 +126,6 @@ describe('repetitionComing', () => {
         return (await f.coming()).deleted
       })
     expect(await read({ rule: '2026-12-17' })).toEqual(['2026-12-02', '2026-12-16'])
-    expect(await read({ kind: '2026-12-17' })).toEqual([])
     expect(await read({ rule: '2026-12-17' }, true)).toEqual(['2026-12-02', '2026-12-16'])
     expect(await read({ rule: '2026-12-17', validUntil: '2026-12-10' })).toEqual(['2026-12-02'])
     expect(await read({})).toEqual([])

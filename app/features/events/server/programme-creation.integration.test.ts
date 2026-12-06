@@ -4,8 +4,11 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { createProgrammeOnDay } from '~/features/events/server/programme-creation.server'
+import { ensureKindScheduleTemplate } from '~/features/events/server/schedule-templates.server'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -46,46 +49,56 @@ beforeAll(async () => {
     })
     accountId = account.id
     const midweek = await tx.eventTemplate.create({
+      data: { name: 'Réunion de semaine', key: `midweek-${ts}`, congregationId: congId },
+    })
+    midweekId = midweek.id
+    // Its hours come from its repetition (Thursdays, 19:00 to 20:45), never from the kind (D5).
+    await tx.recurrenceRule.create({
       data: {
-        name: 'Réunion de semaine',
-        key: `midweek-${ts}`,
+        eventKindId: midweek.id,
         weekDay: 4,
         startTime: '19:00',
         endTime: '20:45',
+        validFrom: '2026-01-01',
         congregationId: congId,
-        parts: { create: [{ name: 'Joyaux', order: 1, durationMin: 10, congregationId: congId }] },
       },
     })
-    midweekId = midweek.id
+    const midweekProgramme = await ensureKindScheduleTemplate(tx as never, midweek.id, congId, ScheduleKind.Programme)
+    await tx.templateItem.create({
+      data: { name: 'Joyaux', order: 1, durationMin: 10, scheduleTemplateId: midweekProgramme, congregationId: congId },
+    })
     const memorial = await tx.eventTemplate.create({
-      data: { name: 'Mémorial', key: `memorial-${ts}`, isRecurring: false, congregationId: congId },
+      data: { name: 'Mémorial', key: `memorial-${ts}`, congregationId: congId },
     })
     memorialId = memorial.id
     freeformId = (
       await tx.eventTemplate.create({
-        data: { name: 'Autre événement', key: 'freeform', isRecurring: false, congregationId: congId },
+        data: { name: 'Autre événement', key: 'freeform', congregationId: congId },
       })
     ).id
     // Thursday 19 November, 20:30 in Martinique: already Friday in UTC. A programme already prepared.
     existingId = (
-      await tx.event.create({
-        data: {
+      await writeFixtureEvent(
+        tx as never,
+        congId,
+        {
           name: 'Réunion de semaine',
           templateId: midweek.id,
           startDate: combineLocalDateTime('2026-11-19', '20:30', MARTINIQUE),
           endDate: combineLocalDateTime('2026-11-19', '22:15', MARTINIQUE),
           createdById: account.id,
-          congregationId: congId,
-          eventParts: { create: [{ name: 'Joyaux', congregationId: congId }] },
         },
-      })
-    ).id
+        { schedules: [{ kind: 'programme', status: 'published' }], items: [{ name: 'Joyaux' }] },
+      )
+    ).eventId
   })
 })
 
 afterAll(async () => {
-  await testDb.eventPart.deleteMany({ where: { congregationId: congId } })
-  await testDb.templatePart.deleteMany({ where: { congregationId: congId } })
+  await testDb.item.deleteMany({ where: { congregationId: congId } })
+  await testDb.templateItem.deleteMany({ where: { congregationId: congId } })
+  await testDb.scheduleTemplate.deleteMany({ where: { congregationId: congId } })
+  await testDb.recurrenceRule.deleteMany({ where: { congregationId: congId } })
   await testDb.event.deleteMany({ where: { congregationId: congId } })
   await testDb.eventTemplate.deleteMany({ where: { congregationId: congId } })
   await testDb.auditLog.deleteMany({ where: { congregationId: congId } })

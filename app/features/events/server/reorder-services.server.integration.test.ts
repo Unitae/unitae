@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { settleFixtureSchedules } from '~/tests/helpers/settle-fixture-schedules'
+import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -39,47 +39,52 @@ beforeAll(async () => {
 
   await withScope(congregationId, async tx => {
     const day = new Date('2026-11-19T18:00:00Z')
-    const event = (name: string) =>
-      tx.event.create({ data: { name, startDate: day, endDate: day, congregationId } }).then(row => row.id)
-    eventId = await event('This event')
-    const otherEventId = await event('Other event')
-    eventServices = []
-    for (const [index, name] of ['Sono', 'Estrade', 'Accueil'].entries()) {
-      eventServices.push(
-        (await tx.eventServicePart.create({ data: { name, order: index * 5, eventId, congregationId } })).id,
+    const event = (name: string, items: { name: string; order: number }[]) =>
+      writeFixtureEvent(
+        tx,
+        congregationId,
+        { name, startDate: day, endDate: day },
+        { schedules: [{ kind: 'duty' }], items: items.map(item => ({ ...item, kind: 'duty' as const })) },
       )
-    }
-    otherEventService = (
-      await tx.eventServicePart.create({ data: { name: 'Elsewhere', eventId: otherEventId, congregationId } })
-    ).id
+    const written = await event(
+      'This event',
+      ['Sono', 'Estrade', 'Accueil'].map((name, index) => ({ name, order: index * 5 })),
+    )
+    eventId = written.eventId
+    eventServices = written.itemIds
+    otherEventService = (await event('Other event', [{ name: 'Elsewhere', order: 0 }])).itemIds[0]
 
+    // A kind's services are the items of its duty schedule template.
     const template = (key: string) =>
       tx.eventTemplate.create({ data: { name: key, key: `${key}-${ts}`, congregationId } }).then(row => row.id)
+    const dutyTemplate = async (kindId: number, name: string) =>
+      (
+        await tx.scheduleTemplate.create({
+          data: {
+            name: null,
+            key: name,
+            kind: 'duty',
+            congregationId,
+            eventKinds: { create: { eventKindId: kindId, order: 0, congregationId } },
+          },
+        })
+      ).id
     templateId = await template('this')
     const otherTemplateId = await template('other')
+    const thisDuties = await dutyTemplate(templateId, 'services')
     templateServices = []
-    // Written as old rows; the writers take the items they mirror (plan 9c).
-    const itemOfOld = async (legacyServiceId: number) =>
-      (await tx.templateItem.findFirstOrThrow({ where: { legacyServiceId } })).id
     for (const [index, name] of ['Sono', 'Estrade', 'Accueil'].entries()) {
-      const old = await tx.templateServicePart.create({
-        data: { name, key: name.toLowerCase(), order: index * 5, templateId, congregationId },
+      const item = await tx.templateItem.create({
+        data: { name, key: name.toLowerCase(), order: index * 5, scheduleTemplateId: thisDuties, congregationId },
       })
-      templateServices.push(await itemOfOld(old.id))
+      templateServices.push(item.id)
     }
-    const elsewhere = await tx.templateServicePart.create({
-      data: { name: 'Elsewhere', key: 'elsewhere', templateId: otherTemplateId, congregationId },
-    })
-    otherTemplateService = await itemOfOld(elsewhere.id)
-
-    // The event's services are named by item id: settle them into their schedule, then take the mirrored items.
-    await settleFixtureSchedules(tx as never, congregationId)
-    const itemOf = async (legacyServiceId: number) =>
-      (await tx.item.findUniqueOrThrow({ where: { legacyServiceId }, select: { id: true } })).id
-    const itemIds: number[] = []
-    for (const legacyId of eventServices) itemIds.push(await itemOf(legacyId))
-    eventServices = itemIds
-    otherEventService = await itemOf(otherEventService)
+    const otherDuties = await dutyTemplate(otherTemplateId, 'other-services')
+    otherTemplateService = (
+      await tx.templateItem.create({
+        data: { name: 'Elsewhere', key: 'elsewhere', order: 0, scheduleTemplateId: otherDuties, congregationId },
+      })
+    ).id
   })
 })
 
@@ -87,6 +92,8 @@ afterAll(async () => {
   if (congregationId) {
     await withScope(congregationId, async tx => {
       await tx.event.deleteMany({})
+      await tx.templateItem.deleteMany({})
+      await tx.scheduleTemplate.deleteMany({})
       await tx.eventTemplate.deleteMany({})
     })
     await testDb.congregation.deleteMany({ where: { id: congregationId } })
@@ -114,7 +121,7 @@ const eventOrder = () =>
 const templateOrder = () =>
   withScope(congregationId, tx =>
     tx.templateItem.findMany({
-      where: { templateId, legacyServiceId: { not: null } },
+      where: { scheduleTemplate: { eventKinds: { some: { eventKindId: templateId } } } },
       orderBy: { id: 'asc' },
       select: { order: true },
     }),

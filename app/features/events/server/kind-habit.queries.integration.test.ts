@@ -41,12 +41,8 @@ async function inCongregation<T>(fn: (tx: Tx, congregationId: number) => Promise
 }
 
 const kind = async (tx: Tx, congregationId: number) =>
-  // Hours of its own, as an older one holds: never read.
-  (
-    await tx.eventTemplate.create({
-      data: { name: 'Type', key: `h-${seq++}`, weekDay: 5, startTime: '06:00', endTime: '07:00', congregationId },
-    })
-  ).id
+  // A kind holds no day or hours of its own (8a-3a): its repetitions alone give them.
+  (await tx.eventTemplate.create({ data: { name: 'Type', key: `h-${seq++}`, congregationId } })).id
 
 const rule = (tx: Tx, congregationId: number, eventKindId: number, of: object = {}) =>
   tx.recurrenceRule.create({

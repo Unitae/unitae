@@ -65,8 +65,8 @@ export async function handleScheduleTemplateItem(
     logger.warn('handleScheduleTemplateItem: no such schedule template', { scheduleTemplateId, ...actor })
     return null
   }
-  // Its items are its own, filed under the kind that uses it too when one does (6a-1c-2).
-  const owner = { scheduleTemplateId, templateId: items.kindId }
+  // Its items are its own (plan 9e: a schedule template owns its items alone).
+  const owner = { scheduleTemplateId }
   const intent = String(formData.get('intent'))
   const own: readonly string[] =
     items.kind === ScheduleKind.Programme
@@ -82,22 +82,16 @@ export async function handleScheduleTemplateItem(
   // meanwhile.
   if (intent === 'reorder-parts' || intent === 'reorder-services') {
     const of = intent === 'reorder-parts' ? 'parts' : 'services'
-    // The page sends the items' ids (`orderedItemIds`); a page of the previous image sends the old rows' (`orderedIds`).
-    const itemIds = readIds(formData.get('orderedItemIds'))
-    const ids = itemIds ?? readIds(formData.get('orderedIds'))
+    const ids = readIds(formData.get('orderedItemIds'))
     if (ids == null) {
       logger.warn('handleScheduleTemplateItem: an unreadable order', { scheduleTemplateId, of, ...actor })
       return refused([m.settings_schedule_templates_order_stale()])
     }
     const kind = of === 'parts' ? 'part' : 'service'
-    const translated = await Promise.all(
-      ids.map(id =>
-        templateOfItem(db, itemIds ? { templateItemId: id } : { legacyId: id }, kind, owner, congregationId),
-      ),
-    )
+    const translated = await Promise.all(ids.map(id => templateOfItem(db, id, kind, owner, congregationId)))
     const found = translated.filter((ref): ref is TemplateItemOf => ref != null)
-    // The items of the template, by their own ids (the page ids of its rows are the old rows', negative for a direct item).
-    const expected = new Set((of === 'parts' ? items.parts : items.services).map(item => item.templateItemId))
+    // The items of the template, by their ids.
+    const expected = new Set((of === 'parts' ? items.parts : items.services).map(item => item.id))
     const unknown = found.filter(ref => !expected.has(ref.id)).length
     if (
       found.length !== ids.length ||
@@ -160,12 +154,9 @@ export async function handleScheduleTemplateItem(
   // The part the form names (plan 9c): its item, or the old row of a page of the previous image, translated to
   // the item the writers take. A part posted that is not the template's, or an id that is not positive, is refused here
   // before any write (plan 9c).
-  const posted =
-    intent === 'upsert-part'
-      ? { templateItemId: postedIdOf(formData.get('templateItemId')), legacyId: postedIdOf(formData.get('partId')) }
-      : null
+  const posted = intent === 'upsert-part' ? postedIdOf(formData.get('templateItemId')) : null
   const part = posted == null ? null : await templateOfItem(db, posted, 'part', owner, congregationId)
-  if (posted != null && part == null && (posted.templateItemId != null || posted.legacyId != null)) {
+  if (posted != null && part == null) {
     logger.warn('handleScheduleTemplateItem: a part not of the template', { scheduleTemplateId, ...actor })
     return refused([m.settings_template_item_not_in_template()])
   }

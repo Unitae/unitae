@@ -45,9 +45,6 @@ beforeAll(async () => {
         data: {
           name: 'Réunion de semaine',
           key: `midweek-${ts}`,
-          weekDay: 4,
-          startTime: '19:00',
-          endTime: '20:45',
           congregationId,
         },
       })
@@ -63,7 +60,7 @@ beforeAll(async () => {
         congregationId,
       },
     })
-    await tx.eventTemplate.create({ data: { name: 'Mémorial', key: `memorial-${ts}`, weekDay: null, congregationId } })
+    await tx.eventTemplate.create({ data: { name: 'Mémorial', key: `memorial-${ts}`, congregationId } })
   })
 })
 
@@ -87,7 +84,7 @@ const events = () =>
     tx.event.findMany({
       where: { templateId },
       orderBy: { startDate: 'asc' },
-      select: { id: true, startDate: true, createdById: true, status: true },
+      select: { id: true, startDate: true, createdById: true, schedules: { select: { status: true } } },
     }),
   )
 
@@ -97,7 +94,12 @@ describe('extendRecurringEvents', () => {
 
     const created = await events()
     expect(created).toHaveLength(9)
-    expect(created.every(event => event.createdById == null && event.status === 'draft')).toBe(true)
+    // An event has no status: the job's meetings are author-less, and whatever schedules they get are drafts.
+    expect(
+      created.every(
+        event => event.createdById == null && event.schedules.every(schedule => schedule.status === 'draft'),
+      ),
+    ).toBe(true)
     expect(created[0]?.startDate).toEqual(new Date('2026-11-19T18:00:00Z'))
     const all = await withScope(congregationId, tx => tx.event.count())
     expect(all).toBe(9)

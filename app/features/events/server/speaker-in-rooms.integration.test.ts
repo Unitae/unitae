@@ -16,7 +16,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { seedDefaultTemplates, syncTemplateScheduleTemplates } = await import('~/features/events/index.server')
+const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { getSpeakerVisits, listRecentSpeakerParts, listSpeakerDirectory } = await import('./external-speakers.queries')
 
 class Rollback extends Error {}
@@ -51,7 +51,6 @@ describe('an outside speaker in another room', () => {
           ).id
           await seedDefaultTemplates(db, congregationId, 'fr')
           const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-          await syncTemplateScheduleTemplates(db, kind.id, congregationId)
           const paul = (await tx.member.create({ data: { firstname: 'Paul', lastname: 'TEST', congregationId } })).id
           const speaker = async (name: string) =>
             (await tx.externalSpeaker.create({ data: { name, congregationId } })).id

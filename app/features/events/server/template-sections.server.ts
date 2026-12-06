@@ -1,4 +1,3 @@
-import { syncTemplateScheduleTemplates } from '~/features/events/server/schedule-templates.server'
 import { type ItemOwner, partsWhere } from '~/features/events/server/template-owner'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -7,12 +6,8 @@ import { sanitizeText } from '~/shared/utils/sanitize-text'
 // A template's sections exist by its parts: each part carries its section's name. These write them across the parts
 // that carry them (template items, plan 9c); a part's rooms are its room rows (template-rooms.server.ts).
 
-/**
- * The schedule template the page edits, whose parts are written and on which the change is recorded, with the kind
- * they are filed under (null when no kind uses it).
- */
+/** The schedule template the page edits, whose parts are written and on which the change is recorded. */
 export interface TemplateSectionTarget {
-  templateId: number | null
   scheduleTemplateId: number
 }
 
@@ -38,7 +33,6 @@ export async function renameTemplateSection(
   if (await db.templateItem.findFirst({ where: { ...own, section: name }, select: { id: true } })) return 'taken'
   const { count } = await db.templateItem.updateMany({ where: { ...own, section: from }, data: { section: name } })
   if (count === 0) return 'gone'
-  if (target.templateId != null) await syncTemplateScheduleTemplates(db, target.templateId, congregationId)
   await recordOnScheduleTemplate(db, target.scheduleTemplateId, congregationId, actorId, {
     section: { from, to: name },
   })
@@ -46,12 +40,7 @@ export async function renameTemplateSection(
 }
 
 /** A part's place (section, order) before a write moves it; null when not the template's. */
-export async function templatePartPlace(
-  db: TransactionClient,
-  owner: ItemOwner,
-  partId: number,
-  congregationId: number,
-) {
+export function templatePartPlace(db: TransactionClient, owner: ItemOwner, partId: number, congregationId: number) {
   return db.templateItem.findFirst({
     where: { id: partId, ...partsWhere(owner), congregationId },
     select: { section: true, order: true },

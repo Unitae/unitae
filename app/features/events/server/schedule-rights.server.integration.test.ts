@@ -6,8 +6,7 @@ import { Permission } from '~/shared/types/permission'
 import { setScheduleResponsible } from '~/tests/helpers/schedule-responsible'
 
 // The rights per schedule (plan §10, D3, D7, D31, D47, D49, D54), one `describe` per row of the plan's table.
-// A schedule's responsible is the role its template names (ScheduleTemplate.responsibleRoleId, synced from the
-// responsibles Réglages names); the congregation-wide rights reach every schedule. Against the database, in a
+// A schedule's responsible is the role its template names (ScheduleTemplate.responsibleRoleId, the one Réglages writes); the congregation-wide rights reach every schedule. Against the database, in a
 // congregation of its own with the default templates, rolled back.
 
 const adapter = new PrismaPg({
@@ -33,7 +32,6 @@ const {
   mayPublishInBulk,
   canEditKindSettings,
 } = await import('./schedule-rights.server')
-const { syncTemplateScheduleTemplates } = await import('./schedule-templates.server')
 
 class Rollback extends Error {}
 
@@ -57,7 +55,7 @@ interface Fixture {
   kindLead: number
   /** The midweek kind, its programme and duty schedule templates carrying the two roles. */
   midweekId: number
-  /** The weekend kind, whose responsible the fixture names as the programme role alone: the sync gives it the duties too. */
+  /** The weekend kind, whose responsible the fixture names as the programme role alone. */
   weekendId: number
   actorId: number
   /** A midweek meeting with its programme and duties, made as the app makes it. */
@@ -84,22 +82,20 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
         const programmeRole = await tx.role.create({ data: { key: `p-${stamp}`, name: 'p', congregationId } })
         const dutyRole = await tx.role.create({ data: { key: `d-${stamp}`, name: 'd', congregationId } })
         const midweekId = (await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })).id
-        // As Réglages names them: a role per scope on the template, which the sync gives its schedule templates (the
-        // services one to the duties alone; without it the duties have no responsible).
+        // As Réglages names them: a role per scope on the template (the services one on the duties alone; without it the
+        // duties have no responsible).
         for (const [roleId, scope] of [
           [programmeRole.id, 'programme'],
           [dutyRole.id, 'service'],
         ] as const) {
           await setScheduleResponsible(db, midweekId, roleId, congregationId, scope as never)
         }
-        await syncTemplateScheduleTemplates(db, midweekId, congregationId)
         const weekendId = (await tx.eventTemplate.findFirstOrThrow({ where: { key: 'weekend-meeting' } })).id
         const weekendRole = await tx.role.create({ data: { key: `w-${stamp}`, name: 'w', congregationId } })
         // The weekend's lead answers for both its schedules.
         for (const scope of ['programme', 'service'] as const) {
           await setScheduleResponsible(db, weekendId, weekendRole.id, congregationId, scope as never)
         }
-        await syncTemplateScheduleTemplates(db, weekendId, congregationId)
         // The midweek kind's own responsible (D54): a role of its own, answering for none of its schedules.
         const kindRole = await tx.role.create({ data: { key: `k-${stamp}`, name: 'k', congregationId } })
         await tx.eventTemplate.update({ where: { id: midweekId }, data: { responsibleRoleId: kindRole.id } })

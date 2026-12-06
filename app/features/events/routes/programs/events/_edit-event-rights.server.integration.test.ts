@@ -17,7 +17,6 @@ const testDb = new PrismaClient({
 })
 
 const { seedDefaultTemplates } = await import('~/features/events/server/seed-templates.server')
-const { syncTemplateScheduleTemplates } = await import('~/features/events/server/schedule-templates.server')
 const { changesWhatIntentWrites } = await import('./_edit-event-rights.server')
 
 class Rollback extends Error {}
@@ -44,7 +43,6 @@ describe('changesWhatIntentWrites, starting a duties schedule', () => {
         const db = tx as unknown as TransactionClient
         await seedDefaultTemplates(db, congregationId, 'fr')
         const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
-        await syncTemplateScheduleTemplates(db, kind.id, congregationId)
         const first = await tx.eventKindScheduleTemplate.findFirstOrThrow({
           where: { eventKindId: kind.id, scheduleTemplate: { kind: 'duty' } },
           orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],

@@ -131,7 +131,6 @@ async function roundTrip(
               startDate: new Date(`${day}T08:30:00Z`),
               endDate: new Date(`${day}T10:00:00Z`),
               templateId: kind.id,
-              status: 'released',
               restricted,
               ...(linked ? { origin: 'job', recurrenceRuleId: rule.id, occurrenceDay: day } : {}),
               congregationId,
