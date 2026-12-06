@@ -2,7 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TableConfig } from '~/features/display-board/model/table-sheet'
-import { tableDocument } from '~/features/display-board/server/table-document.server'
+import { tableDocument, tableVersion } from '~/features/display-board/server/table-document.server'
 import { type EventViewer, NO_ACCOUNT } from '~/features/events/index.server'
 
 const adapter = new PrismaPg({
@@ -252,6 +252,28 @@ function run(overrides: Partial<TableConfig>, viewer: EventViewer = NO_ACCOUNT) 
     tableDocument(tx, congregationId, { ...config, ...overrides }, NOW, LOCALE, viewer),
   )
 }
+
+describe('tableVersion', () => {
+  // « À jour au » and the readers' notices follow the cells: a group moved to another week changes the table.
+  it('moves when a duty of a listed event changes hands', async () => {
+    const changed = new Date('2030-01-01T00:00:00Z')
+    const version = await withScope(congregationId, async tx => {
+      const item = await tx.item.findFirstOrThrow({
+        where: {
+          event: { templateId: cleaning },
+          schedule: { status: 'published', scheduleTemplateId: cleaningTemplate },
+        },
+        select: { id: true, updatedAt: true },
+      })
+      await tx.item.update({ where: { id: item.id }, data: { updatedAt: changed } })
+      const read = await tableVersion(tx, congregationId, config, NOW, NO_ACCOUNT)
+      await tx.item.update({ where: { id: item.id }, data: { updatedAt: item.updatedAt } })
+      return read
+    })
+
+    expect(version).toEqual(changed)
+  })
+})
 
 describe('tableDocument', () => {
   it('lists the published events of the type and schedule from the current week on, one row each', async () => {

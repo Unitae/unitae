@@ -153,8 +153,18 @@ export async function tableVersion(
   viewer: EventViewer,
 ): Promise<Date | null> {
   const where = tableWhere(config, congregationId, now, await timezoneOf(db, congregationId), viewer)
-  const [event, schedule, answer] = await Promise.all([
+  const [event, schedule, assignment, answer] = await Promise.all([
     db.event.findFirst({ where, orderBy: { updatedAt: 'desc' }, select: { updatedAt: true } }),
+    // The cells: a duty handed to another group or person changes the table without touching its event.
+    db.item.findFirst({
+      where: {
+        congregationId,
+        schedule: { status: 'published', scheduleTemplateId: config.scheduleTemplateId },
+        event: where,
+      },
+      orderBy: { updatedAt: 'desc' },
+      select: { updatedAt: true },
+    }),
     db.schedule.findFirst({
       where: { congregationId, event: where, scheduleTemplateId: config.scheduleTemplateId },
       orderBy: { updatedAt: 'desc' },
@@ -166,7 +176,9 @@ export async function tableVersion(
       select: { updatedAt: true },
     }),
   ])
-  const dates = [event?.updatedAt, schedule?.updatedAt, answer?.updatedAt].filter((d): d is Date => d instanceof Date)
+  const dates = [event?.updatedAt, schedule?.updatedAt, assignment?.updatedAt, answer?.updatedAt].filter(
+    (d): d is Date => d instanceof Date,
+  )
   if (dates.length === 0) return null
   return dates.reduce((latest, date) => (date.getTime() > latest.getTime() ? date : latest))
 }
