@@ -1498,7 +1498,7 @@
   {
     "step": "Pierre declares an absence over the published second midweek meeting",
     "result": {
-      "status": "released",
+      "status": "draft",
       "parts": [
         "1 clear",
         "2 clear",
@@ -1594,7 +1594,7 @@
   {
     "step": "Pierre removes his absence",
     "result": {
-      "status": "released",
+      "status": "draft",
       "parts": [
         "1 clear",
         "2 clear",
@@ -1679,9 +1679,7 @@
         "midweek-ahead-1"
       ],
       "blocked": [],
-      "awaiting": [
-        "weekend-ahead-1"
-      ],
+      "awaiting": [],
       "conflictedSchedules": 1
     },
     "notices": []

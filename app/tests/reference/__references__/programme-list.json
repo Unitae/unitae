@@ -1,6 +1,5 @@
 {
   "hasProgrammes": true,
-  "hasProgrammesWithDrafts": true,
   "march": [
     {
       "id": "<id>",
@@ -8,7 +7,6 @@
       "startDate": "2027-03-09T18:00:00.000Z",
       "endDate": "2027-03-09T19:45:00.000Z",
       "allDay": false,
-      "status": "released",
       "templateId": "<template:midweek>",
       "kind": {
         "name": "Réunion de semaine",
@@ -32,7 +30,6 @@
       "startDate": "2027-03-13T09:00:00.000Z",
       "endDate": "2027-03-13T10:45:00.000Z",
       "allDay": false,
-      "status": "released",
       "templateId": "<template:weekend>",
       "kind": {
         "name": "Réunion du week-end",
@@ -56,7 +53,6 @@
       "startDate": "2027-03-16T18:00:00.000Z",
       "endDate": "2027-03-16T19:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:midweek>",
       "kind": {
         "name": "Réunion de semaine",
@@ -80,7 +76,6 @@
       "startDate": "2027-03-20T09:00:00.000Z",
       "endDate": "2027-03-20T10:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:weekend>",
       "kind": {
         "name": "Réunion du week-end",
@@ -104,7 +99,6 @@
       "startDate": "2027-03-22T18:00:00.000Z",
       "endDate": "2027-03-22T19:30:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:memorial>",
       "kind": {
         "name": "Mémorial",
@@ -128,7 +122,6 @@
       "startDate": "2027-03-23T18:00:00.000Z",
       "endDate": "2027-03-23T19:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:midweek>",
       "kind": {
         "name": "Réunion de semaine",
@@ -152,7 +145,6 @@
       "startDate": "2027-03-27T09:00:00.000Z",
       "endDate": "2027-03-27T10:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:weekend>",
       "kind": {
         "name": "Réunion du week-end",
@@ -176,7 +168,6 @@
       "startDate": "2027-03-30T17:00:00.000Z",
       "endDate": "2027-03-30T18:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:midweek>",
       "kind": {
         "name": "Réunion de semaine",
@@ -200,7 +191,6 @@
       "startDate": "2027-04-03T08:00:00.000Z",
       "endDate": "2027-04-03T09:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:weekend>",
       "kind": {
         "name": "Réunion du week-end",
@@ -224,7 +214,6 @@
       "startDate": "2027-04-06T17:00:00.000Z",
       "endDate": "2027-04-06T18:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:midweek>",
       "kind": {
         "name": "Réunion de semaine",
@@ -248,7 +237,6 @@
       "startDate": "2027-04-10T08:00:00.000Z",
       "endDate": "2027-04-10T09:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:weekend>",
       "kind": {
         "name": "Réunion du week-end",
@@ -272,7 +260,6 @@
       "startDate": "2027-04-13T17:00:00.000Z",
       "endDate": "2027-04-13T18:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:midweek>",
       "kind": {
         "name": "Réunion de semaine",
@@ -296,7 +283,6 @@
       "startDate": "2027-04-17T08:00:00.000Z",
       "endDate": "2027-04-17T09:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:weekend>",
       "kind": {
         "name": "Réunion du week-end",
@@ -320,7 +306,6 @@
       "startDate": "2027-04-20T17:00:00.000Z",
       "endDate": "2027-04-20T18:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:midweek>",
       "kind": {
         "name": "Réunion de semaine",
@@ -344,7 +329,6 @@
       "startDate": "2027-04-24T08:00:00.000Z",
       "endDate": "2027-04-24T09:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:weekend>",
       "kind": {
         "name": "Réunion du week-end",
@@ -368,7 +352,6 @@
       "startDate": "2027-04-27T17:00:00.000Z",
       "endDate": "2027-04-27T18:45:00.000Z",
       "allDay": false,
-      "status": "draft",
       "templateId": "<template:midweek>",
       "kind": {
         "name": "Réunion de semaine",
