@@ -156,6 +156,8 @@ export function storeArchive(
     let storing: Promise<number> | null = null
     let activeFile: Readable | null = null
     let wrongExtension = false
+    // The client went away mid-body: already logged as an interruption, so the store it cut is not a storage failure.
+    let interrupted = false
 
     const finish = (outcome: StoreOutcome) => {
       if (settled) return
@@ -168,6 +170,7 @@ export function storeArchive(
     // A store that fails settles at once, whatever the body still holds: its outcome is the answer.
     const finishWithStoreFailure = (error: unknown) => {
       if (error instanceof UploadTooLargeError) finish({ status: 'refused', reason: 'too-large' })
+      else if (interrupted) finish({ status: 'refused', reason: 'unreadable-body' })
       else {
         logger.error('Import archive could not be stored', { storageKey, congregationId, error })
         finish({ status: 'failed' })
@@ -210,6 +213,7 @@ export function storeArchive(
         .then(() => finish({ status: 'refused', reason: 'unreadable-body' }))
     })
     input.on('error', (error: unknown) => {
+      interrupted = true
       logger.warn('Import archive upload interrupted', { storageKey, congregationId, error })
       parser.destroy(error instanceof Error ? error : new Error(String(error)))
     })
