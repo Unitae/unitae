@@ -100,12 +100,12 @@ export async function countPublishersByStatus(
   congregationId: number,
   filters: PublisherListFilters,
 ): Promise<Record<PublisherListFilters['status'], number>> {
-  const [active, inactive, left] = await Promise.all(
-    (['active', 'inactive', 'left'] as const).map(status =>
-      db.member.count({ where: publisherListWhere(congregationId, { ...filters, status }) }),
-    ),
-  )
-  return { active, inactive, left }
+  // One query at a time: the transaction client runs one query at a time.
+  const counts: Record<PublisherListFilters['status'], number> = { active: 0, inactive: 0, left: 0 }
+  for (const status of ['active', 'inactive', 'left'] as const) {
+    counts[status] = await db.member.count({ where: publisherListWhere(congregationId, { ...filters, status }) })
+  }
+  return counts
 }
 
 /**
@@ -140,12 +140,12 @@ export async function listPublishers(
 
   const ids = members.map(member => member.id as MemberId)
   const congregation = congregationId as CongregationId
-  const [lastAssignments, nextAbsences] = await Promise.all([
-    findLastAssignmentsForMembers(db, ids, congregation, options.viewer, now),
+  // One query at a time: the transaction client runs one query at a time.
+  const lastAssignments = await findLastAssignmentsForMembers(db, ids, congregation, options.viewer, now)
+  const nextAbsences =
     options.includeAbsences && filters.status !== 'left'
-      ? findNextAbsencesForMembers(db, ids, congregation, now)
-      : Promise.resolve(new Map<MemberId, NextAbsence>()),
-  ])
+      ? await findNextAbsencesForMembers(db, ids, congregation, now)
+      : new Map<MemberId, NextAbsence>()
 
   return members.map(member => ({
     id: member.id,

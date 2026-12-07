@@ -88,7 +88,9 @@ export async function handleScheduleTemplateItem(
       return refused([m.settings_schedule_templates_order_stale()])
     }
     const kind = of === 'parts' ? 'part' : 'service'
-    const translated = await Promise.all(ids.map(id => templateOfItem(db, id, kind, owner, congregationId)))
+    // One query at a time: the transaction client runs one query at a time.
+    const translated: Awaited<ReturnType<typeof templateOfItem>>[] = []
+    for (const id of ids) translated.push(await templateOfItem(db, id, kind, owner, congregationId))
     const found = translated.filter((ref): ref is TemplateItemOf => ref != null)
     // The items of the template, by their ids.
     const expected = new Set((of === 'parts' ? items.parts : items.services).map(item => item.id))

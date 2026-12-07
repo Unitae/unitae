@@ -42,10 +42,9 @@ export function loader({ context }: Route.LoaderArgs) {
   const withReports = permissions.has(Permission.CanViewActivity)
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    const [groups, withoutGroup] = await Promise.all([
-      listGroups(db, congregationId, { timezone, withReports }),
-      countPublishersWithoutGroup(db, congregationId),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const groups = await listGroups(db, congregationId, { timezone, withReports })
+    const withoutGroup = await countPublishersWithoutGroup(db, congregationId)
     return { groups, withoutGroup, canManagePublisher }
   })
 }

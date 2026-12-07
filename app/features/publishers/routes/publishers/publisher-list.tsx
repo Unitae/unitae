@@ -50,11 +50,13 @@ export function loader({ request, context }: Route.LoaderArgs) {
 
   return withScopeFromContext(context, async db => {
     const viewer = await eventViewerOf(context, db)
-    const [rows, groups, counts] = await Promise.all([
-      listPublishers(db, currentUser.congregationId, filters, { includeAbsences: rights.canViewAbsences, viewer }),
-      getGroups(db, currentUser.congregationId),
-      countPublishersByStatus(db, currentUser.congregationId, filters),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const rows = await listPublishers(db, currentUser.congregationId, filters, {
+      includeAbsences: rights.canViewAbsences,
+      viewer,
+    })
+    const groups = await getGroups(db, currentUser.congregationId)
+    const counts = await countPublishersByStatus(db, currentUser.congregationId, filters)
     return {
       rows: sortPublisherRows(rows, filters.sort, getLocale()),
       counts,

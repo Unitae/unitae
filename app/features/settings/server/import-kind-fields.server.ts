@@ -62,13 +62,12 @@ function cleanQuestion(record: KindFieldRecord) {
 export async function importKindFields(zip: JsZip, db: TransactionClient, idMap: EntityIdMap, congregationId: number) {
   const records = await readNdjsonFile<KindFieldRecord>(zip, 'event-kind-fields')
   if (records.length === 0) return
-  const [kinds, own] = await Promise.all([
-    db.eventTemplate.findMany({ where: { congregationId }, select: { id: true, key: true } }),
-    db.eventKindField.findMany({
-      where: { congregationId },
-      select: { id: true, eventKindId: true, name: true, type: true },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const kinds = await db.eventTemplate.findMany({ where: { congregationId }, select: { id: true, key: true } })
+  const own = await db.eventKindField.findMany({
+    where: { congregationId },
+    select: { id: true, eventKindId: true, name: true, type: true },
+  })
   const skipped: number[] = []
   for (const record of records) {
     const eventKindId = idMap.getOptional('programme-templates', record.eventKindId)

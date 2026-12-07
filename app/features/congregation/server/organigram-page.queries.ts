@@ -57,24 +57,23 @@ async function loadManage(
   congregationId: number,
   tree: OrganigramNode[],
 ): Promise<OrganigramManage> {
-  const [roles, members] = await Promise.all([
-    db.role.findMany({
-      where: { congregationId, showInOrganigram: false },
-      select: {
-        id: true,
-        key: true,
-        name: true,
-        // biome-ignore lint/style/useNamingConvention: Prisma aggregate field
-        _count: { select: { members: true, memberAssignments: true } },
-      },
-      orderBy: [{ name: 'asc' }, { key: 'asc' }],
-    }),
-    db.member.findMany({
-      where: { congregationId, leftAt: null, anonymizedAt: null },
-      select: { id: true, firstname: true, lastname: true, isHelder: true },
-      orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }],
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const roles = await db.role.findMany({
+    where: { congregationId, showInOrganigram: false },
+    select: {
+      id: true,
+      key: true,
+      name: true,
+      // biome-ignore lint/style/useNamingConvention: Prisma aggregate field
+      _count: { select: { members: true, memberAssignments: true } },
+    },
+    orderBy: [{ name: 'asc' }, { key: 'asc' }],
+  })
+  const members = await db.member.findMany({
+    where: { congregationId, leftAt: null, anonymizedAt: null },
+    select: { id: true, firstname: true, lastname: true, isHelder: true },
+    orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }],
+  })
   const { adoptable, rosters } = buildRolePickers(roles)
   const holders = new Map(roles.map(role => [role.id, role._count.members + role._count.memberAssignments]))
   return {

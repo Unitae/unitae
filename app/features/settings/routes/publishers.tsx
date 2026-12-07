@@ -52,21 +52,26 @@ function editableYears(timezone: string): number[] {
   return [current, current + 1]
 }
 
+/** One query at a time: the transaction client runs one query at a time. */
+async function readGoalYears(db: Parameters<typeof listPioneerGoalsForYear>[0], years: number[]) {
+  const goalYears: {
+    serviceYear: number
+    current: boolean
+    goals: Awaited<ReturnType<typeof listPioneerGoalsForYear>>
+  }[] = []
+  for (const [index, serviceYear] of years.entries()) {
+    goalYears.push({ serviceYear, current: index === 0, goals: await listPioneerGoalsForYear(db, serviceYear) })
+  }
+  return goalYears
+}
+
 export function loader({ context }: Route.LoaderArgs) {
   const { canSetGoals, canConfigure } = rightsOf(context.get(permissionsContext))
   const congregation = context.get(congregationContext)
   const years = editableYears(congregation.timezone)
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    const goalYears = canSetGoals
-      ? await Promise.all(
-          years.map(async (serviceYear, index) => ({
-            serviceYear,
-            current: index === 0,
-            goals: await listPioneerGoalsForYear(db, serviceYear),
-          })),
-        )
-      : null
+    const goalYears = canSetGoals ? await readGoalYears(db, years) : null
     const continuous = canConfigure ? ((await getBoolSetting(db, CONTINUOUS, congregationId)) ?? false) : null
     const enrolled = continuous
       ? (await listOngoingEnrolleesOfType(db, congregationId, PublisherType.PionnierAuxiliaires)).map(person =>

@@ -75,11 +75,12 @@ export async function exportAccountData(
 
   const memberId = account.memberId
 
-  const [permissions, events, absences, documentsViewed, documentVersionUploads, consentRecords] = await Promise.all([
+  // One query at a time: the transaction client runs one query at a time.
+  const [permissions, events, absences, documentsViewed, documentVersionUploads, consentRecords] = [
     // Permissions reach an account through the roles it holds, or the roles its
     // linked Member holds. The export reports what was granted, so `admin` is
     // listed as itself rather than expanded into the full enum.
-    db.rolePermission.findMany({
+    await db.rolePermission.findMany({
       where: {
         role: {
           OR: [
@@ -90,7 +91,7 @@ export async function exportAccountData(
       },
       select: { permission: { select: { key: true } } },
     }),
-    db.event.findMany({
+    await db.event.findMany({
       where: { createdById: userId },
       select: {
         name: true,
@@ -104,20 +105,20 @@ export async function exportAccountData(
     }),
     // The person's absences: by their record when the account has one — including those declared from a login since
     // deleted, which stay on the record — by the account otherwise (the rule the absence lists follow).
-    db.absence.findMany({
+    await db.absence.findMany({
       where: memberId != null ? { congregationId, memberId } : { congregationId, accountId: userId, memberId: null },
       select: { startDate: true, endDate: true, note: true, createdAt: true },
       orderBy: { startDate: 'desc' },
     }),
     // When each read happened, where it is known: reads recorded before dates were kept carry none.
-    db.boardDocumentView
+    await db.boardDocumentView
       .findMany({
         where: { userId },
         select: { viewedAt: true, document: { select: { title: true, type: true, createdAt: true } } },
         orderBy: { document: { createdAt: 'desc' } },
       })
       .then(views => views.map(view => ({ ...view.document, viewedAt: view.viewedAt }))),
-    db.boardDocumentVersion.findMany({
+    await db.boardDocumentVersion.findMany({
       where: { uploadedById: userId },
       select: {
         documentId: true,
@@ -127,7 +128,7 @@ export async function exportAccountData(
       },
       orderBy: { createdAt: 'desc' },
     }),
-    db.consentRecord.findMany({
+    await db.consentRecord.findMany({
       where: { userId },
       select: {
         purpose: true,
@@ -137,11 +138,11 @@ export async function exportAccountData(
       },
       orderBy: { consentedAt: 'desc' },
     }),
-  ])
+  ]
 
   const [activities, attributions, group] = memberId
-    ? await Promise.all([
-        db.publisherActivity.findMany({
+    ? [
+        await db.publisherActivity.findMany({
           where: { publisherId: memberId },
           select: {
             month: true,
@@ -154,7 +155,7 @@ export async function exportAccountData(
           },
           orderBy: [{ year: 'desc' }, { month: 'desc' }],
         }),
-        db.attribution.findMany({
+        await db.attribution.findMany({
           where: { publisherId: memberId },
           select: {
             territory: { select: { number: true, type: true } },
@@ -166,7 +167,7 @@ export async function exportAccountData(
           },
           orderBy: { startDate: 'desc' },
         }),
-        db.publisherGroup.findFirst({
+        await db.publisherGroup.findFirst({
           where: {
             OR: [{ members: { some: { id: memberId } } }, { responsibleId: memberId }, { deputyId: memberId }],
           },
@@ -177,7 +178,7 @@ export async function exportAccountData(
             deputyId: true,
           },
         }),
-      ])
+      ]
     : [[], [], null]
 
   return {

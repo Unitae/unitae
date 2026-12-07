@@ -22,15 +22,14 @@ export async function getReportPanelData(
   })
   if (member == null) return null
 
-  const [report, enrolment, goals] = await Promise.all([
-    db.publisherActivity.findFirst({
-      where: { publisherId, month, year, congregationId },
-      orderBy: { id: 'desc' },
-      select: { id: true, type: true, hours: true, studies: true, isPublisher: true, notes: true, creditHours: true },
-    }),
-    getMonthEnrolment(db, publisherId, congregationId, month, year),
-    listPioneerGoalsForYear(db, toServiceYear(month, year)),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const report = await db.publisherActivity.findFirst({
+    where: { publisherId, month, year, congregationId },
+    orderBy: { id: 'desc' },
+    select: { id: true, type: true, hours: true, studies: true, isPublisher: true, notes: true, creditHours: true },
+  })
+  const enrolment = await getMonthEnrolment(db, publisherId, congregationId, month, year)
+  const goals = await listPioneerGoalsForYear(db, toServiceYear(month, year))
 
   return {
     publisher: {

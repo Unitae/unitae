@@ -30,11 +30,10 @@ export async function getScheduleTemplateItems(
   if (template == null) return null
   const own = { scheduleTemplateId, congregationId }
   // Its items, read as parts and duties (template-item-reads), each by its own id.
-  const [items, roles, presets] = await Promise.all([
-    db.templateItem.findMany({ where: own, select: TEMPLATE_ITEM_SELECT }),
-    listRoles(db, congregationId),
-    listPartPresets(db, congregationId),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const items = await db.templateItem.findMany({ where: own, select: TEMPLATE_ITEM_SELECT })
+  const roles = await listRoles(db, congregationId)
+  const presets = await listPartPresets(db, congregationId)
   const partRows = template.kind === ScheduleKind.Programme ? templatePartsOf(items) : []
   const serviceRows = template.kind === ScheduleKind.Duty ? templateServicesOf(items) : []
   const parts = partRows.map(part => ({
@@ -46,20 +45,21 @@ export async function getScheduleTemplateItems(
     ...service,
     allowedRoleIds: service.allowedRoles.map(role => role.roleId),
   }))
+  // One query at a time: the transaction client runs one query at a time.
   const [rooms, held] =
     template.kind === ScheduleKind.Programme
-      ? await Promise.all([
-          db.scheduleTemplateRoom.findMany({
+      ? [
+          await db.scheduleTemplateRoom.findMany({
             where: { scheduleTemplateId, congregationId },
             orderBy: [{ order: 'asc' }, { id: 'asc' }],
             select: { id: true, name: true, key: true },
           }),
-          partRoomsOf(
+          await partRoomsOf(
             db,
             parts.map(part => part.id),
             congregationId,
           ),
-        ])
+        ]
       : [[], new Map<number, { roomId: number }[]>()]
   const heldRooms = [...held.values()].flat()
   const roomIdsOf = (itemId: number) => (held.get(itemId) ?? []).map(row => row.roomId)

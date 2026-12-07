@@ -16,18 +16,19 @@ type MonthlyActivities = {
 
 const THEOCRATIC_YEAR_MONTHS = Array.from({ length: 12 }, (_, i) => (i + 8 > 11 ? i - 4 : i + 8))
 
-export function getPublishersYearlyActivities(
+export async function getPublishersYearlyActivities(
   db: TransactionClient,
   congregationId: number,
   year: number,
 ): Promise<MonthlyActivities[]> {
-  return Promise.all(
-    THEOCRATIC_YEAR_MONTHS.map(async month => {
-      const yearMonth = month < 8 ? year + 1 : year
-      const activities = await getPublishersMonthlyActivity(db, congregationId, month, yearMonth)
-      return { month, year: yearMonth, activities }
-    }),
-  )
+  const months: MonthlyActivities[] = []
+  // One query at a time: the transaction client runs one query at a time.
+  for (const month of THEOCRATIC_YEAR_MONTHS) {
+    const yearMonth = month < 8 ? year + 1 : year
+    const activities = await getPublishersMonthlyActivity(db, congregationId, month, yearMonth)
+    months.push({ month, year: yearMonth, activities })
+  }
+  return months
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: complex report generation logic

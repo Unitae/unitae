@@ -97,15 +97,14 @@ export function loader({ request, context }: Route.LoaderArgs) {
       ;({ month, year } = previousMonth({ month, year }))
     }
 
-    const [members, publisherGroups, availableYears] = await Promise.all([
-      getPublisherWithActivities(db, congregationId, month, year),
-      db.publisherGroup.findMany({
-        where: { congregationId },
-        select: { id: true, name: true },
-        orderBy: { name: 'asc' },
-      }),
-      listTheocraticYearsWithActivity(db, congregationId),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const members = await getPublisherWithActivities(db, congregationId, month, year)
+    const publisherGroups = await db.publisherGroup.findMany({
+      where: { congregationId },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    })
+    const availableYears = await listTheocraticYearsWithActivity(db, congregationId)
 
     const rows: ActivityReportRow[] = members.map(({ activities, publisherGroup, ...publisher }) => {
       const report = activities[0] ?? null

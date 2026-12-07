@@ -33,10 +33,9 @@ export function loader({ context }: Route.LoaderArgs) {
   if (!context.get(permissionsContext).has(Permission.CanManagePublisherGroups)) throw redirect('/')
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    const [leaders, candidates] = await Promise.all([
-      findGroupLeaderCandidates(db, congregationId),
-      findGroupMemberCandidates(db, congregationId, null),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const leaders = await findGroupLeaderCandidates(db, congregationId)
+    const candidates = await findGroupMemberCandidates(db, congregationId, null)
     return { leaders, candidates }
   })
 }

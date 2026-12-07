@@ -21,19 +21,21 @@ export async function giveStudentPart(prisma: TransactionClient, congregationId:
     where: { congregationId, ...coming, OR: [{ assigneeId: memberId }, { assistantId: memberId }] },
   })
   if (already > 0) return
-  const [parts, absences] = await Promise.all([
-    prisma.item.findMany({
-      where: {
-        congregationId,
-        ...coming,
-        preset: { key: PartPresetKey.SchoolDemonstration },
-        assignee: { isMale: false },
-        assistantId: { not: memberId },
-      },
-      select: { id: true, event: { select: { startDate: true } }, schedule: { select: { status: true } } },
-    }),
-    prisma.absence.findMany({ where: { congregationId, memberId }, select: { startDate: true, endDate: true } }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const parts = await prisma.item.findMany({
+    where: {
+      congregationId,
+      ...coming,
+      preset: { key: PartPresetKey.SchoolDemonstration },
+      assignee: { isMale: false },
+      assistantId: { not: memberId },
+    },
+    select: { id: true, event: { select: { startDate: true } }, schedule: { select: { status: true } } },
+  })
+  const absences = await prisma.absence.findMany({
+    where: { congregationId, memberId },
+    select: { startDate: true, endDate: true },
+  })
   const id = pickStudentPart(
     parts.map(part => ({
       id: part.id,

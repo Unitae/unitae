@@ -33,10 +33,9 @@ function requireConfigure(permissions: Set<Permission>) {
 export function loader({ context }: Route.LoaderArgs) {
   requireConfigure(context.get(permissionsContext))
   return withScopeFromContext(context, async (db, congregationId) => {
-    const [roles, page] = await Promise.all([
-      listDelegatableRoles(db, congregationId),
-      getOurSpeakerListPage(db, congregationId),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const roles = await listDelegatableRoles(db, congregationId)
+    const page = await getOurSpeakerListPage(db, congregationId)
     return {
       roles: roles
         .filter(role => !NOT_OFFERED_ROLE_KEYS.includes(role.key))
