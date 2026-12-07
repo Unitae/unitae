@@ -35,6 +35,8 @@ export async function resetAccountPassword(userId: number, password: string) {
  * Resets the password with a reset link, spending that link in the same transaction. The link is deleted
  * first, and the password changes only if that delete found it: of two requests with the same link, the
  * second finds nothing and resets nothing. Returns false when the link was not this account's or was spent.
+ * The link's expiry is checked by the caller, not here. As in resetAccountPassword, the change revokes every
+ * session issued before it and stamps an unverified account's e-mail as verified.
  */
 export async function resetAccountPasswordWithToken(
   rawToken: string,
@@ -56,7 +58,9 @@ export async function resetAccountPasswordWithToken(
       where: { id: userId },
       data: {
         password: hashedPassword,
+        // Revoke every session issued before this reset (see verifySession).
         sessionEpoch: { increment: 1 },
+        // Completing the reset proves the e-mail recipient controls the inbox.
         ...(account?.emailVerifiedAt == null ? { emailVerifiedAt: new Date() } : {}),
       },
     })

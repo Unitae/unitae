@@ -121,8 +121,8 @@ async function signOutOthers(session: Session, actor: Actor) {
 }
 
 /**
- * Checks the current authenticator code before a 2FA change, against the same per-account budget as the
- * login challenge. A correct code releases the budget.
+ * Checks the current authenticator code before a 2FA change, against the same per-account budget as the login
+ * challenge. A correct code spends its time step, as at login, and releases the budget.
  */
 async function proveCurrentTwoFactor(userId: number, code: unknown): Promise<'ok' | 'wrong' | 'limited'> {
   const { limited } = await guardTwoFactorAttempt(userId)

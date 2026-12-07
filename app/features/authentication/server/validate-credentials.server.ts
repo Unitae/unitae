@@ -4,8 +4,8 @@ import logger from '~/shared/infra/logger.server'
 
 // A fixed, valid scrypt hash in the current self-describing format (`scrypt$N$r$p$salt$key`,
 // with a 32-byte / 64-hex key matching `keyLength`). It is not the hash of any real password:
-// it only exists so `compare` runs the full scrypt + timingSafeEqual on the unknown or
-// inactive-user path and always returns false. Without it, those paths would return before any
+// it only exists so `compare` runs the full scrypt + timingSafeEqual on the unknown, inactive,
+// not-yet-set or unparseable-password path, and always returns false. Without it, those paths would return before any
 // scrypt work and leak a timing oracle for account enumeration. It pins the CURRENT parameters
 // (N=2^17) so the decoy path costs the same as verifying a real, current-format hash.
 //
@@ -28,17 +28,17 @@ export async function validateCredentials(email: string, password: string, congr
     },
   })
 
-  // Always pay the scrypt cost, even with no active user, to equalize timing. An invited account carries a placeholder
-  // instead of a hash until it sets its password: that is checked against the decoy too, not refused before scrypt.
+  // Always pay the scrypt cost, even with no active user, to equalize timing. A password that is not set (an invited
+  // account's placeholder) or a value that does not parse as a hash is checked against the decoy too, not refused
+  // before scrypt.
   const passwordHash = user?.active === true && isPasswordSet(user.password) ? user.password : DECOY_HASH
 
   let isValid = false
   try {
     isValid = await compare(password, passwordHash)
   } catch (error) {
-    // Fail closed, but never silently: a throw here means a corrupt stored hash for a
-    // single user, or a systemic scrypt/crypto fault denying every login. Both must be
-    // visible. Log the user id (never the email/password) so operators can tell the two
+    // Fail closed, but never silently: a throw here means a stored hash that parses but fails in scrypt (corrupt, for
+    // a single user), or a systemic scrypt/crypto fault denying every login. Both must be visible. Log the user id (never the email/password) so operators can tell the two
     // apart at a glance.
     logger.error('Credential comparison failed', { userId: user?.id, hadUser: user != null, error })
     return
