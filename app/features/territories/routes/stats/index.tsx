@@ -86,61 +86,49 @@ export function loader({ request, context }: Route.LoaderArgs) {
     // By-type breakdown shows every kind regardless of the user's filter.
     const allKindsParams = { ...filterParams, territoryKind: [] }
 
-    const [
-      activeWorkingTerritoriesCount,
-      delayedWorkingTerritoriesCount,
-      restingTerritoriesCount,
-      availableTerritoriesCount,
-      percentageCovered,
-      percentageTotallyCovered,
-      filteredAttributions,
-      allKindsAttributions,
-      yoyCurrentAggregate,
-      yoyPreviousAggregate,
-      allTerritoryCounts,
-      previousYearTerritoryCount,
-      neverWorked,
-      attributionsByGroup,
-      groups,
-      terrainStats,
-      shopKindDistribution,
-      buildingsMissingDemographicsCount,
-    ] = await Promise.all([
-      countActiveWorkingTerritories(db, congregationId),
-      countDelayedWorkingTerritories(db, congregationId),
-      countRestingTerritories(db, congregationId),
-      countAvailableTerritories(db, congregationId),
-      computeTerritoryCoverage(
-        db,
-        congregationId,
-        filterParams.territoryKind,
-        filterParams.attributionKind,
-        filterParams.startDate,
-        filterParams.endDate,
-        filterParams.groupId,
-      ),
-      computeTerritoryCoverageTotal(
-        db,
-        congregationId,
-        filterParams.territoryKind,
-        filterParams.attributionKind,
-        filterParams.startDate,
-        filterParams.endDate,
-        filterParams.groupId,
-      ),
-      fetchAttributionsForStats(db, filterParams, congregationId),
-      fetchAttributionsForStats(db, allKindsParams, congregationId),
-      aggregateAttributionStatsForWindow(db, yoyCurrentParams, congregationId),
-      aggregateAttributionStatsForWindow(db, yoyPreviousParams, congregationId),
-      fetchTerritoryCounts(db, congregationId),
-      countTerritoriesExistingBefore(db, congregationId, yoyPreviousParams.endDate, filterParams.territoryKind),
-      getTerritoriesNeverWorked(db, filterParams, congregationId),
-      fetchActiveAttributionsByGroup(db, congregationId),
-      getGroups(db, congregationId),
-      computeTerrainStats(db, congregationId),
-      computeShopKindDistribution(db, congregationId, m.stats_terrain_commerce_distribution_other()),
-      countBuildingsMissingDemographics(db, congregationId),
-    ])
+    const activeWorkingTerritoriesCount = await countActiveWorkingTerritories(db, congregationId)
+    const delayedWorkingTerritoriesCount = await countDelayedWorkingTerritories(db, congregationId)
+    const restingTerritoriesCount = await countRestingTerritories(db, congregationId)
+    const availableTerritoriesCount = await countAvailableTerritories(db, congregationId)
+    const percentageCovered = await computeTerritoryCoverage(
+      db,
+      congregationId,
+      filterParams.territoryKind,
+      filterParams.attributionKind,
+      filterParams.startDate,
+      filterParams.endDate,
+      filterParams.groupId,
+    )
+    const percentageTotallyCovered = await computeTerritoryCoverageTotal(
+      db,
+      congregationId,
+      filterParams.territoryKind,
+      filterParams.attributionKind,
+      filterParams.startDate,
+      filterParams.endDate,
+      filterParams.groupId,
+    )
+    const filteredAttributions = await fetchAttributionsForStats(db, filterParams, congregationId)
+    const allKindsAttributions = await fetchAttributionsForStats(db, allKindsParams, congregationId)
+    const yoyCurrentAggregate = await aggregateAttributionStatsForWindow(db, yoyCurrentParams, congregationId)
+    const yoyPreviousAggregate = await aggregateAttributionStatsForWindow(db, yoyPreviousParams, congregationId)
+    const allTerritoryCounts = await fetchTerritoryCounts(db, congregationId)
+    const previousYearTerritoryCount = await countTerritoriesExistingBefore(
+      db,
+      congregationId,
+      yoyPreviousParams.endDate,
+      filterParams.territoryKind,
+    )
+    const neverWorked = await getTerritoriesNeverWorked(db, filterParams, congregationId)
+    const attributionsByGroup = await fetchActiveAttributionsByGroup(db, congregationId)
+    const groups = await getGroups(db, congregationId)
+    const terrainStats = await computeTerrainStats(db, congregationId)
+    const shopKindDistribution = await computeShopKindDistribution(
+      db,
+      congregationId,
+      m.stats_terrain_commerce_distribution_other(),
+    )
+    const buildingsMissingDemographicsCount = await countBuildingsMissingDemographics(db, congregationId)
 
     const reachedTerritoryIds = Array.from(new Set(filteredAttributions.map(a => a.territoryId)))
     const foyersReached = await computeFoyersReached(db, congregationId, reachedTerritoryIds, terrainStats.homesCount)

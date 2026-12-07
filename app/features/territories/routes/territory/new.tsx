@@ -49,7 +49,8 @@ export function loader({ context }: Route.LoaderArgs) {
     const center = map == null ? null : await getEditorCenter(db, congregationId)
     const kinds = KINDS.filter(kind => phone || kind !== TerritoryKindKey.Phone)
     // The next free number of each type, as « Créer en lot » offers it.
-    const numbers = await Promise.all(kinds.map(kind => computeNextTerritoryNumber(db, congregationId, kind)))
+    const numbers: string[] = []
+    for (const kind of kinds) numbers.push(await computeNextTerritoryNumber(db, congregationId, kind))
     const suggestions = Object.fromEntries(kinds.map((kind, index) => [kind, numbers[index]]))
     return { kinds, map, center, suggestions }
   })

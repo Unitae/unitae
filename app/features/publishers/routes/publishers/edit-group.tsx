@@ -46,11 +46,10 @@ export function loader({ params, context }: Route.LoaderArgs) {
     const group = await findGroupById(db, requireParamId(params.groupId, '/groups'), congregationId)
     if (group == null) throw redirect('/groups')
 
-    const [leaders, members, candidates] = await Promise.all([
-      findGroupLeaderCandidates(db, congregationId),
-      listGroupMembers(db, group.id, congregationId),
-      findGroupMemberCandidates(db, congregationId, group.id),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const leaders = await findGroupLeaderCandidates(db, congregationId)
+    const members = await listGroupMembers(db, group.id, congregationId)
+    const candidates = await findGroupMemberCandidates(db, congregationId, group.id)
     return { group, leaders, members, candidates }
   })
 }

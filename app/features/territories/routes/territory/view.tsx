@@ -49,13 +49,11 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
     const today = formatLocalDate(new Date())
     const entrances = page.entrances.flatMap(entrance => toHolderEntrance(entrance, locale) ?? [])
     const placed = entrances.some(entrance => entrance.points.length > 0)
-    const [phoneTypeActive, pmrActive, campaign, adjacent, holderMap] = await Promise.all([
-      getBoolSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, congregationId),
-      getBoolSetting(db, TerritorySettingKey.PmrActive, congregationId),
-      getActiveCampaign(db, congregationId),
-      findAdjacentTerritories(db, congregationId, page.territory, locale),
-      placed ? getBaseMap(db, congregationId) : null,
-    ])
+    const phoneTypeActive = await getBoolSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, congregationId)
+    const pmrActive = await getBoolSetting(db, TerritorySettingKey.PmrActive, congregationId)
+    const campaign = await getActiveCampaign(db, congregationId)
+    const adjacent = await findAdjacentTerritories(db, congregationId, page.territory, locale)
+    const holderMap = placed ? await getBaseMap(db, congregationId) : null
     // Who held it and when is the attributions' business: without their right, none of it leaves the server.
     const history = canViewAttributions ? page.history : []
     const standing = territoryStanding(history, { today, campaignMode: campaign != null })

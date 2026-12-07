@@ -60,15 +60,15 @@ export async function moveMembersToGroup(
   memberIds: number[],
   actorId: number,
 ): Promise<GroupMove> {
-  const [group, members] = await Promise.all([
+  // One query at a time: the transaction client runs one query at a time.
+  const group =
     groupId == null
-      ? Promise.resolve(null)
-      : db.publisherGroup.findFirst({ where: { id: groupId, congregationId }, select: { name: true } }),
-    db.member.findMany({
-      where: { id: { in: memberIds }, congregationId, isPublisher: true, leftAt: null, anonymizedAt: null },
-      select: { id: true },
-    }),
-  ])
+      ? null
+      : await db.publisherGroup.findFirst({ where: { id: groupId, congregationId }, select: { name: true } })
+  const members = await db.member.findMany({
+    where: { id: { in: memberIds }, congregationId, isPublisher: true, leftAt: null, anonymizedAt: null },
+    select: { id: true },
+  })
   if (groupId != null && group == null) throw new NotFoundError('PublisherGroup', groupId)
 
   let moved = 0

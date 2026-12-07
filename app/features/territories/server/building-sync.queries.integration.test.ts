@@ -4,6 +4,7 @@ import {
   BUILDING_SYNC_STALE_AFTER_MS,
   findRunningBuildingSync,
   getBuildingSyncFacts,
+  getBuildingSyncState,
   getBuildingSyncStatus,
 } from './building-sync.queries'
 
@@ -83,6 +84,34 @@ describe('findRunningBuildingSync', () => {
     const later = new Date(Date.now() + BUILDING_SYNC_STALE_AFTER_MS + 60_000)
 
     expect(await running(later)).toBeNull()
+  })
+})
+
+function state(now?: Date) {
+  return withScope(congregationId, db => getBuildingSyncState(db, congregationId, now))
+}
+
+describe('getBuildingSyncState', () => {
+  it('has no state before the first sync', async () => {
+    expect(await state()).toBeNull()
+  })
+
+  it('gives only the latest run: its id, its status and its progress', async () => {
+    const completed = await run(BuildingSyncStatus.Completed, {
+      startedAt: new Date('2026-11-03T09:00:00Z'),
+      finishedAt: new Date('2026-11-03T09:04:00Z'),
+    })
+    const going = await run(BuildingSyncStatus.Running, { progress: 40, startedById: starterId })
+
+    expect(await state()).toEqual({ id: going.id, status: BuildingSyncStatus.Running, progress: 40 })
+    expect(completed.id).not.toBe(going.id)
+  })
+
+  it('reads a running sync silent for too long as failed, as the page does', async () => {
+    const going = await run(BuildingSyncStatus.Running)
+    const later = new Date(Date.now() + BUILDING_SYNC_STALE_AFTER_MS + 60_000)
+
+    expect(await state(later)).toMatchObject({ id: going.id, status: BuildingSyncStatus.Failed })
   })
 })
 

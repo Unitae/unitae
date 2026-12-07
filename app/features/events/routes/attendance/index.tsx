@@ -56,12 +56,15 @@ export function loader({ request, context }: Route.LoaderArgs) {
       const serviceYear = serviceYearFrom(new URL(request.url).searchParams.get('year'), currentServiceYear)
       // A year still to come, or no year at all: the address goes back to the current year rather than lie.
       if (serviceYear == null) throw redirect('/attendance')
-      const [meetings, previous, counting, exportYears] = await Promise.all([
-        listServiceYearAttendance(db, { congregationId, serviceYear, timeZone: timezone }),
-        listServiceYearAttendance(db, { congregationId, serviceYear: serviceYear - 1, timeZone: timezone }),
-        countsAnyMeeting(db, congregationId),
-        listAttendanceServiceYears(db, { congregationId, timeZone: timezone, now }),
-      ])
+      // One query at a time: the transaction client runs one query at a time.
+      const meetings = await listServiceYearAttendance(db, { congregationId, serviceYear, timeZone: timezone })
+      const previous = await listServiceYearAttendance(db, {
+        congregationId,
+        serviceYear: serviceYear - 1,
+        timeZone: timezone,
+      })
+      const counting = await countsAnyMeeting(db, congregationId)
+      const exportYears = await listAttendanceServiceYears(db, { congregationId, timeZone: timezone, now })
       return {
         mode: 'year' as const,
         meetings,

@@ -116,23 +116,22 @@ export async function keptValues(
     ...Object.values(answers).flatMap(answer => (answer.memberId == null ? [] : [answer.memberId])),
     ...Object.values(assignees),
   ]
-  const [fields, duties, members] = await Promise.all([
-    db.eventKindField.findMany({
-      where: { eventKindId: kindId, congregationId, id: { in: Object.keys(answers).map(Number) } },
-      select: { id: true },
-    }),
-    db.templateItem.findMany({
-      where: {
-        congregationId,
-        scheduleTemplate: {
-          kind: ScheduleKind.Duty,
-          eventKinds: { some: { eventKindId: kindId, inForm: true } },
-        },
+  // One query at a time: the transaction client runs one query at a time.
+  const fields = await db.eventKindField.findMany({
+    where: { eventKindId: kindId, congregationId, id: { in: Object.keys(answers).map(Number) } },
+    select: { id: true },
+  })
+  const duties = await db.templateItem.findMany({
+    where: {
+      congregationId,
+      scheduleTemplate: {
+        kind: ScheduleKind.Duty,
+        eventKinds: { some: { eventKindId: kindId, inForm: true } },
       },
-      select: { id: true },
-    }),
-    db.member.findMany({ where: { congregationId, id: { in: people } }, select: { id: true } }),
-  ])
+    },
+    select: { id: true },
+  })
+  const members = await db.member.findMany({ where: { congregationId, id: { in: people } }, select: { id: true } })
   const known = new Set(members.map(member => member.id))
   const keptAnswers: RuleAnswers = {}
   for (const field of fields) {

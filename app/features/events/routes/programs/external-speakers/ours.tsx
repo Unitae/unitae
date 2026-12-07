@@ -49,10 +49,9 @@ export function loader({ context }: Route.LoaderArgs) {
   }
   const congregation = context.get(congregationContext)
   return withScopeFromContext(context, async (db, congregationId) => {
-    const [page, receivedCount] = await Promise.all([
-      getOurSpeakerListPage(db, congregationId),
-      countSpeakersOnLists(db, congregationId),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const page = await getOurSpeakerListPage(db, congregationId)
+    const receivedCount = await countSpeakersOnLists(db, congregationId)
     const today = formatDateForInput(new Date(), congregation.timezone)
     const locale = isLocale(congregation.locale) ? congregation.locale : DEFAULT_LOCALE
     return {

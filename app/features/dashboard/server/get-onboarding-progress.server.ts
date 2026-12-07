@@ -36,14 +36,14 @@ export async function getOnboardingProgress(
 ): Promise<OnboardingProgress> {
   const { accountId, memberId, congregationId } = viewer
 
-  const [publisherCount, groupCount, loginCount, territoryCount] = await Promise.all([
-    db.member.count({
-      where: { congregationId, isPublisher: true, leftAt: null, ...(memberId != null && { id: { not: memberId } }) },
-    }),
-    db.publisherGroup.count({ where: { congregationId } }),
-    db.userAccount.count({ where: { congregationId, id: { not: accountId }, active: true, anonymizedAt: null } }),
-    db.territory.count({ where: { congregationId } }),
-  ])
+  const publisherCount = await db.member.count({
+    where: { congregationId, isPublisher: true, leftAt: null, ...(memberId != null && { id: { not: memberId } }) },
+  })
+  const groupCount = await db.publisherGroup.count({ where: { congregationId } })
+  const loginCount = await db.userAccount.count({
+    where: { congregationId, id: { not: accountId }, active: true, anonymizedAt: null },
+  })
+  const territoryCount = await db.territory.count({ where: { congregationId } })
 
   const steps: OnboardingSteps = {
     ownRecord: memberId != null,

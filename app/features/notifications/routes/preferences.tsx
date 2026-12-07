@@ -27,15 +27,14 @@ export function loader({ context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
 
   return withScopeFromContext(context, async db => {
-    const [preferences, reachable] = await Promise.all([
-      getUserPreferences(db, account.id),
-      reachableNotificationTypes(db, {
-        accountId: account.id,
-        congregationId: account.congregationId,
-        hasMember: account.memberId != null,
-        permissions,
-      }),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const preferences = await getUserPreferences(db, account.id)
+    const reachable = await reachableNotificationTypes(db, {
+      accountId: account.id,
+      congregationId: account.congregationId,
+      hasMember: account.memberId != null,
+      permissions,
+    })
     const disabled = new Set(preferences.filter(p => !p.enabled).map(p => p.notificationType))
     // Only the types that can reach this account; a category-wide « off » (`board.*`) still counts.
     const categories = derivePreferenceCategories(reachable).map(category => ({

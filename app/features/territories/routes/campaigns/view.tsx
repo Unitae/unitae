@@ -45,10 +45,8 @@ export function loader({ params, context }: Route.LoaderArgs) {
   return withScopeFromContext(context, async (db, congregationId) => {
     const campaign = await getCampaign(db, id, congregationId)
     if (campaign == null) throw redirect('/territories/attributions/campaigns')
-    const [progress, references] = await Promise.all([
-      getCampaignProgress(db, campaign, congregationId),
-      countCampaignReferences(db, campaign.id, congregationId),
-    ])
+    const progress = await getCampaignProgress(db, campaign, congregationId)
+    const references = await countCampaignReferences(db, campaign.id, congregationId)
 
     // Days, read in the convention they were saved with: the page shows calendar days, never instants.
     const status = getCampaignStatus(campaign)

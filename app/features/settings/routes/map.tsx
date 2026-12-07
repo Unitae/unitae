@@ -36,11 +36,10 @@ export function loader({ context }: Route.LoaderArgs) {
   const congregation = context.get(congregationContext)
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    const [overlays, perimeter, baseMap] = await Promise.all([
-      listCardOverlays(db),
-      getPerimeter(db),
-      getBaseMap(db, congregationId),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const overlays = await listCardOverlays(db)
+    const perimeter = await getPerimeter(db)
+    const baseMap = await getBaseMap(db, congregationId)
     return {
       overlays,
       perimeter,

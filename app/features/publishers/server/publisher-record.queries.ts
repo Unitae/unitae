@@ -103,9 +103,9 @@ export async function getEnrolmentOptions(
   const months = enrolmentMonthOptions(now)
   const current = toServiceYear(now.getMonth(), now.getFullYear())
   const serviceYears = [...new Set([current, ...months.map(option => toServiceYear(option.month, option.year))])]
-  const goals = new Map(
-    await Promise.all(serviceYears.map(async year => [year, await listPioneerGoalsForYear(db, year)] as const)),
-  )
+  // One query at a time: the transaction client runs one query at a time.
+  const goals = new Map<number, Awaited<ReturnType<typeof listPioneerGoalsForYear>>>()
+  for (const year of serviceYears) goals.set(year, await listPioneerGoalsForYear(db, year))
   const rate = (serviceYear: number, type: PublisherType) =>
     goals.get(serviceYear)?.find(goal => goal.type === type)?.effectiveRate ?? 0
   const member = await db.member.findFirst({
@@ -151,14 +151,16 @@ export async function getRecordReportMonths(
   { serviceYear, today, timeZone }: { serviceYear: number; today: Date; timeZone: string },
 ): Promise<RecordReportMonth[]> {
   const months = serviceYearMonths(serviceYear)
-  const [member, reports] = await Promise.all([
-    db.member.findFirst({ where: { id: memberId, congregationId }, select: { createdAt: true } }),
-    db.publisherActivity.findMany({
-      where: { publisherId: memberId, congregationId, OR: months.map(({ month, year }) => ({ month, year })) },
-      select: { id: true, month: true, year: true, isPublisher: true },
-      orderBy: { id: 'desc' },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const member = await db.member.findFirst({
+    where: { id: memberId, congregationId },
+    select: { createdAt: true },
+  })
+  const reports = await db.publisherActivity.findMany({
+    where: { publisherId: memberId, congregationId, OR: months.map(({ month, year }) => ({ month, year })) },
+    select: { id: true, month: true, year: true, isPublisher: true },
+    orderBy: { id: 'desc' },
+  })
   const added = member ? zonedNow(timeZone, member.createdAt) : today
   const expectedFrom = { month: added.getMonth(), year: added.getFullYear() }
   const current = today.getFullYear() * 12 + today.getMonth()

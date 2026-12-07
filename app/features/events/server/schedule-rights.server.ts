@@ -290,12 +290,12 @@ export async function scheduleRightsFor(
     return { rightsOf: new Map(events.map(event => [event.id, all])), kindIds: [] }
   }
   const roleIds = await resolveEffectiveRoleIds(db, userId, congregationId)
-  const [facts, kindIds] = await Promise.all([
+  // One query at a time: the transaction client runs one query at a time.
+  const facts =
     roleIds.length === 0 || events.length === 0
       ? new Map<number, EventFacts>()
-      : eventFacts(db, events, congregationId),
-    kindsAnsweredFor(db, roleIds, congregationId),
-  ])
+      : await eventFacts(db, events, congregationId)
+  const kindIds = await kindsAnsweredFor(db, roleIds, congregationId)
   const rightsOf = new Map(
     events.map(event => {
       const own = facts.get(event.id) ?? NO_FACTS

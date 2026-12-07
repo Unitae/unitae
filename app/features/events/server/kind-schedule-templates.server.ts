@@ -51,13 +51,12 @@ export async function addKindScheduleTemplate(
 ): Promise<{ ok: true; boardDocuments: number[] } | { ok: false; reason: AddKindScheduleTemplateRefusal } | null> {
   // Two adds at once would both pass the one-per-sort check: the type's row is locked first, as its sync locks it.
   await db.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${kindId} AND "congregationId" = ${congregationId} FOR UPDATE`
-  const [kind, template] = await Promise.all([
-    kindWithLinks(db, kindId, congregationId),
-    db.scheduleTemplate.findFirst({
-      where: { id: scheduleTemplateId, congregationId },
-      select: { kind: true, name: true },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const kind = await kindWithLinks(db, kindId, congregationId)
+  const template = await db.scheduleTemplate.findFirst({
+    where: { id: scheduleTemplateId, congregationId },
+    select: { kind: true, name: true },
+  })
   if (kind == null || template == null) return null
   // « Autre évènement » holds no schedule: its meetings take one from the meeting page.
   if (isSystemTemplate(kind.key)) return { ok: false, reason: 'system' }

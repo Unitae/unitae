@@ -82,31 +82,33 @@ export async function meetingPartPlaces(
   congregationId: number,
 ): Promise<MeetingPlaces> {
   if (scheduleId == null) return { rooms: [], parts: {}, published: false }
-  const [schedule, rooms, items] = await Promise.all([
-    db.schedule.findFirst({ where: { id: scheduleId, congregationId }, select: { status: true } }),
-    db.scheduleRoom.findMany({
-      where: { scheduleId, congregationId },
-      select: { id: true, key: true, name: true },
-      orderBy: { order: 'asc' },
-    }),
-    db.item.findMany({
-      where: { scheduleId, congregationId },
-      select: {
-        id: true,
-        section: true,
-        order: true,
-        trackOrder: true,
-        rooms: {
-          select: {
-            roomId: true,
-            assignee: { select: HOLDER },
-            assistant: { select: HOLDER },
-            externalSpeaker: { select: { name: true } },
-          },
+  // One query at a time: the transaction client runs one query at a time.
+  const schedule = await db.schedule.findFirst({
+    where: { id: scheduleId, congregationId },
+    select: { status: true },
+  })
+  const rooms = await db.scheduleRoom.findMany({
+    where: { scheduleId, congregationId },
+    select: { id: true, key: true, name: true },
+    orderBy: { order: 'asc' },
+  })
+  const items = await db.item.findMany({
+    where: { scheduleId, congregationId },
+    select: {
+      id: true,
+      section: true,
+      order: true,
+      trackOrder: true,
+      rooms: {
+        select: {
+          roomId: true,
+          assignee: { select: HOLDER },
+          assistant: { select: HOLDER },
+          externalSpeaker: { select: { name: true } },
         },
       },
-    }),
-  ])
+    },
+  })
   const mainId = rooms.find(room => room.key === 'main')?.id
   const holds = (item: (typeof items)[number]) => item.rooms.some(row => row.roomId === mainId)
   const outside = items.filter(item => !holds(item))

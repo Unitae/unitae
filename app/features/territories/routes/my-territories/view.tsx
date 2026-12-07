@@ -38,10 +38,12 @@ export function loader({ params, context }: Route.LoaderArgs) {
 
     const locale = getLocale()
     const entrances = attribution.territory.entrances.flatMap(entrance => toHolderEntrance(entrance, locale) ?? [])
-    const [phoneTypeActive, mapTabActive] = await Promise.all([
-      getBoolSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, currentUser.congregationId),
-      getBoolSetting(db, TerritorySettingKey.MapTabActive, currentUser.congregationId),
-    ])
+    const phoneTypeActive = await getBoolSetting(
+      db,
+      TerritorySettingKey.TerritoryTypePhoneActive,
+      currentUser.congregationId,
+    )
+    const mapTabActive = await getBoolSetting(db, TerritorySettingKey.MapTabActive, currentUser.congregationId)
     // The map needs the congregation's choice, a base map on the instance and one building placed on it: without
     // them there is nothing to show, and the list keeps the whole width.
     const placed = entrances.some(entrance => entrance.points.length > 0)

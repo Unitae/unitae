@@ -1,7 +1,7 @@
 import { ProgressBar } from '@unitae/ui'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
-import { type ReactNode, useEffect } from 'react'
-import { Form, useRevalidator } from 'react-router'
+import { type ReactNode, useEffect, useRef } from 'react'
+import { Form, useFetcher, useRevalidator } from 'react-router'
 
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -13,6 +13,7 @@ import { buildingSyncErrorLabel } from '../model/building-sync-error-label'
 
 /** A run as the page receives it: the day it started instead of the instant. */
 export interface SyncRunView {
+  id: number
   status: 'Running' | 'Completed' | 'Failed'
   progress: number
   startedDay: string
@@ -22,19 +23,45 @@ export interface SyncRunView {
   startedBy: string | null
 }
 
-// How often the page asks again while a sync runs: the worker writes its progress every few points.
+// How often the status line asks again while a sync runs: the worker writes its progress every few points.
 const POLL_MS = 4_000
+const STATUS_URL = '/territories/buildings/sync-status'
 
-/** Reloads the page's data every few seconds while a sync is running, and stops once it ends. */
-export function useSyncPolling(running: boolean) {
+/** What the status resource route answers: the latest run's state, nothing of the page's data. */
+interface SyncStateResponse {
+  run: { id: number; status: SyncRunView['status']; progress: number } | null
+}
+
+/**
+ * While a sync runs, asks only for its state every few seconds. The page's data is revalidated once, when that state
+ * differs from the page's (the run ended, or another started), not on every tick. Returns the state last polled, so
+ * the progress can move without a revalidation.
+ */
+export function useSyncPolling(run: SyncRunView | null): SyncStateResponse['run'] {
+  const running = run?.status === 'Running'
   const revalidator = useRevalidator()
+  const poll = useFetcher<SyncStateResponse>()
+  const pollRef = useRef(poll)
+  pollRef.current = poll
+  const revalidatorRef = useRef(revalidator)
+  revalidatorRef.current = revalidator
+
   useEffect(() => {
     if (!running) return
     const timer = setInterval(() => {
-      if (revalidator.state === 'idle') revalidator.revalidate()
+      if (pollRef.current.state === 'idle') pollRef.current.load(STATUS_URL)
     }, POLL_MS)
     return () => clearInterval(timer)
-  }, [running, revalidator])
+  }, [running])
+
+  const polled = poll.data?.run ?? null
+  const polledKey = polled == null ? '' : `${polled.id}:${polled.status}`
+  const pageKey = run == null ? '' : `${run.id}:${run.status}`
+  useEffect(() => {
+    if (polledKey !== '' && polledKey !== pageKey) revalidatorRef.current.revalidate()
+  }, [polledKey, pageKey])
+
+  return polled
 }
 
 interface BuildingSyncStatusProps {
@@ -49,7 +76,7 @@ interface BuildingSyncStatusProps {
  * buildings; the progress while it runs; why it failed, with « Réessayer »; or that it never ran.
  */
 export function BuildingSyncStatus({ run, today, canSync, onView }: BuildingSyncStatusProps) {
-  useSyncPolling(run?.status === 'Running')
+  const polled = useSyncPolling(run)
   const line = 'flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-sm'
   const icon = 'size-4 shrink-0 text-faint'
 
@@ -63,12 +90,14 @@ export function BuildingSyncStatus({ run, today, canSync, onView }: BuildingSync
   }
 
   if (run.status === 'Running') {
-    const percent = new Intl.NumberFormat(getLocale(), { style: 'percent' }).format(run.progress / 100)
+    // The poll may have moved on since the page loaded; a poll of another run means the page is about to catch up.
+    const progress = polled?.id === run.id && polled.status === 'Running' ? polled.progress : run.progress
+    const percent = new Intl.NumberFormat(getLocale(), { style: 'percent' }).format(progress / 100)
     return (
       <p className={line} role="status">
         <RefreshCw className={cn(icon, 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
         <span>{m.prospection_sync_status_running()}</span>
-        <ProgressBar value={run.progress} max={100} size="sm" className="w-28" />
+        <ProgressBar value={progress} max={100} size="sm" className="w-28" />
         <span className="tabular-nums">{percent}</span>
         <span className="text-faint">·</span>
         <span>{m.prospection_sync_status_running_hint()}</span>

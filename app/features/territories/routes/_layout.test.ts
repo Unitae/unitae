@@ -5,6 +5,7 @@ import { routeContext } from '~/tests/helpers/route-action'
 import { middleware as territoriesMiddleware } from './_layout'
 import { middleware as prospectionMiddleware } from './prospection/list'
 import { middleware as syncMiddleware } from './prospection/sync-buildings'
+import { middleware as syncStatusMiddleware } from './prospection/sync-status'
 import { middleware as splitToolMiddleware } from './split-tool/batch'
 
 // The territory gates run as middleware so they cover every child's action, not only page loads.
@@ -22,6 +23,7 @@ describe('prospection gate', () => {
   it.each([
     ['the list', prospectionMiddleware],
     ['the sync', syncMiddleware],
+    ['the sync status', syncStatusMiddleware],
   ])('lets a caller who views prospection reach %s', async (_name, middleware) => {
     expect(await passesGate(middleware, routeContext([Permission.CanViewProspection]))).toBe(true)
   })
@@ -29,6 +31,7 @@ describe('prospection gate', () => {
   it.each([
     ['the list', prospectionMiddleware],
     ['the sync', syncMiddleware],
+    ['the sync status', syncStatusMiddleware],
   ])('keeps a caller who does not out of %s', async (_name, middleware) => {
     expect(await passesGate(middleware, routeContext([Permission.CanViewTerritories]))).toBe(false)
   })

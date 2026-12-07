@@ -60,14 +60,13 @@ export function loader({ context }: Route.LoaderArgs) {
 
   return withScopeFromContext(context, async db => {
     const hasMapTiles = getMapTiles() != null
-    const [zips, settings, kinds, roles, mapArea] = await Promise.all([
-      getAllowedZips(db),
-      loadTerritorySettings(db, currentUser.congregationId),
-      listTerritoryKindsWithRoles(db, currentUser.congregationId),
-      listRoles(db, currentUser.congregationId),
-      // Only an instance without a base map offers the area to cut one to.
-      hasMapTiles ? null : getMapArea(db),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const zips = await getAllowedZips(db)
+    const settings = await loadTerritorySettings(db, currentUser.congregationId)
+    const kinds = await listTerritoryKindsWithRoles(db, currentUser.congregationId)
+    const roles = await listRoles(db, currentUser.congregationId)
+    // Only an instance without a base map offers the area to cut one to.
+    const mapArea = hasMapTiles ? null : await getMapArea(db)
 
     // Attribution default duration — fall back to legacy months×30 for pre-v2 congregations
     let attributionDefaultDuration: number

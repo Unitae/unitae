@@ -43,10 +43,9 @@ export const meta: Route.MetaFunction = () => [{ title: m.settings_schedule_temp
 export function loader({ request, context }: Route.LoaderArgs) {
   if (!context.get(permissionsContext).has(Permission.CanManageProgramTemplates)) throw redirect('/settings')
   return withScopeFromContext(context, async (db, congregationId) => {
-    const [templates, delegatable] = await Promise.all([
-      listScheduleTemplatesForSettings(db, congregationId),
-      listDelegatableRoles(db, congregationId),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const templates = await listScheduleTemplatesForSettings(db, congregationId)
+    const delegatable = await listDelegatableRoles(db, congregationId)
     const roles = delegatable.map(role => ({ id: role.id, label: getRoleDisplayName(role) }))
     const roleIds = templates.flatMap(template => (template.responsibleRole ? [template.responsibleRole.id] : []))
     const holders = await holdersOfRoles(db, roleIds, congregationId)

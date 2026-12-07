@@ -97,44 +97,42 @@ export async function getUpcomingAbsences(db: TransactionClient, userId: number,
 export async function getConflictingAssignments(db: TransactionClient, userId: number) {
   const now = new Date()
 
-  const [partConflicts, serviceConflicts] = await Promise.all([
-    db.item.findMany({
-      where: {
-        ...PART_ITEMS,
-        // Conflicts in a draft schedule are not urgent: it isn't public yet. They only surface via the events-list
-        // amber badge for managers, and block the release step.
-        ...VISIBLE_ITEM,
-        // A conflict is its room's (parallel rooms): the room that holds me, flagged.
-        ...PART_CONFLICT_OF(userId),
-        event: { startDate: { gte: now } },
-      },
-      select: {
-        id: true,
-        name: true,
-        event: { select: { startDate: true } },
-      },
-      // Several parts or services of one meeting can clash with the same absence: the first in the programme is named,
-      // here and in the services query below.
-      orderBy: PART_ITEMS_BY_DATE,
-      take: 1,
-    }),
-    db.item.findMany({
-      where: {
-        ...SERVICE_ITEMS,
-        ...VISIBLE_ITEM,
-        hasConflict: true,
-        assigneeId: userId,
-        event: { startDate: { gte: now } },
-      },
-      select: {
-        id: true,
-        name: true,
-        event: { select: { startDate: true } },
-      },
-      orderBy: SERVICE_ITEMS_BY_DATE,
-      take: 1,
-    }),
-  ])
+  const partConflicts = await db.item.findMany({
+    where: {
+      ...PART_ITEMS,
+      // Conflicts in a draft schedule are not urgent: it isn't public yet. They only surface via the events-list
+      // amber badge for managers, and block the release step.
+      ...VISIBLE_ITEM,
+      // A conflict is its room's (parallel rooms): the room that holds me, flagged.
+      ...PART_CONFLICT_OF(userId),
+      event: { startDate: { gte: now } },
+    },
+    select: {
+      id: true,
+      name: true,
+      event: { select: { startDate: true } },
+    },
+    // Several parts or services of one meeting can clash with the same absence: the first in the programme is named,
+    // here and in the services query below.
+    orderBy: PART_ITEMS_BY_DATE,
+    take: 1,
+  })
+  const serviceConflicts = await db.item.findMany({
+    where: {
+      ...SERVICE_ITEMS,
+      ...VISIBLE_ITEM,
+      hasConflict: true,
+      assigneeId: userId,
+      event: { startDate: { gte: now } },
+    },
+    select: {
+      id: true,
+      name: true,
+      event: { select: { startDate: true } },
+    },
+    orderBy: SERVICE_ITEMS_BY_DATE,
+    take: 1,
+  })
 
   // We surface the assignment's own name ("Discours public", "Son", …), not
   // the parent event's name ("Réunion de semaine" — repeats every week and
@@ -194,50 +192,48 @@ export async function getNextMeeting(
   if (!event) return null
 
   // Its parts and services from items, each by its item id.
-  const [partItems, serviceItems] = await Promise.all([
-    db.item.findMany({
-      where: { eventId: event.id, ...PART_ITEMS, ...VISIBLE_ITEM },
-      select: {
-        id: true,
-        name: true,
-        section: true,
-        // Track, duration and conflict flag feed the programme overview card.
-        track: true,
-        trackOrder: true,
-        durationMin: true,
-        hasConflict: true,
-        topic: true,
-        order: true,
-        speakerLabel: true,
-        readerLabel: true,
-        assignee: { select: { id: true, firstname: true, lastname: true } },
-        assistant: { select: { id: true, firstname: true, lastname: true } },
-        // A visiting speaker holds the part instead of a member: not an empty slot.
-        externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
-        // Each room's people (parallel rooms): a part held in several rooms reads as one line per room.
-        rooms: {
-          select: {
-            ...ITEM_ROOMS.rooms.select,
-            assignee: { select: { id: true, firstname: true, lastname: true } },
-            assistant: { select: { id: true, firstname: true, lastname: true } },
-            externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
-          },
+  const partItems = await db.item.findMany({
+    where: { eventId: event.id, ...PART_ITEMS, ...VISIBLE_ITEM },
+    select: {
+      id: true,
+      name: true,
+      section: true,
+      // Track, duration and conflict flag feed the programme overview card.
+      track: true,
+      trackOrder: true,
+      durationMin: true,
+      hasConflict: true,
+      topic: true,
+      order: true,
+      speakerLabel: true,
+      readerLabel: true,
+      assignee: { select: { id: true, firstname: true, lastname: true } },
+      assistant: { select: { id: true, firstname: true, lastname: true } },
+      // A visiting speaker holds the part instead of a member: not an empty slot.
+      externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
+      // Each room's people (parallel rooms): a part held in several rooms reads as one line per room.
+      rooms: {
+        select: {
+          ...ITEM_ROOMS.rooms.select,
+          assignee: { select: { id: true, firstname: true, lastname: true } },
+          assistant: { select: { id: true, firstname: true, lastname: true } },
+          externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
         },
       },
-      // The old query's order, by position alone (never the track's, unlike PART_ITEM_ORDER), the item's id breaking a
-      // tie it left to Postgres.
-      orderBy: [{ order: 'asc' }, ...ITEM_TIE_BREAK],
-    }),
-    db.item.findMany({
-      where: { eventId: event.id, ...SERVICE_ITEMS, ...VISIBLE_ITEM },
-      select: {
-        id: true,
-        name: true,
-        assignee: { select: { id: true, firstname: true, lastname: true } },
-      },
-      orderBy: SERVICE_ITEM_ORDER,
-    }),
-  ])
+    },
+    // The old query's order, by position alone (never the track's, unlike PART_ITEM_ORDER), the item's id breaking a
+    // tie it left to Postgres.
+    orderBy: [{ order: 'asc' }, ...ITEM_TIE_BREAK],
+  })
+  const serviceItems = await db.item.findMany({
+    where: { eventId: event.id, ...SERVICE_ITEMS, ...VISIBLE_ITEM },
+    select: {
+      id: true,
+      name: true,
+      assignee: { select: { id: true, firstname: true, lastname: true } },
+    },
+    orderBy: SERVICE_ITEM_ORDER,
+  })
   const eventServiceParts = serviceItems
 
   // Tag each part with the viewer's role so the UI doesn't have to reverse-

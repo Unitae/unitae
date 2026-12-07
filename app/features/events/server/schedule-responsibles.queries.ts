@@ -32,28 +32,30 @@ export async function listScheduleResponsibles(
 ): Promise<Map<number, ScheduleResponsible>> {
   if (roleIds.length === 0) return new Map()
   const ids = [...new Set(roleIds)]
-  const [roles, onRecords, onAccounts] = await Promise.all([
-    db.role.findMany({ where: { id: { in: ids }, congregationId }, select: { id: true, key: true, name: true } }),
-    db.memberRoleAssignment.findMany({
-      where: { roleId: { in: ids }, congregationId, member: { leftAt: null } },
-      select: { roleId: true, kind: true, member: { select: { id: true, firstname: true, lastname: true } } },
-    }),
-    db.userRoleAssignment.findMany({
-      where: { roleId: { in: ids }, congregationId },
-      select: {
-        roleId: true,
-        kind: true,
-        user: {
-          select: {
-            id: true,
-            firstname: true,
-            lastname: true,
-            member: { select: { id: true, firstname: true, lastname: true, leftAt: true } },
-          },
+  // One query at a time: the transaction client runs one query at a time.
+  const roles = await db.role.findMany({
+    where: { id: { in: ids }, congregationId },
+    select: { id: true, key: true, name: true },
+  })
+  const onRecords = await db.memberRoleAssignment.findMany({
+    where: { roleId: { in: ids }, congregationId, member: { leftAt: null } },
+    select: { roleId: true, kind: true, member: { select: { id: true, firstname: true, lastname: true } } },
+  })
+  const onAccounts = await db.userRoleAssignment.findMany({
+    where: { roleId: { in: ids }, congregationId },
+    select: {
+      roleId: true,
+      kind: true,
+      user: {
+        select: {
+          id: true,
+          firstname: true,
+          lastname: true,
+          member: { select: { id: true, firstname: true, lastname: true, leftAt: true } },
         },
       },
-    }),
-  ])
+    },
+  })
   // A role is held on the account by an account without a record, or by anyone for a system role (`admin`), which
   // stays on the login (isLoginOnlyRole): named then by their record, as the organigram does.
   const keyOf = new Map(roles.map(role => [role.id, role.key]))

@@ -227,10 +227,11 @@ export async function publishActionsFor(
   congregationId: number,
 ): Promise<Map<number, PublishActions>> {
   const eventIds = events.map(event => event.id)
-  const [schedules, mine] = await Promise.all([
+  // One query at a time: the transaction client runs one query at a time.
+  const schedules =
     eventIds.length === 0
       ? []
-      : db.schedule.findMany({
+      : await db.schedule.findMany({
           where: { eventId: { in: eventIds }, congregationId },
           select: {
             id: true,
@@ -241,9 +242,8 @@ export async function publishActionsFor(
             _count: { select: { items: true } },
             event: { select: { template: { select: { key: true, ...TEMPLATE_PROGRAMME_COUNT } } } },
           },
-        }),
-    publishableScheduleIds(db, can, userId, eventIds, congregationId),
-  ])
+        })
+  const mine = await publishableScheduleIds(db, can, userId, eventIds, congregationId)
   return new Map(
     events.map(event => {
       const own = schedules.filter(schedule => schedule.eventId === event.id)

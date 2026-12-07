@@ -83,28 +83,22 @@ export function loader({ params, context }: Route.LoaderArgs) {
     // Each action on the page follows the rule its route checks: changing the event, deleting it, giving
     // an empty meeting its programme, publishing it, and filling each schedule.
     const fill = (kind: 'part' | 'service') => canFillSchedule(db, can, currentUser.id, event, kind, congregationId)
-    const [canEdit, canDelete, canPublish, canAssign, canAssignService] = await Promise.all([
-      canChangeEvent(db, can, currentUser.id, event, congregationId),
-      canDeleteEvent(db, can, currentUser.id, event, congregationId),
-      canPublishEvent(db, can, currentUser.id, event, congregationId),
-      fill('part'),
-      fill('service'),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const canEdit = await canChangeEvent(db, can, currentUser.id, event, congregationId)
+    const canDelete = await canDeleteEvent(db, can, currentUser.id, event, congregationId)
+    const canPublish = await canPublishEvent(db, can, currentUser.id, event, congregationId)
+    const canAssign = await fill('part')
+    const canAssignService = await fill('service')
     const canAssignAnything = canAssign || canAssignService
     // Each duties schedule is filled by its own responsible (a meeting may hold several, one per template its kind
     // uses): asked of each, by its id.
     const duties = event.schedules.filter(schedule => schedule.kind === ScheduleKind.Duty)
-    const fillable = new Set(
-      (
-        await Promise.all(
-          duties.map(async schedule =>
-            (await canFillSchedule(db, can, currentUser.id, event, 'service', congregationId, schedule.id))
-              ? [schedule.id]
-              : [],
-          ),
-        )
-      ).flat(),
-    )
+    const fillable = new Set<number>()
+    for (const schedule of duties) {
+      if (await canFillSchedule(db, can, currentUser.id, event, 'service', congregationId, schedule.id)) {
+        fillable.add(schedule.id)
+      }
+    }
     // Opening the meeting takes filling some duties schedule, not every one: a draft is when its responsibles need it.
     const rights = { canEdit, canPublish, canAssign, canAssignService: canAssignService || fillable.size > 0 }
     // An event holding no schedule has nothing to publish; one holding schedules offers « Tout publier » (publishAll).
@@ -139,18 +133,17 @@ export function loader({ params, context }: Route.LoaderArgs) {
     }
 
     // Each schedule the reader sees, as its section shows it: its responsible and whether they may publish it.
-    const [mine, viewerRoleIds, changeable, addOptions] = await Promise.all([
-      publishableScheduleIds(db, can, currentUser.id, [event.id], congregationId),
-      resolveEffectiveRoleIds(db, currentUser.id, congregationId),
-      changeableScheduleIds(
-        db,
-        can,
-        currentUser.id,
-        shown.schedules.map(schedule => schedule.id),
-        congregationId,
-      ),
-      scheduleAddOptions(db, can, currentUser.id, event.id, congregationId),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const mine = await publishableScheduleIds(db, can, currentUser.id, [event.id], congregationId)
+    const viewerRoleIds = await resolveEffectiveRoleIds(db, currentUser.id, congregationId)
+    const changeable = await changeableScheduleIds(
+      db,
+      can,
+      currentUser.id,
+      shown.schedules.map(schedule => schedule.id),
+      congregationId,
+    )
+    const addOptions = await scheduleAddOptions(db, can, currentUser.id, event.id, congregationId)
     const viewer = { accountId: currentUser.id, memberId: currentUser.memberId, roleIds: viewerRoleIds }
     const roleOf = (schedule: (typeof shown.schedules)[number]) => schedule.scheduleTemplate?.responsibleRoleId ?? null
     const responsibles = await listScheduleResponsibles(

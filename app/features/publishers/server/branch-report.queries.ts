@@ -42,23 +42,22 @@ export async function getBranchReport(
   db: TransactionClient,
   { congregationId, month, year }: { congregationId: number; month: number; year: number },
 ): Promise<BranchReport> {
-  const [members, activePublishers, secretary] = await Promise.all([
-    getPublisherWithActivities(db, congregationId, month, year),
-    db.member.count({
-      where: {
-        congregationId,
-        OR: [{ leftAt: null }, { leftAt: { gte: new Date(year, month, 1) } }],
-        activities: {
-          some: {
-            OR: activeWindow(month, year),
-            // Preached: the box ticked, or hours given, as `reportStatus` reads a report.
-            AND: [{ OR: [{ isPublisher: true }, { hours: { gt: 0 } }] }],
-          },
+  // One query at a time: the transaction client runs one query at a time.
+  const members = await getPublisherWithActivities(db, congregationId, month, year)
+  const activePublishers = await db.member.count({
+    where: {
+      congregationId,
+      OR: [{ leftAt: null }, { leftAt: { gte: new Date(year, month, 1) } }],
+      activities: {
+        some: {
+          OR: activeWindow(month, year),
+          // Preached: the box ticked, or hours given, as `reportStatus` reads a report.
+          AND: [{ OR: [{ isPublisher: true }, { hours: { gt: 0 } }] }],
         },
       },
-    }),
-    findSecretary(db, congregationId),
-  ])
+    },
+  })
+  const secretary = await findSecretary(db, congregationId)
 
   const rows = members.map(({ activities, publisherGroup, inactiveAt }) => {
     const report = activities[0] ?? null

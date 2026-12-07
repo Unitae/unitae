@@ -37,33 +37,34 @@ export interface BlockScope {
 export async function loadRecordBlocks(db: TransactionClient, rights: PublisherRecordRights, scope: BlockScope) {
   const { publisherId, congregationId, pioneerYear, serviceYear, timeZone, now, clock } = scope
   const congregation = congregationId as CongregationId
-  const [
-    activity,
-    enrolments,
-    enrolmentOptions,
-    attributions,
-    assignments,
-    absences,
-    s21Years,
-    emergency,
-    reportMonths,
-  ] = await Promise.all([
-    rights.canViewActivity
-      ? getPioneerActivityForMember(db, publisherId, congregationId, pioneerYear, now)
-      : skip(null),
-    rights.canSeeEnrolments ? getEnrolmentsForMember(db, publisherId, congregationId) : skip([]),
-    rights.canManageEnrolments ? getEnrolmentOptions(db, congregationId, now, publisherId) : skip(null),
-    rights.canViewAttributions ? findActiveAttributionsForPublisher(db, publisherId, congregationId) : skip([]),
-    rights.canViewPrograms
-      ? findUpcomingAssignmentsForMember(db, publisherId, congregation, scope.viewer, clock)
-      : skip(null),
-    rights.canViewAbsences ? findUpcomingAbsencesForMember(db, publisherId, congregation, clock) : skip(null),
-    rights.canDownloadS21 ? listTheocraticYearsWithActivity(db, congregationId, { publisherId }) : skip([]),
-    rights.canViewEmergency ? getEmergencyInfoForMember(db, publisherId, congregation) : skip(null),
-    scope.withReports
-      ? getRecordReportMonths(db, publisherId, congregationId, { serviceYear, today: now, timeZone })
-      : skip([]),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const activity = rights.canViewActivity
+    ? await getPioneerActivityForMember(db, publisherId, congregationId, pioneerYear, now)
+    : await skip(null)
+  const enrolments = rights.canSeeEnrolments
+    ? await getEnrolmentsForMember(db, publisherId, congregationId)
+    : await skip([])
+  const enrolmentOptions = rights.canManageEnrolments
+    ? await getEnrolmentOptions(db, congregationId, now, publisherId)
+    : await skip(null)
+  const attributions = rights.canViewAttributions
+    ? await findActiveAttributionsForPublisher(db, publisherId, congregationId)
+    : await skip([])
+  const assignments = rights.canViewPrograms
+    ? await findUpcomingAssignmentsForMember(db, publisherId, congregation, scope.viewer, clock)
+    : await skip(null)
+  const absences = rights.canViewAbsences
+    ? await findUpcomingAbsencesForMember(db, publisherId, congregation, clock)
+    : await skip(null)
+  const s21Years = rights.canDownloadS21
+    ? await listTheocraticYearsWithActivity(db, congregationId, { publisherId })
+    : await skip([])
+  const emergency = rights.canViewEmergency
+    ? await getEmergencyInfoForMember(db, publisherId, congregation)
+    : await skip(null)
+  const reportMonths = scope.withReports
+    ? await getRecordReportMonths(db, publisherId, congregationId, { serviceYear, today: now, timeZone })
+    : await skip([])
 
   return {
     activity,

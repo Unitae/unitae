@@ -213,12 +213,13 @@ export async function getAssignPanel(
   })
   if (territory == null) return null
 
-  const [campaign, defaultDays, phoneDays, people] = await Promise.all([
-    getActiveCampaign(db, congregationId),
-    resolveDurationDays(db, TerritoryAttributionKind.Default, territory.type, congregationId),
-    resolveDurationDays(db, TerritoryAttributionKind.Phone, territory.type, congregationId),
-    listAttributablePeople(db, congregationId, { kind: territory.type as TerritoryKindKey, today }),
-  ])
+  const campaign = await getActiveCampaign(db, congregationId)
+  const defaultDays = await resolveDurationDays(db, TerritoryAttributionKind.Default, territory.type, congregationId)
+  const phoneDays = await resolveDurationDays(db, TerritoryAttributionKind.Phone, territory.type, congregationId)
+  const people = await listAttributablePeople(db, congregationId, {
+    kind: territory.type as TerritoryKindKey,
+    today,
+  })
   const last = territory.attributions[0]
   const anonymized = last?.publisher.anonymizedAt != null
 

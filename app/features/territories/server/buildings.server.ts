@@ -189,12 +189,10 @@ export async function countAvailableEntrances(
     AND: [availableForCreateWhere(kind, ctx), freeEntranceFilterWhere(filters)],
   } satisfies Prisma.BuildingEntranceWhereInput
 
-  const [total, withoutCoordinates] = await Promise.all([
-    db.buildingEntrance.count({ where: baseWhere }),
-    db.buildingEntrance.count({
-      where: { ...baseWhere, OR: [{ latitude: null }, { longitude: null }] },
-    }),
-  ])
+  const total = await db.buildingEntrance.count({ where: baseWhere })
+  const withoutCoordinates = await db.buildingEntrance.count({
+    where: { ...baseWhere, OR: [{ latitude: null }, { longitude: null }] },
+  })
 
   return { total, withoutCoordinates }
 }

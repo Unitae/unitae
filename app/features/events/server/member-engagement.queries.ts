@@ -34,25 +34,24 @@ export async function findUpcomingAssignmentsForMember(
     event: { select: { id: true, name: true, startDate: true } },
   }
 
-  const [parts, serviceParts] = await Promise.all([
-    db.item.findMany({
-      where: {
-        ...PART_ITEMS,
-        ...VISIBLE_ITEM,
-        ...PART_HELD_BY(memberId),
-        event: eventFilter,
-      },
-      select,
-      orderBy: PART_ITEMS_BY_DATE,
-      take: MAX_ASSIGNMENTS,
-    }),
-    db.item.findMany({
-      where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, assigneeId: memberId, event: eventFilter },
-      select,
-      orderBy: SERVICE_ITEMS_BY_DATE,
-      take: MAX_ASSIGNMENTS,
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const parts = await db.item.findMany({
+    where: {
+      ...PART_ITEMS,
+      ...VISIBLE_ITEM,
+      ...PART_HELD_BY(memberId),
+      event: eventFilter,
+    },
+    select,
+    orderBy: PART_ITEMS_BY_DATE,
+    take: MAX_ASSIGNMENTS,
+  })
+  const serviceParts = await db.item.findMany({
+    where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, assigneeId: memberId, event: eventFilter },
+    select,
+    orderBy: SERVICE_ITEMS_BY_DATE,
+    take: MAX_ASSIGNMENTS,
+  })
 
   return [
     ...parts.map(part => ({ key: `part-${publicItemId(part)}`, ...toAssignment(part) })),
@@ -110,24 +109,23 @@ export async function findLastAssignmentsForMembers(
   const since = new Date(now)
   since.setMonth(since.getMonth() - LAST_ASSIGNMENT_WINDOW_MONTHS)
   const event = { congregationId, startDate: { gte: since, lt: now }, ...seenBy(viewer) }
-  const [parts, serviceParts] = await Promise.all([
-    db.item.findMany({
-      where: {
-        ...PART_ITEMS,
-        ...VISIBLE_ITEM,
-        ...PART_HELD_BY({ in: memberIds }),
-        event,
-      },
-      // Each room's people (parallel rooms): the person who held a part is on their room's row.
-      select: { name: true, ...ITEM_ROOMS, event: { select: { startDate: true } } },
-      orderBy: PART_ITEMS_BY_DATE,
-    }),
-    db.item.findMany({
-      where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, assigneeId: { in: memberIds }, event },
-      select: { name: true, assigneeId: true, event: { select: { startDate: true } } },
-      orderBy: SERVICE_ITEMS_BY_DATE,
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const parts = await db.item.findMany({
+    where: {
+      ...PART_ITEMS,
+      ...VISIBLE_ITEM,
+      ...PART_HELD_BY({ in: memberIds }),
+      event,
+    },
+    // Each room's people (parallel rooms): the person who held a part is on their room's row.
+    select: { name: true, ...ITEM_ROOMS, event: { select: { startDate: true } } },
+    orderBy: PART_ITEMS_BY_DATE,
+  })
+  const serviceParts = await db.item.findMany({
+    where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, assigneeId: { in: memberIds }, event },
+    select: { name: true, assigneeId: true, event: { select: { startDate: true } } },
+    orderBy: SERVICE_ITEMS_BY_DATE,
+  })
 
   const wanted = new Set<number>(memberIds)
   // Only a later date replaces, so a meeting's first assignment in the programme's order wins.

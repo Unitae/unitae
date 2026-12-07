@@ -86,25 +86,27 @@ export async function listSpeakerDirectory(
   viewer: EventViewer,
   now: Date = new Date(),
 ): Promise<SpeakerDirectory> {
-  const [congregations, speakers] = await Promise.all([
-    db.speakerCongregation.findMany({
-      where: { congregationId },
-      select: {
-        id: true,
-        name: true,
-        responsibleName: true,
-        responsiblePhone: true,
-        responsibleEmail: true,
-        coordinatorName: true,
-        coordinatorPhone: true,
-        coordinatorEmail: true,
-        listDate: true,
-        listFileName: true,
-        notes: true,
-      },
-    }),
-    db.externalSpeaker.findMany({ where: { congregationId, anonymizedAt: null }, select: SPEAKER_SELECT }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const congregations = await db.speakerCongregation.findMany({
+    where: { congregationId },
+    select: {
+      id: true,
+      name: true,
+      responsibleName: true,
+      responsiblePhone: true,
+      responsibleEmail: true,
+      coordinatorName: true,
+      coordinatorPhone: true,
+      coordinatorEmail: true,
+      listDate: true,
+      listFileName: true,
+      notes: true,
+    },
+  })
+  const speakers = await db.externalSpeaker.findMany({
+    where: { congregationId, anonymizedAt: null },
+    select: SPEAKER_SELECT,
+  })
   const visits = await summariseVisits(
     db,
     congregationId,

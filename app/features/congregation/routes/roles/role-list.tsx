@@ -52,10 +52,12 @@ export async function action({ request, context }: Route.ActionArgs) {
   try {
     return await withScopeFromContext(context, async db => {
       // A role belongs to the person: anyone in the congregation can be put in a team, login or not.
-      const [member, role] = await Promise.all([
-        db.member.findFirst({ where: { id: memberId, congregationId }, select: { firstname: true, lastname: true } }),
-        db.role.findFirst({ where: { id: roleId, congregationId }, select: { key: true, name: true } }),
-      ])
+      // One query at a time: the transaction client runs one query at a time.
+      const member = await db.member.findFirst({
+        where: { id: memberId, congregationId },
+        select: { firstname: true, lastname: true },
+      })
+      const role = await db.role.findFirst({ where: { id: roleId, congregationId }, select: { key: true, name: true } })
       const holder = member ? await holderOfMember(db, memberId, congregationId) : null
       if (!member || !holder || !role) return refused(m.teams_role_gone(), 404)
 

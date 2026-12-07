@@ -73,20 +73,19 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
         ? await audienceFormOf(db, eventId, congregationId, origin?.audience)
         : null
 
-    const [allRoles, partRoles, serviceRoles, presets] = await Promise.all([
-      listRoles(db, congregationId),
-      getPartAssignmentAllowedRoleIdsForParts(
-        db,
-        event.eventParts.map(part => part.id),
-        congregationId,
-      ),
-      getServicePartAssignmentAllowedRoleIdsForParts(
-        db,
-        event.eventServiceParts.map(service => service.id),
-        congregationId,
-      ),
-      listPartPresets(db, congregationId),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const allRoles = await listRoles(db, congregationId)
+    const partRoles = await getPartAssignmentAllowedRoleIdsForParts(
+      db,
+      event.eventParts.map(part => part.id),
+      congregationId,
+    )
+    const serviceRoles = await getServicePartAssignmentAllowedRoleIdsForParts(
+      db,
+      event.eventServiceParts.map(service => service.id),
+      congregationId,
+    )
+    const presets = await listPartPresets(db, congregationId)
 
     // « Où » on each part (design « TourA-Salles-Planning »): the programme's rooms and each part's, for its own page.
     const places = isProgramme ? await meetingPartPlaces(db, focused.id, congregationId) : null
@@ -154,10 +153,9 @@ type Asked = { userId: number; congregationId: number }
  * schedules the reader fills, assigned in place as on the event page. A schedule's own page asks neither.
  */
 async function meetingForm(db: Parameters<typeof inFormSchedules>[0], can: Can, asked: Asked, event: EventProgramme) {
-  const [fieldForm, inForm] = await Promise.all([
-    eventFieldForm(db, event, asked.congregationId),
-    inFormOf(db, can, asked, event),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const fieldForm = await eventFieldForm(db, event, asked.congregationId)
+  const inForm = await inFormOf(db, can, asked, event)
   return { fieldForm, inForm }
 }
 

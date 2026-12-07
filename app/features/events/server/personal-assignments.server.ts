@@ -60,9 +60,10 @@ export async function getPersonalAssignments(
   const congregation = await db.congregation.findUnique({ where: { id: congregationId }, select: { timezone: true } })
   const when = eventSpan(congregation?.timezone ?? 'Europe/Paris')
 
-  const [parts, serviceParts, daysOff, audienceEvents] = await Promise.all([
+  // One query at a time: the transaction client runs one query at a time.
+  const parts =
     memberId != null
-      ? db.item.findMany({
+      ? await db.item.findMany({
           where: {
             ...PART_ITEMS,
             // Drafts stay off the publisher's calendar and ICS feed.
@@ -76,9 +77,10 @@ export async function getPersonalAssignments(
           // happens to return them.
           orderBy: PART_ITEMS_BY_DATE,
         })
-      : Promise.resolve([]),
+      : []
+  const serviceParts =
     memberId != null
-      ? db.item.findMany({
+      ? await db.item.findMany({
           where: {
             ...SERVICE_ITEMS,
             ...VISIBLE_ITEM,
@@ -88,13 +90,12 @@ export async function getPersonalAssignments(
           },
           include: { event: true, assigneeGroup: DUTY_HOLDER_SELECT.assigneeGroup },
         })
-      : Promise.resolve([]),
-    db.absence.findMany({
-      where: { congregationId, ...absencesOf({ accountId: userId, memberId }), startDate: { gte: since } },
-      orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
-    }),
-    ownAudienceEvents(db, { id: userId, memberId, congregationId }, since),
-  ])
+      : []
+  const daysOff = await db.absence.findMany({
+    where: { congregationId, ...absencesOf({ accountId: userId, memberId }), startDate: { gte: since } },
+    orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+  })
+  const audienceEvents = await ownAudienceEvents(db, { id: userId, memberId, congregationId }, since)
 
   return [
     ...parts.map(p => partAssignmentToItem(asEventPart(heldBy(p, memberId ?? userId)), memberId ?? userId, when)),

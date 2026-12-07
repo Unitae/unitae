@@ -90,27 +90,26 @@ export async function repetitionFormData(
     },
   })
   if (kind == null) return null
-  const [habits, fields, links, people] = await Promise.all([
-    kindHabits(db, [kind.id], { congregationId, today }),
-    kindFieldsOf(db, kind.id, congregationId),
-    db.eventKindScheduleTemplate.findMany({
-      where: { eventKindId: kind.id, congregationId, inForm: true, scheduleTemplate: { kind: ScheduleKind.Duty } },
-      orderBy: [{ order: 'asc' }, { id: 'asc' }],
-      select: {
-        scheduleTemplate: {
-          select: {
-            name: true,
-            items: { select: { id: true, name: true }, orderBy: [{ order: 'asc' }, { id: 'asc' }] },
-          },
+  // One query at a time: the transaction client runs one query at a time.
+  const habits = await kindHabits(db, [kind.id], { congregationId, today })
+  const fields = await kindFieldsOf(db, kind.id, congregationId)
+  const links = await db.eventKindScheduleTemplate.findMany({
+    where: { eventKindId: kind.id, congregationId, inForm: true, scheduleTemplate: { kind: ScheduleKind.Duty } },
+    orderBy: [{ order: 'asc' }, { id: 'asc' }],
+    select: {
+      scheduleTemplate: {
+        select: {
+          name: true,
+          items: { select: { id: true, name: true }, orderBy: [{ order: 'asc' }, { id: 'asc' }] },
         },
       },
-    }),
-    db.member.findMany({
-      where: { congregationId, leftAt: null },
-      select: { id: true, firstname: true, lastname: true },
-      orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
-    }),
-  ])
+    },
+  })
+  const people = await db.member.findMany({
+    where: { congregationId, leftAt: null },
+    select: { id: true, firstname: true, lastname: true },
+    orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
+  })
   const duties = links.flatMap(link =>
     link.scheduleTemplate.items.map(item => ({
       id: item.id,

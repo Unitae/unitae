@@ -48,14 +48,13 @@ export function loader({ params, context }: Route.LoaderArgs) {
     const memberId = requireParamId(params.publisherId, '/publishers')
     const publisher = await getPublisherRecord(db, memberId, congregationId, { withLogin: true })
     if (publisher == null) throw redirect('/publishers')
-    const [groups, enrolments] = await Promise.all([
-      db.publisherGroup.findMany({
-        where: { congregationId },
-        select: { id: true, name: true, responsibleId: true, deputyId: true },
-        orderBy: { name: 'asc' },
-      }),
-      getEnrolmentsForMember(db, memberId, congregationId),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const groups = await db.publisherGroup.findMany({
+      where: { congregationId },
+      select: { id: true, name: true, responsibleId: true, deputyId: true },
+      orderBy: { name: 'asc' },
+    })
+    const enrolments = await getEnrolmentsForMember(db, memberId, congregationId)
     const current = toRecordEnrolments(enrolments, { month: now.getMonth(), year: now.getFullYear() }).find(
       enrolment => enrolment.current,
     )

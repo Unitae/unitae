@@ -44,19 +44,18 @@ export async function getImminentAssignments(
     event: { select: { id: true, templateId: true, name: true, startDate: true } },
   }
 
-  const [part, service] = await Promise.all([
-    db.item.findFirst({
-      // Found by the room that holds them (parallel rooms).
-      where: { ...PART_ITEMS, ...VISIBLE_ITEM, ...PART_HELD_BY(userId), event },
-      select,
-      orderBy: PART_ITEMS_BY_DATE,
-    }),
-    db.item.findFirst({
-      where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, assigneeId: userId, event },
-      select,
-      orderBy: SERVICE_ITEMS_BY_DATE,
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const part = await db.item.findFirst({
+    // Found by the room that holds them (parallel rooms).
+    where: { ...PART_ITEMS, ...VISIBLE_ITEM, ...PART_HELD_BY(userId), event },
+    select,
+    orderBy: PART_ITEMS_BY_DATE,
+  })
+  const service = await db.item.findFirst({
+    where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, assigneeId: userId, event },
+    select,
+    orderBy: SERVICE_ITEMS_BY_DATE,
+  })
 
   // Each by its item, as a notice is: a board document choosing its schedules shows a part or a duty, not both, so
   // a part and a duty of one event may lead to different documents, and their links are not shared.
@@ -73,6 +72,7 @@ export async function getImminentAssignments(
       ),
     }
 
-  const [partReminder, serviceReminder] = await Promise.all([reminder(part), reminder(service)])
+  const partReminder = await reminder(part)
+  const serviceReminder = await reminder(service)
   return { part: partReminder, service: serviceReminder }
 }
