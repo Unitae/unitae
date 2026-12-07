@@ -22,14 +22,14 @@ Il montre aussi les évènements qui ne sont pas pour toute l’assemblée et do
 
    ![La section Agenda de la page Profil, avant la création du lien, et son bouton « Créer mon lien »](capture:account-calendar-create)
 
-4. Cliquez sur **Copier**. Le lien n’est affiché qu’au moment où vous le créez : copiez-le tout de suite. Pour le retrouver plus tard, changez de lien (voir plus bas).
+4. Cliquez sur **Copier**. Le lien n’est affiché qu’au moment où vous le créez : copiez-le tout de suite. Si vous en avez encore besoin plus tard, changez de lien (voir plus bas) et ajoutez le nouveau à votre agenda.
 5. Dans votre application d’agenda, ajoutez un agenda à partir d’une adresse (un abonnement), puis collez le lien.
 
-Sous le lien, **Lu par votre agenda**, suivi du moment, montre que votre agenda le lit. Votre agenda relit le lien à son propre rythme : une partie attribuée peut mettre un moment à y apparaître.
+Dans la section **Agenda**, **Lu par votre agenda**, suivi du moment, montre que votre agenda le lit. Votre agenda relit le lien à son propre rythme : une partie attribuée peut mettre un moment à y apparaître.
 
 ## Changer ou supprimer le lien
 
-Gardez le lien pour vous : qui l’a voit vos parties attribuées et ces évènements. Le menu **…**, à côté de **Copier**, le change ou le supprime.
+Gardez le lien pour vous : qui l’a voit vos parties attribuées et ces évènements. Le menu **…** de la section **Agenda** le change ou le supprime.
 
 - **Changer de lien…**, puis **Changer de lien** : l’ancien cesse de fonctionner. Ajoutez le nouveau à votre agenda.
 - **Supprimer le lien…**, puis **Supprimer le lien** : votre agenda ne reçoit plus rien. Vous pourrez créer un autre lien plus tard.

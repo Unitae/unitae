@@ -21,7 +21,7 @@ Si la vérification en deux étapes est activée et qu’il ne peut plus lire se
 1. Dans **Sécurité**, à la ligne **Vérification en deux étapes**, cliquez sur **Réinitialiser…**.
 2. Confirmez avec **Réinitialiser**.
 
-Il se connecte ensuite avec son seul mot de passe, et peut la réactiver depuis **Mon compte**.
+Il se connecte ensuite avec son seul mot de passe, et peut la réactiver depuis **Mon compte**. Ses appareils sont déconnectés tout de suite, et il reçoit un e-mail sur cette réinitialisation.
 
 ## Il a oublié son mot de passe
 

@@ -22,14 +22,14 @@ It also shows the events that are not for the whole congregation and that you ar
 
    ![The Calendar section of the Profile page, before the link exists, and its “Create my link” button](capture:account-calendar-create)
 
-4. Click **Copy**. The link is shown only when you make it: copy it straight away. To get it back later, change the link (see below).
+4. Click **Copy**. The link is shown only when you make it: copy it straight away. If you need it again later, change the link (see below) and add the new one to your calendar.
 5. In your calendar app, add a calendar from an address (a subscription), then paste the link.
 
-Under the link, **Read by your calendar**, followed by when, shows that your calendar reads it. Your calendar reads the link again at its own pace: a part you are given can take a while to show there.
+In the **Calendar** section, **Read by your calendar**, followed by when, shows that your calendar reads it. Your calendar reads the link again at its own pace: a part you are given can take a while to show there.
 
 ## Change or delete the link
 
-Keep the link to yourself: anyone who has it sees your assignments and these events. The **…** menu, beside **Copy**, changes or deletes it.
+Keep the link to yourself: anyone who has it sees your assignments and these events. The **…** menu of the **Calendar** section changes or deletes it.
 
 - **Change link…**, then **Change link**: the old one stops working. Add the new one to your calendar.
 - **Delete link…**, then **Delete link**: your calendar receives nothing more. You can create another link later.
