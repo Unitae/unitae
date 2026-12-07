@@ -76,7 +76,7 @@ describe('the article loader', () => {
     }
   })
 
-  // The schedules' help opens to whoever answers for a schedule template or a kind (D54), on that alone.
+  // The schedules' help opens to whoever answers for a schedule template or a kind, on that alone.
   it.each([
     { schedules: true, kinds: false, kind: 'found' },
     { schedules: false, kinds: true, kind: 'found' },
@@ -90,7 +90,7 @@ describe('the article loader', () => {
     }
   })
 
-  // The repetitions' help follows their page (D56): a kind's own responsible, never a schedule template's alone.
+  // The repetitions' help follows their page: a kind's own responsible, never a schedule template's alone.
   it.each([
     { schedules: false, kinds: true, kind: 'found' },
     { schedules: true, kinds: false, kind: 'forbidden' },
