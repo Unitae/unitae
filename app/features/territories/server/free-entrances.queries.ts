@@ -33,14 +33,12 @@ export async function listFreeEntrancesWithoutPosition(
       { OR: [{ latitude: null }, { longitude: null }] },
     ],
   }
-  const [rows, total] = await Promise.all([
-    db.buildingEntrance.findMany({
-      where,
-      select: entranceSelect,
-      orderBy: { id: 'asc' },
-      take: WITHOUT_POSITION_LIMIT,
-    }),
-    db.buildingEntrance.count({ where }),
-  ])
+  const rows = await db.buildingEntrance.findMany({
+    where,
+    select: entranceSelect,
+    orderBy: { id: 'asc' },
+    take: WITHOUT_POSITION_LIMIT,
+  })
+  const total = await db.buildingEntrance.count({ where })
   return { entrances: rows.flatMap(row => editorEntrance(row) ?? []), total }
 }

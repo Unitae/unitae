@@ -203,11 +203,9 @@ export async function countBuildingViews(
   { params, dates }: { params: URLSearchParams; dates: CheckDates },
 ): Promise<Record<BuildingView, number>> {
   const filters = computeFilters(params)
-  const counts = await Promise.all(
-    BUILDING_VIEWS.map(view =>
-      db.building.count({ where: { AND: [{ congregationId }, viewWhere(view, dates), filters] } }),
-    ),
-  )
+  const counts: number[] = []
+  for (const view of BUILDING_VIEWS)
+    counts.push(await db.building.count({ where: { AND: [{ congregationId }, viewWhere(view, dates), filters] } }))
   return Object.fromEntries(BUILDING_VIEWS.map((view, index) => [view, counts[index]])) as Record<BuildingView, number>
 }
 

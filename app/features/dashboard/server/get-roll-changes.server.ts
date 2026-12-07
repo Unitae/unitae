@@ -36,10 +36,8 @@ export async function getRollChanges(
   now: Date = new Date(),
 ): Promise<RollChanges> {
   const bounds = rollServiceYearBounds(timezone, now)
-  const [total, arrived, left] = await Promise.all([
-    db.member.count({ where: { congregationId, isPublisher: true, leftAt: null } }),
-    db.member.count({ where: { congregationId, isPublisher: true, arrivedAt: bounds.days } }),
-    db.member.count({ where: { congregationId, isPublisher: true, leftAt: bounds.instants } }),
-  ])
+  const total = await db.member.count({ where: { congregationId, isPublisher: true, leftAt: null } })
+  const arrived = await db.member.count({ where: { congregationId, isPublisher: true, arrivedAt: bounds.days } })
+  const left = await db.member.count({ where: { congregationId, isPublisher: true, leftAt: bounds.instants } })
   return { total, arrived, left }
 }

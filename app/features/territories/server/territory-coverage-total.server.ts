@@ -16,27 +16,25 @@ export async function computeTerritoryCoverageTotal(
   const kindWhere = territoryKind.length > 0 ? { type: { in: territoryKind } } : {}
   const groupWhere = groupId != null ? { publisher: { publisherGroupId: groupId } } : {}
 
-  const [total, count] = await Promise.all([
-    db.territory.count({
-      where: {
-        congregationId,
-        ...kindWhere,
-      },
-    }),
-    db.territory.count({
-      where: {
-        congregationId,
-        ...kindWhere,
-        attributions: {
-          some: {
-            ...buildAttributionCategoryWhere(attributionKind),
-            ...buildAttributionDateOverlapWhere(startDate, endDate),
-            ...groupWhere,
-          },
+  const total = await db.territory.count({
+    where: {
+      congregationId,
+      ...kindWhere,
+    },
+  })
+  const count = await db.territory.count({
+    where: {
+      congregationId,
+      ...kindWhere,
+      attributions: {
+        some: {
+          ...buildAttributionCategoryWhere(attributionKind),
+          ...buildAttributionDateOverlapWhere(startDate, endDate),
+          ...groupWhere,
         },
       },
-    }),
-  ])
+    },
+  })
 
   return total === 0 ? 0 : (count / total) * 100
 }

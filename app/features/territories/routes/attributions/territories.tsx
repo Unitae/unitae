@@ -50,11 +50,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const today = formatLocalDate(new Date())
     const place = await resolveSearchPlace(url.searchParams.get('search') ?? '')
     const sort = parseAssignableSort(url.searchParams, place.origin != null)
-    const [pmrActive, campaign, zips] = await Promise.all([
-      getBoolSetting(db, TerritorySettingKey.PmrActive, congregationId),
-      getActiveCampaign(db, congregationId),
-      getZips(db, congregationId),
-    ])
+    const pmrActive = await getBoolSetting(db, TerritorySettingKey.PmrActive, congregationId)
+    const campaign = await getActiveCampaign(db, congregationId)
+    const zips = await getZips(db, congregationId)
     const rows = await listAssignableTerritories(db, congregationId, {
       where: computeFilters(url.searchParams),
       today,

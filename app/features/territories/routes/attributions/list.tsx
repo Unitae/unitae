@@ -65,16 +65,14 @@ export function loader({ request, context }: Route.LoaderArgs) {
       near ? ['late', 'date', 'number', 'proximity'] : ['late', 'date', 'number'],
       near ? 'proximity' : 'late',
     )
-    const [phoneTypeActive, groups, campaigns, rows] = await Promise.all([
-      getBoolSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, congregationId),
-      getGroups(db, congregationId),
-      listCampaigns(db, congregationId),
-      listOpenAttributions(db, congregationId, {
-        where: computeFilters(url.searchParams),
-        today,
-        origin: place.origin ?? undefined,
-      }),
-    ])
+    const phoneTypeActive = await getBoolSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, congregationId)
+    const groups = await getGroups(db, congregationId)
+    const campaigns = await listCampaigns(db, congregationId)
+    const rows = await listOpenAttributions(db, congregationId, {
+      where: computeFilters(url.searchParams),
+      today,
+      origin: place.origin ?? undefined,
+    })
 
     return {
       rows: sortAttributions(rows, sort, getLocale()),

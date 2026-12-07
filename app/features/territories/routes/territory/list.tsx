@@ -49,10 +49,8 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const today = formatLocalDate(new Date())
     const place = await resolveSearchPlace(url.searchParams.get('search') ?? '')
     const near = place.origin != null
-    const [pmrActive, campaign] = await Promise.all([
-      getBoolSetting(db, TerritorySettingKey.PmrActive, congregationId),
-      getActiveCampaign(db, congregationId),
-    ])
+    const pmrActive = await getBoolSetting(db, TerritorySettingKey.PmrActive, congregationId)
+    const campaign = await getActiveCampaign(db, congregationId)
     const rows = await listTerritoryRows(db, congregationId, {
       where: computeFilters(url.searchParams, { searchHolders: canViewAttributions }),
       today,

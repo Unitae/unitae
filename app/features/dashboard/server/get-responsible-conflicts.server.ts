@@ -45,37 +45,35 @@ export async function getResponsibleConflicts(
   // A schedule's responsible is the role its template names: each item by its own schedule's.
   const answered = isProgramManager ? [] : [{ schedule: { scheduleTemplate: { responsibleRoleId: { in: roleIds } } } }]
 
-  const [partRows, serviceRows] = await Promise.all([
-    db.item.findMany({
-      // A conflict is its room's (parallel rooms): the flagged rooms, with their people.
-      where: {
-        AND: [...PART_ITEMS.AND, ...answered],
-        ...VISIBLE_ITEM,
-        rooms: { some: { hasConflict: true } },
-        event: upcoming,
-      },
-      select: {
-        eventId: true,
-        rooms: {
-          where: { hasConflict: true },
-          select: {
-            assigneeId: true,
-            assignee: { select: { firstname: true, lastname: true } },
-            assistantId: true,
-            assistant: { select: { firstname: true, lastname: true } },
-          },
+  const partRows = await db.item.findMany({
+    // A conflict is its room's (parallel rooms): the flagged rooms, with their people.
+    where: {
+      AND: [...PART_ITEMS.AND, ...answered],
+      ...VISIBLE_ITEM,
+      rooms: { some: { hasConflict: true } },
+      event: upcoming,
+    },
+    select: {
+      eventId: true,
+      rooms: {
+        where: { hasConflict: true },
+        select: {
+          assigneeId: true,
+          assignee: { select: { firstname: true, lastname: true } },
+          assistantId: true,
+          assistant: { select: { firstname: true, lastname: true } },
         },
       },
-    }),
-    db.item.findMany({
-      where: { AND: [...SERVICE_ITEMS.AND, ...answered], ...VISIBLE_ITEM, hasConflict: true, event: upcoming },
-      select: {
-        eventId: true,
-        assigneeId: true,
-        assignee: { select: { firstname: true, lastname: true } },
-      },
-    }),
-  ])
+    },
+  })
+  const serviceRows = await db.item.findMany({
+    where: { AND: [...SERVICE_ITEMS.AND, ...answered], ...VISIBLE_ITEM, hasConflict: true, event: upcoming },
+    select: {
+      eventId: true,
+      assigneeId: true,
+      assignee: { select: { firstname: true, lastname: true } },
+    },
+  })
 
   const pairs = new Set<string>()
   const nameByMemberId = new Map<number, string>()

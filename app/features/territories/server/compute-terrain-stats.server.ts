@@ -11,14 +11,12 @@ export interface TerrainStats {
 }
 
 export async function computeTerrainStats(db: TransactionClient, congregationId: number): Promise<TerrainStats> {
-  const [residentialSums, buildingsCount, entrancesCount] = await Promise.all([
-    db.buildingEntrance.aggregate({
-      where: { congregationId, kind: EntranceKind.Residential },
-      _sum: { homes: true, phones: true },
-    }),
-    db.building.count({ where: { congregationId, inTerritory: true } }),
-    db.buildingEntrance.count({ where: { congregationId } }),
-  ])
+  const residentialSums = await db.buildingEntrance.aggregate({
+    where: { congregationId, kind: EntranceKind.Residential },
+    _sum: { homes: true, phones: true },
+  })
+  const buildingsCount = await db.building.count({ where: { congregationId, inTerritory: true } })
+  const entrancesCount = await db.buildingEntrance.count({ where: { congregationId } })
 
   const homesCount = residentialSums._sum.homes ?? 0
   const phonesCount = residentialSums._sum.phones ?? 0

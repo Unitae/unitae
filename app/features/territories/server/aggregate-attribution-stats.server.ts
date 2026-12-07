@@ -37,20 +37,18 @@ export async function aggregateAttributionStatsForWindow(
   const windowEndExclusive = startOfNextDay(params.endDate)
   const lateDateInWindow = { gte: params.startDate, lt: windowEndExclusive }
 
-  // 3 small parallel queries: counts + distinct ids + the slim "completed" set
+  // 3 small queries, one after the other: counts + distinct ids + the slim "completed" set
   // used for average duration and the in-window overdue rate (#13).
-  const [attributionCount, distinctTerritoryRows, completedRows] = await Promise.all([
-    db.attribution.count({ where: baseWhere }),
-    db.attribution.findMany({
-      where: baseWhere,
-      distinct: ['territoryId'],
-      select: { territoryId: true },
-    }),
-    db.attribution.findMany({
-      where: { ...baseWhere, endDate: { not: null }, lateDate: lateDateInWindow },
-      select: { startDate: true, endDate: true, lateDate: true },
-    }),
-  ])
+  const attributionCount = await db.attribution.count({ where: baseWhere })
+  const distinctTerritoryRows = await db.attribution.findMany({
+    where: baseWhere,
+    distinct: ['territoryId'],
+    select: { territoryId: true },
+  })
+  const completedRows = await db.attribution.findMany({
+    where: { ...baseWhere, endDate: { not: null }, lateDate: lateDateInWindow },
+    select: { startDate: true, endDate: true, lateDate: true },
+  })
 
   const distinctTerritoryCount = distinctTerritoryRows.length
 

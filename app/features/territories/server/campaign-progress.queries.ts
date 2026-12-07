@@ -15,14 +15,15 @@ export async function listCampaignCoverage(
   congregationId: number,
   campaignIds: number[],
 ): Promise<Record<number, CampaignCoverage>> {
-  const [scopeRows, worked, territoryCount] = await Promise.all([
-    db.campaignTerritory.findMany({ where: { congregationId }, select: { campaignId: true, territoryId: true } }),
-    db.attribution.findMany({
-      where: { congregationId, campaignId: { not: null } },
-      select: { campaignId: true, territoryId: true },
-    }),
-    db.territory.count({ where: { congregationId } }),
-  ])
+  const scopeRows = await db.campaignTerritory.findMany({
+    where: { congregationId },
+    select: { campaignId: true, territoryId: true },
+  })
+  const worked = await db.attribution.findMany({
+    where: { congregationId, campaignId: { not: null } },
+    select: { campaignId: true, territoryId: true },
+  })
+  const territoryCount = await db.territory.count({ where: { congregationId } })
   const scopes = new Map<number, Set<number>>()
   for (const row of scopeRows)
     scopes.set(row.campaignId, (scopes.get(row.campaignId) ?? new Set()).add(row.territoryId))
@@ -57,24 +58,24 @@ export async function getCampaignProgress(
   congregationId: number,
 ) {
   const scopeIds = campaign.scope.map(row => row.territoryId)
-  const [territories, attributions, pausedCount] = await Promise.all([
-    db.territory.findMany({
-      where: { congregationId, ...(scopeIds.length > 0 ? { id: { in: scopeIds } } : {}) },
-      select: { id: true, number: true, type: true },
-    }),
-    db.attribution.findMany({
-      where: { campaignId: campaign.id, congregationId },
-      select: {
-        id: true,
-        startDate: true,
-        endDate: true,
-        territory: { select: { id: true, number: true, type: true } },
-        publisher: { select: { id: true, firstname: true, lastname: true } },
-      },
-      orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
-    }),
-    db.attribution.count({ where: { congregationId, pausedByCampaignId: campaign.id, pausedAt: { not: null } } }),
-  ])
+  const territories = await db.territory.findMany({
+    where: { congregationId, ...(scopeIds.length > 0 ? { id: { in: scopeIds } } : {}) },
+    select: { id: true, number: true, type: true },
+  })
+  const attributions = await db.attribution.findMany({
+    where: { campaignId: campaign.id, congregationId },
+    select: {
+      id: true,
+      startDate: true,
+      endDate: true,
+      territory: { select: { id: true, number: true, type: true } },
+      publisher: { select: { id: true, firstname: true, lastname: true } },
+    },
+    orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
+  })
+  const pausedCount = await db.attribution.count({
+    where: { congregationId, pausedByCampaignId: campaign.id, pausedAt: { not: null } },
+  })
   return {
     territories: [...territories].sort((a, b) => byNumber.compare(a.number, b.number)),
     attributions,
