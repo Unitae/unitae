@@ -1,1 +1,7 @@
 onlyBuiltDependencies: '["canvas"]'
+
+# Refuse any dependency version published less than 7 days ago (value in minutes).
+# A release that is broken or malicious is usually yanked or superseded within days, so new
+# versions wait out that window before we resolve them. Versions already pinned in the lockfile
+# are not re-checked on install; the window applies when a version is resolved or updated.
+minimumReleaseAge: 10080
