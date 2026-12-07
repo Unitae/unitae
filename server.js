@@ -15,7 +15,7 @@ import url from 'node:url'
 import compression from 'compression'
 import express from 'express'
 import morgan from 'morgan'
-import { bodyLimit } from './body-limit.js'
+import { createBodyLimit } from './body-limit.js'
 
 // React and the app build read NODE_ENV once, when they load (development React, non-secure
 // cookies), so default it before importing either. A static import would run before this line.
@@ -53,11 +53,12 @@ const SECRET_PATH_SEGMENTS = [
   [/^\/password\/[^/]+\/reset(\.data)?$/, '/password/:userHash/reset'],
 ]
 const PROBE_PATHS = new Set(['/health', '/livez'])
-morgan.token('path', req => {
+function loggablePath(req) {
   const pathname = req.originalUrl.split('?')[0]
   const secret = SECRET_PATH_SEGMENTS.find(([pattern]) => pattern.test(pathname))
   return secret ? secret[1] : pathname
-})
+}
+morgan.token('path', loggablePath)
 app.use(
   morgan(':method :path :status :res[content-length] - :response-time ms', { skip: req => PROBE_PATHS.has(req.path) }),
 )
@@ -75,7 +76,16 @@ app.use((req, _res, next) => {
   next()
 })
 // Body caps before any route reads a body: the default for every route, larger ones for the uploads.
-app.use(bodyLimit)
+// A refusal is logged here: the app never sees the request, and the access log shows no status for a
+// connection that was cut.
+app.use(
+  createBodyLimit({
+    onRefused: (req, sizes) =>
+      process.stdout.write(
+        `${JSON.stringify({ level: 'warn', message: 'Request body over its cap', method: req.method, path: loggablePath(req), ...sizes, timestamp: new Date().toISOString() })}\n`,
+      ),
+  }),
+)
 app.all('/{*splat}', createRequestHandler({ build, mode: process.env.NODE_ENV }))
 
 // Express 5 hands a bind failure (port taken, no permission) to this callback instead of throwing:
