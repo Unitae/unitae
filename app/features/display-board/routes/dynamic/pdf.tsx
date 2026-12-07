@@ -5,12 +5,14 @@ import { isPrintableDynamicDocument } from '~/features/display-board/model/print
 import { sheetDataFor } from '~/features/display-board/model/programme-sheet-window'
 import { parseAppearance } from '~/features/display-board/schemas/appearance.schema'
 import { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
+import { calendarDayOf, dynamicPdfEtag } from '~/features/display-board/server/dynamic-pdf-etag.server'
 import { filterDynamicDataToEvent, readEventIdParam } from '~/features/display-board/server/event-filter.server'
 import { withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
 import { buildSectionVisibilityFilter } from '~/features/display-board/server/section-visibility.server'
 import { buildBoardSheet } from '~/features/display-board/ui/dynamic/pdf/board-sheet'
 import { NO_ACCOUNT } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
+import { getLocale } from '~/i18n/paraglide/runtime'
 import {
   congregationContext,
   currentAccountContext,
@@ -19,6 +21,7 @@ import {
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
 import { isDemoCongregation } from '~/shared/domain/demo-mode.server'
+import { answerConditionally } from '~/shared/infra/conditional-response.server'
 import logger from '~/shared/infra/logger.server'
 import { renderPdfResponse, sanitizeFilename } from '~/shared/infra/pdf.server'
 import { Permission } from '~/shared/types/permission'
@@ -112,15 +115,25 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
   const override = permissions.has(Permission.CanManageDynamicBoardDocuments)
     ? readAppearanceOverride(new URL(request.url).searchParams)
     : null
-  const sheet = await buildBoardSheet(data, parseAppearance(data.type, override ?? scoped.appearance), {
+  const appearance = parseAppearance(data.type, override ?? scoped.appearance)
+  const demo = isDemoCongregation(context.get(congregationContext))
+  const filename = `${sanitizeFilename(title.toLowerCase()) || sanitizeFilename(FALLBACK_FILENAMES[data.type]().toLowerCase())}.pdf`
+  // The tag names everything the sheet is made of, after the reader's rights: a repeated request for the same sheet
+  // is answered 304 and the sheet is not laid out again.
+  const etag = dynamicPdfEtag({
+    congregationId: currentUser.congregationId,
+    readerId: currentUser.id,
+    locale: getLocale(),
+    demo,
     title,
     congregationName,
-    asOf,
     timezone,
+    day: calendarDayOf(asOf, timezone),
+    appearance,
+    data,
   })
-  return renderPdfResponse(
-    sheet,
-    `${sanitizeFilename(title.toLowerCase()) || sanitizeFilename(FALLBACK_FILENAMES[data.type]().toLowerCase())}.pdf`,
-    { demo: isDemoCongregation(context.get(congregationContext)) },
-  )
+  return answerConditionally(request, etag, async () => {
+    const sheet = await buildBoardSheet(data, appearance, { title, congregationName, asOf, timezone })
+    return renderPdfResponse(sheet, filename, { demo })
+  })
 }

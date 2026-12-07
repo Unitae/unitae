@@ -391,3 +391,89 @@ describe('the dynamic document PDF loader', () => {
     expect(scope.renderedWhileOpen).toEqual([false])
   })
 })
+
+const STRONG_TAG = /^"[A-Za-z0-9_-]+"$/
+
+describe('the dynamic document PDF as a conditional response', () => {
+  const plan = {
+    groups: [{ kindId: 10, name: 'Convention', entries: [{ id: 1, title: 'Congrès', when: ['lundi'], fields: [] }] }],
+    text: [],
+  }
+
+  /** The loader, as a reader with the given account; the query and the data mocks are set by each test. */
+  function request(headers: Record<string, string> = {}, reader = { id: 1, congregationId: 10 }) {
+    const readerContext = {
+      get: (key: symbol) => {
+        if (key === permissionsContext) return new Set()
+        if (key === congregationContext) return { displayName: 'Assemblée de Lyon', timezone: 'Pacific/Noumea' }
+        return reader
+      },
+    }
+    return loader({
+      request: new Request('http://localhost/board/dynamic/5/pdf', { headers }),
+      context: readerContext,
+      params: { dynamicId: '5' },
+    } as never)
+  }
+
+  beforeEach(() => {
+    settingsFindFirst.mockResolvedValue(documentSettings(DynamicType.EventsList, 'Évènements'))
+    getDynamicDocumentData.mockResolvedValue({ type: DynamicType.EventsList, plan })
+  })
+
+  it('tags the sheet, and answers the same tag 304 without laying the sheet out or rendering it', async () => {
+    const first = await request()
+    const etag = first.headers.get('ETag')
+    expect(first.status).toBe(200)
+    expect(etag).toMatch(STRONG_TAG)
+    expect(first.headers.get('Cache-Control')).toBe('private, no-cache')
+
+    buildBoardSheet.mockClear()
+    renderPdfResponse.mockClear()
+    const second = await request({ 'If-None-Match': etag ?? '' })
+
+    expect(second.status).toBe(304)
+    expect(second.headers.get('ETag')).toBe(etag)
+    expect(buildBoardSheet).not.toHaveBeenCalled()
+    expect(renderPdfResponse).not.toHaveBeenCalled()
+  })
+
+  it('gives a different tag when the title of the document changes', async () => {
+    const before = (await request()).headers.get('ETag')
+    settingsFindFirst.mockResolvedValue(documentSettings(DynamicType.EventsList, 'Autres évènements'))
+
+    const after = (await request()).headers.get('ETag')
+
+    expect(after).not.toBe(before)
+  })
+
+  it('gives another reader a tag of their own', async () => {
+    const mine = (await request()).headers.get('ETag')
+    const other = (await request({}, { id: 2, congregationId: 10 })).headers.get('ETag')
+
+    expect(other).not.toBe(mine)
+  })
+
+  it('gives a different tag in another language', async () => {
+    const { getLocale, overwriteGetLocale } = await import('~/i18n/paraglide/runtime')
+    const previous = getLocale()
+    try {
+      const french = (await request()).headers.get('ETag')
+      overwriteGetLocale(() => 'en')
+      const english = (await request()).headers.get('ETag')
+
+      expect(english).not.toBe(french)
+    } finally {
+      overwriteGetLocale(() => previous)
+    }
+  })
+
+  it('gives a different tag on another day, since the sheet prints its date', async () => {
+    const today = (await request()).headers.get('ETag')
+    vi.setSystemTime(new Date('2026-10-16T12:00:00Z'))
+
+    const tomorrow = (await request()).headers.get('ETag')
+
+    expect(tomorrow).not.toBe(today)
+  })
+})
