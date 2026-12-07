@@ -28,10 +28,10 @@ What each kind of event is: the midweek meeting, a cleaning week, the Memorial. 
 - **Custom fields**: place, room, format and similar answers, each with its own type (text, long text, choice, link, date or person), and whether the board's documents show it.
 - **Attendance**: whether its events are counted in meeting attendance. A type lasting several days is never counted.
 - **Default audience**: who the type's events are for, unless one of them is restricted.
-- **Person in charge**: a role whose holders create the type's events, change them, change their type and delete them, without any right over their schedules. None by default: then only those who manage meetings do. A built-in type takes none.
+- **Person in charge**: a role whose holders create the type's events, change them, change their type and delete them, without any right over their schedules. None by default: then only those who manage meetings do. « Autre évènement », the type of one-off events, takes none.
 - **Schedule templates it starts with**, in order. A template marked as filled in the event form has its duties given with the event itself (such as the conductors of a field service meeting).
 
-Built-in types can be adjusted but not deleted. A type with attendance recorded on its events cannot be deleted. Deleting any other type deletes its events and their schedules, past ones included, after a dialog saying how many, and who is told.
+« Autre évènement », the type behind one-off events, can be renamed and adjusted but not deleted, and keeps its audience. A type with attendance recorded on its events cannot be deleted. Deleting any other type deletes its events and their schedules, past ones included, after a dialog saying how many, and who is told.
 
 Permission required: _Create and configure event types and schedule templates_. The type's person in charge may edit that type only.
 
