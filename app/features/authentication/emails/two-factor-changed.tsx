@@ -4,6 +4,13 @@ import { EmailLayout, EmailText } from '~/shared/emails/EmailLayout'
 /** What changed: turned on by its owner, turned off by its owner, or turned off by an administrator. */
 export type TwoFactorChange = 'enabled' | 'disabled' | 'reset'
 
+// The wording of each change: a new kind of change fails to compile until it has its own.
+const BODY: Record<TwoFactorChange, () => string> = {
+  enabled: () => m.email_two_factor_changed_enabled(),
+  disabled: () => m.email_two_factor_changed_disabled(),
+  reset: () => m.email_two_factor_changed_reset(),
+}
+
 export default function TwoFactorChanged({
   email = 'test@email.com',
   firstname,
@@ -12,15 +19,10 @@ export default function TwoFactorChanged({
 }: {
   email: string
   firstname?: string
-  change?: TwoFactorChange
+  change: TwoFactorChange
   platformName?: string
 }) {
-  const body =
-    change === 'enabled'
-      ? m.email_two_factor_changed_enabled()
-      : change === 'reset'
-        ? m.email_two_factor_changed_reset()
-        : m.email_two_factor_changed_disabled()
+  const body = BODY[change]()
 
   return (
     <EmailLayout

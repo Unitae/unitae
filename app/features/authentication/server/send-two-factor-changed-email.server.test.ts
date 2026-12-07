@@ -12,10 +12,6 @@ vi.mock('~/shared/infra/mailer.server', () => ({
 vi.mock('~/shared/infra/logger.server', () => ({
   default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }))
-vi.mock('~/shared/utils/locale-scope.server', () => ({
-  accountLocale: vi.fn(() => 'fr'),
-  runWithLocale: (_locale: string, run: () => unknown) => run(),
-}))
 
 const { sendTwoFactorChangedEmail } = await import('./send-two-factor-changed-email.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
@@ -62,5 +58,33 @@ describe('sendTwoFactorChangedEmail', () => {
     vi.mocked(sendEmail).mockRejectedValue(new Error('smtp down'))
 
     expect(await sendTwoFactorChangedEmail(42, 'enabled')).toBe(false)
+  })
+
+  it('reports a failed lookup without throwing either', async () => {
+    vi.mocked(db.userAccount.findFirst).mockRejectedValue(new Error('connection reset'))
+
+    await expect(sendTwoFactorChangedEmail(42, 'enabled')).resolves.toBe(false)
+    expect(sendEmail).not.toHaveBeenCalled()
+  })
+
+  it('writes in the account’s own language, whatever the congregation’s', async () => {
+    // An English account in a French congregation gets the English notice.
+    vi.mocked(db.userAccount.findFirst).mockResolvedValue({ ...account, locale: 'en' } as never)
+
+    await sendTwoFactorChangedEmail(42, 'disabled')
+
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ subject: 'Two-step verification changed on your account' }),
+    )
+  })
+
+  it('falls back to the congregation’s language for an account without its own', async () => {
+    vi.mocked(db.userAccount.findFirst).mockResolvedValue({ ...account, locale: null } as never)
+
+    await sendTwoFactorChangedEmail(42, 'disabled')
+
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ subject: 'La vérification en deux étapes de votre compte a changé' }),
+    )
   })
 })

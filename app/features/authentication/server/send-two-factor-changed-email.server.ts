@@ -13,16 +13,16 @@ import { accountLocale, runWithLocale } from '~/shared/utils/locale-scope.server
  * the account's own language, to its own address alone. Returns false when it could not be sent; never throws.
  */
 export async function sendTwoFactorChangedEmail(userId: number, change: TwoFactorChange): Promise<boolean> {
-  const user = await db.userAccount.findFirst({
-    where: { id: userId },
-    include: { member: { select: { firstname: true } } },
-  })
-  if (user == null) return false
+  try {
+    const user = await db.userAccount.findFirst({
+      where: { id: userId },
+      include: { member: { select: { firstname: true } } },
+    })
+    if (user == null) return false
 
-  const congregation = await resolveCongregation(user.congregationId)
-  return runWithLocale(accountLocale(user, congregation.locale), async () => {
-    try {
-      await sendEmail({
+    const congregation = await resolveCongregation(user.congregationId)
+    await runWithLocale(accountLocale(user, congregation.locale), () =>
+      sendEmail({
         to: user.email,
         from: congregation.emailFrom,
         subject: m.email_two_factor_changed_subject(),
@@ -32,11 +32,11 @@ export async function sendTwoFactorChangedEmail(userId: number, change: TwoFacto
           change,
           platformName: congregation.displayName,
         }),
-      })
-      return true
-    } catch (error) {
-      logger.error('Failed to send two-factor change email', { userId, change, error })
-      return false
-    }
-  })
+      }),
+    )
+    return true
+  } catch (error) {
+    logger.error('Failed to send two-factor change email', { userId, change, error })
+    return false
+  }
 }
