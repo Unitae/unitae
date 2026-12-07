@@ -10,16 +10,34 @@ vi.mock('~/shared/auth/crypto.server', () => ({
   compare: vi.fn(),
   hash: vi.fn(),
   needsRehash: vi.fn(),
+  isPasswordSet: vi.fn(),
 }))
 
-const { validateCredentials } = await import('./validate-credentials.server')
+const { DECOY_HASH, validateCredentials } = await import('./validate-credentials.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
-const { compare, hash, needsRehash } = await import('~/shared/auth/crypto.server')
+const { compare, hash, isPasswordSet, needsRehash } = await import('~/shared/auth/crypto.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
   // Default: hash is already at current parameters, so the happy path never rehashes.
   vi.mocked(needsRehash).mockReturnValue(false)
+  vi.mocked(isPasswordSet).mockReturnValue(true)
+})
+
+describe('validateCredentials for an invited account with no password yet', () => {
+  it('pays the same scrypt as any other unknown credential, against the decoy, and refuses', async () => {
+    vi.mocked(db.userAccount.findFirst).mockResolvedValue({
+      id: 43,
+      email: 'test@example.com',
+      password: '',
+      active: true,
+    } as never)
+    vi.mocked(isPasswordSet).mockReturnValue(false)
+    vi.mocked(compare).mockResolvedValue(false)
+
+    expect(await validateCredentials('test@example.com', 'anything')).toBeUndefined()
+    expect(vi.mocked(compare)).toHaveBeenCalledWith('anything', DECOY_HASH)
+  })
 })
 
 describe('validateCredentials', () => {
