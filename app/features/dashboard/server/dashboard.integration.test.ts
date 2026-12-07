@@ -647,7 +647,7 @@ describe('getConflictingAssignments (integration)', () => {
         data: { userId: bobAccountId, roleId: responsibleRole.id, kind: 'leader', congregationId },
       })
       // As Réglages does: the template holds a part, so it has a programme schedule template, which takes Bob's role
-      // (plan §10, « Modèles de planning »).
+      // (« Modèles de planning »).
       const scheduleTemplateId = (await ensureKindScheduleTemplate(
         tx,
         template.id,

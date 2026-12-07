@@ -35,8 +35,8 @@ describe('getResponsibleConflicts', () => {
     expect(result).toEqual({ count: 0, absenteeNames: [], totalAbsenteesCount: 0 })
   })
 
-  // Each item by its own schedule's responsible (plan §10): the role its template names. Whether parts and duties go
-  // to the right responsible (D31) is schedule-responsible-readers.integration.test.ts.
+  // Each item by its own schedule's responsible: the role its template names. Whether parts and duties go
+  // to the right responsible is schedule-responsible-readers.integration.test.ts.
   it.each([
     ['part', () => db.programmeItems.findMany],
     ['service', () => db.dutyItems.findMany],

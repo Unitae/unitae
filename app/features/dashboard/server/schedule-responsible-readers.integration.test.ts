@@ -4,9 +4,8 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { setItemPeople } from '~/tests/helpers/part-people'
 
-// The dashboard's open parts and conflicts reach a schedule's responsible through the role its template names (plan
-// §10, 5a-3), like the rights do: on a template naming both responsibles, the duties are the services responsible's
-// alone (D31). Against the database, in a congregation of its own, rolled back.
+// The dashboard's open parts and conflicts reach a schedule's responsible through the role its template names, like the rights do: on a template naming both responsibles, the duties are the services responsible's
+// alone. Against the database, in a congregation of its own, rolled back.
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,

@@ -22,10 +22,10 @@ const EMPTY: ResponsibleConflictsSummary = { count: 0, absenteeNames: [], totalA
 
 // Scoping:
 //   - otherwise → only the items whose schedule's template names a role the user holds
-//     (ScheduleTemplate.responsibleRoleId, plan §10): on a template naming both responsibles,
-//     the duties are the services responsible's alone (D31);
+//     (ScheduleTemplate.responsibleRoleId): on a template naming both responsibles,
+//     the duties are the services responsible's alone;
 //   - whoever fills every schedule (« Attribuer », « Gérer ») → every item, including those
-//     on schedules without a template, which have no responsible (D47).
+//     on schedules without a template, which have no responsible.
 export async function getResponsibleConflicts(
   db: TransactionClient,
   userId: number,
@@ -42,7 +42,7 @@ export async function getResponsibleConflicts(
   // Drafts stay off the dashboard even for managers (VISIBLE_ITEM below): the events-list amber badge and the
   // release-blocking error are their surface for those.
   const upcoming = { startDate: { gte: now } }
-  // A schedule's responsible is the role its template names (plan §10): each item by its own schedule's.
+  // A schedule's responsible is the role its template names: each item by its own schedule's.
   const answered = isProgramManager ? [] : [{ schedule: { scheduleTemplate: { responsibleRoleId: { in: roleIds } } } }]
 
   const [partRows, serviceRows] = await Promise.all([
