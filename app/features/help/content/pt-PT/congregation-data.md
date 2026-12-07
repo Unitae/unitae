@@ -26,7 +26,7 @@ Os arquivos anteriores ficam em **Exportações anteriores**, para os transferir
 ## Importar
 
 1. Em **Importar**, largue o arquivo `.unitae` e clique em **Ler o arquivo**.
-2. A aplicação mostra o que ele contém: os dados a importar, os elementos que já existem, atualizados ou ignorados, e os avisos.
+2. A aplicação verifica o arquivo, o que pode demorar um pouco, e depois mostra o que ele contém: os dados a importar, os elementos que já existem, atualizados ou ignorados, e os avisos.
 3. Se estiver tudo bem, clique em **Iniciar importação**.
 
 Se a importação falhar, os dados da congregação não são alterados. Importar exige ser administrador.
