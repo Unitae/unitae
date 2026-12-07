@@ -15,7 +15,7 @@ interface Options {
   partCandidates: Record<number, { speakerIds: number[]; readerIds: number[] }>
   serviceCandidates: Record<number, number[]>
   externalSpeakers: ExternalSpeakerOption[]
-  /** The groups a duty that allows one may go to (D61). */
+  /** The groups a duty that allows one may go to. */
   dutyGroups: DutyGroup[]
   partId: number | undefined
   serviceId: number | undefined

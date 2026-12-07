@@ -20,7 +20,7 @@ type Options = {
   externalSpeakerId: number
   event: { templateId: number | null; id: number; startDate: Date }
   congregationId: number
-  /** Whoever is choosing: the events they may not see are no turn of anyone's (D35). */
+  /** Whoever is choosing: the events they may not see are no turn of anyone's. */
   viewer: EventViewer
   partName: string
   partSection: string

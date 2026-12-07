@@ -129,7 +129,7 @@ export async function orderKindScheduleTemplates(
 }
 
 /**
- * Whether the duties of a schedule template the type uses are filled in the event form (D59, « Dans le formulaire »),
+ * Whether the duties of a schedule template the type uses are filled in the event form (« Dans le formulaire »),
  * like the type's questions. A programme is prepared on its own page: refused. Null for a template the type does
  * not use, or a type of another congregation.
  */

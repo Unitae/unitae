@@ -17,7 +17,7 @@ describe('revertTargetOf', () => {
     expect(revertTargetOf(null)).toBeNull()
   })
 
-  // « revenir à … » saved at once: told when done, and why when refused, never silently (D80).
+  // « revenir à … » saved at once: told when done, and why when refused, never silently.
   it('says it is done, or why « Pour qui » cannot go back', async () => {
     const ctx = { congregationId: 1, actorId: 2, timeZone: 'Europe/Paris' }
     const form = new FormData()

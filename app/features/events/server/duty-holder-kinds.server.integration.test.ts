@@ -181,7 +181,7 @@ describe('an event’s duty', () => {
   })
 })
 
-// Who may take a duty is audited, whoever may beside the roles (audit() writes after the transaction: the calls are read).
+// Who may take a duty is audited, whoever may beside the roles (audit writes after the transaction: the calls are read).
 describe('the audit of what a duty may go to', () => {
   const service = { eventId: 0, name: 'Confluence', allowedRoleIds: [] }
   async function kept(act: (run: Run) => Promise<unknown>) {

@@ -66,7 +66,7 @@ export interface AbsenceAssignment {
   responsibleRoleId: number | null
   /** Its schedule is published: people already rely on it. */
   published: boolean
-  /** The flagged room, for a part held in several rooms (parallel rooms R4): the link opens that room. */
+  /** The flagged room, for a part held in several rooms: the link opens that room. */
   room?: number
 }
 

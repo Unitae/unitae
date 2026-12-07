@@ -17,7 +17,7 @@ function makeDb(rows: {
     programmeItems: { findMany: vi.fn().mockResolvedValue(rows.parts ?? []) },
     dutyItems: { findMany: vi.fn().mockResolvedValue(rows.serviceParts ?? []) },
     absence: { findMany: vi.fn().mockResolvedValue(rows.daysOff ?? []) },
-    // Who the reader is, for the private events of their audiences (D81): none here, the integration test owns them.
+    // Who the reader is, for the private events of their audiences: none here, the integration test owns them.
     role: { findMany: vi.fn().mockResolvedValue([]) },
     member: { findFirst: vi.fn().mockResolvedValue(null) },
     event: { findMany: vi.fn().mockResolvedValue([]) },
@@ -125,7 +125,7 @@ describe('getPersonalAssignments', () => {
     expect(items.find(i => i.uid === 'programme-part-assistant-11')?.kind).toBe('programme-part-assistant')
   })
 
-  // Whole days (D14) are whole days in the calendar too: their days in the congregation's zone, the end exclusive.
+  // Whole days are whole days in the calendar too: their days in the congregation's zone, the end exclusive.
   it('gives a part and a duty on an event of whole days its days, all day', async () => {
     const event = {
       name: 'Nettoyage',

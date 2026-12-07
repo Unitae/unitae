@@ -21,7 +21,7 @@ export type KindDurationRefusal = 'counted' | 'days' | 'system'
 /**
  * Sets an event kind's length: a moment in the day, which is one day, or whole days. A kind
  * counted in attendance never lasts several days: it is set « Non comptée » first. One that comes
- * back every week may last more than one (user, 2026-12-03): its events overlap. Logged when it changes; null for a kind of another congregation.
+ * back every week may last more than one: its events overlap. Logged when it changes; null for a kind of another congregation.
  * Events already created keep their dates.
  */
 export async function setKindDuration(

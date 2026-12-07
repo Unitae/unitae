@@ -20,7 +20,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
   const eventId = requireParamId(params.eventId, '/programs')
   const url = new URL(request.url)
   const externalSpeakerId = Number(url.searchParams.get('externalSpeakerId'))
-  // An item id, under a name of its own (plan T12).
+  // An item id, under a name of its own.
   const excludePartAssignmentId = parseOptionalId(url.searchParams.get('excludePartItemId'))
   // The room of the part being assigned (parallel rooms); none, its only or main room.
   const roomId = parseOptionalId(url.searchParams.get('roomId'))

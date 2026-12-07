@@ -149,7 +149,7 @@ describe('bulkDeleteEvents', () => {
 
     expect(result).toEqual({ count: 1, emptied: 1 })
     const kept = await state(counted)
-    // The meeting stays, with no status of its own: nothing on a schedule document (author rule, 2026-12-06).
+    // The meeting stays, with no status of its own: nothing on a schedule document.
     expect(kept.event).toEqual({ id: counted.eventId })
     expect(kept.attendance).toMatchObject({ inPerson: 98, online: 21 })
     expect(kept.parts).toBe(0)

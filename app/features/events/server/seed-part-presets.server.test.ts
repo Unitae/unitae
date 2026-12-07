@@ -14,7 +14,7 @@ function makeDb() {
   }
 }
 
-// Pulls the `data` object of every create() call, which is the observable
+// Pulls the `data` object of every create call, which is the observable
 // outcome of seeding — what actually lands in the row.
 function createdRows(db: ReturnType<typeof makeDb>) {
   return db.partPreset.create.mock.calls.map(([arg]) => (arg as { data: Record<string, unknown> }).data)

@@ -2,7 +2,7 @@ import type { EventPartRooms, PartRoomView } from '~/features/events/model/part-
 import type { AssignedPart } from './EventAssignmentsPanel'
 
 /**
- * A part as one of its rooms holds it (parallel rooms R4): the item that room is written on, the room an assignment
+ * A part as one of its rooms holds it: the item that room is written on, the room an assignment
  * there writes, its name where the part's room goes (the assignment editor's subtitle), and its people.
  */
 export function partInRoom<P extends AssignedPart>(part: P, room: PartRoomView): P {

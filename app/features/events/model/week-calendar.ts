@@ -268,7 +268,7 @@ export interface AgendaDay<T> {
 }
 
 /**
- * The week on a phone (user, 2026-12-04): its days one under the other, only those holding something. An event of whole
+ * The week on a phone: its days one under the other, only those holding something. An event of whole
  * days shows on its first day in the week, never again on the days it goes on; the blocks keep their order by hour.
  */
 export function agendaDays<T>(week: Pick<WeekCalendar<T>, 'days' | 'band' | 'timed'>): AgendaDay<T>[] {

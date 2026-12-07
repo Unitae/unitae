@@ -12,7 +12,7 @@ export function weekdayName(weekDay: number): string {
   return formatDay(addDays(A_SUNDAY, weekDay), { weekday: 'long' })
 }
 
-/** Its hours, « 19:00 – 20:45 », or for a type made of whole days its number of days, « 7 jours » (D14). */
+/** Its hours, « 19:00 – 20:45 », or for a type made of whole days its number of days, « 7 jours ». */
 function hoursLabel(template: CreationTemplate): string {
   if (template.wholeDays) return m.events_kind_days({ count: template.durationDays })
   return `${template.habit.startTime} – ${template.habit.endTime}`
@@ -20,7 +20,7 @@ function hoursLabel(template: CreationTemplate): string {
 
 /**
  * « Habituellement le jeudi · 19:00 – 20:45 » for a kind that comes back on one day, « 8 récurrences » on several; for one
- * that does not come back, its days, else nothing: it has no hours of its own (D77).
+ * that does not come back, its days, else nothing: it has no hours of its own.
  */
 export function templateLine(template: CreationTemplate): string {
   const { usualDay, count } = template.habit

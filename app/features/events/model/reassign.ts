@@ -4,7 +4,7 @@ export type AssignKind = 'part' | 'service'
 export interface AssignTarget {
   kind: AssignKind
   id: number
-  /** The room of a part held in several rooms (parallel rooms R4); none, its only or main room. */
+  /** The room of a part held in several rooms; none, its only or main room. */
   room?: number | null
 }
 
@@ -39,7 +39,7 @@ export function conflictAction(
   return rights.roleIds.includes(slot.responsibleRoleId) ? 'reassign' : 'view'
 }
 
-/** `part-12`, `service-7`: an item's kind and id; `part-12@79` its room 79 (parallel rooms R4). */
+/** `part-12`, `service-7`: an item's kind and id; `part-12@79` its room 79. */
 export function assignKey({ kind, id, room }: AssignTarget): string {
   return room != null ? `${kind}-${id}@${room}` : `${kind}-${id}`
 }

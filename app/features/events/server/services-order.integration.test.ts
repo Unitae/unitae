@@ -187,7 +187,7 @@ describe('the order of services', () => {
     expect(names).toEqual(['10 Audio-vidéo', '15 Accueil'])
   })
 
-  // A copy uses the same schedule templates (user, 2026-11-27): its meetings get the services in the same order.
+  // A copy uses the same schedule templates: its meetings get the services in the same order.
   it('keeps the order in a duplicated template', async () => {
     const names = await withScope(ids.cong, async tx => {
       const copy = await duplicateTemplate(tx, ids.template, ids.cong, ids.actor, {
@@ -232,7 +232,7 @@ describe('the order of services', () => {
     })
   })
 
-  // Ties go by the item's id, after the position and a part's track position (D6): what was written first comes first.
+  // Ties go by the item's id, after the position and a part's track position: what was written first comes first.
   it('breaks ties by item id, after the position and a part’s track', async () => {
     const read = await withScope(ids.cong, async tx => {
       const { eventId } = await writeFixtureEvent(

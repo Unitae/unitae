@@ -172,7 +172,7 @@ export async function buildShareTextsForEvent(
 }
 
 /**
- * The messages of each room of the parts held in several rooms (parallel rooms R4), keyed by `roomKey`: the part's
+ * The messages of each room of the parts held in several rooms, keyed by `roomKey`: the part's
  * message with the room's people. Drafts share nothing, as buildShareTextsForEvent; the link is looked up once.
  */
 export async function buildRoomShareTexts(

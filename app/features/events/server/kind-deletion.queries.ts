@@ -11,7 +11,7 @@ interface DeletionContext {
   now: Date
 }
 
-/** A kind's events with attendance counts, which keep it (D67): an emptied count holds nothing. */
+/** A kind's events with attendance counts, which keep it: an emptied count holds nothing. */
 export function countedEvents(db: TransactionClient, kindId: number, congregationId: number): Promise<number> {
   return db.attendance.count({
     where: {

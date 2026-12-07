@@ -39,7 +39,7 @@ const optionName = (option: ScheduleAddOption) =>
   (option.kind === ScheduleKind.Programme ? m.programs_view_spiritual_program() : m.programs_view_services())
 
 /**
- * « Ajouter un planning » (D39): the schedule templates of a kind the meeting lacks that the reader
+ * « Ajouter un planning »: the schedule templates of a kind the meeting lacks that the reader
  * may add, those its kind suggests first, then the others; « Planning vide… » for « Gérer ».
  */
 export function ScheduleAddMenu({

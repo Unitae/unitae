@@ -4,7 +4,7 @@ import { permissionsContext, type RouteContext, withScopeFromContext } from '~/s
 import { requireParamId } from '~/shared/utils/params.server'
 
 /**
- * The gate of every address under an event's, as route middleware (see layoutGate): a reader it is not for (D35) is sent
+ * The gate of every address under an event's, as route middleware (see layoutGate): a reader it is not for is sent
  * away as from one that does not exist, before any loader or action says otherwise. What they may do there stays each
  * route's own check.
  */

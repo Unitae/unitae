@@ -6,8 +6,7 @@ import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
- * « Dupliquer » on a meeting type: another type using the same schedule templates, in their order, not copies of them
- * (user, 2026-11-27), each one in the event form or not as there (D59). Its meetings get the same items, and what
+ * « Dupliquer » on a meeting type: another type using the same schedule templates, in their order, not copies of them, each one in the event form or not as there. Its meetings get the same items, and what
  * « Modèles de planning » changes in a template reaches both types. Its own fields and its questions (no answers) are
  * copied, and so are its repetitions in force or to come when asked (`withRepetitions`); its name says it is a copy.
  * Answers how many repetitions it took.
@@ -45,10 +44,10 @@ export async function duplicateTemplate(
       key: `${source.key}-copy-${Date.now()}`,
       description: source.description,
       attendanceKind: source.attendanceKind,
-      // Its length (D14): a copy of a cleaning week lasts its week.
+      // Its length: a copy of a cleaning week lasts its week.
       wholeDays: source.wholeDays,
       durationDays: source.durationDays,
-      // Its default audience (D62), for the same people.
+      // Its default audience, for the same people.
       restricted: source.restricted,
       congregationId,
     },
@@ -96,7 +95,7 @@ export async function duplicateTemplate(
 
 /**
  * Copies a kind's repetitions in force or to come: their rhythm, name, end, answers and audience, from today on, as ones the job
- * has made no event of yet. Not their people: naming them would publish their events and tell them at once (D68, D72).
+ * has made no event of yet. Not their people: naming them would publish their events and tell them at once.
  */
 async function copyRepetitions(
   db: TransactionClient,

@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
-// The part types' usage on the settings page, against real rows (plan T12): template parts, and programme parts read
+// The part types' usage on the settings page, against real rows: template parts, and programme parts read
 // from items. A duty carrying the same type is not a part and never counts.
 
 const adapter = new PrismaPg({
@@ -34,7 +34,7 @@ describe('part types in use', () => {
           data: { key: `reading-${stamp}`, name: 'Lecture', congregationId },
         })
         const template = await tx.eventTemplate.create({ data: { name: 'Semaine', key: `w-${stamp}`, congregationId } })
-        // A template part is a template item of the kind's programme schedule template (9e-1).
+        // A template part is a template item of the kind's programme schedule template.
         const scheduleTemplateId = (await ensureKindScheduleTemplate(
           tx as never,
           template.id,

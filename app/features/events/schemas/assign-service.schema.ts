@@ -3,7 +3,7 @@ import { type GivenHolder, readDutyHolderValue } from '~/features/events/model/d
 import * as m from '~/i18n/paraglide/messages'
 
 export const assignServiceSchema = z.object({
-  // The item's id (plan T12).
+  // The item's id.
   itemId: z.string().optional(),
   // Who holds it, as the picker writes it (dutyHolderValue). The previous image reads a number here: it refuses a group
   // or a text, rather than clear the duty.

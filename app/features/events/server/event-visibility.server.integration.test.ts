@@ -536,7 +536,7 @@ describe('shownOnSchedules', () => {
       await f.schedule(others)
       const open = await f.event({ restricted: false })
       await f.schedule(open)
-      // An event holding no schedule has nothing a schedule document shows (author rule, 2026-12-06).
+      // An event holding no schedule has nothing a schedule document shows.
       await f.event()
       const ids = async (viewer: EventViewer) =>
         (
@@ -575,7 +575,7 @@ describe('shownOnSchedules', () => {
   })
 })
 
-describe('seenBy on an event surface (D64: no status)', () => {
+describe('seenBy on an event surface, which has no status', () => {
   it('lists every event of the reader, a draft one included', async () => {
     const ids = await inCongregation(async (tx, f) => {
       const who = await f.person()

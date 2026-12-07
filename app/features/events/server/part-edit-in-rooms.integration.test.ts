@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// Editing a meeting's part held in several rooms (parallel rooms R4, #701's review): its rooms are its rows, which a
+// Editing a meeting's part held in several rooms (#701's review): its rooms are its rows, which a
 // save of the part's « Salle » and its order cannot move, so the save keeps them and writes the rest. A part in one room
 // still moves with its « Salle ». In a congregation of its own, rolled back.
 

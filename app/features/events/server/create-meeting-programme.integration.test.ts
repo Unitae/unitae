@@ -55,7 +55,7 @@ beforeAll(async () => {
     templateId = (
       await tx.eventTemplate.create({ data: { name: 'Réunion de semaine', key: `midweek-${ts}`, congregationId } })
     ).id
-    // The type's programme: its one part is a template item of the programme template it links (D2).
+    // The type's programme: its one part is a template item of the programme template it links.
     const programme = await tx.scheduleTemplate.create({
       data: { name: 'Réunion de semaine', kind: 'programme', congregationId },
     })

@@ -526,7 +526,7 @@ describe('changeRepetition, its values', () => {
     expect(o.kept).toEqual({ [o.f.conductor]: o.f.alain.member })
   })
 
-  // D72: a schedule with a slot the repetition leaves open is a draft, as the job would have made it.
+  // A schedule with a slot the repetition leaves open is a draft, as the job would have made it.
   it('makes a draft again of a schedule the job published and the repetition no longer fills, not of a prepared one', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)

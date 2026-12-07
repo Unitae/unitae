@@ -100,7 +100,7 @@ export interface EventToLink {
 /**
  * Which of a kind's unlinked events stand for an occurrence of its repetition: those on its weekday within its validity
  * at its exact hours, or over its kind's exact days, one per day (the lowest id, an occurrence already `held` keeping
- * its own), each with its local day. One at other hours or over other days is an event of its own (user, 2026-12-02):
+ * its own), each with its local day. One at other hours or over other days is an event of its own:
  * made by hand, or another repetition's, and the repetition makes its own that day.
  */
 export function planOccurrenceLinks(input: {

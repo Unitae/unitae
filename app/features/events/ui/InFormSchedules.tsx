@@ -10,7 +10,7 @@ import type { AssignedService } from './EventServiceAssignmentsPanel'
 import { personName } from './PersonCell'
 
 /**
- * Its kind's in-form schedules the reader fills (D59), as « Modifier la réunion » receives them: each titled by its own
+ * Its kind's in-form schedules the reader fills, as « Modifier la réunion » receives them: each titled by its own
  * name or its template's, each duty in its schedule (one written before schedules in the first duties schedule).
  */
 export interface InFormData {
@@ -22,7 +22,7 @@ export interface InFormData {
 }
 
 /**
- * The duties of each in-form schedule (D33, D59: « Conducteur(s) »), on « Modifier la réunion »: one section per
+ * The duties of each in-form schedule (« Conducteur(s) »), on « Modifier la réunion »: one section per
  * schedule, each duty a row whose person is picked in the same sheet as on the event's page, saved there and then
  * through its route (assign-service), with its notices, conflicts and history.
  */

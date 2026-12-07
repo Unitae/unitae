@@ -64,7 +64,7 @@ export function ProgrammeBulkActions({ selected, onClear, timeZone }: ProgrammeB
     if (previewFetcher.data.ok) setPreviewed(previewFetcher.data.preview)
     else toast.error(m.programs_bulk_invalid_payload())
   }, [previewFetcher.state, previewFetcher.data])
-  // By the reader's schedules, not the event's status: one that reads published may hold a draft of theirs (D52). A
+  // By the reader's schedules, not the event's status: one that reads published may hold a draft of theirs. A
   // meeting with no programme yet has nothing to publish.
   const selection = bulkSelection(selected)
   const [withdrawing, setWithdrawing] = useState(false)
@@ -137,7 +137,7 @@ export function ProgrammeBulkActions({ selected, onClear, timeZone }: ProgrammeB
         onCancel={() => setPreviewed(null)}
         onConfirm={() => {
           if (previewed == null) return
-          // The meetings the dialog listed something to publish for, and only what it announced (D42): a schedule
+          // The meetings the dialog listed something to publish for, and only what it announced: a schedule
           // turned draft since stays as it is.
           const announced = { scheduleIds: previewed.publish.map(schedule => schedule.id) }
           statusFetcher.submit(

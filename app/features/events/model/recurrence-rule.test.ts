@@ -112,7 +112,7 @@ describe('planOccurrenceLinks', () => {
     ])
   })
 
-  // An event made by hand at other hours is an event of its own (user, 2026-12-02): the repetition makes its own.
+  // An event made by hand at other hours is an event of its own: the repetition makes its own.
   it('leaves an event at other hours unlinked, an event of its own', () => {
     const links = planOccurrenceLinks({
       ...input,

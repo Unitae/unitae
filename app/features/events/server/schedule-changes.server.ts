@@ -16,7 +16,7 @@ const logger = createLogger('schedule-changes')
 
 /**
  * Whether the caller may change a schedule — rename or delete it, change its structure (« Modifier le planning », its
- * parts or duties, its rooms, D38, D54): « Gérer » reaches every one; otherwise the responsible of its template, through
+ * parts or duties, its rooms): « Gérer » reaches every one; otherwise the responsible of its template, through
  * the role it names. A schedule without a template is the managers'. A
  * schedule outside the congregation is refused whatever the rights: it is looked up first.
  */
@@ -97,7 +97,7 @@ export async function renameSchedule(
 }
 
 /**
- * Deletes one schedule of an event and its items (D6: never the event). Pending notices of its items are cancelled;
+ * Deletes one schedule of an event and its items (never the event). Pending notices of its items are cancelled;
  * the assignees of a published schedule who were told are returned, for the caller to tell them « Attribution
  * annulée » after commit. The event's status follows what is left; left with none, it goes back to a
  * draft, as removing a programme does. The event's row is locked, as publishing does.

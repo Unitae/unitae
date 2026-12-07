@@ -61,7 +61,7 @@ export function listPartPresetsForSettings(db: TransactionClient, congregationId
   return db.partPreset.findMany({
     where: { congregationId, scope: PartPresetScope.Part },
     orderBy: [{ isSystem: 'desc' }, { name: 'asc' }],
-    // Its template items and its event items: the parts the preset is applied to (plan T12).
+    // Its template items and its event items: the parts the preset is applied to.
     // biome-ignore lint/style/useNamingConvention: _count is Prisma's own key
     include: { _count: { select: { templateItems: { where: TEMPLATE_PART_ITEMS }, items: { where: PART_ITEMS } } } },
   })

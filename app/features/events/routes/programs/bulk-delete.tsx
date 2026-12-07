@@ -33,7 +33,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     const can = (p: Permission) => permissions.has(p)
     if (!(await canManageAnyProgram(db, can, currentUser.id, congregationId))) throw redirect('/programs')
 
-    // Each selected event by its own rule: « Gérer », or its kind's own responsible (D54). A refusal is said, never
+    // Each selected event by its own rule: « Gérer », or its kind's own responsible. A refusal is said, never
     // reported as a success.
     const allowedIds = await filterEventsByRight(db, can, ids, currentUser.id, congregationId, 'delete')
     const skipped = ids.length - allowedIds.length

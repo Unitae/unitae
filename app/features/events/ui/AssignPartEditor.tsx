@@ -26,7 +26,7 @@ export type AssignablePart = {
   externalSpeakerId: number | null
   speakerLabel: string | null
   readerLabel: string | null
-  /** The room being assigned, for a part held in several rooms (parallel rooms R4); none, its only or main room. */
+  /** The room being assigned, for a part held in several rooms; none, its only or main room. */
   roomId?: number | null
   // The kind this part is, when it has one. It decides the slot labels, whether
   // there is a second slot, and whether an external speaker may be assigned —

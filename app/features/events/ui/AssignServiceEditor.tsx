@@ -29,7 +29,7 @@ export type AssignableService = DutyOnPage & { id: number; name: string; assigne
 export interface AssignServiceEditorProps {
   service: AssignableService
   candidates: PersonOption[]
-  /** The groups it may go to, when it allows one (D61). */
+  /** The groups it may go to, when it allows one. */
   groups: DutyGroup[]
   eventId: number
   fetcher: ReturnType<typeof useFetcher>
@@ -53,8 +53,7 @@ function pickedOf({ assigneeId, holder }: AssignableService): string {
 }
 
 /**
- * Who does a service (sound, attendants…) at this event: a person, and where the service allows it a group or a text
- * (D61). One it has and no longer allows stays shown until it is given to another. Remount it (a `key`) to start again.
+ * Who does a service (sound, attendants…) at this event: a person, and where the service allows it a group or a text. One it has and no longer allows stays shown until it is given to another. Remount it (a `key`) to start again.
  */
 export function AssignServiceEditor({
   service,

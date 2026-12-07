@@ -50,7 +50,7 @@ const MANAGER: ListRights = {
   opensForDuties: true,
   fillsDuties: [],
 }
-/** The kind's responsible (D54): changes the event, no right on its schedules. */
+/** The kind's responsible: changes the event, no right on its schedules. */
 const KIND_RESPONSIBLE: ListRights = { ...NONE, canEdit: true, canDelete: true }
 /** The responsible of one duties schedule's template, the cleaning: fills and publishes that one only. */
 const CLEANING_RESPONSIBLE: ListRights = { ...NONE, opensForDuties: true, fillsDuties: [CLEANING] }
@@ -95,7 +95,7 @@ describe('an events list row', () => {
     expect(chipIds(row(CLEANING_RESPONSIBLE, schedules, { publishable: [CLEANING] }))).toEqual([PROGRAMME, CLEANING])
   })
 
-  it('lists every event the reader may see (D64): a draft schedule shows only to who may act on it', () => {
+  it('lists every event the reader may see: a draft schedule shows only to who may act on it', () => {
     const schedules = [schedule(PROGRAMME, { status: 'draft' })]
 
     expect(row(NONE, schedules)).not.toBeNull()
@@ -166,7 +166,7 @@ describe('an events list row', () => {
       expect(row(ASSIGNER, [empty])?.toPrepare).toBe(false)
     })
 
-    it('never prepares an event holding no schedule: it has nothing to publish (D46, D64)', () => {
+    it('never prepares an event holding no schedule: it has nothing to publish', () => {
       expect(row(MANAGER, [], { canRelease: true })).toMatchObject({ toPrepare: false })
       expect(row(KIND_RESPONSIBLE, [])).toMatchObject({ toPrepare: false })
     })
@@ -191,7 +191,7 @@ describe('an events list row', () => {
     expect(row(NONE, [draftServices], { mayAddSchedule: true })).toMatchObject({ schedules: [], canAddSchedule: false })
   })
 
-  // The list's bulk bar counts the drafts a reader sees, and those they may publish (user, 2026-12-04).
+  // The list's bulk bar counts the drafts a reader sees, and those they may publish.
   it('tells which schedules the reader may publish or withdraw', () => {
     const schedules = [schedule(PROGRAMME, { status: 'draft' }), schedule(CLEANING, { status: 'draft' })]
     const mayPublish = (built: ReturnType<typeof listRow>) => built?.schedules.map(chip => [chip.id, chip.mayPublish])

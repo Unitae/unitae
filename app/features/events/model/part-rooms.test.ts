@@ -11,7 +11,7 @@ import {
 } from './part-rooms'
 
 // The one reading of a programme's parts in their rooms: today's copies (a part in two rooms is two items, each in
-// its room) and R4's shape (one item, a row per room) read the same.
+// its room) and the one-item-per-room shape (one item, a row per room) read the same.
 
 const WITHOUT_ROOMS_RE = /without its rooms/
 
@@ -200,8 +200,8 @@ describe('itemsPerRoom', () => {
     expect(itemsPerRoom(items)).toEqual(items)
   })
 
-  // R4 (no dual-write): the writers put a part's people on its rows only, so a part in one room reads its row's people,
-  // its place staying the item's (a copy's track, read before R4's writers).
+  // (no dual-write): the writers put a part's people on its rows only, so a part in one room reads its row's people,
+  // its place staying the item's (a copy's track, read before the writers).
   it('reads a one-room item’s people from its row, its place from the item', () => {
     const one = item(3, {
       name: 'Discours',
@@ -296,7 +296,7 @@ describe('itemsPerRoom', () => {
     expect(() => itemsPerRoom([one])).toThrow(WITHOUT_ROOMS_RE)
   })
 
-  // A part in one room reads its row's people too (R4): a row read without the ids or the conflict the item was read
+  // A part in one room reads its row's people too: a row read without the ids or the conflict the item was read
   // with would show every ordinary part unassigned, silently.
   it('refuses a one-room row read without the ids or the conflict the item was read with', () => {
     for (const key of ['assigneeId', 'assistantId', 'externalSpeakerId', 'hasConflict'] as const) {
@@ -362,7 +362,7 @@ describe('heldBy', () => {
   })
 })
 
-// What a reader of one line per part reads (R4, before the meeting page draws rooms): the part as its main room holds
+// What a reader of one line per part reads (before the meeting page draws rooms): the part as its main room holds
 // it, its rows left out, the shape it always had.
 describe('asItsMainRoom', () => {
   const row = (key: string | null, assigneeId: number | null, hasConflict = false) => ({
@@ -410,7 +410,7 @@ describe('asItsMainRoom', () => {
   })
 })
 
-// What publishing reads (R4): who holds each room of a part and whether it is flagged, under the item's own id (release
+// What publishing reads: who holds each room of a part and whether it is flagged, under the item's own id (release
 // notices and checks act on items), the item itself when it has no row.
 describe('assignmentLines', () => {
   const part = (rooms?: { assigneeId: number | null; assistantId: number | null; hasConflict: boolean }[]) => ({
@@ -435,7 +435,7 @@ describe('assignmentLines', () => {
     ])
   })
 
-  // Notices name the room of a part held in several (R4, decided 2026-11-28): « Lecture — Salle B ».
+  // Notices name the room of a part held in several (decided 2026-11-28): « Lecture — Salle B ».
   it('names each line’s room when its rooms were read and the part is held in several, never in one', () => {
     const inRooms = assignmentLines([
       part([

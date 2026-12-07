@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A programme template's rooms (parallel rooms, phase R2): declared once, named, renamed, deleted; and the rooms a
+// A programme template's rooms (parallel rooms): declared once, named, renamed, deleted; and the rooms a
 // part is held in, the main room always among them when there are several. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({

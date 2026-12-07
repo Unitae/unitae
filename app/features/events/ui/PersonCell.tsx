@@ -15,7 +15,7 @@ interface PersonCellProps {
   personId: number | null
   /** A visiting speaker in the slot, instead of a publisher; `archivedAt` set once retired from their list. */
   external?: (ExternalSpeakerLabelSource & { archivedAt?: Date | string | null }) | null
-  /** A publisher group or a text in the slot, instead of a person (a duty's, D13). */
+  /** A publisher group or a text in the slot, instead of a person (a duty's). */
   holder?: DutyHolder
   /** The person is away on the event's date. */
   conflict?: boolean
@@ -59,7 +59,7 @@ export function PersonCell({
   }
 
   if (holder != null) {
-    // A text reads as written, without a mark (D61).
+    // A text reads as written, without a mark.
     return (
       <span className="flex min-w-0 items-center gap-2 text-sm">
         {holder.kind === 'group' && (

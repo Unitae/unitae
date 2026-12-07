@@ -1,7 +1,7 @@
 import * as m from '~/i18n/paraglide/messages'
 import { EmailButton, EmailLayout, EmailText } from '~/shared/emails/EmailLayout'
 
-/** A repetition stopped, or an event kind deleted (D67, D78): the assignments one person no longer has. */
+/** A repetition stopped, or an event kind deleted: the assignments one person no longer has. */
 export default function ProgrammeAssignmentsCancelled({
   email = 'test@email.com',
   firstname = 'Jean',

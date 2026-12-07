@@ -29,9 +29,9 @@ interface SectionsProps {
   canFreeform: boolean
   /** The event the kind already has on the day refused. */
   existingId: number | undefined
-  /** Whom a « person » question may name (D60). */
+  /** Whom a « person » question may name. */
   people: PersonOption[]
-  /** What « Pour qui » offers (D81). */
+  /** What « Pour qui » offers. */
   audienceChoices: AudienceChoices
 }
 
@@ -179,7 +179,7 @@ export function CreationSingleSections(props: SectionsProps) {
           )}
         </FormSection>
       )}
-      {/* Who it is for (D81): its kind's default, set again when the kind changes; none on a kind counted (D80). */}
+      {/* Who it is for: its kind's default, set again when the kind changes; none on a kind counted. */}
       {(freeform || template?.audience != null) && (
         <FormSection title={m.audience_title()} description={m.audience_event_hint()}>
           <div className="col-span-full">
@@ -193,7 +193,7 @@ export function CreationSingleSections(props: SectionsProps) {
           </div>
         </FormSection>
       )}
-      {/* Its kind's questions, for a meeting created on its own (D15, D60). */}
+      {/* Its kind's questions, for a meeting created on its own. */}
       {template != null && !freeform && (
         <EventFieldInputs
           form={{ fields: template.fields, answers: [], people }}

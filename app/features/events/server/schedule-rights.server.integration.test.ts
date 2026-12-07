@@ -5,7 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 import { setScheduleResponsible } from '~/tests/helpers/schedule-responsible'
 
-// The rights per schedule, one `describe` per row of the plan's table.
+// The rights per schedule, one `describe` per row of the rights table.
 // A schedule's responsible is the role its template names (ScheduleTemplate.responsibleRoleId, the one Réglages writes); the congregation-wide rights reach every schedule. Against the database, in a
 // congregation of its own with the default templates, rolled back.
 
@@ -294,7 +294,7 @@ describe('Fill a schedule (items, assignees): « Attribuer », « Gérer », or 
   })
 })
 
-// The plan's row names « Gérer »; « Attribuer » starts one too, since filling a schedule is what starts it.
+// The row of filling a schedule names « Gérer »; « Attribuer » starts one too, since filling a schedule is what starts it.
 describe('Add a schedule: « Attribuer », « Gérer », or the responsible of that schedule template', () => {
   it('lets a responsible start their schedule on an event of a kind suggesting its template', async () => {
     await inCongregation(async ({ db, congregationId, programmeLead, dutyLead, midweekId }) => {
@@ -407,7 +407,7 @@ describe('Create an event of a kind: « Gérer », or the kind’s own responsib
     await inCongregation(
       async ({ db, congregationId, programmeLead, dutyLead, weekendLead, kindLead, nobody, midweekId }) => {
         expect(await responsibleKindIds(db, kindLead, congregationId)).toEqual([midweekId])
-        // A schedule's responsible gets no event right from it (D28 is gone).
+        // A schedule's responsible gets no event right from it.
         for (const lead of [programmeLead, dutyLead, weekendLead, nobody]) {
           expect(await responsibleKindIds(db, lead, congregationId)).toEqual([])
         }
@@ -448,7 +448,7 @@ describe('Change its date, hours, fields, kind: the same', () => {
   })
 })
 
-describe('Delete it: « Gérer », or the kind’s responsible (D54, replacing D50)', () => {
+describe('Delete it: « Gérer », or the kind’s responsible', () => {
   it('lets the kind’s responsible delete any event of their kind, whatever it holds, and no schedule’s responsible', async () => {
     await inCongregation(async fixture => {
       const { db, congregationId, programmeLead, dutyLead, weekendLead, kindLead, nobody, meeting } = fixture
@@ -501,7 +501,7 @@ describe('Publish / unpublish, until per-schedule publishing: « Publier », or 
     await inCongregation(async fixture => {
       const { db, congregationId, programmeLead, dutyLead, weekendLead, nobody, meeting } = fixture
       expect(await canPublishEvent(db, only(Permission.CanPublishPrograms), nobody, meeting, congregationId)).toBe(true)
-      // D31: the midweek duties are the services responsible's, so neither publishes the whole event until 5b.
+      // The midweek duties are the services responsible's, so neither publishes the whole event until 5b.
       expect(await canPublishEvent(db, nothing, programmeLead, meeting, congregationId)).toBe(false)
       expect(await canPublishEvent(db, nothing, dutyLead, meeting, congregationId)).toBe(false)
       expect(await canPublishEvent(db, nothing, weekendLead, await weekendMeeting(fixture), congregationId)).toBe(true)

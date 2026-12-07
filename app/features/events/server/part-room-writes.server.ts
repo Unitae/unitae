@@ -1,6 +1,6 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A part's rooms as its writers read them (parallel rooms R4): who holds each, and which is the main one.
+// A part's rooms as its writers read them: who holds each, and which is the main one.
 export const PART_ROOMS = {
   rooms: {
     select: {
@@ -16,7 +16,7 @@ export const PART_ROOMS = {
 
 export type RoomPeople = { assigneeId: number | null; assistantId: number | null; externalSpeakerId: number | null }
 
-/** Whether someone being put on a room already holds another room of the part: nobody twice (user, 2026-11-28). */
+/** Whether someone being put on a room already holds another room of the part: nobody twice. */
 export function inAnotherRoom(others: RoomPeople[], people: RoomPeople): boolean {
   const held = new Set(others.flatMap(row => [row.assigneeId, row.assistantId]).filter(id => id != null))
   const speakers = new Set(others.map(row => row.externalSpeakerId).filter(id => id != null))
@@ -28,7 +28,7 @@ export function inAnotherRoom(others: RoomPeople[], people: RoomPeople): boolean
 }
 
 /**
- * Writes who holds a part's room (parallel rooms R4, no dual-write): on its row, the item taking the part's own fields
+ * Writes who holds a part's room (no dual-write): on its row, the item taking the part's own fields
  * and its updatedAt (the board and the calendar feed read it); on the item for a part read before rooms (no row).
  * Answers the part as it now reads, its room's people in the place of its own.
  */
@@ -48,7 +48,7 @@ export async function writeRoom(
 }
 
 /**
- * Holds a new meeting part in its other rooms (parallel rooms R4: one item, a row per room), after the item is written:
+ * Holds a new meeting part in its other rooms (one item, a row per room), after the item is written:
  * its trigger gives the part its main room's row and removes any room no part is in, so each room is made with its row,
  * never before the item. A room keeps its template's place; one another part made already is found by its name. One
  * the item holds already is held once: two of the template's rooms can read alike in the writer's language (one named
@@ -74,7 +74,7 @@ export async function holdInRooms(
 /**
  * Programme parts written through their old rows bring their people on their item, which the trigger put on their first
  * row, made with it (a restore, the demo seed): their rows now hold them, and their items let them go, as the
- * rooms_contract migration did (parallel rooms R5). A duty keeps its own (it has no rows), and so does a part without
+ * rooms_contract migration did. A duty keeps its own (it has no rows), and so does a part without
  * one.
  */
 export async function clearPartPeopleOnItems(db: TransactionClient, congregationId: number): Promise<number> {

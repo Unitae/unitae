@@ -119,7 +119,7 @@ export async function applyKindResponsibles(
 /**
  * Deletes the schedule templates only this template suggests: they go with it, every item in them first. A schedule
  * template another type uses stays, with its items. The board documents choosing the templates going
- * are moved onto their schedules first (6c, rehomeScheduleTemplateChoice): returned, for the deletion's audit.
+ * are moved onto their schedules first (rehomeScheduleTemplateChoice): returned, for the deletion's audit.
  */
 export async function deleteTemplateScheduleTemplates(
   db: TransactionClient,

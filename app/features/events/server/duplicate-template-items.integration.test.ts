@@ -48,12 +48,12 @@ describe('duplicateTemplate', () => {
           const duties = await tx.scheduleTemplate.create({ data: { name: 'Accueil', kind: 'duty', congregationId } })
           await tx.eventKindScheduleTemplate.createMany({
             data: [
-              // Its duties filled in the event form (D59): the copy keeps it.
+              // Its duties filled in the event form: the copy keeps it.
               { eventKindId: kind.id, scheduleTemplateId: duties.id, order: 0, inForm: true, congregationId },
               { eventKindId: kind.id, scheduleTemplateId: programme.id, order: 1, congregationId },
             ],
           })
-          // A type's items are those of its schedule templates (D2): a part is written into the programme template.
+          // A type's items are those of its schedule templates: a part is written into the programme template.
           const part = { section: '', track: '', congregationId }
           await tx.templateItem.create({
             data: { ...part, name: 'Du modèle', order: 0, scheduleTemplateId: programme.id },

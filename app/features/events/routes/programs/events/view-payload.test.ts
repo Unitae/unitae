@@ -218,7 +218,7 @@ beforeEach(() => {
   state.templates = []
 })
 
-// A meeting holding two duties schedules (one per template its type uses, user 2026-11-27), each its own
+// A meeting holding two duties schedules (one per template its type uses), each its own
 // responsible's: a draft reaches only whoever fills that one, with its services and no other's.
 describe('the event page with two duties schedules', () => {
   it('sends a reader the draft duties schedule they fill, and nothing of the other', async () => {
@@ -272,7 +272,7 @@ describe('the event page with two duties schedules', () => {
 })
 
 describe('a schedule without a name', () => {
-  // Two unnamed duties schedules would both read « Services » (user, 2026-11-27).
+  // Two unnamed duties schedules would both read « Services ».
   it('reads as its template’s name, and as none when the template has none', async () => {
     state.secondDuties = 'published'
     state.secondUnnamed = true

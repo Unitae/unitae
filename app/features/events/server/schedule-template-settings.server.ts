@@ -4,7 +4,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 import { scheduleTemplateNameTaken } from './create-schedule-template.server'
 
-/** What Réglages › « Modèles de planning » saves on a schedule template (6a): a field left out is left as it is. */
+/** What Réglages › « Modèles de planning » saves on a schedule template: a field left out is left as it is. */
 export interface ScheduleTemplateChange {
   name?: string | null
   responsibleRoleId?: number | null
@@ -18,7 +18,7 @@ export type ScheduleTemplateRefusal = 'role' | 'name' | 'taken'
 
 /**
  * Saves a schedule template's name and responsible, as the page asks; null when the template is not the
- * congregation's. Nothing derives a schedule template from its kind any more (9e-1): its name and responsible are
+ * congregation's. Nothing derives a schedule template from its kind any more: its name and responsible are
  * what this writes (saveResponsible). Schedules already made keep their own names. Only what changes is written and audited: a role is checked, and written to the kinds,
  * only when it is not the one stored, so a stored role nobody may pick any more survives a rename.
  */

@@ -13,7 +13,7 @@ const LONG_DAY = { weekday: 'long', day: 'numeric', month: 'long' } as const
 const SHORT_DAY = { weekday: 'short', day: 'numeric', month: 'short' } as const
 
 /**
- * The week on a phone (user, 2026-12-04): its days one under the other, only those holding something, today named;
+ * The week on a phone: its days one under the other, only those holding something, today named;
  * each day's events of whole days first, then its events by hour. A row says its hours (its days, for an event of
  * several), its name, then its groups and state, with the grid's marks (dashed, grey) and the same menu for events for
  * groups merged. An event of whole days shows once, on its first day in the week, with its days.

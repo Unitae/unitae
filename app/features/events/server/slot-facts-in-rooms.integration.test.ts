@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// The assignment dialog's facts read the rooms (parallel rooms R4, before its writers): a turn in any room is a turn
+// The assignment dialog's facts read the rooms (before its writers): a turn in any room is a turn
 // on the part, and only the room being assigned is left out of « already at this meeting ». A part in two rooms, Paul
 // in the main room and Marc in « Salle B », on the fixture's meeting with one item and a row per room (and on its twin
 // of copies the week before). In a congregation of its own, rolled back.

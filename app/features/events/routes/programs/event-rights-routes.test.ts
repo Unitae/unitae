@@ -493,7 +493,7 @@ describe('a meeting’s rooms', () => {
     expect(state.done).toEqual([])
   })
 
-  // D54: the programme's structure is its template's responsible's, never the event's (its kind's responsible).
+  // The programme's structure is its template's responsible's, never the event's (its kind's responsible).
   it('takes a room change from whoever may change the programme, without the event right', async () => {
     state.answers.structure = true
     state.answers.schedule = true

@@ -3,7 +3,7 @@ import type { PartRoomView } from '~/features/events/model/part-room-view'
 import type { AssignedPart } from './EventAssignmentsPanel'
 import { asOpenedIn, partInRoom, partStops, roomOf } from './part-room-target'
 
-// A part as one of its rooms holds it (parallel rooms R4): what the assignment editor shows and writes for that room.
+// A part as one of its rooms holds it: what the assignment editor shows and writes for that room.
 const part = {
   id: 10,
   name: 'Lecture de la Bible',

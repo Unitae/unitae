@@ -186,7 +186,7 @@ export interface LastWeekMeeting {
 /**
  * The counted meetings of last week (Monday to Sunday, local time), for the line « Assistance la semaine passée » on
  * the programme: the total only, and only for a complete meeting — a half-entered one reads « — ». Read by everyone,
- * printed: the meetings for everyone only (D80), unlike the attendance pages, which hide nothing.
+ * printed: the meetings for everyone only, unlike the attendance pages, which hide nothing.
  */
 export async function listLastWeekAttendance(
   db: TransactionClient,

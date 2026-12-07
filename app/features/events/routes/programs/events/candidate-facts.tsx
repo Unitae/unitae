@@ -24,7 +24,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
   const currentUser = context.get(currentAccountContext)
   const eventId = requireParamId(params.eventId, '/programs')
   const url = new URL(request.url)
-  // Item ids, under names of their own (plan T12): a page the previous image rendered asks under the old names and
+  // Item ids, under names of their own: a page the previous image rendered asks under the old names and
   // reads nothing, never another item's facts.
   const partAssignmentId = parseOptionalId(url.searchParams.get('partItemId'))
   const serviceAssignmentId = parseOptionalId(url.searchParams.get('serviceItemId'))

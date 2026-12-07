@@ -4,7 +4,7 @@ import type { AssignedPart, UnassignTarget } from './EventAssignmentsPanel'
 import { PartDuration, PartRow } from './PartRow'
 import { partInRoom } from './part-room-target'
 
-// A part held in several rooms at the same time (parallel rooms R4, board « TourA-Salles-Reunion »): one line for the
+// A part held in several rooms at the same time (board « TourA-Salles-Reunion »): one line for the
 // part, its name, subject and duration, then a line per room with its people and its own actions.
 
 interface ParallelPartRowsProps {

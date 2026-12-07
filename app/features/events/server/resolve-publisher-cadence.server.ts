@@ -10,7 +10,7 @@ type Options = {
   userId: number
   event: { templateId: number | null; id: number; startDate: Date }
   congregationId: number
-  /** Whoever is choosing (D35). */
+  /** Whoever is choosing. */
   viewer: EventViewer
   excludePartAssignmentId: number | null
   excludeServiceAssignmentId: number | null
@@ -54,7 +54,7 @@ export async function resolvePublisherCadence(
       },
     })
     if (!current) return EMPTY_CADENCE
-    // Who is saved on the room being assigned: its row (parallel rooms R4 writes people there alone).
+    // Who is saved on the room being assigned: its row (parallel rooms the writers write people there alone).
     const room = roomBeingAssigned(current.rooms ?? [], roomId)
     const held = room ?? current
     const savedId = partSlot === 'assignee' ? held.assigneeId : held.assistantId

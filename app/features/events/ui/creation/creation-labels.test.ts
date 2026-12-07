@@ -25,7 +25,7 @@ const line = (rules: ReturnType<typeof rule>[], of: Partial<CreationTemplate> = 
     ...of,
   })
 
-// A kind has no day or hours of its own (D77): the card says what its repetitions do.
+// A kind has no day or hours of its own: the card says what its repetitions do.
 describe('templateLine', () => {
   it('says the usual day and hours of one repetition, or its days', () => {
     expect(line([rule(1, 4)])).toBe('Habituellement le jeudi · 19:00 – 20:45')

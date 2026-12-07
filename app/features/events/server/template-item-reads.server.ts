@@ -18,7 +18,7 @@ export interface TemplateItemKindFields {
 
 /**
  * An item's kind: a programme's items are parts, a duty schedule's duties. Every template item sits in a schedule template
- * (NOT NULL since PR 9e-2); the key fallback only answers a row handed in without its schedule template.
+ * (NOT NULL); the key fallback only answers a row handed in without its schedule template.
  */
 export function templateItemKind(item: TemplateItemKindFields): TemplateItemKind {
   if (item.scheduleTemplate?.kind === ScheduleKind.Programme) return 'part'

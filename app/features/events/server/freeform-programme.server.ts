@@ -9,7 +9,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { daysBetween } from '~/shared/utils/calendar-day'
 
 /**
- * « Autre évènement »: a few hours on its day, or whole days from its first day to its last (never counted, D23). The
+ * « Autre évènement »: a few hours on its day, or whole days from its first day to its last (never counted). The
  * hours are read only when `wholeDays` is false; the last day only when it is true.
  */
 export interface FreeformInput {

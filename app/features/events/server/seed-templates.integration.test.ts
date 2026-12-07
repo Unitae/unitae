@@ -48,7 +48,7 @@ describe('the default types of a fresh congregation', () => {
     }
 
     expect(found.items).toBeGreaterThan(0)
-    // Every item sits in a schedule template (NOT NULL since PR 9e-2): each is a part or a duty.
+    // Every item sits in a schedule template (NOT NULL): each is a part or a duty.
     expect(found.items).toBe(found.parts + found.duties)
     expect(found.parts).toBeGreaterThan(0)
     expect(found.duties).toBeGreaterThan(0)

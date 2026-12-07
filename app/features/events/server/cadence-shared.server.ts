@@ -38,7 +38,7 @@ export function toCadenceStatus(rawStatus: unknown): 'draft' | 'released' {
   return rawStatus === 'draft' ? 'draft' : 'released'
 }
 
-/** What a cadence row selects of its schedules: every one, its kind and status (an event has no status of its own, D64). */
+/** What a cadence row selects of its schedules: every one, its kind and status (an event has no status of its own). */
 export const PROGRAMME_SCHEDULE_SELECT = {
   schedules: { select: { kind: true, status: true } },
 } as const

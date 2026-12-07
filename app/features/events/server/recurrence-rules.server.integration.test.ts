@@ -12,7 +12,7 @@ vi.mock('~/shared/infra/logger.server', () => ({
   }),
 }))
 
-// A recurring kind gets its repetition from a restore of an older archive, at the archive's weekday and hours (since 8a-3a never from the kind's own columns), and its events their occurrences, under the runtime role: a
+// A recurring kind gets its repetition from a restore of an older archive, at the archive's weekday and hours (never from the kind's own columns), and its events their occurrences, under the runtime role: a
 // kind's first events on its weekday linked, those at other hours changed on their own, the other days left, a kind with
 // several repetitions linked to each, and a second run changing nothing. The cases pass the kind's own values as the
 // archive's. Each case in a congregation of its own, rolled back.
@@ -126,7 +126,7 @@ describe('syncKindRule', () => {
     expect(outcome.events).toEqual([
       { name: 'first', occurrenceDay: '2026-09-03', changedOnce: false, linked: true },
       { name: 'in step', occurrenceDay: '2026-12-03', changedOnce: false, linked: true },
-      // Made at 18:30 by hand: an event of its own (user, 2026-12-02).
+      // Made at 18:30 by hand: an event of its own.
       { name: 'other hours', occurrenceDay: null, changedOnce: false, linked: false },
       { name: 'wednesday', occurrenceDay: null, changedOnce: false, linked: false },
     ])

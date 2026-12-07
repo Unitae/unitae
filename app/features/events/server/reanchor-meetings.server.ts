@@ -9,7 +9,7 @@ import { formatTimeForInput } from '~/shared/utils/event-time'
  * repetition's hours in the new zone (their own local ones for one no repetition holds) — they were created in the old
  * one. Events someone prepared or changed on their own,
  * and meetings with counts, keep their hours. Every other event of whole days not yet over (under way too) keeps its own days, prepared or made
- * by hand (user, 2026-11-30): a day has no hours to keep, only its place in the calendar. Events with counts are left
+ * by hand: a day has no hours to keep, only its place in the calendar. Events with counts are left
  * as they are.
  */
 export async function reanchorEmptyMeetings(

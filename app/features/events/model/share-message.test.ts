@@ -49,7 +49,7 @@ describe('renderShareMessage', () => {
     expect(renderShareMessage(body, context({ topic: null }))).toBe('Lecture de la Bible')
   })
 
-  // Whole days have no time (D14): the word introducing it goes with it, in each language's default bodies.
+  // Whole days have no time: the word introducing it goes with it, in each language's default bodies.
   it('drops the word introducing a time left empty', () => {
     const at = (line: string) => renderShareMessage(line, { ...context(), date: 'lundi 7 décembre', time: null })
     expect(at('Tu as la prière le {{date}} à {{time}} ({{eventName}}).')).toContain('le lundi 7 décembre (')

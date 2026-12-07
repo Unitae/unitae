@@ -2,7 +2,7 @@ import { addDays, daysBetween, isCalendarDay, mondayOf } from '~/shared/utils/ca
 
 import type { ListPeriod } from './list-period'
 
-/** The events list's quick views (D64): what is ahead, what the reader may prepare, what is over. */
+/** The events list's quick views: what is ahead, what the reader may prepare, what is over. */
 export const LIST_VIEWS = ['upcoming', 'prepare', 'past'] as const
 export type ListView = (typeof LIST_VIEWS)[number]
 
@@ -58,7 +58,7 @@ function datesOf(params: URLSearchParams, weeks: number): ListPeriod | null {
 }
 
 /**
- * What the events list shows (D64, user 2026-12-04): « À venir » and « À préparer » from today to the end of the
+ * What the events list shows: « À venir » and « À préparer » from today to the end of the
  * eighth week, this one included; « Passés » from the Monday seven weeks back to today; « Afficher plus » eight more
  * weeks at a time. A dates filter takes the place of the weeks, and the view still applies within it.
  */

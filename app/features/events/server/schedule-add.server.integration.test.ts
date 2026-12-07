@@ -5,9 +5,9 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 import { setScheduleResponsible } from '~/tests/helpers/schedule-responsible'
 
-// Adding a schedule to an event (D39): from a schedule template, with its parts or duties, or empty; only of a kind
+// Adding a schedule to an event: from a schedule template, with its parts or duties, or empty; only of a kind
 // the event lacks, while it holds one schedule of each; a draft beside another, the event's status on an event holding
-// none (D52); never empty while the meeting awaits its programme. Who may: « Gérer », or the responsible of that
+// none; never empty while the meeting awaits its programme. Who may: « Gérer », or the responsible of that
 // template; an empty one is the managers'. Against the database, in a congregation of its own, rolled back.
 
 const adapter = new PrismaPg({
@@ -156,7 +156,7 @@ describe('addSchedule', () => {
     })
   })
 
-  // One programme per meeting; as many duties schedules as wanted, each template once (user, 2026-11-27).
+  // One programme per meeting; as many duties schedules as wanted, each template once.
   it('refuses a second programme and a duties template the meeting holds, and adds another duties schedule', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme, duties }) => {
       const programmeTemplate = await templateOf(db, programme.id)
@@ -227,7 +227,7 @@ describe('addSchedule, beside what the event holds', () => {
     })
   })
 
-  it('writes a part held in several rooms once, with a row per room in the template’s order (R4)', async () => {
+  it('writes a part held in several rooms once, with a row per room in the template’s order', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, programme }) => {
       const programmeTemplate = await templateOf(db, programme.id)
       const first = await db.templateItem.findFirstOrThrow({
@@ -289,7 +289,7 @@ describe('addSchedule, beside what the event holds', () => {
         [added.outcome === 'added' ? added.id : 0],
         congregationId,
       )
-      // The copy uses the same programme template (user, 2026-11-27): its rooms and its parts' rooms with it.
+      // The copy uses the same programme template: its rooms and its parts' rooms with it.
       const copy = await duplicateTemplate(db, midweekId, congregationId, actorId, {
         today: '2026-12-03',
         withRepetitions: false,
@@ -363,7 +363,7 @@ describe('addSchedule, beside what the event holds', () => {
   })
 })
 
-describe('canAddSchedule: « Gérer », or the responsible of that template (D39); an empty one is the managers’', () => {
+describe('canAddSchedule: « Gérer », or the responsible of that template; an empty one is the managers’', () => {
   it('lets each responsible add their own template only, and « Gérer » any', async () => {
     await withMeeting(async ({ db, congregationId, actorId, programmeLead, dutyLead, programme, duties }) => {
       const dutiesTemplate = await templateOf(db, duties.id)

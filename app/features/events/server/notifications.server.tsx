@@ -47,7 +47,7 @@ const ASSIGNMENT_PAYLOAD = z.object({
   // before it, and for a part in one room.
   room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).nullish(),
   role: z.enum(PROGRAMME_ROLES),
-  // The group its reader leads, when the duty is the group's (D24). Absent for a person's, and from notices queued before it.
+  // The group its reader leads, when the duty is the group's. Absent for a person's, and from notices queued before it.
   group: z.string().nullish(),
   // Told in one e-mail with the others of the same recipient and batch leaving with it: those the recurring-events job
   // publishes in a night, or a repetition's change gives or takes away. Absent from what a person does to one event, and
@@ -56,7 +56,7 @@ const ASSIGNMENT_PAYLOAD = z.object({
   // When the event starts, of a batch's « annulée »: given back before it leaves, at the same moment, it is told nobody.
   startsAt: z.string().nullish(),
   // Pre-resolved public URL (Board dynamic viewer or /board fallback). Baked
-  // into the payload at notify() time — see resolveProgrammeLink.
+  // into the payload at notify time — see resolveProgrammeLink.
   link: z.string(),
 })
 
@@ -230,7 +230,7 @@ export function readMovedPayload(stored: unknown): MovedAssignment[] {
   }
 }
 
-// A repetition's change of day or hours moved events whose schedule is published (D67): one e-mail per person, listing
+// A repetition's change of day or hours moved events whose schedule is published: one e-mail per person, listing
 // their moved assignments. Debounced like an assignment, so a change put right within the half hour is told once.
 const programmeAssignmentMoved = defineNotificationType({
   type: PROGRAMME_ASSIGNMENT_TYPE.moved,
@@ -304,7 +304,7 @@ export function readCancelledPayload(stored: unknown): CancelledNotice {
   }
 }
 
-// A repetition stopped, or an event kind deleted, took events with published schedules (D67, D78): one e-mail per
+// A repetition stopped, or an event kind deleted, took events with published schedules: one e-mail per
 // person, with their dates. Debounced like an assignment, so a repetition stopped again says it all at once.
 const programmeAssignmentsCancelled = defineNotificationType({
   type: PROGRAMME_ASSIGNMENT_TYPE.cancelled,
@@ -337,7 +337,7 @@ const programmeAssignmentsCancelled = defineNotificationType({
   },
 })
 
-// `manifest()` erases the payload generic so the central registry can iterate
+// `manifest` erases the payload generic so the central registry can iterate
 // definitions without narrowing to a union. See defineNotificationType docs.
 export const eventsNotifications = manifest(
   programmeAssignmentAssigned,

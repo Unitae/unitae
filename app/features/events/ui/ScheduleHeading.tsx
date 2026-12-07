@@ -13,7 +13,7 @@ import { formatPersonName } from '~/shared/utils/format-person-name'
 import { cn } from '~/shared/utils/utils'
 import { PublishUnfilledDialog } from './PublishUnfilledDialog'
 
-/** A schedule as its section on the event page shows it (D37, D43, D45: the reader sees only those they may). */
+/** A schedule as its section on the event page shows it (the reader sees only those they may). */
 export interface EventScheduleView {
   /** The template it was made from, none for a schedule made empty. */
   templateId?: number | null
@@ -21,9 +21,9 @@ export interface EventScheduleView {
   kind: string
   status: string
   name: string | null
-  /** Who answers for it, as its section names them; null for a schedule without one (D47). */
+  /** Who answers for it, as its section names them; null for a schedule without one. */
   responsible: PageResponsible | null
-  /** « Publier les programmes », or the responsible of its template (D8): may publish or withdraw it. */
+  /** « Publier les programmes », or the responsible of its template: may publish or withdraw it. */
   mayPublish: boolean
   /** A draft they may publish that publishing would not refuse (a programme still to give is): « Publier » shows. */
   publishable: boolean
@@ -55,13 +55,13 @@ export function ScheduleTitle({ schedule }: { schedule: EventScheduleView }) {
 }
 
 /**
- * Who answers for the schedule (D37): the role, then those its section names (the titulaire and the adjoints, the
+ * Who answers for the schedule: the role, then those its section names (the titulaire and the adjoints, the
  * other holders when there is neither), « vous » for the reader, or after them when the reader holds the role unnamed.
- * A schedule without a responsible shows no line: it is the managers' (D47).
+ * A schedule without a responsible shows no line: it is the managers'.
  */
 export function ScheduleResponsibleLine({ schedule }: { schedule: EventScheduleView }) {
   const { responsible } = schedule
-  // Without one, the section says nothing (the user's choice): the managers see to it (D47).
+  // Without one, the section says nothing (the user's choice): the managers see to it.
   if (responsible == null) return null
   const named = responsible.holders.some(holder => holder.you)
   // Each part ends with its separator, so a wrapped line on a phone never starts with « · ».
@@ -120,7 +120,7 @@ export function ScheduleStatusBadge({ schedule, fill }: { schedule: EventSchedul
  */
 export const PHONE_ONLY_DESCRIPTION = 'md:[&_h2+div:has(>[data-phone-only]:only-child)]:hidden'
 
-/** Its status and how full it is, and its own « Publier » or « Repasser en brouillon » for whoever may (D8). */
+/** Its status and how full it is, and its own « Publier » or « Repasser en brouillon » for whoever may. */
 export function ScheduleStatusControl({
   eventId,
   schedule,

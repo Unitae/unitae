@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 const ids = z.array(z.coerce.number().int().positive())
 
-/** « Changer le type » (D40): the new kind, the schedules kept and removed, the new kind's schedule templates added. */
+/** « Changer le type »: the new kind, the schedules kept and removed, the new kind's schedule templates added. */
 export const kindChangeSchema = z.strictObject({
   kindId: z.coerce.number().int().positive(),
   keep: ids,

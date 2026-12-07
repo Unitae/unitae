@@ -21,8 +21,8 @@ export function loader(_args: Route.LoaderArgs) {
 }
 
 /**
- * « Tout publier » (D43): every schedule of the event the person may publish, even on an event already published
- * while one is still a draft (D52); an event holding no schedule publishes as a whole.
+ * « Tout publier »: every schedule of the event the person may publish, even on an event already published
+ * while one is still a draft; an event holding no schedule publishes as a whole.
  */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const session = await getSession(request.headers.get('Cookie'))

@@ -29,7 +29,7 @@ export function loader(_args: Route.LoaderArgs) {
 }
 
 /**
- * « Changer le type » (D40): the meeting moves to another kind, keeping the schedules chosen and adding the new
+ * « Changer le type »: the meeting moves to another kind, keeping the schedules chosen and adding the new
  * kind's suggestions chosen. The assignees of a published schedule removed are told « Attribution annulée » once it
  * is done, about the meeting as they knew it.
  */

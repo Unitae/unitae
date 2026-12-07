@@ -38,7 +38,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     // template (each event filtered below).
     const mayPublishAny = await mayPublishInBulk(db, can, currentUser.id, congregationId)
     if (!mayPublishAny) throw redirect('/programs')
-    // One that is not for them (D35) is, to them, not found.
+    // One that is not for them is, to them, not found.
     return seenEventIds(db, await eventViewerOf(context, db), ids, congregationId)
   })
 

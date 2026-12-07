@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { EventFacts } from './EventFacts'
 
-// The event's answers under its title (D15): a stored value that is not what its sort expects (an older archive) is
+// The event's answers under its title: a stored value that is not what its sort expects (an older archive) is
 // shown as text, never a broken date or a link that is not http(s).
 
 const render = (facts: { name: string; type: string; value: string }[]) =>

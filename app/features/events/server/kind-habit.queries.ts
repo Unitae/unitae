@@ -1,7 +1,7 @@
 import { type KindHabit, kindHabit } from '~/features/events/model/kind-habit'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-/** Each kind's habit on `today`, read from its repetitions (D58, D77): one for every kind asked, repeated or not. */
+/** Each kind's habit on `today`, read from its repetitions: one for every kind asked, repeated or not. */
 export async function kindHabits(
   db: TransactionClient,
   kindIds: number[],

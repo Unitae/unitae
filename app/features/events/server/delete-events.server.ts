@@ -25,7 +25,7 @@ async function eventsWithCounts(db: TransactionClient, ids: number[], congregati
 /**
  * Removes the programme of events that must stay: their parts, services and schedules go — with the assignment notices
  * still waiting to be sent, as withdrawing does. The event and its attendance remain; an event holding no schedule has
- * nothing to show on a schedule document (author rule, 2026-12-06).
+ * nothing to show on a schedule document.
  */
 async function removeProgrammes(db: TransactionClient, ids: number[], congregationId: number, actorId: number) {
   if (ids.length === 0) return

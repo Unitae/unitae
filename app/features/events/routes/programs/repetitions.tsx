@@ -19,7 +19,7 @@ export const meta: Route.MetaFunction = () => [{ title: m.repetitions_meta_title
 
 /**
  * « Répétitions »: « Gérer » sees every kind's repetitions, a kind's own responsible theirs; a
- * schedule's responsible has no access (D28, D50 gone). Read only until the repetition form.
+ * schedule's responsible has no access. Read only until the repetition form.
  */
 export function loader({ request, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)

@@ -2,7 +2,7 @@ import { EventStatus } from '~/features/events/model/event-status.type'
 
 // An event's schedules: its programme (parts) and its duty schedules (duties, the « services » of today), each made
 // from a schedule template when there is one, and published on its own. An event has one of each at most, and no
-// status of its own (D64). The values are pinned in SQL
+// status of its own. The values are pinned in SQL
 // (ScheduleTemplate_kind_check, Schedule_kind_check, Schedule_status_check): a new one needs a migration.
 
 export const ScheduleKind = {
@@ -39,14 +39,14 @@ export const SCHEDULE_ORDER: Readonly<Record<ScheduleKind, number>> = {
 }
 
 /**
- * An item's status in the words the screens read until they draw each schedule (5c): released when its schedule is
+ * An item's status in the words the screens read until they draw each schedule: released when its schedule is
  * published, a draft otherwise, an item outside any schedule included (members never see it).
  */
 export function itemStatusFor(scheduleStatus: string | null | undefined): EventStatus {
   return scheduleStatus === ScheduleStatus.Published ? EventStatus.Released : EventStatus.Draft
 }
 
-/** A schedule template « Ajouter un planning » offers (D39). */
+/** A schedule template « Ajouter un planning » offers. */
 export interface ScheduleAddOption {
   id: number
   name: string | null
@@ -72,7 +72,7 @@ export interface ScheduleAddOptions {
   asResponsible?: boolean
 }
 
-/** A kind « Changer le type » offers (D40), with the schedule templates it suggests, in its order. */
+/** A kind « Changer le type » offers, with the schedule templates it suggests, in its order. */
 export interface KindChangeOption {
   id: number
   name: string

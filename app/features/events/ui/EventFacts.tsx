@@ -2,7 +2,7 @@ import { FactList } from '@unitae/ui'
 import { isLocalDay, isWebLink } from '~/features/events/model/kind-field.type'
 import { getLocale } from '~/i18n/paraglide/runtime'
 
-/** An answered question as the event's page shows it (D15): a person by their name. */
+/** An answered question as the event's page shows it: a person by their name. */
 export interface EventFact {
   name: string
   type: string

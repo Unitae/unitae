@@ -4,7 +4,7 @@ import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// A programme template's rooms (parallel rooms, docs/product/events.md#rooms): places where parts happen at
+// A programme template's rooms (docs/product/events.md#rooms): places where parts happen at
 // the same time, declared once in the template. The main room (`key: 'main'`) comes with the template and stays; a
 // part is held in the main room alone (for the whole congregation), or in several rooms, the main room among them.
 

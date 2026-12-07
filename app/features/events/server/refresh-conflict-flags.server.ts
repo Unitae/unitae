@@ -58,7 +58,7 @@ async function reflag(
   // Fetch every affected row up front rather than per event. The previous shape issued
   // one parts query, one services query and two absence lookups PER EVENT PER ROW, so a
   // single absence edit could fan out into dozens of round trips.
-  // A part's people are on its room rows (parallel rooms R4, no dual-write): each room it holds is flagged on its own.
+  // A part's people are on its room rows (no dual-write): each room it holds is flagged on its own.
   const rooms = await db.itemRoom.findMany({
     where: {
       congregationId,

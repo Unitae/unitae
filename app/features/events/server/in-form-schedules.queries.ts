@@ -4,10 +4,10 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import type { Permission } from '~/shared/types/permission'
 
 /**
- * The event's schedules « Modifier la réunion » fills in place (D59): its duties schedules made from a schedule template
+ * The event's schedules « Modifier la réunion » fills in place: its duties schedules made from a schedule template
  * its kind marks « Dans le formulaire », each one the reader may fill (scheduleRightsFor: every duties schedule, or
  * those it answers for, in a fixed number of queries). A schedule the reader may not fill is left out, its drafts
- * included (D45). Each with its title: its own name, else its template's. In the event's order; none for an event with
+ * included. Each with its title: its own name, else its template's. In the event's order; none for an event with
  * no kind.
  */
 export async function inFormSchedules(
@@ -36,7 +36,7 @@ export async function inFormSchedules(
     .map(schedule => ({ id: schedule.id, name: schedule.name ?? schedule.scheduleTemplate?.name ?? null }))
 }
 
-/** Whether a kind fills some duties schedule in the event form (D59): « Créer un nouvel évènement » then opens
+/** Whether a kind fills some duties schedule in the event form: « Créer un nouvel évènement » then opens
  * that form. */
 export async function kindFillsInForm(db: TransactionClient, kindId: number, congregationId: number): Promise<boolean> {
   const link = await db.eventKindScheduleTemplate.findFirst({

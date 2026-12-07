@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { createKindField } from '~/features/events/index.server'
 import { disconnect, type Fixture, inCongregation } from '../../../server/kind-fields.test-fixture'
 
-// « Modifier la réunion » and « Créer un nouvel évènement » save the kind's questions from the form (D15, D60). Against the
+// « Modifier la réunion » and « Créer un nouvel évènement » save the kind's questions from the form. Against the
 // database, rolled back.
 
 const { saveEventFieldAnswers } = await import('./_event-field-answers.server')

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { answersFrom } from './_event-field-answers.server'
 
-// What « Modifier la réunion » sends for the kind's questions (D15, D60): one field per question, `field-<id>`.
+// What « Modifier la réunion » sends for the kind's questions: one field per question, `field-<id>`.
 
 const form = (fields: Record<string, string>) => {
   const data = new FormData()

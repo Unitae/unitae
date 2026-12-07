@@ -14,7 +14,7 @@ interface RepetitionChangeListProps {
 }
 
 /**
- * « Prochains évènements » beside the repetition form (board TourB-Repetition, D57): what the change does to each coming
+ * « Prochains évènements » beside the repetition form (board TourB-Repetition): what the change does to each coming
  * event, and whether the prepared ones follow.
  */
 export function RepetitionChangeList({

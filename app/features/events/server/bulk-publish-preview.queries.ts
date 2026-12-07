@@ -17,7 +17,7 @@ import { programmeCountsOf } from './template-item-reads.server'
 // What bulk « Publier » announces before it runs (design round A, « TourA-Publier-Lot »): each draft schedule of the
 // selection in the bucket publishEvent puts it in, by the same rights (publishableScheduleIds) and the same refusals
 // (scheduleRefusal). A read: the selection may change before the person confirms, and the toast after publishing
-// stays what happened. Only what the event page would show its reader (D45): a meeting they may not open, or a draft
+// stays what happened. Only what the event page would show its reader: a meeting they may not open, or a draft
 // schedule they may not see, is left out, not even named.
 
 export async function bulkPublishPreview(
@@ -90,7 +90,7 @@ export async function bulkPublishPreview(
   }
 
   for (const event of events) {
-    // An event holding no schedule has nothing to publish (D46, D64): it is not in the preview.
+    // An event holding no schedule has nothing to publish: it is not in the preview.
     if (event._count.schedules === 0) continue
     const rights = pageRights(event.id)
     const meeting = { eventId: event.id, eventName: event.name, startDate: event.startDate }

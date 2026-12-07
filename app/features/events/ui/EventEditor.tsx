@@ -223,7 +223,7 @@ export function EventEditor({
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-6">
-          {/* « Modifier la réunion »: the meeting's own fields alone; each schedule has its page (D38, the user's choice). */}
+          {/* « Modifier la réunion »: the meeting's own fields alone; each schedule has its page (the user's choice). */}
           {focus == null && (
             <EventInfoPanel
               event={event}

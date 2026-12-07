@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, eventDatesOf, formatDays, formatEventWhen, lastDayOf } from './event-days'
 
-// An event's dates from its kind (D14, D59): a moment in the day at the kind's hours, or whole days from 00:00 on its
+// An event's dates from its kind: a moment in the day at the kind's hours, or whole days from 00:00 on its
 // first day to 23:59 on its last, in the congregation's zone.
 
 const PARIS = 'Europe/Paris'
@@ -38,7 +38,7 @@ describe('eventDatesOf', () => {
       endDate: new Date('2026-12-06T22:59:00Z'),
       allDay: true,
     })
-    // A convention lasting a day longer than its kind (D59).
+    // A convention lasting a day longer than its kind.
     expect(eventDatesOf(week, '2026-11-30', PARIS, '2026-12-07').endDate).toEqual(new Date('2026-12-07T22:59:00Z'))
   })
 

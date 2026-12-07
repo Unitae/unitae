@@ -56,7 +56,7 @@ export interface PlannedEvent extends EventDates {
  * Where a change asked for from `from` starts, and whether the repetition itself changes: it does from its first day or
  * before, and otherwise ends the day before while another takes over. One event a week: in a week where only one of the
  * old and the new weekday is still to come on that date, the old one keeps its event and the change starts the Monday
- * after (user, 2026-12-02), so no week is skipped, none has two, and nothing moves before the date.
+ * after, so no week is skipped, none has two, and nothing moves before the date.
  */
 export function changeStart(
   rule: { weekDay: number; validFrom: string },

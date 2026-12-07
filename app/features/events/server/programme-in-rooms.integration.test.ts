@@ -4,8 +4,8 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// One line per part reads its main room (parallel rooms R4, before its writers): the meeting page's data and the
-// archive read a part's people from its rows, which R4's writers write alone (no dual-write). On the rooms fixture's
+// One line per part reads its main room (before its writers): the meeting page's data and the
+// archive read a part's people from its rows, which the writers write alone (no dual-write). On the rooms fixture's
 // meeting with one item and a row per room, Paul holds the main room and Marc « Salle B »; a part in one room whose row
 // holds Jean, unlike its item, reads Jean. In a congregation of its own, rolled back.
 

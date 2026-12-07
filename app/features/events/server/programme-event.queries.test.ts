@@ -51,7 +51,7 @@ describe('findProgrammeEvent', () => {
   })
 })
 
-// Whether an event's kind counts in attendance, when its events last one day (D23).
+// Whether an event's kind counts in attendance, when its events last one day.
 describe('eventKindCounts', () => {
   it('says a counted kind counts, and an uncounted one does not', async () => {
     expect(await eventKindCounts(db, 7, 10)).toBe(true)

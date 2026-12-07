@@ -39,9 +39,9 @@ const logger = createLogger('event-editor')
 
 /**
  * The editor's data. « Modifier la réunion » (no focus) edits the event's own fields, for whoever may change the event
- * (its kind's responsible, D54): it gets no schedule and no item, whose drafts the caller may not see, but the
- * duties of the in-form schedules the caller fills, apart (`inForm`, D59).
- * « Modifier le planning » (`focusId`, D38) edits one schedule's structure, for « Gérer » or its template's
+ * (its kind's responsible): it gets no schedule and no item, whose drafts the caller may not see, but the
+ * duties of the in-form schedules the caller fills, apart (`inForm`).
+ * « Modifier le planning » (`focusId`) edits one schedule's structure, for « Gérer » or its template's
  * responsible: it gets that schedule and its items alone, and the programme's rooms when it is the programme.
  */
 export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' | 'context'>, focusId: number | null) {
@@ -203,7 +203,7 @@ type Can = (permission: Permission) => boolean
 
 /**
  * What the editor edits, refused otherwise: the event's own fields (no focus) for whoever may change the event (its
- * kind's responsible, D54); a schedule's structure (`focusId`) for « Gérer » or its template's responsible, who fill it
+ * kind's responsible); a schedule's structure (`focusId`) for « Gérer » or its template's responsible, who fill it
  * too: assigning alone never changes it. Null for the event's own fields, the schedule otherwise.
  */
 async function editedPart(

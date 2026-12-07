@@ -137,7 +137,7 @@ describe('createRepetition', () => {
       fieldValues: { [f.place]: { value: 'Salle du Royaume', memberId: null } },
       assignees: { [f.conductor]: f.alain },
     })
-    // Told when a schedule of theirs is published, as any assignee is (user, 2026-12-04).
+    // Told when a schedule of theirs is published, as any assignee is.
     expect(notices).toEqual([])
     expect(audited).toEqual([expect.objectContaining({ action: 'recurrence_rule.created', entityId: rule.id })])
   })
@@ -155,7 +155,7 @@ describe('createRepetition', () => {
     expect(created).toBeNull()
   })
 
-  // A type lasting more than a week may come back every week (user, 2026-12-03).
+  // A type lasting more than a week may come back every week.
   it('is given to a kind lasting more than a week', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)

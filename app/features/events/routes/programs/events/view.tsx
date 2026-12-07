@@ -166,7 +166,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
       template: programmeTemplate(event.template),
     })
     // The template each schedule was made from: « Changer le type » never adds a template the meeting holds, and a
-    // schedule without a name reads as its template's (user, 2026-11-27).
+    // schedule without a name reads as its template's.
     const templateOf = new Map(
       (
         await db.schedule.findMany({

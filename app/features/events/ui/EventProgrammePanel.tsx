@@ -39,7 +39,7 @@ export type PartAssignment = {
   presetId: number | null
   allowedSpeakerRoleIds: number[]
   allowedReaderRoleIds: number[]
-  /** Its rooms (parallel rooms R4): held in several, it is one row in its section with « 2 salles ». */
+  /** Its rooms: held in several, it is one row in its section with « 2 salles ». */
   place?: MeetingPartPlace | null
 }
 

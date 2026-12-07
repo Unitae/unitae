@@ -17,7 +17,7 @@ export interface CancelledAssignment {
 }
 
 /**
- * The assignments of the coming events given that their people were told of, in the events' order (D67): those of a
+ * The assignments of the coming events given that their people were told of, in the events' order: those of a
  * published schedule, but any whose first notice still waits. A draft's people never heard of theirs, and an event gone by
  * is nobody's news. Before the events are deleted.
  */

@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A type using several duties templates (user, 2026-11-27): a new meeting gets one schedule per template, each with its
+// A type using several duties templates: a new meeting gets one schedule per template, each with its
 // template's services; the type's own services not placed yet join the first. The counts and the creation form say so
 // before anything is created. In a congregation of its own, rolled back.
 
@@ -68,7 +68,7 @@ describe('a type using several duties templates', () => {
               congregationId,
             },
           })
-          // A template item belongs to its schedule template alone (D2): there is no item of the type itself.
+          // A template item belongs to its schedule template alone: there is no item of the type itself.
           const service = (name: string, order: number, scheduleTemplateId: number) =>
             tx.templateItem.create({
               data: { name, key: `${name}-${stamp}`, order, scheduleTemplateId, congregationId },

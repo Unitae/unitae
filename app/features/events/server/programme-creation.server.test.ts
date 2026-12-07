@@ -114,7 +114,7 @@ beforeEach(() => {
   vi.mocked(db.event.createMany).mockResolvedValue({ count: 1 })
   vi.mocked(db.event.findMany).mockResolvedValue([] as never)
   vi.mocked(db.event.findFirst).mockResolvedValue(null as never)
-  // A template's services go into a duties schedule of its own (user, 2026-11-27): one here.
+  // A template's services go into a duties schedule of its own: one here.
   vi.mocked(eventScheduleId).mockResolvedValue(DUTY_SCHEDULE)
   vi.mocked(eventScheduleOfTemplate).mockResolvedValue(DUTY_SCHEDULE)
   vi.mocked(eventSchedulesOf).mockImplementation(async (_db, _eventId, kinds) => ({
@@ -264,7 +264,7 @@ describe('createProgrammeOnDay', () => {
     expect(dayOf(events[0]?.startDate ?? new Date(0), MARTINIQUE)).toBe('2027-01-19')
   })
 
-  // The form gives any kind its own hours or last day, prefilled (user, 2026-12-02).
+  // The form gives any kind its own hours or last day, prefilled.
   it('creates the event at the hours given instead', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(MIDWEEK as never))
     const events = recordEvents()

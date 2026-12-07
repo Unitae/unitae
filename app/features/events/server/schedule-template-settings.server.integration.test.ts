@@ -160,7 +160,7 @@ describe('updateScheduleTemplate', () => {
       await updateScheduleTemplate(db, programme.id, { responsibleRoleId: roleId }, congregationId, actorId)
 
       expect(await roleOf(programme.id)).toBe(roleId)
-      // A duties template answers for itself: without its own responsible it is the managers' (user, 2026-11-24).
+      // A duties template answers for itself: without its own responsible it is the managers'.
       expect(await roleOf(duties.id)).toBeNull()
 
       await updateScheduleTemplate(db, programme.id, { responsibleRoleId: null }, congregationId, actorId)

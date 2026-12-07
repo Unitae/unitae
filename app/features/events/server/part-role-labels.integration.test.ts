@@ -49,7 +49,7 @@ function seedTemplate(key: string): Promise<SeedTemplateResult> {
     const template = await tx.eventTemplate.create({
       data: { name: `Midweek ${key}`, key, congregationId: congId },
     })
-    // The parts are the kind's programme items: its first schedule template of the sort holds them (9e-1).
+    // The parts are the kind's programme items: its first schedule template of the sort holds them.
     const scheduleTemplateId = (await ensureKindScheduleTemplate(
       tx as never,
       template.id,

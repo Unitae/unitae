@@ -5,7 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
 // A programme's parts read with their rooms (ITEM_ROOMS) through `partsInRooms`: a meeting holding copies (today's
-// writers) and the same meeting with one item and a row per room (R4's) read alike. In a congregation of its own,
+// writers) and the same meeting with one item and a row per room (the new shape) read alike. In a congregation of its own,
 // rolled back.
 
 const testDb = new PrismaClient({

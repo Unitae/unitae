@@ -125,6 +125,6 @@ export function withDuty(duty: Parameters<typeof dutyHolder>[0] & DutyHolderKind
   }
 }
 
-/** As it reads everywhere, on screen and on paper: a group in capitals, a text as written (D61: unmarked). */
+/** As it reads everywhere, on screen and on paper: a group in capitals, a text as written (unmarked). */
 export const dutyHolderLabel = (holder: DutyHolder): string =>
   holder.kind === 'group' ? formatGroupName(holder.name) : holder.text

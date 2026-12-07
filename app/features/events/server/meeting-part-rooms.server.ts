@@ -30,7 +30,7 @@ export interface FreedPart {
 
 export type MeetingPartRoomsOutcome =
   | { outcome: 'saved'; freed: FreedRoom[] }
-  // `copy`: a part of a meeting created before R4, an item per room; its rooms are its copies until they are merged.
+  // `copy`: a part of a meeting created before , an item per room; its rooms are its copies until they are merged.
   | { outcome: 'not-found' | 'foreign-room' | 'copy' }
 
 /**
@@ -122,8 +122,8 @@ export async function setMeetingPartRooms(
 }
 
 /**
- * Whether a part is one of an older meeting's copies (an item per room, R3): outside the main room, or the main room's
- * copy beside others sharing its section and order. A part created since R4 is one item, alone in its place.
+ * Whether a part is one of an older meeting's copies (an item per room): outside the main room, or the main room's
+ * copy beside others sharing its section and order. A part created since the rooms arrived is one item, alone in its place.
  */
 async function isCopy(
   db: TransactionClient,

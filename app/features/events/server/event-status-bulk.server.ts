@@ -1,5 +1,5 @@
-// Bulk orchestrators for release / unrelease: « Tout publier » and « Tout retirer » (D43) on each selected event, or
-// only what the list's confirmation announced (D42), each in its own withScope so a slow or failing event does not eat
+// Bulk orchestrators for release / unrelease: « Tout publier » and « Tout retirer » on each selected event, or
+// only what the list's confirmation announced, each in its own withScope so a slow or failing event does not eat
 // the batch tx budget; per-event failures land in a `failed` bucket instead of aborting the loop.
 
 import { withScope } from '~/shared/infra/db.server'
@@ -17,7 +17,7 @@ import { fireReleaseNotifications, type ReleaseNotificationContext } from './eve
 const logger = createLogger('event-status')
 
 /**
- * What the list's confirmation announced (D42): the schedules it named. Without it, each event acts as « Tout publier » /
+ * What the list's confirmation announced: the schedules it named. Without it, each event acts as « Tout publier » /
  * « Tout retirer ».
  */
 export interface BulkAnnounced {
@@ -87,7 +87,7 @@ export async function bulkReleaseEvents(
       out.notFound.push(id)
       continue
     }
-    // Nothing to publish: an event holding no schedule is in no bucket and no count (author rule, 2026-12-06).
+    // Nothing to publish: an event holding no schedule is in no bucket and no count.
     if ('holdsNoSchedule' in result) continue
     if ('refused' in result) {
       out.refused.push(id)

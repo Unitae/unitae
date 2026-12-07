@@ -101,7 +101,7 @@ describe('getTemplateById', () => {
     expect(result).toBeNull()
   })
 
-  // A type holds no responsibles of its own besides D54's: its schedule templates carry theirs.
+  // A type holds no responsibles of its own apart from the kind's own responsible: its schedule templates carry theirs.
   it('reads no old type-level responsibles', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(null as never)
 

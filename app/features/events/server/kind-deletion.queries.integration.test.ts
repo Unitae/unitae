@@ -8,7 +8,7 @@ import {
   type Tx,
 } from '~/tests/fixtures/stoppable-repetition'
 
-// What « Supprimer… » says of an event kind (D67, D79): how many of its events go, to come and past, and who is told; the
+// What « Supprimer… » says of an event kind: how many of its events go, to come and past, and who is told; the
 // deletion itself is delete-template.server.integration.test.ts. Under the runtime role, rolled back.
 
 const testDb = stoppableDb()

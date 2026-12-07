@@ -5,9 +5,9 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 import { setItemPeople } from '~/tests/helpers/part-people'
 
-// « Tout publier » and « Tout retirer » (D43): every schedule of an event the person may publish, the others left as
-// they are and counted; an event already published still publishes a schedule left a draft (D52). An event holding no
-// schedule publishes as a whole, as it always has (D46). Against the database, in a congregation of its own, rolled
+// « Tout publier » and « Tout retirer »: every schedule of an event the person may publish, the others left as
+// they are and counted; an event already published still publishes a schedule left a draft. An event holding no
+// schedule publishes as a whole, as it always has. Against the database, in a congregation of its own, rolled
 // back.
 
 const adapter = new PrismaPg({
@@ -123,7 +123,7 @@ afterAll(async () => {
 })
 
 describe('publishableScheduleIds', () => {
-  it('gives « Publier » every schedule, and a responsible the schedules of their template only (D8)', async () => {
+  it('gives « Publier » every schedule, and a responsible the schedules of their template only', async () => {
     await withMeeting(
       async ({ db, congregationId, actorId, programmeLead, dutyLead, meetingId, programme, duties }) => {
         const of = (can: Can, userId: number) => publishableScheduleIds(db, can, userId, [meetingId], congregationId)
@@ -202,13 +202,13 @@ describe('publishEvent, « Tout publier »', () => {
     })
   })
 
-  it('publishes nothing on an event holding no schedule, for whoever may publish (D46, D64)', async () => {
+  it('publishes nothing on an event holding no schedule, for whoever may publish', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
       // An « Autre évènement »: no kind, so no programme to wait for, and no schedule.
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
       await db.event.update({ where: { id: meetingId }, data: { templateId: null } })
 
-      // Counted nowhere: neither released, blocked nor awaiting (author rule, 2026-12-06).
+      // Counted nowhere: neither released, blocked nor awaiting.
       expect(await publishEvent(db, nothing, actorId, meetingId, congregationId)).toEqual({ holdsNoSchedule: true })
       expect(await publishEvent(db, publishes, actorId, meetingId, congregationId)).toEqual({ holdsNoSchedule: true })
       expect(await db.schedule.count({ where: { eventId: meetingId } })).toBe(0)
@@ -222,7 +222,7 @@ describe('publishEvent, « Tout publier »', () => {
   })
 })
 
-// The list's bulk « Publier » confirms what it announced (D42): only those schedules publish, a schedule turned draft
+// The list's bulk « Publier » confirms what it announced: only those schedules publish, a schedule turned draft
 // since, or an event left out, stays as it is.
 describe('publishEvent and unpublishEvent, limited to what was announced', () => {
   it('publishes only the schedules announced', async () => {
@@ -249,7 +249,7 @@ describe('publishEvent and unpublishEvent, limited to what was announced', () =>
     })
   })
 
-  it('publishes and withdraws nothing on an event holding no schedule, announced or not (D46, D64)', async () => {
+  it('publishes and withdraws nothing on an event holding no schedule, announced or not', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
       // An « Autre évènement »: no kind, so no programme to wait for, and no schedule.
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
@@ -283,7 +283,7 @@ describe('unpublishEvent, « Tout retirer »', () => {
     })
   })
 
-  it('withdraws nothing from an event holding no schedule, and refuses whoever may not (D46, D64)', async () => {
+  it('withdraws nothing from an event holding no schedule, and refuses whoever may not', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
 
@@ -359,7 +359,7 @@ describe('publishActionsFor, what the screens offer', () => {
     })
   })
 
-  it('offers nothing on an event holding no schedule: it has nothing to publish or withdraw (D46, D64)', async () => {
+  it('offers nothing on an event holding no schedule: it has nothing to publish or withdraw', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
       await db.schedule.deleteMany({ where: { eventId: meetingId } })
       const offers = await publishActionsFor(db, publishes, actorId, [{ id: meetingId }], congregationId)

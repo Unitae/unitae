@@ -4,9 +4,9 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// A person's assignments read from the rooms (parallel rooms R3): Jean is the speaker of the first part in « Salle B »,
+// A person's assignments read from the rooms: Jean is the speaker of the first part in « Salle B »,
 // on a meeting of copies (an item per room, as the app writes it today) and on the same meeting with one item and a
-// row per room (R4's shape). Every reader that finds a person's parts finds his on both, as the speaker, with his
+// row per room (the one-item-per-room shape). Every reader that finds a person's parts finds his on both, as the speaker, with his
 // conflict. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
@@ -233,7 +233,7 @@ describe('a person in another room', () => {
     // The flagged room's people on both meetings, Jean and his second speaker Luc, as a flagged copy counts them.
     expect(read.responsible.count).toBe(4)
     expect(read.responsible.names).toEqual([expect.stringContaining('Jean'), expect.stringContaining('Luc')])
-    // The next meeting is the copies' one, drafted just above: it appears (D64, an event has no status), but its programme
+    // The next meeting is the copies' one, drafted just above: it appears (an event has no status), but its programme
     // shows only what is published, so nothing of Jean's part on it (dashboard: « Prochaine réunion »).
     expect(read.nextMeeting).toEqual([])
     // The dashboard's « away on a day you have a part » notice, from the room's flag.

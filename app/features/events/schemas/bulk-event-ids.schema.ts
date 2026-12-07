@@ -11,8 +11,8 @@ const ids = z.array(z.number().int().positive())
 export const bulkEventIdsSchema = z.object({
   ids: ids.min(1).max(BULK_EVENT_IDS_MAX),
   /**
-   * What the list's confirmation announced (D42): the schedules it named. Absent, each event acts as « Tout publier » /
-   * « Tout retirer ». An event holding no schedule has nothing to publish or withdraw (D64).
+   * What the list's confirmation announced: the schedules it named. Absent, each event acts as « Tout publier » /
+   * « Tout retirer ». An event holding no schedule has nothing to publish or withdraw.
    */
   announced: z.object({ scheduleIds: ids.max(BULK_EVENT_IDS_MAX * 8) }).optional(),
 })

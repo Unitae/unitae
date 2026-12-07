@@ -35,7 +35,7 @@ function when(programme: ProgrammeRowData, timeZone: string): string {
 /**
  * An event on one line (TourB-Liste): its day and time, its kind's colour, its name with the repeat marker, and a chip
  * for each schedule the reader sees; « Ajouter un planning » on an event holding none. Events of whole days lead their
- * week on a light ground (D66). Its name opens the event; on a phone it takes two lines and no box.
+ * week on a light ground. Its name opens the event; on a phone it takes two lines and no box.
  */
 export function ProgrammeRow({ programme, selectionColumn, selected, onToggle, timeZone }: ProgrammeRowProps) {
   const date = when(programme, timeZone)

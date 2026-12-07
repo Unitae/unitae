@@ -37,11 +37,11 @@ export interface ListRights {
 }
 
 /**
- * An event's row on the events list for one reader (D64: every event they may see is listed). Its chips are the
+ * An event's row on the events list for one reader (every event they may see is listed). Its chips are the
  * schedules they see (maySeeSchedule): a draft only for who may publish or fill it. Absences count for who may reassign
- * them, before the event only. « À préparer » (D64) holds what this reader can prepare: a draft they may publish, a slot
+ * them, before the event only. « À préparer » holds what this reader can prepare: a draft they may publish, a slot
  * they may fill, someone absent they may replace. « Ajouter un planning » shows on an event holding no schedule at all,
- * seen or not (D65), until it ends.
+ * seen or not, until it ends.
  */
 export function listRow({
   event,
@@ -92,7 +92,7 @@ export function listRow({
       mayPublish: publishable.has(schedule.id),
     }
   })
-  // An event holding no schedule has nothing to publish (D46, D64): only its schedules are prepared.
+  // An event holding no schedule has nothing to publish: only its schedules are prepared.
   const toPrepare =
     !over &&
     seen.some((schedule, index) => {

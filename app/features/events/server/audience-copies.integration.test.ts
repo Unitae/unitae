@@ -293,7 +293,7 @@ describe('a repetition', () => {
     }
   })
 
-  // D21: what one event changes for itself is its own.
+  // What one event changes for itself is its own.
   it('leaves an event its own audience', async () => {
     const outcome = await inAudienceCongregation(async f => {
       await held(f)

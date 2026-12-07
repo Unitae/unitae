@@ -26,7 +26,7 @@ export interface UnassignTarget {
   id: number
   name: string
   assigneeName: string
-  /** The room freed, for a part held in several rooms (parallel rooms R4); none, its only or main room. */
+  /** The room freed, for a part held in several rooms; none, its only or main room. */
   roomId?: number | null
 }
 

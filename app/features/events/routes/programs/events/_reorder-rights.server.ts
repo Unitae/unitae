@@ -7,7 +7,7 @@ import { Permission } from '~/shared/types/permission'
 const logger = createLogger('reorder-rights')
 
 /**
- * Whether the caller may reorder the items of the event's schedules of that kind (user, 2026-11-30): ordering is a
+ * Whether the caller may reorder the items of the event's schedules of that kind: ordering is a
  * schedule's structure, « Gérer »'s or its template's responsible's (canChangeSchedule), never « Attribuer » alone. A
  * duties reorder naming its schedule asks for that one; naming none, for every duties schedule of the event; a named schedule
  * that isn't one of the event's of that kind is refused to all. An event holding none of that kind is the managers' alone.

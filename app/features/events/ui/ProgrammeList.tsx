@@ -36,7 +36,7 @@ interface ProgrammeListProps {
 }
 
 /**
- * The events, week by week (D64, D66; TourB-Liste): « À venir », « À préparer » and « Passés » over eight weeks with
+ * The events, week by week (TourB-Liste): « À venir », « À préparer » and « Passés » over eight weeks with
  * « Afficher plus », or over the dates « Filtres » sets; every type unless the reader's remembered « Types » says
  * otherwise; the search narrows the weeks shown, and says how far they go. Rows the reader may act on can be selected
  * on a wide screen.

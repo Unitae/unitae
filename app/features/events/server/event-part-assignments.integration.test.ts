@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
-// Parts and duties share one table and one id space (plan T12, 5i-b): the assignment writers tell them apart by their
+// Parts and duties share one table and one id space: the assignment writers tell them apart by their
 // schedule's kind, so a duty's id given to a part's writer, or the reverse, finds nothing and writes nothing. Against
 // the database, in a congregation of its own, inside a transaction rolled back.
 

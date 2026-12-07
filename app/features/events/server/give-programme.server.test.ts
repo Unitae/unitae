@@ -58,7 +58,7 @@ const TEMPLATE: TemplateWithRelations = {
       ],
     },
   ],
-  // The duty's template item allows a group and not a text (D61).
+  // The duty's template item allows a group and not a text.
   serviceParts: [
     {
       id: 901,
@@ -77,7 +77,7 @@ const TEMPLATE: TemplateWithRelations = {
 beforeEach(() => {
   vi.resetAllMocks()
   // The programme's schedule is 77, the duties' 78: each item lands in the schedule of its kind.
-  // A template's services go into a duties schedule of its own (user, 2026-11-27): one here.
+  // A template's services go into a duties schedule of its own: one here.
   vi.mocked(eventScheduleId).mockResolvedValue(78)
   vi.mocked(eventScheduleOfTemplate).mockResolvedValue(78)
   vi.mocked(eventSchedulesOf).mockImplementation(async (_db, _eventId, kinds) => ({
@@ -115,7 +115,7 @@ describe('giveProgramme', () => {
     })
   })
 
-  it('copies whether each duty may go to a group or to free text from its template item (D61)', async () => {
+  it('copies whether each duty may go to a group or to free text from its template item', async () => {
     await giveProgramme(db as never, TEMPLATE, 55, '2026-11-19', CTX)
 
     expect(db.item.create.mock.calls[1]?.[0]).toMatchObject({
@@ -134,7 +134,7 @@ describe('giveProgramme', () => {
     })
   })
 
-  // D71: whoever gives them, the event says it received its kind's schedules, so the job never refills it.
+  // Whoever gives them, the event says it received its kind's schedules, so the job never refills it.
   it('records when the event received its kind’s schedules', async () => {
     await giveProgramme(db as never, TEMPLATE, 55, '2026-11-19', CTX)
 

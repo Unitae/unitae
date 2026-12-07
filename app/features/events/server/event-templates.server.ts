@@ -16,7 +16,7 @@ import { sanitizeText } from '~/shared/utils/sanitize-text'
 const RESPONSIBLE_ROLE = { select: { id: true, key: true, name: true } } as const
 
 /**
- * The event types, each with what its schedule templates hold (6b-0) and its own responsible role (D54), never its
+ * The event types, each with what its schedule templates hold and its own responsible role, never its
  * schedule templates' ones.
  */
 export async function getTemplates(db: TransactionClient, congregationId: number) {
@@ -24,7 +24,7 @@ export async function getTemplates(db: TransactionClient, congregationId: number
     where: { congregationId },
     include: {
       _count: { select: { events: true } },
-      // Its items: those of the schedule templates it uses (6b-0), beside its events, counted as the old rows were.
+      // Its items: those of the schedule templates it uses, beside its events, counted as the old rows were.
       ...TEMPLATE_PROGRAMME_COUNT,
       responsibleRole: RESPONSIBLE_ROLE,
     },
@@ -90,7 +90,7 @@ export async function updateTemplate(
         : {}),
     },
   })
-  // Its schedule templates keep their own names: Réglages › « Modèles de planning » names them (user, 2026-11-24).
+  // Its schedule templates keep their own names: Réglages › « Modèles de planning » names them.
   audit({
     action: AuditAction.TemplateUpdated,
     congregationId,
@@ -103,7 +103,7 @@ export async function updateTemplate(
 }
 
 /**
- * Refuses to count for the averages a kind something of which is private (D80): its counts are the whole congregation's.
+ * Refuses to count for the averages a kind something of which is private: its counts are the whole congregation's.
  * Its row is locked, so an audience set at the same moment is seen.
  */
 async function refuseCountingPrivate(

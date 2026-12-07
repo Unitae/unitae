@@ -51,7 +51,7 @@ const request = new Request('http://localhost/programs/days-off')
 const { loader } = await import('./days-off')
 
 // Kept async: `loader` is a sync function whose guard throws, so without this the
-// redirect escapes as a synchronous throw and never reaches `.catch()`.
+// redirect escapes as a synchronous throw and never reaches `.catch`.
 async function loadWith(permissions: Permission[]) {
   return await loader({ request, context: contextWith(permissions), params: {} } as never)
 }

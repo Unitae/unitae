@@ -84,7 +84,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
 
     const item = event.eventParts.find(each => each.id === partId)
     if (!item || !isStudentSlipPart(item, event)) throw redirect(backTo)
-    // A room of a part held in several (parallel rooms R4): that room's people, and its box on the form.
+    // A room of a part held in several: that room's people, and its box on the form.
     const part = await slipPart(db, request, eventId, item, congregationId)
     if (part == null) throw redirect(backTo)
 

@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// The event types list names each type's own responsible role (D54), never its schedule templates' ones. In a congregation of its own, rolled back.
+// The event types list names each type's own responsible role, never its schedule templates' ones. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({

@@ -66,7 +66,7 @@ describe('marksOf', () => {
 
   it('is grey while the reader sees no schedule, and never dashed without one', () => {
     expect(marksOf({ schedules: [] })).toEqual({ draft: false, noSchedule: true })
-    // An event holding no schedule is never a draft: it has nothing to publish (D64).
+    // An event holding no schedule is never a draft: it has nothing to publish.
   })
 
   it('carries no mark once every schedule seen is published', () => {
@@ -242,7 +242,7 @@ describe('weekCalendar', () => {
       expect(days[6]?.map(block => block.together.length)).toEqual([1, 1, 1, 1])
     })
 
-    it('never merges an event for everyone, nor marks an event for groups shown alone (D81)', () => {
+    it('never merges an event for everyone, nor marks an event for groups shown alone', () => {
       const north = timed('2026-12-06', '09:30', '11:00')
       const everyone = timed('2026-12-06', '09:30', '11:00')
       const { timed: days } = weekCalendar([north, everyone], MONDAY, PARIS, new Map([[north.id, ['Nord']]]))

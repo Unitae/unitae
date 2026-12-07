@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The editor's action gate (D38, D54): an intent writing items asks for filling and changing their schedule, never the
+// The editor's action gate: an intent writing items asks for filling and changing their schedule, never the
 // event's right; one starting a schedule (none of its kind yet) asks what « Ajouter un planning » asks of the schedule
 // template its kind would make it from (« Gérer » or that template's responsible), never « Attribuer » alone. The real
 // rights helpers run over a fake database; the per-person answers are faked here.
@@ -13,7 +13,7 @@ const { state } = vi.hoisted(() => ({
     responsible: false,
     /** The schedules whose structure the caller may change, when a case names them (else all or none, by `responsible`). */
     changeable: null as number[] | null,
-    /** Whether the caller may change the event itself (its kind's responsible, D54). */
+    /** Whether the caller may change the event itself (its kind's responsible). */
     changesEvent: false,
     /** The schedule template the kind would start each sort from, or none; and the ones the caller may start. */
     link: { programme: 50, duty: 60 } as { programme: number; duty: number } | null,
@@ -129,7 +129,7 @@ describe('the editor’s action gate', () => {
     await refused({ intent: 'reorder-everything' })
   })
 
-  // The event's right never stands in for the schedule's (D54): the kind's responsible here may change the meeting.
+  // The event's right never stands in for the schedule's: the kind's responsible here may change the meeting.
   it('refuses a part to whoever fills the programme but may not change it, even changing the meeting', async () => {
     state.schedules = [{ id: 1, kind: 'programme' }]
     state.changesEvent = true
@@ -203,7 +203,7 @@ describe('the editor’s action, starting a schedule', () => {
     await refused({ intent: 'add-part', name: 'Discours' })
   })
 
-  // No schedule template of that sort on its kind: the schedule would be made without one, the managers' alone (D47).
+  // No schedule template of that sort on its kind: the schedule would be made without one, the managers' alone.
   it('leaves starting one with no template of its sort to « Gérer »', async () => {
     state.schedules = []
     state.link = null

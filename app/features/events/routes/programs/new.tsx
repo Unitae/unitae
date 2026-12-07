@@ -39,7 +39,7 @@ const TIMING_FIELDS = new Set(['startTime', 'endTime', 'lastDay'])
 export const meta: Route.MetaFunction = () => [{ title: m.programs_new_meta_title() }]
 
 /**
- * Who creates what (D48, D54): a programme manager any kind, and « Autre évènement »; a kind's own responsible, their
+ * Who creates what: a programme manager any kind, and « Autre évènement »; a kind's own responsible, their
  * kinds only. Nobody else reaches the page.
  */
 export function loader({ context, request }: Route.LoaderArgs) {
@@ -48,11 +48,11 @@ export function loader({ context, request }: Route.LoaderArgs) {
   const { timezone } = context.get(congregationContext)
   const today = dayOf(new Date(), timezone)
   // A week of the programmes list: its Monday, or today in the week under way. One gone by opens on its own day: only
-  // the save refuses it (user, 2026-12-03).
+  // the save refuses it.
   const day = new URL(request.url).searchParams.get('day')
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    // The kinds whose own responsible the caller is (D54).
+    // The kinds whose own responsible the caller is.
     const templateIds = canManage ? null : await responsibleKindIds(db, accountId, congregationId)
     if (templateIds?.length === 0) throw redirect('/programs')
     const { templates, people, audienceChoices } = await getProgrammeCreationData(db, {
@@ -166,7 +166,7 @@ async function create(
   session: Session,
   formData: FormData,
 ): Promise<string> {
-  // Who it is for (D81), where the form asks: its kind's default when it does not.
+  // Who it is for, where the form asks: its kind's default when it does not.
   const audience = readAudienceField(formData)
   const id =
     input.mode === 'single'
@@ -184,17 +184,17 @@ async function create(
             { congregationId: ctx.congregationId, timezone: ctx.timezone, actorId: ctx.actorId },
           )
         ).id
-  // An event of a kind answers its kind's questions, all or none (D15, D60): a refusal undoes the creation.
+  // An event of a kind answers its kind's questions, all or none: a refusal undoes the creation.
   if (input.mode === 'single') {
     const refused = await saveEventFieldAnswers(db, id, formData, ctx.congregationId, ctx.actorId, { keepGiven: true })
     if (refused != null) throw new FieldAnswerRefused(refused)
   }
   session.flash('success', m.programs_new_flash_single())
-  // A kind filling a schedule in the event form (D59, « Conducteur(s) »): that form, where the duties are given next.
+  // A kind filling a schedule in the event form (« Conducteur(s) »): that form, where the duties are given next.
   if (input.mode === 'single' && (await kindFillsInForm(db, input.templateId, ctx.congregationId))) {
     return `/programs/events/${id}/edit`
   }
-  // The meeting's page: its schedules, their « Modifier le planning » and the assignments (D38).
+  // The meeting's page: its schedules, their « Modifier le planning » and the assignments.
   return `/programs/events/${id}`
 }
 

@@ -3,7 +3,7 @@ import type { ListSpeakerFields, SpeakerListChange } from './speaker-list.type'
 
 // Compares a received list with the speakers we have for that congregation: who is new, who changed (and from what),
 // who is absent and proposed for retirement, who comes back, and who we know under another congregation. The screen
-// shows these rows next to the PDF; listChanges() turns them, as corrected, into what to save.
+// shows these rows next to the PDF; listChanges turns them, as corrected, into what to save.
 
 export interface CurrentListSpeaker extends ListSpeakerFields {
   id: number

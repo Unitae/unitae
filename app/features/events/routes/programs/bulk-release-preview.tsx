@@ -30,7 +30,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   return withScopeFromContext(context, async db => {
     const mayPublishAny = await mayPublishInBulk(db, can, currentUser.id, congregationId)
     if (!mayPublishAny) throw redirect('/programs')
-    // Only the events that are for them (D35).
+    // Only the events that are for them.
     const ids = await seenEventIds(db, await eventViewerOf(context, db), payload.data.ids, congregationId)
     const preview = await bulkPublishPreview(db, can, currentUser.id, ids, congregationId)
     return { ok: true as const, preview }

@@ -19,8 +19,8 @@ type GivingContext = { congregationId: number; timeZone: string; today: string }
 /**
  * A meeting still waiting for its kind's schedules: one the job made with no author, never given them
  * (`schedulesGivenAt`, so one whose schedules were removed on purpose is never refilled), nothing a person changed
- * (`contentChangedAt`), no counts, holding no schedule, from today on. One changed on its own (`changedOnce`, D21) is
- * given them too: its day or hours moved, it is still the job's empty meeting (D71 « existing job-made empty
+ * (`contentChangedAt`), no counts, holding no schedule, from today on. One changed on its own (`changedOnce`) is
+ * given them too: its day or hours moved, it is still the job's empty meeting (« existing job-made empty
  * meetings »), and giving them as the system changes neither.
  */
 function waitingFor({ congregationId, timeZone, today }: GivingContext) {

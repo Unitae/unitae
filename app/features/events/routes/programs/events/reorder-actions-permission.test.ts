@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Dragging a part or a duty on an event posts its new order, which changes that schedule (D38, user 2026-11-30):
+// Dragging a part or a duty on an event posts its new order, which changes that schedule:
 // « Gérer », or the responsible of that schedule's template, never « Attribuer » alone; the other schedule's responsible
-// is refused (D31). Who may fill and change which schedule is faked (their own integration tests); the route must ask
+// is refused. Who may fill and change which schedule is faked (their own integration tests); the route must ask
 // about the schedule it reorders. Reorders land in an in-memory list, so the tests assert on whether one was written.
 
 const { state } = vi.hoisted(() => ({
@@ -132,7 +132,7 @@ describe.each([
     expect(state.written).toEqual([{ kind, eventId: 40, orderedIds: [2, 1] }])
   })
 
-  // Ordering is the schedule's structure (user, 2026-11-30): assigning alone never reorders it.
+  // Ordering is the schedule's structure: assigning alone never reorders it.
   it('refuses « Attribuer » alone', async () => {
     const response = await respond(() => post(action, [Permission.CanAssignProgramParts], { itemIds: [2, 1] }))
 
@@ -147,7 +147,7 @@ describe.each([
     expect(state.written).toHaveLength(1)
   })
 
-  it('refuses the responsible of the other schedule only (D31)', async () => {
+  it('refuses the responsible of the other schedule only', async () => {
     state.responsibleFor = [other]
 
     const response = await respond(() => post(action, [], { itemIds: [2, 1] }))
@@ -173,7 +173,7 @@ describe.each([
     expect(state.written).toEqual([])
   })
 
-  // A page the previous image rendered posts the old rows' ids under the old name (plan T12): never read as items.
+  // A page the previous image rendered posts the old rows' ids under the old name: never read as items.
   it('answers no, writing nothing, to the old rows’ ids of a previous page', async () => {
     const result = await post(action, [Permission.CanManagePrograms], { orderedIds: [2, 1] })
 

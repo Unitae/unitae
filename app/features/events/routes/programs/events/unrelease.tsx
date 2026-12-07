@@ -13,7 +13,7 @@ export function loader(_args: Route.LoaderArgs) {
   throw redirect('/programs')
 }
 
-/** « Tout retirer » (D43): every published schedule of the event the person may withdraw. */
+/** « Tout retirer »: every published schedule of the event the person may withdraw. */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const session = await getSession(request.headers.get('Cookie'))
   const permissions = context.get(permissionsContext)
@@ -35,7 +35,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       session.flash('error', held)
       return data({ ok: false }, { headers: { 'Set-Cookie': await commitSession(session) } })
     }
-    // Another schedule still published keeps the event published (D51): what went back to draft is the reader's own.
+    // Another schedule still published keeps the event published: what went back to draft is the reader's own.
     session.flash('success', held == null ? m.programs_unrelease_success() : m.programs_schedule_unpublish_success())
     if (held != null) session.flash('error', held)
     return data({ ok: true }, { headers: { 'Set-Cookie': await commitSession(session) } })

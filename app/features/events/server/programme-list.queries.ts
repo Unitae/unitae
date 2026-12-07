@@ -220,7 +220,7 @@ export async function repeatedEventIds(
 /**
  * The groups each listed event is for, when it is for groups only: the calendar draws those at the same hours as
  * one block. An event for everyone, or for a role or a person too, is left out, as one whose groups are all gone
- * (private still, D81). Given events the reader was shown already.
+ * (private still). Given events the reader was shown already.
  */
 export async function groupAudiences(
   db: TransactionClient,
@@ -235,7 +235,7 @@ export async function groupAudiences(
   return new Map(events.map(event => [event.id, event.audience.flatMap(row => (row.group ? [row.group.name] : []))]))
 }
 
-/** Whether an event the reader may see exists at all: the empty list says which (D64, no draft to tell apart). */
+/** Whether an event the reader may see exists at all: the empty list says which (no draft to tell apart). */
 export async function congregationHasProgrammes(
   db: TransactionClient,
   congregationId: number,

@@ -8,7 +8,7 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: (entry: { metadata?: unknown }) => audited.push(entry),
 }))
 
-// « Dupliquer » takes a type's repetitions with it (user, 2026-12-03), without their people: naming them would publish
+// « Dupliquer » takes a type's repetitions with it, without their people: naming them would publish
 // and tell at once. Under the runtime role, rolled back.
 
 const testDb = new PrismaClient({
@@ -129,7 +129,7 @@ describe('duplicateTemplate, on a type that comes back', () => {
     expect(audited).toMatchObject([{ metadata: { repetitions: 2 } }])
   })
 
-  // For someone who could neither see nor stop them (user, 2026-12-03).
+  // For someone who could neither see nor stop them.
   it('copies none when asked not to', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const actorId = (
@@ -158,7 +158,7 @@ describe('duplicateTemplate, on a type that comes back', () => {
     expect(o).toEqual({ repetitions: 0, rules: 0 })
   })
 
-  // All from today: a new event starts from the hours of the one that started last, then of the last made (D77).
+  // All from today: a new event starts from the hours of the one that started last, then of the last made.
   it('keeps which one started last', async () => {
     const days = await inCongregation(async (tx, congregationId) => {
       const actorId = (

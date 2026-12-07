@@ -10,8 +10,8 @@ import { action as editAction } from './edit'
 export const meta: Route.MetaFunction = () => [{ title: m.programs_schedule_edit_meta_title() }]
 
 /**
- * « Modifier le planning » (D38): one schedule's structure on its own page, the event's editor narrowed to it. The
- * editor refuses whoever may not change that schedule (« Gérer » or its template's responsible, D54), sending them to
+ * « Modifier le planning »: one schedule's structure on its own page, the event's editor narrowed to it. The
+ * editor refuses whoever may not change that schedule (« Gérer » or its template's responsible), sending them to
  * the event page.
  */
 export async function loader(args: Route.LoaderArgs) {

@@ -165,7 +165,7 @@ describe('deleteExternalSpeaker', () => {
 
   it('frees the planned talks, erases name and contact, and keeps the row for past programmes', async () => {
     mockDb.externalSpeaker.findFirst.mockResolvedValue({ id: 7, archivedAt: new Date('2026-01-03') })
-    // The talks still planned are on rooms (parallel rooms R4): one, in one part.
+    // The talks still planned are on rooms: one, in one part.
     mockDb.itemRoom.findMany.mockResolvedValue([{ itemId: 40 }])
     mockDb.itemRoom.updateMany.mockResolvedValue({ count: 1 })
     mockDb.item.count.mockResolvedValue(2)

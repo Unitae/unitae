@@ -6,7 +6,7 @@ import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
- * « Dupliquer » on a schedule template (user, 2026-11-27): another template of its sort and responsible, used by no type
+ * « Dupliquer » on a schedule template: another template of its sort and responsible, used by no type
  * yet, with copies of its parts — section, labels, kind, who may take each, the rooms each is held in — or of its
  * services and who may take each, a group or a text included. Every copy is the new template's own (template-owner.ts); the source is left as it
  * was. Named « … (copie) », or « … (copie 2) » and on when that name is taken. Null for a template it cannot read.
@@ -22,7 +22,7 @@ export async function duplicateScheduleTemplate(
     include: {
       rooms: { orderBy: [{ order: 'asc' }, { id: 'asc' }] },
       items: {
-        // By position, then the item's own id (D6).
+        // By position, then the item's own id.
         orderBy: [{ order: 'asc' }, { id: 'asc' }],
         include: { allowedRoles: true, rooms: { select: { roomId: true } } },
       },

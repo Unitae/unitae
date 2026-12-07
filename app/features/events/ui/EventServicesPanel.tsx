@@ -28,7 +28,7 @@ export type ServicePartAssignment = {
   id: number
   name: string
   allowedRoleIds: number[]
-  /** Whether it may go to a group or a text too (D61). */
+  /** Whether it may go to a group or a text too. */
   allowsGroup?: boolean
   allowsText?: boolean
   /** The duties schedule it is in: a meeting may hold several. */

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The notices a publication or a withdrawal sends after its transaction committed (fireReleaseNotifications,
 // fireCancellationNotifications). The publishing itself is schedule-status's and event-publishing's tests: an event
-// has no status to flip (author rule, 2026-12-06).
+// has no status to flip.
 
 vi.mock('~/shared/infra/db.server', () => {
   const unscopedDb = {}
@@ -60,7 +60,7 @@ describe('fireReleaseNotifications', () => {
     expect(rooms).toEqual([room, room])
   })
 
-  it('tells each target « Attribution annulée » when a published schedule is deleted (D41)', async () => {
+  it('tells each target « Attribution annulée » when a published schedule is deleted', async () => {
     await fireCancellationNotifications(eventShape, [speakerTarget, readerTarget], 1, 5, nctx)
     const types = vi.mocked(notifyAssignment).mock.calls.map(call => call[2].type)
     expect(types).toEqual(['programme.assignment.unassigned', 'programme.assignment.unassigned'])

@@ -31,7 +31,7 @@ export interface PublishedEvent {
 export type PublishEventResult =
   /** Nothing of it is the person's to publish. */
   | { refused: true }
-  /** An event holding no schedule has nothing to publish: counted nowhere (author rule, 2026-12-06, D46). */
+  /** An event holding no schedule has nothing to publish: counted nowhere. */
   | { holdsNoSchedule: true }
   | {
       event: PublishedEvent
@@ -48,7 +48,7 @@ export type PublishEventResult =
 
 export type UnpublishEventResult =
   | { refused: true }
-  /** An event holding no schedule has nothing to withdraw: counted nowhere (author rule, 2026-12-06, D46). */
+  /** An event holding no schedule has nothing to withdraw: counted nowhere. */
   | { holdsNoSchedule: true }
   | { changed: boolean; withdrawn: ScheduleRef[]; skipped: number }
 

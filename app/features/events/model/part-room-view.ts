@@ -1,4 +1,4 @@
-// One room of a part held in several rooms, as the meeting page shows it (parallel rooms R4, board
+// One room of a part held in several rooms, as the meeting page shows it (board
 // « TourA-Salles-Reunion »): where, who, and the item and room an assignment there writes.
 
 export interface PartRoomPerson {
@@ -15,7 +15,7 @@ export interface PartRoomView {
   isMain: boolean
   /** Its place among the meeting's rooms, the main room 0: the S-89's room box. */
   order: number
-  /** The item an assignment there writes: the copy's, or the part's for every room from R4. */
+  /** The item an assignment there writes: the copy's, or the part's for every room from . */
   itemId: number
   assignee: PartRoomPerson | null
   assistant: PartRoomPerson | null

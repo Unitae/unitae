@@ -4,9 +4,9 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// Publishing reads the rooms (parallel rooms R4, before its writers): a part held in two rooms, Paul in the main room
+// Publishing reads the rooms (before its writers): a part held in two rooms, Paul in the main room
 // and Jean in « Salle B », on a meeting of copies (today's writers) and on the same meeting with one item and a row per
-// room (R4's). A conflict flagged in « Salle B » alone holds back the meeting and its programme on both, and releasing
+// room (the new shape). A conflict flagged in « Salle B » alone holds back the meeting and its programme on both, and releasing
 // tells Jean on both. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
@@ -76,7 +76,7 @@ async function read({ flagSecond }: { flagSecond: boolean }): Promise<Out> {
         const releaseOf = async (eventId: number) => {
           const result = await publishEvent(db, () => true, actorId, eventId, congregationId)
           if (result == null || 'refused' in result || 'holdsNoSchedule' in result) return null
-          // Per schedule (author rule, 2026-12-06): the conflicting programme is held back, the rest publishes.
+          // Per schedule: the conflicting programme is held back, the rest publishes.
           return {
             blocked: result.blocked.map(entry => entry.reason),
             published: result.published.map(schedule => schedule.kind),
@@ -88,7 +88,7 @@ async function read({ flagSecond }: { flagSecond: boolean }): Promise<Out> {
           if (result == null) return null
           if ('reason' in result) return { reason: result.reason }
           const speakers = result.notifyTargets.filter(t => t.role === 'speaker')
-          // The room Jean's notice names: « Salle B » on a part held in several, none on a copy (R4).
+          // The room Jean's notice names: « Salle B » on a part held in several, none on a copy.
           const named = speakers.find(t => t.memberId === jean)?.room ?? null
           return { told: speakers.map(t => t.memberId), named }
         }

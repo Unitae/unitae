@@ -135,7 +135,7 @@ describe('the « Attributions annulées » e-mail', () => {
   })
 })
 
-// A duty a group holds is told to its overseer and its assistant, the group named (D24).
+// A duty a group holds is told to its overseer and its assistant, the group named.
 describe('an e-mail about a group’s duty', () => {
   async function read(type: string, payload: object) {
     const def = eventsNotifications.find(each => each.type === type)

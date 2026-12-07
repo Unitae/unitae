@@ -42,7 +42,7 @@ export function EventsListFilters({ kinds, dates }: { kinds: Kinds } & DatesProp
   )
 }
 
-/** The filters on, under the toolbar: « Types : … » and « Dates : 1 déc. – 31 janv. 2027 ». */
+/** The filters on, under the toolbar: « Types: … » and « Dates: 1 déc. – 31 janv. 2027 ». */
 export function EventsListFilterChips({ kinds, dates }: { kinds: Kinds } & DatesProp) {
   const [params] = useSearchParams()
   const chips: FilterChip[] = [

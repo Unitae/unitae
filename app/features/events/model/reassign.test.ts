@@ -54,7 +54,7 @@ describe('assignKey', () => {
   })
 })
 
-// A part held in several rooms (parallel rooms R4): the key names the room, so the link opens it.
+// A part held in several rooms: the key names the room, so the link opens it.
 describe('a room in the key', () => {
   it('writes and reads the room of a part', () => {
     expect(assignKey({ kind: 'part', id: 12, room: 79 })).toBe('part-12@79')

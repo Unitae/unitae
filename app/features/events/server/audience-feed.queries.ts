@@ -2,7 +2,7 @@ import type { Prisma } from '~/database/generated/client'
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-/** A private event a reader is in the audience of, with the answers its documents show (D81). */
+/** A private event a reader is in the audience of, with the answers its documents show. */
 export interface AudienceEvent {
   id: number
   name: string
@@ -20,7 +20,7 @@ export interface AudienceEvent {
 
 /**
  * The private events from `since` that `viewer` is in the audience of: of one of their groups, of a role they hold, or
- * naming them, once members may see them (D81). Never one for everyone: those are not « theirs ». Who prepares the
+ * naming them, once members may see them. Never one for everyone: those are not « theirs ». Who prepares the
  * programmes is read as anyone: their calendar holds their own audiences, not every private event.
  */
 export async function audienceEventsOf(

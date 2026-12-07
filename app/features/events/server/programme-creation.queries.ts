@@ -14,9 +14,9 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 export interface ProgrammeCreationData {
   templates: CreationTemplate[]
-  /** Whom a « person » question may name (D60): the congregation's people, when a kind asks for one. */
+  /** Whom a « person » question may name: the congregation's people, when a kind asks for one. */
   people: { id: number; firstname: string | null; lastname: string | null }[]
-  /** What « Pour qui » offers (D81), whoever a kind's default names who has left included. */
+  /** What « Pour qui » offers, whoever a kind's default names who has left included. */
   audienceChoices: AudienceChoices
 }
 
@@ -74,7 +74,7 @@ export async function getProgrammeCreationData(
       id: row.id,
       name: row.name,
       color: row.color,
-      // Its repetitions', a kind having no day or hours of its own (D77).
+      // Its repetitions', a kind having no day or hours of its own.
       habit: habits.get(row.id) ?? kindHabit([], input.today),
       wholeDays: row.wholeDays,
       durationDays: row.durationDays,
@@ -82,7 +82,7 @@ export async function getProgrammeCreationData(
       // each), and the kind's rows not placed.
       ...copiedBy(row),
       fields: row.fields.map(field => ({ ...field, type: field.type as KindFieldType })),
-      // Who its new events are for (D81); a kind counted for the averages is for everyone, and asks nothing (D80).
+      // Who its new events are for; a kind counted for the averages is for everyone, and asks nothing.
       audience: countsInAverages(parseAttendanceKind(row.attendanceKind)) ? null : audienceFrom(row),
     }))
     .sort(byWeekThenName)
@@ -110,7 +110,7 @@ function byWeekThenName(a: CreationTemplate, b: CreationTemplate): number {
 
 /**
  * What « Créer » gives a new meeting of the kind, as kindTemplate copies it: its parts and services, its programme
- * schedule and one schedule per duties template (user, 2026-11-27) that has items (none empty), in the order the kind
+ * schedule and one schedule per duties template that has items (none empty), in the order the kind
  * lists its templates.
  */
 function copiedBy(row: {

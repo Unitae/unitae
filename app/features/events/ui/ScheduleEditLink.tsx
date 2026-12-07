@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 
-/** « Modifier le planning » (D38): a schedule's structure on its own page. */
+/** « Modifier le planning »: a schedule's structure on its own page. */
 export function ScheduleEditLink({
   eventId,
   scheduleId,

@@ -5,7 +5,7 @@ import type { PublishedSchedule } from './published-assignments.queries'
 import { extendRecurringEvents } from './recurring-events.server'
 
 // What the recurring-events job publishes is told by the notice of a publication by hand, one per assignment, those of one
-// night leaving together (user, 2026-12-04). tellChangedHands: change-repetition.server.integration.test.ts. Rolled back.
+// night leaving together. tellChangedHands: change-repetition.server.integration.test.ts. Rolled back.
 
 const testDb = stoppableDb()
 

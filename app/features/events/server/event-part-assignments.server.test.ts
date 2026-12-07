@@ -371,7 +371,7 @@ describe('assignPart', () => {
     expect(updateCall?.data).toMatchObject({ durationMin: null })
   })
 
-  // Wave 1 bug 4 — regression test.
+  // bug 4 — regression test.
   // The same person used to be assignable as both speaker (assigneeId) and
   // reader (assistantId) of the same programme part, because each was
   // validated independently for role eligibility and day-off conflict but

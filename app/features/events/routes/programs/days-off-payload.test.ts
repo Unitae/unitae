@@ -29,7 +29,7 @@ vi.mock('~/features/events/server/days-off.queries', () => ({
   listCongregationAbsences: (_db: unknown, { from, to }: { from: Date; to: Date }) => {
     asked.from = from
     asked.to = to
-    // Each slot's schedule names its responsible role (none for a schedule without a template, D47).
+    // Each slot's schedule names its responsible role (none for a schedule without a template).
     const slot = (kind: 'part' | 'service', id: number, responsibleRoleId: number | null) => ({
       kind,
       id,

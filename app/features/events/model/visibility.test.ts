@@ -5,7 +5,7 @@ import { eventShowsSchedules } from './visibility'
 const published = { status: ScheduleStatus.Published }
 const draft = { status: ScheduleStatus.Draft }
 
-describe('eventShowsSchedules (D46, D64, author rule 2026-12-06)', () => {
+describe('eventShowsSchedules', () => {
   it('shows an event through any of its published schedules', () => {
     expect(eventShowsSchedules({ schedules: [draft, published] })).toBe(true)
   })

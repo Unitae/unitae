@@ -52,7 +52,7 @@ beforeAll(async () => {
       data: { name: 'Réunion de semaine', key: `midweek-${ts}`, congregationId: congId },
     })
     midweekId = midweek.id
-    // Its hours come from its repetition (Thursdays, 19:00 to 20:45), never from the kind (D5).
+    // Its hours come from its repetition (Thursdays, 19:00 to 20:45), never from the kind.
     await tx.recurrenceRule.create({
       data: {
         eventKindId: midweek.id,
@@ -158,7 +158,7 @@ describe('programme creation west of UTC (integration)', () => {
     expect(event.startDate.toISOString()).toBe('2027-03-23T23:00:00.000Z')
   })
 
-  // A kind lasting whole days (D14): its event runs from its first day's start to its last day's end, with no hours.
+  // A kind lasting whole days: its event runs from its first day's start to its last day's end, with no hours.
   it('creates an event of a whole-days kind over its days, in the congregation’s zone', async () => {
     const week = await withScope(congId, tx =>
       tx.eventTemplate.create({
@@ -197,7 +197,7 @@ describe('programme creation west of UTC (integration)', () => {
   })
 })
 
-// The form offers any whole-days kind a last day, prefilled with its own length: a single event may run longer (D59).
+// The form offers any whole-days kind a last day, prefilled with its own length: a single event may run longer.
 describe('a whole-days type, with a last day (integration)', () => {
   it('runs to the last day given, in the congregation’s zone', async () => {
     const week = await withScope(congId, tx =>

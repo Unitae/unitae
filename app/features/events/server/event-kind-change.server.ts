@@ -39,7 +39,7 @@ export interface KindChange {
 
 /**
  * Why a change is refused though the caller may make it: a meeting of several days moved onto a kind counted in
- * attendance, whose events last one day (`counted`, D23); two programmes, or a template the meeting keeps added again
+ * attendance, whose events last one day (`counted`); two programmes, or a template the meeting keeps added again
  * (`kind-held`); a template the kind does not suggest, or that brings nothing of its kind (`not-suggested`); or a
  * meeting that changed since the dialog listed its schedules (`stale`).
  */
@@ -173,7 +173,7 @@ export async function changeEventKind(
     logger.warn('kind change refused', { eventId, kindId: kind.id, offered, userId, congregationId })
     return { refused: true }
   }
-  // A kind counted in attendance lasts one day, and so do its events (user, 2026-11-30).
+  // A kind counted in attendance lasts one day, and so do its events.
   const reason =
     kind.attendanceKind !== 'none' && spansSeveralDays(event)
       ? 'counted'
@@ -286,7 +286,7 @@ function refusalOf(
   const listedOnce = (id: number) => change.keep.includes(id) !== change.remove.includes(id)
   if (!schedules.every(schedule => listedOnce(schedule.id))) return 'stale'
   if (added.length !== new Set(change.add).size || !added.every(bringsItems)) return 'not-suggested'
-  // One programme per meeting; duties schedules as many as wanted, each template once (user, 2026-11-27).
+  // One programme per meeting; duties schedules as many as wanted, each template once.
   const programmes = [...kept, ...added].filter(schedule => schedule.kind === ScheduleKind.Programme).length
   const keptTemplates = new Set(kept.map(schedule => schedule.scheduleTemplateId))
   return programmes > 1 || added.some(template => keptTemplates.has(template.id)) ? 'kind-held' : null

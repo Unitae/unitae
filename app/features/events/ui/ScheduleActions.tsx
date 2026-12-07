@@ -24,11 +24,11 @@ import { SubmitButton } from '~/shared/ui/SubmitButton'
 interface ScheduleActionsProps {
   eventId: number
   schedule: { id: number; title: string; published: boolean }
-  /** How many assignments the schedule holds: cancelled when a published one is deleted (D41). */
+  /** How many assignments the schedule holds: cancelled when a published one is deleted. */
   assignments: number
 }
 
-/** A schedule's « … »: renaming it for this meeting (D44) and deleting it (D41), for « Gérer » or its responsible. */
+/** A schedule's « … »: renaming it for this meeting and deleting it, for « Gérer » or its responsible. */
 export function ScheduleActions({ eventId, schedule, assignments }: ScheduleActionsProps) {
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
   const base = `/programs/events/${eventId}/schedules/${schedule.id}`

@@ -16,7 +16,7 @@ import { Permission } from '~/shared/types/permission'
 // Who may fill a schedule, and who may act on an event: the congregation-wide
 // rights reach every one; otherwise a schedule's template names the role that fills it
 // (ScheduleTemplate.responsibleRoleId), and an event's kind the role that changes and deletes it
-// (EventTemplate.responsibleRoleId). A schedule's responsible gets no event right from it (D28, D50 gone).
+// (EventTemplate.responsibleRoleId). A schedule's responsible gets no event right from it.
 
 const logger = createLogger('schedule-rights')
 

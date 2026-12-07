@@ -14,7 +14,7 @@ export function loader(_args: Route.LoaderArgs) {
   throw redirect('/programs')
 }
 
-/** Renames one schedule on this event only (D44): « Gérer », or the responsible of its template. */
+/** Renames one schedule on this event only: « Gérer », or the responsible of its template. */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const session = await getSession(request.headers.get('Cookie'))
   const permissions = context.get(permissionsContext)

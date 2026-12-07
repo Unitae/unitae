@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The bulk routes act as « Tout publier » / « Tout retirer » on each selected event (D43), each in its own
+// The bulk routes act as « Tout publier » / « Tout retirer » on each selected event, each in its own
 // transaction; how each event's schedules publish is publishEvent's own integration test. Here: the buckets the page
 // reports, the notices fired after each event's transaction, and a failing event never stopping the loop.
 
@@ -71,7 +71,7 @@ describe('bulkReleaseEvents', () => {
     state.publish.set(10, published(10, { blocked: [{ reason: 'empty', error: 'z' }] }))
     state.publish.set(11, published(11, { changed: false, published: [], blocked: [{ reason: 'empty', error: 'z' }] }))
 
-    // An event holding no schedule has nothing to publish: it is in no bucket and no count (author rule, 2026-12-06).
+    // An event holding no schedule has nothing to publish: it is in no bucket and no count.
     state.publish.set(12, { holdsNoSchedule: true })
 
     const result = await bulkReleaseEvents([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], can, 9, 1, nctx)
@@ -174,7 +174,7 @@ describe('bulkUnreleaseEvents', () => {
   })
 })
 
-// The list's confirmation (D42): each event is asked for what was announced of it, and nothing else.
+// The list's confirmation: each event is asked for what was announced of it, and nothing else.
 describe('what the bulk routes were announced', () => {
   const announced = { scheduleIds: new Set([10, 11]) }
 

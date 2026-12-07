@@ -223,7 +223,7 @@ describe('buildShareTextsForEvent', () => {
   })
 })
 
-// Each room of a part held in several rooms (parallel rooms R4): the part's message with the room's people, keyed by
+// Each room of a part held in several rooms: the part's message with the room's people, keyed by
 // room; a draft shares nothing, and the link is looked up once.
 describe('buildRoomShareTexts', () => {
   const congregation = {

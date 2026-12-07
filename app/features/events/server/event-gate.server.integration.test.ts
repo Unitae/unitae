@@ -6,7 +6,7 @@ import { currentAccountContext, permissionsContext } from '~/shared/auth/route-c
 import { Permission } from '~/shared/types/permission'
 import { eventGate } from './event-gate.server'
 
-// Every address under an event's refuses a reader it is not for as it refuses one that does not exist (D35): its page, its
+// Every address under an event's refuses a reader it is not for as it refuses one that does not exist: its page, its
 // slip, what its pickers read and every action, in one place. Committed rows: the gate reads in a transaction of its own.
 
 const testDb = new PrismaClient({

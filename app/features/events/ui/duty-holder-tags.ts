@@ -1,6 +1,6 @@
 import * as m from '~/i18n/paraglide/messages'
 
-/** Who else than a person a duty may go to, after the roles allowed: « Groupes », « Texte libre » (D61). */
+/** Who else than a person a duty may go to, after the roles allowed: « Groupes », « Texte libre ». */
 export function dutyHolderTags(duty: { allowsGroup?: boolean; allowsText?: boolean }): string[] {
   return [
     ...(duty.allowsGroup ? [m.programs_service_groups_tag()] : []),

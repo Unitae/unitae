@@ -10,7 +10,7 @@ export interface EventPageRights {
 
 /**
  * Whether a reader sees a schedule's items on the event's page: a published one, or a draft they may
- * act on — publishing the event, or filling it. Changing the event (its kind's responsible, D54) shows no draft. A
+ * act on — publishing the event, or filling it. Changing the event (its kind's responsible) shows no draft. A
  * reader sees nothing of the others, not even that they exist. `fillsThis` is the reader's right on this very schedule (a meeting may hold several duties schedules, each its
  * own responsible's); without it, the kind's right decides.
  */

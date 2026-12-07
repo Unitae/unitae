@@ -54,7 +54,7 @@ let after: Record<
 >
 let firstRun: number
 let secondRun: number
-/** « Event created » entries in the journal after the passes: the job's giving writes none (user, 2026-12-01). */
+/** « Event created » entries in the journal after the passes: the job's giving writes none. */
 let creationEntries: number
 /** A person's write in the same transaction, after the job's pass, still marks the event. */
 let markedAfterSystemBlock: Date | null

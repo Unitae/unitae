@@ -35,7 +35,7 @@ const roomFormSchema = z.discriminatedUnion('intent', [
 /**
  * « Salles de cette réunion » (design « TourA-Salles-Planning »): renames a room of this programme for this meeting
  * only, or takes it out of the meeting, telling who held it on a published programme. Whoever may change the
- * programme's structure (« Gérer » or its template's responsible) and fill it; never the event's right (D54).
+ * programme's structure (« Gérer » or its template's responsible) and fill it; never the event's right.
  */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const session = await getSession(request.headers.get('Cookie'))
@@ -51,7 +51,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const can = (p: Permission) => permissions.has(p)
     const event = await findProgrammeEvent(db, eventId, congregationId)
     // As « Modifier le planning »: changing this programme (« Gérer » or its template's responsible, never the event's
-    // right, D54) and filling it; assigning parts alone never changes its rooms.
+    // right) and filling it; assigning parts alone never changes its rooms.
     const allowed =
       event != null &&
       (await canChangeSchedule(db, can, currentUser.id, scheduleId, congregationId)) &&

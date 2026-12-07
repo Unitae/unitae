@@ -43,7 +43,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
 
   return withScopeFromContext(context, async db => {
     const { congregationId } = currentUser
-    // Only the events the reader may see (D35): one that is not for them is not listed, nor counted.
+    // Only the events the reader may see: one that is not for them is not listed, nor counted.
     const viewer = await eventViewerOf(context, db)
     const {
       rows: programmes,
@@ -69,7 +69,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       window: canPrepare || window.view !== 'prepare' ? window : { ...window, view: 'upcoming' as const },
       canPrepare,
       kinds: await listKindChoices(db, congregationId, viewer),
-      // Whose « Types » filter this browser remembers: each person's own (D66).
+      // Whose « Types » filter this browser remembers: each person's own.
       memoryKey: `${congregationId}:${currentUser.id}`,
       today,
       now,

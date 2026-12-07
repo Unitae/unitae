@@ -11,7 +11,7 @@ import {
   waitingAssigned,
 } from '~/tests/fixtures/stoppable-repetition'
 
-// Who is told when a repetition stops (D67, D78): one notice per person, with the dates that go. Under the runtime role,
+// Who is told when a repetition stops: one notice per person, with the dates that go. Under the runtime role,
 // rolled back.
 
 const testDb = stoppableDb()
@@ -144,7 +144,7 @@ describe('tellCancelled, when a repetition stops', () => {
     ])
   })
 
-  // Moved later or removed, an end is told to nobody (user, 2026-12-03): the dates that went are gone all the same.
+  // Moved later or removed, an end is told to nobody: the dates that went are gone all the same.
   it('nothing more when it goes on after all', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)

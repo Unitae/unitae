@@ -14,7 +14,7 @@ export function loader(_args: Route.LoaderArgs) {
   throw redirect('/programs')
 }
 
-/** « Ajouter un planning » (D39): « Gérer », or the responsible of that template; an empty one is the managers'. */
+/** « Ajouter un planning »: « Gérer », or the responsible of that template; an empty one is the managers'. */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const session = await getSession(request.headers.get('Cookie'))
   const permissions = context.get(permissionsContext)

@@ -10,7 +10,7 @@ export interface HabitRule {
 }
 
 /**
- * What a kind's repetitions say of it. A kind has no day or hours of its own (D58, D77): a new event or repetition of it
+ * What a kind's repetitions say of it. A kind has no day or hours of its own: a new event or repetition of it
  * starts from these.
  */
 export interface KindHabit {
@@ -31,7 +31,7 @@ const latestFirst = (a: HabitRule, b: HabitRule) => b.validFrom.localeCompare(a.
 /**
  * A kind's habit on `today`, from its repetitions: those in force, else those to come; with neither, the hours and day of
  * the last one that ended, and no usual day. The hours are the latest one's, 19:00 to 21:00 for a kind that never came
- * back (user, 2026-12-02).
+ * back.
  */
 export function kindHabit(rules: HabitRule[], today: string): KindHabit {
   const inForce = rules.filter(rule => rule.validFrom <= today && (rule.validUntil == null || rule.validUntil >= today))

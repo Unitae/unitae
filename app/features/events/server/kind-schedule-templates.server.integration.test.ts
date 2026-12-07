@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// The schedule templates a meeting type uses, chosen on its page (6b-2): one of each sort at most, as a new meeting
+// The schedule templates a meeting type uses, chosen on its page: one of each sort at most, as a new meeting
 // copies the first of each; a template used stops being used without losing its items or giving the type a new one; the
 // order is written as chosen. In a congregation of its own, rolled back.
 
@@ -124,7 +124,7 @@ describe('addKindScheduleTemplate', () => {
     expect(read).toEqual({ second: { ok: false, reason: 'sort-used' }, again: { ok: false, reason: 'used' } })
   })
 
-  // Several duties templates (user, 2026-11-27): one schedule each on its meetings; a template once, a programme once.
+  // Several duties templates: one schedule each on its meetings; a template once, a programme once.
   it('lets a type use a second duties template, never the same one twice', async () => {
     const read = await inCongregation(async ({ tx, db, kindId, loose, congregationId, actorId }) => {
       const visio = (await tx.scheduleTemplate.create({ data: { name: 'Visio', kind: 'duty', congregationId } })).id
@@ -141,7 +141,7 @@ describe('addKindScheduleTemplate', () => {
     })
   })
 
-  // A schedule without a name reads as its template's (user, 2026-11-27): two unnamed ones on a meeting read alike.
+  // A schedule without a name reads as its template's: two unnamed ones on a meeting read alike.
   it('refuses a second unnamed duties template, and takes a named one beside an unnamed', async () => {
     const read = await inCongregation(async ({ tx, db, kindId, congregationId, actorId }) => {
       const unnamed = async () =>
@@ -220,7 +220,7 @@ describe('orderKindScheduleTemplates', () => {
   })
 })
 
-// D59: a duties template the type uses may be filled in the event form (« Dans le formulaire »).
+// A duties template the type uses may be filled in the event form (« Dans le formulaire »).
 describe('setKindScheduleTemplateInForm', () => {
   it('puts a duties template the type uses in the event form, and takes it out', async () => {
     await inCongregation(async ({ db, congregationId, actorId, kindId, loose }) => {
@@ -243,7 +243,7 @@ describe('setKindScheduleTemplateInForm', () => {
     })
   })
 
-  it('refuses a programme template: a programme is prepared on its own page (D38)', async () => {
+  it('refuses a programme template: a programme is prepared on its own page', async () => {
     await inCongregation(async ({ db, congregationId, actorId, kindId, own }) => {
       expect(await setKindScheduleTemplateInForm(db, kindId, own, true, congregationId, actorId)).toEqual({
         ok: false,

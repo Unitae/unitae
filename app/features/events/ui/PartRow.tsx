@@ -11,7 +11,7 @@ import { ROW_REVEAL } from './ProgrammeRows'
 import { ShareAssignmentButton } from './ShareAssignmentButton'
 
 // A part's row on the meeting page: its name and duration, the people in its slots, its actions. For a part held in
-// several rooms (parallel rooms R4), a row per room: the room's name in the place of the part's, no duration (the
+// several rooms, a row per room: the room's name in the place of the part's, no duration (the
 // part's line has it), the room's people, and actions on that room.
 
 /** The part's name and subject, or the room's name on a room's line. */

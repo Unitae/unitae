@@ -14,7 +14,7 @@ import { inSavepoint, SavepointLostError } from '~/shared/infra/savepoint.server
 
 const logger = createLogger('cancelled-notices')
 
-// Who is told when events go with their published schedules (D67, D78).
+// Who is told when events go with their published schedules.
 
 /** What the notice is about: its debounce key, so another inside the half hour adds to it. */
 export interface CancelledSubject {
@@ -37,7 +37,7 @@ export const keyOf = (line: { itemId: number; role: string; room?: { name: strin
   `${line.itemId}:${line.role}:${line.room?.name ?? ''}`
 
 /**
- * Tells each person once, in one notice (D78): their published assignments that go, with their dates. What a notice still
+ * Tells each person once, in one notice: their published assignments that go, with their dates. What a notice still
  * waiting about the same says is said in this one; one still waiting that says an assignment moves says so no more, and
  * the cancellation names the date its reader knows. A person with no active account is skipped. `itemIds` are the
  * assignments of every event that goes, whoever is told.

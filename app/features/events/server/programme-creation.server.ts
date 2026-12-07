@@ -57,8 +57,8 @@ export interface CreationTiming {
 const HOURS = /^([01]\d|2[0-3]):[0-5]\d$/
 
 /**
- * « Créer un nouvel évènement » (D74): one event of any kind the congregation plans programmes with, on that day, at the
- * hours given or its kind's, or from that day to the last day given or its kind's own length (D14, D59), with its
+ * « Créer un nouvel évènement »: one event of any kind the congregation plans programmes with, on that day, at the
+ * hours given or its kind's, or from that day to the last day given or its kind's own length, with its
  * kind's schedules. Hours that are wrong or cleared are refused under their field as « Autre évènement »'s are, and a
  * last day as « Modifier la réunion »'s is (lastDayRefusal, and 31 days at most): never replaced by the kind's. A day the
  * kind already has an event on is refused, naming that event for the page to point to (« Voir cet évènement »): never a
@@ -71,7 +71,7 @@ export async function createProgrammeOnDay(
   input: { templateId: number; day: string } & CreationTiming,
   ctx: CreationContext,
 ): Promise<CreatedProgramme> {
-  // Read once its row is held: counted for the averages meanwhile, it is seen counted (D80).
+  // Read once its row is held: counted for the averages meanwhile, it is seen counted.
   await lockTemplates(db, [input.templateId], ctx.congregationId)
   const loaded = await db.eventTemplate.findFirst({
     where: { id: input.templateId, congregationId: ctx.congregationId, key: NOT_A_SYSTEM_TEMPLATE },

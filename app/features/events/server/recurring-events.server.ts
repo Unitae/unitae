@@ -139,7 +139,7 @@ async function planRule(
   ctx: { congregationId: number; timeZone: string; today: string; single: boolean },
 ) {
   const { congregationId, timeZone, today, single } = ctx
-  // The repetition's own mark: the kind's is never read, the job before raising both since PR 7.
+  // The repetition's own mark: the kind's is never read, the job before raising both.
   const generatedUntil = rule.generatedUntil
   const lastEvent =
     generatedUntil == null
@@ -247,7 +247,7 @@ interface ExtendContext {
 /**
  * Creates the events every recurring kind of a congregation still needs, two months ahead: draft events with no author.
  * Then every meeting of the job still waiting for its kind's schedules, these and earlier ones, is given them as the
- * system when its kind has some (giveKindSchedules, D65, D71), for the people who prepare programmes to fill in. A
+ * system when its kind has some (giveKindSchedules), for the people who prepare programmes to fill in. A
  * kind is recurring when it holds a repetition in force (the system kinds never do); its own weekday is never read. Run daily by the
  * recurring-events job and once when a congregation is created. `onPublished` is told of the schedules published as
  * they were given, for their people to be told in the same transaction.

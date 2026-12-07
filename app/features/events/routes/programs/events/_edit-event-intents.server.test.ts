@@ -185,7 +185,7 @@ describe('handleEditIntent — the event’s own fields', () => {
     })
   })
 
-  // A kind counted in attendance lasts one day, and so do its events (user, 2026-11-30).
+  // A kind counted in attendance lasts one day, and so do its events.
   it('refuses stretching an event of a counted kind past one day, saving nothing', async () => {
     const result = await post(
       { intent: 'update-event', name: 'Assemblée', date: '2026-12-04', lastDay: '2026-12-05' },

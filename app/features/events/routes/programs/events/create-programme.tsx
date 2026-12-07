@@ -20,7 +20,7 @@ export function loader(_args: Route.LoaderArgs) {
   throw redirect('/programs')
 }
 
-/** « Créer le programme » on a meeting waiting for one, for whoever may change events of its kind (D54). */
+/** « Créer le programme » on a meeting waiting for one, for whoever may change events of its kind. */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const session = await getSession(request.headers.get('Cookie'))
   const permissions = context.get(permissionsContext)
@@ -34,7 +34,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const event = await findProgrammeEvent(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
     // It gives the meeting its kind's schedules, as creating an event of the kind does: « Gérer » or the kind's
-    // responsible (D54), the same rule as /programs/new.
+    // responsible, the same rule as /programs/new.
     const allowed = event.templateId != null && (await canChangeEvent(db, can, currentUser.id, event, congregationId))
     if (!allowed) throw redirect('/programs')
     try {

@@ -6,7 +6,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 import { setItemPeople } from '~/tests/helpers/part-people'
 
-// « Changer le type » (D40): the meeting moves to another kind and takes its name; the schedules it keeps stay as they
+// « Changer le type »: the meeting moves to another kind and takes its name; the schedules it keeps stay as they
 // are, with their responsible; the ones unticked go with their items, their published assignees told « Attribution
 // annulée »; the new kind's suggestions ticked are added, a second programme only once the old one goes. Who may: who
 // changes events of both kinds, and may delete and add each of those schedules. Against the database, rolled back.
@@ -206,7 +206,7 @@ describe('changeEventKind', () => {
     })
   })
 
-  // As many duties schedules as wanted, each template once (user, 2026-11-27): the old duties kept, the new kind's added.
+  // As many duties schedules as wanted, each template once: the old duties kept, the new kind's added.
   it('keeps the old duties beside the new kind’s duties template', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, weekendId, programme, duties }) => {
       const weekend = await suggestedBy(db, weekendId)
@@ -326,7 +326,7 @@ describe('changeEventKind', () => {
 describe('changeEventKind: who may', () => {
   it('refuses a responsible who does not answer for the new kind, or may not delete what they untick', async () => {
     await withMeeting(async ({ db, congregationId, dutyLead, meetingId, weekendId, programme, duties }) => {
-      // The duties lead answers for the midweek kind only (D54, D69).
+      // The duties lead answers for the midweek kind only.
       const midweek = await db.eventTemplate.findFirstOrThrow({
         where: { key: 'midweek-meeting' },
         select: { id: true },
@@ -351,7 +351,7 @@ describe('changeEventKind: who may', () => {
 const roleOf = async (db: TransactionClient, userId: number) =>
   (await db.userRoleAssignment.findFirstOrThrow({ where: { userId }, select: { roleId: true } })).roleId
 
-/** Makes the duties lead's role the own responsible of these kinds (D54): who changes their events and their kind. */
+/** Makes the duties lead's role the own responsible of these kinds: who changes their events and their kind. */
 const responsibleOfKinds = async (db: TransactionClient, dutyLead: number, kindIds: number[]) => {
   const roleId = await roleOf(db, dutyLead)
   await db.eventTemplate.updateMany({ where: { id: { in: kindIds } }, data: { responsibleRoleId: roleId } })
@@ -461,7 +461,7 @@ describe('changeEventKind: what the dialog sends', () => {
     })
   })
 
-  // A kind counted in attendance lasts one day (D23), its events too (user, 2026-11-30).
+  // A kind counted in attendance lasts one day, its events too.
   it('refuses moving an event of several days onto a kind counted in attendance, changing nothing', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId, weekendId, programme, duties }) => {
       await db.event.update({
@@ -545,7 +545,7 @@ describe('changeEventKind: each right asked', () => {
   })
 })
 
-/** An account holding a role of its own, made the own responsible of these kinds (D54) and of none of their schedules. */
+/** An account holding a role of its own, made the own responsible of these kinds and of none of their schedules. */
 const kindLeadOf = async (db: TransactionClient, congregationId: number, kindIds: number[]) => {
   const stamp = `${congregationId}-${kindIds.join('-')}`
   const role = await db.role.create({ data: { key: `kind-${stamp}`, name: 'kind', congregationId } })
@@ -555,7 +555,7 @@ const kindLeadOf = async (db: TransactionClient, congregationId: number, kindIds
   return user.id
 }
 
-// D69: the responsible of the meeting's kind, who sees none of its drafts (D45).
+// The responsible of the meeting's kind, who sees none of its drafts.
 describe('changeEventKind: the kind’s own responsible', () => {
   it('moves a meeting whose drafts they cannot see, which stay on it untouched', async () => {
     await withMeeting(async ({ db, congregationId, meetingId, weekendId, programme, duties }) => {
@@ -578,7 +578,7 @@ describe('changeEventKind: the kind’s own responsible', () => {
     })
   })
 
-  // A programme the meeting holds out of their sight stays (D40): the dialog offers no second one (D9).
+  // A programme the meeting holds out of their sight stays: the dialog offers no second one.
   it('offers no programme to a kind’s responsible on a meeting holding one they cannot see', async () => {
     await withMeeting(async ({ db, congregationId, meetingId, weekendId }) => {
       const midweek = await db.eventTemplate.findFirstOrThrow({

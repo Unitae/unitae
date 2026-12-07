@@ -218,7 +218,7 @@ it('tells the events a repetition made', async () => {
   expect(read).toEqual({ repeated: true, once: false })
 })
 
-// « Types » names no private type to a reader who may see none of its events (7e: nothing private becomes visible by
+// « Types » names no private type to a reader who may see none of its events (nothing private becomes visible by
 // another way). Whatever the weeks shown: the offer stays the same as the list loads more.
 it('offers every type that is not private, and a private one only to who may see some of its events', async () => {
   let read: unknown

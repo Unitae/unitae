@@ -109,7 +109,7 @@ describe('matchesName', () => {
   })
 })
 
-// The programmes list puts an event of whole days at the top of its week (D66), the others in date order.
+// The programmes list puts an event of whole days at the top of its week, the others in date order.
 describe('periodWeeks, whole days first', () => {
   it('lists whole-day events first in each week they touch', () => {
     const meeting = { id: 1, startDate: '2026-12-01T18:00:00Z', endDate: '2026-12-01T19:45:00Z', allDay: false }

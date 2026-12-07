@@ -107,7 +107,7 @@ describe('bulkDeleteEvents', () => {
 
     expect(mockDb.event.deleteMany).toHaveBeenCalledWith({ where: { id: { in: [10, 12] }, congregationId: 42 } })
     expect(mockDb.item.deleteMany).toHaveBeenCalledWith({ where: { eventId: { in: [11] }, congregationId: 42 } })
-    // The event has no status of its own (author rule, 2026-12-06): its schedules go, and nothing else is written on it.
+    // The event has no status of its own: its schedules go, and nothing else is written on it.
     expect(mockDb.event.updateMany).not.toHaveBeenCalled()
     expect(result).toEqual({ count: 2, emptied: 1 })
     expect(vi.mocked(auditModule.auditInTransaction)).toHaveBeenCalledWith(

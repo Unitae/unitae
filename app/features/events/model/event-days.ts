@@ -6,7 +6,7 @@ import { combineLocalDateTime, formatEventDate, formatEventTime } from '~/shared
 /**
  * The most days a kind lasts by default: an event of it may run longer, unless the kind counts in
  * attendance, whose events stay one day. A kind coming back every week may last more than one: its
- * events overlap (user, 2026-12-03).
+ * events overlap.
  */
 export const MAX_KIND_DAYS = 31
 
@@ -32,7 +32,7 @@ export function lastDayOf(kind: Pick<EventKindDays, 'wholeDays' | 'durationDays'
 
 /**
  * The dates of an event of the kind on `day`. Whole days end on `lastDay` when given (a single event may run longer
- * than its kind, D59), never before they start; otherwise on the kind's last day.
+ * than its kind), never before they start; otherwise on the kind's last day.
  */
 export function eventDatesOf(
   kind: EventKindDays,

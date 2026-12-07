@@ -9,7 +9,7 @@ import {
   waitingAssigned,
 } from '~/tests/fixtures/stoppable-repetition'
 
-// Whose assignments are cancelled with events that go (D67): those told of them, in a published schedule, of an event to
+// Whose assignments are cancelled with events that go: those told of them, in a published schedule, of an event to
 // come. Under the runtime role, rolled back.
 
 const testDb = stoppableDb()

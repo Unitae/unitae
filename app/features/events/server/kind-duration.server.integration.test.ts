@@ -128,7 +128,7 @@ describe('setKindDuration', () => {
     })
   })
 
-  // A type that comes back every week may last more than one (user, 2026-12-03): its events overlap.
+  // A type that comes back every week may last more than one: its events overlap.
   it('takes more than 7 days on a type with a repetition in force or to come', async () => {
     await inCongregation(async ({ db, congregationId, actorId }) => {
       const weekly = await db.eventTemplate.create({
