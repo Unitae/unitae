@@ -26,7 +26,7 @@ Les archives précédentes restent dans **Exports précédents**, pour les tél�
 ## Importer
 
 1. Dans **Importer**, déposez l’archive `.unitae`, puis cliquez sur **Lire l’archive**.
-2. L’application vérifie l’archive, ce qui peut prendre un moment, puis montre ce qu’elle contient : les données à importer, les éléments qui existent déjà, mis à jour ou ignorés, et les avertissements.
+2. L’application vérifie l’archive, ce qui peut prendre un moment, puis montre ce qu’elle contient : les données à importer, les éléments qui existent déjà, mis à jour ou ignorés, et les avertissements. Si la vérification ne démarre pas au bout de dix minutes, la page le dit : réessayez plus tard.
 3. Si tout vous convient, cliquez sur **Lancer l’import**.
 
 Si l’import échoue, les données de l’assemblée ne sont pas modifiées. Importer demande d’être administrateur.

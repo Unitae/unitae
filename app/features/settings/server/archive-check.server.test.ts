@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // The state of an archive's check as the page and the confirmation read it. The check queue is replaced by an
 // in-memory list of jobs, each with the state and the snapshot fields the worker would have left.
 
-const { jobs } = vi.hoisted(() => ({ jobs: new Map<string, Record<string, unknown>>() }))
+const { jobs, warnings } = vi.hoisted(() => ({
+  jobs: new Map<string, Record<string, unknown>>(),
+  warnings: [] as string[],
+}))
 
 vi.mock('./data-check-queue.server', () => ({
   dataCheckQueue: {
@@ -11,7 +14,12 @@ vi.mock('./data-check-queue.server', () => ({
   },
 }))
 vi.mock('~/shared/infra/logger.server', () => ({
-  createLogger: () => ({ warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() }),
+  createLogger: () => ({
+    warn: (message: string) => warnings.push(message),
+    info: vi.fn(),
+    error: vi.fn(),
+    debug: vi.fn(),
+  }),
 }))
 
 const { readArchiveCheck } = await import('./archive-check.server')
@@ -24,7 +32,15 @@ const SUMMARY = { entityCounts: { members: 3 }, conflicts: [], warnings: [] }
 const OWNER = { congregationId: CONGREGATION, userId: UPLOADER }
 
 /** A check job as the queue returns it: `state` is what `getState()` says now, the rest is the snapshot. */
-function checkJob(overrides: Partial<{ state: string; returnvalue: unknown; failedReason: string | null }> = {}) {
+function checkJob(
+  overrides: Partial<{
+    id: string
+    state: string
+    returnvalue: unknown
+    failedReason: string | null
+    timestamp: number
+  }> = {},
+) {
   return {
     id: 'check-1',
     data: { congregationId: CONGREGATION, userId: UPLOADER, storageKey: KEY, locale: 'fr' },
@@ -35,8 +51,12 @@ function checkJob(overrides: Partial<{ state: string; returnvalue: unknown; fail
   }
 }
 
+const MINUTE = 60 * 1000
+const NOW = Date.UTC(2026, 11, 7, 12, 0, 0)
+
 beforeEach(() => {
   jobs.clear()
+  warnings.length = 0
 })
 
 describe('readArchiveCheck', () => {
@@ -104,5 +124,28 @@ describe('readArchiveCheck', () => {
     await expect(readArchiveCheck('check-1', { congregationId: CONGREGATION, userId: 8 }, KEY)).resolves.toEqual({
       state: 'expired',
     })
+  })
+
+  it('reports a check still waiting after ten minutes since it was queued as not started', async () => {
+    jobs.set('check-1', checkJob({ state: 'waiting', timestamp: NOW - 11 * MINUTE }))
+    await expect(readArchiveCheck('check-1', OWNER, KEY, NOW)).resolves.toEqual({ state: 'not-started' })
+  })
+
+  it('keeps waiting for a check queued less than ten minutes ago', async () => {
+    jobs.set('check-1', checkJob({ state: 'waiting', timestamp: NOW - 9 * MINUTE }))
+    await expect(readArchiveCheck('check-1', OWNER, KEY, NOW)).resolves.toEqual({ state: 'checking' })
+  })
+
+  it('keeps checking a check that has started, however long it runs', async () => {
+    jobs.set('check-1', checkJob({ state: 'active', timestamp: NOW - 60 * MINUTE }))
+    await expect(readArchiveCheck('check-1', OWNER, KEY, NOW)).resolves.toEqual({ state: 'checking' })
+  })
+
+  it('logs a warning once for a check that never started, however often it is read', async () => {
+    jobs.set('check-stuck', checkJob({ id: 'check-stuck', state: 'waiting', timestamp: NOW - 30 * MINUTE }))
+    await readArchiveCheck('check-stuck', OWNER, KEY, NOW)
+    await readArchiveCheck('check-stuck', OWNER, KEY, NOW)
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toContain('check-stuck')
   })
 })

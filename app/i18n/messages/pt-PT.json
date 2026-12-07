@@ -6448,6 +6448,7 @@
     "settings_data_import_expired": "Este arquivo já não está disponível: carregue-o novamente.",
     "settings_data_import_checking": "A verificar o arquivo… Esta página atualiza-se sozinha.",
     "settings_data_import_check_failed": "Não foi possível verificar o arquivo. Tente novamente dentro de momentos.",
+    "settings_data_import_check_not_started": "Não foi possível verificar o arquivo: a verificação não arrancou. Tente novamente mais tarde.",
     "settings_data_failed_details": "Detalhe técnico",
     "settings_data_done": "Fechar",
     "audit_log_action_two_factor_enabled": "Verificação em dois passos ativada",
