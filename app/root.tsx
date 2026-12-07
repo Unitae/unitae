@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, type ReactNode, Suspense } from 'react'
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from 'react-router'
 
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -78,9 +78,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
 // Errors under the authenticated layout are drawn inside the app by its own boundary; this one takes the rest.
 // Loaded on demand: the error page carries the whole AuthShell and its messages, which every visitor would otherwise
 // download with the root. The fallback is empty for the moment the chunk takes to arrive.
+// A chunk that fails to load is almost always one a deploy replaced: the page reloads once for the fresh build. A second
+// failure goes to React Router's own error page rather than leaving the reader on a blank one.
+const RELOADED_FOR_ERROR_PAGE = 'unitae:error-page-reloaded'
 const OutsideAppError = lazy(() =>
-  import('~/shared/ui/OutsideAppError').then(module => ({ default: module.OutsideAppError })),
+  import('~/shared/ui/OutsideAppError')
+    .then(module => ({ default: module.OutsideAppError as () => ReactNode }))
+    .catch((error: unknown) => {
+      if (typeof window === 'undefined' || !reloadOnce()) throw error
+      // The page is reloading: nothing to draw in the meantime.
+      return { default: (): ReactNode => null }
+    }),
 )
+
+/** Reloads the page unless it already did for this tab; false when it did, or when the tab keeps no storage. */
+function reloadOnce(): boolean {
+  try {
+    if (window.sessionStorage.getItem(RELOADED_FOR_ERROR_PAGE) != null) return false
+    window.sessionStorage.setItem(RELOADED_FOR_ERROR_PAGE, '1')
+  } catch {
+    return false
+  }
+  window.location.reload()
+  return true
+}
 
 export function ErrorBoundary() {
   return (
