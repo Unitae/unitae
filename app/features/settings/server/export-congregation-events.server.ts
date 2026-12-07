@@ -242,7 +242,6 @@ export function eventSteps(db: TransactionClient, congregationId: number): Expor
   ]
 }
 
-/** @internal Exported for integration testing only */
 type ExportedRoomRow = {
   id: number
   assigneeId: number | null

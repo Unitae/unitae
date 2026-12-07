@@ -3,8 +3,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { eventSteps } from './export-congregation-events.server'
 
 describe('eventSteps', () => {
-  it('lists the archive files of events, absences and schedules in the order a restore reads them', () => {
-    // The builder only builds closures: it must not touch the database until an export runs.
+  it('lists the archive files of events, absences and schedules in the order the export writes them', () => {
+    // Builders only build closures: the database is read when an export runs, so none is needed to list them.
     const names = eventSteps({} as TransactionClient, 1).map(step => step.name)
     expect(names).toEqual([
       'events',

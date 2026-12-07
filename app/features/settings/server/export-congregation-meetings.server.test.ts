@@ -3,8 +3,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { meetingTemplateSteps } from './export-congregation-meetings.server'
 
 describe('meetingTemplateSteps', () => {
-  it('lists the archive files of meeting templates and recurrence rules in the order a restore reads them', () => {
-    // The builder only builds closures: it must not touch the database until an export runs.
+  it('lists the archive files of meeting templates and recurrence rules in the order the export writes them', () => {
+    // Builders only build closures: the database is read when an export runs, so none is needed to list them.
     const names = meetingTemplateSteps({} as TransactionClient).map(step => step.name)
     expect(names).toEqual([
       'part-presets',

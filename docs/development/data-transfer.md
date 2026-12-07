@@ -85,7 +85,7 @@ Compression is `DEFLATE` via [`jszip`](https://stuk.github.io/jszip/). Buffers a
 
 ## Entity export ordering
 
-Entities are exported in dependency order so an import can replay them top-down without missing references. The list lives in `buildExportSteps` (`export-congregation.server.ts`). Order matters: territories before attributions, board sections before board documents, members before user-accounts (so `UserAccount.memberId` can resolve via the id map), pioneer enrolments after members (their FK is the composite `[memberId, congregationId]`), etc.
+Entities are exported in dependency order so an import can replay them top-down without missing references. The steps live in five section modules (`export-congregation-people`, `-territories`, `-meetings`, `-events` and `-board`, all `.server.ts` beside `export-congregation.server.ts`), and `buildExportSteps` in `export-congregation.server.ts` assembles them in order. Order matters: territories before attributions, board sections before board documents, members before user-accounts (so `UserAccount.memberId` can resolve via the id map), pioneer enrolments after members (their FK is the composite `[memberId, congregationId]`), etc.
 
 ## Backward compatibility — pre-1.1 archives
 

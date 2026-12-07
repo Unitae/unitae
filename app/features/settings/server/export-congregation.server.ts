@@ -94,6 +94,10 @@ function exportStepLines(
   return step.export()
 }
 
+/**
+ * The archive's steps, in the order the export writes them. Exported for the integration tests. Builders never touch the
+ * database: each step reads when it runs.
+ */
 export function buildExportSteps(db: TransactionClient, congregationId: number, options: ExportOptions): ExportStep[] {
   const steps: ExportStep[] = [
     ...congregationPeopleSteps(db, congregationId),

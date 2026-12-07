@@ -3,8 +3,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { congregationPeopleSteps } from './export-congregation-people.server'
 
 describe('congregationPeopleSteps', () => {
-  it('lists the archive files of people and settings in the order a restore reads them', () => {
-    // The builder only builds closures: it must not touch the database until an export runs.
+  it('lists the archive files of people and settings in the order the export writes them', () => {
+    // Builders only build closures: the database is read when an export runs, so none is needed to list them.
     const names = congregationPeopleSteps({} as TransactionClient, 1).map(step => step.name)
     expect(names).toEqual([
       'congregation',
