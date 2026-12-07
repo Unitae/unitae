@@ -1,8 +1,14 @@
-import JsZip from 'jszip'
+import { randomBytes } from 'node:crypto'
+import JsZip, { type JSZipObject } from 'jszip'
 import { describe, expect, it } from 'vitest'
+import { declareEntryCount, declareUncompressedSize } from '~/tests/helpers/zip-archive'
 import {
+  ARCHIVE_LIMITS,
   assertArchiveWithinLimits,
   fallbackServiceOrders,
+  isArchiveRefusal,
+  loadArchive,
+  readArchiveFile,
   readManifest,
   readNdjsonFile,
   writeNdjsonFile,
@@ -12,6 +18,9 @@ const MISSING_MANIFEST_PATTERN = /missing manifest\.json/
 const RATIO_PATTERN = /compression ratio/
 const SIZE_PATTERN = /size/
 const ENTRIES_PATTERN = /entries/
+const UNREADABLE_SIZES_PATTERN = /unreadable entry sizes/
+const ZIP64_PATTERN = /zip64/
+const BAD_SIZE_PATTERN = /Invalid archive: .*declared size/
 
 describe('readManifest', () => {
   it('parses manifest.json from the archive', async () => {
@@ -111,4 +120,111 @@ describe('assertArchiveWithinLimits', () => {
 
     expect(() => assertArchiveWithinLimits(many)).toThrow(ENTRIES_PATTERN)
   }, 60_000)
+})
+
+describe('reading an archive entry against its declared size', () => {
+  const ZEROS = 4 * 1024 * 1024
+
+  it('refuses an entry that inflates past the size its headers declare, and stops there', async () => {
+    const zip = new JsZip()
+    zip.file('files/board/bomb.pdf', Buffer.alloc(ZEROS, 0), { compression: 'DEFLATE' })
+    const archive = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
+    // The headers now claim 1000 bytes; the data inflates to 4 MB.
+    const understated = await loadArchive(declareUncompressedSize(archive, 1000))
+
+    await expect(readArchiveFile(understated.file('files/board/bomb.pdf') as JSZipObject)).rejects.toThrow(
+      BAD_SIZE_PATTERN,
+    )
+  })
+
+  it('refuses an archive whose headers understate an entry before anything reads it', async () => {
+    const zip = new JsZip()
+    zip.file('manifest.json', JSON.stringify({ version: '2.0', entityCounts: {} }) + ' '.repeat(ZEROS))
+    const archive = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
+    const understated = await loadArchive(declareUncompressedSize(archive, 100))
+
+    await expect(readManifest(understated)).rejects.toThrow(BAD_SIZE_PATTERN)
+  })
+
+  it('reads an ordinary entry in full through the capped reader', async () => {
+    const zip = new JsZip()
+    zip.file('data/territories.ndjson', '{"number":"1"}\n{"number":"2"}\n')
+    const archive = await loadArchive(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }))
+
+    expect(await readNdjsonFile<{ number: string }>(archive, 'territories')).toEqual([{ number: '1' }, { number: '2' }])
+  })
+
+  it('fails closed when an entry’s sizes are not finite numbers', async () => {
+    const zip = new JsZip()
+    zip.file('data/a.ndjson', 'x')
+    const reloaded = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }))
+    const data = (reloaded.file('data/a.ndjson') as unknown as { _data: { uncompressedSize: number } })._data
+    data.uncompressedSize = Number.NaN
+
+    expect(() => assertArchiveWithinLimits(reloaded)).toThrow(UNREADABLE_SIZES_PATTERN)
+    await expect(readArchiveFile(reloaded.file('data/a.ndjson') as JSZipObject)).rejects.toThrow(
+      UNREADABLE_SIZES_PATTERN,
+    )
+  })
+
+  it('refuses a running total over the cap, though each entry is under it', async () => {
+    // Random bytes do not compress, so only the running total is over the line here, not the ratio.
+    const zip = new JsZip()
+    zip.file('files/board/a.pdf', randomBytes(2 * 1024 * 1024), { compression: 'DEFLATE' })
+    zip.file('files/board/b.pdf', randomBytes(2 * 1024 * 1024), { compression: 'DEFLATE' })
+    const archive = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
+    const limits = { ...ARCHIVE_LIMITS, maxUncompressedBytes: 3 * 1024 * 1024 }
+
+    await expect(loadArchive(archive, limits)).rejects.toThrow(SIZE_PATTERN)
+    const single = new JsZip()
+    single.file('files/board/a.pdf', randomBytes(2 * 1024 * 1024), { compression: 'DEFLATE' })
+    await expect(loadArchive(await single.generateAsync({ type: 'nodebuffer' }), limits)).resolves.toBeDefined()
+  })
+
+  it('draws the ratio line exactly: a ratio at the cap passes, one step over is refused', async () => {
+    const zip = new JsZip()
+    zip.file('data/territories.ndjson', 'x'.repeat(64 * 1024), { compression: 'DEFLATE' })
+    const archive = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
+    const compressed = (await JsZip.loadAsync(archive)).file('data/territories.ndjson') as unknown as {
+      _data: { compressedSize: number }
+    }
+    const limits = { ...ARCHIVE_LIMITS, maxCompressionRatio: 10, ratioCheckMinBytes: 1 }
+    const atCap = await JsZip.loadAsync(declareUncompressedSize(archive, compressed._data.compressedSize * 10))
+    const overCap = await JsZip.loadAsync(declareUncompressedSize(archive, compressed._data.compressedSize * 10 + 1))
+
+    expect(() => assertArchiveWithinLimits(atCap, limits)).not.toThrow()
+    expect(() => assertArchiveWithinLimits(overCap, limits)).toThrow(RATIO_PATTERN)
+  })
+})
+
+describe('loadArchive', () => {
+  it('refuses a file that is not a zip, as a refusal of the archive', async () => {
+    const refusal = await loadArchive(Buffer.from('definitely not a zip file')).catch(error => error)
+    expect(isArchiveRefusal(refusal.message)).toBe(true)
+  })
+
+  it('refuses an archive whose end record states too few entries: the records are counted, not the count', async () => {
+    const zip = new JsZip()
+    for (let i = 0; i < 40; i++) zip.file(`files/${i}.bin`, '')
+    const archive = declareEntryCount(await zip.generateAsync({ type: 'nodebuffer' }), 1)
+
+    await expect(loadArchive(archive, { ...ARCHIVE_LIMITS, maxEntries: 10 })).rejects.toThrow(ENTRIES_PATTERN)
+  })
+
+  it('refuses a zip64 archive outright', async () => {
+    const zip = new JsZip()
+    zip.file('data/a.ndjson', 'x')
+    const archive = declareEntryCount(await zip.generateAsync({ type: 'nodebuffer' }), 0xffff)
+
+    await expect(loadArchive(archive)).rejects.toThrow(ZIP64_PATTERN)
+  })
+})
+
+describe('readManifest on a broken manifest', () => {
+  it('refuses a manifest that is not JSON, as a refusal of the archive', async () => {
+    const zip = new JsZip()
+    zip.file('manifest.json', '{not json')
+    const refusal = await readManifest(zip).catch(error => error)
+    expect(isArchiveRefusal(refusal.message)).toBe(true)
+  })
 })
