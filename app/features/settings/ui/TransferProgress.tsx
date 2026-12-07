@@ -1,7 +1,6 @@
 import { ProgressBar, Status } from '@unitae/ui'
 import { Download } from 'lucide-react'
-import { useEffect } from 'react'
-import { Link, useRevalidator } from 'react-router'
+import { Link } from 'react-router'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 
@@ -18,16 +17,8 @@ interface TransferProgressProps {
   downloadHref?: string
 }
 
-/** An export or an import under way: its progress while it runs (the page asks again every two seconds), then how it ended. */
+/** An export or an import under way: its progress while it runs (the page keeps it current), then how it ended. */
 export function TransferProgress({ kind, job, downloadHref }: TransferProgressProps) {
-  const revalidator = useRevalidator()
-  const finished = job.state === 'completed' || job.state === 'failed'
-  useEffect(() => {
-    if (finished) return
-    const interval = setInterval(() => revalidator.revalidate(), 2000)
-    return () => clearInterval(interval)
-  }, [finished, revalidator])
-
   const exporting = kind === 'export'
   if (job.state === 'failed') {
     return (

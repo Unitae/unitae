@@ -1,45 +1,27 @@
 import { redirect } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
-import { readArchiveCheck } from '~/features/settings/server/archive-check.server'
-import { getOwnedDataTransferJob } from '~/features/settings/server/data-transfer.queries'
+import { type DataFollowView, withLiveProgress } from '~/features/settings/model/data-follow'
+import { dataRightsOf, readFollowedDataState } from '~/features/settings/server/data-page-state.server'
 import { dataTransferQueue } from '~/features/settings/server/data-transfer-queue.server'
 import { DataExportSection } from '~/features/settings/ui/DataExportSection'
 import { DataImportSection } from '~/features/settings/ui/DataImportSection'
 import { SettingsHeader } from '~/features/settings/ui/SettingsHeader'
+import { useDataFollow } from '~/features/settings/ui/use-data-follow'
 import * as m from '~/i18n/paraglide/messages'
 import { congregationContext, currentAccountContext, permissionsContext } from '~/shared/auth/route-context.server'
 import { Permission } from '~/shared/types/permission'
-import { handleDataAction, importStorageKey } from './_data-action.server'
+import { handleDataAction } from './_data-action.server'
 import type { Route } from './+types/settings'
 
 export const meta: Route.MetaFunction = () => [{ title: m.settings_data_meta_title() }]
 
 export { skipRevalidationForHelpPanel as shouldRevalidate } from '~/features/help'
 
-function rightsOf(permissions: Set<Permission>) {
-  // An import restores roles, permissions, accounts and assignments, so it can grant anything: admin only.
-  const canImport = permissions.has(Permission.CanImportCongregationData) && permissions.has(Permission.CanDoAnything)
-  return { canExport: permissions.has(Permission.CanExportCongregationData), canImport }
-}
-
-async function jobOf(jobId: string | null, congregationId: number, actorId: number, type: 'export' | 'import') {
-  if (!jobId) return null
-  const job = await getOwnedDataTransferJob(jobId, congregationId, actorId, type)
-  if (!job) return null
-  return {
-    id: jobId,
-    state: await job.getState(),
-    progress: typeof job.progress === 'number' ? job.progress : 0,
-    failedReason: job.failedReason ?? null,
-  }
-}
-
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { canExport, canImport } = rightsOf(context.get(permissionsContext))
+  const { canExport, canImport } = dataRightsOf(context.get(permissionsContext))
   if (!canExport && !canImport) throw redirect('/settings')
   const currentUser = context.get(currentAccountContext)
   const { congregationId } = currentUser
-  const params = new URL(request.url).searchParams
 
   let history: { id: string; finishedOn: number | null }[] = []
   if (canExport) {
@@ -50,28 +32,30 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       .map(job => ({ id: String(job.id), finishedOn: job.finishedOn ?? null }))
   }
 
-  // The archive waiting for its confirmation: the check the upload started reports what it holds. Nothing is read
-  // here, so a page load never inflates an archive.
-  const archive = canImport ? params.get('import') : null
-  const storageKey = archive ? importStorageKey(congregationId, archive) : null
-  const check =
-    archive && storageKey
-      ? await readArchiveCheck(params.get('check'), { congregationId, userId: currentUser.id }, storageKey)
-      : archive
-        ? { state: 'expired' as const }
-        : null
-
+  // The jobs the page follows are read by the same code as its progress route. Nothing is read from an archive here,
+  // so a page load never inflates it.
+  const followed = await readFollowedDataState(
+    new URL(request.url).searchParams,
+    { congregationId, userId: currentUser.id },
+    { canExport, canImport },
+  )
+  const check = followed.check
   return {
     canExport,
     canImport,
     history,
     timeZone: context.get(congregationContext).timezone,
-    exportJob: canExport ? await jobOf(params.get('export'), congregationId, currentUser.id, 'export') : null,
-    importJob: canImport ? await jobOf(params.get('importJob'), congregationId, currentUser.id, 'import') : null,
-    pending: check?.state === 'ready' && archive ? { archive, check: check.checkId, summary: check.summary } : null,
+    exportJob: followed.exportJob,
+    importJob: followed.importJob,
+    checkState: check?.state ?? null,
+    pending:
+      check?.state === 'ready' && followed.archive
+        ? { archive: followed.archive, check: check.checkId, summary: check.summary }
+        : null,
     checking: check?.state === 'checking',
     invalid: check?.state === 'refused',
     unavailable: check?.state === 'failed',
+    notStarted: check?.state === 'not-started',
     expired: check?.state === 'expired',
   }
 }
@@ -85,7 +69,7 @@ export function action({ request, context }: Route.ActionArgs) {
   return handleDataAction(request, {
     id: currentUser.id,
     congregationId: currentUser.congregationId,
-    ...rightsOf(permissions),
+    ...dataRightsOf(permissions),
   })
 }
 
@@ -97,12 +81,16 @@ export default function DataPage({ loaderData }: Route.ComponentProps) {
     timeZone,
     exportJob,
     importJob,
+    checkState,
     pending,
     checking,
     invalid,
     unavailable,
+    notStarted,
     expired,
   } = loaderData
+  const view: DataFollowView = { exportJob, importJob, check: checkState ? { state: checkState } : null }
+  const live = useDataFollow(view)
   return (
     <div className="flex max-w-4xl flex-col">
       <SettingsHeader
@@ -111,14 +99,17 @@ export default function DataPage({ loaderData }: Route.ComponentProps) {
         subtitle={m.settings_data_subtitle()}
       />
       <div className="flex flex-col">
-        {canExport && <DataExportSection job={exportJob} history={history} timeZone={timeZone} />}
+        {canExport && (
+          <DataExportSection job={withLiveProgress(exportJob, live?.exportJob)} history={history} timeZone={timeZone} />
+        )}
         {canImport && (
           <DataImportSection
-            job={importJob}
+            job={withLiveProgress(importJob, live?.importJob)}
             pending={pending}
             checking={checking}
             invalid={invalid}
             unavailable={unavailable}
+            notStarted={notStarted}
             expired={expired}
           />
         )}

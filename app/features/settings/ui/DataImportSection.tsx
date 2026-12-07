@@ -1,7 +1,6 @@
 import { FormSection, Status } from '@unitae/ui'
 import { Upload } from 'lucide-react'
-import { useEffect } from 'react'
-import { Form, Link, useRevalidator } from 'react-router'
+import { Form, Link } from 'react-router'
 import type { ImportSummary } from '~/features/settings/server/data-transfer.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -16,18 +15,28 @@ interface DataImportSectionProps {
   job: TransferJob | null
   /** The archive checked and waiting for its confirmation: what it holds, and the check to confirm. */
   pending: { archive: string; check: string; summary: ImportSummary } | null
-  /** The check is still running: the page asks again until it ends. */
+  /** The check is still running: the page follows it until it ends. */
   checking: boolean
   /** The archive itself was refused: it is not one Unitae reads. */
   invalid: boolean
   /** The check broke for another reason: the archive may be fine, so the upload can be retried. */
   unavailable: boolean
+  /** The check never started (no worker took it within the time limit): the upload can be retried later. */
+  notStarted: boolean
   /** The check asked for is gone (expired, or another caller's, or for another archive). */
   expired: boolean
 }
 
 /** Reads an archive, shows what it holds, then imports it once confirmed. */
-export function DataImportSection({ job, pending, checking, invalid, unavailable, expired }: DataImportSectionProps) {
+export function DataImportSection({
+  job,
+  pending,
+  checking,
+  invalid,
+  unavailable,
+  notStarted,
+  expired,
+}: DataImportSectionProps) {
   return (
     <FormSection title={m.settings_data_import()} description={m.settings_data_import_hint()}>
       <div className="col-span-full flex flex-col gap-4">
@@ -41,6 +50,7 @@ export function DataImportSection({ job, pending, checking, invalid, unavailable
           <Form method="post" encType="multipart/form-data" className="flex flex-col gap-3">
             {invalid && <p className="text-destructive text-sm">{m.import_invalid_file()}</p>}
             {unavailable && <p className="text-destructive text-sm">{m.settings_data_import_check_failed()}</p>}
+            {notStarted && <p className="text-destructive text-sm">{m.settings_data_import_check_not_started()}</p>}
             {expired && <p className="text-destructive text-sm">{m.settings_data_import_expired()}</p>}
             <div className="flex flex-col gap-2">
               <Label htmlFor="archive">{m.settings_data_file()}</Label>
@@ -57,13 +67,8 @@ export function DataImportSection({ job, pending, checking, invalid, unavailable
   )
 }
 
-/** The check of the archive under way: the page asks again every two seconds until it ends. */
+/** The check of the archive under way: the page follows it until it ends. */
 function CheckingNotice() {
-  const revalidator = useRevalidator()
-  useEffect(() => {
-    const interval = setInterval(() => revalidator.revalidate(), 2000)
-    return () => clearInterval(interval)
-  }, [revalidator])
   return <p className="text-muted-foreground text-sm">{m.settings_data_import_checking()}</p>
 }
 

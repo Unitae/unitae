@@ -128,6 +128,8 @@ Export and import run as BullMQ jobs through the `data-transfer` queue (`data-tr
 
 The archive check of an upload is a separate job on the `data-check` queue (`data-check-queue.server.ts`), run by `handle-data-check-work.server.ts` in the check worker, which has its own concurrency so a check never waits behind another congregation's import. It reads the archive and returns its summary (what it holds, conflicts, warnings), written in the uploader's language: the upload's locale is in the job's data. Results are kept for an hour, the page reads them until the import is confirmed. The confirmation is refused unless that check passed for the same account and archive, so `confirm-import` only ever imports what the check showed. A check whose archive is refused (`Invalid archive:`, see below) is told apart from one that broke, from the failed job's reason. A check still waiting ten minutes after it was queued (no worker is taking checks) is reported as `not-started`: the page stops following it, says so, and logs one warning per check.
 
+The page follows its jobs through `/settings/data/progress` (`routes/data/progress.tsx`): it answers only the state and progress of the jobs the page follows, under the same rights, and the page revalidates only when one of those states changes.
+
 ## Audit
 
 - Export emits `AuditAction.CongregationExported` with `entityCounts`, `includeFiles`, `includeAuditLogs` in metadata.

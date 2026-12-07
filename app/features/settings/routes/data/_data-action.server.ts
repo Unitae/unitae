@@ -19,9 +19,6 @@ const logger = createLogger('settings-data')
 // 500 MB max for import archives
 const MAX_IMPORT_SIZE = 500 * 1024 * 1024
 
-/** Kept importable from here: the page imports it from this module. */
-export { importStorageKey }
-
 interface DataActor {
   id: number
   congregationId: number
