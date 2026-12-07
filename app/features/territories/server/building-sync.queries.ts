@@ -65,6 +65,32 @@ export async function getBuildingSyncStatus(db: TransactionClient, congregationI
   return { latest: latest && summary(latest, now), lastCompleted: lastCompleted && summary(lastCompleted, now) }
 }
 
+/** The state the status line polls: the latest run's id, status and progress, a silent running one read as failed. */
+export interface BuildingSyncState {
+  id: number
+  status: BuildingSyncStatus
+  progress: number
+}
+
+export async function getBuildingSyncState(
+  db: TransactionClient,
+  congregationId: number,
+  now = new Date(),
+): Promise<BuildingSyncState | null> {
+  const latest = await db.buildingSync.findFirst({
+    where: { congregationId },
+    orderBy: { startedAt: 'desc' },
+    select: { id: true, status: true, progress: true, updatedAt: true },
+  })
+  if (latest == null) return null
+  const interrupted = latest.status === BuildingSyncStatus.Running && latest.updatedAt < staleBefore(now)
+  return {
+    id: latest.id,
+    status: interrupted ? BuildingSyncStatus.Failed : latest.status,
+    progress: latest.progress,
+  }
+}
+
 type SelectedRun = Prisma.BuildingSyncGetPayload<{ select: typeof SUMMARY_SELECT }>
 
 function summary({ updatedAt, startedBy, ...run }: SelectedRun, now: Date): BuildingSyncSummary {

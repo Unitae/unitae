@@ -106,6 +106,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
           ? null
           : {
               run: latest && {
+                id: latest.id,
                 status: latest.status,
                 progress: latest.progress,
                 startedDay: formatLocalDate(latest.startedAt),
