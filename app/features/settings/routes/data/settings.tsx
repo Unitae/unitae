@@ -1,7 +1,7 @@
 import { redirect } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
+import { readArchiveCheck } from '~/features/settings/server/archive-check.server'
 import { getOwnedDataTransferJob } from '~/features/settings/server/data-transfer.queries'
-import type { ImportSummary } from '~/features/settings/server/data-transfer.type'
 import { dataTransferQueue } from '~/features/settings/server/data-transfer-queue.server'
 import { DataExportSection } from '~/features/settings/ui/DataExportSection'
 import { DataImportSection } from '~/features/settings/ui/DataImportSection'
@@ -52,24 +52,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
   // The archive waiting for its confirmation: the check the upload started reports what it holds. Nothing is read
   // here, so a page load never inflates an archive.
-  let pending: { archive: string; summary: ImportSummary } | null = null
-  let checking = false
-  let invalid = false
-  let expired = false
-  const archive = params.get('import')
-  const storageKey = canImport && archive ? importStorageKey(congregationId, archive) : null
-  if (canImport && archive) {
-    const check = params.get('check')
-    const job = check ? await getOwnedDataTransferJob(check, congregationId, currentUser.id, 'validate') : null
-    const state = job ? await job.getState() : null
-    if (job && storageKey && job.data.type === 'validate' && job.data.storageKey === storageKey) {
-      if (state === 'completed') pending = { archive, summary: job.returnvalue as ImportSummary }
-      else if (state === 'failed') invalid = true
-      else checking = true
-    } else {
-      expired = true
-    }
-  }
+  const archive = canImport ? params.get('import') : null
+  const storageKey = archive ? importStorageKey(congregationId, archive) : null
+  const check =
+    archive && storageKey
+      ? await readArchiveCheck(params.get('check'), { congregationId, userId: currentUser.id }, storageKey)
+      : archive
+        ? { state: 'expired' as const }
+        : null
 
   return {
     canExport,
@@ -78,10 +68,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     timeZone: context.get(congregationContext).timezone,
     exportJob: canExport ? await jobOf(params.get('export'), congregationId, currentUser.id, 'export') : null,
     importJob: canImport ? await jobOf(params.get('importJob'), congregationId, currentUser.id, 'import') : null,
-    pending,
-    checking,
-    invalid,
-    expired,
+    pending: check?.state === 'ready' && archive ? { archive, check: check.checkId, summary: check.summary } : null,
+    checking: check?.state === 'checking',
+    invalid: check?.state === 'refused',
+    unavailable: check?.state === 'failed',
+    expired: check?.state === 'expired',
   }
 }
 
@@ -99,8 +90,19 @@ export function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function DataPage({ loaderData }: Route.ComponentProps) {
-  const { canExport, canImport, history, timeZone, exportJob, importJob, pending, checking, invalid, expired } =
-    loaderData
+  const {
+    canExport,
+    canImport,
+    history,
+    timeZone,
+    exportJob,
+    importJob,
+    pending,
+    checking,
+    invalid,
+    unavailable,
+    expired,
+  } = loaderData
   return (
     <div className="flex max-w-4xl flex-col">
       <SettingsHeader
@@ -116,6 +118,7 @@ export default function DataPage({ loaderData }: Route.ComponentProps) {
             pending={pending}
             checking={checking}
             invalid={invalid}
+            unavailable={unavailable}
             expired={expired}
           />
         )}

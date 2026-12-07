@@ -3,6 +3,7 @@ export const QUEUE_NAMES = {
   email: 'emailQueue',
   thumbnail: 'thumbnailQueue',
   dataTransfer: 'dataTransferQueue',
+  dataCheck: 'dataCheckQueue',
   retention: 'retentionQueue',
   campaign: 'campaignQueue',
   recurringEvents: 'recurringEventsQueue',

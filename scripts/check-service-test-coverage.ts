@@ -39,6 +39,7 @@ export const EXEMPT_FILES = new Set<string>([
   // app/shared/constants/constants.test.ts.
   'app/features/display-board/server/thumbnail-queue.server.ts',
   'app/features/settings/server/data-transfer-queue.server.ts',
+  'app/features/settings/server/data-check-queue.server.ts',
   'app/features/settings/server/retention-queue.server.ts',
   'app/features/territories/server/sync-queue.server.ts',
   'app/features/territories/server/campaign-queue.server.ts',

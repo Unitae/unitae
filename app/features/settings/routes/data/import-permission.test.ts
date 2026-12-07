@@ -4,7 +4,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // can grant anything: only an admin may run one, whatever else the caller holds. Queued jobs are
 // recorded in memory, so the tests assert on whether an import was started.
 
-const { queued } = vi.hoisted(() => ({ queued: [] as string[] }))
+const { queued, checks } = vi.hoisted(() => ({
+  queued: [] as string[],
+  checks: new Map<string, unknown>(),
+}))
+
+// The confirmation starts only once the archive's check passed for the caller, so every confirmation carries one.
+vi.mock('~/features/settings/server/data-check-queue.server', () => ({
+  dataCheckQueue: {
+    getJob: vi.fn(async (id: string) => checks.get(id)),
+  },
+}))
 
 vi.mock('~/features/settings/server/data-transfer-queue.server', () => ({
   dataTransferQueue: {
@@ -28,9 +38,20 @@ const { action } = await import('./settings')
 const ARCHIVE = '6f1c2b0e-8d4a-4e8b-9c3f-1a2b3c4d5e6f'
 
 function confirm(permissions: (typeof Permission)[keyof typeof Permission][], archive = ARCHIVE) {
+  checks.set('check-1', {
+    id: 'check-1',
+    data: { congregationId: 1, userId: 7, storageKey: `1/imports/${archive}.unitae`, locale: 'fr' },
+    returnvalue: { entityCounts: {}, conflicts: [], warnings: [] },
+    failedReason: null,
+    getState: async () => 'completed',
+  })
   return respond(() =>
     action({
-      request: formRequest('https://unitae.example.test/settings/data', { intent: 'confirm-import', archive }),
+      request: formRequest('https://unitae.example.test/settings/data', {
+        intent: 'confirm-import',
+        archive,
+        check: 'check-1',
+      }),
       params: {},
       context: routeContext(permissions),
     } as never),
@@ -39,6 +60,7 @@ function confirm(permissions: (typeof Permission)[keyof typeof Permission][], ar
 
 beforeEach(() => {
   queued.length = 0
+  checks.clear()
 })
 
 describe('data action — confirming an import', () => {

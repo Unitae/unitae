@@ -7,8 +7,10 @@ import { handleThumbnailWork } from '~/features/display-board/jobs/handle-thumbn
 import { handleRecurringEventsWork } from '~/features/events/jobs/handle-recurring-events-work.server'
 import { recurringEventsQueue } from '~/features/events/server/recurring-events-queue.server'
 import { handleEmailWork } from '~/features/notifications/jobs/handle-email-work.server'
+import { handleDataCheckWork } from '~/features/settings/jobs/handle-data-check-work.server'
 import { handleDataTransferWork } from '~/features/settings/jobs/handle-data-transfer-work.server'
 import { handleRetentionWork } from '~/features/settings/jobs/handle-retention-work.server'
+import { CHECK_RESULT_SECONDS } from '~/features/settings/server/data-check-queue.server'
 import { retentionQueue } from '~/features/settings/server/retention-queue.server'
 import { handleCampaignLifecycleWork } from '~/features/territories/jobs/handle-campaign-lifecycle-work.server'
 import { handleSyncWork } from '~/features/territories/jobs/handle-sync-work.server'
@@ -36,6 +38,7 @@ const workerNames = [
   QUEUE_NAMES.email,
   QUEUE_NAMES.thumbnail,
   QUEUE_NAMES.dataTransfer,
+  QUEUE_NAMES.dataCheck,
   QUEUE_NAMES.retention,
   QUEUE_NAMES.campaign,
   QUEUE_NAMES.recurringEvents,
@@ -102,6 +105,15 @@ const dataTransferWorker = new Worker(QUEUE_NAMES.dataTransfer, handleDataTransf
   concurrency: 1,
   removeOnComplete: { count: 10 },
   removeOnFail: { count: 10 },
+})
+
+// Its own worker: a check never waits behind another congregation's import or export. Results are kept for an hour,
+// the same as the queue's, since the page reads them until the upload is confirmed.
+const dataCheckWorker = new Worker(QUEUE_NAMES.dataCheck, handleDataCheckWork, {
+  connection: getBullMQConnection(),
+  concurrency: 2,
+  removeOnComplete: { age: CHECK_RESULT_SECONDS },
+  removeOnFail: { age: CHECK_RESULT_SECONDS },
 })
 
 const retentionWorker = new Worker(QUEUE_NAMES.retention, handleRetentionWork, {
@@ -192,6 +204,7 @@ const workers = [
   emailWorker,
   thumbnailWorker,
   dataTransferWorker,
+  dataCheckWorker,
   retentionWorker,
   campaignWorker,
   recurringEventsWorker,

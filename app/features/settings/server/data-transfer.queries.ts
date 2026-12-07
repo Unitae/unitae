@@ -1,5 +1,7 @@
 import type { Job } from 'bullmq'
 import { createLogger } from '~/shared/infra/logger.server'
+import { type DataCheckJobData, dataCheckQueue } from './data-check-queue.server'
+import type { ImportSummary } from './data-transfer.type'
 import { type DataTransferJobData, dataTransferQueue } from './data-transfer-queue.server'
 
 const logger = createLogger('data-transfer')
@@ -48,4 +50,37 @@ export async function getOwnedDataTransferJob(
   }
 
   return job as Job<DataTransferJobData>
+}
+
+/**
+ * Fetches an archive check by id, but only when the caller is the one who uploaded it, in the same congregation.
+ * A check that is not theirs, or not there, resolves to `null`. The result is typed as it may be read while the
+ * check still runs: a completed job's result is null until the worker has written it.
+ */
+export async function getOwnedDataCheckJob(
+  jobId: string,
+  congregationId: number,
+  userId: number,
+): Promise<Job<DataCheckJobData, ImportSummary | null> | null> {
+  const job = await dataCheckQueue.getJob(jobId)
+  const data = job?.data
+  if (!job || !data) {
+    return null
+  }
+
+  if (data.congregationId !== congregationId) {
+    logger.warn('getOwnedDataCheckJob: cross-tenant check access attempt', {
+      jobId,
+      actorId: userId,
+      requestedByCongregation: congregationId,
+      ownerCongregation: data.congregationId,
+    })
+    return null
+  }
+
+  if (data.userId !== userId) {
+    return null
+  }
+
+  return job as Job<DataCheckJobData, ImportSummary | null>
 }

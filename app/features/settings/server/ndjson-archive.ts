@@ -9,6 +9,23 @@ export const MAX_ARCHIVE_UNCOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024
 export const MAX_COMPRESSION_RATIO = 100
 const RATIO_CHECK_MIN_BYTES = 1024 * 1024
 
+/**
+ * A refusal of the archive itself: it is not one Unitae reads, or is over its limits. The worker keeps only the
+ * message of a failed job, so the prefix is the marker the page reads to tell it from a check that broke.
+ */
+export const ARCHIVE_REFUSAL_PREFIX = 'Invalid archive:'
+
+export class ArchiveRefusedError extends Error {
+  constructor(reason: string) {
+    super(`${ARCHIVE_REFUSAL_PREFIX} ${reason}`)
+    this.name = 'ArchiveRefusedError'
+  }
+}
+
+export function isArchiveRefusal(failedReason: string | null | undefined): boolean {
+  return failedReason?.startsWith(ARCHIVE_REFUSAL_PREFIX) === true
+}
+
 interface CentralDirectoryEntry {
   uncompressedSize: number
   compressedSize: number
