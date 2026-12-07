@@ -76,7 +76,7 @@ const OVERSEER: Caller = [[], { member: { id: 3, publisherGroupId: 9, responsibl
 const SECRETARY: Caller = [[Permission.CanViewActivity, Permission.CanRecordActivity, Permission.CanCorrectActivity]]
 const RECORDER: Caller = [[Permission.CanViewActivity, Permission.CanRecordActivity]]
 
-/** A route result as status and body: `data()` wraps both, a plain object is a 200. */
+/** A route result as status and body: `data` wraps both, a plain object is a 200. */
 async function settle(run: () => unknown) {
   const result = (await run()) as { type?: string; data?: unknown; init?: { status?: number } | null }
   if (result?.type === 'DataWithResponseInit') {

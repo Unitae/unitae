@@ -36,7 +36,7 @@ const page = await import('./pastoral-visit')
 const OVERSEER_OF_4 = { member: { id: 10, responsibleFor: { id: 4 } } }
 const OVERSEER_OF_5 = { member: { id: 11, responsibleFor: { id: 5 } } }
 
-// A loader resolves to its data, an action may answer with data(); both redirect by throwing.
+// A loader resolves to its data, an action may answer with data; both redirect by throwing.
 async function respondOrData(run: () => unknown): Promise<unknown> {
   try {
     return await run()

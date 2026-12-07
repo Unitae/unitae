@@ -35,7 +35,7 @@ const OVERSEER_OF_4 = { member: { id: 10, responsibleFor: { id: 4 } } }
 const OVERSEER_OF_5 = { member: { id: 11, responsibleFor: { id: 5 } } }
 const VIEWER = [Permission.CanViewEmergencyInfo]
 
-/** A route result as status and body: `data()` wraps both, a plain object is a 200. */
+/** A route result as status and body: `data` wraps both, a plain object is a 200. */
 async function settle(run: () => unknown) {
   const result = (await run()) as { type?: string; data?: unknown; init?: { status?: number } | null }
   if (result?.type === 'DataWithResponseInit') {

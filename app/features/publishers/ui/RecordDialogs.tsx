@@ -78,7 +78,7 @@ interface LeftDialogProps {
   retentionMonths: number
 }
 
-/** « A quitté l'assemblée » : what it changes, and the day it happened, today unless said otherwise. */
+/** « A quitté l'assemblée »: what it changes, and the day it happened, today unless said otherwise. */
 export function LeftDialog({ open, onClose, record, action, today, earliest, retentionMonths }: LeftDialogProps) {
   const [day, setDay] = useState(today)
   const name = formatPersonName(record)

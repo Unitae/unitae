@@ -1,4 +1,4 @@
-/** A report month: `month` is 0-indexed, like `Date.getMonth()` and `PublisherActivity.month`. */
+/** A report month: `month` is 0-indexed, like `Date.getMonth` and `PublisherActivity.month`. */
 export interface ActivityMonth {
   month: number
   year: number
