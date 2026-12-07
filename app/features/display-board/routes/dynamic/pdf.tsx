@@ -5,12 +5,14 @@ import { isPrintableDynamicDocument } from '~/features/display-board/model/print
 import { sheetDataFor } from '~/features/display-board/model/programme-sheet-window'
 import { parseAppearance } from '~/features/display-board/schemas/appearance.schema'
 import { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
+import { renderDynamicPdf } from '~/features/display-board/server/dynamic-pdf-cache.server'
 import { filterDynamicDataToEvent, readEventIdParam } from '~/features/display-board/server/event-filter.server'
 import { withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
 import { buildSectionVisibilityFilter } from '~/features/display-board/server/section-visibility.server'
-import { buildBoardSheet } from '~/features/display-board/ui/dynamic/pdf/board-sheet'
+import { type BoardSheetOptions, buildBoardSheet } from '~/features/display-board/ui/dynamic/pdf/board-sheet'
 import { NO_ACCOUNT } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
+import { getLocale } from '~/i18n/paraglide/runtime'
 import {
   congregationContext,
   currentAccountContext,
@@ -112,15 +114,14 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
   const override = permissions.has(Permission.CanManageDynamicBoardDocuments)
     ? readAppearanceOverride(new URL(request.url).searchParams)
     : null
-  const sheet = await buildBoardSheet(data, parseAppearance(data.type, override ?? scoped.appearance), {
-    title,
-    congregationName,
-    asOf,
-    timezone,
-  })
-  return renderPdfResponse(
-    sheet,
-    `${sanitizeFilename(title.toLowerCase()) || sanitizeFilename(FALLBACK_FILENAMES[data.type]().toLowerCase())}.pdf`,
-    { demo: isDemoCongregation(context.get(congregationContext)) },
+  const appearance = parseAppearance(data.type, override ?? scoped.appearance)
+  const demo = isDemoCongregation(context.get(congregationContext))
+  const filename = `${sanitizeFilename(title.toLowerCase()) || sanitizeFilename(FALLBACK_FILENAMES[data.type]().toLowerCase())}.pdf`
+  // Rendered once per content: the sheet is kept in this process and answered from there while nothing it is made of
+  // changes (production only). The rights above were checked for this reader, before any cached answer.
+  const sheet: BoardSheetOptions = { title, congregationName, asOf, timezone }
+  return renderDynamicPdf(
+    { congregationId: currentUser.congregationId, locale: getLocale(), demo, filename, sheet, data, appearance },
+    async () => renderPdfResponse(await buildBoardSheet(data, appearance, sheet), filename, { demo }),
   )
 }

@@ -28,12 +28,7 @@ const TOLD = 'for who is assigned'
 const SETTINGS = 'counts for who manages the types'
 /** The congregation's archive and an account's own data, by their own rights. */
 const ARCHIVE = 'an archive'
-/** The « Agenda hebdomadaire » reads the days its occurrences stand for, of every event (a deleted one is « no meeting »),
- * and its changes only through shownOnSchedules, which is seenBy with published schedules. */
-const SHOWN_ON_SCHEDULES = 'shownOnSchedules: seenBy with published schedules, and the days only for « no meeting »'
-
 const WITHOUT: Record<string, string> = {
-  'app/features/display-board/server/week-agenda-document.server.ts': SHOWN_ON_SCHEDULES,
   'app/features/dashboard/server/get-imminent-assignments.server.ts': OWN,
   'app/features/dashboard/server/get-open-parts.server.ts': SCHEDULE,
   'app/features/dashboard/server/get-responsible-conflicts.server.ts': SCHEDULE,
@@ -107,7 +102,8 @@ const WITHOUT: Record<string, string> = {
   'app/features/events/server/schedules.server.ts': WRITES,
   'app/features/events/server/service-assignee.server.ts': WRITES,
   'app/features/settings/server/export-audiences.server.ts': ARCHIVE,
-  'app/features/settings/server/export-congregation.server.ts': ARCHIVE,
+  'app/features/settings/server/export-congregation-events.server.ts': ARCHIVE,
+  'app/features/settings/server/export-congregation-meetings.server.ts': ARCHIVE,
   'app/features/settings/server/import-meeting-rooms.server.ts': ARCHIVE,
   'app/features/settings/server/template-page.queries.ts': SETTINGS,
   'app/shared/domain/export-account-data.server.ts': ARCHIVE,
@@ -119,7 +115,10 @@ const WITHOUT: Record<string, string> = {
  */
 const WITH: Record<string, number> = {
   'app/features/dashboard/server/dashboard.server.ts': 5,
-  'app/features/display-board/server/dynamic-documents.server.ts': 9,
+  'app/features/display-board/server/dynamic-documents-programme.server.ts': 2,
+  'app/features/display-board/server/dynamic-documents-versions.server.ts': 6,
+  'app/features/display-board/server/dynamic-documents.server.ts': 1,
+  'app/features/display-board/server/week-agenda-document.server.ts': 7,
   'app/features/display-board/server/events-list-document.server.ts': 5,
   'app/features/display-board/server/table-document.server.ts': 6,
   'app/features/display-board/server/programme-schedule-choices.queries.ts': 2,
@@ -140,7 +139,8 @@ const READS =
   /\b(?:db|tx|unscopedDb|scoped)\.(?:event|item|itemRoom|schedule|eventFieldValue|attendance|recurrenceRule)\.(?:find\w+|count|aggregate|groupBy)\(/g
 const SOURCE = /\.tsx?$/
 const TESTS = /\.test[.-]/
-const RULE = /\b(?:seenBy|visibleTo)\(/
+// shownOnSchedules is seenBy with published schedules: a read through it takes the audience rule, and is counted as such.
+const RULE = /\b(?:seenBy|shownOnSchedules|visibleTo)\(/
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

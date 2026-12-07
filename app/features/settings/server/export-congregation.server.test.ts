@@ -53,7 +53,9 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: vi.fn(),
 }))
 
-import { runExport } from './export-congregation.server'
+import type { TransactionClient } from '~/shared/infra/db.server'
+import { ENTITY_FILES } from './data-transfer.type'
+import { buildExportSteps, runExport } from './export-congregation.server'
 
 function job(includeFiles: boolean) {
   return {
@@ -89,5 +91,18 @@ describe('runExport', () => {
 
     expect(state.opened).toBeGreaterThan(1)
     expect(state.maxOpen).toBe(1)
+  })
+})
+
+describe('buildExportSteps', () => {
+  // The two files an archive may name that no export writes: an import reads them from older archives only.
+  const IMPORT_ONLY = ['congregation-user-permissions', 'programme-template-responsibles']
+
+  it('names each archive file once, and the same files the archive vocabulary lists, bar the import-only ones', () => {
+    const steps = buildExportSteps({} as TransactionClient, 1, { includeFiles: false, includeAuditLogs: true })
+    const names = steps.map(step => step.name)
+
+    expect(new Set(names).size).toBe(names.length)
+    expect([...names].sort()).toEqual(ENTITY_FILES.filter(name => !IMPORT_ONLY.includes(name)).sort())
   })
 })
