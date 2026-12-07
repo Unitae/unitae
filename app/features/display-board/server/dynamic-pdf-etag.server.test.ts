@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { calendarDayOf, type DynamicPdfInputs, dynamicPdfEtag } from './dynamic-pdf-etag.server'
+import { calendarDayOf, DYNAMIC_PDF_BUILD_ID, type DynamicPdfInputs, dynamicPdfEtag } from './dynamic-pdf-etag.server'
+
+const BUILD_ID_SHAPE = /^[0-9a-f]{16}$/
 
 const BASE: DynamicPdfInputs = {
   congregationId: 10,
@@ -30,6 +32,16 @@ describe('dynamicPdfEtag', () => {
       { data: { type: 'programme', events: [] } },
     ]
     for (const overrides of changed) expect(tagOf(overrides)).not.toBe(tagOf({}))
+  })
+
+  it('changes when the build of the code changes, and not otherwise', () => {
+    expect(dynamicPdfEtag(BASE, 'build-a')).not.toBe(dynamicPdfEtag(BASE, 'build-b'))
+    expect(dynamicPdfEtag(BASE, 'build-a')).toBe(dynamicPdfEtag(BASE, 'build-a'))
+    expect(tagOf({})).toBe(dynamicPdfEtag(BASE, DYNAMIC_PDF_BUILD_ID))
+  })
+
+  it('takes its build id from the code, the same for every load in this build', () => {
+    expect(DYNAMIC_PDF_BUILD_ID).toMatch(BUILD_ID_SHAPE)
   })
 
   it('differs between readers, whose sections differ, and between languages', () => {
