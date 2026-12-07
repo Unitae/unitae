@@ -4,10 +4,11 @@ import { matchTotpStep } from './totp.server'
 import { decryptSecret } from './totp-encryption.server'
 
 /**
- * Login-path TOTP verification. Runs before authentication (no tenant scope),
- * so it uses `unscopedDb` keyed on the pending account id. Returns false unless
- * the account is active, enrolled (`twoFactorEnabledAt` set), and the code is
- * valid. Never returns or logs the decrypted secret.
+ * Login-path TOTP verification, and the proof of the current code that the Security page asks for before a second-step
+ * change. Runs before authentication (no tenant scope), so it uses `unscopedDb` keyed on the account id. Returns false
+ * unless the account is active, enrolled (`twoFactorEnabledAt` set), the code is valid and its time step is not spent.
+ * A correct code spends its step (see acceptTotpStep), so the same code is refused from then on. Never returns or logs
+ * the decrypted secret.
  */
 export async function verifyTwoFactorChallenge(userId: number, code: string): Promise<boolean> {
   const account = await unscopedDb.userAccount.findFirst({
@@ -48,5 +49,7 @@ export async function acceptTotpStep(db: TransactionClient, userId: number, step
     where: { id: userId, OR: [{ twoFactorLastStep: null }, { twoFactorLastStep: { lt: step } }] },
     data: { twoFactorLastStep: step },
   })
-  return spent.count === 1
+  if (spent.count === 1) return true
+  logger.warn('TOTP step already used', { userId, step })
+  return false
 }

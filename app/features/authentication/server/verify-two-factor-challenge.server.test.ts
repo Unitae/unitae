@@ -22,6 +22,7 @@ const { verifyTwoFactorChallenge } = await import('./verify-two-factor-challenge
 const { unscopedDb } = await import('~/shared/infra/db.server')
 const { matchTotpStep } = await import('./totp.server')
 const { decryptSecret } = await import('./totp-encryption.server')
+const logger = (await import('~/shared/infra/logger.server')).default
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -88,7 +89,8 @@ describe('verifyTwoFactorChallenge', () => {
 })
 
 describe('a code is accepted once per time step', () => {
-  // An in-memory account row, as the conditional update sees it: the last step accepted for it.
+  // An in-memory account row, as the conditional update sees it: the last step accepted for it. The update honours
+  // the whole `OR` of its condition (no step yet, or an earlier one), so dropping either branch changes the outcome.
   let lastStep: number | null
   beforeEach(() => {
     lastStep = null
@@ -97,11 +99,15 @@ describe('a code is accepted once per time step', () => {
       where,
       data,
     }: {
-      where: { OR: [unknown, { twoFactorLastStep: { lt: number } }] }
+      where: { OR: Array<{ twoFactorLastStep: null } | { twoFactorLastStep: { lt: number } }> }
       data: { twoFactorLastStep: number }
     }) => {
-      const before = where.OR[1].twoFactorLastStep.lt
-      if (lastStep !== null && lastStep >= before) return Promise.resolve({ count: 0 })
+      const allowed = where.OR.some(clause => {
+        const condition = clause.twoFactorLastStep
+        if (condition === null) return lastStep === null
+        return lastStep !== null && lastStep < condition.lt
+      })
+      if (!allowed) return Promise.resolve({ count: 0 })
       lastStep = data.twoFactorLastStep
       return Promise.resolve({ count: 1 })
     }) as never)
@@ -122,5 +128,20 @@ describe('a code is accepted once per time step', () => {
 
     vi.mocked(matchTotpStep).mockReturnValue(101)
     expect(await verifyTwoFactorChallenge(42, '777777')).toBe(true)
+  })
+
+  it('accepts the first code of an account that has accepted none (no step yet)', async () => {
+    vi.mocked(matchTotpStep).mockReturnValue(5)
+
+    expect(await verifyTwoFactorChallenge(42, '123456')).toBe(true)
+  })
+
+  it('logs a refused replay, with the step and the account but not the code', async () => {
+    vi.mocked(matchTotpStep).mockReturnValue(100)
+    await verifyTwoFactorChallenge(42, '123456')
+    await verifyTwoFactorChallenge(42, '123456')
+
+    expect(logger.warn).toHaveBeenCalledWith('TOTP step already used', { userId: 42, step: 100 })
+    expect(logger.warn).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ code: '123456' }))
   })
 })

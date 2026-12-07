@@ -10,7 +10,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { buildStorageKey, uploadFile } from '~/shared/infra/file-storage.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
-import { readNdjsonFile } from './ndjson-archive'
+import { readArchiveFile, readNdjsonFile } from './ndjson-archive'
 
 const logger = createLogger('import-board')
 
@@ -153,7 +153,7 @@ export async function importBoardFile(zip: JsZip, originalUri: string, congregat
   const zipFile = zip.file(`files/board/${filename}`)
   if (!zipFile) return null
 
-  const buffer = await zipFile.async('nodebuffer')
+  const buffer = Buffer.from(await readArchiveFile(zipFile))
   const contentType = filename.endsWith('.png') ? 'image/png' : 'application/pdf'
   const newKey = buildStorageKey(congregationId, 'board', filename)
   await uploadFile(newKey, buffer, contentType)

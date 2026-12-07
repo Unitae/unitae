@@ -29,7 +29,7 @@ import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { formatRelativeTime } from '~/shared/utils/relative-time'
 
 export interface CalendarFeed {
-  /** Only right after the link is made: the database keeps a hash, so the address is not shown again. */
+  /** Always null from the loader: the database keeps a hash. The address is shown only right after it is made (the action's response). */
   url: string | null
   lastUsedAt: string | Date | null
 }
@@ -37,7 +37,8 @@ export interface CalendarFeed {
 type Confirm = 'change' | 'delete' | null
 
 /**
- * « Agenda »: the private link a calendar app subscribes to, to copy; changing or deleting it asks first, since
+ * « Agenda »: the private link a calendar app subscribes to. It is shown only when it is made, to copy straight
+ * away; changing it makes a new one and the old one stops working, and changing or deleting it asks first, since
  * every subscribed calendar stops receiving anything.
  */
 export function CalendarFeedPanel({ calendar }: { calendar: CalendarFeed | null }) {

@@ -123,7 +123,12 @@ beforeAll(async () => {
       data: { sectionId: restricted.id, roleId: restrictedRole.id, congregationId: ids.cong },
     })
     const restrictedDoc = await tx.boardDocument.create({
-      data: { title: 'Confidentiel', sectionId: restricted.id, congregationId: ids.cong },
+      data: {
+        title: 'Confidentiel',
+        sectionId: restricted.id,
+        thumbnailUri: 'restricted.png',
+        congregationId: ids.cong,
+      },
     })
     ids.restrictedDoc = restrictedDoc.id
     ids.restrictedVersion = (
@@ -185,7 +190,9 @@ const scoped = <T>(fn: (tx: never) => Promise<T>) => withScope(ids.cong, tx => f
 
 describe('loadPdfForm', () => {
   it('gives the document, the sections in order and its versions newest first, with who uploaded each', async () => {
-    const form = await scoped(tx => loadPdfForm(tx, { documentId: ids.doc, congregationId: ids.cong, now }))
+    const form = await scoped(tx =>
+      loadPdfForm(tx, { documentId: ids.doc, congregationId: ids.cong, userId: ids.ana, now }),
+    )
 
     expect(form?.document).toMatchObject({ title: 'Lettre', sectionId: ids.sectionA, isHighlighted: false })
     expect(form?.sections.map(s => s.name)).toEqual(['Assemblée', 'Vie chrétienne', 'Restreinte'])
@@ -196,20 +203,45 @@ describe('loadPdfForm', () => {
   })
 
   it('counts who read the current file among the people who can see its section, and the others « à la une »', async () => {
-    const form = await scoped(tx => loadPdfForm(tx, { documentId: ids.doc, congregationId: ids.cong, now }))
+    const form = await scoped(tx =>
+      loadPdfForm(tx, { documentId: ids.doc, congregationId: ids.cong, userId: ids.ana, now }),
+    )
 
     expect(form?.reads).toEqual({ read: 1, audience: 2 })
     expect(form?.highlightedOthers).toBe(2)
   })
 
   it('shows the card as someone who has not opened it sees it, replaced two days ago', async () => {
-    const form = await scoped(tx => loadPdfForm(tx, { documentId: ids.doc, congregationId: ids.cong, now }))
+    const form = await scoped(tx =>
+      loadPdfForm(tx, { documentId: ids.doc, congregationId: ids.cong, userId: ids.ana, now }),
+    )
 
     expect(form?.card).toMatchObject({ kind: 'pdf', title: 'Lettre', unread: true, replacedAt: days(-2) })
   })
 
+  it('lets someone who can see the section open its files', async () => {
+    const form = await scoped(tx =>
+      loadPdfForm(tx, { documentId: ids.doc, congregationId: ids.cong, userId: ids.ana, now }),
+    )
+
+    expect(form?.canOpenFiles).toBe(true)
+  })
+
+  // Same section rule as the viewer, the thumbnail and the version downloads: what they would refuse is not offered.
+  it('offers no file and no thumbnail of a document in a section the person cannot see', async () => {
+    const form = await scoped(tx =>
+      loadPdfForm(tx, { documentId: ids.restrictedDoc, congregationId: ids.cong, userId: ids.ana, now }),
+    )
+
+    expect(form?.document.title).toBe('Confidentiel')
+    expect(form?.canOpenFiles).toBe(false)
+    expect(form?.card.hasThumbnail).toBe(false)
+  })
+
   it("finds nothing of another congregation's document", async () => {
-    const form = await scoped(tx => loadPdfForm(tx, { documentId: ids.otherDoc, congregationId: ids.cong, now }))
+    const form = await scoped(tx =>
+      loadPdfForm(tx, { documentId: ids.otherDoc, congregationId: ids.cong, userId: ids.ana, now }),
+    )
 
     expect(form).toBeNull()
   })

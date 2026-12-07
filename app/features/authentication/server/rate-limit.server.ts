@@ -13,25 +13,37 @@ const PASSWORD_RESET_EMAIL_WINDOW_MAX = 3
 const PASSWORD_RESET_EMAIL_DAY_MAX = 20
 const PASSWORD_RESET_IP_WINDOW_MAX = 10
 
+/**
+ * A limit read from the environment: a safe positive whole number, otherwise the default. A negative, fractional,
+ * infinite, exponent or non-numeric value falls back, so a typo can neither switch a limit off nor lock everyone out.
+ */
+const WHOLE_NUMBER_PATTERN = /^\d+$/
+
+function limitFromEnv(value: string | undefined, fallback: number): number {
+  if (value === undefined || !WHOLE_NUMBER_PATTERN.test(value)) return fallback
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback
+}
+
 // Login limits are keyed on the client IP and on a global counter — never on the
 // target email, so no one can lock a specific victim out by burning their budget.
 // Both default generously for a congregation-sized deployment; SaaS operators can
-// raise them via env. `null`/NaN env values fall back to the defaults.
-const LOGIN_IP_MAX = Number(process.env.LOGIN_RATE_LIMIT_IP_MAX) || 10
-const LOGIN_GLOBAL_MAX = Number(process.env.LOGIN_RATE_LIMIT_GLOBAL_MAX) || 100
+// raise them via env.
+const LOGIN_IP_MAX = limitFromEnv(process.env.LOGIN_RATE_LIMIT_IP_MAX, 10)
+const LOGIN_GLOBAL_MAX = limitFromEnv(process.env.LOGIN_RATE_LIMIT_GLOBAL_MAX, 100)
 
 // The TOTP challenge is keyed on the pending account, not the IP: it only runs
 // after the correct password, so a per-user cap throttles code brute-forcing
 // without the victim-lockout problem the login limiter avoids (the account is
 // already compromised if someone is at this step).
-const TWO_FACTOR_MAX = Number(process.env.TWO_FACTOR_RATE_LIMIT_MAX) || 5
+const TWO_FACTOR_MAX = limitFromEnv(process.env.TWO_FACTOR_RATE_LIMIT_MAX, 5)
 
 const LOGIN_GLOBAL_KEY = 'login_fail:global'
 const loginIpKey = (ip: string | undefined) => `login_fail:ip:${ip ?? 'unknown'}`
 const twoFactorKey = (userId: number) => `two_factor_fail:user:${userId}`
 // The current-password step of a signed-in password change: a hijacked session must not be able to
 // guess the password from inside the app with no limit at all.
-const PASSWORD_CHANGE_MAX = Number(process.env.PASSWORD_CHANGE_RATE_LIMIT_MAX) || 5
+const PASSWORD_CHANGE_MAX = limitFromEnv(process.env.PASSWORD_CHANGE_RATE_LIMIT_MAX, 5)
 const passwordChangeKey = (userId: number) => `password_change_fail:user:${userId}`
 
 // Atomic increment-and-check: INCR the counter and, on the first hit of a new

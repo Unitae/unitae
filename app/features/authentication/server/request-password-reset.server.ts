@@ -3,6 +3,7 @@ import ResetPassword from '~/features/authentication/emails/reset-password'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { resolveCongregation } from '~/shared/domain/congregation.server'
 import { unscopedDb as db } from '~/shared/infra/db.server'
+import logger from '~/shared/infra/logger.server'
 import { displayFirstname } from '~/shared/utils/display-name'
 import { createPasswordResetToken } from './invalidate-account-password.server'
 import { guardPasswordResetRequest } from './rate-limit.server'
@@ -17,8 +18,8 @@ export type RequestPasswordResetResult =
 /**
  * Orchestrates a password-reset request. The caller flashes the same success message
  * for every result — a client must not be able to tell a known email from an unknown
- * one. Only `processed` + `emailDelivered: false` (a real account whose email failed to
- * send) is allowed to diverge; the caller decides how to surface that.
+ * one. Only `unavailable` (the limiter could not be reached, decided before any lookup)
+ * is allowed to diverge; the caller decides how to surface that.
  *
  * To keep the happy path non-enumerable, the attempt is counted BEFORE the
  * user-existence check, so unknown emails also consume the reset budget (otherwise the
@@ -48,8 +49,9 @@ export async function requestPasswordReset(
   // Keep any link already sent: a new request must not cancel the one the user may be opening.
   const token = await createPasswordResetToken(user.id, undefined, { keepPending: true })
   const congregation = await resolveCongregation(user.congregationId)
-  // Sent behind the answer: the mail server's reply time must not tell a known address from an unknown one. A send
-  // that fails is logged by sendResetAccountPasswordEmail, and the person asks again.
+  // Not awaited: the mail server's reply time must not tell a known address from an unknown one. A send that fails
+  // is logged by sendResetAccountPasswordEmail; what fails before it (its lookups) is logged here, and the person
+  // asks again.
   sendResetAccountPasswordEmail(
     user.id,
     createElement(ResetPassword, {
@@ -59,7 +61,9 @@ export async function requestPasswordReset(
       baseUrl: congregation.baseUrl,
       platformName: congregation.displayName,
     }),
-  ).catch(() => undefined)
+  ).catch(error => {
+    logger.error('Password reset e-mail failed before sending', { userId: user.id, error })
+  })
 
   audit({
     action: AuditAction.PasswordResetRequested,

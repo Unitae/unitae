@@ -21,7 +21,7 @@ If two-step verification is on and they can no longer read their codes:
 1. In **Security**, on the **Two-step verification** line, click **Reset…**.
 2. Confirm with **Reset**.
 
-They then sign in with their password alone, and can turn it on again from **My account**.
+They then sign in with their password alone, and can turn it on again from **My account**. Their devices are signed out at once, and they receive an e-mail about the reset.
 
 ## They forgot their password
 

@@ -3,12 +3,11 @@ import type { AccountId } from '~/shared/types/branded'
 
 vi.mock('~/features/authentication/index.server', () => ({
   disableTwoFactor: vi.fn(),
-  sendTwoFactorChangedEmail: vi.fn().mockResolvedValue(true),
 }))
 vi.mock('~/shared/auth/permissions.server', () => ({ isAccountAdmin: vi.fn() }))
 vi.mock('~/shared/domain/audit.server', () => ({ AuditAction: { TwoFactorReset: 'two_factor.reset' }, audit: vi.fn() }))
 
-const { disableTwoFactor, sendTwoFactorChangedEmail } = await import('~/features/authentication/index.server')
+const { disableTwoFactor } = await import('~/features/authentication/index.server')
 const { isAccountAdmin } = await import('~/shared/auth/permissions.server')
 const { audit } = await import('~/shared/domain/audit.server')
 const { resetAccountTwoFactor } = await import('./reset-account-two-factor.server')
@@ -20,7 +19,6 @@ const ADMIN = new Set(['can-do-anything'])
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(sendTwoFactorChangedEmail).mockResolvedValue(true)
   db.userAccount.findFirst.mockResolvedValue({ id: 5, email: 'claire@example.org' })
   vi.mocked(isAccountAdmin).mockResolvedValue(false)
 })
@@ -31,8 +29,6 @@ describe('resetAccountTwoFactor', () => {
 
     expect(account).toEqual({ id: 5, email: 'claire@example.org' })
     expect(disableTwoFactor).toHaveBeenCalledWith(db, 5)
-    // The owner is told that an administrator removed the second step.
-    expect(sendTwoFactorChangedEmail).toHaveBeenCalledWith(5, 'reset')
     expect(audit).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'two_factor.reset', congregationId: 3, actorId: 7, entityId: 5 }),
     )

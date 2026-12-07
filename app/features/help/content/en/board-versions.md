@@ -26,6 +26,8 @@ In the **History** panel:
 - the **original file** downloads with the button labelled “Download the original file”, for as long as the document has never been replaced;
 - each **version** downloads with its own button labelled “Download version N”.
 
+A document in a section you cannot see shows its history without downloads.
+
 ![The History panel: each version, its download and “Bring back”](capture:board-versions-panel)
 
 ## Bring back a version

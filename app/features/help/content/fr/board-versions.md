@@ -26,6 +26,8 @@ Dans le panneau **Historique** :
 - le **fichier d’origine** se télécharge avec l’icône « Télécharger le fichier d’origine », tant que le document n’a jamais été remplacé ;
 - chaque **version** se télécharge avec son icône « Télécharger la version N ».
 
+Un document rangé dans une section que vous ne voyez pas montre son historique sans téléchargement.
+
 ![Le panneau Historique : chaque version, son téléchargement et « Remettre »](capture:board-versions-panel)
 
 ## Remettre une version

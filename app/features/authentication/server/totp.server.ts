@@ -33,18 +33,15 @@ export function buildOtpAuthUri(email: string, base32Secret: string): string {
 }
 
 /**
- * The time step (30 seconds since the Unix epoch) that `code` is valid for within the drift window, or null when it is
- * valid for none. The step is what a code is accepted once for: see acceptTotpStep.
+ * The time step that `code` is valid for within the drift window, or null when it is valid for none. The clock is
+ * read once, so a step boundary between two reads cannot shift the step. The step is what a code is accepted once
+ * for: see acceptTotpStep.
  */
 export function matchTotpStep(base32Secret: string, code: string): number | null {
   if (!CODE_PATTERN.test(code)) return null
 
-  const delta = buildTotp(base32Secret).validate({ token: code, window: VALIDATION_WINDOW })
+  const now = Date.now()
+  const delta = buildTotp(base32Secret).validate({ token: code, window: VALIDATION_WINDOW, timestamp: now })
   if (delta === null) return null
-  return Math.floor(Date.now() / 1000 / PERIOD) + delta
-}
-
-/** Returns true if `code` is valid for `base32Secret` within the drift window. */
-export function verifyTotpCode(base32Secret: string, code: string): boolean {
-  return matchTotpStep(base32Secret, code) !== null
+  return Math.floor(now / 1000 / PERIOD) + delta
 }

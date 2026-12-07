@@ -23,7 +23,7 @@ Com a verificação em dois passos, além da palavra-passe, precisa de introduzi
 4. Na aplicação autenticadora, adicione uma conta lendo o código QR. Se não tiver uma câmara, introduza a chave apresentada ao lado; o botão de cópia copia-a.
 5. Em **Código**, introduza o código de 6 dígitos apresentado pela aplicação. A verificação é feita assim que introduzir o sexto dígito.
 
-A linha passa a indicar **Ativada desde**, seguida da data. As suas outras sessões são terminadas, e um correio eletrónico avisa-o da alteração.
+A linha passa a indicar **Ativada desde**, seguida da data. Os seus outros dispositivos terminam a sessão, e um e-mail avisa-o da alteração.
 
 ## Iniciar sessão
 
@@ -31,10 +31,10 @@ Depois da palavra-passe, a página **Verificação em dois passos** pede-lhe o c
 
 ## Desativar a verificação
 
-Em **Segurança**, na linha **Verificação em dois passos**, clique em **Desativar…**. Introduza um código da aplicação e clique em **Desativar**. Para iniciar sessão, bastará novamente a palavra-passe. As suas outras sessões são terminadas, e um correio eletrónico avisa-o.
+Em **Segurança**, na linha **Verificação em dois passos**, clique em **Desativar…**. Introduza um código da aplicação e clique em **Desativar**. Para iniciar sessão, bastará novamente a palavra-passe. Os seus outros dispositivos terminam a sessão, e um e-mail avisa-o.
 
 Vai mudar de telefone? Enquanto ainda tiver o antigo, desative a verificação e volte a ativá-la com o novo telefone.
 
 ## Já não tem acesso à aplicação autenticadora
 
-Peça a um administrador da congregação para repor a verificação em dois passos da sua conta. Depois, poderá iniciar sessão apenas com a palavra-passe e voltar a ativar a verificação. Um correio eletrónico avisa-o dessa reposição.
+Peça a um administrador da congregação para repor a verificação em dois passos da sua conta. Depois, poderá iniciar sessão apenas com a palavra-passe e voltar a ativar a verificação. Um e-mail avisa-o dessa reposição.

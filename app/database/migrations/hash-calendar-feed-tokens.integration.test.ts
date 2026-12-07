@@ -1,9 +1,9 @@
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { hashToken } from '~/shared/auth/crypto.server'
 
 // 20261224090000_hash_calendar_feed_tokens: a stored feed token becomes its SHA-256. The link a person already has
 // keeps working, because its raw token hashes to the stored value. The file runs as the schema owner, inside a
@@ -22,7 +22,6 @@ const STATEMENTS = SQL.replace(/^--.*$/gm, '')
 // A raw token: 32 random bytes in base64url, 43 characters. A stored hash: 64 hex characters.
 const RAW_TOKEN = Buffer.alloc(32, 7).toString('base64url')
 const ALREADY_HASHED = 'c'.repeat(64)
-const sha256Hex = (value: string) => createHash('sha256').update(value).digest('hex')
 const SINGLE_STATEMENT_PATTERN = /WHERE length\("token"\) = 43/
 
 class Rollback extends Error {}
@@ -91,7 +90,8 @@ afterAll(async () => {
 describe('hash-calendar-feed-tokens', () => {
   it('stores the SHA-256 of a raw feed token, the value a link’s token is looked up by', async () => {
     const { first } = await shared
-    expect(first.raw).toBe(sha256Hex(RAW_TOKEN))
+    // The lookup hashes a presented token with hashToken: the migration must store what that lookup computes.
+    expect(first.raw).toBe(hashToken(RAW_TOKEN))
     expect(first.raw).toHaveLength(64)
   })
 

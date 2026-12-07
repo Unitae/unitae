@@ -2,7 +2,7 @@
 
 ## Overview
 
-Unitae uses a Redis-based background job processing system built on **BullMQ**. A single multi-queue worker process handles seven job types: territory data sync, email notifications, PDF thumbnail generation, data transfer (export/import), data retention (daily auto-anonymisation), the campaign lifecycle (daily date-driven activation/end of publishing campaigns), and recurring events (daily creation of meetings two months ahead). Jobs carry `congregationId` to maintain tenant isolation.
+Unitae uses a Redis-based background job processing system built on **BullMQ**. A single multi-queue worker process handles eight job types: territory data sync, email notifications, PDF thumbnail generation, data transfer (export/import), archive checks of uploaded imports, data retention (daily auto-anonymisation), the campaign lifecycle (daily date-driven activation/end of publishing campaigns), and recurring events (daily creation of meetings two months ahead). Jobs carry `congregationId` to maintain tenant isolation.
 
 ## Architecture
 
@@ -15,11 +15,15 @@ Web Pod                                    Worker Pod (workers/worker.server.ts)
 │  emailQueue.add(...)         │── Redis ─▶│  emailWorker          (concurrency 5)   │
 │  thumbnailQueue.add(...)     │── Redis ─▶│    → handleEmailWork()                  │
 │  dataTransferQueue.add(...)  │── Redis ─▶│                                         │
+│  dataCheckQueue.add(...)     │── Redis ─▶│                                         │
 │                              │           │  thumbnailWorker      (concurrency 2)   │
 └──────────────────────────────┘           │    → handleThumbnailWork()              │
                                            │                                         │
                                            │  dataTransferWorker   (concurrency 1)   │
                                            │    → handleDataTransferWork()           │
+                                           │                                         │
+                                           │  dataCheckWorker      (concurrency 2)   │
+                                           │    → handleDataCheckWork()              │
                                            │                                         │
                                            │  retentionWorker      (concurrency 1)   │
                                            │    → handleRetentionWork()              │
@@ -40,6 +44,7 @@ export const QUEUE_NAMES = {
   email: 'emailQueue',
   thumbnail: 'thumbnailQueue',
   dataTransfer: 'dataTransferQueue',
+  dataCheck: 'dataCheckQueue',
   retention: 'retentionQueue',
   campaign: 'campaignQueue',
   recurringEvents: 'recurringEventsQueue',
@@ -100,6 +105,17 @@ Handles congregation data export and import as background jobs.
 Job types (discriminated union on `type`):
 - `export`: Creates a `.unitae` archive (ZIP) with congregation data and optional uploaded files
 - `import`: Extracts a `.unitae` archive and imports entities with ID remapping
+
+### Data Check Queue
+
+Checks an uploaded archive before its import is confirmed: reads it under the archive limits and returns what it holds (entity counts, conflicts, warnings).
+
+- **Producer**: `app/features/settings/server/data-check-queue.server.ts`
+- **Handler**: `app/features/settings/jobs/handle-data-check-work.server.ts`
+- **Concurrency**: 2, its own worker, so a check never waits behind another congregation's import or export
+- **Retention**: completed and failed jobs are kept for one hour (`CHECK_RESULT_SECONDS`), on the queue itself, so no other queue's history is trimmed
+- **Job data**: `{ congregationId, userId, storageKey, locale }`; the locale is the uploader's, and the warnings are written in it
+- **Readers**: `getOwnedDataCheckJob` (same congregation and uploading account) and `readArchiveCheck` (the page's and the confirmation's view of the check)
 
 ### Retention Queue
 

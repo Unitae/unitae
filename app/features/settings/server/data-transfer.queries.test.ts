@@ -10,7 +10,14 @@ vi.mock('~/shared/infra/logger.server', () => ({
   createLogger: () => ({ warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() }),
 }))
 
-const { getOwnedDataTransferJob } = await import('./data-transfer.queries')
+vi.mock('./data-check-queue.server', () => ({
+  dataCheckQueue: {
+    getJob: vi.fn(),
+  },
+}))
+
+const { getOwnedDataCheckJob, getOwnedDataTransferJob } = await import('./data-transfer.queries')
+const { dataCheckQueue } = await import('./data-check-queue.server')
 const { dataTransferQueue } = await import('./data-transfer-queue.server')
 
 const OWNER_CONGREGATION = 4242
@@ -64,5 +71,38 @@ describe('getOwnedDataTransferJob', () => {
     vi.mocked(dataTransferQueue.getJob).mockResolvedValue(job as never)
 
     await expect(getOwnedDataTransferJob('own-import-id', OWNER_CONGREGATION, ACTOR_ID, 'import')).resolves.toBe(job)
+  })
+})
+
+describe('getOwnedDataCheckJob', () => {
+  it('returns the check only for the account that uploaded it, in its congregation', async () => {
+    const job = { id: 'check-1', data: { congregationId: OWNER_CONGREGATION, userId: ACTOR_ID, storageKey: 'k' } }
+    vi.mocked(dataCheckQueue.getJob).mockResolvedValue(job as never)
+
+    await expect(getOwnedDataCheckJob('check-1', OWNER_CONGREGATION, ACTOR_ID)).resolves.toBe(job)
+  })
+
+  it('returns null for another account of the same congregation', async () => {
+    vi.mocked(dataCheckQueue.getJob).mockResolvedValue({
+      id: 'check-1',
+      data: { congregationId: OWNER_CONGREGATION, userId: 99, storageKey: 'k' },
+    } as never)
+
+    await expect(getOwnedDataCheckJob('check-1', OWNER_CONGREGATION, ACTOR_ID)).resolves.toBeNull()
+  })
+
+  it('returns null for a check of another congregation', async () => {
+    vi.mocked(dataCheckQueue.getJob).mockResolvedValue({
+      id: 'check-1',
+      data: { congregationId: OTHER_CONGREGATION, userId: ACTOR_ID, storageKey: 'k' },
+    } as never)
+
+    await expect(getOwnedDataCheckJob('check-1', OWNER_CONGREGATION, ACTOR_ID)).resolves.toBeNull()
+  })
+
+  it('returns null when the check does not exist', async () => {
+    vi.mocked(dataCheckQueue.getJob).mockResolvedValue(undefined)
+
+    await expect(getOwnedDataCheckJob('missing', OWNER_CONGREGATION, ACTOR_ID)).resolves.toBeNull()
   })
 })

@@ -60,11 +60,12 @@ Redis is used for the BullMQ job queue and login rate limiting.
 
 Authentication rate limiting is backed by Redis (via a fail-fast `redisRateLimit` client). Login is keyed on the client IP plus an instance-wide global counter — **never** on the target email — so no one can lock out a specific account. All windows are 15 minutes.
 
-| Variable                      | Default | Description                                                        |
-| ----------------------------- | ------- | ------------------------------------------------------------------ |
-| `LOGIN_RATE_LIMIT_IP_MAX`     | `10`    | Max failed login attempts per client IP per 15-minute window       |
-| `LOGIN_RATE_LIMIT_GLOBAL_MAX` | `100`   | Max failed login attempts instance-wide per 15-minute window       |
-| `TWO_FACTOR_RATE_LIMIT_MAX`   | `5`     | Max two-factor challenge attempts per account per 15-minute window |
+| Variable                         | Default | Description                                                                                                                                                          |
+| -------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LOGIN_RATE_LIMIT_IP_MAX`        | `10`    | Max failed login attempts per client IP per 15-minute window                                                                                                         |
+| `LOGIN_RATE_LIMIT_GLOBAL_MAX`    | `100`   | Max failed login attempts instance-wide per 15-minute window                                                                                                         |
+| `TWO_FACTOR_RATE_LIMIT_MAX`      | `5`     | Max failed two-factor attempts per account per 15-minute window: at sign-in, and the proof of the current code before enrolling again or turning the second step off |
+| `PASSWORD_CHANGE_RATE_LIMIT_MAX` | `5`     | Max failed current-password checks per account per 15-minute window when changing the password                                                                       |
 
 ## Email
 

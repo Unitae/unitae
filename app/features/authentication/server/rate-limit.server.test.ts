@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/shared/infra/redis.server', () => ({
   redisRateLimit: {
@@ -171,37 +171,47 @@ describe('releaseTwoFactorAttempts', () => {
   })
 })
 
-// In-memory Redis counters that honour their TTL against a fake clock, so these tests assert on
-// whether a request is allowed as time passes, not on calls to Redis.
+// In-memory Redis counters that honour their TTL against a fake clock, so these tests assert on whether a request is
+// allowed as time passes, not on calls to Redis.
+type Counter = { count: number; expiresAt: number }
+let counters: Map<string, Counter>
+let now: number
+const advanceMinutes = (minutes: number) => {
+  now += minutes * 60_000
+}
+
+function installCounters(client: typeof redis) {
+  counters = new Map()
+  now = 0
+  vi.mocked(client.eval).mockImplementation(((_script: string, _keys: number, key: string, ttlSeconds: number) => {
+    const current = counters.get(key)
+    const entry =
+      current && current.expiresAt > now
+        ? { ...current, count: current.count + 1 }
+        : { count: 1, expiresAt: now + ttlSeconds * 1000 }
+    counters.set(key, entry)
+    return Promise.resolve(entry.count)
+  }) as never)
+  vi.mocked(client.del).mockImplementation(((key: string) => {
+    counters.delete(key)
+    return Promise.resolve(1)
+  }) as never)
+}
+
 describe('guardPasswordChangeAttempt', () => {
-  it('allows the attempt while the per-account count stays under the limit', async () => {
-    vi.mocked(redis.eval).mockResolvedValueOnce(1)
+  beforeEach(() => installCounters(redis))
 
-    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: false })
+  it('allows five attempts for an account, and refuses the sixth', async () => {
+    const limited: boolean[] = []
+    for (let i = 0; i < 6; i++) limited.push((await guardPasswordChangeAttempt(42)).limited)
+
+    expect(limited).toEqual([false, false, false, false, false, true])
   })
 
-  it('allows the attempt exactly at the limit (boundary)', async () => {
-    // Default per-account max is 5 → a count of 5 is still allowed.
-    vi.mocked(redis.eval).mockResolvedValueOnce(5)
+  it('keeps its budget apart from the two-factor budget of the same account', async () => {
+    for (let i = 0; i < 6; i++) await guardPasswordChangeAttempt(42)
 
-    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: false })
-  })
-
-  it('blocks the attempt when the per-account count exceeds the limit', async () => {
-    vi.mocked(redis.eval).mockResolvedValueOnce(6)
-
-    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: true })
-  })
-
-  it('keeps its counter apart from the two-factor counter of the same account', async () => {
-    vi.mocked(redis.eval).mockResolvedValueOnce(1)
-
-    await guardPasswordChangeAttempt(42)
-    await guardTwoFactorAttempt(42)
-
-    const keys = vi.mocked(redis.eval).mock.calls.map(call => call[2])
-    expect(keys[0]).toBe('password_change_fail:user:42')
-    expect(keys[1]).toBe('two_factor_fail:user:42')
+    expect(await guardTwoFactorAttempt(42)).toEqual({ limited: false })
   })
 
   it('fails closed (blocks) when Redis is unavailable', async () => {
@@ -212,12 +222,15 @@ describe('guardPasswordChangeAttempt', () => {
 })
 
 describe('releasePasswordChangeAttempts', () => {
-  it('deletes the per-account counter', async () => {
-    vi.mocked(redis.del).mockResolvedValueOnce(1)
+  beforeEach(() => installCounters(redis))
+
+  it('gives the budget back once the password has been changed', async () => {
+    for (let i = 0; i < 6; i++) await guardPasswordChangeAttempt(42)
+    expect((await guardPasswordChangeAttempt(42)).limited).toBe(true)
 
     await releasePasswordChangeAttempts(42)
 
-    expect(redis.del).toHaveBeenCalledWith('password_change_fail:user:42')
+    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: false })
   })
 
   it('does not throw when Redis is unavailable', async () => {
@@ -227,30 +240,43 @@ describe('releasePasswordChangeAttempts', () => {
   })
 })
 
-describe('guardPasswordResetRequest', () => {
-  let counters: Map<string, { count: number; expiresAt: number }>
-  let now: number
-  const advanceMinutes = (minutes: number) => {
-    now += minutes * 60_000
+describe('limits set in the environment', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  // Loads the limiter afresh with the variable set, and counts how many of `attempts` two-factor attempts pass.
+  async function allowedTwoFactorAttempts(value: string, attempts: number): Promise<number> {
+    vi.stubEnv('TWO_FACTOR_RATE_LIMIT_MAX', value)
+    vi.resetModules()
+    const limiter = await import('./rate-limit.server')
+    const { redisRateLimit: client } = await import('~/shared/infra/redis.server')
+    installCounters(client)
+
+    let allowed = 0
+    for (let i = 0; i < attempts; i++) if (!(await limiter.guardTwoFactorAttempt(42)).limited) allowed++
+    return allowed
   }
+
+  it('takes a positive whole number as the limit', async () => {
+    expect(await allowedTwoFactorAttempts('2', 5)).toBe(2)
+  })
+
+  it.each(['-3', '2.5', 'Infinity', '1e3', 'abc', '', '0'])(
+    'falls back to the default of five for %j, which is not a positive whole number',
+    async value => {
+      expect(await allowedTwoFactorAttempts(value, 8)).toBe(5)
+    },
+  )
+})
+
+describe('guardPasswordResetRequest', () => {
+  beforeEach(() => installCounters(redis))
 
   async function allowed(email: string, ip: string) {
     return !(await guardPasswordResetRequest(email, ip)).limited
   }
-
-  beforeEach(() => {
-    counters = new Map()
-    now = 0
-    vi.mocked(redis.eval).mockImplementation(((_script: string, _keys: number, key: string, ttlSeconds: number) => {
-      const current = counters.get(key)
-      const entry =
-        current && current.expiresAt > now
-          ? { ...current, count: current.count + 1 }
-          : { count: 1, expiresAt: now + ttlSeconds * 1000 }
-      counters.set(key, entry)
-      return Promise.resolve(entry.count)
-    }) as never)
-  })
 
   it('allows three requests for one address in 15 minutes, then limits it as rate-limited', async () => {
     for (let i = 0; i < 3; i++) expect(await allowed('Victim@Example.com', '203.0.113.7')).toBe(true)

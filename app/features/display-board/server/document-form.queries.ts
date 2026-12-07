@@ -47,10 +47,17 @@ export async function countHighlighted(
 /**
  * What the PDF's form shows beside its fields: its versions, who has read it among the people who can
  * see its section, how many others are « à la une », and its card as someone who has not opened it sees it.
+ * `canOpenFiles` says whether this person may open its files: a reviewer outside its section edits it, but
+ * the viewer, the thumbnail and the version downloads refuse them its files, so the form offers none.
  */
 export async function loadPdfForm(
   db: TransactionClient,
-  { documentId, congregationId, now }: { documentId: number; congregationId: number; now: Date },
+  {
+    documentId,
+    congregationId,
+    userId,
+    now,
+  }: { documentId: number; congregationId: number; userId: number; now: Date },
 ) {
   const document = await db.boardDocument.findFirst({
     where: { id: documentId, congregationId },
@@ -79,11 +86,14 @@ export async function loadPdfForm(
   })
   if (document == null) return null
 
-  const [sections, readers, highlightedOthers] = await Promise.all([
+  const sectionFilter = await buildSectionVisibilityFilter(db, userId, congregationId)
+  const [sections, readers, highlightedOthers, openable] = await Promise.all([
     listSectionChoices(db, congregationId),
     listBoardReaders(db, congregationId),
     countHighlighted(db, congregationId, { kind: 'pdf', id: documentId }),
+    db.boardDocument.count({ where: { id: documentId, congregationId, section: sectionFilter } }),
   ])
+  const canOpenFiles = openable > 0
   const audience = sectionAudience(
     readers,
     document.section.visibilityRoles.map(v => v.roleId),
@@ -99,7 +109,7 @@ export async function loadPdfForm(
     createdAt: document.createdAt,
     visibleUntil: document.visibleUntil,
     isHighlighted: document.isHighlighted,
-    hasThumbnail: document.thumbnailUri != null,
+    hasThumbnail: canOpenFiles && document.thumbnailUri != null,
     replacedAt,
     ...unseen,
   }
@@ -129,6 +139,7 @@ export async function loadPdfForm(
     },
     highlightedOthers,
     card,
+    canOpenFiles,
   }
 }
 

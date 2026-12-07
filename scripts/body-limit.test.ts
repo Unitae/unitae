@@ -1,7 +1,9 @@
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { bodyCapFor, bodyLimit, DEFAULT_BODY_LIMIT } from '../body-limit.js'
+import { MAX_FILE_SIZE_BYTES } from '~/features/display-board/server/file-validation.server'
+import { MAX_SPEAKER_LIST_BYTES } from '~/features/events/server/speaker-list-file.server'
+import { bodyCapFor, createBodyLimit, DEFAULT_BODY_LIMIT } from '../body-limit.js'
 
 const MB = 1024 * 1024
 
@@ -15,15 +17,44 @@ describe('bodyCapFor', () => {
     expect(DEFAULT_BODY_LIMIT).toBe(1 * MB)
   })
 
-  it('gives the board upload room for a 20 MB PDF, and nothing else more', () => {
-    expect(bodyCapFor('POST', '/board/documents/new')).toBeGreaterThanOrEqual(20 * MB)
-    expect(bodyCapFor('POST', '/board/documents/42/edit')).toBeGreaterThanOrEqual(20 * MB)
+  it('gives the board upload room for its PDF cap, and nothing else more', () => {
+    expect(bodyCapFor('POST', '/board/documents/new')).toBeGreaterThan(MAX_FILE_SIZE_BYTES)
+    expect(bodyCapFor('POST', '/board/documents/42/edit')).toBeGreaterThan(MAX_FILE_SIZE_BYTES)
     expect(bodyCapFor('POST', '/board/documents/new-dynamic')).toBe(DEFAULT_BODY_LIMIT)
   })
 
-  it('gives the archive import the 500 MB file cap, and the external speakers list 10 MB', () => {
-    expect(bodyCapFor('POST', '/settings/data')).toBeGreaterThanOrEqual(500 * MB)
-    expect(bodyCapFor('POST', '/programs/external-speakers/congregations/7/update')).toBeGreaterThanOrEqual(10 * MB)
+  it('gives the archive import the 500 MB file cap, and the external speakers list its own', () => {
+    expect(bodyCapFor('POST', '/settings/data')).toBeGreaterThan(500 * MB)
+    expect(bodyCapFor('POST', '/programs/external-speakers/congregations/7/update')).toBeGreaterThan(
+      MAX_SPEAKER_LIST_BYTES,
+    )
+  })
+
+  // The app's own forms post to `<path>.data` (React Router single fetch), `<path>/_.data` after a
+  // trailing slash: an upload made from the page must get the same cap as the bare path.
+  it('gives the same cap to the addresses the app’s forms post to', () => {
+    const uploads = [
+      '/settings/data',
+      '/board/documents/new',
+      '/board/documents/42/edit',
+      '/programs/external-speakers/congregations/7/update',
+      '/settings/map',
+    ]
+    for (const path of uploads) {
+      expect(bodyCapFor('POST', `${path}.data`)).toBe(bodyCapFor('POST', path))
+      expect(bodyCapFor('POST', `${path}/_.data`)).toBe(bodyCapFor('POST', path))
+      expect(bodyCapFor('POST', `${path}.data?index`)).toBe(bodyCapFor('POST', path))
+      expect(bodyCapFor('POST', path)).toBeGreaterThan(DEFAULT_BODY_LIMIT)
+    }
+    expect(bodyCapFor('POST', '/board/documents/new-dynamic.data')).toBe(DEFAULT_BODY_LIMIT)
+    expect(bodyCapFor('POST', '/login.data')).toBe(DEFAULT_BODY_LIMIT)
+  })
+
+  it('reads the path alone: a query string or an odd address changes nothing and never throws', () => {
+    expect(bodyCapFor('POST', '/settings/data?import=1')).toBe(bodyCapFor('POST', '/settings/data'))
+    expect(bodyCapFor('POST', '//')).toBe(DEFAULT_BODY_LIMIT)
+    expect(bodyCapFor('POST', '//evil.example/settings/data')).toBe(DEFAULT_BODY_LIMIT)
+    expect(bodyCapFor('GET', '//')).toBeNull()
   })
 
   it('does not limit requests without a body', () => {
@@ -36,6 +67,8 @@ describe('bodyLimit', () => {
   let server: import('node:http').Server
   let base = ''
   const seen: Record<string, number> = {}
+  const refused: { path: string; cap: number; declared?: number; received?: number }[] = []
+  const bodyLimit = createBodyLimit({ onRefused: (req, sizes) => refused.push({ path: req.url ?? '', ...sizes }) })
 
   beforeAll(async () => {
     server = http.createServer((req, res) => {
@@ -105,8 +138,35 @@ describe('bodyLimit', () => {
     expect(seen['/login']).toBeUndefined()
   })
 
+  it('answers 413 to a declared size over the cap without waiting for the body', async () => {
+    delete seen['/login']
+    refused.length = 0
+    // Headers only: without the declared-size check the server would wait for a body that never comes.
+    const status = await new Promise<number>((resolve, reject) => {
+      const request = http.request(`${base}/login`, { method: 'POST', headers: { 'Content-Length': 2 * MB + 1 } })
+      request.on('response', response => {
+        response.resume()
+        resolve(response.statusCode ?? 0)
+        request.destroy()
+      })
+      request.on('error', reject)
+      request.flushHeaders()
+    })
+
+    expect(status).toBe(413)
+    expect(seen['/login']).toBeUndefined()
+    expect(refused).toEqual([{ path: '/login', cap: DEFAULT_BODY_LIMIT, declared: 2 * MB + 1 }])
+  })
+
   it('still reads an upload route up to its own cap', async () => {
     const response = await fetch(`${base}/board/documents/new`, { method: 'POST', body: Buffer.alloc(5 * MB) })
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe(`received ${5 * MB}`)
+  })
+
+  it('reads an upload posted by the app’s own form up to the route’s cap', async () => {
+    const response = await fetch(`${base}/board/documents/new.data`, { method: 'POST', body: Buffer.alloc(5 * MB) })
 
     expect(response.status).toBe(200)
     expect(await response.text()).toBe(`received ${5 * MB}`)

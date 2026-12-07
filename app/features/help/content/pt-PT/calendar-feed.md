@@ -22,14 +22,14 @@ Mostra também os eventos que não são para toda a congregação e de que faz p
 
    ![A secção Calendário da página Perfil, antes de existir uma ligação, e o botão “Criar a minha ligação”](capture:account-calendar-create)
 
-4. Clique em **Copiar**. O link só é mostrado quando o cria: copie-o de imediato. Para o voltar a ver mais tarde, mude de link (ver abaixo).
+4. Clique em **Copiar**. A ligação só é mostrada quando a cria: copie-a de imediato. Se precisar dela mais tarde, altere a ligação (ver abaixo) e adicione a nova ao calendário.
 5. Na aplicação de calendário, adicione um calendário a partir de um endereço (subscrição) e cole a ligação.
 
-Por baixo da ligação, **Consultado pelo calendário**, seguido da hora, indica que o calendário consultou a ligação. O calendário volta a consultá-la ao seu próprio ritmo: uma designação que lhe seja atribuída pode demorar algum tempo a aparecer.
+Na secção **Calendário**, **Consultado pelo calendário**, seguido da hora, indica que o calendário consultou a ligação. O calendário volta a consultá-la ao seu próprio ritmo: uma designação que lhe seja atribuída pode demorar algum tempo a aparecer.
 
 ## Alterar ou eliminar a ligação
 
-Mantenha a ligação privada: qualquer pessoa que a tenha consegue ver as suas designações e estes eventos. O menu **…**, junto a **Copiar**, permite alterá-la ou eliminá-la.
+Mantenha a ligação privada: qualquer pessoa que a tenha consegue ver as suas designações e estes eventos. O menu **…** da secção **Calendário** permite alterá-la ou eliminá-la.
 
 - **Alterar ligação…** e depois **Alterar ligação**: a ligação antiga deixa de funcionar. Adicione a nova ao calendário.
 - **Eliminar ligação…** e depois **Eliminar ligação**: o calendário deixa de receber atualizações. Pode criar outra ligação mais tarde.

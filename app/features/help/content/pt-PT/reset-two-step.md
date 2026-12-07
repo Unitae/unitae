@@ -21,7 +21,7 @@ Se a verificação em dois passos estiver ativada e a pessoa já não conseguir 
 1. Em **Segurança**, na linha **Verificação em dois passos**, clique em **Repor…**.
 2. Confirme com **Repor**.
 
-A pessoa passa a iniciar sessão só com a palavra-passe, e pode voltar a ativá-la em **A minha conta**.
+A pessoa passa a iniciar sessão só com a palavra-passe, e pode voltar a ativá-la em **A minha conta**. Os seus dispositivos terminam a sessão de imediato, e recebe um e-mail sobre a reposição.
 
 ## Esqueceu-se da palavra-passe
 

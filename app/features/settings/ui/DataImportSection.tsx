@@ -14,30 +14,33 @@ import { type TransferJob, TransferProgress } from './TransferProgress'
 interface DataImportSectionProps {
   /** The import started, while it runs or once it ended. */
   job: TransferJob | null
-  /** The archive read and waiting for its confirmation: what it holds. */
-  pending: { archive: string; summary: ImportSummary } | null
-  /** The archive is being checked in the background: the page asks again until it is. */
+  /** The archive checked and waiting for its confirmation: what it holds, and the check to confirm. */
+  pending: { archive: string; check: string; summary: ImportSummary } | null
+  /** The check is still running: the page asks again until it ends. */
   checking: boolean
-  /** The check refused the archive. */
+  /** The archive itself was refused: it is not one Unitae reads. */
   invalid: boolean
-  /** The archive asked for is gone (expired, or another congregation's). */
+  /** The check broke for another reason: the archive may be fine, so the upload can be retried. */
+  unavailable: boolean
+  /** The check asked for is gone (expired, or another caller's, or for another archive). */
   expired: boolean
 }
 
 /** Reads an archive, shows what it holds, then imports it once confirmed. */
-export function DataImportSection({ job, pending, checking, invalid, expired }: DataImportSectionProps) {
+export function DataImportSection({ job, pending, checking, invalid, unavailable, expired }: DataImportSectionProps) {
   return (
     <FormSection title={m.settings_data_import()} description={m.settings_data_import_hint()}>
       <div className="col-span-full flex flex-col gap-4">
         {job ? (
           <TransferProgress kind="import" job={job} />
         ) : pending ? (
-          <ImportSummaryView archive={pending.archive} summary={pending.summary} />
+          <ImportSummaryView archive={pending.archive} check={pending.check} summary={pending.summary} />
         ) : checking ? (
           <CheckingNotice />
         ) : (
           <Form method="post" encType="multipart/form-data" className="flex flex-col gap-3">
             {invalid && <p className="text-destructive text-sm">{m.import_invalid_file()}</p>}
+            {unavailable && <p className="text-destructive text-sm">{m.settings_data_import_check_failed()}</p>}
             {expired && <p className="text-destructive text-sm">{m.settings_data_import_expired()}</p>}
             <div className="flex flex-col gap-2">
               <Label htmlFor="archive">{m.settings_data_file()}</Label>
@@ -64,7 +67,7 @@ function CheckingNotice() {
   return <p className="text-muted-foreground text-sm">{m.settings_data_import_checking()}</p>
 }
 
-function ImportSummaryView({ archive, summary }: { archive: string; summary: ImportSummary }) {
+function ImportSummaryView({ archive, check, summary }: { archive: string; check: string; summary: ImportSummary }) {
   const counts = Object.entries(summary.entityCounts).filter(([, count]) => count > 0)
   return (
     <div className="flex flex-col gap-4">
@@ -114,6 +117,7 @@ function ImportSummaryView({ archive, summary }: { archive: string; summary: Imp
       <Form method="post" className="flex gap-2">
         <input type="hidden" name="intent" value="confirm-import" />
         <input type="hidden" name="archive" value={archive} />
+        <input type="hidden" name="check" value={check} />
         <SubmitButton>{m.settings_data_import_start()}</SubmitButton>
         <Button asChild variant="ghost">
           <Link to="/settings/data">{m.import_confirm_cancel()}</Link>

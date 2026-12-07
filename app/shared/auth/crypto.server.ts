@@ -68,7 +68,7 @@ function parseStoredHash(stored: string): ParsedHash {
 }
 
 /**
- * Deterministic SHA-256 hex digest for high-entropy lookup tokens (password-reset, email-verification).
+ * Deterministic SHA-256 hex digest for high-entropy lookup tokens (password-reset, email-verification, calendar feed).
  * Unlike `hash`, this is unsalted so the value stays uniquely indexable and can be looked up directly.
  * SHA-256 is sufficient given the tokens carry 256 bits of entropy (`randomBytes(32)`).
  */
