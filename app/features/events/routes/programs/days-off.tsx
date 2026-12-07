@@ -52,16 +52,16 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const { congregationId } = currentUser
     // A schedule's responsible fills it without either right: their roles say which schedules they answer for.
     const viewer = await eventViewerOf(context, db)
-    const [absences, hasAnyAbsence, roleIds] = await Promise.all([
-      listCongregationAbsences(db, {
-        congregationId,
-        viewer,
-        from: startOfDay(period.from, timezone),
-        to: endOfDay(period.to, timezone),
-      }),
-      congregationHasAbsences(db, congregationId),
-      canViewPrograms && !fillsEverySchedule ? resolveEffectiveRoleIds(db, currentUser.id, congregationId) : [],
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const absences = await listCongregationAbsences(db, {
+      congregationId,
+      viewer,
+      from: startOfDay(period.from, timezone),
+      to: endOfDay(period.to, timezone),
+    })
+    const hasAnyAbsence = await congregationHasAbsences(db, congregationId)
+    const roleIds =
+      canViewPrograms && !fillsEverySchedule ? await resolveEffectiveRoleIds(db, currentUser.id, congregationId) : []
     const rights: ReassignRights = { canViewPrograms, fillsEverySchedule, roleIds }
     const canOpenRecords = permissions.has(Permission.CanViewPublishers)
 

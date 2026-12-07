@@ -124,10 +124,9 @@ export async function getOurSpeakerListPage(
   db: TransactionClient,
   congregationId: number,
 ): Promise<OurSpeakerListPage> {
-  const [candidatesKey, responsibleKey] = await Promise.all([
-    getSetting(db, CongregationSettingKey.ExternalSpeakersCandidatesRole, congregationId),
-    getSetting(db, CongregationSettingKey.ExternalSpeakersResponsibleRole, congregationId),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const candidatesKey = await getSetting(db, CongregationSettingKey.ExternalSpeakersCandidatesRole, congregationId)
+  const responsibleKey = await getSetting(db, CongregationSettingKey.ExternalSpeakersResponsibleRole, congregationId)
   const keys = [candidatesKey, responsibleKey].filter((key): key is string => key != null)
   const roles =
     keys.length > 0
@@ -140,25 +139,24 @@ export async function getOurSpeakerListPage(
   const candidatesRole = role(candidatesKey)
   const responsibleRole = role(responsibleKey)
 
-  const [candidates, coordinators, responsibles, recipients] = await Promise.all([
-    candidatesRole ? holdersOf(db, congregationId, candidatesRole.key) : Promise.resolve([]),
-    holdersOf(db, congregationId, COORDINATOR_ROLE_KEY),
-    responsibleRole ? holdersOf(db, congregationId, responsibleRole.key) : Promise.resolve([]),
-    db.speakerCongregation.findMany({
-      where: { congregationId },
-      select: {
-        id: true,
-        name: true,
-        responsibleName: true,
-        responsibleEmail: true,
-        coordinatorName: true,
-        coordinatorEmail: true,
-        ourListSentAt: true,
-        ourListSentManually: true,
-        ourListSentDigest: true,
-      },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const candidates = candidatesRole ? await holdersOf(db, congregationId, candidatesRole.key) : []
+  const coordinators = await holdersOf(db, congregationId, COORDINATOR_ROLE_KEY)
+  const responsibles = responsibleRole ? await holdersOf(db, congregationId, responsibleRole.key) : []
+  const recipients = await db.speakerCongregation.findMany({
+    where: { congregationId },
+    select: {
+      id: true,
+      name: true,
+      responsibleName: true,
+      responsibleEmail: true,
+      coordinatorName: true,
+      coordinatorEmail: true,
+      ourListSentAt: true,
+      ourListSentManually: true,
+      ourListSentDigest: true,
+    },
+  })
 
   const locale = getLocale()
   const byName = (a: MemberRow, b: MemberRow) =>

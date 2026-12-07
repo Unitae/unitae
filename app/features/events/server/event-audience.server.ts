@@ -105,11 +105,12 @@ export async function audienceRefusal(
     return [...new Set(asked[list])].filter(id => !held.has(id))
   }
   const [groups, roles, members] = [added('groups'), added('roles'), added('members')]
-  const [knownGroups, knownRoles, knownMembers] = await Promise.all([
-    db.publisherGroup.count({ where: { id: { in: groups }, congregationId } }),
-    db.role.count({ where: { id: { in: roles }, congregationId } }),
-    db.member.count({ where: { id: { in: members }, congregationId, leftAt: null, anonymizedAt: null } }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const knownGroups = await db.publisherGroup.count({ where: { id: { in: groups }, congregationId } })
+  const knownRoles = await db.role.count({ where: { id: { in: roles }, congregationId } })
+  const knownMembers = await db.member.count({
+    where: { id: { in: members }, congregationId, leftAt: null, anonymizedAt: null },
+  })
   const known = knownGroups === groups.length && knownRoles === roles.length && knownMembers === members.length
   return known ? null : 'unknown'
 }
@@ -233,23 +234,22 @@ export async function kindHasPrivate(
 ): Promise<boolean> {
   const isPrivate = { OR: [{ restricted: true }, { audience: { some: {} } }] }
   const today = dayOf(now, timeZone)
-  const [kinds, rules, events] = await Promise.all([
-    db.eventTemplate.count({ where: { id: kindId, congregationId, ...isPrivate } }),
-    db.recurrenceRule.count({
-      where: {
-        eventKindId: kindId,
-        congregationId,
-        AND: [isPrivate, { OR: [{ validUntil: null }, { validUntil: { gte: today } }] }],
-      },
-    }),
-    db.event.count({
-      where: {
-        templateId: kindId,
-        congregationId,
-        AND: [isPrivate, { OR: [{ endDate: { gte: now } }, { attendance: { isNot: null } }] }],
-      },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const kinds = await db.eventTemplate.count({ where: { id: kindId, congregationId, ...isPrivate } })
+  const rules = await db.recurrenceRule.count({
+    where: {
+      eventKindId: kindId,
+      congregationId,
+      AND: [isPrivate, { OR: [{ validUntil: null }, { validUntil: { gte: today } }] }],
+    },
+  })
+  const events = await db.event.count({
+    where: {
+      templateId: kindId,
+      congregationId,
+      AND: [isPrivate, { OR: [{ endDate: { gte: now } }, { attendance: { isNot: null } }] }],
+    },
+  })
   return kinds + rules + events > 0
 }
 

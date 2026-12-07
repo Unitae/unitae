@@ -32,23 +32,22 @@ export async function giveRuleAnswers(
   const answers = readRuleAnswers(rule.fieldValues)
   const asked = Object.keys(answers).map(Number)
   if (asked.length === 0) return
-  const [fields, members, held] = await Promise.all([
-    db.eventKindField.findMany({
-      where: { eventKindId: rule.eventKindId, congregationId, id: { in: asked } },
-      select: { id: true },
-    }),
-    db.member.findMany({
-      where: {
-        congregationId,
-        id: { in: Object.values(answers).flatMap(answer => (answer.memberId == null ? [] : [answer.memberId])) },
-      },
-      select: { id: true },
-    }),
-    db.eventFieldValue.findMany({
-      where: { eventId: { in: eventIds }, congregationId },
-      select: { eventId: true, fieldId: true },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const fields = await db.eventKindField.findMany({
+    where: { eventKindId: rule.eventKindId, congregationId, id: { in: asked } },
+    select: { id: true },
+  })
+  const members = await db.member.findMany({
+    where: {
+      congregationId,
+      id: { in: Object.values(answers).flatMap(answer => (answer.memberId == null ? [] : [answer.memberId])) },
+    },
+    select: { id: true },
+  })
+  const held = await db.eventFieldValue.findMany({
+    where: { eventId: { in: eventIds }, congregationId },
+    select: { eventId: true, fieldId: true },
+  })
   const known = new Set(members.map(member => member.id))
   const taken = new Set(held.map(value => `${value.eventId}:${value.fieldId}`))
   const data = eventIds.flatMap(eventId =>
@@ -236,24 +235,23 @@ async function changeAssignees(
 ): Promise<Set<number>> {
   const named = keysOf(before, after).filter(dutyId => before[dutyId] !== after[dutyId])
   if (named.length === 0) return new Set()
-  const [slots, members] = await Promise.all([
-    db.item.findMany({
-      where: {
-        eventId: { in: events.map(event => event.id) },
-        congregationId,
-        templateItemId: { in: named },
-        // A group or a text someone gave it is the event's own.
-        assigneeGroupId: null,
-        assigneeText: null,
-        ...SERVICE_ITEMS,
-      },
-      select: { id: true, eventId: true, templateItemId: true, assigneeId: true },
-    }),
-    db.member.findMany({
-      where: { congregationId, leftAt: null, id: { in: Object.values(after) } },
-      select: { id: true },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const slots = await db.item.findMany({
+    where: {
+      eventId: { in: events.map(event => event.id) },
+      congregationId,
+      templateItemId: { in: named },
+      // A group or a text someone gave it is the event's own.
+      assigneeGroupId: null,
+      assigneeText: null,
+      ...SERVICE_ITEMS,
+    },
+    select: { id: true, eventId: true, templateItemId: true, assigneeId: true },
+  })
+  const members = await db.member.findMany({
+    where: { congregationId, leftAt: null, id: { in: Object.values(after) } },
+    select: { id: true },
+  })
   const known = new Set(members.map(member => member.id))
   const untouched = new Set(events.filter(event => event.untouched).map(event => event.id))
   const given = new Set<number>()

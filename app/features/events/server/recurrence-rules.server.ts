@@ -142,24 +142,23 @@ export async function syncKindRule(
 /** Links the kind's unlinked events within the repetition's validity to their occurrence: one event per occurrence. */
 async function linkOccurrences(db: TransactionClient, kind: SyncedKind, rule: SyncedRule, ctx: SyncContext) {
   const { congregationId, timeZone } = ctx
-  const [events, held] = await Promise.all([
-    db.event.findMany({
-      where: {
-        templateId: kind.id,
-        congregationId,
-        recurrenceRuleId: null,
-        startDate: {
-          gte: startOfDay(rule.validFrom, timeZone),
-          ...(rule.validUntil == null ? {} : { lte: endOfDay(rule.validUntil, timeZone) }),
-        },
+  // One query at a time: the transaction client runs one query at a time.
+  const events = await db.event.findMany({
+    where: {
+      templateId: kind.id,
+      congregationId,
+      recurrenceRuleId: null,
+      startDate: {
+        gte: startOfDay(rule.validFrom, timeZone),
+        ...(rule.validUntil == null ? {} : { lte: endOfDay(rule.validUntil, timeZone) }),
       },
-      select: { id: true, startDate: true, endDate: true, allDay: true },
-    }),
-    db.event.findMany({
-      where: { recurrenceRuleId: rule.id, congregationId },
-      select: { occurrenceDay: true },
-    }),
-  ])
+    },
+    select: { id: true, startDate: true, endDate: true, allDay: true },
+  })
+  const held = await db.event.findMany({
+    where: { recurrenceRuleId: rule.id, congregationId },
+    select: { occurrenceDay: true },
+  })
   const links = planOccurrenceLinks({
     events,
     rule,

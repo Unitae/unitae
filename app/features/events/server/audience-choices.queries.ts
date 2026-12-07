@@ -19,19 +19,18 @@ export async function audienceChoices(
   current?: Audience,
 ): Promise<AudienceChoices> {
   const named = current?.members ?? []
-  const [groups, roles, people] = await Promise.all([
-    db.publisherGroup.findMany({
-      where: { congregationId },
-      select: { id: true, name: true },
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-    }),
-    listRoles(db, congregationId),
-    db.member.findMany({
-      where: { congregationId, OR: [{ leftAt: null }, { id: { in: [...named] } }] },
-      select: { id: true, firstname: true, lastname: true },
-      orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const groups = await db.publisherGroup.findMany({
+    where: { congregationId },
+    select: { id: true, name: true },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+  })
+  const roles = await listRoles(db, congregationId)
+  const people = await db.member.findMany({
+    where: { congregationId, OR: [{ leftAt: null }, { id: { in: [...named] } }] },
+    select: { id: true, firstname: true, lastname: true },
+    orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
+  })
   return {
     groups,
     roles: roles

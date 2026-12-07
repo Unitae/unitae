@@ -15,10 +15,9 @@ export async function dutyHolderDiffs(
 ): Promise<AssignmentDiff[]> {
   const samePerson = previous.assigneeId === next.assigneeId
   const sameGroup = previous.assigneeGroupId === next.assigneeGroupId
-  const [left, given] = await Promise.all([
-    sameGroup ? [] : leadersOf(db, previous.assigneeGroupId, congregationId),
-    sameGroup ? [] : leadersOf(db, next.assigneeGroupId, congregationId),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const left = sameGroup ? [] : await leadersOf(db, previous.assigneeGroupId, congregationId)
+  const given = sameGroup ? [] : await leadersOf(db, next.assigneeGroupId, congregationId)
   const role = 'servant' as const
   return [
     ...(samePerson || previous.assigneeId == null

@@ -126,30 +126,29 @@ export async function listCongregationAbsences(
   }
   const event = { select: { id: true, startDate: true, endDate: true } }
   const schedule = { select: { status: true, scheduleTemplate: { select: { responsibleRoleId: true } } } }
-  const [parts, services] = await Promise.all([
-    db.item.findMany({
-      where: {
-        ...PART_ITEMS,
-        congregationId,
-        // A conflict is its room's (parallel rooms): a flagged room holding one of them.
-        ...PART_CONFLICT_OF({ in: memberIds }),
-        event: span,
-      },
-      select: {
-        id: true,
-        name: true,
-        ...ITEM_ROOMS,
-        event,
-        schedule,
-      },
-      orderBy: PART_ITEMS_BY_DATE,
-    }),
-    db.item.findMany({
-      where: { ...SERVICE_ITEMS, congregationId, hasConflict: true, event: span, assigneeId: { in: memberIds } },
-      select: { id: true, name: true, assigneeId: true, event, schedule },
-      orderBy: SERVICE_ITEMS_BY_DATE,
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const parts = await db.item.findMany({
+    where: {
+      ...PART_ITEMS,
+      congregationId,
+      // A conflict is its room's (parallel rooms): a flagged room holding one of them.
+      ...PART_CONFLICT_OF({ in: memberIds }),
+      event: span,
+    },
+    select: {
+      id: true,
+      name: true,
+      ...ITEM_ROOMS,
+      event,
+      schedule,
+    },
+    orderBy: PART_ITEMS_BY_DATE,
+  })
+  const services = await db.item.findMany({
+    where: { ...SERVICE_ITEMS, congregationId, hasConflict: true, event: span, assigneeId: { in: memberIds } },
+    select: { id: true, name: true, assigneeId: true, event, schedule },
+    orderBy: SERVICE_ITEMS_BY_DATE,
+  })
   const slots = [
     // A conflict per flagged room: a part held in several rooms names the room its absent person holds.
     ...parts.flatMap(part =>

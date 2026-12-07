@@ -48,27 +48,27 @@ export async function eventFieldForm(
   named: { id: number; firstname: string | null; lastname: string | null }[]
 }> {
   if (event.templateId == null) return { fields: [], answers: [], people: [], named: [] }
-  const [fields, answers] = await Promise.all([
-    kindFieldsOf(db, event.templateId, congregationId),
-    eventFieldValuesOf(db, event.id, congregationId, event.templateId),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const fields = await kindFieldsOf(db, event.templateId, congregationId)
+  const answers = await eventFieldValuesOf(db, event.id, congregationId, event.templateId)
   const namedIds = answers.flatMap(answer => (answer.memberId == null ? [] : [answer.memberId]))
   const asksPerson = fields.some(field => field.type === 'person')
   const select = { id: true, firstname: true, lastname: true } as const
-  const [people, named] = asksPerson
-    ? await Promise.all([
-        db.member.findMany({
-          where: { congregationId, leftAt: null },
-          select,
-          orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
-        }),
-        db.member.findMany({
-          where: { congregationId, id: { in: namedIds }, leftAt: { not: null } },
-          select,
-          orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
-        }),
-      ])
-    : [[], []]
+  // One query at a time: the transaction client runs one query at a time.
+  const people = asksPerson
+    ? await db.member.findMany({
+        where: { congregationId, leftAt: null },
+        select,
+        orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
+      })
+    : []
+  const named = asksPerson
+    ? await db.member.findMany({
+        where: { congregationId, id: { in: namedIds }, leftAt: { not: null } },
+        select,
+        orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }, { id: 'asc' }],
+      })
+    : []
   return { fields, answers, people, named }
 }
 

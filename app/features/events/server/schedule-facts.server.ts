@@ -35,19 +35,19 @@ export async function eventFacts(
 ): Promise<Map<number, EventFacts>> {
   const ids = events.map(event => event.id)
   const kindIds = [...new Set(events.flatMap(event => (event.templateId == null ? [] : [event.templateId])))]
-  const [schedules, links] = await Promise.all([
-    db.schedule.findMany({
-      where: { eventId: { in: ids }, congregationId },
-      select: { id: true, eventId: true, kind: true, scheduleTemplate: { select: { responsibleRoleId: true } } },
-    }),
+  // One query at a time: the transaction client runs one query at a time.
+  const schedules = await db.schedule.findMany({
+    where: { eventId: { in: ids }, congregationId },
+    select: { id: true, eventId: true, kind: true, scheduleTemplate: { select: { responsibleRoleId: true } } },
+  })
+  const links =
     kindIds.length === 0
       ? []
-      : db.eventKindScheduleTemplate.findMany({
+      : await db.eventKindScheduleTemplate.findMany({
           where: { eventKindId: { in: kindIds }, congregationId },
           orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
           select: { eventKindId: true, scheduleTemplate: { select: { kind: true, responsibleRoleId: true } } },
-        }),
-  ])
+        })
   const facts = new Map(events.map(event => [event.id, { schedules: [], suggested: [] } as EventFacts]))
   for (const schedule of schedules) {
     facts.get(schedule.eventId)?.schedules.push({

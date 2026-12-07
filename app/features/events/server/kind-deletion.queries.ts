@@ -71,16 +71,15 @@ export async function kindDeletion(
   const kind = await db.eventTemplate.findFirst({ where: { id: kindId, congregationId }, select: { id: true } })
   if (kind == null) return null
   const of = { templateId: kindId, congregationId }
-  const [counted, coming, untouched, past, scheduleTemplates, rules] = await Promise.all([
-    countedEvents(db, kindId, congregationId),
-    db.event.count({ where: { ...of, startDate: { gte: now } } }),
-    db.event.count({ where: { ...of, startDate: { gte: now }, ...UNTOUCHED_EVENT } }),
-    db.event.count({ where: { ...of, startDate: { lt: now } } }),
-    db.scheduleTemplate.count({
-      where: { congregationId, eventKinds: { some: { eventKindId: kindId }, every: { eventKindId: kindId } } },
-    }),
-    rulesGoing(db, kindId, ctx),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const counted = await countedEvents(db, kindId, congregationId)
+  const coming = await db.event.count({ where: { ...of, startDate: { gte: now } } })
+  const untouched = await db.event.count({ where: { ...of, startDate: { gte: now }, ...UNTOUCHED_EVENT } })
+  const past = await db.event.count({ where: { ...of, startDate: { lt: now } } })
+  const scheduleTemplates = await db.scheduleTemplate.count({
+    where: { congregationId, eventKinds: { some: { eventKindId: kindId }, every: { eventKindId: kindId } } },
+  })
+  const rules = await rulesGoing(db, kindId, ctx)
   const assignments = await assignmentsGoing(db, kindId, ctx)
   const told = await accountsOf(
     db,

@@ -95,16 +95,15 @@ export async function setEventFieldValues(
 ): Promise<{ ok: true } | Refusal | null> {
   const event = await db.event.findFirst({ where: { id: eventId, congregationId }, select: { templateId: true } })
   if (event == null) return null
-  const [fields, saved] = await Promise.all([
-    db.eventKindField.findMany({
-      where: { id: { in: answers.map(answer => answer.fieldId) }, congregationId },
-      select: { id: true, eventKindId: true, type: true, options: true },
-    }),
-    db.eventFieldValue.findMany({
-      where: { eventId, congregationId },
-      select: { fieldId: true, value: true, memberId: true },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const fields = await db.eventKindField.findMany({
+    where: { id: { in: answers.map(answer => answer.fieldId) }, congregationId },
+    select: { id: true, eventKindId: true, type: true, options: true },
+  })
+  const saved = await db.eventFieldValue.findMany({
+    where: { eventId, congregationId },
+    select: { fieldId: true, value: true, memberId: true },
+  })
   const writes = await planWrites(db, event.templateId, answers, fields, saved, congregationId)
   if (!Array.isArray(writes)) return writes
   if (writes.length === 0) return { ok: true }

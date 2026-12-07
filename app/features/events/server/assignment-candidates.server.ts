@@ -32,18 +32,17 @@ export async function buildAssignmentCandidates(
   const partCandidates: AssignmentCandidates['partCandidates'] = {}
   const serviceCandidates: AssignmentCandidates['serviceCandidates'] = {}
 
-  const [partAllowed, serviceAllowed] = await Promise.all([
-    getPartAssignmentAllowedRoleIdsForParts(
-      db,
-      event.eventParts.map(part => part.id),
-      congregationId,
-    ),
-    getServicePartAssignmentAllowedRoleIdsForParts(
-      db,
-      event.eventServiceParts.map(part => part.id),
-      congregationId,
-    ),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const partAllowed = await getPartAssignmentAllowedRoleIdsForParts(
+    db,
+    event.eventParts.map(part => part.id),
+    congregationId,
+  )
+  const serviceAllowed = await getServicePartAssignmentAllowedRoleIdsForParts(
+    db,
+    event.eventServiceParts.map(part => part.id),
+    congregationId,
+  )
 
   // Most slots on a programme restrict nobody, and the ones that do tend to
   // name the same role. Resolving per slot asked the database the same
@@ -63,7 +62,8 @@ export async function buildAssignmentCandidates(
 
   for (const assignment of event.eventParts) {
     const slots = partAllowed.get(assignment.id) ?? { speaker: [], reader: [] }
-    const [speakerIds, readerIds] = await Promise.all([eligibleFor(slots.speaker), eligibleFor(slots.reader)])
+    const speakerIds = await eligibleFor(slots.speaker)
+    const readerIds = await eligibleFor(slots.reader)
     partCandidates[assignment.id] = { speakerIds: offerable(speakerIds), readerIds: offerable(readerIds) }
   }
 

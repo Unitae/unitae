@@ -105,12 +105,11 @@ export async function listSlotCandidateFacts(
   db: TransactionClient,
   { event, congregationId, target, viewer }: Options,
 ): Promise<SlotCandidateFacts> {
-  const [lastAssignedAt, absences, elsewhere, speakers] = await Promise.all([
-    lastTimeOnSlot(db, event, congregationId, target, viewer),
-    absencesOverEvent(db, event, congregationId),
-    alreadyAtEvent(db, event, congregationId, target),
-    speakerFacts(db, event, congregationId, target, viewer),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const lastAssignedAt = await lastTimeOnSlot(db, event, congregationId, target, viewer)
+  const absences = await absencesOverEvent(db, event, congregationId)
+  const elsewhere = await alreadyAtEvent(db, event, congregationId, target)
+  const speakers = await speakerFacts(db, event, congregationId, target, viewer)
   return { lastAssignedAt, absences, elsewhere, speakers }
 }
 
@@ -219,23 +218,22 @@ async function alreadyAtEvent(
 ): Promise<SlotCandidateFacts['elsewhere']> {
   // The room being assigned is left out whole, as listUserSameEventAssignments does: the person in its other slot is
   // not « elsewhere »; another room of the same part is (parallel rooms).
-  const [parts, services] = await Promise.all([
-    db.item.findMany({
-      where: { ...PART_ITEMS, eventId: event.id, congregationId },
-      orderBy: [{ order: 'asc' }, ...ITEM_TIE_BREAK],
-      select: { id: true, name: true, assigneeId: true, assistantId: true, ...ROOM_PEOPLE },
-    }),
-    db.item.findMany({
-      where: {
-        ...SERVICE_ITEMS,
-        eventId: event.id,
-        congregationId,
-        ...(target.kind === 'service' ? { NOT: { id: target.assignmentId } } : {}),
-      },
-      orderBy: ITEM_TIE_BREAK,
-      select: { name: true, assigneeId: true },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const parts = await db.item.findMany({
+    where: { ...PART_ITEMS, eventId: event.id, congregationId },
+    orderBy: [{ order: 'asc' }, ...ITEM_TIE_BREAK],
+    select: { id: true, name: true, assigneeId: true, assistantId: true, ...ROOM_PEOPLE },
+  })
+  const services = await db.item.findMany({
+    where: {
+      ...SERVICE_ITEMS,
+      eventId: event.id,
+      congregationId,
+      ...(target.kind === 'service' ? { NOT: { id: target.assignmentId } } : {}),
+    },
+    orderBy: ITEM_TIE_BREAK,
+    select: { name: true, assigneeId: true },
+  })
 
   const elsewhere: SlotCandidateFacts['elsewhere'] = {}
   const add = (memberId: number | null, name: string) => {
@@ -266,10 +264,11 @@ async function speakerFacts(
   const none = { lastAssignedAt: {}, elsewhere: {} }
   if (target.kind !== 'part' || target.slot !== 'assignee') return none
 
-  const [past, current] = await Promise.all([
+  // One query at a time: the transaction client runs one query at a time.
+  const past =
     event.templateId == null
       ? []
-      : db.item.findMany({
+      : await db.item.findMany({
           where: {
             ...PART_ITEMS,
             congregationId,
@@ -288,18 +287,17 @@ async function speakerFacts(
             event: { select: { startDate: true } },
             ...ROOM_PEOPLE,
           },
-        }),
-    db.item.findMany({
-      where: {
-        ...PART_ITEMS,
-        eventId: event.id,
-        congregationId,
-        OR: [{ externalSpeakerId: { not: null } }, { rooms: { some: { externalSpeakerId: { not: null } } } }],
-      },
-      orderBy: [{ order: 'asc' }, ...ITEM_TIE_BREAK],
-      select: { id: true, name: true, externalSpeakerId: true, ...ROOM_PEOPLE },
-    }),
-  ])
+        })
+  const current = await db.item.findMany({
+    where: {
+      ...PART_ITEMS,
+      eventId: event.id,
+      congregationId,
+      OR: [{ externalSpeakerId: { not: null } }, { rooms: { some: { externalSpeakerId: { not: null } } } }],
+    },
+    orderBy: [{ order: 'asc' }, ...ITEM_TIE_BREAK],
+    select: { id: true, name: true, externalSpeakerId: true, ...ROOM_PEOPLE },
+  })
 
   return {
     lastAssignedAt: lastGiven(past, normalize(target.partName), normalize(target.partSection)),

@@ -22,35 +22,34 @@ export async function comingEvents(
   from: string,
   { congregationId, timeZone }: { congregationId: number; timeZone: string },
 ): Promise<{ events: (ComingEvent & { name: string })[]; taken: Dates[] }> {
-  const [rows, taken] = await Promise.all([
-    db.event.findMany({
-      where: { recurrenceRuleId: ruleId, congregationId, occurrenceDay: { gte: from } },
-      orderBy: [{ occurrenceDay: 'asc' }, { id: 'asc' }],
-      select: {
-        id: true,
-        name: true,
-        startDate: true,
-        endDate: true,
-        allDay: true,
-        occurrenceDay: true,
-        origin: true,
-        changedOnce: true,
-        contentChangedAt: true,
-        attendance: { select: { id: true } },
-      },
-    }),
-    db.event.findMany({
-      // An event goes to a day of its own week: none before the week of `from` matters.
-      where: {
-        templateId: kindId,
-        congregationId,
-        recurrenceRuleId: null,
-        startDate: { gte: startOfDay(addDays(from, -7), timeZone) },
-      },
-      orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
-      select: { startDate: true, endDate: true, allDay: true },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const rows = await db.event.findMany({
+    where: { recurrenceRuleId: ruleId, congregationId, occurrenceDay: { gte: from } },
+    orderBy: [{ occurrenceDay: 'asc' }, { id: 'asc' }],
+    select: {
+      id: true,
+      name: true,
+      startDate: true,
+      endDate: true,
+      allDay: true,
+      occurrenceDay: true,
+      origin: true,
+      changedOnce: true,
+      contentChangedAt: true,
+      attendance: { select: { id: true } },
+    },
+  })
+  const taken = await db.event.findMany({
+    // An event goes to a day of its own week: none before the week of `from` matters.
+    where: {
+      templateId: kindId,
+      congregationId,
+      recurrenceRuleId: null,
+      startDate: { gte: startOfDay(addDays(from, -7), timeZone) },
+    },
+    orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+    select: { startDate: true, endDate: true, allDay: true },
+  })
   const events = rows.map(row => {
     const { id, name, startDate, endDate, allDay } = row
     const state: ComingEvent['state'] =

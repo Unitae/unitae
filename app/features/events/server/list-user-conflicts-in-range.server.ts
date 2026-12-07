@@ -53,32 +53,31 @@ export async function listUserConflictsInRange(
   startDate: Date,
   endDate: Date,
 ): Promise<UserConflictInRange[]> {
-  const [partConflicts, serviceConflicts] = await Promise.all([
-    db.item.findMany({
-      where: {
-        ...PART_ITEMS,
-        // Drafts are invisible to publisher- and manager-facing conflict surfaces alike; managers spot draft
-        // conflicts via the events-list amber badge and the release-blocking error.
-        ...VISIBLE_ITEM,
-        // A conflict is its room's (parallel rooms): the room that holds them, flagged.
-        ...PART_CONFLICT_OF(memberId),
-        event: { startDate: { lte: endDate }, endDate: { gte: startDate } },
-      },
-      select: conflictSelect,
-      orderBy: PART_ITEMS_BY_DATE,
-    }),
-    db.item.findMany({
-      where: {
-        ...SERVICE_ITEMS,
-        ...VISIBLE_ITEM,
-        hasConflict: true,
-        assigneeId: memberId,
-        event: { startDate: { lte: endDate }, endDate: { gte: startDate } },
-      },
-      select: conflictSelect,
-      orderBy: SERVICE_ITEMS_BY_DATE,
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const partConflicts = await db.item.findMany({
+    where: {
+      ...PART_ITEMS,
+      // Drafts are invisible to publisher- and manager-facing conflict surfaces alike; managers spot draft
+      // conflicts via the events-list amber badge and the release-blocking error.
+      ...VISIBLE_ITEM,
+      // A conflict is its room's (parallel rooms): the room that holds them, flagged.
+      ...PART_CONFLICT_OF(memberId),
+      event: { startDate: { lte: endDate }, endDate: { gte: startDate } },
+    },
+    select: conflictSelect,
+    orderBy: PART_ITEMS_BY_DATE,
+  })
+  const serviceConflicts = await db.item.findMany({
+    where: {
+      ...SERVICE_ITEMS,
+      ...VISIBLE_ITEM,
+      hasConflict: true,
+      assigneeId: memberId,
+      event: { startDate: { lte: endDate }, endDate: { gte: startDate } },
+    },
+    select: conflictSelect,
+    orderBy: SERVICE_ITEMS_BY_DATE,
+  })
 
   const merged: UserConflictInRange[] = [...partConflicts, ...serviceConflicts].map(a => ({
     eventDate: a.event.startDate,

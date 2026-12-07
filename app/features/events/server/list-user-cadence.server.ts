@@ -83,32 +83,31 @@ export async function listUserCadence(
     items: partsSelect,
   } as const
 
-  const [pastRows, futureRows, historicalAssignments] = await Promise.all([
-    db.event.findMany({
-      where: { ...commonWhere, startDate: { lt: event.startDate } },
-      orderBy: { startDate: 'desc' },
-      take: pastCount,
-      select: rowSelect,
-    }),
-    db.event.findMany({
-      where: { ...commonWhere, startDate: { gt: event.startDate } },
-      orderBy: { startDate: 'asc' },
-      take: futureCount,
-      select: rowSelect,
-    }),
-    // Aggregate over ALL past events (not just the visible window) to detect
-    // "used to do this slot, hasn't recently" candidates. Filtered in JS to
-    // reuse the same normalized-name/section comparison.
-    db.item.findMany({
-      where: {
-        ...PART_ITEMS,
-        event: { ...commonWhere, startDate: { lt: event.startDate } },
-        // Held in one of its rooms (parallel rooms).
-        rooms: { some: slot === 'assignee' ? { assigneeId: userId } : { assistantId: userId } },
-      },
-      select: { name: true, section: true, event: { select: { startDate: true } } },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const pastRows = await db.event.findMany({
+    where: { ...commonWhere, startDate: { lt: event.startDate } },
+    orderBy: { startDate: 'desc' },
+    take: pastCount,
+    select: rowSelect,
+  })
+  const futureRows = await db.event.findMany({
+    where: { ...commonWhere, startDate: { gt: event.startDate } },
+    orderBy: { startDate: 'asc' },
+    take: futureCount,
+    select: rowSelect,
+  })
+  // Aggregate over ALL past events (not just the visible window) to detect
+  // "used to do this slot, hasn't recently" candidates. Filtered in JS to
+  // reuse the same normalized-name/section comparison.
+  const historicalAssignments = await db.item.findMany({
+    where: {
+      ...PART_ITEMS,
+      event: { ...commonWhere, startDate: { lt: event.startDate } },
+      // Held in one of its rooms (parallel rooms).
+      rooms: { some: slot === 'assignee' ? { assigneeId: userId } : { assistantId: userId } },
+    },
+    select: { name: true, section: true, event: { select: { startDate: true } } },
+  })
 
   const targetName = normalize(partName)
   const targetSection = normalize(partSection)

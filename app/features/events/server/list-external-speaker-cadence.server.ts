@@ -68,29 +68,28 @@ export async function listExternalSpeakerCadence(
     items: partsSelect,
   } as const
 
-  const [pastRows, futureRows, historicalAssignments] = await Promise.all([
-    db.event.findMany({
-      where: { ...commonWhere, startDate: { lt: event.startDate } },
-      orderBy: { startDate: 'desc' },
-      take: pastCount,
-      select: rowSelect,
-    }),
-    db.event.findMany({
-      where: { ...commonWhere, startDate: { gt: event.startDate } },
-      orderBy: { startDate: 'asc' },
-      take: futureCount,
-      select: rowSelect,
-    }),
-    db.item.findMany({
-      where: {
-        event: { ...commonWhere, startDate: { lt: event.startDate } },
-        // Given in one of its rooms (parallel rooms).
-        OR: [{ externalSpeakerId }, { rooms: { some: { externalSpeakerId } } }],
-        ...PART_ITEMS,
-      },
-      select: { name: true, section: true, event: { select: { startDate: true } } },
-    }),
-  ])
+  // One query at a time: the transaction client runs one query at a time.
+  const pastRows = await db.event.findMany({
+    where: { ...commonWhere, startDate: { lt: event.startDate } },
+    orderBy: { startDate: 'desc' },
+    take: pastCount,
+    select: rowSelect,
+  })
+  const futureRows = await db.event.findMany({
+    where: { ...commonWhere, startDate: { gt: event.startDate } },
+    orderBy: { startDate: 'asc' },
+    take: futureCount,
+    select: rowSelect,
+  })
+  const historicalAssignments = await db.item.findMany({
+    where: {
+      event: { ...commonWhere, startDate: { lt: event.startDate } },
+      // Given in one of its rooms (parallel rooms).
+      OR: [{ externalSpeakerId }, { rooms: { some: { externalSpeakerId } } }],
+      ...PART_ITEMS,
+    },
+    select: { name: true, section: true, event: { select: { startDate: true } } },
+  })
 
   const targetName = normalize(partName)
   const targetSection = normalize(partSection)

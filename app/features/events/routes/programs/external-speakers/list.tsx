@@ -37,10 +37,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
 
   return withScopeFromContext(context, async (db, congregationId) => {
     const viewer = await eventViewerOf(context, db)
-    const [directory, ourCount] = await Promise.all([
-      listSpeakerDirectory(db, congregationId, viewer),
-      countOurList(db, congregationId),
-    ])
+    // One query at a time: the transaction client runs one query at a time.
+    const directory = await listSpeakerDirectory(db, congregationId, viewer)
+    const ourCount = await countOurList(db, congregationId)
     const open = speakerId != null && directory.speakers.some(speaker => speaker.id === speakerId)
     return {
       directory,
