@@ -42,7 +42,11 @@ async function s3Upload(key: string, body: ArrayBuffer | Buffer | Uint8Array, co
   )
 }
 
-/** Uploads a stream to S3 in parts, so the body is never held whole in memory: a failed upload is aborted. */
+/**
+ * Uploads a stream to S3 in parts (a few of them in memory at a time, never the whole body). When the upload fails,
+ * lib-storage's `done()` aborts its own multipart upload; if that abort is refused, the error surfaces here and the
+ * upload id is logged so the open upload can be removed by hand.
+ */
 async function s3UploadStream(key: string, body: Readable, contentType: string): Promise<void> {
   const { Upload } = await import('@aws-sdk/lib-storage')
   const s3 = await getS3Client()
@@ -50,7 +54,7 @@ async function s3UploadStream(key: string, body: Readable, contentType: string):
   try {
     await upload.done()
   } catch (error) {
-    await upload.abort().catch(() => undefined)
+    logger.error('S3 upload failed', { key, uploadId: upload.uploadId, error })
     throw error
   }
 }
@@ -245,10 +249,10 @@ export class UploadTooLargeError extends Error {
 }
 
 /**
- * Stores a stream as it arrives, without holding it in memory. Its bytes are counted while they pass: a stream over
- * `maxBytes` is cut off with an UploadTooLargeError. Any failure (the cap, a broken source, a storage error) deletes
- * what was written under `key`, so a refused upload leaves nothing behind. `key` must be a fresh key.
- * Resolves with the number of bytes stored.
+ * Stores a stream as it arrives, without holding it whole in memory. Its bytes are counted while they pass: a stream
+ * over `maxBytes` is cut off and the upload is refused with an UploadTooLargeError. Any failure (the cap, a broken
+ * source, a storage error) deletes what was written under `key`, so a refused upload leaves nothing behind. `key` must
+ * be a fresh key: an existing object there would be deleted by the cleanup. Resolves with the number of bytes stored.
  */
 export async function uploadFileStream(
   key: string,
@@ -257,11 +261,15 @@ export async function uploadFileStream(
   maxBytes: number,
 ): Promise<number> {
   let stored = 0
+  let overCap = false
   const counter = new Transform({
     transform(chunk: Buffer, _encoding, callback) {
       stored += chunk.length
-      if (stored > maxBytes) callback(new UploadTooLargeError(maxBytes))
-      else callback(null, chunk)
+      if (stored <= maxBytes) callback(null, chunk)
+      else {
+        overCap = true
+        callback(new UploadTooLargeError(maxBytes))
+      }
     },
   })
   // A failure of the source destroys the counter, so it reaches the store through the counter.
@@ -272,6 +280,8 @@ export async function uploadFileStream(
     return stored
   } catch (error) {
     await deleteFileFromStorage(key)
+    // Decided by the counter, not by which error surfaced: a cleanup that fails after the cap was passed still refuses it.
+    if (overCap) throw new UploadTooLargeError(maxBytes)
     throw error
   }
 }
