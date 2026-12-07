@@ -10,13 +10,18 @@ import { dataTransferQueue } from '~/features/settings/server/data-transfer-queu
 import { importStorageKey } from '~/features/settings/server/import-storage-key.server'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
-import { buildStorageKey, UploadTooLargeError, uploadFileStream } from '~/shared/infra/file-storage.server'
+import {
+  buildStorageKey,
+  deleteFileFromStorage,
+  UploadTooLargeError,
+  uploadFileStream,
+} from '~/shared/infra/file-storage.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { redirectWithToast } from '../_toast.server'
 
 const logger = createLogger('settings-data')
 
-// 500 MB max for import archives
+// 500 MB max for import archives (the request body is capped at the same size by the server, see body-limit)
 const MAX_IMPORT_SIZE = 500 * 1024 * 1024
 
 interface DataActor {
@@ -91,80 +96,123 @@ export async function handleDataAction(request: Request, actor: DataActor): Prom
 async function uploadArchive(request: Request, actor: DataActor): Promise<Response> {
   const archive = crypto.randomUUID()
   const storageKey = buildStorageKey(actor.congregationId, 'imports', `${archive}.unitae`)
-  const outcome = await storeArchive(request, storageKey)
-  if (outcome.status === 'too-large') {
-    return redirectWithToast(request, '/settings/data', m.import_file_too_large(), 'error')
+  const outcome = await storeArchive(request, storageKey, actor.congregationId)
+  if (outcome.status === 'stored') {
+    logger.info('Import archive uploaded', { storageKey, size: outcome.bytes })
+    const job = await dataCheckQueue.add(
+      'check',
+      { congregationId: actor.congregationId, userId: actor.id, storageKey, locale: getLocale() },
+      { jobId: crypto.randomUUID() },
+    )
+    return redirect(`/settings/data?import=${archive}&check=${job.id}`)
   }
-  if (outcome.status === 'refused') {
-    return redirectWithToast(request, '/settings/data', m.import_invalid_file(), 'error')
+  if (outcome.status === 'failed') {
+    return redirectWithToast(request, '/settings/data', m.import_upload_failed(), 'error')
   }
-  logger.info('Import archive uploaded', { storageKey, size: outcome.bytes })
-
-  const job = await dataCheckQueue.add(
-    'check',
-    { congregationId: actor.congregationId, userId: actor.id, storageKey, locale: getLocale() },
-    { jobId: crypto.randomUUID() },
-  )
-  return redirect(`/settings/data?import=${archive}&check=${job.id}`)
+  logger.warn('Import archive refused', { reason: outcome.reason, storageKey, congregationId: actor.congregationId })
+  // A file over the cap is the only refusal the user can fix by choosing another file; the others say it is not an archive.
+  const message = outcome.reason === 'too-large' ? m.import_file_too_large() : m.import_invalid_file()
+  return redirectWithToast(request, '/settings/data', message, 'error')
 }
 
-type StoreOutcome = { status: 'stored'; bytes: number } | { status: 'too-large' } | { status: 'refused' }
+/** Why an upload was refused: it is not an archive Unitae reads, or it is not one it can read at all. */
+export type UploadRefusal = 'no-body' | 'no-archive' | 'wrong-extension' | 'unreadable-body' | 'too-large'
+
+export type StoreOutcome =
+  | { status: 'stored'; bytes: number }
+  | { status: 'refused'; reason: UploadRefusal }
+  /** The archive could not be written to storage (the store has deleted what it wrote). */
+  | { status: 'failed' }
+
+type ArchiveParser = busboy.Busboy
 
 /**
- * Streams the request's multipart body through busboy, so the first `archive` part named `*.unitae` goes into
- * storage chunk by chunk. Any other part is drained and dropped before a byte of it is stored. An upload over the
- * cap, or one the parser cannot read, leaves nothing stored (the store deletes what it wrote).
+ * Streams the request's multipart body into storage under `storageKey`. busboy with `files: 1` hands over the first
+ * file part only, so the first part, when it is an `archive` named `*.unitae`, is the archive: any other first part
+ * is drained, unstored. The archive counts as stored only once the whole body has been parsed, so a body cut short
+ * after the archive deletes it again. A refusal or failure drains the rest of the body: a request body is capped
+ * upstream (501 MB), and draining keeps the connection for the response. Only an error of the input itself destroys it.
  */
-function storeArchive(request: Request, storageKey: string): Promise<StoreOutcome> {
+export function storeArchive(
+  request: Request,
+  storageKey: string,
+  congregationId: number,
+  maxBytes: number = MAX_IMPORT_SIZE,
+): Promise<StoreOutcome> {
   const contentType = request.headers.get('content-type')
-  if (!request.body || !contentType) return Promise.resolve({ status: 'refused' })
+  if (!request.body || !contentType) return Promise.resolve({ status: 'refused', reason: 'no-body' })
   const input = Readable.fromWeb(request.body as NodeWebReadableStream)
-  const parser = busboy({ headers: { 'content-type': contentType }, limits: { files: 1 } })
+  let parser: ArchiveParser
+  try {
+    parser = busboy({ headers: { 'content-type': contentType }, limits: { files: 1 } })
+  } catch {
+    // The multipart header is unusable (no boundary, for one): nothing can be read from the body.
+    input.resume()
+    return Promise.resolve({ status: 'refused', reason: 'unreadable-body' })
+  }
 
-  return new Promise<StoreOutcome>((resolve, reject) => {
+  return new Promise<StoreOutcome>(resolve => {
     let settled = false
-    let claimed = false
+    let storing: Promise<number> | null = null
     let activeFile: Readable | null = null
-    // The rest of the body is drained, not cut: a refusal still gets its response over the same connection.
-    const settle = (outcome: StoreOutcome) => {
+    let wrongExtension = false
+
+    const finish = (outcome: StoreOutcome) => {
       if (settled) return
       settled = true
+      activeFile?.destroy()
       input.unpipe(parser)
       input.resume()
       resolve(outcome)
     }
-    const fail = (error: unknown) => {
-      if (settled) return
-      settled = true
-      input.destroy()
-      reject(error)
+    // A store that fails settles at once, whatever the body still holds: its outcome is the answer.
+    const finishWithStoreFailure = (error: unknown) => {
+      if (error instanceof UploadTooLargeError) finish({ status: 'refused', reason: 'too-large' })
+      else {
+        logger.error('Import archive could not be stored', { storageKey, congregationId, error })
+        finish({ status: 'failed' })
+      }
     }
 
     parser.on('file', (name, file, info) => {
-      if (claimed || name !== 'archive' || !(info.filename ?? '').endsWith('.unitae')) {
+      if (name !== 'archive' || !(info.filename ?? '').endsWith('.unitae')) {
+        wrongExtension ||= name === 'archive'
+        // A part being skipped can still be cut short by a broken body: its error must not go unhandled.
+        file.on('error', () => undefined)
         file.resume()
         return
       }
-      claimed = true
       activeFile = file
-      uploadFileStream(storageKey, file, 'application/zip', MAX_IMPORT_SIZE).then(
-        bytes => settle({ status: 'stored', bytes }),
-        (error: unknown) => {
-          if (error instanceof UploadTooLargeError) settle({ status: 'too-large' })
-          else fail(error)
-        },
-      )
+      storing = uploadFileStream(storageKey, file, 'application/zip', maxBytes)
+      storing.catch(finishWithStoreFailure)
     })
     parser.on('finish', () => {
-      if (!claimed) settle({ status: 'refused' })
+      if (!storing) finish({ status: 'refused', reason: wrongExtension ? 'wrong-extension' : 'no-archive' })
+      else
+        storing.then(
+          bytes => finish({ status: 'stored', bytes }),
+          () => undefined,
+        )
     })
     parser.on('error', (error: unknown) => {
-      // A malformed body is refused; a part already on its way to storage is cut off, so its store deletes it.
-      if (activeFile) activeFile.destroy(error as Error)
-      if (claimed) fail(error)
-      else settle({ status: 'refused' })
+      // The body is not a complete multipart form. An archive already on its way is cut off, and whatever it
+      // stored is deleted once its store has settled.
+      activeFile?.destroy(error instanceof Error ? error : new Error(String(error)))
+      if (!storing) {
+        finish({ status: 'refused', reason: 'unreadable-body' })
+        return
+      }
+      storing
+        .then(
+          () => deleteFileFromStorage(storageKey),
+          () => undefined,
+        )
+        .then(() => finish({ status: 'refused', reason: 'unreadable-body' }))
     })
-    input.on('error', fail)
+    input.on('error', (error: unknown) => {
+      logger.warn('Import archive upload interrupted', { storageKey, congregationId, error })
+      parser.destroy(error instanceof Error ? error : new Error(String(error)))
+    })
     input.pipe(parser)
   })
 }

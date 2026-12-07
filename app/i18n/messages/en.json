@@ -4343,6 +4343,7 @@
     "export_status_failed_message": "An error occurred during the export. Please try again.",
     "import_invalid_file": "The selected file is not a valid Unitae archive (.unitae).",
     "import_file_too_large": "This archive is too large to import.",
+    "import_upload_failed": "The archive could not be saved. Please try again in a moment.",
     "import_confirm_entity_counts": "Data to import",
     "import_confirm_conflicts": "Conflicts detected",
     "import_confirm_conflicts_description": "These items already exist and will be updated.",

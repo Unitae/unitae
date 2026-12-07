@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The import and export page's form: each intent needs its own right, an archive is only ever one the server minted
 // in the congregation's folder, and an upload that is not an archive is refused before anything is read. Queued jobs
@@ -39,10 +39,10 @@ vi.mock('~/features/authentication/index.server', () => ({
   commitSession: vi.fn(async () => 'flash=1'),
 }))
 
-const { handleDataAction } = await import('./_data-action.server')
+const { handleDataAction, storeArchive } = await import('./_data-action.server')
 const { importStorageKey } = await import('~/features/settings/server/import-storage-key.server')
 const { getFileBuffer } = await import('~/shared/infra/file-storage.server')
-const { readdir, rm } = await import('node:fs/promises')
+const { readdir, rm, writeFile } = await import('node:fs/promises')
 const { join } = await import('node:path')
 
 const URL = 'https://unitae.example.test/settings/data'
@@ -90,6 +90,101 @@ async function storedImports(): Promise<string[]> {
 beforeEach(async () => {
   queued.length = 0
   await rm(join(storageRoot, '1', 'imports'), { recursive: true, force: true })
+})
+
+afterAll(async () => {
+  await rm(storageRoot, { recursive: true, force: true })
+})
+
+const BOUNDARY = 'unitae-test-boundary'
+const encoder = new TextEncoder()
+
+/** A multipart body, streamed in one chunk per part, so a test can cut it wherever it likes. */
+function multipartStream(chunks: string[], close = true) {
+  const pieces = close ? [...chunks, `\r\n--${BOUNDARY}--\r\n`] : chunks
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const piece of pieces) controller.enqueue(encoder.encode(piece))
+      controller.close()
+    },
+  })
+}
+
+function filePart(name: string, filename: string, content: string): string {
+  return `--${BOUNDARY}\r\nContent-Disposition: form-data; name="${name}"; filename="${filename}"\r\nContent-Type: application/zip\r\n\r\n${content}`
+}
+
+function streamedRequest(body: ReadableStream<Uint8Array>): Request {
+  return new Request(URL, {
+    method: 'POST',
+    headers: { 'content-type': `multipart/form-data; boundary=${BOUNDARY}` },
+    body,
+    duplex: 'half',
+  } as RequestInit)
+}
+
+describe('an upload that is interrupted or broken', () => {
+  it('stores nothing and queues no check when the connection is cut mid-archive', async () => {
+    const cut = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(filePart('archive', 'backup.unitae', 'PK partial bytes')))
+        setTimeout(() => controller.error(new Error('socket reset')), 20)
+      },
+    })
+    const response = await settle(() => handleDataAction(streamedRequest(cut), ADMIN))
+    expect(response.headers.get('Location')).toBe('/settings/data')
+    await vi.waitFor(async () => expect(await storedImports()).toEqual([]))
+    expect(queued).toEqual([])
+  })
+
+  it('does not crash the process when a skipped part is cut short by a broken body', async () => {
+    const body = multipartStream([filePart('archive', 'notes.txt', 'not an archive, cut')], false)
+    const response = await settle(() => handleDataAction(streamedRequest(body), ADMIN))
+    expect(response.headers.get('Location')).toBe('/settings/data')
+    expect(await storedImports()).toEqual([])
+    expect(queued).toEqual([])
+  })
+
+  it('refuses an archive whose body ends before its closing boundary, deleting what was stored', async () => {
+    const body = multipartStream([filePart('archive', 'backup.unitae', 'PK 3 4 complete archive bytes')], false)
+    const response = await settle(() => handleDataAction(streamedRequest(body), ADMIN))
+    expect(response.headers.get('Location')).toBe('/settings/data')
+    await vi.waitFor(async () => expect(await storedImports()).toEqual([]))
+    expect(queued).toEqual([])
+  })
+
+  it('refuses a body whose multipart header has no boundary, with no 500', async () => {
+    const body = multipartStream([filePart('archive', 'backup.unitae', 'PK')])
+    const request = new Request(URL, {
+      method: 'POST',
+      headers: { 'content-type': 'multipart/form-data' },
+      body,
+      duplex: 'half',
+    } as RequestInit)
+    const response = await settle(() => handleDataAction(request, ADMIN))
+    expect(response.headers.get('Location')).toBe('/settings/data')
+    expect(queued).toEqual([])
+  })
+
+  it('answers with the page, and stores nothing, when the storage fails', async () => {
+    // A file where the congregation's folder should be: the store cannot create its folder.
+    await rm(join(storageRoot, '1'), { recursive: true, force: true })
+    await writeFile(join(storageRoot, '1'), 'not a folder')
+    try {
+      const response = await settle(() => handleDataAction(upload('backup.unitae'), ADMIN))
+      expect(response.headers.get('Location')).toBe('/settings/data')
+      expect(queued).toEqual([])
+    } finally {
+      await rm(join(storageRoot, '1'), { force: true })
+    }
+  })
+
+  it('refuses an archive over its cap, with nothing stored', async () => {
+    const body = multipartStream([filePart('archive', 'backup.unitae', 'x'.repeat(5000))])
+    const outcome = await storeArchive(streamedRequest(body), '1/imports/over-cap.unitae', 1, 100)
+    expect(outcome).toEqual({ status: 'refused', reason: 'too-large' })
+    expect(await storedImports()).toEqual([])
+  })
 })
 
 describe('handleDataAction', () => {
