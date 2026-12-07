@@ -33,7 +33,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run Biome lint
+      - name: Run Biome check (formatting, lint, import order)
         run: pnpm test:lint
 
       - name: Check cross-feature import boundaries

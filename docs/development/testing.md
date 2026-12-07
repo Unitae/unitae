@@ -21,7 +21,7 @@ pnpm test:integration       # Integration tests (requires running PostgreSQL)
 pnpm test:e2e               # Playwright headless
 pnpm test:e2e:headed        # Playwright with visible browser
 pnpm test:boundaries        # Cross-feature import rule checks
-pnpm test:lint              # Biome lint
+pnpm test:lint              # Biome check (formatting, lint, imports)
 pnpm test:typecheck         # react-router typegen + tsc
 ```
 
