@@ -1,7 +1,7 @@
 import { FormSection, Status } from '@unitae/ui'
 import { Upload } from 'lucide-react'
-import { useEffect } from 'react'
-import { Form, Link, useRevalidator } from 'react-router'
+import { Form, Link } from 'react-router'
+import type { ArchiveCheckState } from '~/features/settings/model/data-follow'
 import type { ImportSummary } from '~/features/settings/server/data-transfer.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -11,37 +11,40 @@ import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { entityLabel } from './data-entity-labels'
 import { type TransferJob, TransferProgress } from './TransferProgress'
 
+/** An archive's check as the page shows it: the summary of a ready archive, or the state of one that is not ready. */
+export type ImportCheckView =
+  | { state: 'ready'; archive: string; checkId: string; summary: ImportSummary }
+  | { state: Exclude<ArchiveCheckState, 'ready'> }
+
 interface DataImportSectionProps {
   /** The import started, while it runs or once it ended. */
   job: TransferJob | null
-  /** The archive checked and waiting for its confirmation: what it holds, and the check to confirm. */
-  pending: { archive: string; check: string; summary: ImportSummary } | null
-  /** The check is still running: the page asks again until it ends. */
-  checking: boolean
-  /** The archive itself was refused: it is not one Unitae reads. */
-  invalid: boolean
-  /** The check broke for another reason: the archive may be fine, so the upload can be retried. */
-  unavailable: boolean
-  /** The check asked for is gone (expired, or another caller's, or for another archive). */
-  expired: boolean
+  /** The archive being checked, or checked and waiting for its confirmation. Null before any upload. */
+  check: ImportCheckView | null
+}
+
+/** The message under the upload form for each state of a check that is neither ready nor still running. */
+const CHECK_ERRORS: Record<Exclude<ArchiveCheckState, 'ready' | 'checking'>, () => string> = {
+  refused: () => m.import_invalid_file(),
+  failed: () => m.settings_data_import_check_failed(),
+  'not-started': () => m.settings_data_import_check_not_started(),
+  expired: () => m.settings_data_import_expired(),
 }
 
 /** Reads an archive, shows what it holds, then imports it once confirmed. */
-export function DataImportSection({ job, pending, checking, invalid, unavailable, expired }: DataImportSectionProps) {
+export function DataImportSection({ job, check }: DataImportSectionProps) {
   return (
     <FormSection title={m.settings_data_import()} description={m.settings_data_import_hint()}>
       <div className="col-span-full flex flex-col gap-4">
         {job ? (
           <TransferProgress kind="import" job={job} />
-        ) : pending ? (
-          <ImportSummaryView archive={pending.archive} check={pending.check} summary={pending.summary} />
-        ) : checking ? (
+        ) : check?.state === 'ready' ? (
+          <ImportSummaryView archive={check.archive} check={check.checkId} summary={check.summary} />
+        ) : check?.state === 'checking' ? (
           <CheckingNotice />
         ) : (
           <Form method="post" encType="multipart/form-data" className="flex flex-col gap-3">
-            {invalid && <p className="text-destructive text-sm">{m.import_invalid_file()}</p>}
-            {unavailable && <p className="text-destructive text-sm">{m.settings_data_import_check_failed()}</p>}
-            {expired && <p className="text-destructive text-sm">{m.settings_data_import_expired()}</p>}
+            {check && <p className="text-destructive text-sm">{CHECK_ERRORS[check.state]()}</p>}
             <div className="flex flex-col gap-2">
               <Label htmlFor="archive">{m.settings_data_file()}</Label>
               <Input id="archive" name="archive" type="file" accept=".unitae" required />
@@ -57,13 +60,8 @@ export function DataImportSection({ job, pending, checking, invalid, unavailable
   )
 }
 
-/** The check of the archive under way: the page asks again every two seconds until it ends. */
+/** The check of the archive under way: the page follows it until it ends (see useDataFollow). */
 function CheckingNotice() {
-  const revalidator = useRevalidator()
-  useEffect(() => {
-    const interval = setInterval(() => revalidator.revalidate(), 2000)
-    return () => clearInterval(interval)
-  }, [revalidator])
   return <p className="text-muted-foreground text-sm">{m.settings_data_import_checking()}</p>
 }
 

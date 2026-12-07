@@ -32,72 +32,91 @@ describe('getOwnedDataTransferJob', () => {
   it('returns null when the job does not exist', async () => {
     vi.mocked(dataTransferQueue.getJob).mockResolvedValue(undefined)
 
-    await expect(getOwnedDataTransferJob('missing-id', OWNER_CONGREGATION, ACTOR_ID, 'export')).resolves.toBeNull()
+    await expect(
+      getOwnedDataTransferJob('6a1f2c3d-0000-4000-8000-000000000061', OWNER_CONGREGATION, ACTOR_ID, 'export'),
+    ).resolves.toBeNull()
   })
 
   it('returns null when the job belongs to another congregation', async () => {
     vi.mocked(dataTransferQueue.getJob).mockResolvedValue({
-      id: 'foreign-id',
+      id: '6a1f2c3d-0000-4000-8000-0000000000f1',
       data: { type: 'export', congregationId: OTHER_CONGREGATION, userId: 1, options: {} },
     } as never)
 
-    await expect(getOwnedDataTransferJob('foreign-id', OWNER_CONGREGATION, ACTOR_ID, 'export')).resolves.toBeNull()
+    await expect(
+      getOwnedDataTransferJob('6a1f2c3d-0000-4000-8000-0000000000f1', OWNER_CONGREGATION, ACTOR_ID, 'export'),
+    ).resolves.toBeNull()
   })
 
   it('returns null when the job type does not match the requested type', async () => {
     vi.mocked(dataTransferQueue.getJob).mockResolvedValue({
-      id: 'import-id',
+      id: '6a1f2c3d-0000-4000-8000-000000000092',
       data: { type: 'import', congregationId: OWNER_CONGREGATION, userId: 1, storageKey: 'k' },
     } as never)
 
-    await expect(getOwnedDataTransferJob('import-id', OWNER_CONGREGATION, ACTOR_ID, 'export')).resolves.toBeNull()
+    await expect(
+      getOwnedDataTransferJob('6a1f2c3d-0000-4000-8000-000000000092', OWNER_CONGREGATION, ACTOR_ID, 'export'),
+    ).resolves.toBeNull()
   })
 
   it('returns the job when an owned export job matches the export type', async () => {
     const job = {
-      id: 'own-export-id',
+      id: '6a1f2c3d-0000-4000-8000-000000000071',
       data: { type: 'export', congregationId: OWNER_CONGREGATION, userId: 1, options: {} },
     }
     vi.mocked(dataTransferQueue.getJob).mockResolvedValue(job as never)
 
-    await expect(getOwnedDataTransferJob('own-export-id', OWNER_CONGREGATION, ACTOR_ID, 'export')).resolves.toBe(job)
+    await expect(
+      getOwnedDataTransferJob('6a1f2c3d-0000-4000-8000-000000000071', OWNER_CONGREGATION, ACTOR_ID, 'export'),
+    ).resolves.toBe(job)
   })
 
   it('returns the job when an owned import job matches the import type', async () => {
     const job = {
-      id: 'own-import-id',
+      id: '6a1f2c3d-0000-4000-8000-000000000072',
       data: { type: 'import', congregationId: OWNER_CONGREGATION, userId: 1, storageKey: 'k' },
     }
     vi.mocked(dataTransferQueue.getJob).mockResolvedValue(job as never)
 
-    await expect(getOwnedDataTransferJob('own-import-id', OWNER_CONGREGATION, ACTOR_ID, 'import')).resolves.toBe(job)
+    await expect(
+      getOwnedDataTransferJob('6a1f2c3d-0000-4000-8000-000000000072', OWNER_CONGREGATION, ACTOR_ID, 'import'),
+    ).resolves.toBe(job)
   })
 })
 
 describe('getOwnedDataCheckJob', () => {
   it('returns the check only for the account that uploaded it, in its congregation', async () => {
-    const job = { id: 'check-1', data: { congregationId: OWNER_CONGREGATION, userId: ACTOR_ID, storageKey: 'k' } }
+    const job = {
+      id: '6a1f2c3d-0000-4000-8000-0000000000c1',
+      data: { congregationId: OWNER_CONGREGATION, userId: ACTOR_ID, storageKey: 'k' },
+    }
     vi.mocked(dataCheckQueue.getJob).mockResolvedValue(job as never)
 
-    await expect(getOwnedDataCheckJob('check-1', OWNER_CONGREGATION, ACTOR_ID)).resolves.toBe(job)
+    await expect(
+      getOwnedDataCheckJob('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER_CONGREGATION, ACTOR_ID),
+    ).resolves.toBe(job)
   })
 
   it('returns null for another account of the same congregation', async () => {
     vi.mocked(dataCheckQueue.getJob).mockResolvedValue({
-      id: 'check-1',
+      id: '6a1f2c3d-0000-4000-8000-0000000000c1',
       data: { congregationId: OWNER_CONGREGATION, userId: 99, storageKey: 'k' },
     } as never)
 
-    await expect(getOwnedDataCheckJob('check-1', OWNER_CONGREGATION, ACTOR_ID)).resolves.toBeNull()
+    await expect(
+      getOwnedDataCheckJob('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER_CONGREGATION, ACTOR_ID),
+    ).resolves.toBeNull()
   })
 
   it('returns null for a check of another congregation', async () => {
     vi.mocked(dataCheckQueue.getJob).mockResolvedValue({
-      id: 'check-1',
+      id: '6a1f2c3d-0000-4000-8000-0000000000c1',
       data: { congregationId: OTHER_CONGREGATION, userId: ACTOR_ID, storageKey: 'k' },
     } as never)
 
-    await expect(getOwnedDataCheckJob('check-1', OWNER_CONGREGATION, ACTOR_ID)).resolves.toBeNull()
+    await expect(
+      getOwnedDataCheckJob('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER_CONGREGATION, ACTOR_ID),
+    ).resolves.toBeNull()
   })
 
   it('returns null when the check does not exist', async () => {

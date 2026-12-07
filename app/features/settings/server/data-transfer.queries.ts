@@ -6,6 +6,14 @@ import { type DataTransferJobData, dataTransferQueue } from './data-transfer-que
 
 const logger = createLogger('data-transfer')
 
+// Every transfer and check job is named by a UUID the server minted. Anything else (a query value a client typed) is
+// not a job, and is never handed to Redis: a key of another kind would fail there, and reads as absent here.
+const JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+export function isJobId(value: string): boolean {
+  return JOB_ID.test(value)
+}
+
 /**
  * Fetches a data-transfer job by id, but only when it belongs to the given
  * congregation and matches the expected transfer type.
@@ -25,6 +33,7 @@ export async function getOwnedDataTransferJob(
   actorId: number,
   type: DataTransferJobData['type'],
 ): Promise<Job<DataTransferJobData> | null> {
+  if (!isJobId(jobId)) return null
   const job = await dataTransferQueue.getJob(jobId)
   const data = job?.data as DataTransferJobData | undefined
   if (!job || !data) {
@@ -62,6 +71,7 @@ export async function getOwnedDataCheckJob(
   congregationId: number,
   userId: number,
 ): Promise<Job<DataCheckJobData, ImportSummary | null> | null> {
+  if (!isJobId(jobId)) return null
   const job = await dataCheckQueue.getJob(jobId)
   const data = job?.data
   if (!job || !data) {
