@@ -51,14 +51,17 @@ export interface BuildingSyncSummary {
  * what the status line under the title and the « Synchroniser… » dialog say.
  */
 export async function getBuildingSyncStatus(db: TransactionClient, congregationId: number, now = new Date()) {
-  const [latest, lastCompleted] = await Promise.all([
-    db.buildingSync.findFirst({ where: { congregationId }, orderBy: { startedAt: 'desc' }, select: SUMMARY_SELECT }),
-    db.buildingSync.findFirst({
-      where: { congregationId, status: BuildingSyncStatus.Completed },
-      orderBy: { startedAt: 'desc' },
-      select: SUMMARY_SELECT,
-    }),
-  ])
+  // One query at a time on the transaction's client.
+  const latest = await db.buildingSync.findFirst({
+    where: { congregationId },
+    orderBy: { startedAt: 'desc' },
+    select: SUMMARY_SELECT,
+  })
+  const lastCompleted = await db.buildingSync.findFirst({
+    where: { congregationId, status: BuildingSyncStatus.Completed },
+    orderBy: { startedAt: 'desc' },
+    select: SUMMARY_SELECT,
+  })
   return { latest: latest && summary(latest, now), lastCompleted: lastCompleted && summary(lastCompleted, now) }
 }
 

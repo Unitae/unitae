@@ -23,17 +23,18 @@ export async function getManagementMetrics(
   now: Date,
   options: ManagementMetricsOptions,
 ): Promise<ManagementMetrics> {
-  const [territoryCounts, publisherCount] = await Promise.all([
-    options.includeTerritories
-      ? Promise.all([
-          db.territory.count({ where: { congregationId } }),
-          db.attribution.count({ where: { congregationId, endDate: null } }),
-          // Paused attributions have a frozen clock — they are never late.
-          db.attribution.count({ where: { congregationId, endDate: null, pausedAt: null, lateDate: { lt: now } } }),
-        ])
-      : Promise.resolve(null),
-    options.includePublishers ? db.member.count({ where: { isPublisher: true, leftAt: null } }) : Promise.resolve(null),
-  ])
+  // One query at a time on the transaction's client.
+  const territoryCounts = options.includeTerritories
+    ? [
+        await db.territory.count({ where: { congregationId } }),
+        await db.attribution.count({ where: { congregationId, endDate: null } }),
+        // Paused attributions have a frozen clock — they are never late.
+        await db.attribution.count({ where: { congregationId, endDate: null, pausedAt: null, lateDate: { lt: now } } }),
+      ]
+    : null
+  const publisherCount = options.includePublishers
+    ? await db.member.count({ where: { isPublisher: true, leftAt: null } })
+    : null
 
   return {
     territories: territoryCounts

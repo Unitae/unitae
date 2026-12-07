@@ -13,9 +13,8 @@ export async function programmeResponsibilities(
 ): Promise<{ schedules: boolean; kinds: boolean }> {
   const roleIds = await resolveEffectiveRoleIds(db, userId, congregationId)
   if (roleIds.length === 0) return { schedules: false, kinds: false }
-  const [templates, kinds] = await Promise.all([
-    db.scheduleTemplate.count({ where: { congregationId, responsibleRoleId: { in: roleIds } } }),
-    db.eventTemplate.count({ where: { congregationId, responsibleRoleId: { in: roleIds } } }),
-  ])
+  // One query at a time: the transaction's client takes one query at a time.
+  const templates = await db.scheduleTemplate.count({ where: { congregationId, responsibleRoleId: { in: roleIds } } })
+  const kinds = await db.eventTemplate.count({ where: { congregationId, responsibleRoleId: { in: roleIds } } })
   return { schedules: templates > 0, kinds: kinds > 0 }
 }

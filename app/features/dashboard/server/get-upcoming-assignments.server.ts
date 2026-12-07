@@ -79,48 +79,47 @@ export async function getUpcomingAssignments(
     select: { id: true, templateId: true, name: true, startDate: true, endDate: true, allDay: true },
   }
 
-  const [partRows, serviceRows] = await Promise.all([
-    db.item.findMany({
-      where: {
-        ...PART_ITEMS,
-        ...VISIBLE_ITEM,
-        // Found by the room that holds them (parallel rooms): their slot and partner are that room's.
-        ...PART_HELD_BY(userId),
-        event: eventFilter,
-      },
-      select: {
-        id: true,
-        name: true,
-        topic: true,
-        speakerLabel: true,
-        readerLabel: true,
-        // The kind owns the wording when a part has one, and a seeded kind
-        // stores null and takes it from the catalogue — so the part's own
-        // columns cannot answer this on their own. See slotLabels.
-        preset: { select: { key: true, speakerLabel: true, readerLabel: true } },
-        assigneeId: true,
-        assistantId: true,
-        assignee: { select: { firstname: true, lastname: true } },
-        assistant: { select: { firstname: true, lastname: true } },
-        rooms: {
-          select: {
-            ...ITEM_ROOMS.rooms.select,
-            assignee: { select: { firstname: true, lastname: true } },
-            assistant: { select: { firstname: true, lastname: true } },
-          },
+  // One query at a time: the transaction's client takes one query at a time.
+  const partRows = await db.item.findMany({
+    where: {
+      ...PART_ITEMS,
+      ...VISIBLE_ITEM,
+      // Found by the room that holds them (parallel rooms): their slot and partner are that room's.
+      ...PART_HELD_BY(userId),
+      event: eventFilter,
+    },
+    select: {
+      id: true,
+      name: true,
+      topic: true,
+      speakerLabel: true,
+      readerLabel: true,
+      // The kind owns the wording when a part has one, and a seeded kind
+      // stores null and takes it from the catalogue — so the part's own
+      // columns cannot answer this on their own. See slotLabels.
+      preset: { select: { key: true, speakerLabel: true, readerLabel: true } },
+      assigneeId: true,
+      assistantId: true,
+      assignee: { select: { firstname: true, lastname: true } },
+      assistant: { select: { firstname: true, lastname: true } },
+      rooms: {
+        select: {
+          ...ITEM_ROOMS.rooms.select,
+          assignee: { select: { firstname: true, lastname: true } },
+          assistant: { select: { firstname: true, lastname: true } },
         },
-        event: eventSelect,
       },
-      // The item's id breaks a tie (ITEM_TIE_BREAK).
-      orderBy: [{ event: { startDate: 'asc' } }, ...ITEM_TIE_BREAK],
-    }),
-    db.item.findMany({
-      // Theirs, or their group's.
-      where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, ...DUTY_HELD_FOR(userId), event: eventFilter },
-      select: { id: true, name: true, assigneeGroup: { select: { name: true } }, event: eventSelect },
-      orderBy: SERVICE_ITEMS_BY_DATE,
-    }),
-  ])
+      event: eventSelect,
+    },
+    // The item's id breaks a tie (ITEM_TIE_BREAK).
+    orderBy: [{ event: { startDate: 'asc' } }, ...ITEM_TIE_BREAK],
+  })
+  const serviceRows = await db.item.findMany({
+    // Theirs, or their group's.
+    where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, ...DUTY_HELD_FOR(userId), event: eventFilter },
+    select: { id: true, name: true, assigneeGroup: { select: { name: true } }, event: eventSelect },
+    orderBy: SERVICE_ITEMS_BY_DATE,
+  })
 
   const raw: RawAssignment[] = [
     ...partRows

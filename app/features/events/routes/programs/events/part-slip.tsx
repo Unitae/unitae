@@ -71,13 +71,12 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     const event = await getEventProgramme(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
 
-    const [canEdit, canPublish, canAssign, canAssignService] = await Promise.all([
-      canChangeEvent(db, can, currentUser.id, event, congregationId),
-      canPublishEvent(db, can, currentUser.id, event, congregationId),
-      canFillSchedule(db, can, currentUser.id, event, 'part', congregationId),
-      // Opening takes filling some duties schedule (a meeting may hold several), as the event page.
-      canFillSomeSchedule(db, can, currentUser.id, event, 'service', congregationId),
-    ])
+    // One query at a time on the transaction's client.
+    const canEdit = await canChangeEvent(db, can, currentUser.id, event, congregationId)
+    const canPublish = await canPublishEvent(db, can, currentUser.id, event, congregationId)
+    const canAssign = await canFillSchedule(db, can, currentUser.id, event, 'part', congregationId)
+    // Opening takes filling some duties schedule (a meeting may hold several), as the event page.
+    const canAssignService = await canFillSomeSchedule(db, can, currentUser.id, event, 'service', congregationId)
     const rights = { canEdit, canPublish, canAssign, canAssignService }
 
     const programme = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)
