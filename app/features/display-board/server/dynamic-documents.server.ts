@@ -18,6 +18,7 @@ import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { currentPioneerWhere } from './dynamic-documents-roster.server'
 
+// The re-exports below keep this file the one import path of the dynamic documents' service, whichever module holds them.
 export type { AvailableDynamicType, ProgrammeDynamicConfig }
 export { parseProgrammeConfig }
 

@@ -20,21 +20,21 @@ describe('currentPioneerWhere', () => {
 })
 
 describe('fetchPioneers', () => {
-  it('lists auxiliaries before standing pioneers, then by name', async () => {
+  it('lists auxiliaries before standing pioneers, then by last name before first name', async () => {
     const db = {
       congregation: { findFirstOrThrow: vi.fn().mockResolvedValue({ timezone: 'UTC' }) },
       pioneerEnrolment: {
         findMany: vi.fn().mockResolvedValue([
           { type: 'PionnierPermanant', member: { id: 1, firstname: 'Léa', lastname: 'Martin', anonymizedAt: null } },
-          { type: 'PionnierAuxiliaires', member: { id: 2, firstname: 'Paul', lastname: 'Zola', anonymizedAt: null } },
-          { type: 'PionnierAuxiliaires', member: { id: 3, firstname: 'Anne', lastname: 'Dupont', anonymizedAt: null } },
+          { type: 'PionnierAuxiliaires', member: { id: 2, firstname: 'Paul', lastname: 'Dupont', anonymizedAt: null } },
+          { type: 'PionnierAuxiliaires', member: { id: 3, firstname: 'Anne', lastname: 'Zola', anonymizedAt: null } },
         ]),
       },
     } as unknown as TransactionClient
 
     const pioneers = await fetchPioneers(db, 7)
 
-    expect(pioneers.map(pioneer => pioneer.id)).toEqual([3, 2, 1])
-    expect(pioneers[0]).toMatchObject({ type: 'PionnierAuxiliaires', lastname: 'Dupont' })
+    expect(pioneers.map(pioneer => pioneer.id)).toEqual([2, 3, 1])
+    expect(pioneers[0]).toMatchObject({ type: 'PionnierAuxiliaires', firstname: 'Paul', lastname: 'Dupont' })
   })
 })

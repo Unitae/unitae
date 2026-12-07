@@ -28,17 +28,7 @@ const TOLD = 'for who is assigned'
 const SETTINGS = 'counts for who manages the types'
 /** The congregation's archive and an account's own data, by their own rights. */
 const ARCHIVE = 'an archive'
-/** The « Agenda hebdomadaire » reads the days its occurrences stand for, of every event (a deleted one is « no meeting »),
- * and its changes only through shownOnSchedules, which is seenBy with published schedules. */
-const SHOWN_ON_SCHEDULES = 'shownOnSchedules: seenBy with published schedules, and the days only for « no meeting »'
-
-/** The programme's reads: its events through shownOnSchedules (seenBy with published schedules), as the agenda's are. */
-const PROGRAMME_SHOWN = 'shownOnSchedules, as the programme reads it: seenBy with published schedules'
-
 const WITHOUT: Record<string, string> = {
-  'app/features/display-board/server/week-agenda-document.server.ts': SHOWN_ON_SCHEDULES,
-  'app/features/display-board/server/dynamic-documents-programme.server.ts': PROGRAMME_SHOWN,
-  'app/features/display-board/server/dynamic-documents.server.ts': PROGRAMME_SHOWN,
   'app/features/dashboard/server/get-imminent-assignments.server.ts': OWN,
   'app/features/dashboard/server/get-open-parts.server.ts': SCHEDULE,
   'app/features/dashboard/server/get-responsible-conflicts.server.ts': SCHEDULE,
@@ -125,7 +115,10 @@ const WITHOUT: Record<string, string> = {
  */
 const WITH: Record<string, number> = {
   'app/features/dashboard/server/dashboard.server.ts': 5,
+  'app/features/display-board/server/dynamic-documents-programme.server.ts': 2,
   'app/features/display-board/server/dynamic-documents-versions.server.ts': 6,
+  'app/features/display-board/server/dynamic-documents.server.ts': 1,
+  'app/features/display-board/server/week-agenda-document.server.ts': 7,
   'app/features/display-board/server/events-list-document.server.ts': 5,
   'app/features/display-board/server/table-document.server.ts': 6,
   'app/features/display-board/server/programme-schedule-choices.queries.ts': 2,
@@ -146,7 +139,8 @@ const READS =
   /\b(?:db|tx|unscopedDb|scoped)\.(?:event|item|itemRoom|schedule|eventFieldValue|attendance|recurrenceRule)\.(?:find\w+|count|aggregate|groupBy)\(/g
 const SOURCE = /\.tsx?$/
 const TESTS = /\.test[.-]/
-const RULE = /\b(?:seenBy|visibleTo)\(/
+// shownOnSchedules is seenBy with published schedules: a read through it takes the audience rule, and is counted as such.
+const RULE = /\b(?:seenBy|shownOnSchedules|visibleTo)\(/
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

@@ -16,8 +16,6 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { EXTERNAL_SPEAKER_LABEL_SELECT } from '~/shared/utils/external-speaker-label'
 import { userSelect } from './dynamic-documents-roster.server'
 
-/** A meeting's services in their order; the id settles ties, such as rows an older version wrote at 0. */
-
 export function startOfCurrentMonth(): Date {
   const now = new Date()
   return new Date(now.getFullYear(), now.getMonth(), 1)
