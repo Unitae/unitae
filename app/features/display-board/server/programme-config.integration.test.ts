@@ -46,7 +46,7 @@ beforeAll(async () => {
     ids.midweek = await template('Réunion de semaine', 'midweek-meeting')
     ids.weekend = await template('Réunion du week-end', 'weekend-meeting')
     ids.draftOnly = await template('Assemblée', `assembly-${ts}`)
-    // A schedule document shows an event through its published schedule (author rule, 2026-12-06); an event holding
+    // A schedule document shows an event through its published schedule; an event holding
     // none only on the event surfaces. So the published ones hold one, the bare draft one none.
     const event = (name: string, templateId: number, when: Date, published: boolean) =>
       tx.event.create({
@@ -86,7 +86,7 @@ afterAll(async () => {
 const only = (templateId: number) => ({ templates: [{ templateId, parts: true, services: true }], groupBy: 'date' })
 
 describe('a programme document and its templates', () => {
-  // 6c: a new document ticks each type's suggested schedules; these types suggest none, so it starts with nothing.
+  // A new document ticks each type's suggested schedules; these types suggest none, so it starts with nothing.
   it('offers every type in the form of a new document, and ticks what each suggests', async () => {
     const form = await withScope(ids.cong, tx =>
       loadDynamicForm(tx, {
@@ -102,7 +102,7 @@ describe('a programme document and its templates', () => {
     expect(form?.document.dynamicConfig).toEqual({ kinds: [] })
   })
 
-  // A meeting holding no schedule shows on no schedule document (author rule, 2026-12-06).
+  // A meeting holding no schedule shows on no schedule document.
   it('shows the events with a published schedule of its templates only', async () => {
     const data = await withScope(ids.cong, tx =>
       getDynamicDocumentData(
@@ -129,7 +129,7 @@ describe('a programme document and its templates', () => {
 
     expect(midweek).not.toBeNull()
     expect(weekend).not.toBeNull()
-    // The midweek preview is the bare meeting tomorrow (D46), not the weekend's in three days.
+    // The midweek preview is the bare meeting tomorrow, not the weekend's in three days.
     expect(midweek).not.toBe(weekend)
     expect(await preview(ids.draftOnly)).toBeNull()
   })

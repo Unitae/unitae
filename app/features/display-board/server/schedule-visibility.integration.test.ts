@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { type DivergingMeeting, divergingMeeting } from '~/tests/helpers/diverging-schedules'
 
-// The board's programme documents follow each schedule, not the event's status (spec D46): a meeting whose duties are
+// The board's programme documents follow each schedule, not the event's status: a meeting whose duties are
 // published while its programme is a draft shows its services alone; with both drafts it is off the board, even while
 // the event itself is still released.
 

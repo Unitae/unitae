@@ -10,7 +10,7 @@ export type RehomedDocument = { id: number; names: string[]; keys: string[] }
 
 /**
  * Before schedule templates go (one deleted, or those only a deleted type suggests), the board documents choosing them
- * (6c) are moved onto their schedules as they stay: by their name on that type's meetings, or by their key when unnamed
+ * are moved onto their schedules as they stay: by their name on that type's meetings, or by their key when unnamed
  * (user, 2026-11-29: a document keeps showing them). Older documents need nothing: a schedule made without a template
  * already shows on them. Returns the documents rewritten.
  */

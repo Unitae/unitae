@@ -3,7 +3,7 @@ import type { ServiceSchedule } from '~/features/display-board/model/programme-s
 import type { ChosenSchedules, ProgrammeDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A meeting may hold several duties schedules, one per template (user, 2026-11-27), and schedules added by hand. A
+// A meeting may hold several duties schedules, one per template, and schedules added by hand. A
 // programme document shows the ones its settings choose for each meeting type; its groups of services are titled.
 
 /** The duties schedules of these meetings, by id: what the document titles a group of services with, and in what order. */
@@ -26,7 +26,7 @@ type Scheduled = { scheduleId: number | null }
 
 /**
  * Each meeting with the schedules its type's settings choose, the others' parts and services left out:
- * - in the 6c shape (`schedules`): the schedules of the chosen templates, and those made without a template chosen by
+ * - in the schedule-choice shape (`schedules`): the schedules of the chosen templates, and those made without a template chosen by
  *   name (or by key, unnamed); a meeting holding none of them is left out;
  * - older, with `dutyTemplates`: only the duties schedules of those templates and those made without one (nothing to
  *   choose them by); an empty list keeps none of the others. Its parts stay: `parts` is the sheet's to read.
@@ -76,7 +76,7 @@ export function isChosen(schedule: ScheduleRow, chosen: ChosenSchedules): boolea
 }
 
 /**
- * The schedules a document in the 6c shape chooses, as a condition on schedules (its callers add « published » where
+ * The schedules a document in the schedule-choice shape chooses, as a condition on schedules (its callers add « published » where
  * they need it): what its preview, its version and its attendance line read, so they agree with what it lists (the
  * links to it match through isChosen). Null for an older document: every schedule of its types.
  */
@@ -130,7 +130,7 @@ export async function withServiceSchedules<D extends { type: string; events?: { 
 
 /**
  * The types of a document whose programme it shows, for its attendance line: every one of an older document's; for one
- * choosing its schedules (6c), those choosing a programme schedule — a services document says nothing about attendance.
+ * choosing its schedules, those choosing a programme schedule — a services document says nothing about attendance.
  */
 export async function kindsShowingProgramme(
   db: TransactionClient,

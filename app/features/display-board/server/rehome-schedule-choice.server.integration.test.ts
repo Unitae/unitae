@@ -129,7 +129,7 @@ async function read(via: 'template' | 'type'): Promise<Read> {
       if (via === 'template') await deleteScheduleTemplate(db, services, congregationId, actorId)
       else await deleteTemplate(db, suggesting, { congregationId, actorId, timeZone: 'Europe/Paris', now: new Date() })
       const after = await shown()
-      // A type's deletion audits after its transaction (audit()): only the template's is read here.
+      // A type's deletion audits after its transaction (audit): only the template's is read here.
       const audit =
         via === 'template'
           ? await tx.auditLog.findFirst({

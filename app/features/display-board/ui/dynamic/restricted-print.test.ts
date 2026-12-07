@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { EventsListView } from './EventsListView'
 import { ProgrammeView } from './ProgrammeView'
 
-// An event that is for some only shows on its reader's screen and never prints (D80): ⌘P prints the screen, so what
+// An event that is for some only shows on its reader's screen and never prints: ⌘P prints the screen, so what
 // paper leaves out is hidden there, with any heading left over nothing.
 
 const NOW = new Date('2026-12-07T10:00:00Z')

@@ -7,7 +7,7 @@ import {
   submittedDynamicConfig,
 } from './dynamic-config.schema'
 
-// A programme document's configuration, in either shape (6c).
+// A programme document's configuration, in either shape.
 describe('parseProgrammeDynamicConfig', () => {
   // What shows is the schedules chosen: « parts » or « services » off would hide what the document chose.
   it('reads a document choosing its schedules as its types showing parts and services, by date', () => {

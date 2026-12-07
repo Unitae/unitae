@@ -11,8 +11,7 @@ import { type EventViewer, seenBy } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// The « Liste d’évènements » data. Members see events through their published schedules
-// only, and a kind's answers only through its own questions marked as shown on documents.
+// The « Liste d’évènements » data. Members see the events their audience covers, and a kind's answers only through its own questions marked as shown on documents.
 
 export interface EventsListDocument {
   type: typeof DynamicType.EventsList

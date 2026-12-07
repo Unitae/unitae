@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { submittedDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import { choiceReason, defaultKeys, initialSelection, selectionConfig } from './programme-selection'
 
-// A programme document's form (6c): what it opens with, and what it saves. One type, id 1, offering its programme
+// A programme document's form: what it opens with, and what it saves. One type, id 1, offering its programme
 // (template 10, suggested), « Services » (template 11, suggested), « Sono » (template 12, used by some meetings) and
 // « Visioconférence » (added by hand); another, id 2, suggesting nothing, with « Nettoyage » added by hand.
 

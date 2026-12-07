@@ -33,7 +33,7 @@ const readable = <T extends z.ZodTypeAny>(entry: T) =>
     )
 
 /**
- * The 6c shape (user, 2026-11-29): per event type, the schedules it shows —
+ * The schedule-choice shape: per event type, the schedules it shows —
  * those of its schedule templates by template, those made without one by their name, or by their key when they have
  * no name either (an « Autre évènement »'s programme, a services schedule on a type with no duties template, or one
  * whose template was deleted, unnamed). One meeting after the other.
@@ -62,12 +62,12 @@ export interface ChosenSchedules {
 
 export type ProgrammeDynamicConfig = Omit<z.infer<typeof programmeDynamicConfigSchema>, 'templates'> & {
   templates: (z.infer<typeof eventTemplateConfigSchema> & {
-    /** Set by a document in the 6c shape: only these schedules show, and a meeting holding none of them is left out. */
+    /** Set by a document in the schedule-choice shape: only these schedules show, and a meeting holding none of them is left out. */
     schedules?: ChosenSchedules
   })[]
 }
 
-/** A stored configuration as it was saved: the older shape, by type with switches, or 6c's chosen schedules. */
+/** A stored configuration as it was saved: the older shape, by type with switches, or the chosen schedules. */
 export type StoredProgrammeConfig =
   | { shape: 'templates'; config: z.infer<typeof programmeDynamicConfigSchema> }
   | { shape: 'schedules'; config: ProgrammeScheduleSelection }
@@ -80,7 +80,7 @@ export function readStoredProgrammeConfig(raw: unknown): StoredProgrammeConfig |
 }
 
 /**
- * A programme document's configuration, whichever shape it was saved in. One in the 6c shape reads as its types, each
+ * A programme document's configuration, whichever shape it was saved in. One in the schedule-choice shape reads as its types, each
  * with its chosen schedules, one meeting after the other; an older one as it was saved (stored configurations are never
  * rewritten, except to follow a schedule template deleted, rehomeScheduleTemplateChoice, or one linked to a type it shows,
  * followLinkedScheduleTemplate). Its types show « parts » and « services » alike: what shows is the schedules chosen,
@@ -172,7 +172,7 @@ function sameJson(a: unknown, b: unknown): boolean {
 }
 
 /**
- * A dynamic document's configuration as its form submitted it. A programme's is taken only in the 6c shape its form
+ * A dynamic document's configuration as its form submitted it. A programme's is taken only in the schedule-choice shape its form
  * writes, and only when it reads back as sent: anything else is refused (the document keeps nothing it didn't choose,
  * nor silently its older choice). Another type's JSON is kept as it is.
  */

@@ -13,7 +13,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { startOfDay } from '~/shared/utils/calendar-day'
 
 // The « Tableau » data: the events of one type from the current week on, with the duties
-// of their one published schedule (D46: a draft is never shown). Each duty's holder is read on the item; the answers
+// of their one published schedule (a draft is never shown). Each duty's holder is read on the item; the answers
 // the type shows give each row its markers (choice answers) and its instructions (text answers).
 
 const TEXT_ANSWERS = ['text', 'longText'] as const

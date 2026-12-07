@@ -6,7 +6,7 @@ import { type EventViewer, seenBy } from '~/features/events/index.server'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// What a programme document's form offers to choose, per event type (6c, user 2026-11-29):
+// What a programme document's form offers to choose, per event type:
 //  - the schedules of its templates by template: those it suggests first, in its order, then others its meetings hold;
 //  - those made without a template on its meetings, by name, or by key when unnamed;
 //  - for a sort of which it suggests no template (an « Autre évènement » always), the unnamed schedule its meetings get

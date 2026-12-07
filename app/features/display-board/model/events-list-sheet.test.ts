@@ -38,7 +38,7 @@ describe('planEventsList', () => {
     expect(plan.groups[0]?.entries.map(entry => entry.id)).toEqual([3, 2])
   })
 
-  it('marks an event that is for some only, which never prints (D80), and no other', () => {
+  it('marks an event that is for some only, which never prints, and no other', () => {
     const plan = planEventsList(
       [
         event({ id: 1, kindId: 10, startDate: new Date('2027-06-01T06:00:00Z'), restricted: true }),

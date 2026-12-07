@@ -12,10 +12,10 @@ import * as m from '~/i18n/paraglide/messages'
 import { Checkbox } from '~/shared/ui/checkbox'
 import { cn } from '~/shared/utils/utils'
 
-// A programme's content, in its form's « Contenu » section (6c, design « TourA-Tableau-Programme », user 2026-11-29):
+// A programme's content, in its form's « Contenu » section (design « TourA-Tableau-Programme »):
 // per event type, whether the document shows it and which of its schedules — those of its templates, and those made
 // without one, by name or by key. One event after the other, by date. Submitted with the form as `dynamicConfig` JSON,
-// always in 6c's shape: a document saved before opens with what it showed ticked.
+// always in the schedule-choice shape: a document saved before opens with what it showed ticked.
 
 type ConfigKind = KindChoices & { name: string }
 

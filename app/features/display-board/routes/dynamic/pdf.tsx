@@ -40,7 +40,7 @@ const FALLBACK_FILENAMES: Record<DynamicType, () => string> = {
  * The printable sheet of a dynamic document, guarded exactly like the viewer: board permission
  * plus the section's own visibility — a PDF URL must not show anyone a document the board itself
  * would not. It reads the same data as the viewer, so both show the same people and events; the
- * programme prints this month and the next. Paper shows the events for everyone only, whoever downloads it (D80).
+ * programme prints this month and the next. Paper shows the events for everyone only, whoever downloads it.
  */
 export function loader({ params, request, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)

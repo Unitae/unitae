@@ -44,7 +44,7 @@ interface DynamicDocumentFormProps {
   defaults: DynamicFormDefaults
   appearance: BoardAppearance
   sections: { id: number; name: string }[]
-  /** For a programme: each event type with the schedules the document may choose (6c). */
+  /** For a programme: each event type with the schedules the document may choose. */
   templates: (KindChoices & { name: string })[]
   /**
    * For a « Liste d’évènements », a « Tableau » or an « Agenda hebdomadaire »: the event kinds it may list, a table's

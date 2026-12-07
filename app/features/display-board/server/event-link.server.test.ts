@@ -232,7 +232,7 @@ describe('resolveProgrammeLink only points at a document that holds the event', 
     }))
   }
 
-  it('sends nobody to a document that lists only published schedules, for an event of drafts alone (D46, D64)', async () => {
+  it('sends nobody to a document that lists only published schedules, for an event of drafts alone', async () => {
     vi.mocked(db.boardDynamicDocumentSettings.findMany).mockResolvedValue(docs({ id: 3, templateIds: [9] }) as never)
     vi.mocked(db.event.findFirst).mockResolvedValue({
       schedules: [{ status: 'draft' }],

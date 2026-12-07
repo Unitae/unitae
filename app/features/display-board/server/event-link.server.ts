@@ -13,7 +13,7 @@ const logger = createLogger('event-link')
  *
  * Matching the template is not the same as holding the event: a document renders the events of its kinds from the
  * start of the current month onwards, so one that has aged out would leave the reader on a programme their assignment
- * is not in, with nothing on the page to say why. The link is a schedule surface's (D46, D64): it must point where the
+ * is not in, with nothing on the page to say why. The link is a schedule surface's: it must point where the
  * event appears, so an event with only draft schedules gets none.
  */
 async function readRenderableEvent(
@@ -63,7 +63,7 @@ type EventSchedule = {
 }
 
 /**
- * Whether a document choosing these schedules (6c) lists the event: one of its published schedules holding something
+ * Whether a document choosing these schedules lists the event: one of its published schedules holding something
  * is chosen, and so is the one the notified item is in. Read only when such a document holds the event's type.
  */
 async function listsEvent(
@@ -120,7 +120,7 @@ function configuredMatches(
 // editing surface. If no such document exists, falls back to /board so the
 // button still points somewhere meaningful.
 //
-// The returned URL is embedded in the notification payload at notify() time,
+// The returned URL is embedded in the notification payload at notify time,
 // so it reflects the state of the board at the moment the notification fires
 // (not at delivery). If an admin later removes the tile, existing pending
 // notifications retain the resolved-at-notify-time URL — worst case the
@@ -129,7 +129,7 @@ export async function resolveProgrammeLink(
   db: TransactionClient,
   event: { id: number; templateId: number | null },
   congregationId: number,
-  /** The item a notice is about: a document choosing its schedules (6c) must hold that item's schedule. */
+  /** The item a notice is about: a document choosing its schedules must hold that item's schedule. */
   itemId?: number,
 ): Promise<string> {
   if (event.templateId == null) return '/board'

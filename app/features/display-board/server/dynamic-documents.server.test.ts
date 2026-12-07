@@ -270,14 +270,14 @@ describe('current pioneers month', () => {
   })
 })
 
-// --- getDynamicDocumentData: only what members may see (D46) ---
+// --- getDynamicDocumentData: only what members may see ---
 //
 // The board is the public face of the schedule. Any query that surfaces programme events to it reads only an event
-// with a published schedule (author rule, 2026-12-06: an event with no schedule shows on event surfaces only);
+// with a published schedule (: an event with no schedule shows on event surfaces only);
 // otherwise a manager mid-edit leaks half-baked assignments to every publisher walking past the screen.
 
 describe('getDynamicDocumentData programme draft filter', () => {
-  it('reads only legacy single-template events members may see (D46)', async () => {
+  it('reads only legacy single-template events members may see', async () => {
     mockDb.event.findMany.mockResolvedValue([])
 
     await getDynamicDocumentData(
@@ -298,7 +298,7 @@ describe('getDynamicDocumentData programme draft filter', () => {
     )
   })
 
-  it('reads only multi-template events members may see (D46)', async () => {
+  it('reads only multi-template events members may see', async () => {
     mockDb.event.findMany.mockResolvedValue([])
     const dynamicConfig = { templates: [{ templateId: 1, parts: true, services: false }] }
 

@@ -13,7 +13,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 export type PdfBoardCard = PdfBoardItem
 
 export interface DynamicBoardCard extends Omit<DynamicBoardItem, 'dynamicConfig' | 'appearance' | 'dynamicRef'> {
-  /** A line of what it holds today: « 6 groupes », « Prochain : 12 nov. ». */
+  /** A line of what it holds today: « 6 groupes », « Prochain: 12 nov. ». */
   preview: string | null
   /** The accent its sheet is printed in, so its thumbnail looks like it. */
   accent: string | null

@@ -77,7 +77,7 @@ export function startOfCurrentMonth(): Date {
 
 // The board shows who is a pioneer *right now*. That is the set of enrolment stints covering the
 // current calendar month — start on or before it, and either ongoing (no end) or ending on or after
-// it (endpoint-inclusive). This is the SQL translation of the canonical `coversMonth()` predicate in
+// it (endpoint-inclusive). This is the SQL translation of the canonical `coversMonth` predicate in
 // the publishers pioneer-enrolment model. This is the only correct
 // source: it captures one-month auxiliaries (whose Member.type stays Normal) and, by construction,
 // excludes future stints (start next month) and past ones (ended before this month). Pairs with a

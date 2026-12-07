@@ -7,7 +7,7 @@ import { cn } from '~/shared/utils/utils'
 // The « Liste d’évènements » on the board screen: the plan the printed sheet draws (events-list-sheet), a section per
 // kind with its events by date, then the text block. It reflows on a phone as it does on paper.
 
-/** How many of a kind's events paper holds: those for everyone (D80). */
+/** How many of a kind's events paper holds: those for everyone. */
 const printed = (group: EventsListGroup) => group.entries.filter(entry => entry.restricted !== true).length
 
 export function EventsListView({ plan }: { plan: EventsListPlan }) {

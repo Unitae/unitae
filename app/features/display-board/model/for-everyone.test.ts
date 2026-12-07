@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { forEveryone } from './for-everyone'
 
-// A document as it prints: the events for everyone only (D80). The viewer offers its sheet by this.
+// A document as it prints: the events for everyone only. The viewer offers its sheet by this.
 
 describe('forEveryone', () => {
   it('leaves out a programme’s events that are for some only', () => {
