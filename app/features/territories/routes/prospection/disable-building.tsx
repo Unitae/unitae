@@ -23,7 +23,7 @@ export function action({ request, params, context }: Route.ActionArgs) {
 
   requirePermission(permissions, Permission.CanManageBuildings)
 
-  const { congregationId } = context.get(currentAccountContext)
+  const { id: actorId, congregationId } = context.get(currentAccountContext)
 
   return withScopeFromContext(context, async db => {
     const session = await getSession(request.headers.get('Cookie'))
@@ -32,6 +32,7 @@ export function action({ request, params, context }: Route.ActionArgs) {
       requireParamId(params.buildingId, '/territories/buildings'),
       congregationId,
       false,
+      actorId,
     )
 
     if (building.active === false) {

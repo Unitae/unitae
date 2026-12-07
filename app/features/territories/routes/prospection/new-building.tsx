@@ -9,6 +9,7 @@ import { BuildingAddressSections } from '~/features/territories/ui/BuildingAddre
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
+  currentAccountContext,
   permissionsContext,
   requirePermission,
   withScopeFromContext,
@@ -73,6 +74,7 @@ export default function CreateBuildingPage({ loaderData, actionData }: Route.Com
 
 export async function action({ request, context }: Route.ActionArgs) {
   const permissions = context.get(permissionsContext)
+  const { id: actorId } = context.get(currentAccountContext)
 
   requirePermission(permissions, Permission.CanManageBuildings)
 
@@ -93,6 +95,7 @@ export async function action({ request, context }: Route.ActionArgs) {
         longitude: longitude ?? undefined,
       },
       congregationId: congregation.id,
+      actorId,
     })
 
     if (building == null) {

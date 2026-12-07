@@ -114,6 +114,7 @@ describe('entrance centroid maintenance (integration)', () => {
       editBuilding(tx, buildingAId, congId, {
         address: { number: '1', street: 'Rue A', zip: '75001' },
         coordinates: { latitude: 49.0, longitude: 3.0 },
+        actorId: 1,
       }),
     )
 
