@@ -6,7 +6,7 @@ import { NOTIFICATION_REGISTRY } from './registry.server'
 // registry so definitions declare routing once at their source.
 //
 // Kept as a separate module (rather than inlined into `notify.server.ts`) so
-// `notify()`'s import graph does not pull React Email templates through the
+// `notify`'s import graph does not pull React Email templates through the
 // registry — templates only load in the worker path via
 // `render-notification-email.server.tsx`.
 export const NOTIFICATION_TYPES: Record<string, NotificationTypeConfig> = Object.fromEntries(

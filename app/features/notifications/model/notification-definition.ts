@@ -6,7 +6,7 @@ import type { NotificationTypeConfig } from './notification-event.type'
 
 export type NotificationAudience = { member: true } | { permission: Permission }
 
-// Shape passed to a definition's subject() and renderEmail() callbacks.
+// Shape passed to a definition's subject and renderEmail callbacks.
 // The recipient's firstname is pre-resolved by displayFirstname (Member wins
 // over UserAccount) inside the notifications pipeline — consumers just render.
 export interface NotificationRecipient {
@@ -21,7 +21,7 @@ export interface NotificationRenderContext<T> {
 }
 
 // A feature-owned declaration of one notification type. Consumer features
-// build these with defineNotificationType() and expose them through their
+// build these with defineNotificationType and expose them through their
 // index.server.ts barrel; the notifications feature's registry aggregates
 // them. See docs/development/notifications.md.
 export interface NotificationTypeDefinition<T = unknown> {
@@ -48,7 +48,7 @@ export interface NotificationTypeDefinition<T = unknown> {
   // Debounce/cancellation/recipient routing config; the dispatcher reads this.
   routing: NotificationTypeConfig
 
-  // Zod schema validated by the renderer before subject()/renderEmail() run.
+  // Zod schema validated by the renderer before subject/renderEmail run.
   // The generic T flows from here into subject, renderEmail, and example.
   payload: z.ZodType<T>
 

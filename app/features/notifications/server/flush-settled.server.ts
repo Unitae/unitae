@@ -71,7 +71,7 @@ type Tx = Parameters<Parameters<typeof unscopedDb.$transaction>[0]>[0]
 
 /**
  * The settled notices, a page at a time until a page is short: those leaving at one moment (a night's, told in one
- * e-mail each, D82) are never split between two passes by a page's end, but at the last page's. Locked for this pass.
+ * e-mail each) are never split between two passes by a page's end, but at the last page's. Locked for this pass.
  */
 export async function settledRows(tx: Pick<Tx, '$queryRaw'>, now: Date): Promise<NotificationEventRow[]> {
   const rows: NotificationEventRow[] = []

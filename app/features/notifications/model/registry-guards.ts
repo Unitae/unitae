@@ -4,7 +4,7 @@ import { isCancellationType } from './notification-event.type'
 // Pure validators for the notifications registry. Called by
 // `notifications/server/registry.server.ts` at module load — a failure trips
 // a startup error so contributors see the problem in CI on first import,
-// not on the first `notify()` call in production.
+// not on the first `notify` call in production.
 
 // Detects a type string declared by more than one manifest (or twice inside
 // one manifest). The error names every duplicate type together with each
