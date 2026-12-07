@@ -44,7 +44,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
   const today = dayOf(now, timezone)
   const period = listPeriod(new URL(request.url).searchParams, today)
   const canViewPrograms = permissions.has(Permission.CanViewPrograms)
-  // « Attribuer » or « Gérer » fill every schedule (plan §10).
+  // « Attribuer » or « Gérer » fill every schedule.
   const fillsEverySchedule =
     permissions.has(Permission.CanAssignProgramParts) || permissions.has(Permission.CanManagePrograms)
 

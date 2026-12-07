@@ -29,7 +29,7 @@ describe('countField', () => {
     })
   })
 
-  // §6.3: a count someone else entered is read-only for a recorder, and theirs for its author.
+  // A count someone else entered is read-only for a recorder, and theirs for its author.
   it('shows a recorder someone else’s count read-only, and lets its author change it', () => {
     expect(countField(meeting, 'inPerson', usher)).toMatchObject({ value: 98, by: 'Paul MARTIN', editable: false })
     expect(countField(meeting, 'inPerson', { ...usher, actorId: 7 })).toMatchObject({ mine: true, editable: true })

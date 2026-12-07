@@ -57,7 +57,7 @@ export async function updateScheduleTemplate(
     return { ok: false, reason: 'taken' }
   }
 
-  // The template holds its responsible (6b-1b): the kinds using it no longer carry one for it.
+  // The template holds its responsible: the kinds using it no longer carry one for it.
   await db.scheduleTemplate.update({
     where: { id_congregationId: { id: scheduleTemplateId, congregationId } },
     data: { ...(nameChanges && { name }), ...(roleChanges && { responsibleRoleId: roleId }) },

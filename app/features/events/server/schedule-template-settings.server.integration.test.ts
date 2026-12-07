@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// Réglages › « Modèles de planning » (6a, plan §11): each schedule template's name and responsible are edited on the
+// Réglages › « Modèles de planning »: each schedule template's name and responsible are edited on the
 // template itself, and the kind's derivation no longer overwrites them. Against the database, in a congregation of
 // its own, rolled back.
 
@@ -101,7 +101,7 @@ describe('listScheduleTemplatesForSettings', () => {
 
       expect(midweekProgramme).toMatchObject({ kind: 'programme', responsibleRole: null, schedules: 0 })
       expect(midweekProgramme?.items).toBeGreaterThan(0)
-      // Every seeded template is suggested by one kind (D25).
+      // Every seeded template is suggested by one kind.
       expect(templates.every(template => template.kinds.length === 1)).toBe(true)
       // The programmes first, then the duties, each in the order they were made.
       const kinds = templates.map(template => template.kind)
@@ -150,7 +150,7 @@ describe('updateScheduleTemplate', () => {
     })
   })
 
-  // The template holds its responsible (6b-1b): the kinds using it get no TemplateResponsible row for it.
+  // The template holds its responsible: the kinds using it get no TemplateResponsible row for it.
   it('stores a programme template’s responsible on it alone, never on its kind nor the duties', async () => {
     await inCongregation(async ({ db, congregationId, actorId, role, midweekId, templateOf, roleOf }) => {
       const programme = await templateOf(midweekId, 'programme')

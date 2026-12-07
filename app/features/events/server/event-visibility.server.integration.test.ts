@@ -13,7 +13,7 @@ import {
   shownOnSchedules,
 } from './event-visibility.server'
 
-// Who sees an event that is not for everyone (spec §5.3a, D35, D62, D80): its groups' members and leaders, the holders of
+// Who sees an event that is not for everyone: its groups' members and leaders, the holders of
 // its roles, its chosen people, its kind's responsible, the responsible of one of its schedules, the people assigned on
 // it in a published schedule, and whoever prepares the programmes. In a transaction rolled back.
 
@@ -322,7 +322,7 @@ describe('an event that is not', () => {
       },
     ],
     [
-      // Nobody has been told yet: a draft says nothing (D45).
+      // Nobody has been told yet: a draft says nothing.
       'the person a draft’s duty is given to, another schedule being published',
       false,
       async (tx, f, eventId) => {
@@ -370,7 +370,7 @@ describe('an event that is not', () => {
       },
     ],
     [
-      // A name on the event, no assignment (D60).
+      // A name on the event, no assignment.
       'the person named by one of its questions',
       false,
       async (tx, f, eventId) => {

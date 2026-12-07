@@ -54,7 +54,7 @@ async function inTemplate(fn: (fixture: Fixture) => Promise<void>) {
         await tx.scheduleTemplate.create({ data: { name: `${stamp}-o`, kind: 'programme', congregationId } })
       ).id
       const kindId = (await tx.eventTemplate.create({ data: { name: stamp, key: `${stamp}-k`, congregationId } })).id
-      // A part of the template: its item, in the schedule template (the room writers take the item's id, plan 9c).
+      // A part of the template: its item, in the schedule template (the room writers take the item's id).
       const partId = (
         await tx.templateItem.create({
           data: { name: 'Lecture', section: 'Joyaux', order: 1, scheduleTemplateId, congregationId },

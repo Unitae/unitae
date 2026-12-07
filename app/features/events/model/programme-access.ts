@@ -1,6 +1,6 @@
 import { ScheduleKind, ScheduleStatus } from './schedule.type'
 
-/** What a reader may do on an event, as its page decides (plan §10). */
+/** What a reader may do on an event, as its page decides. */
 export interface EventPageRights {
   canEdit: boolean
   canPublish: boolean
@@ -9,7 +9,7 @@ export interface EventPageRights {
 }
 
 /**
- * Whether a reader sees a schedule's items on the event's page (spec §5.3, D45): a published one, or a draft they may
+ * Whether a reader sees a schedule's items on the event's page: a published one, or a draft they may
  * act on — publishing the event, or filling it. Changing the event (its kind's responsible, D54) shows no draft. A
  * reader sees nothing of the others, not even that they exist. `fillsThis` is the reader's right on this very schedule (a meeting may hold several duties schedules, each its
  * own responsible's); without it, the kind's right decides.
@@ -26,7 +26,7 @@ export function maySeeSchedule(
 }
 
 /**
- * What a schedule's own button does (D8): « Publier » on a draft the reader may publish that publishing would not
+ * What a schedule's own button does: « Publier » on a draft the reader may publish that publishing would not
  * refuse (`publishable`), « Repasser en brouillon » on a published one they may withdraw, nothing otherwise.
  */
 export function schedulePublishAction(schedule: {

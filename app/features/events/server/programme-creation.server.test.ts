@@ -61,7 +61,7 @@ const CTX = { congregationId: 7, timezone: MARTINIQUE, actorId: 42 }
 const PROGRAMME_SCHEDULE = 500
 const DUTY_SCHEDULE = 600
 
-// A kind holds no hours of its own (D5, D77): its repetitions give them (THURSDAYS).
+// A kind holds no hours of its own: its repetitions give them (THURSDAYS).
 const MIDWEEK = {
   id: 270,
   key: 'midweek-meeting',
@@ -180,7 +180,7 @@ type LegacyRow = {
   key?: string
 }
 /**
- * A kind as the read gives it (plan 9e): its schedule templates, a programme one holding its parts and a duties one its
+ * A kind as the read gives it: its schedule templates, a programme one holding its parts and a duties one its
  * duties, each item carrying its own id (the parts 10000 plus the old row's id, the duties 20000 plus it), the slot of
  * each allowed role (speaker « main », reader « second », a duty « main »).
  */
@@ -341,7 +341,7 @@ describe('createProgrammeOnDay', () => {
     expect(refusal.field).toBe('lastDay')
   })
 
-  it('keeps a counted kind to one day (D23)', async () => {
+  it('keeps a counted kind to one day', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
       asKind({
         ...MIDWEEK,
@@ -483,7 +483,7 @@ describe('createProgrammeOnDay', () => {
     )
   })
 
-  // « Créer un nouvel évènement » (D74): an event of the kind already on that day is pointed to, never filled nor
+  // « Créer un nouvel évènement »: an event of the kind already on that day is pointed to, never filled nor
   // doubled; its page offers « Créer le programme » when it waits for one.
   it('points to a bare event of the kind on that day instead of filling it', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(asKind(WITH_PART as never))

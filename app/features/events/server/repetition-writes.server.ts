@@ -14,16 +14,16 @@ import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays } from '~/shared/utils/calendar-day'
 
-/** What the repetition form saves besides its rhythm (spec D55): its events' name, its answers and in-form people. */
+/** What the repetition form saves besides its rhythm: its events' name, its answers and in-form people. */
 export interface RepetitionValues {
   name: string | null
   fieldValues: RuleAnswers
   assignees: RuleAssignees
-  /** « Pour qui » (D62): as it is, or its kind's default on a new one, when the form says nothing of it. */
+  /** « Pour qui »: as it is, or its kind's default on a new one, when the form says nothing of it. */
   audience?: Audience
 }
 
-/** A new repetition: when its events take place (D20), and its values. */
+/** A new repetition: when its events take place, and its values. */
 export interface RepetitionDraft extends RepetitionValues {
   weekDay: number
   startTime: string
@@ -38,7 +38,7 @@ export interface RepetitionWriteContext {
 }
 
 /**
- * Creates a repetition of a kind (spec D55, D56) with its rhythm and values, its kind's row locked as every writer of
+ * Creates a repetition of a kind with its rhythm and values, its kind's row locked as every writer of
  * its events does (lockTemplates). Only what its kind asks is kept (keptValues). The people it names are told when
  * a schedule of theirs is published, as any assignee is.
  * Null for a kind that is not the congregation's, or a built-in one, which never recurs; refused, creating nothing, for
@@ -63,7 +63,7 @@ export async function createRepetition(
       endTime: draft.endTime,
       validFrom: draft.validFrom,
       validUntil: draft.validUntil,
-      // Nothing of it made before its first day: the job reads its own mark only (8a-3a), and with none it would start
+      // Nothing of it made before its first day: the job reads its own mark only, and with none it would start
       // after its kind's last event, one left ahead among them.
       generatedUntil: addDays(draft.validFrom, -1),
       ...values,
@@ -100,7 +100,7 @@ async function lockedKind(db: TransactionClient, kindId: number, congregationId:
 
 /**
  * The values as the repetition keeps them: its name trimmed (none when blank), the answers to its kind's own questions,
- * and the people of the duties its kind fills in the form (D59), each a member of the congregation. What the repetition
+ * and the people of the duties its kind fills in the form, each a member of the congregation. What the repetition
  * `stored` of a duty the form does not show stays as it is.
  */
 export async function keptValues(

@@ -9,7 +9,7 @@ import {
   setKindAudience,
 } from './event-audience.server'
 
-// Setting who an event or a kind's new events are for (spec D35, D62, D80). Rolled back.
+// Setting who an event or a kind's new events are for. Rolled back.
 
 afterAll(disconnectAudiences)
 
@@ -114,7 +114,7 @@ describe('an event’s audience', () => {
     expect(outcome).toEqual({ gone: { changed: false }, added: { changed: true } })
   })
 
-  // Its counts feed the averages and the S-88 (D80).
+  // Its counts feed the averages and the S-88.
   it.each(['midweek', 'weekend'])('is refused on a %s kind, going back to everyone never', async attendanceKind => {
     const outcome = await inAudienceCongregation(async f => {
       await f.db.eventTemplate.updateMany({
@@ -187,7 +187,7 @@ describe('a kind’s default', () => {
   })
 })
 
-// Counting it for the averages is refused while something of it is private (D80).
+// Counting it for the averages is refused while something of it is private.
 describe('whether a kind holds something private', () => {
   const NOW = new Date('2027-01-01T12:00:00Z')
   const CASES: [string, boolean, (f: AudienceFixture) => Promise<unknown>][] = [

@@ -27,7 +27,7 @@ export const meta: Route.MetaFunction = () => [{ title: m.repetitions_form_edit_
 const BACK = '/programs/repetitions'
 
 /**
- * The repetition and its form, for « Gérer » or its kind's responsible (D54, D56); anyone else goes back to the list, and
+ * The repetition and its form, for « Gérer » or its kind's responsible; anyone else goes back to the list, and
  * so does one that has ended: it no longer changes.
  */
 async function formOf(context: Route.LoaderArgs['context'], ruleId: number, today: string) {
@@ -53,7 +53,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   return { form, rule, coming, today, now, timeZone }
 }
 
-/** Changes the repetition from a date on, its coming events with it (spec D57; plan 7d-3a). */
+/** Changes the repetition from a date on, its coming events with it. */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const ruleId = requireParamId(params.ruleId)
   const now = new Date()

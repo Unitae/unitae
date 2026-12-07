@@ -34,8 +34,8 @@ function rightsOf(context: Route.LoaderArgs['context']) {
 }
 
 /**
- * « Nouvelle règle de récurrence » (spec D55, D56; plan 7d-2d): the kinds the reader may change, « Gérer » every one and a kind's
- * responsible theirs (D54); once one is chosen (`?kind=`), its form.
+ * « Nouvelle règle de récurrence »: the kinds the reader may change, « Gérer » every one and a kind's
+ * responsible theirs; once one is chosen (`?kind=`), its form.
  */
 export function loader({ request, context }: Route.LoaderArgs) {
   const { can, userId } = rightsOf(context)

@@ -147,7 +147,7 @@ describe('bulkDeleteEvents', () => {
     expect(where.OR).toEqual([{ inPerson: { not: null } }, { online: { not: null } }])
   })
 
-  // Items 1001 and 2001 are the programme's part and duty: the notices naming them are cancelled (plan 9e: by item).
+  // Items 1001 and 2001 are the programme's part and duty: the notices naming them are cancelled (by item).
   it('cancels the pending assignment notices of the parts it removes', async () => {
     mockDb.attendance.findMany.mockResolvedValue([{ eventId: 11 }])
     mockDb.item.findMany.mockResolvedValue([{ id: 1001 }, { id: 2001 }] as never)

@@ -30,7 +30,7 @@ const toDate = (value: Date | string | null): Date | null => (value == null ? nu
 
 /**
  * One count on the card: its value, who entered it and when, whether it is the viewer's own, and whether the viewer may
- * change it (§6.3: a recorder fills an empty count or changes their own until midnight; a corrector, anything).
+ * change it (a recorder fills an empty count or changes their own until midnight; a corrector, anything).
  */
 export function countField(entry: AttendanceEntry, count: CountKey, viewer: AttendanceViewer) {
   const value = entry[count]

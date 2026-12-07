@@ -24,7 +24,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 export interface TemplateWithRelations {
   id: number
   name: string
-  /** Its events last whole days, this many by default (D14). */
+  /** Its events last whole days, this many by default. */
   wholeDays: boolean
   durationDays: number
   /** The parts, each with the template item it copies (its `templateItemId`, template-item-reads). */
@@ -47,7 +47,7 @@ export const TEMPLATE_PROGRAMME_COUNT = {
 } satisfies Prisma.EventTemplateInclude
 
 /**
- * What a new meeting of the kind copies (6b-0): the items of the schedule templates it uses, in their order (D2: a kind
+ * What a new meeting of the kind copies: the items of the schedule templates it uses, in their order (D2: a kind
  * stands for the schedule templates it links).
  */
 export const TEMPLATE_INCLUDE = {
@@ -118,7 +118,7 @@ export async function giveProgramme(
 /**
  * Writes the kind's schedules onto an event: its parts in order and its services, with who may take each. The event
  * records when it received them (`schedulesGivenAt`, D71), so the job never refills one whose schedules were removed on
- * purpose (D65). Not audited: giveProgramme records a person's giving; the recurring-events job's has no entry of its
+ * purpose. Not audited: giveProgramme records a person's giving; the recurring-events job's has no entry of its
  * own, only its « N réunions créées » (user, 2026-12-01).
  */
 export async function writeKindSchedules(
@@ -184,8 +184,8 @@ export async function writeTemplateItems(
   },
   congregationId: number,
 ) {
-  // Each item points at the template item it copies (plan T12), and a part is held in the rooms its template part is.
-  // An item is always in a schedule (plan 9e): the parts need the event's programme, the duties its duties schedule.
+  // Each item points at the template item it copies, and a part is held in the rooms its template part is.
+  // An item is always in a schedule: the parts need the event's programme, the duties its duties schedule.
   const rooms = await partRoomsOf(
     db,
     parts.map(part => part.id),
@@ -230,7 +230,7 @@ export async function writeTemplateItems(
     }
   }
 
-  // Whether each duty may go to a group or to free text: its template item's, copied like its allowed roles (D61).
+  // Whether each duty may go to a group or to free text: its template item's, copied like its allowed roles.
   for (const service of services) {
     if (dutiesId == null) throw new ConflictError('A duty is written into its duties schedule')
     const assignment = await db.item.create({

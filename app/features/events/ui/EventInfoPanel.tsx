@@ -24,23 +24,23 @@ import { OwnValueMark } from './OwnValueMark'
 
 type FormReply = { error?: Record<string, string[]> }
 
-/** What an event's repetition says of it (D55, §5.6), as its loader sends it. */
+/** What an event's repetition says of it, as its loader sends it. */
 export interface EventOrigin {
   ruleId: number
   weekDay: number
   startTime: string
   endTime: string
   name: string
-  /** It changed from a date, and this event stayed as it was (§5.6). */
+  /** It changed from a date, and this event stayed as it was. */
   leftBehind: boolean
   startDate: Date | string
   endDate: Date | string
   answers: EventFieldValue[]
-  /** Who the repetition's events are for (D81). */
+  /** Who the repetition's events are for. */
   audience?: Audience
 }
 
-/** Who the event is for and what « Pour qui » offers (D81). */
+/** Who the event is for and what « Pour qui » offers. */
 export interface AudienceForm {
   value: Audience
   choices: AudienceChoices
@@ -49,23 +49,23 @@ export interface AudienceForm {
 const FORM_ID = 'event-info-form'
 
 interface EventInfoPanelProps {
-  /** `allDay`: whole days, a first and a last day with no hours (D14, D59). */
+  /** `allDay`: whole days, a first and a last day with no hours. */
   event: { name: string; startDate: Date | string; endDate: Date | string; allDay?: boolean }
   timezone: string
   fetcher: ReturnType<typeof useFetcher>
   /** Whether the fields hold changes not saved yet: the page guards leaving and makes room for the save bar. */
   onDirtyChange: (dirty: boolean) => void
-  /** Its kind's questions and its answers (D15, D60). */
+  /** Its kind's questions and its answers. */
   fieldForm?: EventFieldFormData
-  /** What its repetition says of it: each value marked as the repetition's or its own (D55, §5.6). */
+  /** What its repetition says of it: each value marked as the repetition's or its own. */
   origin?: EventOrigin
-  /** Who it is for (D81); none for a kind counted for the averages (D80). */
+  /** Who it is for; none for a kind counted for the averages. */
   audienceForm?: AudienceForm
 }
 
 /**
  * « Modifier la réunion »: the meeting's name, date and times, as Réglages lays a form out (a section per subject, the
- * save bar with the number of changes once something changed). Its schedules have their own page each (D38).
+ * save bar with the number of changes once something changed). Its schedules have their own page each.
  */
 export function EventInfoPanel(props: EventInfoPanelProps) {
   const [version, setVersion] = useState(0)
@@ -90,7 +90,7 @@ function EventInfoForm({
   const { ref, changes } = useFormChanges()
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
   const errors = (fetcher.data as FormReply | undefined)?.error
-  // The last day never before the first (D59): the calendar offers none earlier.
+  // The last day never before the first: the calendar offers none earlier.
   const [firstDay, setFirstDay] = useState(formatDateForInput(event.startDate, timezone))
   const refused = (name: string) =>
     errors?.[name]?.[0] == null ? {} : { 'aria-invalid': true, 'aria-describedby': `${name}-error` }
@@ -255,7 +255,7 @@ function backTo(origin: EventOrigin, event: { startDate: Date | string }, timezo
   return `${formatDay(day, { weekday: 'short', day: 'numeric', month: 'short' })}, ${hours}`
 }
 
-/** Each question's mark: its answer the repetition's, or its own with « revenir à » the repetition's (D55). */
+/** Each question's mark: its answer the repetition's, or its own with « revenir à » the repetition's. */
 function answerMark(origin: EventOrigin, form: EventFieldFormData) {
   return (field: KindField, answer: EventFieldValue | undefined) => {
     const inherited = origin.answers.find(each => each.fieldId === field.id)

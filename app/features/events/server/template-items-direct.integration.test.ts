@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// Template items written directly by Réglages (plan 9c): no old row is written. A part and a duty made on a
+// Template items written directly by Réglages: no old row is written. A part and a duty made on a
 // type reach the meetings made from it with their roles and rooms; the editor's room choice wins over the defaults; a
 // duplicate and a deletion of a schedule template take their items with them. In a congregation of its own, rolled back.
 
@@ -57,14 +57,14 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
   }
 }
 
-/** A type with its role. A type holds no day or hours of its own (D5): its repetitions give them. */
+/** A type with its role. A type holds no day or hours of its own: its repetitions give them. */
 async function kindFixture({ db, congregationId, stamp }: Fixture) {
   const kind = await db.eventTemplate.create({ data: { name: 'Visite', key: stamp, congregationId } })
   const role = await db.role.create({ data: { key: `r-${stamp}`, name: 'Orateur', congregationId } })
   return { kindId: kind.id, roleId: role.id }
 }
 
-describe('template items written directly (plan 9c)', () => {
+describe('template items written directly', () => {
   it('a part and a duty made on a type reach a meeting made from it, with their roles', async () => {
     await inCongregation(async fixture => {
       const { db, congregationId, actorId } = fixture
@@ -97,7 +97,7 @@ describe('template items written directly (plan 9c)', () => {
       const duty = await db.templateItem.findFirstOrThrow({ where: { name: 'Accueil' } })
       const programme = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'programme' } })
       const dutiesTemplate = await db.scheduleTemplate.findFirstOrThrow({ where: { kind: 'duty' } })
-      // Filed on creation, in the kind's first template of their sort: an item names its schedule template alone (D2).
+      // Filed on creation, in the kind's first template of their sort: an item names its schedule template alone.
       expect(part).toMatchObject({ scheduleTemplateId: programme.id })
       expect(duty).toMatchObject({ scheduleTemplateId: dutiesTemplate.id })
       expect(await db.templateItemAllowedRole.count({ where: { itemId: part.id, slot: 'main', roleId } })).toBe(1)

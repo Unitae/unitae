@@ -261,7 +261,7 @@ it('offers every type that is not private, and a private one only to who may see
   expect(read).toEqual({ reader: ['Anciens', 'Nettoyage'], preparer: ['Anciens', 'Nettoyage', 'Pionniers'] })
 })
 
-// The calendar merges events for groups at the same hours (§6.1): each event's groups, only when it is for groups only.
+// The calendar merges events for groups at the same hours: each event's groups, only when it is for groups only.
 it('names the groups of an event for groups only, and of no other', async () => {
   let read: unknown
   try {

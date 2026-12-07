@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// Whether a duty may go to a group or to free text is set part by part (spec D61): a meeting created from its type
+// Whether a duty may go to a group or to free text is set part by part: a meeting created from its type
 // copies it from each template item onto its items, like their allowed roles. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({

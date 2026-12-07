@@ -2,7 +2,7 @@ import { dayInSameWeek } from '~/features/events/model/empty-meetings'
 import { eventDatesOf } from '~/features/events/model/event-days'
 import { addDays, dayOf } from '~/shared/utils/calendar-day'
 
-// Changing a repetition from a date (« À partir du », spec D57, §5.6): what each of its coming events does. One plan for
+// Changing a repetition from a date (« À partir du »): what each of its coming events does. One plan for
 // the list beside the form and for the save, so the list says what the save will do.
 
 /** When a repetition's events take place: its weekday (0 = Sunday) and hours, the hours unread on whole days. */
@@ -13,8 +13,8 @@ export interface RepetitionTerms {
 }
 
 /**
- * What a coming event is to its repetition: as the job made it (untouched, §5.1a), prepared by someone, changed on its
- * own (D21), or with attendance counts.
+ * What a coming event is to its repetition: as the job made it (untouched), prepared by someone, changed on its
+ * own, or with attendance counts.
  */
 export type EventState = 'untouched' | 'prepared' | 'own' | 'counted'
 
@@ -85,13 +85,13 @@ export function weeksDone(mark: string | null, weekDay: number): string | null {
 
 /**
  * What each of a repetition's events from the change on does, in the order given. One that stays stands for its week's
- * day of the repetition in force after the change, like any event changed on its own (D21): the job makes no second one
+ * day of the repetition in force after the change, like any event changed on its own: the job makes no second one
  * there, and « revenir à … » leads to it. One with counts, or begun, keeps standing for its own day.
  */
 export function planRepetitionChange(input: {
   /** Its events standing for a day from the change on. */
   events: ComingEvent[]
-  /** The kind's events no repetition holds: one at the new exact hours is the repetition's (D75). */
+  /** The kind's events no repetition holds: one at the new exact hours is the repetition's. */
   taken: EventDates[]
   kind: { wholeDays: boolean; durationDays: number }
   after: RepetitionTerms

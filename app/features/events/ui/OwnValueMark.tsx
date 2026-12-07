@@ -2,7 +2,7 @@ import { useFetcher } from 'react-router'
 import * as m from '~/i18n/paraglide/messages'
 
 /**
- * Beside a value of an event its repetition holds (spec D55, §5.6, board TourB-Repetition): « de la récurrence » while
+ * Beside a value of an event its repetition holds (board TourB-Repetition): « de la récurrence » while
  * it holds the repetition's, « Propre à cet évènement · revenir à … » once it holds its own, the button putting the
  * repetition's back at once (intent `revert-own`).
  */

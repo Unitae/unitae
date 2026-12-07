@@ -40,7 +40,7 @@ async function summariseVisits(
       event: seenBy(viewer),
       ...PART_ITEMS,
     },
-    // Each visit by its programme's own schedule (plan §10, 5b), not by its event.
+    // Each visit by its programme's own schedule, not by its event.
     select: {
       rooms: { where: { externalSpeakerId: { in: speakerIds } }, select: { externalSpeakerId: true } },
       schedule: { select: { status: true } },

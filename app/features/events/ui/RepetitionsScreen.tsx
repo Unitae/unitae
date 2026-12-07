@@ -25,14 +25,14 @@ export interface RepetitionsPage {
   showsEnded: boolean
   /** Some repetition of the reader's kinds has ended: the « terminées » switch stays while none is in force. */
   hasEnded: boolean
-  /** The kinds whose repetitions the reader may create and change: every one, or theirs (D54, D56). */
+  /** The kinds whose repetitions the reader may create and change: every one, or theirs. */
   editableKinds: 'all' | number[]
 }
 
 const DOCKED = '(min-width: 1280px)'
 
 /**
- * « Évènements récurrents » under Réunions (board TourB-Repetitions, spec D56's « Répétitions »): every repetition by
+ * « Évènements récurrents » under Réunions (board TourB-Repetitions): every repetition by
  * kind, searched by its name or its kind's, filtered by kind, ended ones on request. A row opens the repetition beside the list from 1280 px, in a sheet below;
  * what is open lives in the address (`?repetition=`), so a reload or a shared link comes back to it.
  */

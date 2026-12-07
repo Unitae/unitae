@@ -16,8 +16,8 @@ export type { PublishRefusal }
 
 // Its own module, so the job's writers reach it without the publishing's notices (rule-values.server).
 
-// Each schedule is published on its own (plan §10, D8): its own conflicts block it, its own assignees are told, its own
-// pending notices go when it is withdrawn. An event has no status (D64): nothing here settles one. Whoever publishes or
+// Each schedule is published on its own: its own conflicts block it, its own assignees are told, its own
+// pending notices go when it is withdrawn. An event has no status: nothing here settles one. Whoever publishes or
 // withdraws goes through these (event-publishing for a whole event).
 
 const logger = createLogger('schedule-status')
@@ -39,8 +39,8 @@ export type PublishScheduleResult =
 export type UnpublishScheduleResult = { schedule: ScheduleRef; changed: boolean }
 
 /**
- * Whether the caller may publish or withdraw a schedule (plan §10, D8): « Publier » reaches every one; otherwise the
- * responsible of its template, through the role it names. A schedule without a template has no responsible (D47). A
+ * Whether the caller may publish or withdraw a schedule: « Publier » reaches every one; otherwise the
+ * responsible of its template, through the role it names. A schedule without a template has no responsible. A
  * schedule outside the congregation is refused whatever the rights: it is looked up before any right is read.
  */
 export async function canPublishSchedule(

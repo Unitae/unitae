@@ -1,6 +1,6 @@
 import { formatGroupName } from '~/shared/utils/format-group-name'
 
-// A duty is held by a person, a publisher group or a text (spec D13): at most one (Item_assignee_check).
+// A duty is held by a person, a publisher group or a text: at most one (Item_assignee_check).
 
 /** Its holder when it is not a person, as its readers show it. */
 export type DutyHolder = { kind: 'group'; id: number; name: string } | { kind: 'text'; text: string }
@@ -47,7 +47,7 @@ export function readDutyHolderValue(value: string | undefined): GivenHolder | nu
   return ID.test(value) ? { kind: 'person', id: Number(value) } : null
 }
 
-/** Whether a duty may go to a publisher group, or to a text, beside a person (D61). */
+/** Whether a duty may go to a publisher group, or to a text, beside a person. */
 export interface DutyHolderKinds {
   allowsGroup: boolean
   allowsText: boolean
@@ -89,7 +89,7 @@ export function isHeldOnPage(duty: { assigneeId: number | null; holder?: DutyHol
 export const OPEN_DUTY = { assigneeId: null, assigneeGroupId: null, assigneeText: null } as const
 
 /**
- * The duties a person has, as a query: their own, and those of their group as it is now (D24): moving to another, or
+ * The duties a person has, as a query: their own, and those of their group as it is now: moving to another, or
  * leaving the congregation (the record keeps its group until it is anonymized), moves what they see.
  */
 export const DUTY_HELD_FOR = (memberId: number) => ({

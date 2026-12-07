@@ -15,7 +15,7 @@ import { dayOf, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
 
 const logger = createLogger('recurrence-rules')
 
-/** A kind as the job reads it: its length; never its own weekday, hours or mark (8a-3a, T9). */
+/** A kind as the job reads it: its length; never its own weekday, hours or mark. */
 export interface SyncedKind extends Pick<EventKindDays, 'wholeDays' | 'durationDays'> {
   id: number
 }
@@ -51,11 +51,11 @@ const RULE_SELECT = {
 
 /**
  * Gives a kind restored from an archive with no repetitions its first one, at the archive's weekday and hours
- * (`archived`; planKindRule, the backfill of spec §7: it starts on the kind's earliest past event, with no mark, none
+ * (`archived`; planKindRule, the backfill: it starts on the kind's earliest past event, with no mark, none
  * being restored), then links the kind's unlinked events to their occurrence of each repetition in force
  * (planOccurrenceLinks: only an event at a repetition's exact hours; one at other hours is an event of its own): an older
- * worker's, or one made by hand there. The kind's own weekday, hours and mark are never read (8a-3a, T9): a kind whose
- * repetitions were all removed stays without, and its repetitions are their own (plan 7d-2d).
+ * worker's, or one made by hand there. The kind's own weekday, hours and mark are never read: a kind whose
+ * repetitions were all removed stays without, and its repetitions are their own.
  *
  * Run by the recurring-events job and after a restore, with the kind's row locked. An archive's kind it cannot read
  * (unreadableKind, asked while it holds one at most) is skipped and named, and so is a repetition whose hours cannot be read
@@ -108,7 +108,7 @@ export async function syncKindRule(
 
   if (change != null) {
     const rule = await db.recurrenceRule.create({ data: { ...change.rule, eventKindId: kind.id, congregationId } })
-    // For whom its kind's are, by default (D62): its events are made in this same transaction.
+    // For whom its kind's are, by default: its events are made in this same transaction.
     await copyAudience(db, { eventKindId: kind.id }, { recurrenceRuleId: rule.id }, congregationId)
   }
 

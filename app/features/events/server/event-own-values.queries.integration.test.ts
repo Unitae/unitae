@@ -2,7 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 
-// What an event's repetition says of it, as the event form compares it (spec D55, §5.6). Under the runtime role,
+// What an event's repetition says of it, as the event form compares it. Under the runtime role,
 // rolled back.
 
 const testDb = new PrismaClient({

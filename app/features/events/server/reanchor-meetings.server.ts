@@ -29,8 +29,8 @@ export async function reanchorEmptyMeetings(
       startDate: true,
       endDate: true,
       template: { select: { wholeDays: true, durationDays: true } },
-      // A repetition holds its own hours (plan 7d-2d): its events keep them. One no repetition holds keeps its own local
-      // hours: its kind's are never read (8a-3a).
+      // A repetition holds its own hours: its events keep them. One no repetition holds keeps its own local
+      // hours: its kind's are never read.
       recurrenceRule: { select: { startTime: true, endTime: true } },
     },
   })
@@ -48,7 +48,7 @@ export async function reanchorEmptyMeetings(
       data: eventDatesOf(terms, day, input.timeZone),
     })
   }
-  // Every other event of whole days not yet over: its own first and last day (D59), in the new zone.
+  // Every other event of whole days not yet over: its own first and last day, in the new zone.
   const wholeDays = await db.event.findMany({
     where: {
       congregationId,

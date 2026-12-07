@@ -7,7 +7,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 export type KindResponsibleRefusal = 'role' | 'system'
 
 /**
- * Names an event kind's own responsible role, or none (spec D54): who decides the kind and creates, changes and
+ * Names an event kind's own responsible role, or none: who decides the kind and creates, changes and
  * deletes its events, never its schedules. Only a role the congregation may hand a schedule template to; a built-in
  * kind (« Autre évènement ») has none. Logged when it changes; null for a kind of another congregation.
  */

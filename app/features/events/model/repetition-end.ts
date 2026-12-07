@@ -1,7 +1,7 @@
 import { daysOnWeekday } from '~/features/events/model/programme-dates'
 import type { ComingEvent } from '~/features/events/model/repetition-change'
 
-// « Arrêter… » and « Changer la fin… » (spec D32, D67, D78): one plan for what the dialog says and what the save writes.
+// « Arrêter… » and « Changer la fin… »: one plan for what the dialog says and what the save writes.
 
 /** A repetition of a chain: the one its row names, then the change to come it shows (chainOf). */
 export interface ChainRule {
@@ -44,7 +44,7 @@ export function planChainEnd(chain: readonly ChainRule[], lastDay: string | null
   }
 }
 
-/** It goes with its schedules; or stays: changed on its own, with counts, or already begun (D32, D67). */
+/** It goes with its schedules; or stays: changed on its own, with counts, or already begun. */
 export type EndOutcome = 'goes' | 'own' | 'counted' | 'past'
 
 /** What each event standing for a day after the last one does. */

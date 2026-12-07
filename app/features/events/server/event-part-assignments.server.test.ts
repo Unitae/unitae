@@ -149,7 +149,7 @@ describe('assignPart', () => {
     vi.mocked(db.item.findFirst).mockResolvedValue({
       id: 1,
       schedule: { status: 'published' },
-      // The event reads otherwise: the item's own schedule decides (plan §10, 5b).
+      // The event reads otherwise: the item's own schedule decides.
       event: { status: 'draft', startDate: new Date(2026, 3, 14), endDate: new Date(2026, 3, 14) },
     } as never)
     vi.mocked(db.absence.findFirst).mockResolvedValue({ id: 99 } as never) // day-off found
@@ -164,7 +164,7 @@ describe('assignPart', () => {
     vi.mocked(db.item.findFirst).mockResolvedValue({
       id: 1,
       schedule: { status: 'published' },
-      // The event reads otherwise: the item's own schedule decides (plan §10, 5b).
+      // The event reads otherwise: the item's own schedule decides.
       event: { status: 'draft', startDate: new Date(2026, 3, 14), endDate: new Date(2026, 3, 14) },
     } as never)
     vi.mocked(allowedRoles.resolveEligibleUserIds).mockResolvedValue([5, 7])
@@ -465,7 +465,7 @@ describe('assignServicePart', () => {
     vi.mocked(db.item.findFirst).mockResolvedValue({
       id: 1,
       schedule: { status: 'published' },
-      // The event reads otherwise: the item's own schedule decides (plan §10, 5b).
+      // The event reads otherwise: the item's own schedule decides.
       event: { status: 'draft', startDate: new Date(2026, 3, 14), endDate: new Date(2026, 3, 14) },
     } as never)
     vi.mocked(db.absence.findFirst).mockResolvedValue({ id: 99 } as never)

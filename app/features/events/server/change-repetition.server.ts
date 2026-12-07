@@ -73,14 +73,14 @@ const RULE_SELECT = {
 } as const
 
 /**
- * Changes a repetition from a date on (« À partir du », spec D20, D57, §5.6): it ends the day before and another, with
+ * Changes a repetition from a date on (« À partir du »): it ends the day before and another, with
  * the new rhythm and values, takes over until its end; from its first day or before, it is changed in place. Each coming
  * event does what the form listed (planRepetitionChange): one that follows is moved and given the new values but for what
- * it holds of its own (D55), as the system, so it stays untouched; one that stays is an exception of the repetition that
+ * it holds of its own, as the system, so it stays untouched; one that stays is an exception of the repetition that
  * takes over, changed on its own from then on when it was not; one its new day already has is dropped.
  *
  * Its kind's row is locked first, then its events, like the recurring-events job and creation. The people of published
- * schedules it moves are told (D67), and so are those it gives a published assignment or takes one from, by the rule of a
+ * schedules it moves are told, and so are those it gives a published assignment or takes one from, by the rule of a
  * single event (tellChangedHands). A save that changes nothing writes nothing. Null for a repetition that is not the congregation's.
  */
 export async function changeRepetition(
@@ -303,7 +303,7 @@ async function writeRule(
 ): Promise<number> {
   const { from, inPlace, congregationId } = ctx
   const key = { id_congregationId: { id: rule.id, congregationId } }
-  // Its own mark says what was made: the kind's is neither read (8a-3a) nor written (8a-3b).
+  // Its own mark says what was made: the kind's is neither read nor written.
   const made = rule.generatedUntil
   // A mark before its first day is of nothing it made: no week of it is done.
   const generatedUntil = made != null && made < rule.validFrom ? made : weeksDone(made, rule.weekDay)

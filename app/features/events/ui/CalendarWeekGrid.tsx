@@ -20,7 +20,7 @@ function hourLabel(hour: number): string {
 }
 
 /**
- * The week as a grid (§6.1, TourB-Calendrier): the days across with today's number in the accent, the events of whole
+ * The week as a grid (TourB-Calendrier): the days across with today's number in the accent, the events of whole
  * days in a band under them, then the hours down the side with each day's events at their hours. Shown from a tablet's
  * width (a phone has CalendarAgenda); narrower than its columns need, it scrolls sideways within its frame, never the page.
  */

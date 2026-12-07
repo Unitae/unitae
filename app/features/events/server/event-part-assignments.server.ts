@@ -93,7 +93,7 @@ export async function getEventProgramme(db: TransactionClient, eventId: number, 
       orderBy: SERVICE_ITEM_ORDER,
     }),
   ])
-  // The page reads its template's counts as one total, its schedule templates' together (6b-0).
+  // The page reads its template's counts as one total, its schedule templates' together.
   return {
     ...event,
     template: programmeTotals(event.template),
@@ -214,7 +214,7 @@ export async function assignPart(
   // scheduling a publisher on top of a known absence on a public programme is
   // exactly the kind of surprise we want to avoid. On a draft the manager is
   // building it, so we save with hasConflict=true and let the publishing
-  // refusal surface it. The item's own schedule decides, not the event (plan §10).
+  // refusal surface it. The item's own schedule decides, not the event.
   const isPublished = itemIsPublished(existing, congregationId)
 
   const speakerCheck = await checkPartParticipant(db, {

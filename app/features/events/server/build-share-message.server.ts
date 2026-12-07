@@ -26,7 +26,7 @@ export interface ShareablePart {
 
 export interface BuildShareTextArgs {
   part: ShareablePart
-  /** Whole days (D14) share their day, or their first and last, and no time. */
+  /** Whole days share their day, or their first and last, and no time. */
   event: { name: string; startDate: Date; allDay?: boolean; endDate?: Date | null }
   /** Path from resolveProgrammeLink — relative, and made absolute here. */
   link: string
@@ -149,7 +149,7 @@ export async function buildShareTextsForEvent(
   // schedules, so the link would put the reader on a programme their assignment
   // is not in, and the assignment itself may still change. The notification
   // path already stays quiet on drafts for the same reason. The programme's own
-  // schedule decides, not the event (plan §10, 5b).
+  // schedule decides, not the event.
   if (!shareable(event)) return {}
 
   const link = await resolveLink({ id: event.id, templateId: event.templateId })

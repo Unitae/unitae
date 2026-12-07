@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as m from '~/i18n/paraglide/messages'
 
-// Each event-level route asks its own rule (plan §10, D28, D43, D50): deleting asks canDeleteEvent and the bulk delete
+// Each event-level route asks its own rule: deleting asks canDeleteEvent and the bulk delete
 // 'delete'; publishing and unpublishing go through publishEvent / unpublishEvent, which decide schedule by schedule and
 // refuse whoever may publish none of the event, and the bulk routes report events refused that way. The rules are
 // faked to give different answers (their integration tests own them), so a route asking the wrong one fails here.
@@ -27,7 +27,7 @@ const { state } = vi.hoisted(() => ({
     bulk: [] as ('publish' | 'delete')[],
     done: [] as string[],
     flashed: [] as string[],
-    /** What a bulk route handed the bulk service as announced (D42). */
+    /** What a bulk route handed the bulk service as announced. */
     announced: undefined as unknown,
     /** The drafts the bulk service says it left to others. */
     held: 0,
@@ -94,7 +94,7 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
   canFillSchedule: () => Promise.resolve(state.answers.schedule),
   canDeleteEvent: () => Promise.resolve(state.answers.delete),
   canPublishEvent: () => Promise.resolve(state.answers.publish),
-  // Bulk publishing opens to a schedule template's responsible (D54).
+  // Bulk publishing opens to a schedule template's responsible.
   mayPublishInBulk: () => Promise.resolve(true),
   filterEventsByRight: (
     _db: unknown,
@@ -370,7 +370,7 @@ describe('« Tout publier » says what stayed a draft, schedule by schedule', ()
 })
 
 describe('« Tout retirer » with another schedule left published', () => {
-  it('says the reader’s schedule went back to draft, never the event, which stays published (D51)', async () => {
+  it('says the reader’s schedule went back to draft, never the event, which stays published', async () => {
     state.answers.publish = true
     state.unpublishOutcome = { skipped: 1 }
     await post(unreleaseRoute.action as Action, '/programs/events/40/unrelease')
@@ -625,7 +625,7 @@ describe('the bulk routes ask their own right', () => {
     await post(action, url, { ids: [40, 41] })
     expect(state.done).toEqual([did])
 
-    // One that is not for them is, to them, not found (D35).
+    // One that is not for them is, to them, not found.
     state.done = []
     state.flashed = []
     await post(action, url, { ids: [40, 41, 99] })
@@ -640,7 +640,7 @@ describe('the bulk routes ask their own right', () => {
     expect(state.flashed[0]).toMatch(ERROR_FLASH)
   })
 
-  // The list's confirmation (D42): what it announced reaches the service, and the toast speaks of schedules.
+  // The list's confirmation: what it announced reaches the service, and the toast speaks of schedules.
   it('hands the service what the confirmation announced, and says how many schedules published', async () => {
     state.bulk = ['publish']
     state.done = []
@@ -661,7 +661,7 @@ describe('the bulk routes ask their own right', () => {
     expect(state.flashed).toEqual([`success:${m.programs_bulk_schedules_withdrawn({ count: 1 })}`])
   })
 
-  // The drafts left to others may be ones the reader cannot see (D45): the dialog named those they see, the toast
+  // The drafts left to others may be ones the reader cannot see: the dialog named those they see, the toast
   // counts none. Without an announcement it says how many, as before.
   it('never counts the drafts left to others after the confirmation, which named those the reader sees', async () => {
     state.bulk = ['publish']

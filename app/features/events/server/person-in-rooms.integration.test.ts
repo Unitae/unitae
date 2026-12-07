@@ -234,7 +234,7 @@ describe('a person in another room', () => {
     expect(read.responsible.count).toBe(4)
     expect(read.responsible.names).toEqual([expect.stringContaining('Jean'), expect.stringContaining('Luc')])
     // The next meeting is the copies' one, drafted just above: it appears (D64, an event has no status), but its programme
-    // shows only what is published, so nothing of Jean's part on it (spec §6, dashboard: « Prochaine réunion »).
+    // shows only what is published, so nothing of Jean's part on it (dashboard: « Prochaine réunion »).
     expect(read.nextMeeting).toEqual([])
     // The dashboard's « away on a day you have a part » notice, from the room's flag.
     expect(read.dashboardConflict).toBe(`2099-03-11:${partName}`)

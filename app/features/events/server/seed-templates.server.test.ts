@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The seed files each part and duty as a template item in its kind's schedule template of its sort (ensureKindScheduleTemplate,
-// mocked here: its own tests cover it). Nothing is written to the old template tables (plan 9c).
+// mocked here: its own tests cover it). Nothing is written to the old template tables.
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   ensureKindScheduleTemplate: vi.fn(),
 }))
@@ -30,7 +30,7 @@ function makeDb() {
     templateItem: {
       createMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
-    // The meetings' repetitions (8a-3a): their integration test reads them.
+    // The meetings' repetitions: their integration test reads them.
     congregation: { findFirst: vi.fn().mockResolvedValue({ timezone: 'Europe/Paris' } as never) },
     recurrenceRule: { create: vi.fn().mockResolvedValue({} as never) },
     // seedDefaultTemplates seeds the part presets first, then looks them up to
@@ -145,7 +145,7 @@ describe('seedDefaultTemplates', () => {
     const freeform = (calls[3][0] as { data: Record<string, unknown> }).data
 
     expect(freeform.key).toBe('freeform')
-    // The kind's own weekday, hours and flag are written by nothing (8a-3b): its recurrences carry them.
+    // The kind's own weekday, hours and flag are written by nothing: its recurrences carry them.
     for (const column of [
       'isRecurring',
       'weekDay',

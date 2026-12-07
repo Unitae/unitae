@@ -70,7 +70,7 @@ describe('reanchorEmptyMeetings, for events of whole days', () => {
       await db.item.create({
         data: { eventId: prepared.id, scheduleId: preparedSchedule.id, congregationId, name: 'Responsable' },
       })
-      // Made by hand and stretched past its type's days (D59): it keeps its own days.
+      // Made by hand and stretched past its type's days: it keeps its own days.
       const handMade = await event('À la main', 'manual', { endDate: new Date('2026-12-10T22:59:00Z') })
       const past = await event('Passé', 'manual', {
         startDate: new Date('2026-11-01T23:00:00Z'),
@@ -112,7 +112,7 @@ describe('reanchorEmptyMeetings, for events of whole days', () => {
 })
 
 describe('reanchorEmptyMeetings, for events of a repetition', () => {
-  // A kind's repetitions hold their own hours (plan 7d-2d); a kind holds none of its own (D5), so the event keeps its
+  // A kind's repetitions hold their own hours; a kind holds none of its own, so the event keeps its
   // repetition's.
   it('keeps an untouched event at its repetition’s hours in the new zone', async () => {
     await inCongregation(async ({ db, congregationId }) => {

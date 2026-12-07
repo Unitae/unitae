@@ -60,7 +60,7 @@ describe('buildAssignmentShareText', () => {
     expect(text).toContain('jeudi 3 septembre')
   })
 
-  // Whole days have no time (D14): their day, or their first and last, and never « 00:00 ».
+  // Whole days have no time: their day, or their first and last, and never « 00:00 ».
   it('gives an event of whole days its days, never a time', () => {
     const allDay = { name: 'Assemblée', allDay: true, startDate: new Date('2026-12-06T23:00:00Z') }
     const oneDay = buildAssignmentShareText(args({ event: { ...allDay, endDate: new Date('2026-12-07T22:59:00Z') } }))
@@ -143,7 +143,7 @@ describe('buildShareTextsForEvent', () => {
     timezone: 'Europe/Paris',
   }
 
-  // The programme's own schedule decides (plan §10, 5b); the event reads released, as a half-published one does.
+  // The programme's own schedule decides; the event reads released, as a half-published one does.
   function eventWith(parts: unknown[], programme = 'published') {
     return {
       id: 12,

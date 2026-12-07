@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { assignKey, conflictAction, parseAssignKey, type ReassignRights, reassignHref } from './reassign'
 
 // An assignment falling during an absence offers « Réattribuer » to whoever the event's page lets fill that slot's
-// schedule (plan §10): « Attribuer » or « Gérer », or the responsible of that schedule's template. Other readers of the
+// schedule: « Attribuer » or « Gérer », or the responsible of that schedule's template. Other readers of the
 // programmes get a plain link to the event; a reader of absences alone gets no link, which would only turn them away.
 
 const NONE: ReassignRights = { canViewPrograms: true, fillsEverySchedule: false, roleIds: [] }
@@ -25,7 +25,7 @@ describe('conflictAction', () => {
     expect(conflictAction(slot, { ...NONE, roleIds: [7, 4] })).toBe('reassign')
   })
 
-  it('shows the event to the responsible of another schedule, and for a schedule without a responsible (D47)', () => {
+  it('shows the event to the responsible of another schedule, and for a schedule without a responsible', () => {
     const rights = { ...NONE, roleIds: [9] }
     expect(conflictAction(slot, rights)).toBe('view')
     expect(conflictAction({ responsibleRoleId: null }, { ...NONE, roleIds: [4] })).toBe('view')

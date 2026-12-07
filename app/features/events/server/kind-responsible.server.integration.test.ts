@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// Naming an event kind's own responsible (spec D54): a role the congregation may delegate, or none; never on a built-in
+// Naming an event kind's own responsible: a role the congregation may delegate, or none; never on a built-in
 // kind (« Autre évènement » has none). Against the database, in a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({

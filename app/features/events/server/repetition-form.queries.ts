@@ -12,28 +12,28 @@ import { kindFieldsOf } from '~/features/events/server/kind-fields.queries'
 import { kindHabits } from '~/features/events/server/kind-habit.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-/** A duty its kind fills in the form (D59), named by its template item, under its schedule template's name. */
+/** A duty its kind fills in the form, named by its template item, under its schedule template's name. */
 export interface RepetitionDuty {
   id: number
   name: string
   scheduleName: string | null
 }
 
-/** What the repetition form shows (spec D55, D56; plan 7d-2d). */
+/** What the repetition form shows. */
 export interface RepetitionFormData {
   kind: {
     id: number
     name: string
     wholeDays: boolean
     durationDays: number
-    /** What its other repetitions say: a new one starts from their latest (D77). */
+    /** What its other repetitions say: a new one starts from their latest. */
     habit: KindHabit
   }
   fields: KindField[]
   duties: RepetitionDuty[]
   /** Whom a « person » question or a duty may name: the congregation's people still with it. */
   people: { id: number; firstname: string | null; lastname: string | null }[]
-  /** « Pour qui » (D81): the repetition's, or its kind's default on a new one. None for a kind counted (D80). */
+  /** « Pour qui »: the repetition's, or its kind's default on a new one. None for a kind counted. */
   audience: { value: Audience; choices: AudienceChoices } | null
   rule: {
     id: number

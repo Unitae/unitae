@@ -1,6 +1,6 @@
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// The free text a duty is given to (spec D13): another congregation's or an outside body's name. One cleaning for
+// The free text a duty is given to: another congregation's or an outside body's name. One cleaning for
 // whoever writes it, the form and the archive restore alike, so a restore keeps exactly what the app would save.
 
 /** The longest text a duty takes. */
@@ -14,7 +14,7 @@ export function cleanAssigneeText(value: unknown): string | null {
 }
 
 /**
- * Who held a duty before a write (D13): a person, a group, a text, or no one. Every writer of a duty's holder returns
+ * Who held a duty before a write: a person, a group, a text, or no one. Every writer of a duty's holder returns
  * it (assignServicePart, unassignServicePart, assignServiceGroup, assignServiceText), for the audit of holder changes;
  * nothing reads it yet, as whether and how to audit them is still to be decided.
  */

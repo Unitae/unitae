@@ -10,8 +10,7 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: vi.fn(),
 }))
 
-// The recurring-events job gives each meeting it made its kind's schedules (D65), the meetings it made before too
-// (D71), as the system: they stay untouched (spec §5.1a, plan T13). Only a meeting holding no schedule, never given
+// The recurring-events job gives each meeting it made its kind's schedules, the meetings it made before too, as the system: they stay untouched. Only a meeting holding no schedule, never given
 // them, with no author, nothing a person changed, from today on; a kind with nothing to give leaves its meetings bare.
 // Under the runtime role, against the database.
 
@@ -93,7 +92,7 @@ beforeAll(async () => {
     kindId = (
       await tx.eventTemplate.create({ data: { name: 'Réunion de semaine', key: `midweek-${ts}`, congregationId } })
     ).id
-    // The kind's items: a part in its programme schedule template, a service in its duties one (9e-1).
+    // The kind's items: a part in its programme schedule template, a service in its duties one.
     await seedKindItems(tx, kindId, [
       { kind: ScheduleKind.Programme, name: 'Joyaux', key: null },
       { kind: ScheduleKind.Duty, name: 'Sono', key: 'sono' },
@@ -127,7 +126,7 @@ beforeAll(async () => {
     })
     await tx.eventFieldValue.create({ data: { eventId: ids.answered, fieldId: field.id, value: 'B', congregationId } })
     ids.bareKind = await meeting('Nettoyage', addDays(soon, 6), { templateId: bareKindId })
-    // Moved on its own (D21): still the job's empty meeting, given its schedules (D71).
+    // Moved on its own: still the job's empty meeting, given its schedules.
     ids.changedOnce = await meeting('Déplacée seule', addDays(soon, 7), { changedOnce: true })
     ids.counted = await meeting('Comptée', addDays(soon, 8))
     await tx.attendance.create({ data: { eventId: ids.counted, inPerson: 40, congregationId } })
@@ -249,7 +248,7 @@ describe('giveKindSchedules', () => {
 describe('the recurring-events job', () => {
   it('gives the meetings it creates their kind’s schedules, and those a stopped kind still holds', async () => {
     const outcome = await withScope(congregationId, async tx => {
-      // Its repetition on Thursdays, as seeding gives it (8a-3a): the job reads repetitions, never a kind's weekday.
+      // Its repetition on Thursdays, as seeding gives it: the job reads repetitions, never a kind's weekday.
       await tx.recurrenceRule.create({
         data: {
           eventKindId: kindId,

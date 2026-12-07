@@ -19,7 +19,7 @@ export interface ProgrammeListItem {
   name: string
   startDate: Date
   endDate: Date
-  /** Whole days (D14): no hours, shown as a range. */
+  /** Whole days: no hours, shown as a range. */
   allDay: boolean
   /** Who may act on it follows its template. */
   templateId: number | null
@@ -39,7 +39,7 @@ function counts(slots: { filled: boolean; hasConflict: boolean }[]): SlotCounts 
 }
 
 /**
- * The events touching [from, to] that the reader may see (seenBy), soonest first, whatever their schedules' state (D64).
+ * The events touching [from, to] that the reader may see (seenBy), soonest first, whatever their schedules' state.
  * Each carries the
  * counts the list shows, never its slots: a part is filled when its main slot has a person or an external speaker, as
  * the programme's page counts it, and a part held in several rooms is a slot in each.
@@ -112,7 +112,7 @@ export interface ScheduleSlots {
 
 const NAMED = { select: { firstname: true, lastname: true } } as const
 
-/** A slot's holder: a person (or an external speaker, by name), a group or a text (D13). */
+/** A slot's holder: a person (or an external speaker, by name), a group or a text. */
 function holderOf(item: {
   assignee: { firstname: string; lastname: string } | null
   assigneeGroup: { name: string } | null
@@ -191,8 +191,8 @@ export async function scheduleSlotCounts(
 }
 
 /**
- * The event types the list's « Types » filter offers: every one that is not private, and a private one (D62) only to
- * who may see some event of it (seenBy), so no private type is named to whoever cannot see it (7e). The same whatever
+ * The event types the list's « Types » filter offers: every one that is not private, and a private one only to
+ * who may see some event of it (seenBy), so no private type is named to whoever cannot see it. The same whatever
  * the weeks loaded, so the filter stays as it was when the list loads more.
  */
 export function listKindChoices(db: TransactionClient, congregationId: number, viewer: EventViewer) {
@@ -218,8 +218,8 @@ export async function repeatedEventIds(
 }
 
 /**
- * The groups each listed event is for, when it is for groups only (D62): the calendar draws those at the same hours as
- * one block (§6.1). An event for everyone, or for a role or a person too, is left out, as one whose groups are all gone
+ * The groups each listed event is for, when it is for groups only: the calendar draws those at the same hours as
+ * one block. An event for everyone, or for a role or a person too, is left out, as one whose groups are all gone
  * (private still, D81). Given events the reader was shown already.
  */
 export async function groupAudiences(

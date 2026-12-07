@@ -14,7 +14,7 @@ const PATHS: Record<EventsDisplay, string> = {
 }
 
 /**
- * The events pages' header (§6.1, TourB-Calendrier): « Liste / Calendrier » on the title's row, never remembered (user,
+ * The events pages' header (TourB-Calendrier): « Liste / Calendrier » on the title's row, never remembered (user,
  * 2026-12-04: « Évènements » opens the list, where events are prepared and published), and « Nouveau » for who may
  * create.
  */

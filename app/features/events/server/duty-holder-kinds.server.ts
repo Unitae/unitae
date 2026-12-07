@@ -3,13 +3,13 @@ import { getLocale } from '~/i18n/paraglide/runtime'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// Whether a duty may go to a publisher group or to a text, beside a person (spec D61): on an event's duty, and on a
+// Whether a duty may go to a publisher group or to a text, beside a person: on an event's duty, and on a
 // schedule template's duty (a template item).
 
 /** A duty that goes to a person only. */
 export const NO_HOLDER_KINDS: DutyHolderKinds = { allowsGroup: false, allowsText: false }
 
-/** What these template duties allow, by their items' ids (plan 9c: a duty is a template item). */
+/** What these template duties allow, by their items' ids (a duty is a template item). */
 export async function templateDutyHolderKinds(
   db: TransactionClient,
   itemIds: number[],

@@ -64,7 +64,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const event = await findProgrammeEvent(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
 
-    // « Attribuer », « Gérer », or the responsible of this schedule's template (plan §10, D7).
+    // « Attribuer », « Gérer », or the responsible of this schedule's template.
     if (!(await canFillSchedule(db, can, currentUser.id, event, 'part', congregationId))) {
       throw redirect('/programs')
     }

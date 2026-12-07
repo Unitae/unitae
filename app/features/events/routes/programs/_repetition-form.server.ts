@@ -4,9 +4,9 @@ import type { RepetitionFormData } from '~/features/events/server/repetition-for
 import type { RepetitionValues } from '~/features/events/server/repetition-writes.server'
 import { answersFrom, fieldRefusalErrors } from './events/_event-field-answers.server'
 
-// The repetition form's answers and people (spec D55, D59; plan 7d-2d): its kind's questions as `field-<id>`, as the
+// The repetition form's answers and people: its kind's questions as `field-<id>`, as the
 // event form sends them, and each in-form duty's person as `duty-<template item id>` (empty for no one); who it is for
-// as `audience` (D81), only where the form offers it: a kind counted for the averages has none.
+// as `audience`, only where the form offers it: a kind counted for the averages has none.
 
 const ID = /^[1-9][0-9]*$/
 

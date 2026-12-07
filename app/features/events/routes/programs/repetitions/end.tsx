@@ -17,7 +17,7 @@ import type { Route } from './+types/end'
 
 const BACK = '/programs/repetitions'
 
-/** For « Gérer » or its kind's responsible (D54, D56), as changing it; anyone else goes back to the list. */
+/** For « Gérer » or its kind's responsible, as changing it; anyone else goes back to the list. */
 function endOfRepetition(context: Route.LoaderArgs['context'], ruleId: number, now: Date) {
   const permissions = context.get(permissionsContext)
   const can = (permission: Permission) => permissions.has(permission)
@@ -32,14 +32,14 @@ function endOfRepetition(context: Route.LoaderArgs['context'], ruleId: number, n
   })
 }
 
-/** What « Arrêter… » shows (plan 7d-3b-1), read when its dialog opens. */
+/** What « Arrêter… » shows, read when its dialog opens. */
 export async function loader({ params, context }: Route.LoaderArgs) {
   const now = new Date()
   const { end, timeZone } = await endOfRepetition(context, requireParamId(params.ruleId), now)
   return { end, now, timeZone }
 }
 
-/** Stops the repetition on its last day, or moves its end (spec D32, D67, D78). */
+/** Stops the repetition on its last day, or moves its end. */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const ruleId = requireParamId(params.ruleId)
   const now = new Date()

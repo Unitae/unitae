@@ -7,8 +7,8 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: vi.fn(),
 }))
 
-// « revenir à … » on an event a repetition holds (spec D55, §5.6): one value goes back to the repetition's — its name,
-// its day and hours, or an answer. The event stays changed on its own (D21) while anything else still differs. Under
+// « revenir à … » on an event a repetition holds: one value goes back to the repetition's — its name,
+// its day and hours, or an answer. The event stays changed on its own while anything else still differs. Under
 // the runtime role, rolled back.
 
 const testDb = new PrismaClient({

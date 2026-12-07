@@ -24,7 +24,7 @@ interface DeleteContext {
 
 /**
  * Deletes an event kind with its events and their schedules, past ones and those changed on their own included, its
- * repetitions, and the schedule templates only it uses (spec D67, D79). An event with attendance counts keeps it: counts
+ * repetitions, and the schedule templates only it uses. An event with attendance counts keeps it: counts
  * are never taken with a programme. A built-in kind backs a domain concept looked up by key and stays. The people of
  * published assignments to come are told of their dates (tellCancelled).
  *
@@ -86,7 +86,7 @@ export async function deleteTemplate(
       ...(gone.coming > 0 && { coming: gone.coming }),
       ...(gone.past > 0 && { past: gone.past }),
       ...(rules.rows > 0 && { repetitions: rules.rows }),
-      // The board documents moved onto its schedule templates' schedules (6c), when any chose them.
+      // The board documents moved onto its schedule templates' schedules, when any chose them.
       ...(boardDocuments.length > 0 && { boardDocuments }),
     },
   })

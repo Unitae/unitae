@@ -80,7 +80,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
     const event = await getEventProgramme(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
 
-    // Each action on the page follows the rule its route checks (plan §10): changing the event, deleting it, giving
+    // Each action on the page follows the rule its route checks: changing the event, deleting it, giving
     // an empty meeting its programme, publishing it, and filling each schedule.
     const fill = (kind: 'part' | 'service') => canFillSchedule(db, can, currentUser.id, event, kind, congregationId)
     const [canEdit, canDelete, canPublish, canAssign, canAssignService] = await Promise.all([
@@ -107,12 +107,12 @@ export function loader({ params, context }: Route.LoaderArgs) {
     )
     // Opening the meeting takes filling some duties schedule, not every one: a draft is when its responsibles need it.
     const rights = { canEdit, canPublish, canAssign, canAssignService: canAssignService || fillable.size > 0 }
-    // An event holding no schedule has nothing to publish (D64); one holding schedules offers « Tout publier » (publishAll).
+    // An event holding no schedule has nothing to publish; one holding schedules offers « Tout publier » (publishAll).
     const actions = (await publishActionsFor(db, can, currentUser.id, [event], congregationId)).get(event.id) ?? {
       canRelease: false,
       canUnrelease: false,
     }
-    // A draft schedule reaches only whoever may act on it (spec §5.3, D45): the others' items never leave the server.
+    // A draft schedule reaches only whoever may act on it: the others' items never leave the server.
     const hidden = new Set(
       event.schedules
         .filter(schedule => {
@@ -138,7 +138,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
       }),
     }
 
-    // Each schedule the reader sees, as its section shows it: its responsible (D37) and whether they may publish it.
+    // Each schedule the reader sees, as its section shows it: its responsible and whether they may publish it.
     const [mine, viewerRoleIds, changeable, addOptions] = await Promise.all([
       publishableScheduleIds(db, can, currentUser.id, [event.id], congregationId),
       resolveEffectiveRoleIds(db, currentUser.id, congregationId),
@@ -158,7 +158,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
       shown.schedules.flatMap(schedule => roleOf(schedule) ?? []),
       congregationId,
     )
-    // By the meeting itself, never by what this reader sees of it: a programme hidden from them (D45) is not one still
+    // By the meeting itself, never by what this reader sees of it: a programme hidden from them is not one still
     // to come, nor one to create or a meeting to delete as empty; publishing goes by it too.
     const awaitsInFact = isAwaitingProgramme({
       parts: event.eventParts.length,
@@ -245,20 +245,20 @@ export function loader({ params, context }: Route.LoaderArgs) {
     logger.info(`Loading event programme. User ID: ${currentUser.id}. Event ID: ${eventId}.`)
 
     return {
-      // Its answered questions (D15): event-level, shown to whoever opens the page.
+      // Its answered questions: event-level, shown to whoever opens the page.
       event: { ...shown, schedules, facts: await eventFactsOf(db, event.id, congregationId) },
-      // « Tout publier » (D43): the drafts the reader may publish, all of them for « Publier ».
+      // « Tout publier »: the drafts the reader may publish, all of them for « Publier ».
       publishAll: { count: myDrafts, everyone: can(Permission.CanPublishPrograms) },
-      // « Ajouter un planning » (D39): what the reader may add of a kind the event lacks.
+      // « Ajouter un planning »: what the reader may add of a kind the event lacks.
       addSchedule: { options: addOptions, eventKindName: event.template?.name ?? null },
-      // « Changer le type » (D40): the kinds the reader may move it to, none for whoever may not change it.
+      // « Changer le type »: the kinds the reader may move it to, none for whoever may not change it.
       kindChange: await kindChangeOptions(db, can, currentUser.id, event.id, congregationId),
       // Created ahead and still empty: the page offers « Créer le programme » instead of publishing it.
       awaitingProgramme: awaitsInFact,
       hasAttendance,
       canEdit,
       canDelete,
-      // As create-programme: an empty meeting of a kind takes its programme from whoever may change it (D54).
+      // As create-programme: an empty meeting of a kind takes its programme from whoever may change it.
       canCreateProgramme: canEdit && event.templateId != null && awaitsInFact,
       canRelease: actions.canRelease,
       canUnrelease: actions.canUnrelease,
@@ -271,7 +271,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
       externalSpeakers,
       partCandidates,
       serviceCandidates,
-      // Where a duty they fill may go to a group (D61).
+      // Where a duty they fill may go to a group.
       dutyGroups: await dutyGroupsFor(
         db,
         shown.eventServiceParts.filter(service => fillable.has(scheduleOf(service) ?? 0)),

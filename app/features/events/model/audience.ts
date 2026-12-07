@@ -1,7 +1,7 @@
 /**
- * Who an event, a repetition's events or a kind's new events are for (spec D35, D62): everyone, or the groups, roles and
+ * Who an event, a repetition's events or a kind's new events are for: everyone, or the groups, roles and
  * people listed, which add up. Restricted with nobody listed is an audience whose groups, roles and people are all gone:
- * it stays private (D80).
+ * it stays private.
  */
 export interface Audience {
   restricted: boolean
@@ -27,5 +27,5 @@ export function sameAudience(a: Audience, b: Audience): boolean {
   })
 }
 
-/** Why an audience is refused: its kind is counted for everyone (D80), it names nobody, or someone who is not there. */
+/** Why an audience is refused: its kind is counted for everyone, it names nobody, or someone who is not there. */
 export type AudienceRefusal = 'counted' | 'empty' | 'unknown'

@@ -1,7 +1,7 @@
 import { type EventKindDays, eventDatesOf } from '~/features/events/model/event-days'
 import { addDays, dayOf } from '~/shared/utils/calendar-day'
 
-/** A repetition as the job reads it (spec D55): its weekday, its hours and the days it is in force. */
+/** A repetition as the job reads it: its weekday, its hours and the days it is in force. */
 export interface RuleTerms {
   id: number
   /** 0 = Sunday, as on the kinds. */
@@ -31,7 +31,7 @@ export type RuleChange = {
 export const inForce = (rule: Pick<RuleTerms, 'validUntil'>, today: string) =>
   rule.validUntil == null || rule.validUntil >= today
 
-/** Whether a local day falls within a repetition's validity, both ends included (D20). */
+/** Whether a local day falls within a repetition's validity, both ends included. */
 export const withinValidity = (rule: Pick<RuleTerms, 'validFrom' | 'validUntil'>, day: string) =>
   day >= rule.validFrom && (rule.validUntil == null || day <= rule.validUntil)
 
@@ -50,8 +50,8 @@ export function unreadableKind(kind: KindRecurrence & { wholeDays: boolean }): '
 }
 
 /**
- * The backfill (spec §7): a recurring kind that never had a repetition gets one, at its weekday and hours, starting on
- * its earliest past event, else today. Nothing else: from the repetition form on (plan 7d-2d) a kind's repetitions are
+ * The backfill: a recurring kind that never had a repetition gets one, at its weekday and hours, starting on
+ * its earliest past event, else today. Nothing else: from the repetition form on a kind's repetitions are
  * their own, so Réglages' day and hours no longer reach them, a kind that stops recurring there keeps them until they are
  * stopped, and a kind whose repetitions have all ended gets no new one.
  */

@@ -38,7 +38,7 @@ function speaker(id: number, name: string, extra: Record<string, unknown> = {}) 
   }
 }
 
-// The part's own schedule decides (plan §10, 5b): its event reads the opposite, as a half-published one can.
+// The part's own schedule decides: its event reads the opposite, as a half-published one can.
 const eventStatusBeside = (schedule: string) => (schedule === 'published' ? 'draft' : 'released')
 
 function part(externalSpeakerId: number, isoDate: string, eventId = 1, status = 'published') {

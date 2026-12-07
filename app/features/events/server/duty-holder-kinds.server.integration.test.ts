@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// Whether a duty may go to a group or to a text (spec D61), set on a schedule template's duty and on an event's, like
+// Whether a duty may go to a group or to a text, set on a schedule template's duty and on an event's, like
 // the roles allowed: a form that does not ask leaves it as it is, and a copied template copies it. In a congregation of
 // its own, rolled back.
 

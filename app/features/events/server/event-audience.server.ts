@@ -13,7 +13,7 @@ import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayOf } from '~/shared/utils/calendar-day'
 
-// Who an event, a repetition's events or a kind's new events are for (spec D35, D62, D80): read, checked and written. The
+// Who an event, a repetition's events or a kind's new events are for: read, checked and written. The
 // one rule saying who sees what is seenBy (event-visibility.server).
 
 /** Whose audience: an event's, a repetition's, or a kind's default. */
@@ -84,7 +84,7 @@ export async function audiencesOfEvents(
 
 /**
  * Why an audience asked in place of `current` is refused, or null. Going back to everyone, or staying as it is, never is.
- * One of a kind counted « Semaine » or « Week-end » is (D80); so are naming nobody, and a group, a role or a person who is
+ * One of a kind counted « Semaine » or « Week-end » is; so are naming nobody, and a group, a role or a person who is
  * not the congregation's, or who has left, unless it names them already. `held`: an audience the event takes as another
  * holds it (its repetition's, « revenir à … »), accepted as it is but on a kind counted.
  */
@@ -193,7 +193,7 @@ export async function setEventAudience(
   return { changed: true }
 }
 
-/** Sets a kind's default (D62): what its new events and repetitions start with. Those it already has keep theirs. */
+/** Sets a kind's default: what its new events and repetitions start with. Those it already has keep theirs. */
 export async function setKindAudience(
   db: TransactionClient,
   kindId: number,
@@ -224,7 +224,7 @@ export async function setKindAudience(
 
 /**
  * Whether something of a kind is private: its default, a repetition in force or to come, an event to come, or one gone by
- * with counts. Counting the kind for the averages is refused then (D80).
+ * with counts. Counting the kind for the averages is refused then.
  */
 export async function kindHasPrivate(
   db: TransactionClient,
@@ -253,7 +253,7 @@ export async function kindHasPrivate(
   return kinds + rules + events > 0
 }
 
-/** Gives events the audience of what made them, as the system: they stay untouched (§5.1a). */
+/** Gives events the audience of what made them, as the system: they stay untouched. */
 export async function giveAudience(
   db: TransactionClient,
   eventIds: readonly number[],
@@ -287,7 +287,7 @@ export async function copyAudience(
 
 /**
  * Who an event, or a repetition, being created is for: what its form gives, checked, else its kind's default. A default
- * whose groups, roles and people are all gone stays private. A kind counted for the averages has none (D80).
+ * whose groups, roles and people are all gone stays private. A kind counted for the averages has none.
  */
 export async function newAudience(
   db: TransactionClient,
@@ -311,8 +311,8 @@ const REFUSAL_MESSAGES: Record<AudienceRefusal, () => string> = {
 export const audienceRefusalMessage = (refused: AudienceRefusal): string => REFUSAL_MESSAGES[refused]()
 
 /**
- * Gives the events following a repetition's change its new audience (spec D55, D57), as the system. One an event holds of
- * its own stays (D21): only an audience still the repetition's old one is replaced.
+ * Gives the events following a repetition's change its new audience, as the system. One an event holds of
+ * its own stays: only an audience still the repetition's old one is replaced.
  */
 export async function followAudience(
   db: TransactionClient,

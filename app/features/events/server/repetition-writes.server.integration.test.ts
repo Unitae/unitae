@@ -8,10 +8,10 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: (entry: { action: string; entityId: number }) => audited.push(entry),
 }))
 
-// The repetition form's writes (spec D55, D56, plan 7d-2d): a repetition created with its rhythm, name, answers and
+// The repetition form's writes: a repetition created with its rhythm, name, answers and
 // in-form people. Only what its kind asks is kept: a question of another
 // kind, a duty its kind does not fill in the form or a person not of the congregation is left out. A person the
-// repetition names is told once, when it is saved naming them (D72), with the assignment notice worded for it. Under
+// repetition names is told once, when it is saved naming them, with the assignment notice worded for it. Under
 // the runtime role, rolled back.
 
 const testDb = new PrismaClient({
@@ -171,7 +171,7 @@ describe('createRepetition', () => {
     expect(outcome).toBe(1)
   })
 
-  // Never no mark at all (8a-3a): the job reads a repetition's own mark only, and a first run would start after the
+  // Never no mark at all: the job reads a repetition's own mark only, and a first run would start after the
   // kind's last event, one left ahead among them. Nothing of it is made before its first day.
   it('marks nothing made before its first day', async () => {
     const rule = await inCongregation(async (tx, congregationId) => {

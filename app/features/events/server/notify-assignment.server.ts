@@ -95,7 +95,7 @@ export async function dispatchAssignmentDiffs(
 ): Promise<void> {
   // Whitelist, not blacklist: only a published schedule fires notifications. Anything else — 'draft' today, whatever
   // status the schema grows, an item outside any schedule or gone — is silent, so a typo or an unhandled state cannot
-  // spam publishers. The item's own schedule decides (plan §10, 5b), read here so no caller can hand it the event's
+  // spam publishers. The item's own schedule decides, read here so no caller can hand it the event's
   // status instead. Nothing is kept while it is a draft: publishing tells each current assignee afresh
   // (publishSchedule → notifyTargets → fireReleaseNotifications), and an un-assignment made on a draft is never sent.
   // Read in a savepoint, as each notice is: a failure here costs the notices, never the action.

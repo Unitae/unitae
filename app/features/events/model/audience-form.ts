@@ -1,7 +1,7 @@
 import type { RoleOption } from '~/shared/types/role'
 import { type Audience, FOR_EVERYONE, namesNobody } from './audience'
 
-// « Pour qui » in a form (spec D81): one field, so that it is one change, never four. « everyone », or the groups, roles
+// « Pour qui » in a form: one field, so that it is one change, never four. « everyone », or the groups, roles
 // and people chosen, as JSON.
 
 export const AUDIENCE_FIELD = 'audience'

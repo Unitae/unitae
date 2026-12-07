@@ -5,7 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 import { setItemPeople } from '~/tests/helpers/part-people'
 
-// Each schedule is published on its own (plan §10, D8, D51): its own conflicts block it, only its assignees are told,
+// Each schedule is published on its own: its own conflicts block it, only its assignees are told,
 // its pending notices go when it is withdrawn, and the event reads « publié » while any of its schedules is. Who may
 // publish one: « Publier », or the responsible of its template. Against the database, in a congregation of its own,
 // rolled back.
@@ -287,7 +287,7 @@ describe('unpublishSchedule', () => {
   })
 })
 
-describe('canPublishSchedule: « Publier », or the responsible of its template (D8)', () => {
+describe('canPublishSchedule: « Publier », or the responsible of its template', () => {
   type Can = (permission: Permission) => boolean
   const nothing: Can = () => false
   const publishes: Can = permission => permission === Permission.CanPublishPrograms
@@ -312,7 +312,7 @@ describe('canPublishSchedule: « Publier », or the responsible of its template 
     })
   })
 
-  it('lets « Publier » publish any schedule, one without a template included, and no one else that one (D47)', async () => {
+  it('lets « Publier » publish any schedule, one without a template included, and no one else that one', async () => {
     await withMeeting(async ({ db, congregationId, actorId, programmeLead, programme, duties }) => {
       expect(await canPublishSchedule(db, publishes, actorId, duties.id, congregationId)).toBe(true)
       await db.schedule.update({ where: { id: programme.id }, data: { scheduleTemplateId: null } })

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The assignment routes read the item's id alone (plan 9e). An id of the wrong kind, of another event, an old row's id
+// The assignment routes read the item's id alone. An id of the wrong kind, of another event, an old row's id
 // under an old name, or no item at all is refused, never written. The real resolveEventItem runs, over an in-memory item table answering Prisma's where as the database
 // would (the kind is the schedule's); who may assign, and the writers, are faked.
 
@@ -217,7 +217,7 @@ describe('removing an assignment', () => {
 })
 
 // Without « Attribuer », each route asks for the schedule it writes: the duties' responsible fills the duties alone,
-// the programme's the parts alone (plan §10, D31).
+// the programme's the parts alone.
 // The notices never undo the change (each in a savepoint of its own), but a savepoint lost means the transaction is
 // aborted: the action fails, instead of reporting a change its commit would discard (#712 review).
 describe('a notices’ transaction lost', () => {

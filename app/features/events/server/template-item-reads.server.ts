@@ -4,9 +4,9 @@ import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { kindOfSlot, type PartRoleKind } from '~/features/events/server/allowed-roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// The template side reads its items (plan 9b, 9e): a template part or duty is a TemplateItem, in the schedule template it
-// sits in. A kind's items are those of the schedule templates it links (D2). A read hands out the item's own id as `id`
-// (plan 9e: the page ids of the previous image are gone with the old rows).
+// The template side reads its items: a template part or duty is a TemplateItem, in the schedule template it
+// sits in. A kind's items are those of the schedule templates it links. A read hands out the item's own id as `id`
+// (the page ids of the previous image are gone with the old rows).
 
 export type TemplateItemKind = 'part' | 'service'
 
@@ -89,7 +89,7 @@ export interface TemplateServiceRead {
   allowedRoles: { roleId: number }[]
 }
 
-/** The items of one kind among `items`, projected, by position then the item's id (D6). */
+/** The items of one kind among `items`, projected, by position then the item's id. */
 function projectKind<R extends { id: number; order: number }>(
   items: TemplateItemRow[],
   kind: TemplateItemKind,
@@ -204,7 +204,7 @@ export function withProgrammeCounts<T extends ProgrammeCountRow>(row: T): Progra
 
 /**
  * What a reader includes to read a kind's items: the items of each schedule template it links, with their kind, keys,
- * allowed roles and order. withPartsAndDuties and the counts read them (D2).
+ * allowed roles and order. withPartsAndDuties and the counts read them.
  */
 export const TEMPLATE_ITEMS_INCLUDE = {
   scheduleTemplates: {

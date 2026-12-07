@@ -2,7 +2,7 @@ import type { Prisma } from '~/database/generated/client'
 import { AttendanceKind } from './attendance-kind.type'
 import { ScheduleStatus } from './schedule.type'
 
-// What a reader sees (spec D46, D64, §5.3). An event has no status: surfaces that list events show every event the
+// What a reader sees. An event has no status: surfaces that list events show every event the
 // reader may see by audience (seenBy, event-visibility.server.ts), whatever its schedules' state. A schedule surface
 // shows schedules, so an event shows there through its published schedule (author rule, 2026-12-06); an event holding
 // no schedule has nothing to show there and appears on the event surfaces.

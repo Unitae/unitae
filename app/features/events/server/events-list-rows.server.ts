@@ -10,15 +10,15 @@ import { Permission } from '~/shared/types/permission'
 export interface EventsListRows {
   /** The events the reader may open, soonest first, each as its row (listRow). */
   rows: ProgrammeRowData[]
-  /** « Gérer », or a schedule template's responsible: may act on some draft, and add a schedule to an event (D39). */
+  /** « Gérer », or a schedule template's responsible: may act on some draft, and add a schedule to an event. */
   actsOnSchedules: boolean
-  /** The kinds whose own responsible the reader is (D54). */
+  /** The kinds whose own responsible the reader is. */
   kindIds: number[]
 }
 
 /**
  * The events touching [from, to] as the events list and the calendar show them to one reader, by the one path both
- * read: only the events they may see (D35), each by its schedules' rules as its own page decides (plan §10), its
+ * read: only the events they may see, each by its schedules' rules as its own page decides, its
  * schedules those they see, a draft event only for who may act on it (listRow).
  */
 export async function eventsListRows(
@@ -44,7 +44,7 @@ export async function eventsListRows(
   const items = await listProgrammes(db, { congregationId, viewer, from, to })
   const ids = items.map(item => item.id)
   const { rightsOf, kindIds } = await scheduleRightsFor(db, can, userId, items, congregationId)
-  // « Tout publier » / « Tout retirer » by the reader's schedules (D43, D52); an event holding none offers nothing (D64).
+  // « Tout publier » / « Tout retirer » by the reader's schedules; an event holding none offers nothing.
   const actionsOf = await publishActionsFor(db, can, userId, items, congregationId)
   const slotsOf = await scheduleSlotCounts(db, ids, congregationId)
   const repeated = await repeatedEventIds(db, ids, congregationId)

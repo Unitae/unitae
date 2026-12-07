@@ -13,8 +13,8 @@ import { asSystemContent } from '~/features/events/server/system-content.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
- * Writes a repetition's answers onto events it just created (spec D55), as the system (asSystemContent): they stay
- * untouched (§5.1a). A question its kind no longer has, or a person no longer in the congregation, is left out, and an
+ * Writes a repetition's answers onto events it just created, as the system (asSystemContent): they stay
+ * untouched. A question its kind no longer has, or a person no longer in the congregation, is left out, and an
  * event already holding an answer to a question keeps it.
  */
 export async function giveRuleAnswers(
@@ -64,10 +64,10 @@ export async function giveRuleAnswers(
 }
 
 /**
- * Gives an event's in-form duties the people its repetition names (spec D55, D59), as the system: each still-empty slot
+ * Gives an event's in-form duties the people its repetition names, as the system: each still-empty slot
  * made from a template item the repetition names, with a person still in the congregation. Their conflict marks are then
  * read again. A duties schedule every slot of which holds the repetition's person, none in conflict (an absence that
- * day), starts published (D68), and its people are told as a publication tells them (the caller's, from the schedules
+ * day), starts published, and its people are told as a publication tells them (the caller's, from the schedules
  * answered); any other stays a draft. An event no repetition holds is left alone.
  */
 export async function giveRuleAssignees(
@@ -92,7 +92,7 @@ export async function giveRuleAssignees(
     ).map(member => member.id),
   )
   const slots = await db.item.findMany({
-    // A duty a group or a text holds is not open either (D13): it stays theirs.
+    // A duty a group or a text holds is not open either: it stays theirs.
     where: { eventId, congregationId, templateItemId: { in: named }, ...OPEN_DUTY, ...SERVICE_ITEMS },
     select: { id: true, templateItemId: true },
   })
@@ -155,12 +155,12 @@ interface FollowingEvent {
   endDate: Date
   /** Its day or hours changed. */
   moves: boolean
-  /** As the job made it: what it lacks is nobody's choice, and its schedules are published as the job would (D68). */
+  /** As the job made it: what it lacks is nobody's choice, and its schedules are published as the job would. */
   untouched: boolean
 }
 
 /**
- * Gives the events following a repetition's change its new answers and people (spec D55, §5.6), as the system, so the
+ * Gives the events following a repetition's change its new answers and people, as the system, so the
  * untouched stay so. A value an event holds of its own stays: only one still the repetition's old one is replaced, or
  * taken away when the repetition no longer has any; on an untouched event, one it lacks too, left open by the job (its
  * person had left) and by nobody's choice. The conflict marks of everyone on an event that moved, or given a duty, are
@@ -274,7 +274,7 @@ async function changeAssignees(
 
 /**
  * Publishes or withdraws an untouched event's duties schedules as the job would make them now: published when the
- * repetition fills them entirely, none in conflict (D68); a draft when a duty it named is open or in conflict (D72).
+ * repetition fills them entirely, none in conflict; a draft when a duty it named is open or in conflict.
  */
 async function settleFilledSchedules(
   db: TransactionClient,

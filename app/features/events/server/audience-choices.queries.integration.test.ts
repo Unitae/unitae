@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { disconnectAudiences, inAudienceCongregation } from './audience.test-fixture'
 import { audienceChoices } from './audience-choices.queries'
 
-// What « Pour qui » offers (spec D81): the congregation's groups, the roles a reader can hold, and its people still with
+// What « Pour qui » offers: the congregation's groups, the roles a reader can hold, and its people still with
 // it, and someone the audience already names who has left meanwhile, so that saving it again keeps them. Rolled back.
 
 afterAll(disconnectAudiences)

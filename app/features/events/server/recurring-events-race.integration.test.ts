@@ -69,7 +69,7 @@ afterAll(async () => {
   await testDb.$disconnect()
 })
 
-/** A kind's repetition, as seeding or « Nouvelle récurrence » gives it: the job reads repetitions only (8a-3a). */
+/** A kind's repetition, as seeding or « Nouvelle récurrence » gives it: the job reads repetitions only. */
 function repetition(tx: Tx, eventKindId: number, weekDay: number) {
   return tx.recurrenceRule.create({
     data: { eventKindId, weekDay, startTime: '19:00', endTime: '20:45', validFrom: '2026-01-01', congregationId },
@@ -133,8 +133,8 @@ describe('the recurring-events job and a person creating an event, at the same m
   })
 })
 
-// The previous image's job of PR 7's rollout (spec §7) read only the kind's weekday and mark. Every job since raises a
-// repetition's mark with its kind's, and the job no longer reads the kind's (8a-3a): the races between the two are past.
+// The previous image's job of PR 7's rollout read only the kind's weekday and mark. Every job since raises a
+// repetition's mark with its kind's, and the job no longer reads the kind's: the races between the two are past.
 
 describe('the job giving its meetings their kind’s schedules, beside other writers', () => {
   function kindWithPart(name: string, weekDay: number | null) {

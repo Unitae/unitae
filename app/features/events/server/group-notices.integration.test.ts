@@ -5,7 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { heldDuties } from '~/tests/fixtures/duty-holders'
 import { noticesOf, waitingAssigned } from '~/tests/fixtures/stoppable-repetition'
 
-// A duty given to a group tells its overseer and its assistant (spec D24, D61), as a person's tells them, each notice
+// A duty given to a group tells its overseer and its assistant, as a person's tells them, each notice
 // naming the group; a text tells nobody, and the group's members are not written to. In a congregation of its own,
 // rolled back.
 

@@ -1,6 +1,6 @@
 /**
- * What a repetition holds for its events (spec D55): its answers to its kind's questions, by question id, and the people
- * of its kind's in-form duties (D59), by the duty's template item id. Stored as JSON on the repetition
+ * What a repetition holds for its events: its answers to its kind's questions, by question id, and the people
+ * of its kind's in-form duties, by the duty's template item id. Stored as JSON on the repetition
  * (`RecurrenceRule.fieldValues`, `assignees`); a person, like an event's answer, is a member id.
  */
 export interface RuleAnswer {

@@ -22,7 +22,7 @@ interface RepetitionFormProps {
 }
 
 /**
- * A new repetition (board TourB-Repetition, spec D55; plan 7d-2d): its rhythm (its weekday, its hours on a kind of hours,
+ * A new repetition (board TourB-Repetition): its rhythm (its weekday, its hours on a kind of hours,
  * its first and last day), then its values. Field names match `repetitionCreationSchema`, `field-<id>` and `duty-<id>`.
  */
 export function RepetitionForm({ form, today, errors = {} }: RepetitionFormProps) {
@@ -70,7 +70,7 @@ export function RepetitionForm({ form, today, errors = {} }: RepetitionFormProps
   )
 }
 
-/** Its events' name, who they are for (D81), its answers to its kind's questions and its in-form people (D55, D59). */
+/** Its events' name, who they are for, its answers to its kind's questions and its in-form people. */
 export function RepetitionValueFields({
   form,
   errors,

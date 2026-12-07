@@ -24,7 +24,7 @@ export const meta: Route.MetaFunction = () => {
   return [{ title: m.programs_calendar_meta_title() }]
 }
 
-/** The week's events (§6.1): the list's own rows, so the calendar shows exactly what the list would, for this reader. */
+/** The week's events: the list's own rows, so the calendar shows exactly what the list would, for this reader. */
 export function loader({ request, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
@@ -42,7 +42,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
 
   return withScopeFromContext(context, async db => {
     const { congregationId } = currentUser
-    // Only the events the reader may see (D35), as the list reads them.
+    // Only the events the reader may see, as the list reads them.
     const viewer = await eventViewerOf(context, db)
     const { rows, kindIds } = await eventsListRows(db, {
       can,
@@ -60,12 +60,12 @@ export function loader({ request, context }: Route.LoaderArgs) {
     )
     return {
       events: rows,
-      // The groups of the events for groups that merge into one block (§6.1), and of no event shown alone (D81).
+      // The groups of the events for groups that merge into one block, and of no event shown alone.
       groups: [...mergedGroups(rows, audiences)],
       monday,
       today,
       kinds: await listKindChoices(db, congregationId, viewer),
-      // The list's « Types » memory: one filter per person for both (D66).
+      // The list's « Types » memory: one filter per person for both.
       memoryKey: `${congregationId}:${currentUser.id}`,
       canCreate: can(Permission.CanManagePrograms) || kindIds.length > 0,
       timeZone: timezone,

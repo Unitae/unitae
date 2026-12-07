@@ -42,7 +42,7 @@ interface EventEditorProps {
     name: string
     startDate: Date | string
     endDate: Date | string
-    /** Whole days (D14): the subtitle reads its first and last day. */
+    /** Whole days: the subtitle reads its first and last day. */
     allDay?: boolean
     eventParts: (PartAssignment & Pick<PartData, 'speakerLabel' | 'readerLabel'>)[]
     eventServiceParts: ServicePartAssignment[]
@@ -57,22 +57,22 @@ interface EventEditorProps {
   timezone: string
   /** Links to the programmes follow their own guard: a template responsible may lack it. */
   canViewPrograms: boolean
-  /** Whether the caller may fill the programme and the duties: each section is read-only otherwise (plan §10). */
+  /** Whether the caller may fill the programme and the duties: each section is read-only otherwise. */
   canFillParts: boolean
   canFillServices: boolean
-  /** « Modifier le planning » (D38): the one schedule this page edits, without the meeting's own fields. */
+  /** « Modifier le planning »: the one schedule this page edits, without the meeting's own fields. */
   focus?: { id: number; kind: ScheduleKind; name: string | null }
-  /** The kind's questions and the event's answers (D15, D60), on « Modifier la réunion ». */
+  /** The kind's questions and the event's answers, on « Modifier la réunion ». */
   fieldForm?: EventFieldFormData
-  /** Who it is for and what « Pour qui » offers (D81), on « Modifier la réunion »; none for a kind counted (D80). */
+  /** Who it is for and what « Pour qui » offers, on « Modifier la réunion »; none for a kind counted. */
   audienceForm?: AudienceForm
   /**
-   * Its kind's in-form schedules the reader fills (D59), on « Modifier la réunion »: each duty assigned in place. Only
+   * Its kind's in-form schedules the reader fills, on « Modifier la réunion »: each duty assigned in place. Only
    * the schedules the reader fills are sent, so canFillServices (false there, the event's items being none) never gates
    * them.
    */
   inForm?: InFormData
-  /** What its repetition says of it (D55, §5.6), on « Modifier la réunion » of an event a repetition holds. */
+  /** What its repetition says of it, on « Modifier la réunion » of an event a repetition holds. */
   origin?: EventOrigin
 }
 
