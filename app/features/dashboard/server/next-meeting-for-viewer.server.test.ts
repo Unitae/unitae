@@ -51,7 +51,7 @@ function fillsThisMeetingsParts() {
 }
 
 describe('nextMeetingForViewer', () => {
-  it('reads the meeting as the viewer: one that is not for them is not their next (D35)', async () => {
+  it('reads the meeting as the viewer: one that is not for them is not their next', async () => {
     vi.mocked(getNextMeeting).mockImplementation((async (...args: unknown[]) => {
       const reader = args[3] as { memberId: number | null; roleIds: number[] }
       return reader.memberId === 42 && reader.roleIds.includes(3) ? meeting : null

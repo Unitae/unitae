@@ -23,12 +23,12 @@ export interface UpcomingAssignment {
   readerLabel: string | null
   eventName: string
   eventStartDate: Date
-  /** Its event's end and whether it runs whole days (D14): days, no hours. */
+  /** Its event's end and whether it runs whole days: days, no hours. */
   eventEndDate: Date | null
   eventAllDay: boolean
   /** Who holds the part with the viewer (assistant or speaker), to prepare it together. */
   partner: { firstname: string | null; lastname: string | null } | null
-  /** The viewer's group, when the duty is the group's (D24). */
+  /** The viewer's group, when the duty is the group's. */
   group?: string
   link: string
 }
@@ -70,7 +70,7 @@ export async function getUpcomingAssignments(
   const horizon = new Date(now.getTime() + FOUR_WEEKS_MS)
 
   // Drafts stay off the publisher-facing dashboard: the item queries read published schedules only (VISIBLE_ITEM).
-  // An event of whole days stays until its last day is over (D14): a cleaning week under way is still to do.
+  // An event of whole days stays until its last day is over: a cleaning week under way is still to do.
   const eventFilter = {
     startDate: { lte: horizon },
     OR: [{ startDate: { gte: now } }, { allDay: true, endDate: { gte: now } }],
@@ -115,7 +115,7 @@ export async function getUpcomingAssignments(
       orderBy: [{ event: { startDate: 'asc' } }, ...ITEM_TIE_BREAK],
     }),
     db.item.findMany({
-      // Theirs, or their group's (D24).
+      // Theirs, or their group's.
       where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, ...DUTY_HELD_FOR(userId), event: eventFilter },
       select: { id: true, name: true, assigneeGroup: { select: { name: true } }, event: eventSelect },
       orderBy: SERVICE_ITEMS_BY_DATE,

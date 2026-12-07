@@ -12,7 +12,7 @@ describe('getOpenParts', () => {
         id: 1,
         name: 'Réunion de semaine',
         startDate: new Date(2026, 10, 12),
-        // Its programme is a draft beside published duties: the event reads released (D51), the programme decides.
+        // Its programme is a draft beside published duties: the event reads released, the programme decides.
         status: 'released',
         schedules: [{ status: 'draft' }],
         // Its parts with an open room: one part open in two rooms, so two slots.

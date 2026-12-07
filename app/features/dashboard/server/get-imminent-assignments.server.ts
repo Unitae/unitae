@@ -24,8 +24,8 @@ export interface ImminentAssignments {
 
 /**
  * The viewer's soonest part and soonest service in the next three days, for the reminders of « À traiter ». Every
- * event counts, whatever its type (user, 2026-11-30): « Prochaine réunion » shows counted meetings only, the reminders
- * do not follow it. Drafts stay out: the items read are those of published schedules (VISIBLE_ITEM, D46).
+ * event counts, whatever its type: « Prochaine réunion » shows counted meetings only, the reminders
+ * do not follow it. Drafts stay out: the items read are those of published schedules (VISIBLE_ITEM).
  */
 export async function getImminentAssignments(
   db: TransactionClient,
@@ -33,7 +33,7 @@ export async function getImminentAssignments(
   congregationId: number,
   now: Date = new Date(),
 ): Promise<ImminentAssignments> {
-  // An event of whole days stays until its last day is over (D14), as in « Mes prochaines attributions ».
+  // An event of whole days stays until its last day is over, as in « Mes prochaines attributions ».
   const event = {
     startDate: { lte: new Date(now.getTime() + THREE_DAYS_MS) },
     OR: [{ startDate: { gte: now } }, { allDay: true, endDate: { gte: now } }],
@@ -58,7 +58,7 @@ export async function getImminentAssignments(
     }),
   ])
 
-  // Each by its item, as a notice is: a board document choosing its schedules (6c) shows a part or a duty, not both, so
+  // Each by its item, as a notice is: a board document choosing its schedules shows a part or a duty, not both, so
   // a part and a duty of one event may lead to different documents, and their links are not shared.
   const reminder = async (row: typeof part): Promise<ImminentAssignment | null> =>
     row && {

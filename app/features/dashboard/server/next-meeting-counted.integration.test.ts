@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// « Prochaine réunion » shows a congregation meeting: an event whose type is counted in attendance (user, 2026-11-30).
+// « Prochaine réunion » shows a congregation meeting: an event whose type is counted in attendance.
 // An uncounted type (field service, an « Autre évènement »), a type lasting several days and an event without a type
 // stay out of it; their assignments show in « Mes prochaines attributions ». Against the database, in a congregation of
 // its own, rolled back.
@@ -40,7 +40,7 @@ async function inCongregation(fn: (db: TransactionClient, congregationId: number
   }
 }
 
-/** An event with no schedule (an event has no status, D64), `inDays` from now. */
+/** An event with no schedule (an event has no status), `inDays` from now. */
 async function event(db: TransactionClient, congregationId: number, name: string, inDays: number, templateId?: number) {
   const startDate = new Date(Date.now() + inDays * DAY)
   return db.event.create({

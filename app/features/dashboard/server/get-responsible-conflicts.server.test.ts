@@ -206,7 +206,7 @@ describe('getResponsibleConflicts', () => {
   // A row can arrive with a null assigneeId when the assignment slot is
   // held but no member is booked yet, or via an integrity issue where the
   // related member could not be joined. Either way it must not corrupt the
-  // aggregation. This pin guards the `record()` null-skip at line 66.
+  // aggregation. This pin guards the `record` null-skip at line 66.
   it('silently skips rows whose assignee is null (no assignee booked or join failed)', async () => {
     vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       {
