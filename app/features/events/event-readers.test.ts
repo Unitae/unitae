@@ -32,8 +32,13 @@ const ARCHIVE = 'an archive'
  * and its changes only through shownOnSchedules, which is seenBy with published schedules. */
 const SHOWN_ON_SCHEDULES = 'shownOnSchedules: seenBy with published schedules, and the days only for « no meeting »'
 
+/** The programme's reads: its events through shownOnSchedules (seenBy with published schedules), as the agenda's are. */
+const PROGRAMME_SHOWN = 'shownOnSchedules, as the programme reads it: seenBy with published schedules'
+
 const WITHOUT: Record<string, string> = {
   'app/features/display-board/server/week-agenda-document.server.ts': SHOWN_ON_SCHEDULES,
+  'app/features/display-board/server/dynamic-documents-programme.server.ts': PROGRAMME_SHOWN,
+  'app/features/display-board/server/dynamic-documents.server.ts': PROGRAMME_SHOWN,
   'app/features/dashboard/server/get-imminent-assignments.server.ts': OWN,
   'app/features/dashboard/server/get-open-parts.server.ts': SCHEDULE,
   'app/features/dashboard/server/get-responsible-conflicts.server.ts': SCHEDULE,
@@ -120,7 +125,7 @@ const WITHOUT: Record<string, string> = {
  */
 const WITH: Record<string, number> = {
   'app/features/dashboard/server/dashboard.server.ts': 5,
-  'app/features/display-board/server/dynamic-documents.server.ts': 9,
+  'app/features/display-board/server/dynamic-documents-versions.server.ts': 6,
   'app/features/display-board/server/events-list-document.server.ts': 5,
   'app/features/display-board/server/table-document.server.ts': 6,
   'app/features/display-board/server/programme-schedule-choices.queries.ts': 2,

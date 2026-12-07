@@ -58,7 +58,6 @@ const EXEMPT_PATTERNS: RegExp[] = [
 // the file's line count when it was recorded, and it is the file's ceiling.
 const EXEMPT_FILES = new Map<string, number>([
   // Service files >350L.
-  ['app/features/display-board/server/dynamic-documents.server.ts', 684],
   ['app/shared/domain/roles.server.ts', 402],
 
   // UI components >400L.
