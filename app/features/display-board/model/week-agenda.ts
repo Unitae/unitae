@@ -1,7 +1,7 @@
 import type { BoardPerson } from '~/features/display-board/model/board-roster'
 import { addDays, daysBetween } from '~/shared/utils/calendar-day'
 
-// The « Agenda hebdomadaire » (spec event-documents §4.3): the repetitions in force today, as a grid of weekday × part
+// The « Agenda hebdomadaire »: the repetitions in force today, as a grid of weekday × part
 // of the day, with the changes to come and the one-time changes within the horizon. The screen and the printed sheet
 // draw the plan this file makes, so they cannot differ (only the viewer's own marks differ, and only on screen).
 // Days are local `YYYY-MM-DD`; weekdays 0 = Sunday, as on the repetitions.

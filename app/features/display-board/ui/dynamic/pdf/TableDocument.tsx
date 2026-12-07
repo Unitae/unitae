@@ -11,7 +11,7 @@ import * as m from '~/i18n/paraglide/messages'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 import { BOARD_PDF_INK, BOARD_PDF_MUTED, BoardPdfMasthead, BoardPdfPage, SheetText } from './board-pdf'
 
-// The printable « Tableau » (spec event-documents §4.2), drawn from the plan the screen draws too (table-sheet): one row
+// The printable « Tableau », drawn from the plan the screen draws too (table-sheet): one row
 // per event, the columns of its orientation, black rules of 1 pt between rows. Past eight columns the columns split in
 // two tables side by side, each with its own week column. The current week is not marked on paper.
 

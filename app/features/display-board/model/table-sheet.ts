@@ -5,7 +5,7 @@ import { formatEventDate } from '~/shared/utils/event-time'
 import { formatGroupName } from '~/shared/utils/format-group-name'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// The « Tableau » document (spec event-documents §4.2): the events of one type from the current week on, one row each,
+// The « Tableau » document: the events of one type from the current week on, one row each,
 // and either the duties of one schedule as columns (the assignee in each cell) or the groups as columns (the duty each
 // takes). The screen and the printed sheet both draw the plan this file makes.
 
@@ -32,7 +32,7 @@ export interface TableConfig {
   text: string
 }
 
-/** Who holds a duty: a person, a publisher group, or a text (spec D13). `mine` is the reader's own group, screen only. */
+/** Who holds a duty: a person, a publisher group, or a text. `mine` is the reader's own group, screen only. */
 export type TableHolder =
   | { kind: 'person'; person: Omit<BoardPerson, 'id'>; memberId: number | null }
   | { kind: 'group'; id: number; name: string; mine: boolean }
@@ -50,7 +50,7 @@ export interface TableEvent {
   id: number
   startDate: Date
   endDate: Date
-  /** For some only (D35): its reader's screen shows it, and it never prints. */
+  /** For some only: its reader's screen shows it, and it never prints. */
   restricted: boolean
   /** The shown choice answers, printed in bold beside the row. */
   markers: string[]

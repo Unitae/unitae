@@ -252,7 +252,7 @@ export async function getContentVersion(
     const fromDate = startOfCurrentMonth()
 
     if (config) {
-      // Multi-template: check across all configured templates; a document choosing its schedules (6c), across those
+      // Multi-template: check across all configured templates; a document choosing its schedules, across those
       // alone, its parts and services alike, so another schedule of its types moving doesn't read « mis à jour » (an
       // event or a chosen schedule still in draft does, as it did for any document).
       const templateIds = config.templates.map(t => t.templateId)
@@ -283,7 +283,7 @@ export async function getContentVersion(
           orderBy: { updatedAt: 'desc' },
           select: { updatedAt: true },
         }),
-        // A schedule published or withdrawn on its own touches no event any more (plan §10, 5b).
+        // A schedule published or withdrawn on its own touches no event any more.
         db.schedule.findFirst({
           where: {
             congregationId,
@@ -381,7 +381,7 @@ export async function getDynamicPreview(
 
     if (!templateFilter) return null
 
-    // A document choosing its schedules (6c) previews the next meeting it lists: one holding a published chosen one
+    // A document choosing its schedules previews the next meeting it lists: one holding a published chosen one
     // with something in it.
     const chosen = config ? chosenScheduleWhere(config) : null
     const nextEvent = await db.event.findFirst({
@@ -596,7 +596,7 @@ async function fetchPioneers(db: TransactionClient, congregationId: number) {
     })
 }
 
-// A programme's parts, and its services when the document shows them, from items (plan T12): one list in the programme's
+// A programme's parts, and its services when the document shows them, from items: one list in the programme's
 // order, then each kind read as before. The parts' order is the programme page's; services, with no track nor part id,
 // fall back to their position then the tie-breaks (the old row's id, then the item's).
 function programmeItems(withServices: boolean) {
@@ -606,7 +606,7 @@ function programmeItems(withServices: boolean) {
       ...ITEM_KIND,
       assignee: { select: userSelect },
       assistant: { select: userSelect },
-      // A service's group (its text is a column): who holds it when nobody does (D13).
+      // A service's group (its text is a column): who holds it when nobody does.
       assigneeGroup: DUTY_HOLDER_SELECT.assigneeGroup,
       externalSpeaker: { select: EXTERNAL_SPEAKER_LABEL_SELECT },
       // Each room's people (parallel rooms): a part with a row per room reads as one copy per room, as copies do.
