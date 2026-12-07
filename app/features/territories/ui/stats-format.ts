@@ -1,7 +1,7 @@
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 
-// Locale-aware figures for the stats page (« 87,4 % » in French), replacing raw toFixed().
+// Locale-aware figures for the stats page (« 87,4 % » in French), replacing raw toFixed.
 export function formatNumber(value: number, maximumFractionDigits = 0): string {
   return new Intl.NumberFormat(getLocale(), { maximumFractionDigits }).format(value)
 }

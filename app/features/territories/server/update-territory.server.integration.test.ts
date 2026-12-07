@@ -191,7 +191,7 @@ describe('updateTerritory (integration)', () => {
     expect(target?.entrances.map(e => e.id)).toEqual([entranceShared])
     expect(source?.entrances).toEqual([])
 
-    // audit() is fire-and-forget — wait for the write to settle before polling.
+    // audit is fire-and-forget — wait for the write to settle before polling.
     await flushPendingAuditWrites()
     const auditLog = await testDb.auditLog.findFirst({
       where: {

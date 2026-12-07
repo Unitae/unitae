@@ -10,7 +10,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
   requirePermission(permissions, Permission.CanManageTerritories)
 
   // JSON API — reject invalid ids with a 400 body the client can parse,
-  // rather than redirecting to an HTML page that would break `response.json()`.
+  // rather than redirecting to an HTML page that would break `response.json`.
   const territoryId = Number(params.territoryId)
   if (!Number.isInteger(territoryId) || territoryId <= 0) {
     return data({ error: 'invalid_id' }, { status: 400 })
