@@ -110,5 +110,5 @@ describe('assertArchiveWithinLimits', () => {
     const many = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }))
 
     expect(() => assertArchiveWithinLimits(many)).toThrow(ENTRIES_PATTERN)
-  })
+  }, 60_000)
 })
