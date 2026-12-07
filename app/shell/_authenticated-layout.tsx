@@ -80,7 +80,8 @@ function sameOriginPath(request: Request): string {
   }
 }
 
-// Signed-in pages are never kept by a shared browser's history cache: going back after sign-out must not show them.
+// Signed-in pages are not stored by the browser: on a shared computer, going back after sign-out must not show them.
+// Child routes inherit this unless they export headers of their own, which must keep it.
 export function headers() {
   return { 'Cache-Control': 'private, no-store' }
 }

@@ -9,9 +9,10 @@ import { getBoardFileBuffer } from './document-storage.server'
 const execFileAsync = promisify(execFile)
 
 const THUMBNAIL_WIDTH = 300
-// A crafted PDF can make poppler run for a long time: the render is cut off rather than holding the worker's lock.
+// A crafted PDF can make poppler run for a long time: the render is killed after RENDER_TIMEOUT_MS rather than
+// keeping one of the thumbnail worker's slots busy. SIGKILL, since a process stuck in a render may ignore SIGTERM and
+// Node waits for the child to close.
 const RENDER_TIMEOUT_MS = 30_000
-const RENDER_MAX_BUFFER_BYTES = 1024 * 1024
 
 export async function generateThumbnail(pdfStorageKey: string): Promise<Buffer | null> {
   let tempDir: string | null = null
@@ -30,13 +31,15 @@ export async function generateThumbnail(pdfStorageKey: string): Promise<Buffer |
     await execFileAsync(
       'pdftoppm',
       ['-png', '-f', '1', '-l', '1', '-scale-to', String(THUMBNAIL_WIDTH), '-singlefile', pdfPath, outputPrefix],
-      { timeout: RENDER_TIMEOUT_MS, maxBuffer: RENDER_MAX_BUFFER_BYTES },
+      { timeout: RENDER_TIMEOUT_MS, killSignal: 'SIGKILL' },
     )
 
     const thumbnailPath = `${outputPrefix}.png`
     return await readFile(thumbnailPath)
   } catch (error) {
-    logger.error('Failed to generate PDF thumbnail', { error, pdfStorageKey })
+    // The logger keeps an error's message and stack only: say whether the render was killed for its time.
+    const killed = typeof error === 'object' && error != null && 'killed' in error && error.killed === true
+    logger.error('Failed to generate PDF thumbnail', { error, pdfStorageKey, timedOut: killed })
     return null
   } finally {
     if (tempDir) {
