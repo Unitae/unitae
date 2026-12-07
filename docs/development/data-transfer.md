@@ -124,7 +124,9 @@ Whether an event is untouched (the only events that move or go with their type b
 
 ## Background processing
 
-Both export and import run as BullMQ jobs through the `data-transfer` queue (`data-transfer-queue.server.ts`). Progress (0–100) is updated via `job.updateProgress` and read by the import and export page while the job runs. The handler lives in `app/features/settings/jobs/handle-data-transfer-work.server.ts`.
+Export and import run as BullMQ jobs through the `data-transfer` queue (`data-transfer-queue.server.ts`). Progress (0–100) is updated via `job.updateProgress` and read by the import and export page while the job runs. The handler lives in `app/features/settings/jobs/handle-data-transfer-work.server.ts`.
+
+The archive check of an upload is a separate job on the `data-check` queue (`data-check-queue.server.ts`), run by `handle-data-check-work.server.ts` in the check worker, which has its own concurrency so a check never waits behind another congregation's import. It reads the archive and returns its summary (what it holds, conflicts, warnings), written in the uploader's language: the upload's locale is in the job's data. Results are kept for an hour, the page reads them until the import is confirmed. The confirmation is refused unless that check passed for the same account and archive, so `confirm-import` only ever imports what the check showed. A check whose archive is refused (`Invalid archive:`, see below) is told apart from one that broke, from the failed job's reason.
 
 ## Audit
 
@@ -137,7 +139,9 @@ Archives land in the configured file storage (S3 or local) under `{congregationI
 
 ## Limits
 
-The HTTP upload form caps imports at 500 MB (`MAX_IMPORT_SIZE` in `app/features/settings/routes/data/_data-action.server.ts`). Exports are unbounded by file size; large exports will eventually OOM the worker because the ZIP is buffered in memory before upload.
+The HTTP request body caps an upload (`MAX_IMPORT_SIZE` in `app/features/settings/routes/data/_data-action.server.ts`). The web process buffers the upload to store it but never opens it. The worker opens an archive only through `loadArchive` in `app/features/settings/server/ndjson-archive.ts`, which refuses it before inflating anything when it is over its limits: the entry count, the declared uncompressed size in total and per entry, and the compression ratio. Every entry is then read through `readArchiveFile`, which stops as soon as an entry passes the size its headers declare, so a header that lies cannot make the worker inflate more than it claims. A refusal of the archive is an `ArchiveRefusedError` with the `Invalid archive:` prefix; the page reports it as an archive Unitae does not read.
+
+Exports are unbounded by file size; large exports will eventually OOM the worker because the ZIP is buffered in memory before upload.
 
 ## Related
 
