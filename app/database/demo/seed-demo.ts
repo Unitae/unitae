@@ -69,7 +69,7 @@ function hashPassword(password: string): Promise<string> {
 
 /** Everything the demo writes, children before parents; the built-in roles and territory kinds stay. */
 
-/** The demo's schedule of an event's kind: every item is written into one (plan 9e), so a missing one is a bug here. */
+/** The demo's schedule of an event's kind: every item is written into one, so a missing one is a bug here. */
 function scheduleOfDemo(
   schedules: Map<number, Record<ScheduleKind, number | null>>,
   eventId: number,
@@ -270,8 +270,8 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
     const config = MEETINGS[kind]
     const template = await prisma.eventTemplate.findFirstOrThrow({ where: { key: keys[kind], congregationId } })
     templateIds[kind] = template.id
-    // Its seeded repetition meets as the congregation does: the kind's own weekday and hours are neither read (8a-3a) nor
-    // written (8a-3b).
+    // Its seeded repetition meets as the congregation does: the kind's own weekday and hours are neither read nor
+    // written.
     await prisma.recurrenceRule.updateMany({
       where: { eventKindId: template.id, congregationId },
       data: { weekDay: config.weekDay, startTime: config.start, endTime: config.end },
@@ -346,7 +346,7 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
 }
 
 /**
- * Each meeting's repetition starts on its first meeting, as the backfill of spec §7 started it, so the job links the
+ * Each meeting's repetition starts on its first meeting, as the backfill started it, so the job links the
  * past meetings to their occurrences: seeding started it today.
  */
 async function anchorMeetingRepetitions(prisma: PrismaClient, congregationId: number, kindIds: number[]) {
@@ -404,7 +404,7 @@ async function writeMeetings(
   })
 
   // Each meeting's items go into its own schedules, made as the app makes them: the programme and the duties, drafts
-  // until a released meeting publishes them (an event has no status, D64). Each item carries the roles its template
+  // until a released meeting publishes them (an event has no status). Each item carries the roles its template
   // item allows, as its own copy (as when the app creates an event from its type), and its rooms come from the
   // schedule's own triggers (Item_room).
   const eventIds = events.map(event => event.id)
@@ -559,7 +559,7 @@ async function writeBoard(
     templates: ids.map(templateId => ({ templateId, parts: true, services: true })),
     groupBy: 'date',
   })
-  // A type and the one schedule it shows, as « Documents dynamiques » saves it since 6c.
+  // A type and the one schedule it shows, as « Documents dynamiques » saves it.
   const duties = (kindId: number, scheduleTemplateId: number) => ({
     kinds: [{ kindId, scheduleTemplateIds: [scheduleTemplateId], scheduleNames: [], scheduleKeys: [] }],
   })
@@ -600,8 +600,8 @@ async function writeBoard(
       },
       { title: 'Organigramme', dynamicType: 'organigram', sectionId: life, order: 11, showServices: false },
       // Last, so that the documents before them keep the ids the captures open them by.
-      // The kinds round B brought (D26): the field service meetings with where and how they meet, each one by group
-      // read by its group alone (D80); the witnessing points and the cleaning weeks with the group holding them.
+      // The kinds of the second design round: the field service meetings with where and how they meet, each one by group
+      // read by its group alone; the witnessing points and the cleaning weeks with the group holding them.
       {
         title: 'Réunions pour la prédication',
         dynamicType: 'events-list',
@@ -809,7 +809,7 @@ export async function seedDemoCongregation(
   })
   log(`  ✓ ${meetingCount} meetings, ${absences.length} absences, ${speakerRows.length} visiting speakers`)
 
-  // The kinds round B brought, their recurrences and the events the job creates ahead (D26). Drawn from a source of
+  // The kinds of the second design round, their recurrences and the events the job creates ahead. Drawn from a source of
   // their own: the rest of the congregation keeps its draws.
   const { timezone } = await prisma.congregation.findUniqueOrThrow({
     where: { id: congregationId },

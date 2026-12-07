@@ -274,9 +274,9 @@ model Member {
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   absences         Absence[]
-  // The events naming them in a « person » question (D60): a name, no assignment.
+  // The events naming them in a « person » question: a name, no assignment.
   eventFieldValues EventFieldValue[]
-  // The events, repetitions and kinds it is one of the chosen people of (spec D62).
+  // The events, repetitions and kinds it is one of the chosen people of.
   audienceOf       EventAudience[]
 
   @@unique([id, congregationId])
@@ -945,7 +945,7 @@ model PublisherGroup {
   responsibleId Int             @unique
   deputy        Member?         @relation("groupDeputy", fields: [deputyId], references: [id])
   deputyId      Int?            @unique
-  // The duties it holds (spec D13).
+  // The duties it holds.
   assignedItems Item[]          @relation("itemAssigneeGroup")
   audienceOf    EventAudience[]
 
@@ -1007,7 +1007,7 @@ model PioneerGoal {
 // Explicit pioneer enrolment — the *plan* half of the plan/actual split (actual =
 // PublisherActivity). One record per stint: who, which pioneer type, over what month
 // range, at what per-person monthly goal. Source of truth for pace, replacing the
-// per-month `type`-snapshot inference. See docs/development/specs/pioneer-enrolment.md.
+// per-month `type`-snapshot inference.
 model PioneerEnrolment {
   id       Int           @id @default(autoincrement())
   member   Member        @relation(fields: [memberId, congregationId], references: [id, congregationId], onDelete: Cascade)
@@ -1043,8 +1043,8 @@ model Event {
   description String   @default("")
   startDate   DateTime
   endDate     DateTime
-  // Whole days (D14, D59): startDate is its first day at 00:00 and endDate its last day at 23:59, in the congregation's
-  // zone, and no hours show. Copied from its kind at creation (D53); a single event may run longer than its kind.
+  // Whole days: startDate is its first day at 00:00 and endDate its last day at 23:59, in the congregation's
+  // zone, and no hours show. Copied from its kind at creation; a single event may run longer than its kind.
   allDay      Boolean  @default(false)
   // For its `audience` only (and whoever prepares it or is assigned on it), not for the whole congregation. Apart from
   // the rows: an audience whose groups, roles and people are all gone stays private.
@@ -1057,9 +1057,9 @@ model Event {
   // Its programme and duty schedules, each published on its own.
   schedules         Schedule[]
   attendance        Attendance?
-  // Its answers to its kind's questions (spec D15).
+  // Its answers to its kind's questions.
   fieldValues       EventFieldValue[]
-  // Who it is for when « restricted » (spec D35, D62).
+  // Who it is for when « restricted ».
   audience          EventAudience[]
 
   // Who prepared it: null for a meeting the job created that nobody has prepared yet, a restored event whose author did
@@ -1074,20 +1074,20 @@ model Event {
   // The repetition it stands for, and the repetition's day it stands for (kept when it is moved on its own): one event
   // per occurrence, a linked event always naming its day (Event_occurrence_check). A deleted repetition leaves its
   // events. A kind moved to another weekday in Réglages keeps its moved meetings on their former day here, until a
-  // repetition is changed from a date instead (spec §5.6).
+  // repetition is changed from a date instead.
   recurrenceRule   RecurrenceRule? @relation(fields: [recurrenceRuleId], references: [id], onDelete: SetNull)
   recurrenceRuleId Int?
   occurrenceDay    String?
-  // Changed on its own (D21): set by a restore of one that was, and from 7d-2d by a person changing one. Linking never
-  // sets it: an event at other hours than its repetition's stays an event of its own (user, 2026-12-02). While set, the
-  // event is not untouched: it does not move or go with its kind (spec §5.1a). A repetition letting go of its events
+  // Changed on its own: set by a restore of one that was, and from the repetition form on by a person changing one. Linking never
+  // sets it: an event at other hours than its repetition's stays an event of its own. While set, the
+  // event is not untouched: it does not move or go with its kind. A repetition letting go of its events
   // clears it.
   changedOnce      Boolean         @default(false)
-  // When it received its kind's schedules (D65, D71): set by whatever gives them, so the job never refills an event
+  // When it received its kind's schedules: set by whatever gives them, so the job never refills an event
   // whose schedules were removed on purpose: a person giving a programme, and the job giving its meetings theirs.
   schedulesGivenAt DateTime?
   // When a person first changed what it holds: an item, who may take it or holds it in a room, a schedule or its rooms,
-  // an answer (spec §5.1a, plan T13). Kept by the database (event_content_changed); a restore sets it last from the
+  // an answer. Kept by the database (event_content_changed); a restore sets it last from the
   // archive (restoreContentMarks, archive 2.39), the one write of the app. Unset on an untouched event. The system's own writes, which say so with `app.system_content`, leave it unset: the
   // recurring-events job giving its meetings their kind's schedules (asSystemContent).
   contentChangedAt DateTime?
@@ -1113,28 +1113,28 @@ model EventTemplate {
   // How its events count in attendance: 'none' | 'midweek' | 'weekend' | 'separate' (kept apart from averages and
   // the S-88, e.g. the Mémorial). Constrained in SQL by EventTemplate_attendanceKind_check.
   attendanceKind String  @default("none")
-  // Its events last whole days (D14, D59), `durationDays` of them by default, with no hours. Constrained in SQL:
+  // Its events last whole days, `durationDays` of them by default, with no hours. Constrained in SQL:
   // EventTemplate_durationDays_check (1 to 31, more than one only for whole days) and
-  // EventTemplate_attendance_one_day_check (a kind lasting several days is never counted, D23).
+  // EventTemplate_attendance_one_day_check (a kind lasting several days is never counted).
   wholeDays      Boolean @default(false)
   durationDays   Int     @default(1)
 
-  // The audience its new events and repetitions start with (spec D62), `restricted` apart from the rows as on an event.
+  // The audience its new events and repetitions start with, `restricted` apart from the rows as on an event.
   // Never on a midweek or weekend kind (EventTemplate_restricted_check).
   restricted Boolean         @default(false)
   audience   EventAudience[]
 
-  // Who answers for the kind (spec D54): decides the kind, creates and changes its events. Never a right on their
+  // Who answers for the kind: decides the kind, creates and changes its events. Never a right on their
   // schedules, which stay with each schedule template's responsible. None: « Gérer les programmes » alone.
   responsibleRole   Role? @relation("eventKindResponsible", fields: [responsibleRoleId], references: [id], onDelete: SetNull)
   responsibleRoleId Int?
 
   events            Event[]                     @relation("templateEvents")
-  // The schedule templates its events start with, in order: the event kind's suggestions (plan T2: this row is the kind).
+  // The schedule templates its events start with, in order: the event kind's suggestions (this row is the kind).
   scheduleTemplates EventKindScheduleTemplate[]
-  // The questions each of its events answers (spec D15, D59, D60), in order.
+  // The questions each of its events answers, in order.
   fields            EventKindField[]
-  // Its repetitions (spec D16, D55): the recurring-events job plans every one in force, each from its own terms. A kind's
+  // Its repetitions: the recurring-events job plans every one in force, each from its own terms. A kind's
   // own weekday and hours are no longer read to make one, except for an archive from before 2.34 (syncRecurringKinds).
   // Ended ones stay with their past events.
   rules             RecurrenceRule[]
@@ -1297,7 +1297,7 @@ model PartPreset {
   readerLabel          String?
   allowExternalSpeaker Boolean @default(false)
   // Whether a duty of this kind may go to a publisher group, or to free text (another congregation, an outside body),
-  // beside the roles allowed (spec D13, D61). Carried by the archive; nothing copies it onto template items yet.
+  // beside the roles allowed. Carried by the archive; nothing copies it onto template items yet.
   allowsGroup          Boolean @default(false)
   allowsText           Boolean @default(false)
 
@@ -1314,7 +1314,7 @@ model PartPreset {
   printsStudentSlip Boolean @default(false)
 
   // Seeded presets: `key` is immutable and the row cannot be deleted, matching
-  // the isSystemTemplate() convention on EventTemplate.
+  // the isSystemTemplate convention on EventTemplate.
   isSystem Boolean @default(false)
 
   templateItems        TemplateItem[]
@@ -1331,8 +1331,8 @@ model PartPreset {
   @@index([congregationId])
 }
 
-// A part or a duty of a schedule template (plan T12): one table for what were two. Each belongs to a schedule template
-// (D11: deleted with it). Programme columns stay at their defaults on a duty.
+// A part or a duty of a schedule template: one table for what were two. Each belongs to a schedule template
+// (deleted with it). Programme columns stay at their defaults on a duty.
 model TemplateItem {
   id                   Int     @id @default(autoincrement())
   name                 String
@@ -1346,12 +1346,12 @@ model TemplateItem {
   allowExternalSpeaker Boolean @default(false)
   speakerLabel         String?
   readerLabel          String?
-  // Whether this duty may go to a publisher group, or to free text (spec D61): copied onto each meeting's item when the
+  // Whether this duty may go to a publisher group, or to free text: copied onto each meeting's item when the
   // meeting is created.
   allowsGroup          Boolean @default(false)
   allowsText           Boolean @default(false)
 
-  // Its schedule template (its type's, or one it shares): a template item goes with it (D11).
+  // Its schedule template (its type's, or one it shares): a template item goes with it.
   scheduleTemplate   ScheduleTemplate @relation(fields: [scheduleTemplateId], references: [id], onDelete: Cascade)
   scheduleTemplateId Int
   preset             PartPreset?       @relation(fields: [presetId], references: [id], onDelete: SetNull)
@@ -1386,7 +1386,7 @@ model TemplateItemAllowedRole {
   @@index([congregationId])
 }
 
-// A part or a duty of one event's schedule (plan T12): one table for what were two. Each belongs to its schedule.
+// A part or a duty of one event's schedule: one table for what were two. Each belongs to its schedule.
 model Item {
   id           Int     @id @default(autoincrement())
   name         String  @default("")
@@ -1403,7 +1403,7 @@ model Item {
 
   event      Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
   eventId    Int
-  // Through (scheduleId, eventId): the schedule goes with the item (NOT NULL since PR 9e-2).
+  // Through (scheduleId, eventId): the schedule goes with the item (NOT NULL).
   schedule   Schedule @relation(fields: [scheduleId, eventId], references: [id, eventId], onDelete: Cascade)
   scheduleId Int
 
@@ -1421,7 +1421,7 @@ model Item {
   externalSpeaker      ExternalSpeaker? @relation(fields: [externalSpeakerId], references: [id], onDelete: SetNull)
   externalSpeakerId    Int?
   // A duty held by a publisher group, or by free text (another congregation, an outside body), instead of a person
-  // (spec D13). At most one of assigneeId, assigneeGroupId and assigneeText (Item_assignee_check). A deleted group
+  //. At most one of assigneeId, assigneeGroupId and assigneeText (Item_assignee_check). A deleted group
   // leaves the duty open.
   allowsGroup          Boolean          @default(false)
   allowsText           Boolean          @default(false)
@@ -1476,7 +1476,7 @@ model ScheduleTemplate {
   kind String
 
   // Its holders, every seat of the role (the leader and the deputies alike), fill, publish and change the schedules made
-  // from it (D7, D38), never the events they sit on (D54).
+  // from it, never the events they sit on.
   responsibleRole   Role? @relation("scheduleTemplateResponsible", fields: [responsibleRoleId], references: [id], onDelete: SetNull)
   responsibleRoleId Int?
 
@@ -1500,7 +1500,7 @@ model ScheduleTemplate {
 model EventKindScheduleTemplate {
   id Int @id @default(autoincrement())
 
-  // The event kind: today's EventTemplate row, which becomes the kind in place (plan T2).
+  // The event kind: today's EventTemplate row, which becomes the kind in place.
   eventKind   EventTemplate @relation(fields: [eventKindId], references: [id], onDelete: Cascade)
   eventKindId Int
 
@@ -1509,7 +1509,7 @@ model EventKindScheduleTemplate {
 
   order Int @default(0)
 
-  // D59: its duties are filled in the event form (« Dans le formulaire »), like the kind's questions.
+  // Its duties are filled in the event form (« Dans le formulaire »), like the kind's questions.
   inForm Boolean @default(false)
 
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
@@ -1552,13 +1552,13 @@ model Schedule {
   // The items' composite foreign key points here, so an item's schedule is always one of its event's.
   @@unique([id, eventId])
   @@unique([id, congregationId])
-  // At most one programme per event (D9).
+  // At most one programme per event.
   @@unique([eventId], map: "Schedule_programme_eventId_key", where: raw("kind = 'programme'"))
   @@index([eventId])
   @@index([scheduleTemplateId])
 }
 
-/// A programme schedule template's rooms (parallel rooms spec, docs/product/events.md#rooms): places where
+/// A programme schedule template's rooms (docs/product/events.md#rooms): places where
 /// parts can happen at the same time. `key: 'main'` is the main room, created with the template; its name stays null
 /// until someone names it, and reads « Salle principale » in the reader's language.
 model ScheduleTemplateRoom {
@@ -1607,7 +1607,7 @@ model ScheduleRoom {
 }
 
 /// The rooms a template item is held in: the main room alone for the whole congregation, several in parallel. The item
-/// rooms of a template item, held in the main room alone for the whole congregation, several in parallel (plan 9c).
+/// rooms of a template item, held in the main room alone for the whole congregation, several in parallel.
 model TemplateItemRoom {
   templateItem   TemplateItem         @relation(fields: [templateItemId], references: [id], onDelete: Cascade)
   templateItemId Int
@@ -1847,7 +1847,7 @@ model DemoSignInToken {
   @@index([congregationId])
 }
 
-// A question an event kind asks of each of its events (spec D15, D59, D60): « Lieu », « Format »… Removed, its answers
+// A question an event kind asks of each of its events: « Lieu », « Format »… Removed, its answers
 // go with it.
 model EventKindField {
   id Int @id @default(autoincrement())
@@ -1861,7 +1861,7 @@ model EventKindField {
   // A choice's options, in order; empty for the other types.
   options         String[] @default([])
   order           Int      @default(0)
-  // Whether board documents show its answer, on screen and on paper (D15).
+  // Whether board documents show its answer, on screen and on paper.
   showOnDocuments Boolean  @default(true)
 
   values EventFieldValue[]
@@ -1876,8 +1876,8 @@ model EventKindField {
   @@index([eventKindId])
 }
 
-// An event's answer to one of its kind's questions (D15). A « person » answer names a member, with no assignment and no
-// notice (D60); a deleted member leaves no answer.
+// An event's answer to one of its kind's questions. A « person » answer names a member, with no assignment and no
+// notice; a deleted member leaves no answer.
 model EventFieldValue {
   id Int @id @default(autoincrement())
 
@@ -1904,7 +1904,7 @@ model EventFieldValue {
   @@index([memberId])
 }
 
-// A repetition (spec D16, D55): an event kind's events every week on one weekday, at its hours, from a local day until
+// A repetition: an event kind's events every week on one weekday, at its hours, from a local day until
 // another when set. The recurring-events job creates its events two months ahead. Goes with its kind.
 model RecurrenceRule {
   id Int @id @default(autoincrement())
@@ -1916,19 +1916,19 @@ model RecurrenceRule {
   weekDay        Int
   startTime      String
   endTime        String
-  // Its events' name when set, else the kind's (D34): the job names the events it creates so.
+  // Its events' name when set, else the kind's: the job names the events it creates so.
   name           String?
-  // To be copied onto each event it creates: its answers to the kind's questions (D55) and the in-form schedules'
-  // assignees (D59). Empty, and not read yet.
+  // To be copied onto each event it creates: its answers to the kind's questions and the in-form schedules'
+  // assignees. Empty, and not read yet.
   fieldValues    Json    @default("{}")
   assignees      Json    @default("{}")
-  // Local days `YYYY-MM-DD`, inclusive (D20); no end while open-ended.
+  // Local days `YYYY-MM-DD`, inclusive; no end while open-ended.
   validFrom      String
   validUntil     String?
   // How far its events exist or were deliberately left out, like the kind's own mark, which the job keeps raising
-  // beside it while an older worker may still read it (spec §7).
+  // beside it while an older worker may still read it.
   generatedUntil String?
-  // The audience copied onto each event it creates (spec D55, D62), `restricted` apart from the rows as on an event.
+  // The audience copied onto each event it creates, `restricted` apart from the rows as on an event.
   restricted     Boolean @default(false)
 
   audience EventAudience[]
@@ -1944,7 +1944,7 @@ model RecurrenceRule {
   @@index([eventKindId])
 }
 
-// One group, role or person an event is for, or a repetition's events, or a kind's new events (spec D35, D62): exactly
+// One group, role or person an event is for, or a repetition's events, or a kind's new events: exactly
 // one holder (EventAudience_holder_check) and one of the three (EventAudience_audience_check). A role is read at the time
 // of reading. It goes with its group, role or person; the holder stays `restricted`.
 model EventAudience {

@@ -8,7 +8,7 @@ import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 import { setItemPeople } from '~/tests/helpers/part-people'
 
 // The demo seed's publisher login (a sister) gets a demonstration another sister held (giveStudentPart), written where the app reads it:
-// on the part's room row (parallel rooms R5), kept when the seed lets the items' people go. A released midweek meeting
+// on the part's room row, kept when the seed lets the items' people go. A released midweek meeting
 // in a week, written as the seed writes it, rolled back.
 
 const testDb = new PrismaClient({
