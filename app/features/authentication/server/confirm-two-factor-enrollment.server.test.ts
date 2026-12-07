@@ -48,14 +48,15 @@ type Row = {
 // One in-memory account row, shared by the enrolment and the login challenge: the conditional update honours the
 // whole `OR` of the step rule, and an increment moves the epoch.
 function rowDb(row: Row) {
+  const fields = row as unknown as Record<string, unknown>
   const matches = (where: Record<string, unknown>) => {
     const clauses = (where.OR as Record<string, unknown>[] | undefined) ?? [where]
     return clauses.some(clause =>
       Object.entries(clause).every(([key, condition]) => {
-        const value = row[key as keyof Row]
+        const value = fields[key]
         if (condition === null) return value === null
         if (typeof condition === 'object' && condition !== null && 'lt' in condition) {
-          return value !== null && value < (condition.lt as number)
+          return typeof value === 'number' && value < (condition.lt as number)
         }
         return value === condition
       }),
@@ -64,9 +65,9 @@ function rowDb(row: Row) {
   const apply = (data: Record<string, unknown>) => {
     for (const [key, value] of Object.entries(data)) {
       if (typeof value === 'object' && value !== null && 'increment' in value) {
-        row[key as keyof Row] = (row[key as keyof Row] as number) + (value.increment as number)
+        fields[key] = (fields[key] as number) + (value.increment as number)
       } else {
-        Object.assign(row, { [key]: value })
+        fields[key] = value
       }
     }
   }
@@ -125,6 +126,7 @@ describe('confirmTwoFactorEnrollment', () => {
 describe('confirmTwoFactorEnrollment spends the step it confirms with', () => {
   it('a code confirms at its step, and the same code cannot then pass the login challenge', async () => {
     const row: Row = {
+      active: true,
       twoFactorSecret: 'enc(THESECRET)',
       twoFactorEnabledAt: null,
       twoFactorLastStep: null,
@@ -145,6 +147,7 @@ describe('confirmTwoFactorEnrollment spends the step it confirms with', () => {
 
   it('confirms nothing when the step is already spent', async () => {
     const row: Row = {
+      active: true,
       twoFactorSecret: 'enc(THESECRET)',
       twoFactorEnabledAt: null,
       twoFactorLastStep: 100,
