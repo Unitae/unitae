@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// The meeting page's rooms (parallel rooms R4, board « TourA-Salles-Reunion »): a part held in several rooms is one
+// The meeting page's rooms (board « TourA-Salles-Reunion »): a part held in several rooms is one
 // line, then a line per room with its people. Read alike on a meeting of copies (an item per room) and on the same
 // meeting with one item and a row per room; the copies that join a part are named, for the page to show them once.
 // Paul in the main room, Marc in « Salle B ». In a congregation of its own, rolled back.

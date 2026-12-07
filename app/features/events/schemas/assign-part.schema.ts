@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const assignPartSchema = z.object({
-  // The item's id (plan T12).
+  // The item's id.
   itemId: z.string().optional(),
   speakerType: z.enum(['internal', 'external']).default('internal'),
   assigneeId: z

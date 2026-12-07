@@ -336,7 +336,7 @@ describe('listDelegatableRoles (integration)', () => {
   it('returns a personal (isSinglePerson) role', async () => {
     // The whole point of the feature: a «Responsable …» post, seated once in the organigram
     // with automatic handover, is the best answer to "who runs this programme". Reusing
-    // `accountAssignableRole()` here would silently drop exactly these.
+    // `accountAssignableRole` here would silently drop exactly these.
     const personal = await withScope(congregationId, tx =>
       createRole(tx, congregationId, userId, {
         name: `Responsable VCM ${ts}`,

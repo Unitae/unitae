@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { DynamicType } from '~/features/display-board/model/dynamic-document.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A meeting may hold several duties schedules (user, 2026-11-27): a programme document shows those its settings choose,
+// A meeting may hold several duties schedules: a programme document shows those its settings choose,
 // each under its name. A meeting with « Sono » (unnamed, from the template « Sono ») and « Nettoyage », both published.
 // In a congregation of its own, rolled back.
 

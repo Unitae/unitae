@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Permission } from '~/shared/types/permission'
 
-// « Créer un nouvel évènement » (D74): who may create which kind, and what each refusal answers. An event's answers to its
-// kind's questions are saved in the transaction that creates it (D15, D60): a refused answer rolls the creation back and
+// « Créer un nouvel évènement »: who may create which kind, and what each refusal answers. An event's answers to its
+// kind's questions are saved in the transaction that creates it: a refused answer rolls the creation back and
 // names its question. The scope is a fake transaction that commits only when its work returns.
 
 const state = vi.hoisted(() => ({
@@ -118,7 +118,7 @@ describe('creating a single meeting with its answers', () => {
     expect(state.outcome).toBe('rolled back')
   })
 
-  // Any kind's event takes the hours or last day the form gives it (D74, user 2026-12-02).
+  // Any kind's event takes the hours or last day the form gives it.
   it('hands the hours to the creation, a cleared one as cleared and the last day not sent as unset', async () => {
     await respond(() => submit({ mode: 'single', templateId: '3', day: '2099-03-04', startTime: '18:00', endTime: '' }))
     expect(state.created).toEqual([
@@ -158,7 +158,7 @@ describe('creating a single meeting with its answers', () => {
     expect(state.created).toEqual([])
   })
 
-  // D59: a kind filling a schedule in the event form opens that form, where its duties are given next.
+  // A kind filling a schedule in the event form opens that form, where its duties are given next.
   it('goes to « Modifier la réunion » when its kind fills a schedule there', async () => {
     state.fillsInForm = true
     const response = await respond(post)
@@ -169,7 +169,7 @@ describe('creating a single meeting with its answers', () => {
 })
 
 describe('who creates what', () => {
-  // D54: a kind's own responsible creates its events, no other kind's, and no « Autre évènement ».
+  // A kind's own responsible creates its events, no other kind's, and no « Autre évènement ».
   it.each([
     ['another kind', { mode: 'single', templateId: '4', day: '2099-03-04' }],
     [
@@ -214,7 +214,7 @@ describe('the day the page opens on', () => {
   it.each([
     ['a coming Monday', '?day=2026-12-07', '2026-12-07'],
     ['the Monday of the week under way, already past: today', '?day=2026-11-30', '2026-12-02'],
-    // Only its save refuses it (user, 2026-12-03).
+    // Only its save refuses it.
     ['the Monday of a week gone by', '?day=2026-11-23', '2026-11-23'],
     ['no real day', '?day=2026-02-30', null],
     ['no day', '', null],

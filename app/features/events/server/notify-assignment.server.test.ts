@@ -93,7 +93,7 @@ describe('notifyAssignment', () => {
 
     await notifyAssignment(db, CTX, { type: 'programme.assignment.assigned', memberId: 55, role: 'speaker' })
 
-    // With the item, so a document choosing its schedules (6c) is the one listing it.
+    // With the item, so a document choosing its schedules is the one listing it.
     expect(resolveProgrammeLink).toHaveBeenCalledWith(db, { id: 1, templateId: 9 }, 42, 100)
     const call = vi.mocked(notify).mock.calls[0][1]
     expect(call.payload).toMatchObject({ link: '/board/dynamic/7/viewer?eventId=1' })
@@ -130,7 +130,7 @@ describe('notifyAssignment', () => {
 })
 
 describe('dispatchAssignmentDiffs', () => {
-  // The item's own schedule decides (plan §10, 5b): published by default here.
+  // The item's own schedule decides: published by default here.
   const scheduleOfItem = (status: string | null) =>
     vi
       .mocked(db.item.findFirst)

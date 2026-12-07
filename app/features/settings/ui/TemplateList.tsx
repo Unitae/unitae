@@ -12,14 +12,14 @@ export interface TemplateRow {
   key: string
   name: string
   color: string
-  /** When it takes place, as its repetitions say (D77). */
+  /** When it takes place, as its repetitions say. */
   habit: KindHabit
-  /** A type made of whole days, and how many (D14): no hours. */
+  /** A type made of whole days, and how many: no hours. */
   wholeDays: boolean
   durationDays: number
   parts: number
   services: number
-  /** The type's own responsible role (D54); none leaves it to « Gérer les programmes ». */
+  /** The type's own responsible role; none leaves it to « Gérer les programmes ». */
   responsible: { id: number; key: string; name: string | null } | null
 }
 
@@ -67,7 +67,7 @@ function TemplateName({
   return (
     <td className={cellClass}>
       <Link
-        // It opens in the side panel (6b-2b), keeping the page's other parameters out.
+        // It opens in the side panel, keeping the page's other parameters out.
         to={`/settings/templates?type=${row.id}`}
         aria-current={selected ? 'true' : undefined}
         data-row-primary

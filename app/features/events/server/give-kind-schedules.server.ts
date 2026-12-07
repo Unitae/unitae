@@ -19,8 +19,8 @@ type GivingContext = { congregationId: number; timeZone: string; today: string }
 /**
  * A meeting still waiting for its kind's schedules: one the job made with no author, never given them
  * (`schedulesGivenAt`, so one whose schedules were removed on purpose is never refilled), nothing a person changed
- * (`contentChangedAt`), no counts, holding no schedule, from today on. One changed on its own (`changedOnce`, D21) is
- * given them too: its day or hours moved, it is still the job's empty meeting (D71 « existing job-made empty
+ * (`contentChangedAt`), no counts, holding no schedule, from today on. One changed on its own (`changedOnce`) is
+ * given them too: its day or hours moved, it is still the job's empty meeting (« existing job-made empty
  * meetings »), and giving them as the system changes neither.
  */
 function waitingFor({ congregationId, timeZone, today }: GivingContext) {
@@ -48,9 +48,8 @@ export async function waitingKindIds(db: TransactionClient, ctx: GivingContext):
 }
 
 /**
- * The recurring-events job's meetings receive their kind's schedules (D65), those it made before this step too (D71),
- * as the system (asSystemContent): the giving leaves them unmarked, so one untouched still moves and goes with its kind
- * (spec §5.1a). Run by the job after it creates its meetings, in the same transaction; which meetings, waitingFor says.
+ * The recurring-events job's meetings receive their kind's schedules, those it made before this step too,
+ * as the system (asSystemContent): the giving leaves them unmarked, so one untouched still moves and goes with its kind. Run by the job after it creates its meetings, in the same transaction; which meetings, waitingFor says.
  * A kind with nothing to give leaves its meetings bare, `schedulesGivenAt` unset, so they receive its schedules once it
  * has some.
  *
@@ -86,7 +85,7 @@ export async function giveKindSchedules(
     await asSystemContent(db, async () => {
       for (const meeting of meetings) {
         await writeKindSchedules(db, kind, meeting.id, congregationId)
-        // Its repetition's people in its in-form duties, a schedule they fill entirely published (D55, D68, D72).
+        // Its repetition's people in its in-form duties, a schedule they fill entirely published.
         published.push(...(await giveRuleAssignees(db, meeting.id, congregationId)))
       }
     })

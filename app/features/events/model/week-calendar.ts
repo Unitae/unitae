@@ -14,7 +14,7 @@ export function calendarWeek(asked: string | null, today: string): string {
 }
 
 /**
- * What a block says of its schedules, from the reader's own row (D64, §6.1): dashed while a schedule they see is a
+ * What a block says of its schedules, from the reader's own row: dashed while a schedule they see is a
  * draft, or while the event itself, holding none, awaits publishing; grey while they see none. A schedule hidden from
  * them changes neither, so the calendar never tells that a draft exists.
  */
@@ -36,14 +36,14 @@ interface CalendarRow {
   kind: { id: number } | null
   startDate: Date | string
   endDate: Date | string
-  /** Whole days (D14): in the band, never in the hours. */
+  /** Whole days: in the band, never in the hours. */
   allDay: boolean
   schedules: readonly { published: boolean }[]
 }
 
 /**
- * The events a block stands for: one, or several for groups merged (§6.1), each with its groups. Alone, an event names
- * no group: nothing marks an event that is not for everyone (D81).
+ * The events a block stands for: one, or several for groups merged, each with its groups. Alone, an event names
+ * no group: nothing marks an event that is not for everyone.
  */
 export type Together<T> = { row: T; groups: readonly string[] }[]
 
@@ -104,7 +104,7 @@ function mergeKey(row: Pick<CalendarRow, 'kind' | 'name' | 'startDate' | 'endDat
 
 /**
  * The groups of the events that merge into one block, and of no other: the page is sent only the groups it names, so
- * an event for groups shown alone tells no reader whom it is for (D81). The type is in the key, so filtering by type
+ * an event for groups shown alone tells no reader whom it is for. The type is in the key, so filtering by type
  * never splits a block.
  */
 export function mergedGroups(
@@ -122,7 +122,7 @@ export function mergedGroups(
 }
 
 /**
- * The events as blocks: those of the same type, name, start and end, each for groups only, become one block (§6.1, D66:
+ * The events as blocks: those of the same type, name, start and end, each for groups only, become one block (
  * « 2 groupes : NORD, SUD »); every other event is a block of its own.
  */
 function blocksOf<T extends CalendarRow>(rows: readonly T[], groupsOf: ReadonlyMap<number, readonly string[]>) {
@@ -153,7 +153,7 @@ function blockMarks<T extends CalendarRow>(together: Together<T>): CalendarMarks
 }
 
 /**
- * The week as the calendar draws it (§6.1, TourB-Calendrier): events of whole days in the band across the top, each on
+ * The week as the calendar draws it (TourB-Calendrier): events of whole days in the band across the top, each on
  * the first lane free over its days; events of hours in the day they start on, at their wall-clock hours in the
  * congregation's zone, those overlapping side by side; events for groups at the same hours as one block. An event of
  * hours never leaves its day: one going past midnight, whether stored ending the next day or (a type of hours crossing
@@ -268,7 +268,7 @@ export interface AgendaDay<T> {
 }
 
 /**
- * The week on a phone (user, 2026-12-04): its days one under the other, only those holding something. An event of whole
+ * The week on a phone: its days one under the other, only those holding something. An event of whole
  * days shows on its first day in the week, never again on the days it goes on; the blocks keep their order by hour.
  */
 export function agendaDays<T>(week: Pick<WeekCalendar<T>, 'days' | 'band' | 'timed'>): AgendaDay<T>[] {

@@ -38,7 +38,7 @@ function refuseHours(value: { startTime?: string; endTime?: string }, ctx: z.Ref
 }
 
 /**
- * A new repetition's rhythm and name (spec D20, D55; plan 7d-2d): its weekday, its hours on a kind of hours (a kind of
+ * A new repetition's rhythm and name: its weekday, its hours on a kind of hours (a kind of
  * whole days has none), its first day and, when it has one, its last. Its answers and people are read beside it.
  */
 export function repetitionCreationSchema({ wholeDays }: { wholeDays: boolean }) {
@@ -60,7 +60,7 @@ export function repetitionCreationSchema({ wholeDays }: { wholeDays: boolean }) 
 }
 
 /**
- * A repetition's change (spec D57; plan 7d-3a): its weekday, hours and name as they become from `from` on, and whether
+ * A repetition's change: its weekday, hours and name as they become from `from` on, and whether
  * the prepared events follow. Its answers and people are read beside it.
  */
 export function repetitionChangeSchema({ wholeDays }: { wholeDays: boolean }) {

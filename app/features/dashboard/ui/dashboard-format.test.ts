@@ -26,7 +26,7 @@ describe('formatMeetingWhen', () => {
     expect(formatMeetingWhen(new Date(Date.UTC(2026, 10, 12, 18, 0)), PARIS)).toBe('jeu. 12 nov. · 19:00')
   })
 
-  // Whole days have no hours (D14): their day, or their first and last, never « 00:00 ».
+  // Whole days have no hours: their day, or their first and last, never « 00:00 ».
   it('gives whole days their days, never a time', () => {
     const start = new Date(Date.UTC(2026, 11, 6, 23, 0))
     expect(formatMeetingWhen(start, PARIS, { allDay: true, endDate: new Date(Date.UTC(2026, 11, 7, 22, 59)) })).toBe(

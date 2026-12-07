@@ -13,16 +13,16 @@ export type TemplateScheduleRow = Pick<ScheduleTemplateView, 'id' | 'title' | 'd
   Partial<Pick<ScheduleTemplateView, 'suggestedBy'>> & {
     /** A candidate it would refuse: unnamed beside the unnamed services template the type uses. */
     unavailable?: 'unnamed'
-    /** A duties template the type uses: whether its duties are filled in the event form (D59). None for a programme. */
+    /** A duties template the type uses: whether its duties are filled in the event form. None for a programme. */
     inForm?: boolean
   }
 
-// Its sort, and for a template it may come to use the types using it: no responsible nor contents (user, 2026-11-30).
+// Its sort, and for a template it may come to use the types using it: no responsible nor contents.
 const rowLine = (row: TemplateScheduleRow) => [row.detail, row.suggestedBy].filter(Boolean).join(' · ')
 
 /**
  * The schedule templates a meeting type uses (« TourA-Reglages-Types »'s « Plannings »), in their order. Whoever may
- * edit the type (a templates' manager, or the type's own responsible, D70) adds one (« Utiliser un modèle »: one
+ * edit the type (a templates' manager, or the type's own responsible) adds one (« Utiliser un modèle »: one
  * programme, any duties templates, each a schedule of its own on new meetings), removes one and moves it up or down.
  * A manager also opens each in « Modèles de planning », where its parts or services are set; the type's responsible,
  * who cannot open that page, is told whom to ask.
@@ -34,7 +34,7 @@ export function TemplateSchedules({
   editable,
   manager,
 }: {
-  /** The type whose templates these are: the list's action writes it (6b-2b). */
+  /** The type whose templates these are: the list's action writes it. */
   typeId: number
   rows: TemplateScheduleRow[]
   /** The templates it may come to use: a programme one while it uses none, every duties template it does not use. */
@@ -256,7 +256,7 @@ function RowText({ row }: { row: TemplateScheduleRow }) {
 }
 
 /**
- * « Dans le formulaire » (D59), saved at once by its own fetcher: it shows the value asked while saving and is never
+ * « Dans le formulaire », saved at once by its own fetcher: it shows the value asked while saving and is never
  * disabled meanwhile, like « Afficher l’assistance »; several switches save side by side. A reader who may not change
  * the type sees it read-only.
  */

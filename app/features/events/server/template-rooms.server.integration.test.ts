@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A programme template's rooms (parallel rooms, phase R2): declared once, named, renamed, deleted; and the rooms a
+// A programme template's rooms (parallel rooms): declared once, named, renamed, deleted; and the rooms a
 // part is held in, the main room always among them when there are several. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
@@ -54,7 +54,7 @@ async function inTemplate(fn: (fixture: Fixture) => Promise<void>) {
         await tx.scheduleTemplate.create({ data: { name: `${stamp}-o`, kind: 'programme', congregationId } })
       ).id
       const kindId = (await tx.eventTemplate.create({ data: { name: stamp, key: `${stamp}-k`, congregationId } })).id
-      // A part of the template: its item, in the schedule template (the room writers take the item's id, plan 9c).
+      // A part of the template: its item, in the schedule template (the room writers take the item's id).
       const partId = (
         await tx.templateItem.create({
           data: { name: 'Lecture', section: 'Joyaux', order: 1, scheduleTemplateId, congregationId },

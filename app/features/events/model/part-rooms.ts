@@ -1,8 +1,8 @@
 import { roomLabel } from '~/features/events/model/part-places'
 
-// Parallel rooms (docs/product/events.md#rooms), phase R3: the one reading of a programme's parts in
+// Parallel rooms (docs/product/events.md#rooms), the one reading of a programme's parts in
 // their rooms, whatever the shape the writers left. Today a part held in several rooms is a copy per room (same
-// schedule, section, order and name), each copy with its one room row; from R4 it is one item with a row per room.
+// schedule, section, order and name), each copy with its one room row; from the rooms change it is one item with a row per room.
 // Both read as one part with a line per room, and so does a part for everyone (its one row, in the main room).
 
 /** A room row of a meeting part, as the readers include it (`ITEM_ROOMS`). */
@@ -40,7 +40,7 @@ export interface RoomLine {
   /** Its place among the schedule's rooms, the main room 0. */
   roomOrder: number
   isMain: boolean
-  /** The item this room's people are written on: one per copy today, the same for every room from R4. */
+  /** The item this room's people are written on: one per copy today, the same for every room from . */
   itemId: number
   /** The room row's id, when read. */
   rowId: number | null
@@ -177,8 +177,8 @@ function withRowPeople<T extends RowPeople>(item: T, row: ItemRoomRow): T {
 
 /**
  * A programme's items as copies, for a reader that draws them (the board and its PDF, which join copies sharing an
- * order): an item with one room keeps its place (a copy's track) and takes its row's people, which R4's writers write
- * alone (no dual-write); an item with a row per room (R4's shape) becomes one copy per room, with that room's name,
+ * order): an item with one room keeps its place (a copy's track) and takes its row's people, which the writers write
+ * alone (no dual-write); an item with a row per room (the one-item-per-room shape) becomes one copy per room, with that room's name,
  * place and people. A line other than the main room's takes its row's id, negated, so it never reads as an item's: such
  * a reader keys lines by id and acts on none.
  */
@@ -245,9 +245,9 @@ interface MainRoomRow {
 }
 
 /**
- * A part as its main room holds it, for a reader of one line per part (the meeting page's data, the archive, until R4
- * draws rooms): its one row's people and conflict (a copy, in whatever room), or its main room's row of several, in the
- * place of the item's, which R4's writers stop updating (no dual-write); its rows left out, the shape it always had.
+ * A part as its main room holds it, for a reader of one line per part (the meeting page's data, the archive, until the
+ * page draws rooms): its one row's people and conflict (a copy, in whatever room), or its main room's row of several, in the
+ * place of the item's, which the writers stop updating (no dual-write); its rows left out, the shape it always had.
  */
 export function asItsMainRoom<T extends RowPeople & { rooms?: MainRoomRow[] }>(item: T): Omit<T, 'rooms'> {
   const { rooms, ...rest } = item
@@ -278,7 +278,7 @@ export function roomBeingAssigned<R extends { roomId: number; room: { key: strin
   return rows.length === 1 ? rows[0] : (rows.find(row => row.room.key === 'main') ?? rows[0])
 }
 
-/** Whether two rooms are the same across meetings: the main room by key, another by its name (user default, R4). */
+/** Whether two rooms are the same across meetings: the main room by key, another by its name (the main room by key, another by its name). */
 export function isSameRoom(
   a: { key: string | null; name: string | null },
   b: { key: string | null; name: string | null },
@@ -292,7 +292,7 @@ interface AssignmentRow {
   assigneeId: number | null
   assistantId?: number | null
   hasConflict: boolean
-  /** Its room, read for notices to name it (R4). */
+  /** Its room, read for notices to name it. */
   room?: { name: string | null; key: string | null }
 }
 
@@ -310,7 +310,7 @@ export const noticePartName = (name: string, room?: NoticeRoom | null) => {
 }
 
 /**
- * Who holds each room of each item and whether it is flagged, for publishing (R4): a line per room row, its people and
+ * Who holds each room of each item and whether it is flagged, for publishing: a line per room row, its people and
  * conflict in the place of the item's, under the item's own id (release checks and notices act on items, never on a
  * room line); an item without rows (a service, an item written before rooms) is a line of its own.
  */

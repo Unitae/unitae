@@ -29,7 +29,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const event = await findProgrammeEvent(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
 
-    // « Gérer », or its kind's own responsible (D54).
+    // « Gérer », or its kind's own responsible.
     if (!(await canDeleteEvent(db, can, currentUser.id, event, congregationId))) {
       throw redirect('/programs')
     }

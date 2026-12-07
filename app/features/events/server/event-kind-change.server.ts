@@ -19,7 +19,7 @@ import { canChangeSchedule, deleteSchedule } from './schedule-changes.server'
 import { canChangeEvent, canChangeEventsOfKind, scheduleRightsFor } from './schedule-rights.server'
 import { templateCountsOf } from './template-item-reads.server'
 
-// « Changer le type » (D40, plan T5): the meeting moves to another kind and takes its name. The schedules it keeps stay
+// « Changer le type »: the meeting moves to another kind and takes its name. The schedules it keeps stay
 // as they are, with their responsible; the ones removed go with their items, their published assignees told
 // « Attribution annulée » after commit, about the meeting as they knew it; the new kind's suggestions chosen are added,
 // as « Ajouter un planning » does. One schedule of each kind at most, so a second programme only once the old one goes.
@@ -39,7 +39,7 @@ export interface KindChange {
 
 /**
  * Why a change is refused though the caller may make it: a meeting of several days moved onto a kind counted in
- * attendance, whose events last one day (`counted`, D23); two programmes, or a template the meeting keeps added again
+ * attendance, whose events last one day (`counted`); two programmes, or a template the meeting keeps added again
  * (`kind-held`); a template the kind does not suggest, or that brings nothing of its kind (`not-suggested`); or a
  * meeting that changed since the dialog listed its schedules (`stale`).
  */
@@ -81,7 +81,7 @@ export async function kindChangeOptions(
     select: { id: true, templateId: true, schedules: { select: { id: true, kind: true, status: true } } },
   })
   if (event == null || !(await canChangeEvent(db, can, userId, event, congregationId))) return []
-  // A programme it holds out of the caller's sight (D45) stays (D40): the dialog, which never shows it, offers no other.
+  // A programme it holds out of the caller's sight stays: the dialog, which never shows it, offers no other.
   const holdsHiddenProgramme = (await hiddenFrom(db, can, userId, event, congregationId)).some(
     schedule => schedule.kind === ScheduleKind.Programme,
   )
@@ -131,7 +131,7 @@ type ChangedKind =
   | null
 
 /**
- * Moves the event to another kind (D40). Null when the event or the kind is not the congregation's. `refused` for a
+ * Moves the event to another kind. Null when the event or the kind is not the congregation's. `refused` for a
  * kind it would not offer, or for whoever may not change events of both kinds, delete each schedule removed
  * (canChangeSchedule) and add each one chosen (canAddSchedule); then a reason when the result would hold two schedules
  * of one kind, a template the kind does not suggest or that brings nothing, or when the meeting holds a schedule the
@@ -149,7 +149,7 @@ export async function changeEventKind(
   const locked = await lockForChange(db, eventId, change.kindId, congregationId)
   if (locked == null) return null
   const { event, kind } = locked
-  // A draft hidden from the caller (D45) never reached the dialog: it stays, as every schedule does by default (D40).
+  // A draft hidden from the caller never reached the dialog: it stays, as every schedule does by default.
   const hidden = (await hiddenFrom(db, can, userId, event, congregationId)).map(schedule => schedule.id)
   const asked = { ...change, keep: [...new Set([...change.keep, ...hidden.filter(id => !change.remove.includes(id))])] }
 
@@ -173,11 +173,11 @@ export async function changeEventKind(
     logger.warn('kind change refused', { eventId, kindId: kind.id, offered, userId, congregationId })
     return { refused: true }
   }
-  // A kind counted in attendance lasts one day (D23), and so do its events (user, 2026-11-30).
+  // A kind counted in attendance lasts one day, and so do its events.
   const reason =
     kind.attendanceKind !== 'none' && spansSeveralDays(event)
       ? 'counted'
-      : // One counted for the averages is for everyone: opening a private event by its kind is refused (D80).
+      : // One counted for the averages is for everyone: opening a private event by its kind is refused.
         countsInAverages(parseAttendanceKind(kind.attendanceKind)) &&
           (await audienceOf(db, { eventId }, congregationId))?.restricted === true
         ? 'restricted'
@@ -245,7 +245,7 @@ async function lockForChange(db: TransactionClient, eventId: number, kindId: num
   )
   await db.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ANY(${kindIds}) AND "congregationId" = ${congregationId} ORDER BY "id" FOR UPDATE`
   await db.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} AND "congregationId" = ${congregationId} FOR UPDATE`
-  // Read once its row is held: counted for the averages meanwhile, it is seen counted (D80).
+  // Read once its row is held: counted for the averages meanwhile, it is seen counted.
   const kind = await db.eventTemplate.findFirst({
     where: { id: kindId, congregationId },
     select: { id: true, name: true, attendanceKind: true },
@@ -286,14 +286,14 @@ function refusalOf(
   const listedOnce = (id: number) => change.keep.includes(id) !== change.remove.includes(id)
   if (!schedules.every(schedule => listedOnce(schedule.id))) return 'stale'
   if (added.length !== new Set(change.add).size || !added.every(bringsItems)) return 'not-suggested'
-  // One programme per meeting; duties schedules as many as wanted, each template once (user, 2026-11-27).
+  // One programme per meeting; duties schedules as many as wanted, each template once.
   const programmes = [...kept, ...added].filter(schedule => schedule.kind === ScheduleKind.Programme).length
   const keptTemplates = new Set(kept.map(schedule => schedule.scheduleTemplateId))
   return programmes > 1 || added.some(template => keptTemplates.has(template.id)) ? 'kind-held' : null
 }
 
 /**
- * The meeting's schedules the caller never sees (spec §5.3, D45): drafts they may neither publish nor fill, as the
+ * The meeting's schedules the caller never sees: drafts they may neither publish nor fill, as the
  * event page decides, read quietly (no refusal logged for a change that goes through). A kind's responsible changes
  * the meeting without seeing them.
  */

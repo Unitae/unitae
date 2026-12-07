@@ -7,7 +7,7 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: () => {},
 }))
 
-// The demo's new kinds written as the seed writes them (plan 7f): every recurrence there, conductors and « Pour qui »
+// The demo's new kinds written as the seed writes them: every recurrence there, conductors and « Pour qui »
 // as planned, groups and texts where their duty allows them, schedules published with their events, nobody told, and
 // the seed's cleaning leaving nothing behind. Committed, as the writer runs the job in a transaction of its own.
 

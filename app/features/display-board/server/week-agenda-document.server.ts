@@ -16,7 +16,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays, dayOf } from '~/shared/utils/calendar-day'
 import { formatDateForInput } from '~/shared/utils/event-time'
 
-// The « Agenda hebdomadaire » data (spec event-documents §4.3): the repetitions in force today and their changes to come,
+// The « Agenda hebdomadaire » data: the repetitions in force today and their changes to come,
 // read from the repetitions themselves (never from dated events), their displayed fields, their conductors (the in-form
 // duties of the chosen schedule) and audiences; the one-time changes from the events linked to them. Published schedules
 // only for what a change shows (shownOnSchedules), so a draft never shows.

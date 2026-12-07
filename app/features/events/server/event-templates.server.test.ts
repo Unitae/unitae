@@ -19,7 +19,7 @@ vi.mock('~/shared/infra/db.server', () => ({
     event: { count: vi.fn() },
     congregation: { findFirstOrThrow: vi.fn(() => Promise.resolve({ timezone: 'Europe/Paris' })) },
     $queryRaw: vi.fn(() => Promise.resolve([])),
-    // The responsible goes on the kind's schedule template of its scope (6b-1b).
+    // The responsible goes on the kind's schedule template of its scope.
     eventKindScheduleTemplate: { findFirst: vi.fn() },
     scheduleTemplate: { update: vi.fn() },
     role: { findMany: vi.fn() },
@@ -53,7 +53,7 @@ beforeEach(() => {
 })
 
 describe('getTemplates', () => {
-  it('reads each type’s own responsible role (D54), never its schedule templates’ ones', async () => {
+  it('reads each type’s own responsible role, never its schedule templates’ ones', async () => {
     const rows = [
       {
         id: 1,
@@ -101,7 +101,7 @@ describe('getTemplateById', () => {
     expect(result).toBeNull()
   })
 
-  // A type holds no responsibles of its own besides D54's (plan 9a): its schedule templates carry theirs.
+  // A type holds no responsibles of its own apart from the kind's own responsible: its schedule templates carry theirs.
   it('reads no old type-level responsibles', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(null as never)
 

@@ -1,7 +1,7 @@
 import type { EventFieldValue, KindField, KindFieldType } from '~/features/events/model/kind-field.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-/** An event kind's questions, in their order (spec D15). */
+/** An event kind's questions, in their order. */
 export async function kindFieldsOf(
   db: TransactionClient,
   kindId: number,
@@ -33,7 +33,7 @@ export function eventFieldValuesOf(
 }
 
 /**
- * What « Modifier la réunion » asks (D15, D60): the event's kind's questions, its answers to them, and, when a question
+ * What « Modifier la réunion » asks: the event's kind's questions, its answers to them, and, when a question
  * asks for a person, the congregation's people still with it and, apart, those an answer names who have left since (the
  * form offers each only in the question naming them). Nothing for an event with no kind.
  */
@@ -72,7 +72,7 @@ export async function eventFieldForm(
   return { fields, answers, people, named }
 }
 
-/** An answered question as the event's page shows it (D15): a person by their name. */
+/** An answered question as the event's page shows it: a person by their name. */
 export interface EventFact {
   name: string
   type: KindFieldType

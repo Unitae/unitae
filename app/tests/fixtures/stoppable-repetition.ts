@@ -2,8 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '~/database/generated/client'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 
-// A repetition that can be stopped, and its events as the job made them, for the integration tests of « Arrêter… »
-// (plan 7d-3b-1). Under the runtime role, rolled back.
+// A repetition that can be stopped, and its events as the job made them, for the integration tests of « Arrêter… ». Under the runtime role, rolled back.
 
 export const PARIS = 'Europe/Paris'
 /** Monday 30 November 2026, 10:00 in Paris. */

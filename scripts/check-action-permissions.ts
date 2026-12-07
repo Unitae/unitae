@@ -43,9 +43,9 @@ export const DELEGATES: Record<string, { file: string; enforces: RegExp }> = {
   },
   // Takes a `can` closure, so the permissions are named inside the helper, not at the call site.
   canManageAnyProgram: { file: 'app/features/events/server/events-auth.server.ts', enforces: ENFORCES_PERMISSION },
-  // Filling a schedule: « Attribuer » or « Gérer », else its template's responsible (plan §10).
+  // Filling a schedule: « Attribuer » or « Gérer », else its template's responsible.
   canFillSchedule: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
-  // The event-level rules (plan §10, D28, D49): each takes a `can` closure and names its permission inside.
+  // The event-level rules: each takes a `can` closure and names its permission inside.
   canChangeEvent: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
   canChangeEventsOfKind: {
     file: 'app/features/events/server/schedule-rights.server.ts',
@@ -53,14 +53,14 @@ export const DELEGATES: Record<string, { file: string; enforces: RegExp }> = {
   },
   canDeleteEvent: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
   canPublishEvent: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
-  // Editing a kind in Réglages (D70): the templates' managers, or the kind's own responsible.
+  // Editing a kind in Réglages: the templates' managers, or the kind's own responsible.
   canEditKindSettings: {
     file: 'app/features/events/server/schedule-rights.server.ts',
     enforces: ENFORCES_PERMISSION,
   },
-  // Opening bulk publishing (D8, D54): « Publier », « Gérer », or a schedule template's responsible.
+  // Opening bulk publishing: « Publier », « Gérer », or a schedule template's responsible.
   mayPublishInBulk: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
-  // Per-schedule publishing (plan §10, D8, D43): each takes a `can` closure and names « Publier » in its file.
+  // Per-schedule publishing: each takes a `can` closure and names « Publier » in its file.
   publishEvent: { file: 'app/features/events/server/event-publishing.server.ts', enforces: ENFORCES_PERMISSION },
   unpublishEvent: { file: 'app/features/events/server/event-publishing.server.ts', enforces: ENFORCES_PERMISSION },
   publishEventSchedule: {
@@ -71,7 +71,7 @@ export const DELEGATES: Record<string, { file: string; enforces: RegExp }> = {
     file: 'app/features/events/server/event-publishing.server.ts',
     enforces: ENFORCES_PERMISSION,
   },
-  // Renaming and deleting one schedule (D41, D44): « Gérer » named in its file.
+  // Renaming and deleting one schedule: « Gérer » named in its file.
   renameEventSchedule: {
     file: 'app/features/events/server/schedule-changes.server.ts',
     enforces: ENFORCES_PERMISSION,
@@ -80,14 +80,14 @@ export const DELEGATES: Record<string, { file: string; enforces: RegExp }> = {
     file: 'app/features/events/server/schedule-changes.server.ts',
     enforces: ENFORCES_PERMISSION,
   },
-  // « Modifier le planning » posts to the event editor's action (D38): it asks canChangeEvent, then each intent's fill.
+  // « Modifier le planning » posts to the event editor's action: it asks canChangeEvent, then each intent's fill.
   editAction: { file: 'app/features/events/routes/programs/events/edit.tsx', enforces: /canChangeEvent\(/ },
-  // Changing a meeting's kind (D40): the rights of both kinds, and of each schedule removed or added.
+  // Changing a meeting's kind: the rights of both kinds, and of each schedule removed or added.
   changeEventKind: {
     file: 'app/features/events/server/event-kind-change.server.ts',
     enforces: /canChangeEventsOfKind\(/,
   },
-  // Adding a schedule (D39): « Gérer » named in its file.
+  // Adding a schedule: « Gérer » named in its file.
   addEventSchedule: { file: 'app/features/events/server/schedule-add.server.ts', enforces: ENFORCES_PERMISSION },
   filterEventsByRight: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
   // Pure policy: the route feeds it booleans derived from permissions and group membership.

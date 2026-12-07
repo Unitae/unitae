@@ -68,7 +68,7 @@ const CONGREGATION = {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(resolveCongregation).mockResolvedValue(CONGREGATION as never)
-  // resetAllMocks() clears the pass-through implementation; restore it so
+  // resetAllMocks clears the pass-through implementation; restore it so
   // handlers that reach the worker context actually execute their fn arg.
   vi.mocked(runInWorkerContext).mockImplementation(<T>(_locale: string, _timezone: string, fn: () => T | Promise<T>) =>
     fn(),

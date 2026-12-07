@@ -9,8 +9,8 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: vi.fn(),
 }))
 
-// A kind may hold several repetitions in force (spec D16, D56): the job plans each from its own weekday, hours, name
-// and mark (plan 7d-2a). Under the runtime role, each case in a congregation of its own, rolled back.
+// A kind may hold several repetitions in force: the job plans each from its own weekday, hours, name
+// and mark. Under the runtime role, each case in a congregation of its own, rolled back.
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -106,7 +106,7 @@ async function eventsOf(tx: Tx, kindId: number) {
   }))
 }
 
-// « Créer un nouvel évènement » ties its event to no repetition (D75): the job tells, when it reaches the day.
+// « Créer un nouvel évènement » ties its event to no repetition: the job tells, when it reaches the day.
 describe('an event created by hand, then the job', () => {
   it('is the repetition’s occurrence at its exact hours, and an event of its own at others', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
@@ -132,7 +132,7 @@ describe('an event created by hand, then the job', () => {
     })
     // Creating by hand says nothing of the weeks before it.
     expect(outcome.before).toEqual({ rule: '2026-11-15' })
-    // The repetition's mark reaches the horizon; the kind's is written by nothing (8a-3b).
+    // The repetition's mark reaches the horizon; the kind's is written by nothing.
     expect(outcome.after).toEqual({ rule: HORIZON })
     const on = (day: string) => outcome.events.filter(event => event.day === day).map(event => [event.time, event.rule])
     expect(on('2026-11-26')).toEqual([['19:00', outcome.ruleId]])
@@ -184,7 +184,7 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
     expect(outcome.events.every(event => event.occurrenceDay === event.day)).toBe(true)
     expect(outcome.created).toBe(18)
     expect(outcome.rules).toEqual([{ generatedUntil: HORIZON }, { generatedUntil: HORIZON }])
-    // Each repetition carries its own mark; the kind's is no longer written (8a-3b, dropped in 9e-1).
+    // Each repetition carries its own mark; the kind's is no longer written.
     // « N réunions créées »: one entry for the kind, however many repetitions made them.
     expect(outcome.journal.map(entry => ({ ...entry, metadata: JSON.parse(String(entry.metadata)) }))).toEqual([
       { entityId: outcome.kindId, metadata: { count: 18 } },
@@ -377,7 +377,7 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
     expect(outcome).toHaveLength(9)
   })
 
-  // Réglages' weekday no longer reaches a kind's repetitions (plan 7d-2d): one that loses it keeps planning them.
+  // Réglages' weekday no longer reaches a kind's repetitions: one that loses it keeps planning them.
   it('keeps planning the repetition of a kind that lost its weekday in Réglages', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
       const { kindId } = await kindWithRules(tx, congregationId, [{ weekDay: 1, startTime: '17:45', endTime: '18:45' }])

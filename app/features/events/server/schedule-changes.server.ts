@@ -9,15 +9,15 @@ import { awaitingAssignedNotice, cancelPendingAssignmentNotices } from './pendin
 import { ASSIGNMENT_SELECT, computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
 import { lockScheduleEvent, type ScheduleRef } from './schedule-status.server'
 
-// Changing one schedule of an event (plan §10): renaming it for this event only (D44), deleting it (D41). The event
+// Changing one schedule of an event: renaming it for this event only, deleting it. The event
 // stays, with its other schedules and its attendance.
 
 const logger = createLogger('schedule-changes')
 
 /**
  * Whether the caller may change a schedule — rename or delete it, change its structure (« Modifier le planning », its
- * parts or duties, its rooms, D38, D54): « Gérer » reaches every one; otherwise the responsible of its template, through
- * the role it names. A schedule without a template is the managers' (D47). A
+ * parts or duties, its rooms): « Gérer » reaches every one; otherwise the responsible of its template, through
+ * the role it names. A schedule without a template is the managers'. A
  * schedule outside the congregation is refused whatever the rights: it is looked up first.
  */
 export async function canChangeSchedule(
@@ -68,7 +68,7 @@ const refOf = (schedule: { id: number; eventId: number; kind: string }): Schedul
 })
 
 /**
- * Renames the schedule on this event only: its template keeps its name (D44). The name comes checked from the form;
+ * Renames the schedule on this event only: its template keeps its name. The name comes checked from the form;
  * the name it already has changes nothing (`changed: false`), and is not audited.
  */
 export async function renameSchedule(
@@ -97,9 +97,9 @@ export async function renameSchedule(
 }
 
 /**
- * Deletes one schedule of an event and its items (D6: never the event). Pending notices of its items are cancelled;
+ * Deletes one schedule of an event and its items (never the event). Pending notices of its items are cancelled;
  * the assignees of a published schedule who were told are returned, for the caller to tell them « Attribution
- * annulée » after commit (D41). The event's status follows what is left (D51); left with none, it goes back to a
+ * annulée » after commit. The event's status follows what is left; left with none, it goes back to a
  * draft, as removing a programme does. The event's row is locked, as publishing does.
  */
 export async function deleteSchedule(

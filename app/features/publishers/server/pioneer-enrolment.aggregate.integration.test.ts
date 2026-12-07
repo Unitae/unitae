@@ -53,7 +53,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  // audit() is fire-and-forget via unscopedDb — let those writes settle, then clear the AuditLog
+  // audit is fire-and-forget via unscopedDb — let those writes settle, then clear the AuditLog
   // rows (they FK the congregation) before the tenant is removed.
   await flushPendingAuditWrites()
   await withScope(congregationId, async tx => {

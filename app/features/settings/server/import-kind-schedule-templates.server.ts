@@ -10,14 +10,14 @@ interface KindScheduleTemplateRecord {
   eventKindId: number
   scheduleTemplateId: number
   order: number
-  /** From archive 2.30 on (D59): its duties filled in the event form. Never on a programme template (D38). */
+  /** From archive 2.30 on: its duties filled in the event form. Never on a programme template. */
   inForm?: boolean
 }
 
 type InFormOf = Map<string, { eventKindId: number; scheduleTemplateId: number; inForm: boolean }>
 
 /**
- * « Dans le formulaire » (D59) of the congregation's own duties links the archive's merge into: in the form when any
+ * « Dans le formulaire » of the congregation's own duties links the archive's merge into: in the form when any
  * archived link merged into it was, in whatever order they come. A 2.30 archive says it; an older one, or a programme link,
  * leaves the congregation's own link as it is.
  */
@@ -94,7 +94,7 @@ export async function importKindScheduleTemplates(
       row => row.eventKindId === link.eventKindId && row.scheduleTemplate.kind === archived?.kind,
     )
     if (own) {
-      // Its name is Réglages' since 6a-1b, which the kind's derivation no longer writes: the archive's name wins. So does
+      // Its name is the one Réglages holds, which the kind's derivation no longer writes: the archive's name wins. So does
       // its responsible (the congregation's own role says nothing about the archive).
       const carried = {
         ...(archived?.name != null && { name: archived.name }),

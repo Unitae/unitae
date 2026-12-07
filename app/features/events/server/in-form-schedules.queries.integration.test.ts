@@ -4,8 +4,8 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 
-// Which of an event's schedules « Modifier la réunion » fills in place (D59): the duties schedules made from a
-// template its kind marks « Dans le formulaire », that the reader may fill (D45: never a draft they may not see).
+// Which of an event's schedules « Modifier la réunion » fills in place: the duties schedules made from a
+// template its kind marks « Dans le formulaire », that the reader may fill (never a draft they may not see).
 // Against the database, in a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
@@ -35,7 +35,7 @@ interface Fixture {
   /** Schedules of the event: from an in-form duties template, from one not in form, from the in-form one of another kind. */
   ids: { inForm: number; notInForm: number; foreign: number; programme: number }
   otherKind: number
-  /** An account holding the in-form template's responsible role, one holding the other's, one the kind's (D54). */
+  /** An account holding the in-form template's responsible role, one holding the other's, one the kind's. */
   inFormLead: number
   otherLead: number
   kindLead: number
@@ -76,7 +76,7 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
         })
       await link(kindId, conductors, true, 0)
       await link(kindId, cleaning, false, 1)
-      // Planted: a programme marked in form, which the settings refuse (D38). Its schedule is never filled in the form.
+      // Planted: a programme marked in form, which the settings refuse. Its schedule is never filled in the form.
       await link(kindId, reunion, true, 2)
       // In form for another kind only: this event's kind doesn't mark it.
       const visio = await template('Visio', 'duty', leadRole)
@@ -123,7 +123,7 @@ describe('inFormSchedules', () => {
     })
   })
 
-  it('gives a schedule template’s responsible their own in-form schedule only, never another’s (D45)', async () => {
+  it('gives a schedule template’s responsible their own in-form schedule only, never another’s', async () => {
     await inCongregation(async ({ db, congregationId, event, ids, inFormLead, otherLead, kindLead }) => {
       expect((await inFormSchedules(db, nothing, inFormLead, event, congregationId)).map(each => each.id)).toEqual([
         ids.inForm,
@@ -154,7 +154,7 @@ describe('inFormSchedules', () => {
     })
   })
 
-  // « Créer un nouvel évènement » lands on « Modifier la réunion » when its kind fills a schedule there (D59).
+  // « Créer un nouvel évènement » lands on « Modifier la réunion » when its kind fills a schedule there.
   it('says whether a kind fills some schedule in the event form', async () => {
     await inCongregation(async ({ db, congregationId, event, otherKind }) => {
       // A kind using a duties template out of the form, and a programme one, fills nothing there.

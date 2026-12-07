@@ -60,7 +60,7 @@ export const ARCHIVE_VERSION = '2.40'
 // gains `dynamicConfig` (which templates a programme document shows, read through the imported templates). Every board
 // document is now created rather than matched on its type and ref, which folded the programme documents into one.
 // Pre-2.16 events import as drafts and documents have no configuration, as before; a type's hours are not restored
-// since 8a-3b, a recurrence rebuilt from such an archive taking the seed's for a seeded meeting, 19:00–21:00 otherwise.
+// since the kind's own weekday and hours were dropped, a recurrence rebuilt from such an archive taking the seed's for a seeded meeting, 19:00–21:00 otherwise.
 // v2.17 gives services an order: `programme-template-service-roles.ndjson` and
 // `programme-service-role-assignments.ndjson` gain `order`. Pre-2.17 services are numbered by their id in the archive
 // (the order they were created in, the migration's rule), each template and each event from 0 in steps of 5.
@@ -85,18 +85,18 @@ export const ARCHIVE_VERSION = '2.40'
 // template parts no longer carry a room in `track`. A 2.21 or older archive brings a part in several rooms as one copy
 // per room: a restore makes them one part held in their rooms, the template_rooms migration's rule.
 // v2.23: a template part or service may belong to no kind (`templateId` null), the item of a schedule template no kind
-// uses (6a-1c-2); it imports under its schedule template. Older archives have none.
-// v2.24 carries a meeting's rooms (parallel rooms R4): `schedule-rooms.ndjson` (each programme's rooms, the main room's
+// uses; it imports under its schedule template. Older archives have none.
+// v2.24 carries a meeting's rooms: `schedule-rooms.ndjson` (each programme's rooms, the main room's
 // `key`, name and order) and `programme-part-rooms.ndjson` (each part's room rows with their people and conflict). A
 // part held in several rooms is also written into `programme-part-assignments.ndjson` as one copy per room (the shape
 // older versions read, so a restore by one loses nobody): its other rooms' copies carry a negative id, the row's
 // negated, which a 2.24 restore skips. A 2.23 or older archive restores as before.
-// v2.25: a programme document's `dynamicConfig` may be saved in 6c's shape, `{ kinds: [{ kindId, scheduleTemplateIds,
+// v2.25: a programme document's `dynamicConfig` may be saved in the schedule-choice shape, `{ kinds: [{ kindId, scheduleTemplateIds,
 // scheduleNames, scheduleKeys }] }` (its types, each with its schedules chosen by template or, made without one, by
 // name, or by key when unnamed); a restore re-points the types and schedule templates and keeps names and keys, as it
 // does an older configuration's types and now its `dutyTemplates` (which kept the source's ids before). A 2.24 or older
 // archive restores as before, those `dutyTemplates` re-pointed.
-// v2.26: `programme-templates.ndjson` gains `responsibleRoleId`, the type's own responsible (spec D54), restored through
+// v2.26: `programme-templates.ndjson` gains `responsibleRoleId`, the type's own responsible, restored through
 // the archive's roles by the rules Réglages sets it with: never on a built-in type; a role the congregation may not
 // delegate is cleared (where Réglages refuses it new and keeps it stored); a role that did not come back leaves an
 // existing type's as it is and gives a new one none. A 2.25
@@ -106,46 +106,46 @@ export const ARCHIVE_VERSION = '2.40'
 // events and members; a question matches the type's own of the same name and sort. A 2.26 or older archive restores
 // none.
 // v2.30: `kind-schedule-templates.ndjson` gains `inForm`, whether a duties template's duties are filled in the event
-// form (D59); never on a programme template. 2.28 and 2.29 were never released. A 2.27 or older
+// form; never on a programme template. 2.28 and 2.29 were never released. A 2.27 or older
 // archive leaves a link as it is, and a new one out of the form.
 // v2.32 (2.31 was held for the group and text assignees, and no archive was ever written at it):
-// `programme-templates.ndjson` gains `wholeDays` and `durationDays`, a type's length (spec D14): restored by Réglages'
-// rules (a counted type comes back as one day, D23; a weekly one as 7 days at most). `events.ndjson` gains `allDay`. A
+// `programme-templates.ndjson` gains `wholeDays` and `durationDays`, a type's length: restored by Réglages'
+// rules (a counted type comes back as one day; a weekly one as 7 days at most). `events.ndjson` gains `allDay`. A
 // 2.30 or older archive leaves an existing type's length as it is, unless it counts the type (one day) or brings it
 // back every week past 7 days (7), each logged; its events keep their hours.
-// v2.33: a duty may be held by a publisher group or by free text (spec D13, D61). `part-presets.ndjson` and
+// v2.33: a duty may be held by a publisher group or by free text. `part-presets.ndjson` and
 // `programme-template-service-roles.ndjson` gain `allowsGroup` and `allowsText`; `programme-service-role-assignments.ndjson`
 // gains those, `assigneeGroupId` (re-pointed through the archive's groups) and `assigneeText`. A restore keeps what the
 // app would save: a group or a text only on a duty that allows it, never beside a person, a group only if it came back,
 // a text cleaned as the form cleans it and no longer than it takes; a blank or non-text value is dropped. Whatever is
 // left out is named in one log line, and the import goes on. A 2.32 or older archive restores every duty as before.
-// v2.34 carries the repetitions (spec D55, plan 7d-1b): `recurrence-rules.ndjson` (each one's kind, weekday, hours, name,
+// v2.34 carries the repetitions: `recurrence-rules.ndjson` (each one's kind, weekday, hours, name,
 // values, assignees and validity — not its mark, as a kind's is not carried either), and `events.ndjson` gains
 // `recurrenceRuleId`, `occurrenceDay`, `changedOnce` and `schedulesGivenAt`. A restore brings each repetition back under
 // its restored kind and each event's link as they were, leaving out (and logging) a row the database would refuse or a
 // link that cannot hold; values and assignees come back empty until the repetition form sets their shape. A 2.33 or
 // older archive carries none: each recurring kind gets its repetition from its first restored event, as before.
-// v2.35 carries a repetition's values and assignees (plan 7d-2d): `recurrence-rules.ndjson`'s `fieldValues` keep each
+// v2.35 carries a repetition's values and assignees: `recurrence-rules.ndjson`'s `fieldValues` keep each
 // answer by question id (`{ value, memberId }`), its `assignees` each in-form duty's member by the duty's template
 // service id, as the archive names template duties. A restore re-points them through the restored questions, services
 // and members, leaving out (and logging) one that did not come back. A 2.34 archive's are empty: none was ever set.
-// v2.36 carries who an event is for (spec D35, D62): `event-audiences.ndjson` holds a line for each event, repetition and
+// v2.36 carries who an event is for: `event-audiences.ndjson` holds a line for each event, repetition and
 // kind that is not for everyone, with its groups, roles and members, none left included. A restore re-points them, leaving
 // out (and logging) those that did not come back; the event, repetition or kind stays private. A kind counted midweek or
 // weekend comes back for everyone. An existing kind without a line keeps its default, so that a restore opens nothing. A
 // 2.35 or older archive has no such file: its events are for everyone.
-// v2.38 names the template items (plan 9c): the template parts and duties, their allowed roles and rooms, the
+// v2.38 names the template items: the template parts and duties, their allowed roles and rooms, the
 // events' `partId` / `servicePartId` and a repetition's assignees are keyed by the template item's id, not by the old
 // row's. An importer resolves every such id through its id map, whatever the version, so an archive of 2.37 or older
 // (the old rows' ids) restores as before.
-// v2.40 stops naming the type a template part or duty is filed under (`templateId`, plan 9e, D9): a schedule template
+// v2.40 stops naming the type a template part or duty is filed under (`templateId`): a schedule template
 // owns its items, and a type reaches them through the schedule templates it links. Its parts and duties come in order
 // (by position, then id). An importer files an item of an older archive, which names its type alone, into the type's
 // first schedule template of its sort, made when missing (ensureKindScheduleTemplate), as a 2.20 archive's are.
-// v2.39 stops carrying what the drop of Event.status and of the kind-level recurrence columns removes (plan 9d, 9e, 16):
+// v2.39 stops carrying what the drop of Event.status and of the kind-level recurrence columns removes (16):
 // `events.ndjson` no longer has `status` (each schedule's own status is in `schedules.ndjson`), and
 // `programme-templates.ndjson` no longer has `weekDay`, `isRecurring`, `startTime` or `endTime` (a kind's repetitions are
-// in `recurrence-rules.ndjson`, 2.34). It carries each event's `contentChangedAt`, the untouched mark (T13), which a
+// in `recurrence-rules.ndjson`, 2.34). It carries each event's `contentChangedAt`, the untouched mark, which a
 // restore sets once the event's content is in, so a restored event a person changed is not taken for an untouched one.
 // A 2.38 or older archive restores as before: its event statuses still go through the restore's archived map, and its
 // recurrence is read where it was; an archive without the mark gives each restored event the mark its content gives.

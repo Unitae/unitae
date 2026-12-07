@@ -10,7 +10,7 @@ const emptyToUndefined = (v: unknown) => (v === '' || v == null ? undefined : v)
 // refused. The dialogs offer the years from the publisher's baptism (enrolmentYears).
 const EARLIEST_YEAR = 1900
 
-// Field-shape validation at the boundary (spec §4): a pioneer type (never Normal), a positive
+// Field-shape validation at the boundary: a pioneer type (never Normal), a positive
 // per-person goal when present, an end on or after the start, and end bounds set-or-absent together.
 // The non-overlap invariant lives in the aggregate + DB; end-bounds pairing is mirrored here as
 // defense-in-depth (the aggregate and the DB end_bounds_paired CHECK still enforce it).

@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { type DivergingMeeting, divergingMeeting } from '~/tests/helpers/diverging-schedules'
 
-// What members see on the dashboard follows each schedule, not the event's status (spec D46): a meeting whose duties
+// What members see on the dashboard follows each schedule, not the event's status: a meeting whose duties
 // are published while its programme is a draft shows its duties alone; with both drafts it does not show at all, even
 // while the event itself is still released.
 
@@ -68,7 +68,7 @@ describe('the dashboard by schedule', () => {
     expect(seen.conflict).toBe(seen.meeting.dutyName)
   })
 
-  // The next meeting is an event surface (D64): it appears, its programme and duties show only when published.
+  // The next meeting is an event surface: it appears, its programme and duties show only when published.
   it('shows a meeting whose schedules are all drafts as next, with no programme or duty of it', async () => {
     const seen = await withMeeting(async (db, meeting) => {
       await meeting.publish({ programme: 'draft', duty: 'draft' })

@@ -28,7 +28,7 @@ export function NewTemplateDialog({ open, onOpenChange }: { open: boolean; onOpe
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* No description: the title and the fields say it all (user, 2026-11-30). */}
+      {/* No description: the title and the fields say it all. */}
       <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{m.settings_templates_new_button()}</DialogTitle>

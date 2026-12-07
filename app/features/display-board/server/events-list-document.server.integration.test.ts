@@ -179,7 +179,7 @@ function namesOf(plan: { groups: { entries: { title: string | null }[] }[] }): (
 }
 
 describe('the events list document', () => {
-  // An event has no status (D64): the list holds every event of the chosen kinds, its drafts and bare ones included.
+  // An event has no status: the list holds every event of the chosen kinds, its drafts and bare ones included.
   it('lists the events of the chosen kinds, drafts included, from today, and nothing else', async () => {
     const document = await withScope(congregationId, db =>
       eventsListDocument(db, congregationId, configOf(), NOW, LOCALE, { prepares: true }),

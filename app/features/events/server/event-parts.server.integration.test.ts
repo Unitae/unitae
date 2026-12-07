@@ -7,7 +7,7 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: vi.fn(),
 }))
 
-// An event a repetition holds that a person renames or moves is changed on its own (D21, plan 7d-2d): a later change to
+// An event a repetition holds that a person renames or moves is changed on its own: a later change to
 // the repetition leaves it alone. Writing what it already holds changes nothing. Under the runtime role, rolled back.
 
 const testDb = new PrismaClient({

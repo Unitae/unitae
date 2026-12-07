@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 import { repetitionComing } from './repetition-events.queries'
 
-// What the repetition form lists (board TourB-Repetition, plan 7d-3a): its coming events, what each is to it, and the
+// What the repetition form lists (board TourB-Repetition): its coming events, what each is to it, and the
 // days deleted on purpose. Under the runtime role, rolled back.
 
 const testDb = new PrismaClient({
@@ -105,7 +105,7 @@ describe('repetitionComing', () => {
     ])
   })
 
-  // Its own mark: a kind holds none any more (D5), so only the repetition's is read.
+  // Its own mark: a kind holds none any more, so only the repetition's is read.
   it('names the days deleted, up to its own mark and to its end', async () => {
     const read = (marks: Marks, second = false) =>
       inCongregation(async (tx, congregationId) => {

@@ -126,7 +126,7 @@ describe('getBoardDocuments', () => {
 
 // --- getNextMeeting ---
 
-// getNextMeeting reads its parts and services as items (plan T12): a fixture's lists feed the part and service mocks.
+// getNextMeeting reads its parts and services as items: a fixture's lists feed the part and service mocks.
 function givenNextMeeting(event: { eventParts?: unknown[]; eventServiceParts?: unknown[] } | null) {
   if (event == null) {
     vi.mocked(db.event.findFirst).mockResolvedValue(null as never)
@@ -333,8 +333,8 @@ describe('getNextMeeting', () => {
 
   // The dashboard is publisher-facing. Drafts must not surface — same
   // rationale as the other dashboard queries in this file.
-  // What members may see (D46): a published schedule, or no schedule and released.
-  it('reads every event the reader may see, whatever its schedules (D64): no status to filter on', async () => {
+  // What members may see: a published schedule, or no schedule and released.
+  it('reads every event the reader may see, whatever its schedules: no status to filter on', async () => {
     givenNextMeeting(null)
 
     await getNextMeeting(db, 42, CONGREGATION_ID, { prepares: true })

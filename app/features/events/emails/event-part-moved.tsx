@@ -1,7 +1,7 @@
 import * as m from '~/i18n/paraglide/messages'
 import { EmailButton, EmailLayout, EmailText } from '~/shared/emails/EmailLayout'
 
-/** A repetition's change moved published assignments (D67): one person's, each from the date it had to the one it has. */
+/** A repetition's change moved published assignments: one person's, each from the date it had to the one it has. */
 export default function ProgrammeAssignmentMoved({
   email = 'test@email.com',
   firstname = 'Jean',

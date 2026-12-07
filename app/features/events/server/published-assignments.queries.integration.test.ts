@@ -3,7 +3,7 @@ import { inCongregation, NOW, PARIS, stoppable, stoppableDb } from '~/tests/fixt
 import { assignmentsOfEvents, type PublishedSchedule, publishedSchedules } from './published-assignments.queries'
 import { extendRecurringEvents } from './recurring-events.server'
 
-// Who a publication tells, read from the events (user, 2026-12-04): by hand or by the recurring-events job alike.
+// Who a publication tells, read from the events: by hand or by the recurring-events job alike.
 
 const testDb = stoppableDb()
 

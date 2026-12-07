@@ -22,8 +22,8 @@ class FormRefused extends Error {
 }
 
 /**
- * « Modifier la réunion » on the event itself: its name, its day and hours or its first and last day (D14, D59), its
- * answers and who it is for (D81).
+ * « Modifier la réunion » on the event itself: its name, its day and hours or its first and last day, its
+ * answers and who it is for.
  */
 export async function handleUpdateEvent(
   formData: FormData,
@@ -40,7 +40,7 @@ export async function handleUpdateEvent(
   const fields = updateEventRefusals(submission.value, allDay, counted)
   if (fields != null) return { reply: () => submission.reply({ fieldErrors: fields }) }
 
-  // Its kind's questions, all or none (D15, D60), and who it is for (D81): a refusal saves nothing of the form.
+  // Its kind's questions, all or none, and who it is for: a refusal saves nothing of the form.
   const audience = readAudienceField(formData)
   try {
     await inSavepoint(db, async () => {
@@ -57,7 +57,7 @@ export async function handleUpdateEvent(
   const { name, date: dateStr, startTime: startTimeStr, endTime: endTimeStr, lastDay } = submission.value
   const payload: UpdateEventFields = { name }
 
-  // Whole days (D14, D59): from the first day's start to the last day's end, in the congregation's zone.
+  // Whole days: from the first day's start to the last day's end, in the congregation's zone.
   if (allDay && lastDay != null) {
     const { startDate, endDate } = eventDatesOf(WHOLE_DAYS, dateStr, timezone, lastDay)
     Object.assign(payload, { startDate, endDate })

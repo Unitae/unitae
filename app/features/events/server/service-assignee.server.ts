@@ -10,9 +10,8 @@ import { assignServicePart, lockItemRow } from '~/features/events/server/event-p
 import { SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A duty held by a publisher group, or by free text (another congregation, an outside body), instead of a person
-// (spec D13, D61): only where the duty allows it, never on a programme part. One holder at a time
-// (Item_assignee_check): either clears the person and the other. No absence and no cadence for them (D24).
+// A duty held by a publisher group, or by free text (another congregation, an outside body), instead of a person, only where the duty allows it, never on a programme part. One holder at a time
+// (Item_assignee_check): either clears the person and the other. No absence and no cadence for them.
 
 type Outcome =
   | { error: string }
@@ -59,7 +58,7 @@ export async function assignServiceGroup(
 ): Promise<Outcome> {
   const duty = await dutyOf(db, itemId, congregationId)
   if (duty == null) return { error: PROGRAMME_ASSIGNMENT_ERRORS.assignmentNotFound }
-  // One it already has stays, whatever it allows now (D61).
+  // One it already has stays, whatever it allows now.
   if (!duty.allowsGroup && duty.assigneeGroupId !== groupId)
     return { error: PROGRAMME_ASSIGNMENT_ERRORS.groupNotAllowed }
   const group = await db.publisherGroup.findFirst({ where: { id: groupId, congregationId }, select: { id: true } })

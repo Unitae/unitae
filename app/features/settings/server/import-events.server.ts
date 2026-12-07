@@ -20,7 +20,7 @@ const logger = createLogger('import-events')
  * A fresh congregation already has its first two months of meetings from seeding, untouched: the archive's meetings
  * replace them, and the recurring-events job starts again after the last imported one.
  *
- * An event has no status (D64): the status its archive gave it (from v2.16 on) is not written, but kept in `archived`, by
+ * An event has no status: the status its archive gave it (from v2.16 on) is not written, but kept in `archived`, by
  * new event id, for the restore of its schedules (restoredScheduleOf). An archive without one, or with a status this
  * version does not know, gives a draft — the latter said in the log.
  */
@@ -41,11 +41,11 @@ export async function importEvents(
     templateId: number | null
     createdById: number | null
     createdAt: string
-    status?: string // Until v2.38: a 2.39 archive has none (D64).
+    status?: string // Until v2.38: a 2.39 archive has none.
     origin?: string // Since v2.18.
-    /** Since v2.39: the untouched mark (T13), null for an event nobody changed; absent before. */
+    /** Since v2.39: the untouched mark, null for an event nobody changed; absent before. */
     contentChangedAt?: string | null
-    allDay?: boolean // Since v2.32: whole days (D14); an older archive's events have hours.
+    allDay?: boolean // Since v2.32: whole days; an older archive's events have hours.
   }>(zip, 'events')
   if (records.length === 0) return []
 

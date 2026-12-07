@@ -46,7 +46,7 @@ describe('repetitionValuesFrom', () => {
     expect(parsed).toHaveProperty(['errors', 'field-3'])
   })
 
-  // « Pour qui » (D81): read where the form offers it, nowhere else; absent, the repetition keeps its own.
+  // « Pour qui »: read where the form offers it, nowhere else; absent, the repetition keeps its own.
   it('reads who it is for only where the form offers it', () => {
     const chosen = sent({ audience: JSON.stringify({ groups: [5], roles: [], members: [] }) })
     expect(repetitionValuesFrom(chosen, offered)).toEqual({

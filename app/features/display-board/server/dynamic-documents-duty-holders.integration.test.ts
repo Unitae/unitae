@@ -5,7 +5,7 @@ import { DynamicType } from '~/features/display-board/model/dynamic-document.typ
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { heldDuties } from '~/tests/fixtures/duty-holders'
 
-// The programme document names the group or the text that holds a service (spec D13, D61), as it names a person. In a
+// The programme document names the group or the text that holds a service, as it names a person. In a
 // congregation of its own, rolled back.
 
 const testDb = new PrismaClient({

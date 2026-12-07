@@ -35,7 +35,7 @@ describe('planKindRule', () => {
     expect(planKindRule({ kind, rules: [rule], today: TODAY, firstEventDay: '2026-09-03' })).toBeNull()
   })
 
-  // From the repetition form on (plan 7d-2d), a kind's repetitions are their own: Réglages' day and hours no longer reach
+  // From the repetition form on, a kind's repetitions are their own: Réglages' day and hours no longer reach
   // them, and a kind that stops recurring there keeps them until they are stopped.
   it('leaves a repetition alone when its kind’s day or hours change, or when the kind stops recurring', () => {
     const moved = { ...kind, weekDay: 3, startTime: '19:30', endTime: '21:00' }
@@ -112,7 +112,7 @@ describe('planOccurrenceLinks', () => {
     ])
   })
 
-  // An event made by hand at other hours is an event of its own (user, 2026-12-02): the repetition makes its own.
+  // An event made by hand at other hours is an event of its own: the repetition makes its own.
   it('leaves an event at other hours unlinked, an event of its own', () => {
     const links = planOccurrenceLinks({
       ...input,
@@ -160,7 +160,7 @@ describe('planOccurrenceLinks', () => {
       kind: week,
       events: [
         { id: 1, ...eventDatesOf(week, '2026-11-30', ZONE) },
-        // A day longer, made so by hand (D59): not the repetition's week, an event of its own.
+        // A day longer, made so by hand: not the repetition's week, an event of its own.
         { id: 2, ...eventDatesOf(week, '2026-12-07', ZONE, '2026-12-14') },
       ],
     })

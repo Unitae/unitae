@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// What a meeting type's side panel reads (6b-2b): its own fields, the templates it uses and those it may
+// What a meeting type's side panel reads: its own fields, the templates it uses and those it may
 // come to use (one programme, any duties templates).
 
 vi.mock('~/features/events/index.server', () => ({
@@ -65,7 +65,7 @@ describe('getTypePanel', () => {
     expect(panel?.candidates?.map(each => [each.id, each.suggestedBy])).toEqual([[7, 'Mémorial']])
   })
 
-  // A second unnamed duties template would be refused: shown greyed, with why (user, 2026-11-27).
+  // A second unnamed duties template would be refused: shown greyed, with why.
   it('greys an unnamed duties template beside the unnamed one it uses, not a named one', async () => {
     const used = [listed(9, 'programme'), { ...listed(7, 'duty'), name: null, key: 'services' }]
     const all = [...used, { ...listed(6, 'duty'), name: null, key: 'services' }, listed(5, 'duty')]
@@ -78,7 +78,7 @@ describe('getTypePanel', () => {
     ])
   })
 
-  // One programme at most, every duties template once (user, 2026-11-27).
+  // One programme at most, every duties template once.
   it('offers the duties templates it does not use, and no programme once it uses one', async () => {
     const used = [listed(9, 'programme'), listed(7, 'duty')]
     const all = [...used, listed(8, 'programme'), listed(6, 'duty')]
@@ -94,7 +94,7 @@ describe('getTypePanel', () => {
     expect(await getTypePanel({} as never, 5, 1)).toBeNull()
   })
 
-  // Its questions (D15, D59, D60), none for a built-in type.
+  // Its questions, none for a built-in type.
   it('reads the type’s questions, and none for the built-in type', async () => {
     const lieu = { id: 1, name: 'Lieu', type: 'text' as const, options: [], showOnDocuments: true }
     vi.mocked(kindFieldsOf).mockResolvedValueOnce([lieu])
@@ -105,7 +105,7 @@ describe('getTypePanel', () => {
   })
 
   // The type's panel lists its schedules by name and sort alone: their responsible and contents are « Modèles de
-  // planning »'s (user, 2026-11-30).
+  // planning »'s.
   it('names each schedule template by its title and sort, never its responsible, parts or rooms', async () => {
     const programme = listed(9, 'programme', ['Réunion de semaine'])
     const duty = listed(7, 'duty', ['Mémorial'])
@@ -119,7 +119,7 @@ describe('getTypePanel', () => {
     }
   })
 
-  // A stored responsible the list no longer offers shows as it is, so a save keeps it (D54).
+  // A stored responsible the list no longer offers shows as it is, so a save keeps it.
   it('names a stored responsible the list does not offer, and none for one it offers', async () => {
     const stored = { ...page('midweek-meeting', [], []), roles: [{ id: 6, label: 'Prédication' }] }
     const findFirst = vi.fn().mockResolvedValue({ id: 9, key: 'brother', name: null, isBuiltIn: true })
@@ -137,7 +137,7 @@ describe('getTypePanel', () => {
     expect(findFirst).toHaveBeenCalledTimes(1)
   })
 
-  // D59: a duties template says whether its duties are filled in the event form; a programme has its own page (D38).
+  // A duties template says whether its duties are filled in the event form; a programme has its own page.
   it('says of each duties template it uses whether it is in the form, and nothing of the programme', async () => {
     const used = [
       { ...listed(9, 'programme'), inForm: false },
@@ -151,7 +151,7 @@ describe('getTypePanel', () => {
     ])
   })
 
-  // « Pour qui » by default for its new events (D81): what it holds, or everyone; a built-in type has none.
+  // « Pour qui » by default for its new events: what it holds, or everyone; a built-in type has none.
   it('reads who its new events are for, everyone when nothing is set, and nothing for the built-in type', async () => {
     const some = { restricted: true, groups: [2], roles: [], members: [] }
     vi.mocked(getTemplatePage).mockResolvedValue(page('custom-1', [], []) as never)

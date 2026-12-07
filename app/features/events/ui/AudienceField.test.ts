@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { AudienceField } from './AudienceField'
 
-// « Pour qui » sends its value where it must (D81): always on something new, which is created as it was shown; on an
+// « Pour qui » sends its value where it must: always on something new, which is created as it was shown; on an
 // edit form only once changed, so that a page opened before someone else changed it never puts the old value back.
 
 const CHOICES = { groups: [{ id: 2, name: 'Nord' }], roles: [], people: [] }

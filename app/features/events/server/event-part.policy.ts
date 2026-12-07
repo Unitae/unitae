@@ -6,7 +6,7 @@ import { ConflictError } from '~/shared/errors/app-error.server'
 //
 // Two shapes coexist by design:
 //   • assert*  — throws AppError subclasses. Kept for callers that prefer
-//                throw semantics (Wave 1 pattern).
+//                throw semantics (pattern).
 //   • check*   — returns `{ error } | null`. Used by writers in
 //                event-part-assignments.server.ts that surface errors via
 //                the existing `{ error } | { assignment }` return type.

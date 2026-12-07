@@ -25,7 +25,7 @@ export const campaignSchema = z
   .refine(
     value => !(value['start-auto-reassign'] && value['start-regular-action'] !== CampaignRegularStartAction.Pause),
     {
-      // Auto-reassign only makes sense when regulars are paused (§12.4).
+      // Auto-reassign only makes sense when regulars are paused.
       message: m.campaigns_leave_reassign_error(),
       path: ['start-auto-reassign'],
     },

@@ -8,10 +8,10 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 export type RevertTarget = 'name' | 'when' | 'audience' | { fieldId: number }
 
 /**
- * « revenir à … » (spec D55, §5.6): puts one of an event's values back to its repetition's — its name, its day and hours
+ * « revenir à … »: puts one of an event's values back to its repetition's — its name, its day and hours
  * on the day it stands for, who it is for, or its answer to a question (none when the repetition has none). The event stays changed on
- * its own (D21) while anything else still differs from its repetition, and no longer once nothing does. Returns false for
- * an event no repetition holds, and why an audience is refused: its kind is counted for the averages (D80). The
+ * its own while anything else still differs from its repetition, and no longer once nothing does. Returns false for
+ * an event no repetition holds, and why an audience is refused: its kind is counted for the averages. The
  * repetition's audience goes back as the repetition holds it, someone who has left meanwhile or nobody left included.
  */
 export async function revertToRepetition(

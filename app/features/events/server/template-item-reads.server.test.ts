@@ -45,7 +45,7 @@ describe('templateItemKind', () => {
 })
 
 describe('templatePartsOf', () => {
-  it('hands out the item’s own id as `id`, ordered by position then item id (D6)', () => {
+  it('hands out the item’s own id as `id`, ordered by position then item id', () => {
     const parts = templatePartsOf([item({ id: 30, order: 1 }), item({ id: 10, order: 1 }), item({ id: 20, order: 0 })])
     expect(parts.map(part => [part.id, part.order])).toEqual([
       [20, 0],
@@ -54,7 +54,7 @@ describe('templatePartsOf', () => {
     ])
   })
 
-  it('never hands out a negative page id: an item is its own id (plan 9e)', () => {
+  it('never hands out a negative page id: an item is its own id', () => {
     const [part] = templatePartsOf([item({ id: 9 })])
     expect(part).toMatchObject({ id: 9 })
     expect(part).not.toHaveProperty('templateItemId')

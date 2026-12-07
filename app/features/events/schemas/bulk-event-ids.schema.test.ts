@@ -50,7 +50,7 @@ describe('bulkEventIdsSchema', () => {
     expect(bulkEventIdsSchema.safeParse({ ids: [-1] }).success).toBe(false)
   })
 
-  // The list's confirmation (D42): the schedules it named. An event holding none is never announced (D64).
+  // The list's confirmation: the schedules it named. An event holding none is never announced.
   it('takes what the confirmation announced, or nothing', () => {
     const announced = { scheduleIds: [10, 11] }
     const parsed = bulkEventIdsSchema.safeParse({ ids: [1, 2], announced })

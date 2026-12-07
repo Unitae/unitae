@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, login } from './helpers/auth'
 
-// « Évènements récurrents » under Réunions (spec D56, plan 7d-2c): reached from the sidebar, a row opens its repetition
+// « Évènements récurrents » under Réunions: reached from the sidebar, a row opens its repetition
 // beside the list, and ended ones show on request. Nothing is saved.
 
 const REPETITIONS_URL_RE = /\/programs\/repetitions/

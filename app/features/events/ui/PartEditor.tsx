@@ -43,7 +43,7 @@ export type PartData = {
   allowedReaderRoleIds: number[]
   /** A schedule template part's rooms (« Où »). */
   roomIds?: number[]
-  /** A meeting part held in several rooms (R4): its « Salle » and order are its rooms', not edited here. */
+  /** A meeting part held in several rooms: its « Salle » and order are its rooms', not edited here. */
   inRooms?: boolean
   /** A meeting part's rooms and who holds them; an older meeting's copy keeps its « Salle » field. */
   place?: MeetingPartPlace | null
@@ -148,7 +148,7 @@ export function PartEditor({
   formRef,
   className,
 }: PartEditorProps) {
-  // « Où » on a meeting's part (design « TourA-Salles-Planning »), new or created since R4; never on an older copy.
+  // « Où » on a meeting's part (design « TourA-Salles-Planning »), new or created since ; never on an older copy.
   const where = mode === 'event' && meetingRooms != null && (part == null || part.place?.copy === false)
   const roomsPicked = places ?? (where && meetingRooms != null ? { sections: [], rooms: meetingRooms.rooms } : null)
   const [trackValue, setTrackValue] = useState(part?.track ?? '')

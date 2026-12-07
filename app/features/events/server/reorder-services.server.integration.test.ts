@@ -169,7 +169,7 @@ describe('reorderServiceAssignments', () => {
   })
 })
 
-// A meeting may hold several duties schedules, each with its responsible (user, 2026-11-27): one schedule's services
+// A meeting may hold several duties schedules, each with its responsible: one schedule's services
 // move alone, the others' stay; that list must be the whole schedule, as the event's must be the whole event.
 describe('reorderServiceAssignments within one duties schedule', () => {
   it('puts one schedule’s services in order, leaving the other schedule’s, and refuses a partial list', async () => {

@@ -25,9 +25,9 @@ export const handleError: HandleErrorFunction = (error, { request, params }) => 
 }
 
 /**
- * The nonce `securityHeaders()` put in this response's CSP header. React Router's streaming scripts
+ * The nonce `securityHeaders` put in this response's CSP header. React Router's streaming scripts
  * (they carry the loader data) and React's inline runtime need it too, or an enforced policy blocks
- * them and the page never hydrates. securityHeaders() sets the nonce and the CSP header together,
+ * them and the page never hydrates. securityHeaders sets the nonce and the CSP header together,
  * so a context without a nonce belongs to a response without a policy, and rendering without one
  * blocks nothing.
  */
@@ -46,7 +46,7 @@ export default async function handleRequest(
   reactRouterContext: EntryContext,
   loadContext: RouterContextProvider,
 ) {
-  // requestLocale() has resolved it, unless React Router skipped the middleware: it does for a path
+  // requestLocale has resolved it, unless React Router skipped the middleware: it does for a path
   // no route matches, whose 404 page is then resolved here.
   const fromMiddleware = loadContext.get(documentLocaleContext)
   const resolved = fromMiddleware ?? (await resolveDocumentLocale(request))
@@ -57,7 +57,7 @@ export default async function handleRequest(
   const { locale } = resolved
 
   // The client's cookie strategy reads PARAGLIDE_LOCALE during hydration, before any JS executes.
-  // requestLocale() writes it on the response it returns; only a locale resolved here is written here.
+  // requestLocale writes it on the response it returns; only a locale resolved here is written here.
   // A fallback locale is not written: it would replace the one the visitor already has.
   if (!fromMiddleware && resolved.persist) rememberLocale(request, responseHeaders, locale)
 

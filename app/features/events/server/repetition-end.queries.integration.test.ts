@@ -8,7 +8,7 @@ import {
   type Tx,
 } from '~/tests/fixtures/stoppable-repetition'
 
-// What « Arrêter… » shows (plan 7d-3b-1): the repetition and its changes to come, its coming events, and the people each
+// What « Arrêter… » shows: the repetition and its changes to come, its coming events, and the people each
 // would tell. Under the runtime role, rolled back.
 
 const testDb = stoppableDb()

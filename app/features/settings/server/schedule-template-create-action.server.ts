@@ -10,7 +10,7 @@ const logger = createLogger('schedule-template-create')
 /** « Nouveau modèle »: the template created, or why not, in words for the dialog. */
 export type CreateScheduleTemplateResult = { ok: true; id: number } | { ok: false; errors: string[] }
 
-/** Creates a schedule template from « Nouveau modèle » on « Modèles de planning » (6a-1c-2). */
+/** Creates a schedule template from « Nouveau modèle » on « Modèles de planning ». */
 export async function handleCreateScheduleTemplate(
   db: TransactionClient,
   formData: FormData,

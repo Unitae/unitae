@@ -34,7 +34,7 @@ interface Loaded {
 type Saved = { ok: true } | { ok: false; error: string }
 
 /**
- * « Arrêter… », or « Changer la fin… » once it has an end (spec D32, D67, D78): its last day, and what that day takes
+ * « Arrêter… », or « Changer la fin… » once it has an end: its last day, and what that day takes
  * away, keeps and tells, as it stands when the dialog opens.
  */
 export function RepetitionEndDialog({

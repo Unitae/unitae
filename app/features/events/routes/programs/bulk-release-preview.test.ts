@@ -53,7 +53,7 @@ describe('bulk-release-preview', () => {
     expect(state.asked).toEqual([[40, 41]])
   })
 
-  it('says nothing of an event that is not for them (D35)', async () => {
+  it('says nothing of an event that is not for them', async () => {
     await post([Permission.CanPublishPrograms], { ids: [40, 99] })
     expect(state.asked).toEqual([[40]])
   })

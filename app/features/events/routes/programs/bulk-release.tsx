@@ -45,7 +45,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     // template (each event filtered below).
     const mayPublishAny = await mayPublishInBulk(db, can, currentUser.id, congregationId)
     if (!mayPublishAny) throw redirect('/programs')
-    // One that is not for them (D35) is, to them, not found.
+    // One that is not for them is, to them, not found.
     return seenEventIds(db, await eventViewerOf(context, db), ids, congregationId)
   })
 
@@ -87,7 +87,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   // toast per severity to preserve every non-empty message.
   const successMessage = publishedMessage(publishedSchedules, released.length)
   if (successMessage) session.flash('success', successMessage)
-  // After the list's confirmation, the drafts left to others go unsaid: they may be ones the reader cannot see (D45),
+  // After the list's confirmation, the drafts left to others go unsaid: they may be ones the reader cannot see,
   // and the dialog named those they see.
   const held = payload.data.announced == null ? heldSchedules : 0
   const errorMessage = joinMessages([

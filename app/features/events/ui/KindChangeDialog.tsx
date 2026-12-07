@@ -38,7 +38,7 @@ const statusLabel = (status: string) =>
   status === ScheduleStatus.Published ? m.programs_view_released() : m.programs_event_draft_badge()
 
 /**
- * « Changer le type » (D40): the new kind; the meeting's schedules, all kept by default, one
+ * « Changer le type »: the new kind; the meeting's schedules, all kept by default, one
  * unticked going with its assignments; the new kind's suggestions, one of a kind still kept unavailable and never
  * sent.
  */
@@ -76,7 +76,7 @@ export function KindChangeDialog({
   }
   const kind = kinds.find(option => String(option.id) === kindId)
   const isKept = (id: number) => !removed.includes(id)
-  // One programme per meeting; duties schedules as many as wanted, each template once (user, 2026-11-27): a suggestion
+  // One programme per meeting; duties schedules as many as wanted, each template once: a suggestion
   // is unavailable beside a kept programme, or beside a kept schedule of its own template.
   const kept = schedules.filter(schedule => isKept(schedule.id))
   const programmeKept = kept.some(schedule => schedule.kind === ScheduleKind.Programme)

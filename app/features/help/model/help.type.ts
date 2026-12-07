@@ -53,7 +53,7 @@ export const GROUP_LEADER = 'GroupLeader'
 export const SCHEDULE_RESPONSIBLE = 'ScheduleResponsible'
 
 /**
- * Nor this: answering for an event kind, through the role it names (D54). It opens that kind's repetitions without any
+ * Nor this: answering for an event kind, through the role it names. It opens that kind's repetitions without any
  * right, so an article about them names it beside the permissions. Answering for a schedule template does not.
  */
 export const KIND_RESPONSIBLE = 'KindResponsible'

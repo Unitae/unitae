@@ -6,7 +6,7 @@ import type { EntityIdMap } from './data-transfer.type'
 import { fallbackServiceOrders, readNdjsonFile } from './ndjson-archive'
 
 /**
- * The template items of an archive: its parts and duties restored straight onto the template items (plan 9c, 9e). Each
+ * The template items of an archive: its parts and duties restored straight onto the template items. Each
  * is written with its schedule template: the one its archive names (2.21 on), else its kind's first of the sort, made
  * when missing (ensureKindScheduleTemplate), never a null. The id map keeps the archive's part and duty ids, pointing
  * at the items.
@@ -96,7 +96,7 @@ export async function importTemplateParts(
         allowExternalSpeaker: record.allowExternalSpeaker,
         // Absent in pre-2.5 archives, which resolves to null.
         presetId: idMap.getOptional('part-presets', record.presetId),
-        // Its schedule template (never null, plan 9e): the archive's, or its kind's first of the sort.
+        // Its schedule template (never null): the archive's, or its kind's first of the sort.
         ...owner,
         congregationId,
       },

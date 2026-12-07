@@ -8,7 +8,7 @@ import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// An event's answers to its kind's questions (spec D15, D60). A « person » answer names a member of the congregation,
+// An event's answers to its kind's questions. A « person » answer names a member of the congregation,
 // with no assignment and no notice. The route checks the right to change the event first (canChangeEvent).
 
 /** One answer as the form sends it: text for most types, a member for a person (null clears it); blank clears it. */

@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
-// A publisher's cadence on a part and on a duty, against real rows (plan T12): the readers read items, one kind each. In
+// A publisher's cadence on a part and on a duty, against real rows: the readers read items, one kind each. In
 // every meeting a part is named like the duty and a duty like the part, both held by someone else: they must never show
 // in the other's cadence.
 

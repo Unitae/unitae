@@ -93,9 +93,9 @@ describe('getProgrammeCreationData', () => {
         { name: null, kind: 'programme', items: 15 },
         { name: 'Services', kind: 'duty', items: 4 },
       ],
-      // Its questions (D15), asked of a meeting created on its own.
+      // Its questions, asked of a meeting created on its own.
       fields: [],
-      // A kind counted for the averages asks nothing of who it is for (D80); this one counts nowhere.
+      // A kind counted for the averages asks nothing of who it is for; this one counts nowhere.
       audience: { restricted: false, groups: [], roles: [], members: [] },
     })
   })
@@ -137,7 +137,7 @@ describe('getProgrammeCreationData', () => {
     expect(db.event.findMany).not.toHaveBeenCalled()
   })
 
-  // « Pour qui » (D81): each kind's default for its new events, none on a kind counted for the averages (D80), and what
+  // « Pour qui »: each kind's default for its new events, none on a kind counted for the averages, and what
   // the field offers, someone a default names who has left included.
   it('gives each kind its default audience, none to a counted one, and what « Pour qui » offers', async () => {
     vi.mocked(db.eventTemplate.findMany).mockResolvedValue([

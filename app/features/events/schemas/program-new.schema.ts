@@ -30,7 +30,7 @@ export function programmeCreationSchema(today: string) {
   })
 
   // « Autre évènement »: a few hours on its day (`span` « hours »), or whole days (« days ») from its first day to its
-  // last. The times are checked only for hours, the last day only for days; the server decides the rest (D59, D23).
+  // last. The times are checked only for hours, the last day only for days; the server decides the rest.
   const freeform = z
     .object({
       mode: z.literal('freeform'),

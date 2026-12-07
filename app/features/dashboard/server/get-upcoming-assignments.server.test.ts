@@ -58,7 +58,7 @@ describe('getUpcomingAssignments', () => {
   // The card is a forward view: only published schedules between now and four
   // weeks out. Parts match the member as
   // either the speaker (assignee) or the assistant (assistant).
-  // Within four weeks, and an event of whole days under way until its last day is over (D14).
+  // Within four weeks, and an event of whole days under way until its last day is over.
   const WINDOW = {
     startDate: { lte: FOUR_WEEKS_LATER },
     OR: [{ startDate: { gte: NOW } }, { allDay: true, endDate: { gte: NOW } }],
@@ -78,7 +78,7 @@ describe('getUpcomingAssignments', () => {
     await getUpcomingAssignments(db, 100, CONGREGATION_ID, NOW)
 
     const where = vi.mocked(db.dutyItems.findMany).mock.calls[0][0]?.where as Record<string, unknown>
-    // Mine, or my group's (D24).
+    // Mine, or my group's.
     expect(where.OR).toEqual([{ assigneeId: 100 }, { assigneeGroup: { members: { some: { id: 100, leftAt: null } } } }])
     expect(where.schedule).toEqual({ status: 'published' })
     expect(where.event).toEqual(WINDOW)
@@ -114,7 +114,7 @@ describe('getUpcomingAssignments', () => {
     expect(result.map(a => a.partner)).toEqual([null, null])
   })
 
-  // A cleaning week under way is still to do (D14): its duty shows, before what comes later.
+  // A cleaning week under way is still to do: its duty shows, before what comes later.
   it('lists a duty on an event of whole days under way first', async () => {
     vi.mocked(db.programmeItems.findMany).mockResolvedValue([partRow()] as never)
     const underWay = {

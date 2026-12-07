@@ -21,7 +21,7 @@ const NAMED = 3
 
 /**
  * What « Arrêter… » and « Changer la fin… » say a last day does (null for « Sans fin »), by the plan the save follows:
- * what goes, what stays, how many people are told (D67, D78).
+ * what goes, what stays, how many people are told.
  */
 export function endPreview(end: RepetitionEnd, lastDay: string | null, ctx: EndContext): EndPreview {
   const [first] = end.chain

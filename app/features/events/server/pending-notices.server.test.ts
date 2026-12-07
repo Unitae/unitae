@@ -19,7 +19,7 @@ describe('cancelPendingAssignmentNotices', () => {
     expect(db.notificationEvent.updateMany).not.toHaveBeenCalled()
   })
 
-  // A notice is matched by its item alone (plan 9e): the item's notices are cancelled, the unassigned ones kept.
+  // A notice is matched by its item alone: the item's notices are cancelled, the unassigned ones kept.
   it('cancels the notices naming these items, and no other', async () => {
     vi.mocked(db.notificationEvent.updateMany).mockResolvedValue({ count: 2 } as never)
 

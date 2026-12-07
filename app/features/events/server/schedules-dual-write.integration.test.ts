@@ -260,7 +260,7 @@ describe('templates written with their schedule templates', () => {
     })
   })
 
-  it("leaves its programme schedule template's name when a template is renamed (Réglages owns it, 6a)", async () => {
+  it("leaves its programme schedule template's name when a template is renamed (Réglages owns it)", async () => {
     await inCongregation(async ({ db, congregationId, actorId, template, scheduleTemplates }) => {
       const midweek = await template('Réunion de semaine', { parts: 1 })
       await setScheduleResponsible(
@@ -276,7 +276,7 @@ describe('templates written with their schedule templates', () => {
     })
   })
 
-  // « Dupliquer » makes another type using the same schedule templates (user, 2026-11-27).
+  // « Dupliquer » makes another type using the same schedule templates.
   it('gives a duplicated template the schedule templates of its source, not copies', async () => {
     await inCongregation(async ({ db, congregationId, actorId, template, scheduleTemplates }) => {
       const midweek = await template('Réunion de semaine', { parts: 2, services: 1 })

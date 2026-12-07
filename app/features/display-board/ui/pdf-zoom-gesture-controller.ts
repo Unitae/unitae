@@ -7,7 +7,7 @@ export interface ZoomGestureHost {
   /**
    * Live preview of the in-flight gesture: the CSS scale factor relative to
    * the zoom at gesture start (`null` clears the preview). Kept as a factor
-   * because that is exactly what a `transform: scale()` needs.
+   * because that is exactly what a `transform: scale` needs.
    */
   setPreview(scaleFactor: number | null): void
   /** The gesture ended on a new zoom — re-render sharply at this level. */

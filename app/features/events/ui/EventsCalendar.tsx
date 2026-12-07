@@ -32,7 +32,7 @@ interface EventsCalendarProps {
 }
 
 /**
- * The calendar (§6.1, TourB-Calendrier): one week, its events placed by their days and hours, coloured by type, with
+ * The calendar (TourB-Calendrier): one week, its events placed by their days and hours, coloured by type, with
  * the list's remembered « Types »; « Aujourd’hui » and the arrows step from week to week. The list stays the place to
  * prepare and publish.
  */
@@ -90,7 +90,7 @@ export function EventsCalendar({ events, groups, monday, today, kinds, memoryKey
         <li className="text-faint">{m.programs_calendar_legend_marks()}</li>
       </ul>
       {week.drawn.length === 0 && <p className="text-muted-foreground m-0 text-sm">{m.programs_calendar_empty()}</p>}
-      {/* Below a tablet's width, the days one under the other (8b-2); both rendered, so nothing differs at hydration. */}
+      {/* Below a tablet's width, the days one under the other; both rendered, so nothing differs at hydration. */}
       <div className="max-md:hidden">
         <CalendarWeekGrid week={week} today={today} timeZone={timeZone} />
       </div>

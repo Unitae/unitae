@@ -3,7 +3,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 export type PartRoleKind = 'speaker' | 'reader'
 
-/** An item's slot for a part's role (plan T12): the speaker is the main slot, the reader the second. */
+/** An item's slot for a part's role: the speaker is the main slot, the reader the second. */
 export const ITEM_SLOT: Readonly<Record<PartRoleKind, 'main' | 'second'>> = { speaker: 'main', reader: 'second' }
 
 /** The part's role a slot of its item holds: the second slot is the reader's, the main one the speaker's. */
@@ -50,7 +50,7 @@ export async function resolveEligibleUserIds(
   return findMembersWithAnyRole(db, allowedRoleIds, congregationId)
 }
 
-/** A template item's allowed roles in one slot, read by the item (plan 9c: the old rows are no longer written). */
+/** A template item's allowed roles in one slot, read by the item (the old rows are no longer written). */
 async function getTemplateItemAllowedRoleIds(
   db: TransactionClient,
   itemId: number,

@@ -21,7 +21,7 @@ export function filterRepetitionGroups(
     .filter(group => group.rows.length > 0)
 }
 
-/** What a change to come alters on its row (D56: « 10:00 à partir du 2 déc. »): each part null when it stays. */
+/** What a change to come alters on its row (« 10:00 à partir du 2 déc. »): each part null when it stays. */
 export function changeParts(
   row: Pick<RepetitionRow, 'weekDay' | 'startTime' | 'endTime' | 'name'>,
   next: RepetitionChange,

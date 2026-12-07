@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { kindHabit } from '~/features/events'
 import { type TemplateRow, TemplateTable } from './TemplateList'
 
-// The event types table names each type's own responsible role (D54), or says none is assigned.
+// The event types table names each type's own responsible role, or says none is assigned.
 
 const rule = (id: number, weekDay: number) => ({
   id,
@@ -57,7 +57,7 @@ describe('TemplateTable', () => {
   })
 })
 
-// A type made of whole days has no hours (D14): « Quand » says its day and its number of days.
+// A type made of whole days has no hours: « Quand » says its day and its number of days.
 describe('the types table, for a type made of whole days', () => {
   it('shows its day and number of days, never hours', () => {
     const html = render([row({ wholeDays: true, durationDays: 7 })])
@@ -66,7 +66,7 @@ describe('the types table, for a type made of whole days', () => {
   })
 })
 
-// When a type takes place is its repetitions' to say (D77).
+// When a type takes place is its repetitions' to say.
 describe('« Quand » in the types table', () => {
   it('says the day and hours of one repetition, how many there are, or that it does not come back', () => {
     expect(render([row()])).toContain('Jeudi · 19:00 – 20:45')

@@ -10,8 +10,8 @@ import {
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// An event kind's questions (spec D15, D59, D60), set in Réglages › Types d'évènement by its managers and its own
-// responsible (D70, the route checks canEditKindSettings). Each change is logged on the kind.
+// An event kind's questions, set in Réglages › Types d'évènement by its managers and its own
+// responsible (the route checks canEditKindSettings). Each change is logged on the kind.
 
 export type KindFieldRefusal = 'name' | 'type' | 'options' | 'option' | 'system' | 'stale'
 type Outcome = { ok: true } | { ok: false; reason: KindFieldRefusal }

@@ -27,7 +27,7 @@ export interface ItemListService {
   id: number
   name: string
   allowedRoleIds: number[]
-  /** Whether it may go to a group or a text too (D61). */
+  /** Whether it may go to a group or a text too. */
   allowsGroup: boolean
   allowsText: boolean
 }

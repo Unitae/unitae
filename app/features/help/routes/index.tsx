@@ -36,7 +36,7 @@ export const meta: Route.MetaFunction = () => [{ title: m.help_meta_title() }]
 export async function loader({ request, context }: Route.LoaderArgs) {
   const account = context.get(currentAccountContext)
   const answers = await answersForProgrammesOf(context)
-  // Read once per request with `answers`: a kind's own responsible sees its repetitions (D56).
+  // Read once per request with `answers`: a kind's own responsible sees its repetitions.
   const { kinds } = await responsibilitiesOf(context)
   const reader = helpReaderFor(context.get(permissionsContext), account, answers, kinds)
   const locale = helpLocaleFor(getLocale())

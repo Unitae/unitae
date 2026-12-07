@@ -45,11 +45,11 @@ interface EventViewProps {
     name: string
     startDate: Date | string
     endDate: Date | string
-    /** Whole days (D14): a range, no hours. */
+    /** Whole days: a range, no hours. */
     allDay?: boolean
     eventParts: AssignedPart[]
     eventServiceParts: AssignedService[]
-    /** The schedules this reader may see: the others never reach the page (maySeeSchedule, D45). */
+    /** The schedules this reader may see: the others never reach the page (maySeeSchedule). */
     schedules: EventScheduleView[]
     facts?: { name: string; type: string; value: string }[]
   }
@@ -59,11 +59,11 @@ interface EventViewProps {
   hasAttendance: boolean
   /** Each action follows the right its route checks. */
   canEdit: boolean
-  /** Delete the event: « Gérer », or its kind's responsible (D54). */
+  /** Delete the event: « Gérer », or its kind's responsible. */
   canDelete: boolean
-  /** Give an empty meeting its programme: whoever may change it, as creating an event of its kind (D54). */
+  /** Give an empty meeting its programme: whoever may change it, as creating an event of its kind. */
   canCreateProgramme: boolean
-  /** « Publier » / « Retirer » on an event holding no schedule (D46); with schedules, see publishAll. */
+  /** « Publier » / « Retirer » on an event holding no schedule; with schedules, see publishAll. */
   canRelease: boolean
   canUnrelease: boolean
   canAssign: boolean
@@ -84,11 +84,11 @@ interface EventViewProps {
   partRooms?: EventPartRooms
   roomShareTexts?: Record<string, string>
   timezone: string
-  /** « Tout publier » (D43): how many drafts the reader may publish, and whether that is every schedule (« Publier »). */
+  /** « Tout publier »: how many drafts the reader may publish, and whether that is every schedule (« Publier »). */
   publishAll: { count: number; everyone: boolean }
-  /** « Ajouter un planning » (D39): what the reader may add of a kind the event lacks. */
+  /** « Ajouter un planning »: what the reader may add of a kind the event lacks. */
   addSchedule: { options: ScheduleAddOptions; eventKindName: string | null }
-  /** « Changer le type » (D40): the kinds the reader may move the meeting to. */
+  /** « Changer le type »: the kinds the reader may move the meeting to. */
   kindChange: KindChangeOption[]
 }
 
@@ -143,7 +143,7 @@ export function EventView({
     room,
   )
   const service = target?.kind === 'service' ? event.eventServiceParts.find(item => item.id === target.id) : undefined
-  // The duties schedules, each its own section (one per template the kind uses, user 2026-11-27); a service of no
+  // The duties schedules, each its own section (one per template the kind uses); a service of no
   // schedule (written before schedules) is the first's.
   const dutySchedules = event.schedules.filter(schedule => schedule.kind === ScheduleKind.Duty)
   const firstDuties = dutySchedules[0]?.id ?? null
@@ -177,7 +177,7 @@ export function EventView({
       )
 
   // `?item=part-12` opens that item's panel: the absences page links here to reassign a part someone is away for. It
-  // was `?assign=` with the old rows' ids (plan T12); such a link now opens the event alone, never another slot.
+  // was `?assign=` with the old rows' ids; such a link now opens the event alone, never another slot.
   useOpenParam('item', value => {
     const slot = parseAssignKey(value)
     if (slot != null && (slot.kind === 'part' ? canAssign : fillsService(slot.id)))
@@ -194,13 +194,13 @@ export function EventView({
   })
 
   // A block for each schedule the reader sees, and the programme while it waits to be created: nothing on the page
-  // tells of a schedule hidden from them (D45).
+  // tells of a schedule hidden from them.
   const shownKinds = new Set(event.schedules.map(schedule => schedule.kind))
   const showsProgramme = awaitingProgramme || shownKinds.has(ScheduleKind.Programme)
-  // Each schedule its own section: its title and kind, its responsible (D37), its status and its « Publier ».
+  // Each schedule its own section: its title and kind, its responsible, its status and its « Publier ».
   const programmeSchedule = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)
   // « Modifier le planning » (adding, editing, deleting and reordering its parts or duties) is « Gérer »'s or its
-  // template's responsible's (mayChange, D38, D54), never the event's right nor assigning alone. Changing the event is
+  // template's responsible's (mayChange), never the event's right nor assigning alone. Changing the event is
   // its kind's responsible's.
   const mayEditStructure = (schedule: EventScheduleView) => schedule.mayChange
   const editLink = (schedule: EventScheduleView, className: string) =>
@@ -211,7 +211,7 @@ export function EventView({
       actions: (
         <>
           <ScheduleStatusControl eventId={event.id} schedule={schedule} fill={fill} unfilled={unfilledOf(schedule)} />
-          {/* « Modifier le planning » (D38): its structure on its own page, for « Gérer » or its template's responsible. */}
+          {/* « Modifier le planning »: its structure on its own page, for « Gérer » or its template's responsible. */}
           {editLink(schedule, 'max-md:hidden')}
           {schedule.mayChange && (
             <ScheduleActions
@@ -255,7 +255,7 @@ export function EventView({
   const bySchedule = event.schedules.length > 0
   const assignedParts = event.eventParts.filter(item => item.assigneeId ?? item.externalSpeakerId).length
   const filledOf = (scheduleId: number) => servicesOf(scheduleId).filter(isHeldOnPage).length
-  // Those a deleted schedule or a changed kind tells, a group's through its leaders: a text tells nobody (D61).
+  // Those a deleted schedule or a changed kind tells, a group's through its leaders: a text tells nobody.
   const toldOf = (scheduleId: number) =>
     servicesOf(scheduleId).filter(item => item.assigneeId != null || item.holder?.kind === 'group').length
   const itemsOf = (schedule: EventScheduleView) =>
@@ -270,7 +270,7 @@ export function EventView({
   const programmeAssignments =
     event.eventParts.filter(item => item.assigneeId != null).length +
     event.eventParts.filter(item => item.assistantId != null).length
-  // Its day and hours, or its whole days as a range (D14).
+  // Its day and hours, or its whole days as a range.
   const when = formatEventWhen(event, timezone, getLocale())
 
   return (
@@ -284,7 +284,7 @@ export function EventView({
           ' · ',
         )}
         awaitingProgramme={awaitingProgramme}
-        // With schedules, each section carries its status and its « Publier »; the header publishes them all (D43).
+        // With schedules, each section carries its status and its « Publier »; the header publishes them all.
         publishAll={bySchedule ? { ...publishAll, unfilled: draftsUnfilled } : null}
         addSchedule={addSchedule}
         canRelease={canRelease}

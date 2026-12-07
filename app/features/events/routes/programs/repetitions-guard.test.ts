@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Permission } from '~/shared/types/permission'
 
-// « Répétitions » (spec D56): « Gérer » sees every kind's repetitions, a kind's own responsible theirs, and anyone else
+// « Répétitions »: « Gérer » sees every kind's repetitions, a kind's own responsible theirs, and anyone else
 // (a schedule's responsible, someone who only reads the programmes) is turned away.
 
 const currentAccountContext = Symbol('currentAccountContext')

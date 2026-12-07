@@ -39,7 +39,7 @@ function byGroupName(together: Together<ProgrammeRowData>): Together<ProgrammeRo
   return [...together].sort((a, b) => name(a.groups).localeCompare(name(b.groups), getLocale()))
 }
 
-/** What a block says beside its name: its hours when it has some, the groups it merges (« 2 groupes : NORD, SUD »), its state. */
+/** What a block says beside its name: its hours when it has some, the groups it merges (« 2 groupes: NORD, SUD »), its state. */
 export function details(
   block: { together: Together<ProgrammeRowData>; marks: CalendarMarks },
   hours?: string,
@@ -75,7 +75,7 @@ const eventPath = (row: ProgrammeRowData) => `/programs/events/${row.id}`
 
 /**
  * What clicking a block does: open its event, or, for events for groups merged into one block, a small menu with one
- * line per event, named by its groups (user, 2026-12-04).
+ * line per event, named by its groups.
  */
 export function Opener({
   together,

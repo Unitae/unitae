@@ -125,7 +125,7 @@ beforeAll(async () => {
       })
     }
   })
-  // The target as on its first day: the seeded kind meets on Thursdays, its seeded repetition with it (8a-3a), and the
+  // The target as on its first day: the seeded kind meets on Thursdays, its seeded repetition with it, and the
   // job already ran.
   await withScope(targetId, async tx => {
     const seeded = await tx.eventTemplate.create({
@@ -202,7 +202,7 @@ describe('a restore into a congregation the job already ran for', () => {
   })
 })
 
-// The archive-wide sign (8a-3a): one carrying the repetitions file, even empty, says what its kinds repeat; their
+// The archive-wide sign: one carrying the repetitions file, even empty, says what its kinds repeat; their
 // weekday never gives one back, as a kind whose repetitions were all removed keeps none.
 describe('a restore of an archive carrying its repetitions, none for this kind', () => {
   it('gives the kind no repetition from its weekday', async () => {
@@ -232,7 +232,7 @@ describe('a restore of an archive carrying its repetitions, none for this kind',
   })
 })
 
-// An archive older than 2.16 carries no hours for its kinds (8a-3b reads a recurrence from the archive alone): a seeded
+// An archive older than 2.16 carries no hours for its kinds (a recurrence is read from the archive alone): a seeded
 // meeting's recurrence takes the hours the seed gives it, as the kind it was restored over used to hold, so its restored
 // meetings at those hours are its occurrences.
 describe('a restore of an archive older than 2.16, into a congregation as on its first day', () => {
@@ -243,7 +243,7 @@ describe('a restore of an archive older than 2.16, into a congregation as on its
       })
     ).id
     try {
-      // As seeded since 8a-3b: no hours on the kind, its repetition holding them.
+      // As seeded: no hours on the kind, its repetition holding them.
       await withScope(other, async tx => {
         const seeded = await tx.eventTemplate.create({
           data: { name: 'Réunion de semaine', key: KEY, congregationId: other },

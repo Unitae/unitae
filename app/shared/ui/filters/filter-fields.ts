@@ -17,7 +17,7 @@ export function chosenOptions(field: FilterField, params: URLSearchParams): Filt
   return field.options.filter(option => values.includes(option.value)).slice(0, field.multiple ? undefined : 1)
 }
 
-/** A chip per field set to one of its options: « Groupe : Nord », or « Groupe : Nord, Sud » for several. */
+/** A chip per field set to one of its options: « Groupe: Nord », or « Groupe: Nord, Sud » for several. */
 export function activeFilterChips(fields: readonly FilterField[], params: URLSearchParams): FilterChip[] {
   return fields.flatMap(field => {
     const chosen = chosenOptions(field, params)

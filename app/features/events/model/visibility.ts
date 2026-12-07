@@ -2,9 +2,9 @@ import type { Prisma } from '~/database/generated/client'
 import { AttendanceKind } from './attendance-kind.type'
 import { ScheduleStatus } from './schedule.type'
 
-// What a reader sees (spec D46, D64, §5.3). An event has no status: surfaces that list events show every event the
+// What a reader sees. An event has no status: surfaces that list events show every event the
 // reader may see by audience (seenBy, event-visibility.server.ts), whatever its schedules' state. A schedule surface
-// shows schedules, so an event shows there through its published schedule (author rule, 2026-12-06); an event holding
+// shows schedules, so an event shows there through its published schedule; an event holding
 // no schedule has nothing to show there and appears on the event surfaces.
 
 /** An event a schedule surface shows: one with a published schedule. Spread it into an event's where. */
@@ -16,7 +16,7 @@ export const SHOWN_ON_SCHEDULES = {
 export const COUNTED_KIND = { attendanceKind: { not: AttendanceKind.None } } satisfies Prisma.EventTemplateWhereInput
 
 /**
- * A congregation meeting: an event whose kind is counted in attendance (user, 2026-11-30). An event without a kind never
+ * A congregation meeting: an event whose kind is counted in attendance. An event without a kind never
  * is. Spread it into an event's where (it sets `template`).
  */
 export const COUNTED_EVENT = { template: COUNTED_KIND } satisfies Prisma.EventWhereInput

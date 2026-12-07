@@ -3,7 +3,7 @@ import { Permission } from '~/shared/types/permission'
 
 // What the absences page receives: each assignment falling during an absence links to « Réattribuer » only for whoever
 // the event's page lets fill that slot, to the event alone for its other readers, and nowhere for a reader of absences
-// who cannot open the programmes (plan §10: a slot's schedule is filled by « Attribuer », « Gérer » or its template's
+// who cannot open the programmes (a slot's schedule is filled by « Attribuer », « Gérer » or its template's
 // responsible). Role ids stay on the server.
 
 const currentAccountContext = Symbol('currentAccountContext')
@@ -29,7 +29,7 @@ vi.mock('~/features/events/server/days-off.queries', () => ({
   listCongregationAbsences: (_db: unknown, { from, to }: { from: Date; to: Date }) => {
     asked.from = from
     asked.to = to
-    // Each slot's schedule names its responsible role (none for a schedule without a template, D47).
+    // Each slot's schedule names its responsible role (none for a schedule without a template).
     const slot = (kind: 'part' | 'service', id: number, responsibleRoleId: number | null) => ({
       kind,
       id,

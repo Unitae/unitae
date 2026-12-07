@@ -4,10 +4,10 @@ import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A meeting type's items are those of the schedule templates it uses (6b-0): a new meeting copies the parts and services
+// A meeting type's items are those of the schedule templates it uses: a new meeting copies the parts and services
 // of the templates linked to its type, the template's own (made in « Modèles de planning », under no kind), and « does
 // this type have a programme to give » counts them alike. In a congregation of its own, rolled back.
-// Retired (9e-1): « the kind's rows not placed » (a template item linked to a type alone): TemplateItem.templateId is gone,
+// Retired: « the kind's rows not placed » (a template item linked to a type alone): TemplateItem.templateId is gone,
 // every item belongs to a schedule template.
 
 const testDb = new PrismaClient({

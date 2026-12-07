@@ -6,7 +6,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 import { EntityIdMap } from './data-transfer.type'
 
-// A meeting's rooms through the archive (2.24, parallel rooms R4): the fixture's meeting with one item and a row per
+// A meeting's rooms through the archive (2.24, ): the fixture's meeting with one item and a row per
 // room (Paul in the main room, Marc in « Salle B ») is exported, then restored in another congregation. The archive
 // writes the part's « Salle B » as a copy too, for older versions; a 2.24 restore takes the rooms instead. Rolled back.
 
@@ -38,7 +38,7 @@ interface Read {
   restored: { items: number; rooms: { room: string | null; key: string | null; speaker: string | null }[] }
   /** On the restored meeting of copies: the parts holding two rooms or more, and the « Salle B » copy's room. */
   copiesMeeting: { held: number; secondCopyRoom: string | null; speakerInB: string | null }
-  /** Restored parts still holding people on their item, not their rows (R5: none). */
+  /** Restored parts still holding people on their item, not their rows (none). */
   itemsWithPeople: number
   /** On both restored meetings: the parts in « Salle B » that are not its copy, or its copies elsewhere. */
   misplaced: string[]
@@ -243,7 +243,7 @@ describe('a meeting’s rooms through the archive', () => {
     expect(copiesMeeting).toEqual({ held: 1, secondCopyRoom: null, speakerInB: 'Marc' })
   })
 
-  // A part's people end on its rows alone, whichever archive (R5).
+  // A part's people end on its rows alone, whichever archive.
   it('leaves no restored part’s people on its item, from either archive', async () => {
     expect((await roundTrip()).itemsWithPeople).toBe(0)
     expect((await roundTrip({ legacy: true })).itemsWithPeople).toBe(0)

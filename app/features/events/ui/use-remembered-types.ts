@@ -7,7 +7,7 @@ import { hiddenTypes, shownTypes } from '~/features/events/model/schedule-chip'
 export const TYPE_PARAM = 'type'
 
 /**
- * Each person's « Types » filter on the events list, remembered in this browser (D66): the types hidden, so a type
+ * Each person's « Types » filter on the events list, remembered in this browser: the types hidden, so a type
  * created later shows. Every change made on the page — « Filtres », a chip, « Tout effacer » — replaces the address,
  * and only those are remembered. Arriving at an address that names no type (a link, the sidebar, the address bar,
  * back) takes the remembered filter; one that names types is shown as it is, never remembered. The memory is a

@@ -8,11 +8,11 @@ interface TypeRepetitionsProps {
   typeId: number
   habit: KindHabit
   kind: { wholeDays: boolean; durationDays: number }
-  /** The reader opens them: « Gérer », or the type's own responsible (D56). */
+  /** The reader opens them: « Gérer », or the type's own responsible. */
   seesThem: boolean
 }
 
-/** « Récurrences » of a type in its panel: when it takes place is theirs (D58, D77), and the way to them. */
+/** « Récurrences » of a type in its panel: when it takes place is theirs, and the way to them. */
 export function TypeRepetitions({ typeId, habit, kind, seesThem }: TypeRepetitionsProps) {
   const none = habit.count === 0
   return (

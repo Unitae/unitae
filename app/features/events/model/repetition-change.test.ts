@@ -120,7 +120,7 @@ describe('planRepetitionChange', () => {
     expect(outcomes(plan(events, MONDAY, { movePrepared: true }))).toEqual([[1, 'follows', '2026-12-07']])
   })
 
-  // The box is about moving (D57): what an event holds of its own it keeps, and the rest follows its repetition.
+  // The box is about moving: what an event holds of its own it keeps, and the rest follows its repetition.
   it('gives a prepared event that does not move the new values without asking', () => {
     const events = [event(1, '2026-12-09', 'prepared')]
     expect(plan(events, WEDNESDAY)).toMatchObject([{ id: 1, outcome: 'follows', moves: false }])
@@ -158,7 +158,7 @@ describe('planRepetitionChange', () => {
     expect(planned[1]?.startDate).toEqual(events[1]?.startDate)
   })
 
-  // D75: an event of the kind at the new exact hours is the repetition's, so the one that would double it goes.
+  // An event of the kind at the new exact hours is the repetition's, so the one that would double it goes.
   it('drops an untouched one when the kind already has an event at its new exact hours, and leaves a prepared one', () => {
     const there = eventDatesOf({ ...TIMED, ...MONDAY }, '2026-12-07', PARIS)
     expect(outcomes(plan([event(1, '2026-12-09')], MONDAY, { taken: [there] }))).toEqual([[1, 'dropped', '2026-12-09']])

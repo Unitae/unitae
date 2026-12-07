@@ -18,8 +18,8 @@ import type { Route } from './+types/repetitions'
 export const meta: Route.MetaFunction = () => [{ title: m.repetitions_meta_title() }]
 
 /**
- * « Répétitions » (spec D56, plan 7d-2c): « Gérer » sees every kind's repetitions, a kind's own responsible theirs; a
- * schedule's responsible has no access (D28, D50 gone). Read only until the repetition form (7d-2d).
+ * « Répétitions »: « Gérer » sees every kind's repetitions, a kind's own responsible theirs; a
+ * schedule's responsible has no access. Read only until the repetition form.
  */
 export function loader({ request, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
@@ -40,7 +40,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       showsEnded,
       // With none in force, the « terminées » switch stays while some have ended; with none at all, the empty state.
       hasEnded: await hasEndedRepetitions(db, { congregationId, today, kinds }),
-      // « Gérer » creates and changes every kind's repetitions, a kind's responsible theirs (D54, D56).
+      // « Gérer » creates and changes every kind's repetitions, a kind's responsible theirs.
       editableKinds: kinds ?? ('all' as const),
     }
   })

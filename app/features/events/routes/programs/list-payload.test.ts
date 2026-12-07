@@ -136,13 +136,13 @@ vi.mock('~/features/events/server/programme-list.queries', () => ({
 }))
 
 // The rules by schedule are scheduleRightsFor's own integration test: faked here as they answer, from the kinds whose
-// programme and whose duties the reader answers for (filling them; publishing one only when both are theirs, D49) and
-// the kinds whose own responsible they are (changing and deleting their events, D54), to check what the page makes of
+// programme and whose duties the reader answers for (filling them; publishing one only when both are theirs) and
+// the kinds whose own responsible they are (changing and deleting their events), to check what the page makes of
 // them.
 const responsibleFor = vi.hoisted(() => ({
   programme: [] as number[],
   service: [] as number[],
-  /** Kinds whose own responsible the reader is (D54). */
+  /** Kinds whose own responsible the reader is. */
   kinds: [] as number[],
   /** Kinds whose meetings hold a duties schedule the reader answers for, beside one they do not (several per meeting). */
   someDuties: [] as number[],
@@ -188,7 +188,7 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
 // What « Tout publier » / « Tout retirer » offer is publishActionsFor's integration test: faked here from the event's
 // status and the publish right the page hands it.
 vi.mock('~/features/events/server/event-publishing.server', () => ({
-  // The schedules the reader may publish (D8): every one with « Publier », otherwise those of the kinds whose programme
+  // The schedules the reader may publish: every one with « Publier », otherwise those of the kinds whose programme
   // and duties are both theirs, as scheduleRightsFor's fake publishes.
   publishableScheduleIds: (_db: unknown, can: (permission: string) => boolean, _userId: number, ids: number[]) =>
     Promise.resolve(
@@ -280,7 +280,7 @@ describe('/programs — what the list receives', () => {
     expect(data.canCreate).toBe(false)
   })
 
-  // A reader is not counted what they cannot see (user, 2026-11-27).
+  // A reader is not counted what they cannot see.
   it('counts a reader the published schedules only, a draft second duties schedule left out', async () => {
     extraDraft.events = [31]
     try {
@@ -316,7 +316,7 @@ describe('/programs — what the list receives', () => {
     expect(data.programmes.filter(row => row.awaitingProgramme).map(row => row.id)).toEqual([34])
   })
 
-  // A schedule's responsible fills and publishes, never changes or deletes the meeting (D54).
+  // A schedule's responsible fills and publishes, never changes or deletes the meeting.
   it('gives a schedules’ responsible what to publish and review, and no meeting to change', async () => {
     const data = await load([], { programme: [4], service: [4, 5] })
 
@@ -330,12 +330,12 @@ describe('/programs — what the list receives', () => {
     expect(data.canCreate).toBe(false)
   })
 
-  // The kind's own responsible changes and deletes its meetings, creates others, and publishes or reviews none (D54).
+  // The kind's own responsible changes and deletes its meetings, creates others, and publishes or reviews none.
   it('gives a kind’s responsible its meetings to change and delete, and nothing to publish or review', async () => {
     const data = await load([], { kinds: [4] })
 
     // Its kind's meetings change and delete (30, 31, 34, the empty one included); another kind's (32, 33) are listed to
-    // read, with nothing to change (D64: every event the reader may see).
+    // read, with nothing to change (every event the reader may see).
     expect(rows(data)).toEqual([
       [30, { edit: true, delete: true, publish: false, review: 0 }],
       [31, { edit: true, delete: true, publish: false, review: 0 }],
@@ -402,7 +402,7 @@ describe('/programs — what the list receives', () => {
     expect(data.kinds).toEqual([{ id: 4, name: 'Modèle 4', color: '#3b82f6' }])
   })
 
-  // « À préparer » holds what this reader can prepare (D64): the drafts and open slots of their schedules, ahead.
+  // « À préparer » holds what this reader can prepare: the drafts and open slots of their schedules, ahead.
   it('marks what each reader may prepare, and nothing over', async () => {
     const prepared = (data: Awaited<ReturnType<typeof load>>) =>
       data.programmes.filter(row => row.toPrepare).map(row => row.id)
@@ -456,7 +456,7 @@ describe('/programs — what the list receives', () => {
     }
   })
 
-  // « Ajouter un planning » (D65): on a meeting holding no schedule, for « Gérer » or a schedule template's responsible.
+  // « Ajouter un planning »: on a meeting holding no schedule, for « Gérer » or a schedule template's responsible.
   it('offers to add a schedule to a meeting holding none, to who may add one', async () => {
     period.bare = true
     try {

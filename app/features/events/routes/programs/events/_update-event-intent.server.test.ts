@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // « Modifier la réunion » on the event itself, called directly: the event as stored decides between a moment and whole
-// days (D14, D59), and an event of a counted kind lasts one day (D23). The intents' dispatch is covered through
+// days, and an event of a counted kind lasts one day. The intents' dispatch is covered through
 // handleEditIntent (_edit-event-intents.server.test.ts).
 
 vi.mock('~/features/events/server/event-parts.server', () => ({ updateEvent: vi.fn() }))
@@ -66,7 +66,7 @@ describe('handleUpdateEvent', () => {
     expect(updateEvent).not.toHaveBeenCalled()
   })
 
-  // « Pour qui » (D81): saved with the rest of the form, or nothing of it is; left alone when the form does not ask.
+  // « Pour qui »: saved with the rest of the form, or nothing of it is; left alone when the form does not ask.
   describe('who it is for', () => {
     const moment = { name: 'Réunion', date: '2026-12-03', startTime: '19:00', endTime: '20:45' }
     const stored = { allDay: false, counted: false }

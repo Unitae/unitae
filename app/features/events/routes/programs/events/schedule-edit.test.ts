@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// « Modifier le planning » (D38): the editor's loader narrowed to one schedule. The editor checks the right to change
+// « Modifier le planning »: the editor's loader narrowed to one schedule. The editor checks the right to change
 // that schedule (loadEditor, faked here: it refuses by redirecting); the page names the schedule and its section.
 
 const state = vi.hoisted(() => ({ asked: [] as (number | null)[], refuse: false }))

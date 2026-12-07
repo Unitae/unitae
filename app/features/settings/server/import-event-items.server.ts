@@ -9,7 +9,7 @@ import { slotOfPartKind } from './import-template-items.server'
 import { fallbackServiceOrders, readNdjsonFile } from './ndjson-archive'
 
 /**
- * The meeting items of an archive: its parts and duties restored straight onto items of their event (plan 9c, 9e). The
+ * The meeting items of an archive: its parts and duties restored straight onto items of their event. The
  * id map keeps the archive's part and duty ids, pointing at the items. Each item is written with its schedule: the one
  * its archive gave, else the event's schedule of its kind (restoredScheduleOf), never a null.
  */

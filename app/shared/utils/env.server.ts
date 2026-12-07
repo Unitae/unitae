@@ -24,7 +24,7 @@ export function getOptionalEnv(name: string): string | undefined {
 // Parses UNITAE_SESSION_SECRET into [current, ...previous]. The value is comma-separated:
 // the first entry signs new cookies, the rest still validate existing cookies and decrypt
 // enrolled 2FA seeds (see rotation support). Non-throwing on purpose — it runs at module-load
-// time in session.server.ts, so length/placeholder enforcement lives in validateEnv() instead.
+// time in session.server.ts, so length/placeholder enforcement lives in validateEnv instead.
 export function getSessionSecrets(): string[] {
   return (process.env.UNITAE_SESSION_SECRET ?? '')
     .split(',')
@@ -57,7 +57,7 @@ function fallbackBaseUrl(): string {
  * shared messages, the domain tenant subdomains hang from and the default sender all derive from it. Always a value:
  * UNITAE_BASE_URL when it names a host, the server itself otherwise. Never read from a request: a forged Host header
  * would send a password-reset link to someone else's site. Non-throwing for the same reason as getSessionSecrets;
- * validateEnv() reports a missing or unusable value once, at boot.
+ * validateEnv reports a missing or unusable value once, at boot.
  */
 export function getBaseUrl(): string {
   const configured = process.env.UNITAE_BASE_URL

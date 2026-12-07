@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 import { setItemPeople } from '~/tests/helpers/part-people'
 
-// The notice of moved assignments (D67; plan 7d-3a): one per person, and a change put right before it leaves is told from
+// The notice of moved assignments: one per person, and a change put right before it leaves is told from
 // the date its reader knows, or not at all. Under the runtime role, rolled back.
 
 const testDb = new PrismaClient({

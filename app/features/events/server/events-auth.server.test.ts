@@ -39,7 +39,7 @@ describe('canManageAnyProgram', () => {
     expect(result).toBe(true)
   })
 
-  // A kind's own responsible (D54).
+  // A kind's own responsible.
   it('returns true for non-manager answering for some kind', async () => {
     vi.mocked(db.eventTemplate.findMany).mockResolvedValue([{ id: TEMPLATE_ID_OWNED }] as never)
 
@@ -106,8 +106,8 @@ describe('assignmentBelongsToEvent', () => {
   })
 })
 
-// The id a request names, read and checked in one call (plan T12, 5i-b): the item's own id, and only when it is an item of
-// that kind on the event the caller was authorised on. The old names are not read (plan 9e).
+// The id a request names, read and checked in one call: the item's own id, and only when it is an item of
+// that kind on the event the caller was authorised on. The old names are not read.
 describe('resolveEventItem', () => {
   const EVENT = 31
   // Item 900 is a part of the programme on the event; nothing else exists.

@@ -44,14 +44,14 @@ export function periodLabel(startDate: string, endDate: string): string {
   return `${formatDay(startDate, day)} – ${formatDay(endDate, day)}`
 }
 
-/** One kind of sortie, as it reads after « Sorties : ». */
+/** One kind of sortie, as it reads after « Sorties: ». */
 export function sortieLabel(kind: string, phoneTypeActive: boolean): string {
   if (kind === AttributionCategory.Campaign) return m.stats_sortie_campaign()
   if (kind === AttributionCategory.Phone) return m.stats_sortie_phone()
   return phoneTypeActive ? m.stats_sortie_classic() : m.stats_sortie_door()
 }
 
-/** « Sorties : porte à porte, campagne ». */
+/** « Sorties: porte à porte, campagne ». */
 export function sortiesLabel(kinds: readonly string[], phoneTypeActive: boolean): string {
   const list = kinds.map(kind => sortieLabel(kind, phoneTypeActive)).join(', ')
   return m.stats_filter_sorties({ kinds: list.toLocaleLowerCase(getLocale()) })

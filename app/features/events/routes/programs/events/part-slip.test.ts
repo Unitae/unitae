@@ -31,7 +31,7 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
   canFillSomeSchedule: canFillSchedule,
 }))
 
-// The part's rooms (parallel rooms R4): « Salle B » (room 79) held by Jean.
+// The part's rooms: « Salle B » (room 79) held by Jean.
 const listEventPartRooms = vi.fn()
 vi.mock('~/features/events/server/event-part-rooms.queries', () => ({ listEventPartRooms }))
 const renderPdfResponse = vi.fn()

@@ -17,7 +17,7 @@ describe('reportWindow', () => {
     expect(reportWindow(new Date(2026, 5, 15))).toHaveLength(REPORT_WINDOW_LENGTH)
   })
 
-  // Regression: `setMonth(getMonth() - 1)` keeps the day of the month, so on a 31st after a 30-day
+  // Regression: `setMonth(getMonth - 1)` keeps the day of the month, so on a 31st after a 30-day
   // month it rolled over into the current month.
   it.each([
     [new Date(2026, 4, 31), 3],

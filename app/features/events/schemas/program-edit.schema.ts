@@ -29,7 +29,7 @@ const partRoleLabelField = z
 
 // Which kind of part this is. The <select> submits '' for the blank "no kind"
 // option and the field is absent when the form omits it; both mean "no preset",
-// and both must land as an explicit null. Letting z.coerce.number() see '' would
+// and both must land as an explicit null. Letting z.coerce.number see '' would
 // produce 0 — a dangling foreign key — and letting it stay undefined would leave
 // a previously chosen preset silently in place.
 // Radix's Select forbids an empty-string item value, so the "no kind" option
@@ -48,9 +48,8 @@ const calendarDay = z
   .refine(value => isCalendarDay(value), { error: () => m.programs_new_error_day() })
 
 /**
- * « Modifier la réunion »: a moment at its hours on its date, or whole days from its date to `lastDay`, no hours (D14,
- * D59). Which one the event is comes from the event as stored (updateEventRefusals' `allDay`), never from the fields a
- * form sends; an event of a counted kind stays one day (D23).
+ * « Modifier la réunion »: a moment at its hours on its date, or whole days from its date to `lastDay`, no hours. Which one the event is comes from the event as stored (updateEventRefusals' `allDay`), never from the fields a
+ * form sends; an event of a counted kind stays one day.
  */
 export const updateEventSchema = z.object({
   intent: z.literal('update-event'),
@@ -63,7 +62,7 @@ export const updateEventSchema = z.object({
 
 /**
  * The last day of whole days, as the edit form and « Créer un nouvel évènement » both refuse it: named, never missing,
- * never before the first day, and one day only for a kind counted in attendance (D23, user 2026-11-30). Null when it is right.
+ * never before the first day, and one day only for a kind counted in attendance. Null when it is right.
  */
 export function lastDayRefusal(date: string, lastDay: string | undefined, counted: boolean): string | null {
   if (lastDay == null) return m.programs_edit_last_day_required()
@@ -130,7 +129,7 @@ export const addPartSchema = z.object({
 
 export const deletePartSchema = z.object({
   intent: z.literal('delete-part'),
-  // The item's id (plan T12).
+  // The item's id.
   partItemId: z.string().optional(),
 })
 
@@ -147,13 +146,13 @@ export const addServiceSchema = z
 
 export const deleteServiceSchema = z.object({
   intent: z.literal('delete-service'),
-  // The item's id (plan T12).
+  // The item's id.
   serviceItemId: z.string().optional(),
 })
 
 export const updatePartSchema = z.object({
   intent: z.literal('update-part'),
-  // The item's id (plan T12).
+  // The item's id.
   partItemId: z.string().optional(),
   partName: z.string().min(1),
   partSection: z.string().optional().default(''),
@@ -177,7 +176,7 @@ export const updatePartSchema = z.object({
 export const updateServiceSchema = z
   .object({
     intent: z.literal('update-service'),
-    // The item's id (plan T12).
+    // The item's id.
     serviceItemId: z.string().optional(),
     serviceName: z.string().min(1),
     allowedRoleIds: roleIdsField.default([]),

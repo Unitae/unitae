@@ -8,7 +8,7 @@ export const ASSIGNMENT_SELECT = {
   hasConflict: true,
   assigneeId: true,
   assistantId: true,
-  // A duty's group: its overseer and assistant are told for it (D24).
+  // A duty's group: its overseer and assistant are told for it.
   assigneeGroup: { select: { name: true, responsibleId: true, deputyId: true } },
   // Each room's people and conflict (parallel rooms): read as a line per room by assignmentLines.
   rooms: {
@@ -51,7 +51,7 @@ type ServicePartRow = {
 
 /**
  * Who a release tells « you are assigned »: each part's speaker and reader, each service's assignee, or the overseer
- * and the assistant of the group that holds it (D24). A text tells nobody.
+ * and the assistant of the group that holds it. A text tells nobody.
  */
 export function computeNotifyTargets(parts: PartRow[], services: ServicePartRow[]): NotifyTarget[] {
   const targets: NotifyTarget[] = []

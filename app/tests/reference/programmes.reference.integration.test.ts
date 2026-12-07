@@ -139,8 +139,8 @@ describe('programmes', () => {
         for (const key of ['midweek', 'weekend', 'memorial'] as const) {
           const templateId = fixture.template(key)
           templates[key] = {
-            // Per kind (plan §10). The keys keep their first names so the reference reads as before: `manageAsProgramme`
-            // is changing events of the kind (D28), the two `assignAs` filling each of its schedules on an event that
+            // Per kind. The keys keep their first names so the reference reads as before: `manageAsProgramme`
+            // is changing events of the kind, the two `assignAs` filling each of its schedules on an event that
             // has none yet.
             manageAsProgramme: await canChangeEventsOfKind(db, can, accountId, templateId, congregationId),
             assignAsProgramme: await canFillSchedule(db, can, accountId, ofKind(templateId), 'part', congregationId),
@@ -156,8 +156,8 @@ describe('programmes', () => {
             .map(template => labelOf(fixture, 'template', template.id))
             .sort(),
           managesAnyProgramme: await canManageAnyProgram(db, can, accountId, congregationId),
-          // `manageableEvents` is the bulk delete's rule (D54: « Gérer » or the kind's own responsible), `assignableEvents`
-          // the events whose programme they may fill (plan §10).
+          // `manageableEvents` is the bulk delete's rule (« Gérer » or the kind's own responsible), `assignableEvents`
+          // the events whose programme they may fill.
           manageableEvents: labelled(await filterEventsByRight(db, can, events, accountId, congregationId, 'delete')),
           assignableEvents: labelled(await fillableEvents(db, can, events, accountId)),
           readsFactsOfAMidweekPart: await mayReadSlotFacts(

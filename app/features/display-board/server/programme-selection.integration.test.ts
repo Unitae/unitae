@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { DynamicType } from '~/features/display-board/model/dynamic-document.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A programme document chooses its schedules (6c, user 2026-11-29): for each event type, those of its schedule
+// A programme document chooses its schedules: for each event type, those of its schedule
 // templates by template, those made without one by their name, or by their key when unnamed; each meeting shows the
 // chosen schedules it has published, one meeting after the other. Its preview and the links to it follow the same choice.
 // Three published meetings of one type:

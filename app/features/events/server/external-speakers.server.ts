@@ -198,7 +198,7 @@ export async function deleteExternalSpeaker(
   if (speaker.archivedAt == null) throw new ConflictError('Retire the speaker from the list before deleting it')
 
   const now = new Date()
-  // The talks still planned, in whichever room (parallel rooms R4 writes a part's people on its rows alone).
+  // The talks still planned, in whichever room (parallel rooms the writers write a part's people on its rows alone).
   const planned = { congregationId, externalSpeakerId: id, item: { event: { startDate: { gte: now } }, ...PART_ITEMS } }
   const freedItems = [
     ...new Set((await db.itemRoom.findMany({ where: planned, select: { itemId: true } })).map(row => row.itemId)),
@@ -207,7 +207,7 @@ export async function deleteExternalSpeaker(
   if (freedItems.length > 0) {
     await db.item.updateMany({ where: { id: { in: freedItems }, congregationId }, data: { updatedAt: new Date() } })
   }
-  // The talks given, in any room: parallel rooms R4 writes a part's people on its rows alone (an item's own column may
+  // The talks given, in any room: parallel rooms the writers write a part's people on its rows alone (an item's own column may
   // still name a speaker freed since).
   const pastParts = await db.item.count({
     where: { congregationId, ...PART_ITEMS, rooms: { some: { externalSpeakerId: id } } },

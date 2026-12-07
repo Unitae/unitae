@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 
-// The « Répétitions » page's list (plan 7d-2c, spec D56), read under the runtime role: every repetition by kind, a
+// The « Répétitions » page's list, read under the runtime role: every repetition by kind, a
 // change to come on the row of the repetition it follows, ended ones on request, and how many coming events each holds.
 // Each case in a congregation of its own, rolled back.
 

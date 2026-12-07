@@ -33,27 +33,27 @@ export function normalize(input: string): string {
 // Bucket a raw schedule status string into the two states the strip actually
 // renders. Unknown values fall through as 'released' — a stray value would
 // otherwise silently render as a draft commitment. Call sites read the
-// schedule's status (D64): an event has none of its own.
+// schedule's status: an event has none of its own.
 export function toCadenceStatus(rawStatus: unknown): 'draft' | 'released' {
   return rawStatus === 'draft' ? 'draft' : 'released'
 }
 
-/** What a cadence row selects of its schedules: every one, its kind and status (an event has no status of its own, D64). */
+/** What a cadence row selects of its schedules: every one, its kind and status (an event has no status of its own). */
 export const PROGRAMME_SCHEDULE_SELECT = {
   schedules: { select: { kind: true, status: true } },
 } as const
 
 /**
- * A cadence row's status by its programme's own schedule (plan §10, 5b), not its event: a meeting whose duties alone
+ * A cadence row's status by its programme's own schedule, not its event: a meeting whose duties alone
  * are published reads as a draft here. A row without a programme reads as released while any of its schedules is
- * published, as an event did while one was (D51).
+ * published, as an event did while one was.
  */
 export function cadenceStatusOf(row: { schedules: { kind: string; status: string }[] }): 'draft' | 'released' {
   const programme = row.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)
   return programme == null ? cadenceOfSchedules(row.schedules) : toCadenceStatus(itemStatusFor(programme.status))
 }
 
-/** Released while any of these schedules is published (D51): the cadence label of a row with no programme. */
+/** Released while any of these schedules is published: the cadence label of a row with no programme. */
 export function cadenceOfSchedules(schedules: { status: string }[]): 'draft' | 'released' {
   return toCadenceStatus(
     schedules.some(schedule => schedule.status === ScheduleStatus.Published) ? 'released' : 'draft',

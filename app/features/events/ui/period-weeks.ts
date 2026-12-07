@@ -9,7 +9,7 @@ export function weekOf(date: Date | string, timeZone: string): string {
 interface Dated {
   startDate: Date | string
   endDate: Date | string
-  /** Whole days: listed first in each week it touches (D66). */
+  /** Whole days: listed first in each week it touches. */
   allDay?: boolean
 }
 
@@ -42,7 +42,7 @@ export function periodWeeks<T extends Dated>(
       if (week.monday >= first && week.monday <= end) week.items.push({ item, continued: week.monday > first })
     }
   }
-  // Whole days lead their week (D66), each group in the order given.
+  // Whole days lead their week, each group in the order given.
   for (const week of weeks) {
     week.items = [...week.items.filter(row => row.item.allDay), ...week.items.filter(row => !row.item.allDay)]
   }

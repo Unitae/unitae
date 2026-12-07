@@ -9,7 +9,7 @@ interface ListWithPanelProps {
   children: ReactNode
   /** The docked `SidePanel`, when one is open and the page is wide enough to dock it. */
   panel?: ReactNode
-  /** Keys of the docked panel's walk (`useSideEditor().walk(…)?.onKeyDown`): ↑ and ↓ step through the list. */
+  /** Keys of the docked panel's walk (`useSideEditor.walk(…)?.onKeyDown`): ↑ and ↓ step through the list. */
   onPanelKeyDown?: SideEditorWalk['onKeyDown']
 }
 

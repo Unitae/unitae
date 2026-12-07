@@ -9,7 +9,7 @@ const KINDS = [{ id: 1 }, { id: 2 }]
 const { importTemplateResponsibles } = await import('./import-template-responsibles.server')
 const { EntityIdMap } = await import('./data-transfer.type')
 
-// An archive's type-level responsibles, read and handed on, never written (plan 9a): the settle step gives them to the
+// An archive's type-level responsibles, read and handed on, never written: the settle step gives them to the
 // schedule templates of an archive carrying none.
 describe('importTemplateResponsibles', () => {
   let idMap: InstanceType<typeof EntityIdMap>

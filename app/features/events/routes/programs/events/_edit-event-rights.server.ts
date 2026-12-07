@@ -6,12 +6,12 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 import { type IntentChecks, kindsFilledBy } from './_edit-event-intents.server'
 
-// The editor's rights over the schedules its intents write (plan §10, D31, D38, D54): filling them and changing their
+// The editor's rights over the schedules its intents write: filling them and changing their
 // structure, never the event's right (an intent writing no item asks for that one, in the route). A meeting may hold
 // several duties schedules, and a service intent names the one it writes.
 
 /**
- * Whether the caller may fill every schedule the intent writes (plan §10, D31): a service intent names its duties
+ * Whether the caller may fill every schedule the intent writes: a service intent names its duties
  * schedule (a meeting may hold several), whose responsible alone is asked.
  */
 export async function fillsWhatIntentWrites(
@@ -32,7 +32,7 @@ export async function fillsWhatIntentWrites(
 }
 
 /**
- * Whether the caller may change the structure of every schedule the intent writes (D38, D54): adding, editing or
+ * Whether the caller may change the structure of every schedule the intent writes: adding, editing or
  * deleting a part or a service is « Gérer »'s or that schedule's template responsible's (canChangeSchedule), never the
  * event's right nor assigning alone. A service intent naming no schedule asks for every duties schedule of the event;
  * one naming a schedule that is not the meeting's is refused; one starting a schedule (none of its sort yet) asks what
@@ -137,7 +137,7 @@ export async function serviceScheduleNamed(
   return first?.id ?? null
 }
 
-/** Whether the caller may fill and change every schedule an item intent writes (plan §10, D31, D38). */
+/** Whether the caller may fill and change every schedule an item intent writes. */
 export async function writesItems(
   db: TransactionClient,
   can: (permission: Permission) => boolean,

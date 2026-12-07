@@ -1,5 +1,5 @@
 // Which slice of an event an old TemplateResponsible row delegated: the spiritual programme, or the service parts (sono,
-// estrade, accueil, nettoyage). Nothing writes nor reads those rows any more (plan 9a): a restore reads an older
+// estrade, accueil, nettoyage). Nothing writes nor reads those rows any more: a restore reads an older
 // archive's and gives them to its schedule templates (programme → programme, service → duties), which carry each
 // schedule's responsible.
 

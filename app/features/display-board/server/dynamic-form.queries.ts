@@ -31,7 +31,7 @@ function storedChoices(config: unknown) {
 
 /**
  * The types a programme can show (every one of the congregation, the freeform one included), each with the schedules
- * the document may choose (6c).
+ * the document may choose.
  */
 async function programmeKinds(db: TransactionClient, congregationId: number, viewer: EventViewer, stored: unknown) {
   const [kinds, choices] = await Promise.all([
@@ -173,7 +173,7 @@ export async function loadDynamicForm(
     : newDocument(type, target, sections[0]?.id ?? 0, now, templates)
   const data = await withServiceSchedules(
     db,
-    // As it prints: the events for everyone (D80).
+    // As it prints: the events for everyone.
     await getDynamicDocumentData(db, type, document.ref, congregationId, NO_ACCOUNT, {
       showServices: document.showServices,
       dynamicConfig: document.dynamicConfig,

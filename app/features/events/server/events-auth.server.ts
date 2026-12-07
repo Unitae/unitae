@@ -16,7 +16,7 @@ const logger = createLogger('events-auth')
 
 /**
  * The kinds the caller may move an event to: all of them for a programme manager, otherwise the kinds whose own
- * responsible they are (D54, D69). Offering any other would let a responsible hand their event to kinds they cannot
+ * responsible they are. Offering any other would let a responsible hand their event to kinds they cannot
  * change; « Changer le type » offers these (kindChangeOptions), never a system one.
  */
 export async function listApplicableTemplates(
@@ -32,7 +32,7 @@ export async function listApplicableTemplates(
     ...notSystem,
   }
   if (!can(Permission.CanManagePrograms)) {
-    // The kinds whose own responsible they are (D54).
+    // The kinds whose own responsible they are.
     const ids = await responsibleKindIds(db, userId, congregationId)
     if (ids.length === 0) return []
     where = { ...where, id: { in: ids } }
@@ -81,8 +81,7 @@ export async function assignmentBelongsToEvent(
 }
 
 /**
- * The item a request names, when it is an item of that kind on the event the caller was authorised on; null otherwise
- * (plan T12). Reading the id and checking it are one call, so no route can take the first without the second.
+ * The item a request names, when it is an item of that kind on the event the caller was authorised on; null otherwise. Reading the id and checking it are one call, so no route can take the first without the second.
  */
 export async function resolveEventItem(
   db: TransactionClient,
@@ -99,7 +98,7 @@ export async function resolveEventItem(
 /** The kind of a template item the editor and the writers name: a part of a programme, or a duty of a duties template. */
 export type TemplateItemKindName = 'part' | 'service'
 
-/** The template item a request names, of the kind and owner it was checked against (plan 9c). */
+/** The template item a request names, of the kind and owner it was checked against. */
 export interface TemplateItemOf {
   id: number
 }
@@ -107,7 +106,7 @@ export interface TemplateItemOf {
 const TEMPLATE_KIND_ITEMS = { part: TEMPLATE_PART_ITEMS, service: TEMPLATE_SERVICE_ITEMS } as const
 
 /**
- * A posted id as the request sent it (plan 9c): null when the field is absent or empty, else the number. A
+ * A posted id as the request sent it: null when the field is absent or empty, else the number. A
  * non-positive number is kept, not read as absent: templateOfItem refuses it, so the caller refuses the request before
  * any write (a `numberOrNull` that maps it to null would let a create through).
  */
@@ -117,7 +116,7 @@ export function postedIdOf(value: FormDataEntryValue | null | undefined): number
 }
 
 /**
- * The template item a template editor's request names, of the kind, within the owner's items (plan 9c, 9e). The item's
+ * The template item a template editor's request names, of the kind, within the owner's items. The item's
  * own id is what the forms post. A non-positive or malformed id is refused (null), never read as a lookup that could
  * match another row. Null for none, for an id that is not the owner's, or for an item of another kind. The one call
  * that reads and checks, so no route takes the first without the second.
@@ -190,7 +189,7 @@ export async function canManageAnyProgram(
   congregationId: number,
 ): Promise<boolean> {
   if (can(Permission.CanManagePrograms)) return true
-  // A kind's own responsible (D54).
+  // A kind's own responsible.
   return (await responsibleKindIds(db, userId, congregationId)).length > 0
 }
 

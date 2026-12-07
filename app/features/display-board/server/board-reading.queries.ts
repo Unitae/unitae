@@ -50,7 +50,7 @@ function visibleAt(now: Date) {
 
 /**
  * Every document this person can see on the board right now, in the sections they can see, with
- * whether each one is unread for them: an event that is not for them moves nothing (D35). The board and the dashboard both count from this, so they
+ * whether each one is unread for them: an event that is not for them moves nothing. The board and the dashboard both count from this, so they
  * always agree.
  */
 export async function listBoardItems(

@@ -13,7 +13,7 @@ import { assertCancelsReferenceExistingTypes, assertNoDuplicateTypes } from '../
 // The pipeline (notification-types, render-notification-email, preferences UI)
 // derives everything from this map — nothing else is hand-maintained.
 //
-// Both integrity checks fire at module load, not at first `notify()` call —
+// Both integrity checks fire at module load, not at first `notify` call —
 // contributors see the failure on CI import rather than debugging silent
 // misroutes in production.
 

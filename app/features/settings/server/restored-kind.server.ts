@@ -8,7 +8,7 @@ import type { EntityIdMap } from './data-transfer.type'
 const logger = createLogger('import-event-templates')
 
 /**
- * The type's own responsible an archive restores (2.26, D54), by the rules Réglages sets it with
+ * The type's own responsible an archive restores (2.26), by the rules Réglages sets it with
  * (setEventKindResponsible): never on a built-in type, and only a role the congregation may delegate. Where the
  * setter refuses a new role and keeps one already stored, the import clears it: an archive's role is always new here.
  * A role that did not come back leaves an existing type's responsible as it is, and gives a new one none; both are
@@ -42,9 +42,9 @@ export async function restoredResponsible(
 }
 
 /**
- * The type's length an archive restores (2.32, D14), by the rules Réglages sets it with (setKindDuration): a moment in
+ * The type's length an archive restores (2.32), by the rules Réglages sets it with (setKindDuration): a moment in
  * the day is one day, whole days 1 to 31, and a type counted in attendance never
- * lasts several days (D23): it comes back as one day. A built-in type keeps its own. An older archive says nothing of
+ * lasts several days: it comes back as one day. A built-in type keeps its own. An older archive says nothing of
  * the length, but may count the type in attendance: a type that lasts several days here then comes back as one day.
  * Every adjustment is logged.
  */
@@ -79,7 +79,7 @@ export function restoredLength(
 }
 
 /**
- * An existing type loses its default audience once the archive counts it midweek or weekend (D62; the database refuses it
+ * An existing type loses its default audience once the archive counts it midweek or weekend (the database refuses it
  * otherwise, undoing the restore): logged. Its rows go with importAudiences, and what it creates is for everyone.
  */
 export function restoredRestriction(

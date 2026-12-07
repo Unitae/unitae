@@ -21,8 +21,8 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
 
 // Deleting an event kind takes its events, past ones included, its repetitions, and the schedule templates only it uses,
 // with every item in them: its own rows, and those a template holds under no kind (written from « Modèles de planning »,
-// 6b-1). A template another kind uses stays, with the kind's rows in it, which become the template's own (6b-2). Counts
-// block it (D67, D79). In a congregation of its own, rolled back.
+// A template another kind uses stays, with the kind's rows in it, which become the template's own. Counts
+// block it. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -205,7 +205,7 @@ describe('deleteTemplate, on its schedule templates', () => {
               { eventKindId: other.id, scheduleTemplateId: shared.id, congregationId },
             ],
           })
-          // A template item belongs to its schedule template alone (D2): the own template's parts go with it, the
+          // A template item belongs to its schedule template alone: the own template's parts go with it, the
           // duty item stays with the shared template another type still uses.
           await tx.templateItem.create({
             data: { name: 'Du modèle', section: '', track: '', order: 1, scheduleTemplateId: own.id, congregationId },

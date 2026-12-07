@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 
-// The one path the events list and the calendar read (plan 8b): the events touching the days asked that the reader may
+// The one path the events list and the calendar read: the events touching the days asked that the reader may
 // see, each with only the schedules they see, a draft event only for who may act on it. In a congregation of its own,
 // rolled back.
 

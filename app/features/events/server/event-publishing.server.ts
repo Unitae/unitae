@@ -16,9 +16,9 @@ import {
 } from './schedule-status.server'
 import { programmeCountsOf } from './template-item-reads.server'
 
-// « Tout publier » and « Tout retirer » (D43): every schedule of an event the person may publish, one by one through
-// publishSchedule / unpublishSchedule, the others left as they are and counted. An event has no status (D64): nothing
-// here looks at one. An event holding no schedule has nothing to publish, and gets no « Tout publier » (D46, D64).
+// « Tout publier » and « Tout retirer »: every schedule of an event the person may publish, one by one through
+// publishSchedule / unpublishSchedule, the others left as they are and counted. An event has no status: nothing
+// here looks at one. An event holding no schedule has nothing to publish, and gets no « Tout publier ».
 
 /** The event fields fireReleaseNotifications takes, read once here so the caller does not read the event again. */
 export interface PublishedEvent {
@@ -31,7 +31,7 @@ export interface PublishedEvent {
 export type PublishEventResult =
   /** Nothing of it is the person's to publish. */
   | { refused: true }
-  /** An event holding no schedule has nothing to publish: counted nowhere (author rule, 2026-12-06, D46). */
+  /** An event holding no schedule has nothing to publish: counted nowhere. */
   | { holdsNoSchedule: true }
   | {
       event: PublishedEvent
@@ -48,12 +48,12 @@ export type PublishEventResult =
 
 export type UnpublishEventResult =
   | { refused: true }
-  /** An event holding no schedule has nothing to withdraw: counted nowhere (author rule, 2026-12-06, D46). */
+  /** An event holding no schedule has nothing to withdraw: counted nowhere. */
   | { holdsNoSchedule: true }
   | { changed: boolean; withdrawn: ScheduleRef[]; skipped: number }
 
 /**
- * The schedules of these events the person may publish and withdraw (plan §10, D8): every one with « Publier »;
+ * The schedules of these events the person may publish and withdraw: every one with « Publier »;
  * otherwise those whose template names a role they hold. In a fixed number of queries whatever the events.
  */
 export async function publishableScheduleIds(
@@ -91,7 +91,7 @@ async function eventWithSchedules(db: TransactionClient, eventId: number, congre
 }
 
 /**
- * What a bulk confirmation announced on an event (D42): the schedules it named. Nothing else of it changes.
+ * What a bulk confirmation announced on an event: the schedules it named. Nothing else of it changes.
  */
 export interface Announced {
   schedules: ReadonlySet<number>
@@ -115,7 +115,7 @@ export async function publishEvent(
   const found = await eventWithSchedules(db, eventId, congregationId)
   if (found == null) return null
   const { schedules, ...event } = found
-  // Nothing to publish on an event holding no schedule (D46, D64): it is neither released, blocked nor awaiting.
+  // Nothing to publish on an event holding no schedule: it is neither released, blocked nor awaiting.
   if (schedules.length === 0) return { holdsNoSchedule: true }
 
   const mine = await publishableScheduleIds(db, can, userId, [eventId], congregationId)
@@ -150,7 +150,7 @@ export async function unpublishEvent(
 ): Promise<UnpublishEventResult | null> {
   const found = await eventWithSchedules(db, eventId, congregationId)
   if (found == null) return null
-  // Nothing to withdraw on an event holding no schedule (D46, D64).
+  // Nothing to withdraw on an event holding no schedule.
   if (found.schedules.length === 0) return { holdsNoSchedule: true }
 
   const mine = await publishableScheduleIds(db, can, userId, [eventId], congregationId)
@@ -206,7 +206,7 @@ export async function unpublishEventSchedule(
   return result == null ? null : { event, result }
 }
 
-/** What the screens offer on an event: « Tout publier » and « Tout retirer », by the person's schedules (D43, D52). */
+/** What the screens offer on an event: « Tout publier » and « Tout retirer », by the person's schedules. */
 export interface PublishActions {
   /** A schedule of theirs is a draft, or the bare event is and they may publish it. */
   canRelease: boolean
@@ -216,8 +216,8 @@ export interface PublishActions {
 
 /**
  * The publishing each listed event offers the person, in a fixed number of queries: by the schedules they may publish
- * and their statuses, so an event that reads published still offers to publish a schedule left a draft (D52). An event
- * holding no schedule offers nothing (D46, D64).
+ * and their statuses, so an event that reads published still offers to publish a schedule left a draft. An event
+ * holding no schedule offers nothing.
  */
 export async function publishActionsFor(
   db: TransactionClient,

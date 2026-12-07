@@ -77,7 +77,7 @@ export async function listRoles(db: TransactionClient, congregationId: number): 
  * box in the chart whose membership derives from its posts — it is never a seat someone holds,
  * so pointing a template at it would resolve to nobody.
  *
- * Deliberately NOT `handGivenRole()` (role-membership.server.ts): that filter drops `isSinglePerson` roles because
+ * Deliberately NOT `handGivenRole` (role-membership.server.ts): that filter drops `isSinglePerson` roles because
  * granting a personal role from a checkbox list is wrong. Pointing a template at one is the
  * opposite — a «Responsable …» post, seated once in the organigram with automatic handover, is
  * the best possible answer to "who runs this programme".

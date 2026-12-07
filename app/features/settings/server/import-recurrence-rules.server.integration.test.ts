@@ -10,7 +10,7 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: vi.fn(),
 }))
 
-// A restore of an archive carrying its repetitions (2.34, plan 7d-1b), into a congregation the recurring-events job
+// A restore of an archive carrying its repetitions (2.34), into a congregation the recurring-events job
 // already ran for. The archive's kind met on Tuesdays, then on Wednesdays: an ended repetition and the current one, named,
 // which starts on its own day rather than on the kind's first meeting. The last coming Wednesday's meeting was moved to
 // the Tuesday before: it still stands for its Wednesday. Rebuilding the repetitions from the restored meetings (as for a

@@ -6,7 +6,7 @@ import { audienceOf } from '~/features/events/server/event-audience.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
- * What an event's repetition says of it (spec D55, §5.6): its name, its day and hours (on the day it stands for), its
+ * What an event's repetition says of it: its name, its day and hours (on the day it stands for), its
  * answers, its in-form people and who it is for. The event form marks what the event holds otherwise « Propre à cet évènement ».
  */
 export interface RepetitionOrigin {
@@ -15,7 +15,7 @@ export interface RepetitionOrigin {
   startTime: string
   endTime: string
   name: string
-  /** The repetition ended before the day the event stands for: it changed from a date, and the event stayed (§5.6). */
+  /** The repetition ended before the day the event stands for: it changed from a date, and the event stayed. */
   leftBehind: boolean
   /** The repetition's dates on the day the event stands for. */
   startDate: Date

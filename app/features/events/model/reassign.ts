@@ -4,13 +4,13 @@ export type AssignKind = 'part' | 'service'
 export interface AssignTarget {
   kind: AssignKind
   id: number
-  /** The room of a part held in several rooms (parallel rooms R4); none, its only or main room. */
+  /** The room of a part held in several rooms; none, its only or main room. */
   room?: number | null
 }
 
 /**
  * What the reader may do from an assignment falling during an absence. The event's page decides who fills a slot's
- * schedule (plan §10): « Attribuer » or « Gérer », or the responsible of that schedule's template.
+ * schedule: « Attribuer » or « Gérer », or the responsible of that schedule's template.
  */
 export interface ReassignRights {
   canViewPrograms: boolean
@@ -33,13 +33,13 @@ export function conflictAction(
 ): ConflictAction | null {
   if (!rights.canViewPrograms) return null
   if (rights.fillsEverySchedule) return 'reassign'
-  // No responsible: a schedule without a template (D47), or a template no role answers for. Each slot goes by its
+  // No responsible: a schedule without a template, or a template no role answers for. Each slot goes by its
   // own schedule, as the routes do while an event holds one schedule of a kind (canFillSchedule asks for each).
   if (slot.responsibleRoleId == null) return 'view'
   return rights.roleIds.includes(slot.responsibleRoleId) ? 'reassign' : 'view'
 }
 
-/** `part-12`, `service-7`: an item's kind and id (plan T12); `part-12@79` its room 79 (parallel rooms R4). */
+/** `part-12`, `service-7`: an item's kind and id; `part-12@79` its room 79. */
 export function assignKey({ kind, id, room }: AssignTarget): string {
   return room != null ? `${kind}-${id}@${room}` : `${kind}-${id}`
 }

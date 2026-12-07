@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// What a programme document's form offers to choose (6c, user 2026-11-29). A type « Semaine », suggesting « Réunion »
+// What a programme document's form offers to choose. A type « Semaine », suggesting « Réunion »
 // (programme) and « Services » (duties); its meetings from this month on:
 //  - in 3 days, « Services », « Visioconférence » (by hand) and « Sono » (a template no type suggests), all published;
 //  - in 10 days, « Visioconférence » again and an unnamed duties schedule made without a template (key « services »);

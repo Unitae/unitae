@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Permission } from '~/shared/types/permission'
 
-// The repetition form's routes (spec D54, D56; plan 7d-2d): « Gérer » or a kind's own responsible opens them; anyone
+// The repetition form's routes: « Gérer » or a kind's own responsible opens them; anyone
 // else goes back, and a post naming a kind or a repetition the caller may not change writes nothing.
 
 const currentAccountContext = Symbol('currentAccountContext')

@@ -69,7 +69,7 @@ export interface RepetitionComing {
 
 /**
  * A repetition's coming events from `from` on, as its form lists them. A day of its weekday up to its mark in a week
- * without its event was deleted on purpose, and never comes back (§5.6). Nothing for a repetition of another congregation.
+ * without its event was deleted on purpose, and never comes back. Nothing for a repetition of another congregation.
  */
 export async function repetitionComing(
   db: TransactionClient,
@@ -89,7 +89,7 @@ export async function repetitionComing(
   })
   if (rule == null) return { events: [], taken: [], deleted: [] }
   const { events, taken } = await comingEvents(db, rule.eventKindId, ruleId, from, ctx)
-  // Its own mark: the kind's is neither read (8a-3a) nor written (8a-3b).
+  // Its own mark: the kind's is neither read nor written.
   const made = rule.generatedUntil
   const first = from < rule.validFrom ? rule.validFrom : from
   const last = made == null ? null : rule.validUntil != null && rule.validUntil < made ? rule.validUntil : made

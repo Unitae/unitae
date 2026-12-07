@@ -15,7 +15,7 @@ import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { readNdjsonFile } from './ndjson-archive'
 
-// A restore's kind questions and event answers (archive 2.27; spec D15, D60). An older archive has neither file and
+// A restore's kind questions and event answers (archive 2.27). An older archive has neither file and
 // restores none. A restore keeps what the app keeps: a row no form could have saved is left out and logged, but a
 // choice no longer among its question's options, or an answer to the event's former kind (hidden after « Changer le
 // type »), comes back as it was.

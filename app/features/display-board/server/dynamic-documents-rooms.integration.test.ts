@@ -5,8 +5,8 @@ import { DynamicType } from '~/features/display-board/model/dynamic-document.typ
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// The programme document reads a part held in several rooms the same whatever its shape (parallel rooms R3): a
-// meeting of copies, as the app writes it today, and the same meeting with one item and a row per room, as R4 will.
+// The programme document reads a part held in several rooms the same whatever its shape: a
+// meeting of copies, as the app writes it today, and the same meeting with one item and a row per room, as the new shape will.
 // In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
@@ -72,7 +72,7 @@ describe('the programme document, a part in two rooms', () => {
                 trackOrder: part.trackOrder,
                 assignee: part.assignee?.firstname ?? null,
               }))
-          // R4 writes a part's people on its rows alone (no dual-write): a part in one room whose row holds someone
+          // the writers write a part's people on its rows alone (no dual-write): a part in one room whose row holds someone
           // other than its item's columns reads the row's.
           const jean = await person('Jean')
           const oneRoom = await tx.item.findFirstOrThrow({

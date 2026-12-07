@@ -4,9 +4,9 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// Counts read the rooms (parallel rooms R3): a part held in two rooms is two slots, whatever its shape. Its main room
+// Counts read the rooms: a part held in two rooms is two slots, whatever its shape. Its main room
 // has a speaker and « Salle B » is open, on a meeting of copies (today's writers) and on the same meeting with one item
-// and a row per room (R4's). The dashboard's open parts, the programme list's counts and the publish preview count the
+// and a row per room (the new shape). The dashboard's open parts, the programme list's counts and the publish preview count the
 // open room on both. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({

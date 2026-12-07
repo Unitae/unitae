@@ -62,11 +62,11 @@ export interface AbsenceAssignment {
   name: string
   eventId: number
   eventDate: Date
-  /** Who may reassign it, besides « Attribuer » and « Gérer »: its schedule's responsible role (plan §10). */
+  /** Who may reassign it, besides « Attribuer » and « Gérer »: its schedule's responsible role. */
   responsibleRoleId: number | null
   /** Its schedule is published: people already rely on it. */
   published: boolean
-  /** The flagged room, for a part held in several rooms (parallel rooms R4): the link opens that room. */
+  /** The flagged room, for a part held in several rooms: the link opens that room. */
   room?: number
 }
 

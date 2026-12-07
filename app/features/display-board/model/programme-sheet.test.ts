@@ -129,7 +129,7 @@ describe('programmeUnits', () => {
     expect(units.map(unit => unit.templateHeading)).toEqual(['Réunion publique', null, 'Vie et ministère'])
   })
 
-  // A document choosing its schedules (6c) shows a meeting's parts only when it holds some: a services document's
+  // A document choosing its schedules shows a meeting's parts only when it holds some: a services document's
   // services read open, never folded behind parts it doesn't show (#715 review).
   it('shows no parts for a meeting holding none of the schedules chosen', () => {
     const [unit] = programmeUnits(
@@ -207,7 +207,7 @@ describe('programmeUnits', () => {
   })
 })
 
-// A meeting may hold several duties schedules (user, 2026-11-27): its services read schedule by schedule, each titled.
+// A meeting may hold several duties schedules: its services read schedule by schedule, each titled.
 describe('serviceGroups', () => {
   const service = (name: string, scheduleId: number | null) => ({ name, scheduleId })
 

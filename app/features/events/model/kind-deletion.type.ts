@@ -1,4 +1,4 @@
-/** What « Supprimer… » says of a kind (D67, D79). */
+/** What « Supprimer… » says of a kind. */
 export interface KindDeletion {
   /** Its events with counts: any keeps it. */
   counted: number

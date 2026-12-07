@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// Cadence reads the rooms (parallel rooms R4, before its writers): who is saved on the room being assigned, the name a
+// Cadence reads the rooms (before its writers): who is saved on the room being assigned, the name a
 // dot shows (that room's, matched by name), a turn an outside speaker gave in « Salle B », and « elsewhere at this
 // meeting » leaving out that room alone. A part in two rooms, Paul in the main room and Marc in « Salle B », on the
 // fixture's meeting with one item and a row per room. In a congregation of its own, rolled back.

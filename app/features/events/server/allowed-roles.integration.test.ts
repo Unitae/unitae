@@ -144,7 +144,7 @@ beforeAll(async () => {
       data: { name: 'Test Template', key: `t-${ts}`, congregationId: primaryCongId },
     })
     templateId = template.id
-    // A type's items are its schedule templates' (D2): the speaker's part in a programme template, the service in a
+    // A type's items are its schedule templates': the speaker's part in a programme template, the service in a
     // duties template, both linked to the type.
     const programme = await tx.scheduleTemplate.create({
       data: { name: 'Test Template', kind: 'programme', congregationId: primaryCongId },

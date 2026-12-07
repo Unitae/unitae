@@ -1,7 +1,7 @@
 import type { KindDeletion } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 
-/** What « Supprimer… » says goes with an event type (D67, D79): its events, its repetitions, its own templates, who is told. */
+/** What « Supprimer… » says goes with an event type: its events, its repetitions, its own templates, who is told. */
 export function kindDeletionLines(deletion: Omit<KindDeletion, 'counted'>): string[] {
   const { coming, prepared, past, repetitions, scheduleTemplates, told } = deletion
   return [

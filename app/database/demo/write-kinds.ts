@@ -1,4 +1,4 @@
-// Writes the kinds round B brought into the demo congregation (spec D26, plan 7f) as a congregation would make them:
+// Writes the kinds of the second design round into the demo congregation as a congregation would make them:
 // through the app's own services, so that every rule they hold holds here too. Then one run of the recurring-events job
 // creates their events ahead, gives them their schedules and fills the conductors the recurrences name, and each
 // cleaning week and witnessing weekend is given its groups, as their responsibles would, and published.
@@ -312,7 +312,7 @@ async function wholeWeeks(
 
 /**
  * Gives each event of the kind its holders, as its responsible would, duty by duty in the template's order, and
- * publishes it: a person's work, so these events read as prepared (spec §5.1a). Written as they are, never through a
+ * publishes it: a person's work, so these events read as prepared. Written as they are, never through a
  * writer that tells: the demo sends no e-mail.
  */
 async function giveGroups(
@@ -341,7 +341,7 @@ async function giveGroups(
     }
   }
   const ids = events.map(event => event.id)
-  // The demo's kinds are published as they are: every schedule of these meetings (an event has no status, D64).
+  // The demo's kinds are published as they are: every schedule of these meetings (an event has no status).
   await prisma.schedule.updateMany({
     where: { eventId: { in: ids }, congregationId },
     data: { status: ScheduleStatus.Published },

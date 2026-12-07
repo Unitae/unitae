@@ -1,6 +1,6 @@
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// An event kind's questions (spec D15, D59, D60): what each kind may ask of its events, and how an answer is read.
+// An event kind's questions: what each kind may ask of its events, and how an answer is read.
 // The checks here are the setters' and the restore's alike.
 
 export const KIND_FIELD_TYPES = ['text', 'longText', 'choice', 'link', 'date', 'person'] as const

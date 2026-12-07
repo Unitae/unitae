@@ -9,13 +9,13 @@ const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 const FROM = new Date('2026-11-08T23:00:00Z')
 const TO = new Date('2026-12-31T22:59:59.999Z')
-// The rows the items read as (plan T12): a part or a service by the kind of its schedule.
+// The rows the items read as: a part or a service by the kind of its schedule.
 const part = (assigneeId: number | null, externalSpeakerId: number | null = null, hasConflict = false) => ({
   schedule: { kind: 'programme' },
   assigneeId,
   externalSpeakerId,
   hasConflict,
-  // Its one room, as every part has since R1 (parallel rooms).
+  // Its one room, as every part has since the rooms arrived (parallel rooms).
   rooms: [{ assigneeId, externalSpeakerId, hasConflict }],
 })
 const service = (assigneeId: number | null, hasConflict = false) => ({
@@ -130,7 +130,7 @@ describe('listProgrammes', () => {
 })
 
 describe('congregationHasProgrammes', () => {
-  it('answers whether an event the reader may see exists, whatever its schedules (D64)', async () => {
+  it('answers whether an event the reader may see exists, whatever its schedules', async () => {
     vi.mocked(db.event.findFirst).mockImplementation((({ where }: { where: Record<string, unknown> }) =>
       Promise.resolve(where.AND == null ? { id: 1 } : null)) as never)
 

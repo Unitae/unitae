@@ -5,7 +5,7 @@ import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { BUILT_IN_ROLE_KEYS } from '~/shared/domain/built-in-roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// « Nouveau modèle » on « Modèles de planning » (6a-1c-2): a schedule template of parts or of services, named, with a
+// « Nouveau modèle » on « Modèles de planning »: a schedule template of parts or of services, named, with a
 // responsible the congregation may hand a template to or none, used by no kind yet. In a congregation of its own,
 // rolled back.
 

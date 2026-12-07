@@ -13,20 +13,20 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 
-// Who may fill a schedule, and who may act on an event (plan §10, D3, D7, D31, D47, D49, D54): the congregation-wide
+// Who may fill a schedule, and who may act on an event: the congregation-wide
 // rights reach every one; otherwise a schedule's template names the role that fills it
 // (ScheduleTemplate.responsibleRoleId), and an event's kind the role that changes and deletes it
-// (EventTemplate.responsibleRoleId). A schedule's responsible gets no event right from it (D28, D50 gone).
+// (EventTemplate.responsibleRoleId). A schedule's responsible gets no event right from it.
 
 const logger = createLogger('schedule-rights')
 
-/** « Attribuer » and « Gérer » fill every schedule (D3): the one place that says so, for the routes and the screens. */
+/** « Attribuer » and « Gérer » fill every schedule: the one place that says so, for the routes and the screens. */
 export function fillsEverySchedule(can: (permission: Permission) => boolean): boolean {
   return can(Permission.CanAssignProgramParts) || can(Permission.CanManagePrograms)
 }
 
 /**
- * Whether the caller may fill an event's schedule of one kind: its items and who holds them (plan §10, D3, D7, D47).
+ * Whether the caller may fill an event's schedule of one kind: its items and who holds them.
  * « Attribuer » and « Gérer » reach every schedule; otherwise the responsible of the schedule's template, through the
  * role it names. An action naming its schedule (`scheduleId`: an item's own, or the block a service is added to) asks
  * for that schedule's responsible alone; one naming only the kind asks for every schedule of the kind, as an event may
@@ -83,7 +83,7 @@ export async function canFillSomeSchedule(
 }
 
 /**
- * The kinds (event templates) whose own responsible role the caller holds (D54): the kinds whose events they create,
+ * The kinds (event templates) whose own responsible role the caller holds: the kinds whose events they create,
  * change, move and delete. Sorted.
  */
 export async function responsibleKindIds(
@@ -102,7 +102,7 @@ export async function answersForASchedule(db: TransactionClient, userId: number,
 }
 
 /**
- * Whether the caller may edit a kind in Réglages › Types d'évènement (D70): the templates' managers every kind, a kind's
+ * Whether the caller may edit a kind in Réglages › Types d'évènement: the templates' managers every kind, a kind's
  * own responsible theirs.
  */
 export async function canEditKindSettings(
@@ -119,7 +119,7 @@ export async function canEditKindSettings(
 }
 
 /**
- * Whether the caller may open bulk publishing (D8, D54): « Publier », « Gérer » (which kept it before the kind's
+ * Whether the caller may open bulk publishing: « Publier », « Gérer » (which kept it before the kind's
  * responsible), or a schedule template's responsible. Each selected event then publishes or withdraws, schedule by
  * schedule, what the caller may (publishEvent, unpublishEvent).
  */
@@ -144,7 +144,7 @@ async function kindsAnsweredFor(db: TransactionClient, roleIds: number[], congre
 }
 
 /**
- * Whether the caller may change events of a kind — their date, hours, fields, kind (D54, D69): « Gérer », or the
+ * Whether the caller may change events of a kind — their date, hours, fields, kind: « Gérer », or the
  * kind's responsible. No kind (old imports) is the managers' alone.
  */
 export async function canChangeEventsOfKind(
@@ -160,7 +160,7 @@ export async function canChangeEventsOfKind(
 }
 
 /**
- * Whether the caller may change an event and open its editor: changing events of its kind (D54). « Changer le type »
+ * Whether the caller may change an event and open its editor: changing events of its kind. « Changer le type »
  * also asks the rights of each schedule removed or added.
  */
 export async function canChangeEvent(
@@ -175,7 +175,7 @@ export async function canChangeEvent(
 }
 
 /**
- * Whether the caller may delete an event (D54): « Gérer », or its kind's responsible, whatever the event holds. Implies
+ * Whether the caller may delete an event: « Gérer », or its kind's responsible, whatever the event holds. Implies
  * canChangeEvent, which the event page relies on.
  */
 export async function canDeleteEvent(
@@ -190,7 +190,7 @@ export async function canDeleteEvent(
 }
 
 /**
- * Whether the caller may publish or unpublish an event holding no schedule, as a whole (D46, D49): « Publier »,
+ * Whether the caller may publish or unpublish an event holding no schedule, as a whole: « Publier »,
  * or the responsible of every schedule it holds — of every schedule template its kind suggests while it holds none.
  * An event with no kind is the managers' alone.
  */
@@ -262,7 +262,7 @@ export interface ScheduleRights {
 }
 
 /**
- * The rights of many events at once, for the screens that list them (plan §10, 5a-3): what canChangeEvent,
+ * The rights of many events at once, for the screens that list them: what canChangeEvent,
  * canDeleteEvent, canPublishEvent and canFillSchedule answer for each — every event given gets an entry — and the kinds
  * whose events the reader may change (responsibleKindIds), in a fixed number of queries; none for a reader holding
  * « Gérer » and « Publier », whose every right is given.

@@ -176,16 +176,16 @@ beforeAll(async () => {
       data: { userId: serviceResponsibleId, roleId: serviceRoleId, kind: 'leader', congregationId: primaryCongId },
     })
 
-    // The same role is the owned kind's own responsible (D54): Rose changes its events, Sam fills its services only.
+    // The same role is the owned kind's own responsible: Rose changes its events, Sam fills its services only.
     await tx.eventTemplate.update({ where: { id: templateOwnedId }, data: { responsibleRoleId } })
 
-    // The kind's schedule templates, of each sort, take the responsibles below (9e-1: a type's responsibles are its
+    // The kind's schedule templates, of each sort, take the responsibles below (a type's responsibles are its
     // schedule templates', never rows of its own).
     const ownedProgramme = await kindScheduleTemplate(tx, templateOwnedId, primaryCongId, ScheduleKind.Programme)
     const ownedDuty = await kindScheduleTemplate(tx, templateOwnedId, primaryCongId, ScheduleKind.Duty)
     ownedProgrammeTemplateId = ownedProgramme
     ownedDutyTemplateId = ownedDuty
-    // Its schedule templates' responsibles, as « Modèles de planning » sets them (the services one takes the duties alone, D31).
+    // Its schedule templates' responsibles, as « Modèles de planning » sets them (the services one takes the duties alone).
     await setScheduleResponsible(tx, templateOwnedId, responsibleRoleId, primaryCongId, ResponsibilityScope.Programme)
     await setScheduleResponsible(tx, templateOwnedId, serviceRoleId, primaryCongId, ResponsibilityScope.Service)
 
@@ -341,7 +341,7 @@ describe('listApplicableTemplates (integration)', () => {
     expect(result).toEqual([{ id: templateOwnedId, name: 'Owned Template' }])
   })
 
-  // D54: a schedule template's responsible gets no event right from it, the services' included.
+  // A schedule template's responsible gets no event right from it, the services' included.
   it('lists no kind for its services responsible, who fills its services only', async () => {
     const result = await withScope(primaryCongId, tx =>
       listApplicableTemplates(tx, allowNone, serviceResponsibleId, primaryCongId),
@@ -411,7 +411,7 @@ describe('handover through the role (integration)', () => {
     )
     const template = await withScope(primaryCongId, tx =>
       tx.eventTemplate.create({
-        // The role is the kind's own responsible too (D54), which is what changing its events asks.
+        // The role is the kind's own responsible too, which is what changing its events asks.
         data: {
           name: 'Handover Template',
           key: `handover-tpl-${ts}`,
@@ -476,7 +476,7 @@ describe('handover through the role (integration)', () => {
   })
 })
 
-// A schedule's responsible role (plan PR 3 onwards) must keep this: a role is held by its leader and by its deputies
+// A schedule's responsible role must keep this: a role is held by its leader and by its deputies
 // (« adjoints »), and both answer for its templates, whether the seat is on the account or on the publisher record.
 describe('deputies of the responsible role (integration)', () => {
   it('count as responsible beside the leader, through an account seat or a record seat', async () => {
@@ -509,7 +509,7 @@ describe('deputies of the responsible role (integration)', () => {
     )
     const template = await withScope(primaryCongId, tx =>
       tx.eventTemplate.create({
-        // The role is the kind's own responsible too (D54), which is what changing its events asks.
+        // The role is the kind's own responsible too, which is what changing its events asks.
         data: {
           name: 'Deputies Template',
           key: `deputies-tpl-${ts}`,
@@ -688,7 +688,7 @@ describe('mayReadSlotFacts (integration)', () => {
     expect(result).toBe(true)
   })
 
-  // D31: the template names a services responsible too, so its duties are theirs alone.
+  // The template names a services responsible too, so its duties are theirs alone.
   it('refuses the programme responsible a duty of a template that names a services responsible', async () => {
     const result = await withScope(primaryCongId, tx =>
       mayReadSlotFacts(tx, allowNone, responsibleId, owned(), primaryCongId, {
@@ -726,7 +726,7 @@ describe('mayReadSlotFacts (integration)', () => {
     expect([service, part]).toEqual([true, false])
   })
 
-  // A meeting may hold several duties schedules (user, 2026-11-27): their slot's own schedule decides, not every one.
+  // A meeting may hold several duties schedules: their slot's own schedule decides, not every one.
   it('lets the services responsible read their slot beside another duties schedule they do not answer for', async () => {
     const other = await withScope(primaryCongId, async tx => {
       const template = await tx.scheduleTemplate.create({

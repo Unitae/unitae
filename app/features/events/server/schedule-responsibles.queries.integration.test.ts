@@ -3,8 +3,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A schedule's responsible as the event page shows it (D37): the role, then its titulaire, then its adjoints — every
-// seat, on the record or on an account without one (spec §5.4). Against the database, in a congregation of its own,
+// A schedule's responsible as the event page shows it: the role, then its titulaire, then its adjoints — every
+// seat, on the record or on an account without one. Against the database, in a congregation of its own,
 // rolled back.
 
 const adapter = new PrismaPg({

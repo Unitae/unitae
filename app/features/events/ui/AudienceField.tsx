@@ -14,7 +14,7 @@ interface AudienceFieldProps {
   choices: AudienceChoices
   /** What it holds now, or the kind's default on something new. */
   defaultValue: Audience
-  /** Its kind is counted for the averages: « Certains seulement » is not offered, with the reason (D80). */
+  /** Its kind is counted for the averages: « Certains seulement » is not offered, with the reason. */
   counted?: boolean
   /**
    * Something new, created as it is shown: the value is always sent. An edit form sends it only once changed, so that a
@@ -29,7 +29,7 @@ type Lists = Pick<Audience, 'groups' | 'roles' | 'members'>
 const isPrivate = (audience: Audience) => audience.restricted || !namesNobody(audience)
 
 /**
- * « Pour qui » (spec D81): the whole congregation, or some only, then the groups, roles and people chosen, which add up.
+ * « Pour qui »: the whole congregation, or some only, then the groups, roles and people chosen, which add up.
  * Sent as one field (`audience`), so that it is one change. Nothing marks it anywhere else.
  */
 export function AudienceField({
@@ -48,7 +48,7 @@ export function AudienceField({
   })
   const value = restricted ? audienceFieldValue({ restricted: true, ...lists }) : audienceFieldValue(FOR_EVERYONE)
   const shown = audienceFieldValue(isPrivate(defaultValue) ? { ...defaultValue, restricted: true } : FOR_EVERYONE)
-  // Saved private to nobody, as it is still: said, never cleared by the page (D80).
+  // Saved private to nobody, as it is still: said, never cleared by the page.
   const nobodyLeft =
     restricted && namesNobody({ restricted, ...lists }) && isPrivate(defaultValue) && namesNobody(defaultValue)
   // An id no longer offered (none in normal use) stays in the field as it is, never dropped by a save.

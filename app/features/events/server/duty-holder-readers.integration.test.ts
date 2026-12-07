@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { heldDuties } from '~/tests/fixtures/duty-holders'
 
-// A duty given to a group or a text is held (spec D13): no reader counts it open, and a repetition neither takes it
+// A duty given to a group or a text is held: no reader counts it open, and a repetition neither takes it
 // back nor withdraws its schedule for it. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({

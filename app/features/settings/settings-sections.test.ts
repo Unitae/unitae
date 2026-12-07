@@ -62,7 +62,7 @@ describe('settingsGroups', () => {
     expect(keysOf(access([Permission.CanExportCongregationData]))).toEqual([['data', ['data']]])
   })
 
-  // A schedule template's responsible holds nothing here (6a-1c); a kind's own responsible opens the types (below).
+  // A schedule template's responsible holds nothing here; a kind's own responsible opens the types (below).
   it('opens the templates to the managers’ right, never to reading the programmes', () => {
     expect(keysOf(access([Permission.CanViewPrograms]))).toEqual([])
     expect(keysOf(access([Permission.CanManageProgramTemplates]))).toEqual([
@@ -70,7 +70,7 @@ describe('settingsGroups', () => {
     ])
   })
 
-  // A kind's own responsible edits their kinds there (D70), and only « Types d’évènement ».
+  // A kind's own responsible edits their kinds there, and only « Types d’évènement ».
   it('opens « Types d’évènement » alone to a kind’s responsible', () => {
     expect(keysOf({ permissions: new Set(), answersForKinds: true })).toEqual([['congregation', ['templates']]])
     expect(mayOpenSettings({ permissions: new Set(), answersForKinds: true })).toBe(true)

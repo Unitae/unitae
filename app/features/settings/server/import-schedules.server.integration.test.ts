@@ -35,7 +35,7 @@ interface Restored {
   templateId: number
   releasedId: number
   emptyId: number
-  /** The archive's responsible rows, as importTemplateResponsibles hands them on (plan 9a): the programme one. */
+  /** The archive's responsible rows, as importTemplateResponsibles hands them on: the programme one. */
   responsibles: KindResponsibles
 }
 
@@ -77,7 +77,7 @@ async function restored(fn: (state: Restored) => Promise<void>) {
           },
         })
       // Their items are written by each test's restore (restoreItemsOf), which replaces what an event holds: no item is
-      // ever left without a schedule (NOT NULL since PR 9e-2), so the fixture writes none.
+      // ever left without a schedule (NOT NULL), so the fixture writes none.
       const released = await event('Réunion')
       const empty = await event('Réunion vide')
       await fn({
@@ -99,7 +99,7 @@ async function restored(fn: (state: Restored) => Promise<void>) {
 /**
  * The item importers of an archive whose event came without schedules (2.20 and older), its items unscheduled: each
  * joins its event's schedule of its kind, made with the event's archived status (restoredScheduleOf) as the restore
- * writes them. Replaces the settle step that filed them after the insert, which no longer exists (9e-1).
+ * writes them. Replaces the settle step that filed them after the insert, which no longer exists.
  */
 async function restoreItemsOf(
   db: TransactionClient,
@@ -333,7 +333,7 @@ describe('settling the schedules of an archive that carries none (2.20 and older
   })
 
   // An archive from before the duties had their own responsible: they inherited the programme's, which the restore
-  // gives its duties schedule template, as the upgrade did on live data; no type-level row is written (plan 9a).
+  // gives its duties schedule template, as the upgrade did on live data; no type-level row is written.
   it('keeps the programme responsible on the duties of a kind naming only that one, past a later save', async () => {
     await restored(async ({ db, congregationId, roleId, responsibles }) => {
       await settleImportedSchedules(new JsZip(), db, congregationId, responsibles)
@@ -343,7 +343,7 @@ describe('settling the schedules of an archive that carries none (2.20 and older
   })
 
   // The settle step gives responsibles to the kinds the archive restored, never to a kind of the congregation's own the
-  // archive does not carry: its schedule templates keep theirs (plan 9a).
+  // archive does not carry: its schedule templates keep theirs.
   it('leaves alone the responsibles of a kind the archive does not carry', async () => {
     await restored(async ({ db, congregationId, roleId, responsibles }) => {
       const own = (await db.eventTemplate.create({ data: { name: 'Nettoyage', key: `own-${roleId}`, congregationId } }))
@@ -382,7 +382,7 @@ describe('settling the schedules of an archive that carries none (2.20 and older
   })
 
   // A kind merged into one the congregation had keeps that one's schedule templates, which the sync no longer gives a
-  // responsible past their creation (6b-1b): the settle step writes the archive's onto them, as the sync did before.
+  // responsible past their creation: the settle step writes the archive's onto them, as the sync did before.
   it('puts the archive’s responsibles on schedule templates the kind already had', async () => {
     await restored(async ({ db, congregationId, roleId, responsibles }) => {
       // The congregation had these schedule templates before the restore (a kind merged into its own).
@@ -394,7 +394,7 @@ describe('settling the schedules of an archive that carries none (2.20 and older
         await db.scheduleTemplate.findMany({ select: { kind: true, responsibleRoleId: true }, orderBy: { id: 'asc' } }),
       ).toEqual([
         { kind: 'programme', responsibleRoleId: roleId },
-        // As before 6b-1b: the inherited duties responsible reads the duties template the kind had, which names none.
+        // As before the schedule templates held the responsible: the inherited duties responsible reads the duties template the kind had, which names none.
         { kind: 'duty', responsibleRoleId: null },
       ])
     })
@@ -536,7 +536,7 @@ describe('restoring a 2.21 archive into templates that already have schedule tem
   })
 })
 
-// From 6b-1b a schedule template holds its responsible and the kind's rows no longer follow « Modèles de planning »: an
+// A schedule template holds its responsible and the kind's rows no longer follow « Modèles de planning »: an
 // archive carrying its schedule templates restores their roles, whatever stale row the kind came with.
 describe('restoring an archive whose schedule templates hold their responsibles', () => {
   for (const [label, archived] of [
@@ -593,7 +593,7 @@ describe('restoring a schedule template the congregation renamed in Réglages', 
 
       await importScheduleTemplates(zip, db, idMap, congregationId)
       await importKindScheduleTemplates(zip, db, idMap, congregationId)
-      // The settle step brings the merged kinds up to date; since 6a-1b it names a schedule template on creation only.
+      // The settle step brings the merged kinds up to date; it names a schedule template on creation only.
 
       const names = await db.scheduleTemplate.findMany({ select: { kind: true, name: true }, orderBy: { id: 'asc' } })
       expect(names.find(row => row.kind === 'programme')?.name).toBe('Vie et ministère')
@@ -622,7 +622,7 @@ describe('restoring a 2.21 archive that a real export could not have written', (
           order: 0,
           status: 'published',
         },
-        // A second programme for the same event (D9 refuses it), a kind and a status this version does not know.
+        // A second programme for the same event (the database refuses it), a kind and a status this version does not know.
         {
           id: 22,
           eventId: 3,
@@ -721,7 +721,7 @@ describe('restoring a 2.21 archive that a real export could not have written', (
       const duties = idMap.getOptional('schedules', 24)
       expect([idMap.getOptional('schedules', 22), idMap.getOptional('schedules', 23)]).toEqual([null, null])
       // « Accueil » names the programme of its event, not a duties schedule of it: its event's duties schedule is made
-      // at insert (9e-1: an item never comes without a schedule), as a draft, the archive saying nothing of its status.
+      // at insert (an item never comes without a schedule), as a draft, the archive saying nothing of its status.
       const accueil = (await db.item.findFirstOrThrow({ where: { name: 'Accueil' }, select: { scheduleId: true } }))
         .scheduleId
       expect(
@@ -771,7 +771,7 @@ describe('restoring a 2.21 archive that a real export could not have written', (
   })
 })
 
-// 2.30 (D59): a link says whether its duties are filled in the event form; never a programme's (D38), and an older
+// 2.30: a link says whether its duties are filled in the event form; never a programme's, and an older
 // archive's links are not.
 describe('restoring the « Dans le formulaire » of a kind’s schedule templates', () => {
   it('keeps it on a duties template, never on a programme template, and an older archive says nothing', async () => {

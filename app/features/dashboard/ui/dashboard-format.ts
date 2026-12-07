@@ -14,7 +14,7 @@ export function formatTodayLabel(date: Date, timeZone: string): string {
   return label.charAt(0).toLocaleUpperCase(getLocale()) + label.slice(1)
 }
 
-// « jeu. 12 nov. · 19:00 », next to the meeting's name; whole days (D14) are their day, « lun. 7 déc. », or their
+// « jeu. 12 nov. · 19:00 », next to the meeting's name; whole days are their day, « lun. 7 déc. », or their
 // first and last, « lun. 7 déc. → dim. 13 déc. ».
 export function formatMeetingWhen(
   date: Date | string,

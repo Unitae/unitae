@@ -35,14 +35,14 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
       data: {
         name: tpl.name,
         key: tpl.key,
-        // Not its own weekday, hours nor flag (8a-3b): its recurrence, below, carries them.
+        // Not its own weekday, hours nor flag: its recurrence, below, carries them.
         attendanceKind: tpl.attendanceKind,
         color: tpl.color,
         congregationId,
       },
     })
     // The parts, then the duties, as template items filed in the kind's schedule template of their sort (made when
-    // missing, by the one creator): the items are the template's (plan 9c, 9e).
+    // missing, by the one creator): the items are the template's.
     if (tpl.parts.length > 0) {
       const scheduleTemplateId = await ensureKindScheduleTemplate(
         db,
@@ -77,7 +77,7 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
         })),
       })
     }
-    // Its repetition from the first day (8a-3a): the job no longer reads a kind's own weekday to give it one.
+    // Its repetition from the first day: the job no longer reads a kind's own weekday to give it one.
     if (tpl.isRecurring && tpl.weekDay != null) {
       await db.recurrenceRule.create({
         data: {

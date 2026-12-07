@@ -7,7 +7,7 @@ interface Holder {
   seat: 'leader' | 'deputy' | 'member'
 }
 
-/** What the event page shows of a schedule's responsible: names only, « vous » worked out here (D37). */
+/** What the event page shows of a schedule's responsible: names only, « vous » worked out here. */
 export interface PageResponsible {
   role: { key: string; name: string | null }
   /** `key`: stable for the page's list, saying nothing of who the holder is. */
@@ -19,7 +19,7 @@ export interface PageResponsible {
 const SHOWN_HOLDERS = 4
 
 /**
- * A schedule's responsible as its section names it (D37): the role, then its titulaire and its adjoints; the other
+ * A schedule's responsible as its section names it: the role, then its titulaire and its adjoints; the other
  * holders only when there is neither, four at most. The reader is « vous » when named, and the page says they hold
  * the role even when they are not among those named.
  */

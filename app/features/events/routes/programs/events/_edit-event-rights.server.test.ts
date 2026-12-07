@@ -104,7 +104,7 @@ describe('fillsWhatIntentWrites', () => {
   })
 })
 
-// Adding, editing or deleting an item changes its schedule's structure (D38, D54): « Gérer »'s or that schedule's
+// Adding, editing or deleting an item changes its schedule's structure: « Gérer »'s or that schedule's
 // template responsible's, never the event's right nor assigning alone.
 describe('changesWhatIntentWrites', () => {
   const changes = (fields: Record<string, string>) =>

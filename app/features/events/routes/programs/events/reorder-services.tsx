@@ -21,7 +21,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const currentUser = context.get(currentAccountContext)
   const eventId = requireParamId(params.eventId, '/programs')
 
-  // Item ids, under a name of their own (plan T12): a page the previous image rendered posts the old rows' ids as
+  // Item ids, under a name of their own: a page the previous image rendered posts the old rows' ids as
   // `orderedIds`, refused here rather than read as items.
   const { itemIds: orderedIds } = (await request.json()) as { itemIds: number[] }
   if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
@@ -34,8 +34,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const event = await findProgrammeEvent(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
 
-    // Filling the schedule these services are in, and changing its structure (« Gérer » or its template's responsible,
-    // D38, user 2026-11-30): « Attribuer » alone never reorders it. Of every duties schedule when they are not all in one.
+    // Filling the schedule these services are in, and changing its structure (« Gérer » or its template's responsible).
+    // « Attribuer » alone never reorders it. Of every duties schedule when they are not all in one.
     const scheduleId = await scheduleOfItems(db, orderedIds, congregationId)
     const asked = { userId: currentUser.id, congregationId }
     const allowed =

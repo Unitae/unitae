@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Permission } from '~/shared/types/permission'
 
-// Who may reorder a schedule's items (user, 2026-11-30): whoever may change that schedule (« Gérer » or its template's
+// Who may reorder a schedule's items: whoever may change that schedule (« Gérer » or its template's
 // responsible, faked here), never « Attribuer » alone; a duties reorder naming no schedule asks for every one.
 
 const changeable = vi.hoisted(() => ({ ids: [] as number[] }))

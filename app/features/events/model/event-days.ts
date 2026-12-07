@@ -1,12 +1,12 @@
 import { combineLocalDateTime, formatEventDate, formatEventTime } from '~/shared/utils/event-time'
 
-// An event's dates from its kind (spec D14, D59): a moment in the day at the kind's hours, or whole days, from 00:00 on
+// An event's dates from its kind: a moment in the day at the kind's hours, or whole days, from 00:00 on
 // its first day to 23:59 on its last, in the congregation's zone. Days are local `YYYY-MM-DD` strings.
 
 /**
- * The most days a kind lasts by default (D14): an event of it may run longer (D59), unless the kind counts in
- * attendance, whose events stay one day (D23). A kind coming back every week may last more than one: its
- * events overlap (user, 2026-12-03).
+ * The most days a kind lasts by default: an event of it may run longer, unless the kind counts in
+ * attendance, whose events stay one day. A kind coming back every week may last more than one: its
+ * events overlap.
  */
 export const MAX_KIND_DAYS = 31
 
@@ -32,7 +32,7 @@ export function lastDayOf(kind: Pick<EventKindDays, 'wholeDays' | 'durationDays'
 
 /**
  * The dates of an event of the kind on `day`. Whole days end on `lastDay` when given (a single event may run longer
- * than its kind, D59), never before they start; otherwise on the kind's last day.
+ * than its kind), never before they start; otherwise on the kind's last day.
  */
 export function eventDatesOf(
   kind: EventKindDays,
@@ -68,7 +68,7 @@ export function formatDays(
   return first === last ? first : `${first} → ${last}`
 }
 
-/** When an event takes place, as its page writes it: its day and hours, or its whole days as a range (D14). */
+/** When an event takes place, as its page writes it: its day and hours, or its whole days as a range. */
 export function formatEventWhen(
   event: { startDate: Date | string; endDate: Date | string; allDay?: boolean },
   timeZone: string,

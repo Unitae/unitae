@@ -44,7 +44,7 @@ export function hiddenTypes(kindIds: readonly number[], shown: readonly string[]
 
 /**
  * The types to show from the ones remembered as hidden, or null to filter nothing: none hidden, all of them, or a
- * memory that does not read. A type created since shows (D66: each person's filter remembered, every kind by default).
+ * memory that does not read. A type created since shows (each person's filter remembered, every kind by default).
  */
 export function shownTypes(kindIds: readonly number[], hidden: unknown): string[] | null {
   if (!Array.isArray(hidden)) return null

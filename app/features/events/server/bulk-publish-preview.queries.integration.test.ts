@@ -161,8 +161,8 @@ describe('bulkPublishPreview, what bulk « Publier » announces', () => {
     })
   })
 
-  // Changing the meeting is its kind's responsible's now (D54), so the programme's responsible no longer sees the
-  // services' draft (D45).
+  // Changing the meeting is its kind's responsible's now, so the programme's responsible no longer sees the
+  // services' draft.
   it('says nothing of the services’ draft to the programme’s responsible alone', async () => {
     await withMeeting(async ({ db, congregationId, programmeLead, meetingId, programme }) => {
       const preview = await bulkPublishPreview(db, nothing, programmeLead, [meetingId], congregationId)
@@ -172,7 +172,7 @@ describe('bulkPublishPreview, what bulk « Publier » announces', () => {
     })
   })
 
-  it('says nothing of a draft the event page hides from its reader (D45)', async () => {
+  it('says nothing of a draft the event page hides from its reader', async () => {
     await withMeeting(async ({ db, congregationId, dutyLead, meetingId, duties }) => {
       // A meeting of a kind they do not answer for, holding the services they fill: its page shows them the services
       // and no trace of the draft programme.
@@ -262,7 +262,7 @@ describe('bulkPublishPreview, what bulk « Publier » announces', () => {
     })
   })
 
-  it('leaves a meeting without schedules out of the preview: it has nothing to publish (D64)', async () => {
+  it('leaves a meeting without schedules out of the preview: it has nothing to publish', async () => {
     await withMeeting(async ({ db, congregationId, actorId, meetingId }) => {
       await db.item.deleteMany({ where: { eventId: meetingId } })
       await db.schedule.deleteMany({ where: { eventId: meetingId } })

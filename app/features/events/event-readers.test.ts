@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// Every file that reads events, or what hangs off one, takes the audience rule (seenBy, visibleTo: spec §5.3a, D35) or is
+// Every file that reads events, or what hangs off one, takes the audience rule (seenBy, visibleTo) or is
 // named here with why it need not: an event that is not for a reader reaches them through no screen, sheet, feed, e-mail
 // or response. A new read of events fails until it is decided; so does one listed here that no longer needs to be.
 // What it cannot see is a read through another table's relation (an include, a _count): audience-readers.integration.test.ts

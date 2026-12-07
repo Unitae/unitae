@@ -1,4 +1,4 @@
-// The kinds round B brought (spec D26, plan 7f), as the design canvas draws them (TourB-Type, TourB-Repetitions-Options,
+// The kinds of the second design round, as the design canvas draws them (TourB-Type, TourB-Repetitions-Options,
 // TourB-Public): « Réunion pour la prédication » with eight recurrences and one by group on Sunday, for that group
 // only; « Semaine de nettoyage » by group; « Témoignage public » with its points by group. Pure: the seed writes them.
 import type { Congregation } from './people'

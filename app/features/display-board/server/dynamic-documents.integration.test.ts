@@ -103,7 +103,7 @@ beforeAll(async () => {
         endDate: new Date('2027-06-01T21:00:00Z'),
         createdById: aliceAccountIdInner,
         congregationId,
-        // Shown on a schedule document through its published programme (author rule, 2026-12-06).
+        // Shown on a schedule document through its published programme.
         schedules: { create: { kind: 'programme', key: 'programme', status: 'published', congregationId } },
       },
     })

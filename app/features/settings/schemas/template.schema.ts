@@ -9,7 +9,7 @@ import {
 } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 
-/** The new-template dialog: the name; the key is made from it. Its day and hours are its repetitions' (D77). */
+/** The new-template dialog: the name; the key is made from it. Its day and hours are its repetitions'. */
 export const createTemplateSchema = z.object({
   name: z
     .string({ error: () => m.settings_templates_name_required() })
@@ -31,7 +31,7 @@ export const updateTemplateSchema = z.object({
     .optional(),
   /** How its meetings count in attendance: sent by the managers' form only. */
   attendanceKind: z.enum(ATTENDANCE_KINDS as [AttendanceKind, ...AttendanceKind[]]).optional(),
-  /** Its length (D14, D59): « true » for whole days, then how many by default. Left out: unchanged. */
+  /** Its length: « true » for whole days, then how many by default. Left out: unchanged. */
   wholeDays: z.enum(['true', 'false']).optional(),
   durationDays: z.coerce
     .number()

@@ -4,7 +4,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
 // A template's sections exist by its parts: each part carries its section's name. These write them across the parts
-// that carry them (template items, plan 9c); a part's rooms are its room rows (template-rooms.server.ts).
+// that carry them (template items); a part's rooms are its room rows (template-rooms.server.ts).
 
 /** The schedule template the page edits, whose parts are written and on which the change is recorded. */
 export interface TemplateSectionTarget {

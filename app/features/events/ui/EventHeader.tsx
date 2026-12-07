@@ -14,15 +14,15 @@ import { PublishUnfilledDialog } from './PublishUnfilledDialog'
 import { ScheduleAddMenu } from './ScheduleAddMenu'
 
 interface EventHeaderProps {
-  /** With its answered questions (D15), shown under the title. */
+  /** With its answered questions, shown under the title. */
   event: { id: number; name: string; startDate: Date | string; facts?: EventFact[] }
   timeZone: string
   subtitle: string
   /** A meeting waiting for its programme (isAwaitingProgramme): « Créer le programme » replaces publishing it. */
   awaitingProgramme: boolean
-  /** « Tout publier » on an event holding schedules (D43); null for one without, which publishes as a whole. */
+  /** « Tout publier » on an event holding schedules; null for one without, which publishes as a whole. */
   publishAll: { count: number; everyone: boolean; unfilled: number } | null
-  /** « Ajouter un planning » (D39): what the reader may add, and the event's kind its suggestions come from. */
+  /** « Ajouter un planning »: what the reader may add, and the event's kind its suggestions come from. */
   addSchedule: { options: ScheduleAddOptions; eventKindName: string | null }
   canRelease: boolean
   canUnrelease: boolean
@@ -30,7 +30,7 @@ interface EventHeaderProps {
   canCreateProgramme: boolean
   canDelete: boolean
   onDelete: () => void
-  /** « Changer le type » (D40), for whoever may move the meeting to another kind. */
+  /** « Changer le type », for whoever may move the meeting to another kind. */
   onChangeKind?: () => void
 }
 
@@ -132,7 +132,7 @@ export function EventHeader({
 }
 
 /**
- * The event's badge: only a meeting awaiting its programme. An event has no status (D64); each schedule carries its own
+ * The event's badge: only a meeting awaiting its programme. An event has no status; each schedule carries its own
  * publication, and an event holding none has nothing to publish, so no « Brouillon » nor « Publié ».
  */
 function EventStatusBadge({ awaitingProgramme }: { awaitingProgramme: boolean }) {
@@ -142,7 +142,7 @@ function EventStatusBadge({ awaitingProgramme }: { awaitingProgramme: boolean })
 
 /**
  * Publishing from the header: « Créer le programme » while a meeting awaits it; « Tout publier » on an event holding
- * schedules (D43), each section withdrawing its own; « Publier » / « Retirer » on one without (D46).
+ * schedules, each section withdrawing its own; « Publier » / « Retirer » on one without.
  */
 function EventPublishAction({
   eventId,
@@ -169,7 +169,7 @@ function EventPublishAction({
   )
 }
 
-/** « Tout publier », or « Publier votre planning » for a responsible (D43): the drafts the reader may publish. */
+/** « Tout publier », or « Publier votre planning » for a responsible: the drafts the reader may publish. */
 function PublishAllButton({
   eventId,
   count,
@@ -219,7 +219,7 @@ function CreateProgrammeButton({ eventId }: { eventId: number }) {
   )
 }
 
-/** « Publier » or « Retirer » on an event holding no schedule, which publishes as a whole (D46). */
+/** « Publier » or « Retirer » on an event holding no schedule, which publishes as a whole. */
 function PublishButton({ eventId, release }: { eventId: number; release: boolean }) {
   const fetcher = useFetcher<{ ok: boolean }>()
   const action = release ? `/programs/events/${eventId}/release` : `/programs/events/${eventId}/unrelease`

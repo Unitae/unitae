@@ -21,7 +21,7 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => {
   }
 })
 
-// « Arrêter… » and « Changer la fin… » (spec D32, D67, D78; plan 7d-3b-1): what a new last day takes away and keeps. Who
+// « Arrêter… » and « Changer la fin… »: what a new last day takes away and keeps. Who
 // is told is cancelled-notices.server.integration.test.ts. Under the runtime role, rolled back.
 
 const testDb = stoppableDb()
@@ -202,7 +202,7 @@ describe('endRepetition, on a last day', () => {
       return { f, result, made, rules: await rulesOf(tx, f), days: await daysOf(tx, f) }
     })
     expect(o.result).toEqual({ id: null, done: 'removed', deleted: 1 })
-    // Its repetition, with its weekday and the job's mark, goes with it: the kind's own columns are gone (8a-3b).
+    // Its repetition, with its weekday and the job's mark, goes with it: the kind's own columns are gone.
     expect(o.made).toEqual([0, 0])
     expect(o.rules).toEqual([])
     expect(o.days).toEqual([])
@@ -255,7 +255,7 @@ describe('endRepetition, on a last day', () => {
       const own = await f.event('2027-01-13')
       await tx.event.update({ where: { id: own.id }, data: { changedOnce: true } })
       await end(tx, f, '2026-11-30')
-      // The next one, as « Nouvelle récurrence » creates it: its own mark says nothing of it is made yet (8a-3a).
+      // The next one, as « Nouvelle récurrence » creates it: its own mark says nothing of it is made yet.
       await createRepetition(
         tx,
         f.kind,
@@ -426,7 +426,7 @@ describe('endRepetition, on a later day or none', () => {
       }
     })
     expect(o.result).toEqual({ id: o.f.rule, done: 'lengthened', deleted: 0 })
-    // Its mark put back to its former end (the kind holds no mark of its own, 8a-3b).
+    // Its mark put back to its former end (the kind holds no mark of its own).
     expect(o.marks).toEqual({ rule: '2026-12-08' })
     expect(o.rules).toEqual([null])
     expect(o.days).toEqual([

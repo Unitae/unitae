@@ -18,11 +18,11 @@ interface StoredRule {
 }
 
 /**
- * The « Répétitions » page's list (spec D56, plan 7d-2c): the repetitions of `kinds` (every kind when null), grouped by
+ * The « Répétitions » page's list: the repetitions of `kinds` (every kind when null), grouped by
  * kind in name order, each kind's from Monday to Sunday then by hour. A repetition taking over from another of its kind
- * the day after it ends (« À partir du », §5.6) shows on that one's row as its change to come, not as a row of its own,
+ * the day after it ends (« À partir du ») shows on that one's row as its change to come, not as a row of its own,
  * while the one it follows is in force (takeOvers says how several on one day pair). An ended repetition is listed only with `includeEnded`. Each row counts its
- * events from `today` on, and those changed on their own (D21). A kind without a repetition is not listed.
+ * events from `today` on, and those changed on their own. A kind without a repetition is not listed.
  */
 export async function listRepetitions(
   db: TransactionClient,
@@ -64,7 +64,7 @@ export async function listRepetitions(
       validUntil: rule.validUntil,
       ended,
       next: next == null ? null : changeOf(next),
-      // « Arrêter… » and « Changer la fin… » act on all of it (D78).
+      // « Arrêter… » and « Changer la fin… » act on all of it.
       chainEnd: endOf(chainOf(rules, rule.id, today)),
       upcomingEvents: count?.upcoming ?? 0,
       ownEvents: count?.own ?? 0,

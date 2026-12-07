@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// An outside speaker's visits read from the rooms (parallel rooms R3): Anne speaks in « Salle B » of the first part,
+// An outside speaker's visits read from the rooms: Anne speaks in « Salle B » of the first part,
 // on a meeting of copies and on the same meeting with one item and a row per room. Both visits are found, and they are
 // hers, not the part's main room's. In a congregation of its own, rolled back.
 

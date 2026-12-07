@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { disconnect, type Fixture, inCongregation } from './kind-fields.test-fixture'
 
-// An event's answers to its kind's questions (spec D15, D60). Against the database, in a congregation of its own,
+// An event's answers to its kind's questions. Against the database, in a congregation of its own,
 // rolled back.
 
 const { createKindField, deleteKindField, updateKindField } = await import('./kind-fields.server')

@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
-// A part's people are on its room rows (parallel rooms R4): the writer reads the rooms a member holds through
+// A part's people are on its room rows: the writer reads the rooms a member holds through
 // `itemRoom.findMany` and flags them through `itemRoom.updateMany`; duties stay items (`item.findMany`/`updateMany`).
 function readsOf(kind: ScheduleKind) {
   const calls =

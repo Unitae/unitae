@@ -3,7 +3,7 @@ import {
   readStoredProgrammeConfig,
 } from '~/features/display-board/schemas/dynamic-config.schema'
 
-// A programme document's choice of schedules in its form (6c, user 2026-11-29): per event type, whether it shows the
+// A programme document's choice of schedules in its form: per event type, whether it shows the
 // type, and which of the schedules offered it ticks. What the form opens with, and what it saves.
 
 /** A schedule the form offers to choose for a type: by template; made without one, by name, or by key when unnamed. */

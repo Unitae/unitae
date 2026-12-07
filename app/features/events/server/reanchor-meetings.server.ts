@@ -9,7 +9,7 @@ import { formatTimeForInput } from '~/shared/utils/event-time'
  * repetition's hours in the new zone (their own local ones for one no repetition holds) — they were created in the old
  * one. Events someone prepared or changed on their own,
  * and meetings with counts, keep their hours. Every other event of whole days not yet over (under way too) keeps its own days, prepared or made
- * by hand (user, 2026-11-30): a day has no hours to keep, only its place in the calendar. Events with counts are left
+ * by hand: a day has no hours to keep, only its place in the calendar. Events with counts are left
  * as they are.
  */
 export async function reanchorEmptyMeetings(
@@ -29,8 +29,8 @@ export async function reanchorEmptyMeetings(
       startDate: true,
       endDate: true,
       template: { select: { wholeDays: true, durationDays: true } },
-      // A repetition holds its own hours (plan 7d-2d): its events keep them. One no repetition holds keeps its own local
-      // hours: its kind's are never read (8a-3a).
+      // A repetition holds its own hours: its events keep them. One no repetition holds keeps its own local
+      // hours: its kind's are never read.
       recurrenceRule: { select: { startTime: true, endTime: true } },
     },
   })
@@ -48,7 +48,7 @@ export async function reanchorEmptyMeetings(
       data: eventDatesOf(terms, day, input.timeZone),
     })
   }
-  // Every other event of whole days not yet over: its own first and last day (D59), in the new zone.
+  // Every other event of whole days not yet over: its own first and last day, in the new zone.
   const wholeDays = await db.event.findMany({
     where: {
       congregationId,

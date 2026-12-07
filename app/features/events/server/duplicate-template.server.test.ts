@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// « Dupliquer » on a meeting type: another type using the same schedule templates (user, 2026-11-27); the items stay in
+// « Dupliquer » on a meeting type: another type using the same schedule templates; the items stay in
 // them, the integration test reads what its meetings get.
 
 // Everyone, for a kind and its repetitions: who they are for has its own tests (audience-copies.integration.test.ts).
@@ -38,7 +38,7 @@ const source = (overrides: Record<string, unknown> = {}) => ({
   endTime: '20:45',
   scheduleTemplates: [
     { scheduleTemplateId: 8, order: 0, inForm: false },
-    // Its duties filled in the event form (D59): the copy's too.
+    // Its duties filled in the event form: the copy's too.
     { scheduleTemplateId: 3, order: 1, inForm: true },
   ],
   // Its questions: the integration test reads what the copy asks.
@@ -72,9 +72,9 @@ describe('duplicateTemplate', () => {
       attendanceKind: 'midweek',
       congregationId: 1,
     })
-    // Not the day an older one left on it: the job would make a repetition of it, which Réglages no longer shows (D77).
+    // Not the day an older one left on it: the job would make a repetition of it, which Réglages no longer shows.
     const written = vi.mocked(db.eventTemplate.create).mock.calls[0][0].data
-    // The kind's own weekday, hours and flag are written by nothing (8a-3b).
+    // The kind's own weekday, hours and flag are written by nothing.
     for (const column of ['isRecurring', 'weekDay', 'startTime', 'endTime', 'generatedUntil']) {
       expect(written).not.toHaveProperty(column)
     }
@@ -86,7 +86,7 @@ describe('duplicateTemplate', () => {
     })
   })
 
-  // Its length too (D14): a copy of a cleaning week is a cleaning week.
+  // Its length too: a copy of a cleaning week is a cleaning week.
   it('copies a type made of whole days with its number of days', async () => {
     vi.mocked(db.eventTemplate.findFirst).mockResolvedValue(
       source({ attendanceKind: 'none', wholeDays: true, durationDays: 7 }) as never,

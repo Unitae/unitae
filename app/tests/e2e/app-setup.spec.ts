@@ -20,7 +20,7 @@ test('ensure app is initialised', async ({ page }) => {
 
   if (!page.url().includes('/setup')) {
     // Already initialised (a local database, or a retry). In CI the admin must then be able to log
-    // in: login() throws there instead of letting every other spec skip.
+    // in: login throws there instead of letting every other spec skip.
     if (process.env.CI) await login(page, email, password)
     return
   }

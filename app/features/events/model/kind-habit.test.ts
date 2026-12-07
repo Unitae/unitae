@@ -24,7 +24,7 @@ describe('kindHabit', () => {
     })
   })
 
-  // D77: a type keeps no hours of its own.
+  // A type keeps no hours of its own.
   it('is 19:00 to 21:00 and no day for a kind that never came back', () => {
     expect(kindHabit([], TODAY)).toEqual({
       count: 0,

@@ -11,8 +11,8 @@ import type { TemplateActionResult } from '~/features/settings/server/template-i
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// The type panel's « Informations » (spec D15, D59, D60): add, change, remove and order a kind's questions. The route
-// checked the right to edit the kind first (canEditKindSettings, D70); a built-in kind is refused before this.
+// The type panel's « Informations »: add, change, remove and order a kind's questions. The route
+// checked the right to edit the kind first (canEditKindSettings); a built-in kind is refused before this.
 
 const ID = /^[1-9][0-9]*$/
 const LINES = /\r?\n/

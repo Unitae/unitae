@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { heldDuties } from '~/tests/fixtures/duty-holders'
 
-// A duty a group holds is on the home page and in the calendar of each of its members (spec D24, D61), the group read
+// A duty a group holds is on the home page and in the calendar of each of its members, the group read
 // when they are: someone who moves to another group no longer has it. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({

@@ -9,9 +9,9 @@ export interface UntouchedState {
 }
 
 /**
- * An event the recurring-events job created that nobody changed since (spec §5.1a): no attendance, not changed on its
- * own (D21), and nothing it holds changed by a person, which the database records (contentChangedAt). A rename of the
- * event alone goes unseen until 7d-2. Only such an event moves or goes with its kind by itself. The same test as
+ * An event the recurring-events job created that nobody changed since: no attendance, not changed on its
+ * own, and nothing it holds changed by a person, which the database records (contentChangedAt). A rename of the
+ * event alone is recorded like any other change to it. Only such an event moves or goes with its kind by itself. The same test as
  * UNTOUCHED_EVENT, for an event already read.
  */
 export function isUntouched(event: UntouchedState): boolean {

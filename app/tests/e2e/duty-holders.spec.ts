@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, login } from './helpers/auth'
 import { farTuesday, gotoMeeting, openMeeting } from './helpers/programmes'
 
-// A service given to a text (spec D13, D61): allowed on the meeting's own schedule, written in the picker, shown on the
+// A service given to a text: allowed on the meeting's own schedule, written in the picker, shown on the
 // meeting, and taken back. Nothing is published, so nobody is told; a group is the same path, with its groups listed.
 
 const DUTY = 'Estrade'

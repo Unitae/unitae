@@ -1,6 +1,6 @@
 import type { ScheduleKind } from './schedule.type'
 
-/** Who holds a schedule's one slot: a person, a group or a text (D13), as the chip names it. */
+/** Who holds a schedule's one slot: a person, a group or a text, as the chip names it. */
 export type ScheduleHolder = { person: { firstname: string; lastname: string } } | { group: string } | { text: string }
 
 /** A schedule as its chip on the list shows it: one the reader sees (maySeeSchedule), never another. */
@@ -17,7 +17,7 @@ export interface ScheduleChip {
   absent: number
   /** Its one slot's holder, when it has exactly one and someone holds it. */
   holder: ScheduleHolder | null
-  /** The reader may publish and withdraw it (D8): the bulk bar counts and acts on these only. */
+  /** The reader may publish and withdraw it: the bulk bar counts and acts on these only. */
   mayPublish: boolean
 }
 
@@ -27,16 +27,16 @@ export interface ProgrammeRowData {
   name: string
   startDate: Date | string
   endDate: Date | string
-  /** Whole days (D14): no hours, shown as a range at the top of its week (D66). */
+  /** Whole days: no hours, shown as a range at the top of its week. */
   allDay: boolean
   kind: { id: number; name: string; color: string } | null
   /** Made by a repetition: the repeat marker. */
   repeated: boolean
   /** The schedules the reader sees, in their order. */
   schedules: ScheduleChip[]
-  /** It holds no schedule at all, is not over, and the reader may add one: « Ajouter un planning » (D65). */
+  /** It holds no schedule at all, is not over, and the reader may add one: « Ajouter un planning ». */
   canAddSchedule: boolean
-  /** Not over, and holding something the reader may prepare: « À préparer » (D64). */
+  /** Not over, and holding something the reader may prepare: « À préparer ». */
   toPrepare: boolean
   /** Ended: « Passés ». */
   over: boolean
@@ -44,9 +44,9 @@ export interface ProgrammeRowData {
   awaitingProgramme: boolean
   /** Change it (date, hours, kind) and open its editor. */
   canEdit: boolean
-  /** Delete it: « Gérer », or its kind's own responsible (D54). */
+  /** Delete it: « Gérer », or its kind's own responsible. */
   canDelete: boolean
-  /** « Tout publier »: a schedule of the reader's is a draft, or the bare event is and they may publish it (D43, D52). */
+  /** « Tout publier »: a schedule of the reader's is a draft, or the bare event is and they may publish it. */
   canRelease: boolean
   /** « Tout retirer »: a schedule of the reader's is published, or the bare event is. */
   canUnrelease: boolean

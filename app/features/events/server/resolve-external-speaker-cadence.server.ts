@@ -9,7 +9,7 @@ type Options = {
   externalSpeakerId: number
   event: { templateId: number | null; id: number; startDate: Date }
   congregationId: number
-  /** Whoever is choosing (D35). */
+  /** Whoever is choosing. */
   viewer: EventViewer
   excludePartAssignmentId: number | null
   /** The room being assigned (parallel rooms); none, the part's only or main room. */
@@ -40,7 +40,7 @@ export async function resolveExternalSpeakerCadence(
   })
   if (!current) return EMPTY_CADENCE
 
-  // Who is saved on the room being assigned: its row (parallel rooms R4 writes people there alone).
+  // Who is saved on the room being assigned: its row (parallel rooms the writers write people there alone).
   const saved = (roomBeingAssigned(current.rooms ?? [], roomId) ?? current).externalSpeakerId
   const savedMatchesSelection = saved != null && saved === externalSpeakerId
   const cadence = await listExternalSpeakerCadence(db, {

@@ -4,7 +4,7 @@ import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// The schedule templates a meeting type uses, chosen on its page (6b-2): one programme template at most (a meeting
+// The schedule templates a meeting type uses, chosen on its page: one programme template at most (a meeting
 // holds one programme), as many duties templates as wanted, each a schedule of its own on the type's new meetings (user,
 // 2026-11-27), each once.
 
@@ -74,7 +74,7 @@ export async function addKindScheduleTemplate(
   await db.eventKindScheduleTemplate.create({
     data: { eventKindId: kindId, scheduleTemplateId, order, congregationId },
   })
-  // Its schedule joins the type's new events: the board documents showing the type show it too (6c).
+  // Its schedule joins the type's new events: the board documents showing the type show it too.
   const boardDocuments = await followLinkedScheduleTemplate(db, kindId, scheduleTemplateId, congregationId)
   changed(kindId, congregationId, actorId, {
     added: scheduleTemplateId,
@@ -85,7 +85,7 @@ export async function addKindScheduleTemplate(
 
 /**
  * The type stops using a schedule template: its items stay in it, as the template's own, and the type no longer reaches
- * them (its items are those of the schedule templates it links, plan 9e). Meetings made already keep their schedules.
+ * them (its items are those of the schedule templates it links). Meetings made already keep their schedules.
  */
 export async function removeKindScheduleTemplate(
   db: TransactionClient,
@@ -129,8 +129,8 @@ export async function orderKindScheduleTemplates(
 }
 
 /**
- * Whether the duties of a schedule template the type uses are filled in the event form (D59, « Dans le formulaire »),
- * like the type's questions. A programme is prepared on its own page (D38): refused. Null for a template the type does
+ * Whether the duties of a schedule template the type uses are filled in the event form (« Dans le formulaire »),
+ * like the type's questions. A programme is prepared on its own page: refused. Null for a template the type does
  * not use, or a type of another congregation.
  */
 export async function setKindScheduleTemplateInForm(

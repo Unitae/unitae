@@ -5,7 +5,7 @@ import { Permission } from '~/shared/types/permission'
 import BuildingSyncDone from '../emails/buildings-sync-done'
 import BuildingSyncFailed from '../emails/buildings-sync-failed'
 
-// Both are sent to whoever started the sync (`recipientId` at notify() time), which takes CanManageBuildings.
+// Both are sent to whoever started the sync (`recipientId` at notify time), which takes CanManageBuildings.
 const category = {
   key: 'territory',
   label: () => m.notification_category_territory(),
@@ -62,6 +62,6 @@ const territorySyncFailed = defineNotificationType({
   example: { reason: 'SourceRefused' },
 })
 
-// `manifest()` erases the payload generic so downstream code can iterate
+// `manifest` erases the payload generic so downstream code can iterate
 // without narrowing to a union. See defineNotificationType docs.
 export const territoryNotifications = manifest(territorySyncCompleted, territorySyncFailed)

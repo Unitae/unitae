@@ -85,7 +85,7 @@ function view(groupId: string, ...args: Parameters<typeof routeContext>) {
   return respondOrData(() => viewGroup.loader({ params: { groupId }, context: routeContext(...args) } as never))
 }
 
-// A loader resolves to its data and redirects by throwing; an action may also answer with data().
+// A loader resolves to its data and redirects by throwing; an action may also answer with data.
 async function respondOrData(run: () => unknown): Promise<unknown> {
   try {
     return await run()

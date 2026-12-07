@@ -19,7 +19,7 @@ export function loader(_args: Route.LoaderArgs) {
   throw redirect('/programs')
 }
 
-/** Publishes one schedule of the event (plan §10, D8): « Publier », or the responsible of its template. */
+/** Publishes one schedule of the event: « Publier », or the responsible of its template. */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const session = await getSession(request.headers.get('Cookie'))
   const permissions = context.get(permissionsContext)

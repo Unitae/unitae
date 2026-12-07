@@ -14,9 +14,9 @@ export interface CreationTemplate {
   id: number
   name: string
   color: string
-  /** When it usually takes place, as its repetitions say (D77). */
+  /** When it usually takes place, as its repetitions say. */
   habit: KindHabit
-  /** A type made of whole days, and how many (D14): no hours. */
+  /** A type made of whole days, and how many: no hours. */
   wholeDays: boolean
   durationDays: number
   /**
@@ -24,8 +24,8 @@ export interface CreationTemplate {
    * empty), in its order. No checkbox: creating a meeting creates them all (the user's choice).
    */
   schedules: CreationSchedule[]
-  /** Its questions (D15, D60), asked of a meeting created on its own. */
+  /** Its questions, asked of a meeting created on its own. */
   fields: KindField[]
-  /** Who its new events are for (D81): its default; none for a kind counted for the averages (D80). */
+  /** Who its new events are for: its default; none for a kind counted for the averages. */
   audience: Audience | null
 }

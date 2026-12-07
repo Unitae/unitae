@@ -9,7 +9,7 @@ export type CadenceEntry = {
   // part-'assistant'). Null when the slot was unassigned or the historical
   // event carried no matching part / service row.
   personName: string | null
-  // The instance's programme status (its schedules, D64). Meaningful on future entries — draft
+  // The instance's programme status (its schedules). Meaningful on future entries — draft
   // future assignments are soft commitments that the picker might still undo,
   // so the strip renders them dashed and consecutive-warning gates on them.
   // On past entries the field is still transmitted but nothing renders it

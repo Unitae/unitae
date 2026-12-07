@@ -36,7 +36,7 @@ describe('env.server', () => {
 
   it('does not validate required env vars at import time', async () => {
     // Importing the module must have no side effect — a missing DB_URL must not
-    // throw. Regression guard: a top-level validateEnv() call broke every unit
+    // throw. Regression guard: a top-level validateEnv call broke every unit
     // test that transitively imported this module in CI (no DB_URL set).
     await expect(import('./env.server')).resolves.toBeDefined()
   })

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// What the two routes of a duty make of its holder (D13, D24): who the form names is given the duty, and those told are
+// What the two routes of a duty make of its holder: who the form names is given the duty, and those told are
 // its previous holder's and its new one's, a group's through its overseer and its assistant. The real diffs run over an
 // in-memory group table; the writers and the rights are faked.
 

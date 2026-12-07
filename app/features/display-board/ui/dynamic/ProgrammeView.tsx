@@ -59,7 +59,7 @@ interface ProgrammeEvent {
   startDate: Date
   templateId: number | null
   template?: { name: string } | null
-  /** For some only (D35): on its reader's screen, never on paper (D80). */
+  /** For some only: on its reader's screen, never on paper. */
   restricted?: boolean
   eventParts: PartAssignment[]
   eventServiceParts?: { id: number; name: string; assignee?: Person | null; holder?: DutyHolder }[]
@@ -344,7 +344,7 @@ export function ProgrammeView({
   const units = programmeUnits(events, configMap, groupBy, serviceSchedules)
   const today = dayOf(new Date(now), timeZone)
   const isPast = (unit: Unit) => dayOf(unit.event.startDate, timeZone) < today
-  // Paper holds the events for everyone only (D80), and no heading over nothing.
+  // Paper holds the events for everyone only, and no heading over nothing.
   const printed = (unit: Unit) => unit.event.restricted !== true
   const printsTemplate = (templateId: number | null) =>
     units.some(unit => unit.event.templateId === templateId && printed(unit))

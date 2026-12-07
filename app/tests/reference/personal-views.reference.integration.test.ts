@@ -201,7 +201,7 @@ describe('what each person reads', () => {
   it('the open parts on the dashboard of whoever prepares programmes', async () => {
     const { congregationId } = fixture
     const open = await scoped(async db => {
-      // The midweek programme's responsible, through the role its schedule template names (plan §10).
+      // The midweek programme's responsible, through the role its schedule template names.
       const midweekProgramme = await db.scheduleTemplate.findFirstOrThrow({
         where: { kind: 'programme', eventKinds: { some: { eventKindId: fixture.template('midweek') } } },
         select: { responsibleRoleId: true },

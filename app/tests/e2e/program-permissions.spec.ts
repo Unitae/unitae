@@ -36,7 +36,7 @@ test.describe('Program permissions — ProgramManager', () => {
   })
 })
 
-// The account holds an event kind's own responsible role (spec D54): a schedule template's responsible no longer
+// The account holds an event kind's own responsible role: a schedule template's responsible no longer
 // creates events.
 test.describe('Program permissions — a kind’s responsible (non-manager)', () => {
   test.beforeEach(async ({ page }) => {

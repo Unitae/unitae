@@ -190,7 +190,7 @@ describe('refreshConflictFlags co-participant preservation (integration)', () =>
       })
     })
 
-    // The flag lives on the room row of the item (parallel rooms R4).
+    // The flag lives on the room row of the item.
     const still = await withScope(congId, tx =>
       tx.itemRoom.findFirstOrThrow({
         where: { item: { id: partAssignmentId, congregationId: congId } },
@@ -244,7 +244,7 @@ describe('Draft-event conflict flow (integration)', () => {
 
     expect(result).toMatchObject({ changed: false, blocked: [{ reason: 'conflicts' }] })
 
-    // Nothing published: every schedule of the event is still a draft (an event has no status, author rule 2026-12-06).
+    // Nothing published: every schedule of the event is still a draft (an event has no status).
     const schedules = await withScope(congId, tx =>
       tx.schedule.findMany({ where: { eventId: draftEventId, congregationId: congId }, select: { status: true } }),
     )

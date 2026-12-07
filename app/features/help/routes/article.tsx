@@ -31,7 +31,7 @@ export async function loader({ params, context }: Route.LoaderArgs): Promise<Hel
   try {
     const account = context.get(currentAccountContext)
     const answers = await answersForProgrammesOf(context)
-    // Read once per request with `answers`: a kind's own responsible sees its repetitions (D56).
+    // Read once per request with `answers`: a kind's own responsible sees its repetitions.
     const { kinds } = await responsibilitiesOf(context)
     const reader = helpReaderFor(context.get(permissionsContext), account, answers, kinds)
     const view = helpArticleView(loadHelpArticles(), params.slug, helpLocaleFor(getLocale()), reader)

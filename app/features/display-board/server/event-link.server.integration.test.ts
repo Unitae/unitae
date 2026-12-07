@@ -77,7 +77,7 @@ beforeAll(async () => {
         name: 'Meeting A',
         startDate: soon,
         endDate: new Date(soon.getTime() + 90 * 60 * 1000),
-        // Shown on a schedule document through its published programme (author rule, 2026-12-06).
+        // Shown on a schedule document through its published programme.
         schedules: { create: { kind: 'programme', key: 'programme', status: 'published', congregationId: congId } },
         templateId: templateAId,
         createdById: creatorId,
@@ -90,7 +90,7 @@ beforeAll(async () => {
         name: 'Talk B',
         startDate: alsoSoon,
         endDate: new Date(alsoSoon.getTime() + 60 * 60 * 1000),
-        // Shown on a schedule document through its published programme (author rule, 2026-12-06).
+        // Shown on a schedule document through its published programme.
         schedules: { create: { kind: 'programme', key: 'programme', status: 'published', congregationId: congId } },
         templateId: templateBId,
         createdById: creatorId,

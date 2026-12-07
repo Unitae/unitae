@@ -3,9 +3,9 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A duty held by a publisher group, or by free text, instead of a person (spec D13, D61): only where the duty allows
+// A duty held by a publisher group, or by free text, instead of a person: only where the duty allows
 // that one, never on a programme part, one holder at a time; giving it to a person, or freeing it, clears the other
-// two, and every writer reports who held it before. No absence and no cadence are checked for a group or a text (D24).
+// two, and every writer reports who held it before. No absence and no cadence are checked for a group or a text.
 // A deleted group leaves the duty open. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
@@ -320,7 +320,7 @@ describe('giveDuty', () => {
     })
   })
 
-  // What a duty allows may change after it was given (D61): saving its form as it is changes nothing.
+  // What a duty allows may change after it was given: saving its form as it is changes nothing.
   it('keeps a group or a text the duty no longer allows, and gives it no other', async () => {
     await inCongregation(async f => {
       const give = (holder: Parameters<typeof giveDuty>[2]) =>

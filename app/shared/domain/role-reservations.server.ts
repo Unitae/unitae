@@ -70,7 +70,7 @@ export async function findSoleReservations(
   })
   const soleKinds = soleSlotKeys(kindCounts, (row: { kindId: number }) => row.kindId)
 
-  // Template items, read by their kind (plan 9b): a part's slots by slot, a duty's by its one list.
+  // Template items, read by their kind: a part's slots by slot, a duty's by its one list.
   const partRows = await db.templateItemAllowedRole.findMany({
     where: { roleId, congregationId, item: TEMPLATE_PART_ITEMS },
     select: { itemId: true, slot: true, item: { select: { name: true, ...FILED_UNDER } } },
@@ -93,7 +93,7 @@ export async function findSoleReservations(
   })
   const soleServices = soleSlotKeys(serviceCounts, (row: { itemId: number }) => row.itemId)
 
-  // An upcoming programme's slots, from items (plan T12): a part's speaker and reader, a duty's single list (`main`).
+  // An upcoming programme's slots, from items: a part's speaker and reader, a duty's single list (`main`).
   const itemRows = await db.itemAllowedRole.findMany({
     where: { roleId, congregationId, item: { event: { endDate: { gte: now } } } },
     select: { itemId: true, slot: true },
@@ -129,7 +129,7 @@ export async function findSoleReservations(
 
 /**
  * Where a template item is named from: the first type using its schedule template (a type stands for its schedule
- * templates, plan 9e-1), else the schedule template itself by its name or, unnamed, by its sort's label (as « Modèles
+ * templates), else the schedule template itself by its name or, unnamed, by its sort's label (as « Modèles
  * de planning » shows it).
  */
 const FILED_UNDER = {

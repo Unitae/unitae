@@ -5,7 +5,7 @@ import type { Permission } from '~/shared/types/permission'
 /**
  * Authenticates the user and checks roles.
  *
- * Returns congregationId for use with withScope() and explicit query scoping.
+ * Returns congregationId for use with withScope and explicit query scoping.
  * RLS + compound unique indexes handle tenant isolation at the DB level.
  */
 export async function authenticateAndAuthorize(request: Request, roles: Permission[] = []) {

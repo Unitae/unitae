@@ -19,7 +19,7 @@ interface RepetitionListProps {
 const rowClass = 'group relative cursor-pointer transition-colors duration-(--u-duration-fast) hover:bg-hover'
 
 /**
- * Every repetition by kind (board TourB-Repetitions, D56): a heading per kind with its colour and count, then one row per
+ * Every repetition by kind (board TourB-Repetitions): a heading per kind with its colour and count, then one row per
  * repetition with when it takes place, its name (the kind's when it names none), its change to come (« 10:00 à partir
  * du 9 déc. ») and, from a tablet's width and with no panel docked beside it, its coming events. A row's link is
  * stretched over it and opens the repetition in the side panel.

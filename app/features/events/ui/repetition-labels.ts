@@ -32,7 +32,7 @@ export function changeWhat(row: RepetitionRow): string {
   return words.join(' · ')
 }
 
-/** The chip on its row: « 10:00 – 11:30 à partir du 9 déc. » (D56). */
+/** The chip on its row: « 10:00 – 11:30 à partir du 9 déc. ». */
 export function changeChip(row: RepetitionRow, today: string): string | null {
   if (row.next == null) return null
   const what = changeWhat(row)

@@ -157,7 +157,7 @@ describe('getImminentAssignments', () => {
     })
   })
 
-  it('reminds of a duty at an event of whole days under way, until its last day is over (D14)', async () => {
+  it('reminds of a duty at an event of whole days under way, until its last day is over', async () => {
     await inCongregation(async ({ db, congregationId, memberId, kind, event, duty }) => {
       const cleaning = await event('Semaine de nettoyage', -1, await kind('none'), { allDayFor: 3 })
       await duty(cleaning, 'Coordination')

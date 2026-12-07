@@ -608,7 +608,7 @@ describe('the demo roles, whatever the day it is seeded', () => {
   })
 })
 
-// The kinds round B brought (spec D26, plan 7f): field service meetings with their conductors, one by group on Sunday
+// The kinds of the second design round: field service meetings with their conductors, one by group on Sunday
 // for its group only, cleaning weeks and public witnessing by group.
 describe('the demo new kinds', () => {
   // The demo's own congregation and the seed's own source for these kinds: what the seed writes.

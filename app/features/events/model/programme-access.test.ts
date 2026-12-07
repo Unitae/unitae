@@ -12,7 +12,7 @@ describe('maySeeSchedule', () => {
     expect(maySeeSchedule(duties('published'), none)).toBe(true)
   })
 
-  it('hides a draft schedule from a reader who may act on none of it (D45)', () => {
+  it('hides a draft schedule from a reader who may act on none of it', () => {
     expect(maySeeSchedule(programme('draft'), none)).toBe(false)
     expect(maySeeSchedule(duties('draft'), none)).toBe(false)
   })
@@ -29,7 +29,7 @@ describe('maySeeSchedule', () => {
     expect(maySeeSchedule(duties('draft'), { ...none, canPublish: true })).toBe(true)
   })
 
-  // The kind's responsible changes the event, not its schedules (D45, D54): their drafts stay their preparers'.
+  // The kind's responsible changes the event, not its schedules: their drafts stay their preparers'.
   it('shows no draft schedule for changing the event alone', () => {
     expect(maySeeSchedule(programme('draft'), { ...none, canEdit: true })).toBe(false)
     expect(maySeeSchedule(duties('draft'), { ...none, canEdit: true })).toBe(false)

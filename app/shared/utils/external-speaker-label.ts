@@ -7,7 +7,7 @@ export interface ExternalSpeakerLabelSource {
   speakerCongregation?: { name: string } | null
 }
 
-/** The Prisma select that feeds externalSpeakerLabel(). */
+/** The Prisma select that feeds externalSpeakerLabel. */
 export const EXTERNAL_SPEAKER_LABEL_SELECT = {
   name: true,
   anonymizedAt: true,

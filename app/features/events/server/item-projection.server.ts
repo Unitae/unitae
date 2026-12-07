@@ -1,10 +1,10 @@
 import type { Item, Prisma } from '~/database/generated/client'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 
-// Parts and duties are items (plan T12). Readers read `Item` and hand out its own id, projected into the part and
+// Parts and duties are items. Readers read `Item` and hand out its own id, projected into the part and
 // duty shapes the events read, where `partId` / `servicePartId` are the id of the template item the part copies (its
 // `templateItemId`). An item's kind is its schedule's: a programme holds parts, a duty schedule duties. The old rows and
-// their legacy keys are gone (plan 9e): an item's order is its position, then its own id (ITEM_TIE_BREAK, D6).
+// their legacy keys are gone: an item's order is its position, then its own id (ITEM_TIE_BREAK).
 
 interface WithTemplateItem {
   id: number
@@ -29,12 +29,12 @@ interface WithScheduleKind {
 export const PART_ITEMS = { AND: [{ schedule: { kind: ScheduleKind.Programme } }] } satisfies Prisma.ItemWhereInput
 /** The duties: the items of a duty schedule. */
 export const SERVICE_ITEMS = { AND: [{ schedule: { kind: ScheduleKind.Duty } }] } satisfies Prisma.ItemWhereInput
-/** The items in a schedule, parts and duties: every item, since scheduleId is required (NOT NULL since PR 9e-2). */
+/** The items in a schedule, parts and duties: every item, since scheduleId is required (NOT NULL). */
 export const SCHEDULED_ITEMS = {} satisfies Prisma.ItemWhereInput
 /** What a reader includes or selects to tell an item's kind with itemKind or splitItems. */
 export const ITEM_KIND = { schedule: { select: { kind: true } } } satisfies Prisma.ItemInclude
 
-/** The last tie-break of every item order: the item's own id, after the position (D6). */
+/** The last tie-break of every item order: the item's own id, after the position. */
 export const ITEM_TIE_BREAK = [{ id: 'asc' }] satisfies Prisma.ItemOrderByWithRelationInput[]
 
 /** Today's order of a programme's parts. */
@@ -76,7 +76,7 @@ export const SERVICE_ITEM_ORDER = [{ order: 'asc' }, ...ITEM_TIE_BREAK] satisfie
 const ORIGIN_KEYS = [
   'templateItemId',
   'schedule',
-  // A duty's group or text holder and whether it may take one (spec D13): the shape of a part or a duty leaves them out.
+  // A duty's group or text holder and whether it may take one: the shape of a part or a duty leaves them out.
   'allowsGroup',
   'allowsText',
   'assigneeGroupId',

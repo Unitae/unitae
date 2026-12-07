@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// A restore's kind questions and event answers (archive 2.27; spec D15, D60): re-pointed through the restored kinds,
+// A restore's kind questions and event answers (archive 2.27): re-pointed through the restored kinds,
 // events and members, matched to a kind's own question of the same name (as the form cleans it) and sort. A restore
 // keeps what the app keeps: a row no form could have saved, or whose person did not come back, is left out and logged
 // with its ids; a choice no longer offered and an answer to the event's former kind come back as they were.

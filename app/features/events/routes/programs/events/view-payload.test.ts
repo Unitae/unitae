@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Permission } from '~/shared/types/permission'
 
 // What the event page sends: a draft schedule's items only to whoever may act on it, published ones to every reader
-// (spec §5.3, D45). The rights are faked (their integration test owns them) to check what the page makes of them.
+// The rights are faked (their integration test owns them) to check what the page makes of them.
 
 const currentAccountContext = Symbol('currentAccountContext')
 const permissionsContext = Symbol('permissionsContext')
 const congregationContext = Symbol('congregationContext')
 
 // Its parts held in several rooms: none here (event-part-rooms.queries' own integration test reads them).
-// Its answered questions (D15): event-level, shown to whoever opens the page.
+// Its answered questions: event-level, shown to whoever opens the page.
 vi.mock('~/features/events/server/kind-fields.queries', () => ({
   eventFactsOf: () => Promise.resolve([{ name: 'Lieu', type: 'text', value: 'Annexe' }]),
 }))
@@ -218,7 +218,7 @@ beforeEach(() => {
   state.templates = []
 })
 
-// A meeting holding two duties schedules (one per template its type uses, user 2026-11-27), each its own
+// A meeting holding two duties schedules (one per template its type uses), each its own
 // responsible's: a draft reaches only whoever fills that one, with its services and no other's.
 describe('the event page with two duties schedules', () => {
   it('sends a reader the draft duties schedule they fill, and nothing of the other', async () => {
@@ -272,7 +272,7 @@ describe('the event page with two duties schedules', () => {
 })
 
 describe('a schedule without a name', () => {
-  // Two unnamed duties schedules would both read « Services » (user, 2026-11-27).
+  // Two unnamed duties schedules would both read « Services ».
   it('reads as its template’s name, and as none when the template has none', async () => {
     state.secondDuties = 'published'
     state.secondUnnamed = true
@@ -421,7 +421,7 @@ describe('a duties responsible’s publishing', () => {
   })
 })
 
-// The kind's responsible changes the meeting without seeing its draft programme (D45, D54): a programme hidden from
+// The kind's responsible changes the meeting without seeing its draft programme: a programme hidden from
 // them is not one still to come, to create, or a meeting to delete as empty.
 describe('a meeting whose programme is hidden from the reader', () => {
   it('never says it awaits its programme, nor offers to create one', async () => {
@@ -475,7 +475,7 @@ describe('the event page’s schedules', () => {
     expect(await load()).toMatchObject({ parts: [1], services: [2] })
   })
 
-  // The kind's responsible changes the event, not its schedules (D45, D54).
+  // The kind's responsible changes the event, not its schedules.
   it('sends no draft to whoever may only change the event', async () => {
     state.statuses.duty = 'draft'
     state.rights = { change: true, publish: false, part: false, service: false }

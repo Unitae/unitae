@@ -15,9 +15,9 @@ import { useProgrammeCreation } from './use-programme-creation'
 
 interface ProgrammeCreationFormProps {
   templates: CreationTemplate[]
-  /** Whom a « person » question may name (D60). */
+  /** Whom a « person » question may name. */
   people: PersonOption[]
-  /** What « Pour qui » offers (D81). */
+  /** What « Pour qui » offers. */
   audienceChoices: AudienceChoices
   today: string
   /** Manages every programme: « Autre évènement ». */
@@ -28,7 +28,7 @@ interface ProgrammeCreationFormProps {
 }
 
 /**
- * « Créer un nouvel évènement » (D74): one event of any kind, on one day. The choices on the left, what they will create
+ * « Créer un nouvel évènement »: one event of any kind, on one day. The choices on the left, what they will create
  * on the right, the save bar at the bottom. Anything that recurs is a repetition. Field names match
  * `programmeCreationSchema`.
  */

@@ -39,9 +39,9 @@ const logger = createLogger('event-editor')
 
 /**
  * The editor's data. « Modifier la réunion » (no focus) edits the event's own fields, for whoever may change the event
- * (its kind's responsible, D54): it gets no schedule and no item, whose drafts the caller may not see (D45), but the
- * duties of the in-form schedules the caller fills, apart (`inForm`, D59).
- * « Modifier le planning » (`focusId`, D38) edits one schedule's structure, for « Gérer » or its template's
+ * (its kind's responsible): it gets no schedule and no item, whose drafts the caller may not see, but the
+ * duties of the in-form schedules the caller fills, apart (`inForm`).
+ * « Modifier le planning » (`focusId`) edits one schedule's structure, for « Gérer » or its template's
  * responsible: it gets that schedule and its items alone, and the programme's rooms when it is the programme.
  */
 export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' | 'context'>, focusId: number | null) {
@@ -62,12 +62,12 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
       focused == null
         ? await meetingForm(db, can, { userId: currentUser.id, congregationId }, whole)
         : { fieldForm: null, inForm: null }
-    // What its repetition says of it, so the form marks what is its own (D55, §5.6).
+    // What its repetition says of it, so the form marks what is its own.
     const origin =
       focused == null
         ? await repetitionOriginOf(db, eventId, congregationId, context.get(congregationContext).timezone)
         : null
-    // Who it is for (D81), on the meeting's own form; none on a kind counted for the averages (D80).
+    // Who it is for, on the meeting's own form; none on a kind counted for the averages.
     const audienceForm =
       focused == null && !countsInAverages(parseAttendanceKind(whole.template?.attendanceKind ?? ''))
         ? await audienceFormOf(db, eventId, congregationId, origin?.audience)
@@ -150,8 +150,8 @@ function itemsOf(event: EventProgramme, focused: { id: number; kind: string } | 
 type Asked = { userId: number; congregationId: number }
 
 /**
- * What « Modifier la réunion » asks besides the event's own fields: its kind's questions (D15, D60) and its in-form
- * schedules the reader fills (D59), assigned in place as on the event page. A schedule's own page asks neither.
+ * What « Modifier la réunion » asks besides the event's own fields: its kind's questions and its in-form
+ * schedules the reader fills, assigned in place as on the event page. A schedule's own page asks neither.
  */
 async function meetingForm(db: Parameters<typeof inFormSchedules>[0], can: Can, asked: Asked, event: EventProgramme) {
   const [fieldForm, inForm] = await Promise.all([
@@ -162,7 +162,7 @@ async function meetingForm(db: Parameters<typeof inFormSchedules>[0], can: Can, 
 }
 
 /**
- * The schedules « Modifier la réunion » fills in place (D59): those inFormSchedules names, each with its duties, the
+ * The schedules « Modifier la réunion » fills in place: those inFormSchedules names, each with its duties, the
  * members who may be picked and who may take each duty, as the event page has them. A duty carries what the form shows,
  * its assignee's name and nothing else of the member. Null when there is none.
  */
@@ -203,7 +203,7 @@ type Can = (permission: Permission) => boolean
 
 /**
  * What the editor edits, refused otherwise: the event's own fields (no focus) for whoever may change the event (its
- * kind's responsible, D54); a schedule's structure (`focusId`) for « Gérer » or its template's responsible, who fill it
+ * kind's responsible); a schedule's structure (`focusId`) for « Gérer » or its template's responsible, who fill it
  * too: assigning alone never changes it. Null for the event's own fields, the schedule otherwise.
  */
 async function editedPart(

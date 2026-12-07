@@ -42,7 +42,7 @@ type PartWithEvent = Pick<Item, 'id' | 'name' | 'section' | 'topic' | 'note' | '
 type ServicePartWithEvent = Pick<Item, 'id' | 'name' | 'note' | 'updatedAt'> & { event: Event; group: string | null }
 
 /**
- * A person's assignments, days off and the private events they are in the audience of (D81). `userId` is a UserAccount id. Event parts and service roles are member-bound (assigneeId/assistantId), and so are
+ * A person's assignments, days off and the private events they are in the audience of. `userId` is a UserAccount id. Event parts and service roles are member-bound (assigneeId/assistantId), and so are
  * absences when the account has a record (by the account otherwise), so we resolve the linked member id internally.
  */
 export async function getPersonalAssignments(
@@ -82,7 +82,7 @@ export async function getPersonalAssignments(
           where: {
             ...SERVICE_ITEMS,
             ...VISIBLE_ITEM,
-            // Theirs, or their group's (D24).
+            // Theirs, or their group's.
             ...DUTY_HELD_FOR(memberId),
             event: { startDate: { gte: since } },
           },
@@ -106,7 +106,7 @@ export async function getPersonalAssignments(
   ]
 }
 
-/** The private events of the reader's audiences, read as anyone whatever their rights: their own, not every one (D81). */
+/** The private events of the reader's audiences, read as anyone whatever their rights: their own, not every one. */
 async function ownAudienceEvents(
   db: TransactionClient,
   account: { id: number; memberId: number | null; congregationId: number },
@@ -116,7 +116,7 @@ async function ownAudienceEvents(
   return viewer.prepares ? [] : audienceEventsOf(db, viewer, account.congregationId, since)
 }
 
-/** A private event of the reader's audiences: its name, its hours, and the answers its documents show (D81). */
+/** A private event of the reader's audiences: its name, its hours, and the answers its documents show. */
 function audienceEventToItem(event: AudienceEvent, when: EventSpan): PersonalCalendarItem {
   return {
     uid: `audience-event-${event.id}`,
@@ -200,7 +200,7 @@ type EventSpan = (
 ) => Pick<PersonalCalendarItem, 'start' | 'end' | 'allDay'>
 
 /**
- * An assignment's span in the calendar: its event's hours, or for an event of whole days (D14) its days, all day. The
+ * An assignment's span in the calendar: its event's hours, or for an event of whole days its days, all day. The
  * calendar writes an all-day date from its UTC day, so each day is handed over at UTC midnight, the end the day after
  * the last.
  */

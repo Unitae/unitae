@@ -48,7 +48,7 @@ export interface BandBlock {
    * container of their own.
    */
   node: OrganigramNode | null
-  /** Whose responsibility this band falls under — «Sous la responsabilité : Coordinateur». */
+  /** Whose responsibility this band falls under — «Sous la responsabilité: Coordinateur». */
   under: string | null
   /**
    * Rendered beneath, in order — and deliberately heterogeneous: group roles (the real teams)

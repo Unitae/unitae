@@ -3,9 +3,9 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 
-// A repetition's values reach the events it creates (spec D55, plan 7d-2d): its answers to its kind's questions, and the
-// people of its kind's in-form duties, written as the system so the event stays untouched (§5.1a). A duties schedule
-// every slot of which holds the repetition's person, with no conflict, starts published (D68) and tells nobody (D72);
+// A repetition's values reach the events it creates: its answers to its kind's questions, and the
+// people of its kind's in-form duties, written as the system so the event stays untouched. A duties schedule
+// every slot of which holds the repetition's person, with no conflict, starts published and tells nobody;
 // one with a slot left open, or a person absent that day, stays a draft. Under the runtime role, rolled back.
 
 const adapter = new PrismaPg({

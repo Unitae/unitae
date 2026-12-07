@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// What the caller answers for through their roles (D54): a schedule template, an event kind, both or neither. Against
+// What the caller answers for through their roles: a schedule template, an event kind, both or neither. Against
 // the database, in a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({

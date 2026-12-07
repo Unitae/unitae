@@ -24,9 +24,9 @@ type Answer = { error?: Record<string, string[]> }
 interface TypePanelProps {
   type: TypePanelData
   /** A templates' manager: how it counts, who answers for it, duplicating and deleting it. A kind's own responsible
-   * (D70) edits the rest of their kind. */
+   * edits the rest of their kind. */
   manager: boolean
-  /** When it takes place, as its repetitions say (D77), and whether the reader may see them (D56). */
+  /** When it takes place, as its repetitions say, and whether the reader may see them. */
   habit: KindHabit
   seesRepetitions: boolean
   docked: boolean
@@ -36,9 +36,9 @@ interface TypePanelProps {
 }
 
 /**
- * One meeting type in the side panel of « Types d’évènement » (board TourA-Reglages-Types, 6b-2b): docked beside the
+ * One meeting type in the side panel of « Types d’évènement » (board TourA-Reglages-Types): docked beside the
  * list from 1280 px, a sheet below. Its name, length, colour and attendance, saved from the footer once changed; its
- * repetitions, which hold its day and hours (D77); the schedule templates it uses; « Dupliquer » in its menu and « Supprimer le type » in its footer. A built-in type
+ * repetitions, which hold its day and hours; the schedule templates it uses; « Dupliquer » in its menu and « Supprimer le type » in its footer. A built-in type
  * takes its colour only.
  */
 export function TypePanel(props: TypePanelProps) {

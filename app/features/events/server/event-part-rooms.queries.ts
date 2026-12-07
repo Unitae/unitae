@@ -8,7 +8,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { EXTERNAL_SPEAKER_LABEL_SELECT } from '~/shared/utils/external-speaker-label'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 
-// The meeting page's rooms (parallel rooms R4, board « TourA-Salles-Reunion »): a part held in several rooms is one
+// The meeting page's rooms (board « TourA-Salles-Reunion »): a part held in several rooms is one
 // line, then a line per room with its people. Read beside getEventProgramme, whose shape stays: the page draws a part's
 // rooms from here, and leaves out the copies that join a part (today's writers' shape).
 
@@ -52,7 +52,7 @@ export async function listEventPartRooms(
     if (!part.parallel) continue
     rooms[part.part.id] = part.rooms.map(line => {
       const item = part.items.find(each => each.id === line.itemId)
-      // Its row's people when read (R4's shape), else the copy's own (read before rooms).
+      // Its row's people when read (the one-item-per-room shape), else the copy's own (read before rooms).
       const held = item?.rooms.find(row => row.id === line.rowId) ?? item
       return {
         room: line.room,

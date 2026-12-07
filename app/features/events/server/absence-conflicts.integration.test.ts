@@ -166,7 +166,7 @@ describe('the conflict readers and the absences table', () => {
       await refreshConflictFlags(tx, ids.paul, AWAY_START, AWAY_END, ids.cong)
       await refreshConflictFlags(tx, ids.marie, AWAY_START, AWAY_END, ids.cong)
     })
-    // A part's flag lives on its room row (parallel rooms R4); the parts are keyed by their item ids.
+    // A part's flag lives on its room row; the parts are keyed by their item ids.
     const flags = await withScope(ids.cong, tx =>
       tx.item.findMany({
         where: { eventId: ids.meeting, schedule: { kind: 'programme' } },

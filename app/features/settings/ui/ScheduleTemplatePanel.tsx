@@ -144,7 +144,7 @@ export function ScheduleTemplatePanel({
     wasOpen.current = item != null
   }, [item, docked])
 
-  // How many schedules were made from it; nothing while none is (user, 2026-11-26).
+  // How many schedules were made from it; nothing while none is.
   const description =
     template.schedules === 0 ? undefined : m.settings_schedule_templates_used({ count: template.schedules })
   const copy =
@@ -180,7 +180,7 @@ export function ScheduleTemplatePanel({
         />
       )}
       {template.kind !== 'duty' && items != null && <TemplateRooms rooms={items.rooms} />}
-      {/* Every template's items are its own, a kind using it or not (6a-1c-2). */}
+      {/* Every template's items are its own, a kind using it or not. */}
       {items != null && (
         <ScheduleTemplateItemList
           kind={template.kind === 'duty' ? 'service' : 'part'}

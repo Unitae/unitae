@@ -9,7 +9,7 @@ interface Shown {
 }
 
 /**
- * A document as it prints: the events for everyone only (D80), which its PDF reads from the database. From the data of a
+ * A document as it prints: the events for everyone only, which its PDF reads from the database. From the data of a
  * reader's screen, which may hold events for them.
  */
 export function forEveryone<D extends Shown>(data: D): D {

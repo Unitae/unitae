@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 // The premise layout gates rely on: a parent route's *middleware* runs before a child route's action,
 // while a parent's *loader* does not. React Router's server runtime handles a document POST and a
-// single-fetch (`.data`) action through `staticHandler.query()` with `generateMiddlewareResponse`
+// single-fetch (`.data`) action through `staticHandler.query` with `generateMiddlewareResponse`
 // (the latter with `skipRevalidation`), so both are exercised here against the installed version.
 
 function buildHandler(writes: string[]) {

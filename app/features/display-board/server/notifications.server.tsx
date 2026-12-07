@@ -100,7 +100,7 @@ const boardDocumentDeleted = defineNotificationType({
 })
 
 // Cron: documents nearing their visibility end date. Batched per congregation
-// into a single email with the full list — one instant notify() per congregation.
+// into a single email with the full list — one instant notify per congregation.
 const boardDocumentExpiring = defineNotificationType({
   type: 'board.document.expiring',
   category: BOARD_CATEGORY,
@@ -126,7 +126,7 @@ const boardDocumentExpiring = defineNotificationType({
   example: { documents: [{ id: 1, title: 'Sample doc' }] },
 })
 
-// `manifest()` erases the heterogeneous payload generics so downstream code
+// `manifest` erases the heterogeneous payload generics so downstream code
 // (registry, contract test) can iterate without narrowing to a union. Each
 // definition still preserves its own T internally.
 export const boardNotifications = manifest(

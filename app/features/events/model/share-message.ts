@@ -41,7 +41,7 @@ const PLACEHOLDER = /\{\{\s*([a-zA-Z]+)\s*\}\}/g
 const DANGLING_SEPARATOR = /[\s]*[:\-–—,;]+\s*$/
 
 // The word each language's default bodies put before the time (« à », "at", « , às »): an event of whole days has no
-// time (D14), and the word would otherwise be left hanging, « le lundi 7 décembre à (…) ».
+// time, and the word would otherwise be left hanging, « le lundi 7 décembre à (…) ».
 const TIME_INTRODUCED = /,?\s+(?:à|at|às)\s+(\{\{\s*time\s*\}\})/g
 
 function isBlank(value: string | null): boolean {

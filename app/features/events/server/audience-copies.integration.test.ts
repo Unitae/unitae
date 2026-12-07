@@ -18,7 +18,7 @@ import { createProgrammeOnDay } from './programme-creation.server'
 import { extendRecurringEvents, syncRecurringKinds } from './recurring-events.server'
 import { createRepetition } from './repetition-writes.server'
 
-// Where an audience goes by itself (spec D55, D57, D62, D80): a kind's default onto what is created of it, a repetition's
+// Where an audience goes by itself: a kind's default onto what is created of it, a repetition's
 // onto its events, kept through a change from a date, a copy of the kind and the job's backfill. And where nothing
 // private may become public: a change of kind, counting it. Rolled back.
 
@@ -109,7 +109,7 @@ describe('the recurring-events job', () => {
     for (const event of made.events) expect(event.audience).toEqual(made.nobody)
   })
 
-  // Only a restore of an older archive gives a kind its first repetition now (8a-3a): the archive's own recurrence (the
+  // Only a restore of an older archive gives a kind its first repetition now: the archive's own recurrence (the
   // map below) is what it copies, the kind's columns no longer hold one.
   it('gives the repetition a restore of an older archive makes that kind’s default', async () => {
     const made = await inAudienceCongregation(async f => {
@@ -293,7 +293,7 @@ describe('a repetition', () => {
     }
   })
 
-  // D21: what one event changes for itself is its own.
+  // What one event changes for itself is its own.
   it('leaves an event its own audience', async () => {
     const outcome = await inAudienceCongregation(async f => {
       await held(f)

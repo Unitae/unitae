@@ -20,7 +20,7 @@ import { shortDay } from '~/shared/utils/format-day'
 
 const logger = createLogger('repetition-notices')
 
-// Who a repetition's change tells that it moved their published assignments (D67). Those it gives or takes away are told
+// Who a repetition's change tells that it moved their published assignments. Those it gives or takes away are told
 // as a publication, or one event's change, tells them (publication-notices.server).
 
 interface NoticeContext {
@@ -46,7 +46,7 @@ export interface MovedEvent {
 }
 
 /**
- * Tells each person whose published assignments a change of the repetition moved (D67), in one notice listing them all,
+ * Tells each person whose published assignments a change of the repetition moved, in one notice listing them all,
  * from the date each had to the one it has. A draft schedule's people are not told, nor anyone of an assignment they are
  * just told they have (`newly`, tellChangedHands), at its new date. A change made again before the notice leaves adds to
  * it, from the date its reader knows; one put back as it was is no longer in it.

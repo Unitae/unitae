@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
-// The external speakers' readers against real rows (plan T12): they read items, a part's only. A duty named like the
+// The external speakers' readers against real rows: they read items, a part's only. A duty named like the
 // speaker's part, in-house, sits beside it in every meeting and must never count as the speaker's visit or slot.
 
 const adapter = new PrismaPg({

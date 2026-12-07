@@ -35,8 +35,8 @@ describe('getResponsibleConflicts', () => {
     expect(result).toEqual({ count: 0, absenteeNames: [], totalAbsenteesCount: 0 })
   })
 
-  // Each item by its own schedule's responsible (plan §10): the role its template names. Whether parts and duties go
-  // to the right responsible (D31) is schedule-responsible-readers.integration.test.ts.
+  // Each item by its own schedule's responsible: the role its template names. Whether parts and duties go
+  // to the right responsible is schedule-responsible-readers.integration.test.ts.
   it.each([
     ['part', () => db.programmeItems.findMany],
     ['service', () => db.dutyItems.findMany],
@@ -206,7 +206,7 @@ describe('getResponsibleConflicts', () => {
   // A row can arrive with a null assigneeId when the assignment slot is
   // held but no member is booked yet, or via an integrity issue where the
   // related member could not be joined. Either way it must not corrupt the
-  // aggregation. This pin guards the `record()` null-skip at line 66.
+  // aggregation. This pin guards the `record` null-skip at line 66.
   it('silently skips rows whose assignee is null (no assignee booked or join failed)', async () => {
     vi.mocked(db.programmeItems.findMany).mockResolvedValue([
       {

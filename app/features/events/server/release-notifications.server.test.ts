@@ -29,7 +29,7 @@ describe('computeNotifyTargets', () => {
   })
 })
 
-// A duty a group holds is told to its overseer and its assistant (D24).
+// A duty a group holds is told to its overseer and its assistant.
 describe('computeNotifyTargets — groups', () => {
   const duty = { id: 7, name: 'Nettoyage', hasConflict: false, assigneeId: null }
 
@@ -47,7 +47,7 @@ describe('computeNotifyTargets — groups', () => {
   })
 })
 
-// A part held in several rooms is told with its room (R4, decided 2026-11-28): « Lecture — Salle B ».
+// A part held in several rooms is told with its room (decided 2026-11-28): « Lecture — Salle B ».
 describe('computeNotifyTargets — rooms', () => {
   it('carries the room of a line read from a part held in several, for its speaker and its reader', () => {
     const inRoom = { name: 'Salle B', isMain: false }

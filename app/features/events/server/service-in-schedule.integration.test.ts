@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A service added to a meeting holding several duties schedules (one per template its type uses, user 2026-11-27)
+// A service added to a meeting holding several duties schedules (one per template its type uses)
 // goes into the one named, after that schedule's services; one naming none goes into the first, as before. A schedule
 // of another event, or a programme, is refused. In a congregation of its own, rolled back.
 

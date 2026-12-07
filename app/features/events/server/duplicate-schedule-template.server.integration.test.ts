@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// « Dupliquer » on a schedule template (user, 2026-11-27): another template, used by no type yet, with copies of its
+// « Dupliquer » on a schedule template: another template, used by no type yet, with copies of its
 // parts (sections, labels, kinds, who may take each, the rooms each is held in) or of its services (who may take each).
 // The source is left as it was. In a congregation of its own, rolled back.
 

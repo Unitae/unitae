@@ -19,7 +19,7 @@ import { Group, type Line } from './BulkPublishDialog'
 import { scheduleTitle } from './ScheduleHeading'
 
 /**
- * Bulk « Retirer… » asks first, as « Publier… » does (D42): the published schedules of the reader's that go back to
+ * Bulk « Retirer… » asks first, as « Publier… » does: the published schedules of the reader's that go back to
  * drafts, each with its event and day, the events holding none withdrawn as a whole, and the published schedules seen
  * that stay so because they are someone else's. Nobody is told.
  */

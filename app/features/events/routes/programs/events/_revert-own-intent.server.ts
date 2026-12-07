@@ -13,8 +13,8 @@ export function revertTargetOf(raw: FormDataEntryValue | null): RevertTarget | n
 }
 
 /**
- * « revenir à … » on « Modifier la réunion » (spec D55, §5.6): one value of an event its repetition holds goes back to
- * the repetition's, saved at once as the event form's duties are. The route asked for the event's right (D54).
+ * « revenir à … » on « Modifier la réunion »: one value of an event its repetition holds goes back to
+ * the repetition's, saved at once as the event form's duties are. The route asked for the event's right.
  */
 export async function handleRevertOwn(
   formData: FormData,
@@ -25,7 +25,7 @@ export async function handleRevertOwn(
   const target = revertTargetOf(formData.get('target'))
   if (target == null) return { message: null }
   const done = await revertToRepetition(db, eventId, target, ctx)
-  // Its kind counted for the averages meanwhile: said, never silently left as it was (D80).
+  // Its kind counted for the averages meanwhile: said, never silently left as it was.
   if (typeof done === 'object') return { message: null, failure: audienceRefusalMessage(done.refused) }
   return done ? { message: m.repetitions_own_reverted() } : { message: null }
 }

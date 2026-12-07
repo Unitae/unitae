@@ -12,7 +12,7 @@ vi.mock('./import-template-items.server', () => ({
   importTemplateServiceParts: step('template services'),
   importTemplateServicePartAllowedRoles: step('template service roles'),
 }))
-// What the archive said of its kinds' responsibles reaches the settle step in memory (plan 9a): nothing else carries it.
+// What the archive said of its kinds' responsibles reaches the settle step in memory: nothing else carries it.
 const archivedResponsibles = new Map([[10, { programme: 70, service: null }]])
 vi.mock('./import-template-responsibles.server', () => ({
   importTemplateResponsibles: vi.fn(() => {
@@ -83,7 +83,7 @@ describe('importMeetings', () => {
       return Promise.resolve()
     })
 
-    // An archive carrying its repetitions: the restore gives none from the kinds' weekdays (8a-3a).
+    // An archive carrying its repetitions: the restore gives none from the kinds' weekdays.
     await importMeetings({ file: () => ({}) } as never, db as never, {} as never, 1, progress)
 
     expect(calls.join(' ')).toBe(

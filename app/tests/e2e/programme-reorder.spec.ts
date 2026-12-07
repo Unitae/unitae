@@ -27,7 +27,7 @@ test.describe('Programme parts drag-drop reorder (regression: #134)', () => {
 
   test('event edit POSTs to reorder-parts (no 404)', async ({ page }) => {
     test.skip(!REORDER_EVENT_ID, 'needs E2E_REORDER_EVENT_ID (event not seeded in CI yet)')
-    // The schedule's own page (« Modifier le planning », D38), from its section of the meeting.
+    // The schedule's own page (« Modifier le planning »), from its section of the meeting.
     await page.goto(`/programs/events/${REORDER_EVENT_ID}`)
     await page
       .getByRole('region', { name: SPIRITUAL_SECTION })

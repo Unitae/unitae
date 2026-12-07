@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A kind's length (spec D14, D23, D59): a moment in the day, or whole days with a default number. A kind counted in
+// A kind's length: a moment in the day, or whole days with a default number. A kind counted in
 // attendance never lasts several days. Against the database, in a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
@@ -74,7 +74,7 @@ describe('setKindDuration', () => {
     })
   })
 
-  it('refuses several days to a kind counted in attendance (D23), changing nothing', async () => {
+  it('refuses several days to a kind counted in attendance, changing nothing', async () => {
     await inCongregation(async ({ db, congregationId, actorId }) => {
       const midweek = await kindOf(db, 'midweek-meeting')
       expect(
@@ -128,7 +128,7 @@ describe('setKindDuration', () => {
     })
   })
 
-  // A type that comes back every week may last more than one (user, 2026-12-03): its events overlap.
+  // A type that comes back every week may last more than one: its events overlap.
   it('takes more than 7 days on a type with a repetition in force or to come', async () => {
     await inCongregation(async ({ db, congregationId, actorId }) => {
       const weekly = await db.eventTemplate.create({

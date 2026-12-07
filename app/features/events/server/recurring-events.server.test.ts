@@ -19,7 +19,7 @@ const mockDb = {
   $queryRaw: vi.fn(),
 }
 // The kind's repetition (its own tests: recurrence-rules.server.integration.test.ts): Thursday at 19:00, in force since
-// long ago, with its own mark. The kind's own weekday and hours are never read (8a-3a).
+// long ago, with its own mark. The kind's own weekday and hours are never read.
 let ruleMark: string | null = null
 const synced: number[] = []
 // A repetition's answers and people are rule-values' integration test.
@@ -64,7 +64,7 @@ beforeEach(() => {
     Promise.resolve({ ...rows.get(where.id), generatedUntil: mark }),
   )
   mark = '2026-12-31'
-  // A kind's mark an older job left, never read (8a-3a) nor written (8a-3b) any more.
+  // A kind's mark an older job left, never read nor written any more.
   ruleMark = '2026-12-31'
   synced.length = 0
   mockDb.event.findFirst.mockResolvedValue(null)
@@ -87,7 +87,7 @@ describe('extendRecurringEvents', () => {
     expect(orderBy).toEqual({ id: 'asc' })
   })
 
-  it('creates bare events with no author and no status of their own (D64) at the template’s local hours, up to two months ahead', async () => {
+  it('creates bare events with no author and no status of their own at the template’s local hours, up to two months ahead', async () => {
     const created = await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
 
     const [[{ data }]] = mockDb.event.createMany.mock.calls
@@ -140,7 +140,7 @@ describe('extendRecurringEvents', () => {
     expect(order.indexOf('mark')).toBeGreaterThan(0)
   })
 
-  // Each repetition carries its own mark; the template's is written by nothing (8a-3b).
+  // Each repetition carries its own mark; the template's is written by nothing.
   it('leaves the template’s own mark alone', async () => {
     await extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
 
@@ -189,8 +189,8 @@ describe('extendRecurringEvents', () => {
   })
 })
 
-// Its repetition (plan 7d-1): kept in step with the kind first, its validity bounding the days, and its own mark read
-// and raised, the kind's left alone (8a-3b).
+// Its repetition: kept in step with the kind first, its validity bounding the days, and its own mark read
+// and raised, the kind's left alone.
 describe('extendRecurringEvents, from the kind’s repetition', () => {
   const run = () => extendRecurringEvents(mockDb as never, { congregationId: 1, timeZone: PARIS, now: NOW })
   const createdDays = () =>
@@ -198,7 +198,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
       (event: { occurrenceDay: string }) => event.occurrenceDay,
     )
 
-  // A kind's own weekday is never read (8a-3a): one Réglages cleared still plans the repetition it holds.
+  // A kind's own weekday is never read: one Réglages cleared still plans the repetition it holds.
   it('keeps planning the repetition of a kind read after the lock, whatever the kind’s own weekday', async () => {
     rows = new Map<number, object>([[6, { ...thursday, weekDay: null }]])
     await run()
@@ -207,7 +207,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
   })
 
   it('starts after the repetition’s own mark, and raises it to the horizon', async () => {
-    // The repetition passed 7 January; the kind's mark is behind, never read nor written (8a-3b).
+    // The repetition passed 7 January; the kind's mark is behind, never read nor written.
     ruleMark = '2027-01-07'
     await run()
     expect(createdDays()).toEqual(['2027-01-14'])
@@ -218,7 +218,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
     })
   })
 
-  // The kind's mark is never read (8a-3a): one an older job left ahead of the repetition's is not followed, and never
+  // The kind's mark is never read: one an older job left ahead of the repetition's is not followed, and never
   // taken back.
   it('plans from the repetition’s own mark, never the kind’s, and takes no mark back', async () => {
     mark = '2027-03-04'
@@ -316,7 +316,7 @@ describe('syncRecurringKinds', () => {
   })
 })
 
-describe('extendRecurringEvents, a kind lasting whole days (D14)', () => {
+describe('extendRecurringEvents, a kind lasting whole days', () => {
   it('creates each event over the kind’s days, from its weekday, with no hours', async () => {
     const cleaning = {
       id: 8,
@@ -359,7 +359,7 @@ describe('extendRecurringEvents, a kind lasting whole days (D14)', () => {
 })
 
 describe('reanchorEmptyMeetings', () => {
-  // One no repetition holds keeps its own local hours: its kind's are never read (8a-3a).
+  // One no repetition holds keeps its own local hours: its kind's are never read.
   it('moves the untouched events created ahead to the same local day and their own hours in the new zone', async () => {
     // Created at 19:00 Paris on Thursday 19 November; the congregation is in fact in Réunion (UTC+4).
     mockDb.event.findMany

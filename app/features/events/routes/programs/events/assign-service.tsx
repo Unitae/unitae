@@ -48,10 +48,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const event = await findProgrammeEvent(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
 
-    // The item's id, or the old row's from a form the previous image rendered (plan T12), of this kind on this event.
+    // The item's id, or the old row's from a form the previous image rendered, of this kind on this event.
     const assignmentId = await resolveEventItem(db, postedItemId ?? null, 'service', eventId, congregationId)
     if (assignmentId == null) throw redirect('/programs')
-    // « Attribuer », « Gérer », or the responsible of this service's schedule (plan §10, D7): a meeting may hold several.
+    // « Attribuer », « Gérer », or the responsible of this service's schedule: a meeting may hold several.
     const scheduleId = await scheduleOfItems(db, [assignmentId], congregationId)
     if (!(await canFillSchedule(db, can, currentUser.id, event, 'service', congregationId, scheduleId))) {
       throw redirect('/programs')

@@ -11,7 +11,7 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: (entry: { action: string; entityId: number; metadata?: unknown }) => audited.push(entry),
 }))
 
-// « À partir du » (spec D20, D57, §5.6; plan 7d-3a): the repetition ends and another takes over, or is changed in place
+// « À partir du »: the repetition ends and another takes over, or is changed in place
 // before it starts, and each coming event does what the list beside the form said. Under the runtime role, rolled back.
 
 const testDb = new PrismaClient({
@@ -407,7 +407,7 @@ describe('changeRepetition, then the job', () => {
     expect(days.slice(0, 2)).toEqual(['2026-12-03', '2026-12-07'])
   })
 
-  // A meeting prepared further ahead than the job has made (D74), linked at its exact hours: it stays, and its week is its.
+  // A meeting prepared further ahead than the job has made, linked at its exact hours: it stays, and its week is its.
   it.each([
     ['another day', { weekDay: 1 }],
     ['other hours', { startTime: '10:00', endTime: '11:30' }],
@@ -526,7 +526,7 @@ describe('changeRepetition, its values', () => {
     expect(o.kept).toEqual({ [o.f.conductor]: o.f.alain.member })
   })
 
-  // D72: a schedule with a slot the repetition leaves open is a draft, as the job would have made it.
+  // A schedule with a slot the repetition leaves open is a draft, as the job would have made it.
   it('makes a draft again of a schedule the job published and the repetition no longer fills, not of a prepared one', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)

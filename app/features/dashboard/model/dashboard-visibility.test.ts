@@ -131,7 +131,7 @@ describe('dashboardVisibility', () => {
     expect(v.responsibleConflicts).toBe(true)
   })
 
-  it('offers creating programmes to a responsible of some kind, as the programmes list does (D28)', () => {
+  it('offers creating programmes to a responsible of some kind, as the programmes list does', () => {
     const reader = viewer([Permission.CanViewPrograms])
     expect(dashboardVisibility({ ...reader, createsProgrammes: true }).programmes).toEqual({ canCreate: true })
     expect(dashboardVisibility({ ...reader, createsProgrammes: false }).programmes).toEqual({ canCreate: false })

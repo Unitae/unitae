@@ -55,14 +55,14 @@ describe('what a selection of the events list holds', () => {
     expect(
       bulkSelection([row(1, [chip(11, false, true)], { canRelease: true, awaitingProgramme: true })]).mayPublish,
     ).toBe(false)
-    // An event holding no schedule has nothing to publish (D64): it is never offered.
+    // An event holding no schedule has nothing to publish: it is never offered.
     expect(bulkSelection([row(2, [], { canRelease: false })]).mayPublish).toBe(false)
   })
 
   it('withdraws the published schedules of the reader’s, and names the others left published', () => {
     const selection = bulkSelection([
       row(1, [chip(11, true, true), chip(12, true, false), chip(13, false, true)]),
-      // An event holding no schedule has nothing to withdraw (D64), whatever its publish action said.
+      // An event holding no schedule has nothing to withdraw, whatever its publish action said.
       row(2, [], { canUnrelease: true }),
     ])
 

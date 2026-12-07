@@ -86,7 +86,7 @@ const route = await import('./enrolments')
 
 const MANAGER = [Permission.CanViewPublishers, Permission.CanManagePublishers]
 
-/** A route result as status and body: `data()` wraps both, a plain object is a 200. */
+/** A route result as status and body: `data` wraps both, a plain object is a 200. */
 async function settle(run: () => unknown) {
   const result = (await run()) as { type?: string; data?: unknown; init?: { status?: number } | null }
   if (result?.type === 'DataWithResponseInit') {

@@ -158,7 +158,7 @@ export async function getConflictingAssignments(db: TransactionClient, userId: n
   return candidates.at(0) ?? null
 }
 
-/** The next congregation meeting the viewer may see (seenBy): one counted apart may be for some only (D80). */
+/** The next congregation meeting the viewer may see (seenBy): one counted apart may be for some only. */
 export async function getNextMeeting(
   db: TransactionClient,
   userId: number,
@@ -174,7 +174,7 @@ export async function getNextMeeting(
       // are not: their assignments show in « Mes prochaines attributions », and the reminders of « À traiter » read
       // every event (getImminentAssignments).
       ...COUNTED_EVENT,
-      // Publisher-facing dashboard: the events this reader may see (D35); a meeting shows whatever its schedules' state (D64).
+      // Publisher-facing dashboard: the events this reader may see; a meeting shows whatever its schedules' state.
       ...seenBy(viewer),
     },
     select: {
@@ -193,7 +193,7 @@ export async function getNextMeeting(
 
   if (!event) return null
 
-  // Its parts and services from items (plan T12), each by its item id.
+  // Its parts and services from items, each by its item id.
   const [partItems, serviceItems] = await Promise.all([
     db.item.findMany({
       where: { eventId: event.id, ...PART_ITEMS, ...VISIBLE_ITEM },

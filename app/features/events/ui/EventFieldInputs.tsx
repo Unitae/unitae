@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~
 import { Textarea } from '~/shared/ui/textarea'
 
 /**
- * The kind's questions, the event's answers and the people a « person » question picks from (D15, D60): those still
+ * The kind's questions, the event's answers and the people a « person » question picks from: those still
  * with the congregation, and, apart, those an answer names who have left since.
  */
 export interface EventFieldFormData {
@@ -31,8 +31,7 @@ const NO_CHOICE = '__none__'
 
 /**
  * « Informations » on « Modifier la réunion » and « Créer un nouvel évènement » (board « TourB-Type »): one input per question of
- * the event's kind, by its sort, named `field-<id>`. A « person » answer only names someone: no assignment, no notice
- * (D60). Nothing when the kind asks nothing.
+ * the event's kind, by its sort, named `field-<id>`. A « person » answer only names someone: no assignment, no notice. Nothing when the kind asks nothing.
  */
 export function EventFieldInputs({
   form,
@@ -41,7 +40,7 @@ export function EventFieldInputs({
 }: {
   form: EventFieldFormData
   errors?: Record<string, string[]>
-  /** Beside each question: on an event a repetition holds, whether its answer is the repetition's or its own (D55). */
+  /** Beside each question: on an event a repetition holds, whether its answer is the repetition's or its own. */
   markOf?: (field: KindField, answer: EventFieldValue | undefined) => ReactNode
 }) {
   if (form.fields.length === 0) return null

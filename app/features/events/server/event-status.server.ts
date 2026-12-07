@@ -24,7 +24,7 @@ export function fireReleaseNotifications(
   return fireAssignmentNotices(event, targets, congregationId, actorId, ctx, PROGRAMME_ASSIGNMENT_TYPE.assigned)
 }
 
-/** « Attribution annulée » to every target of a published schedule deleted, after it committed (D41). */
+/** « Attribution annulée » to every target of a published schedule deleted, after it committed. */
 export function fireCancellationNotifications(
   event: NoticeEvent,
   targets: NotifyTarget[],

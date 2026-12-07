@@ -40,7 +40,7 @@ async function summariseVisits(
       event: seenBy(viewer),
       ...PART_ITEMS,
     },
-    // Each visit by its programme's own schedule (plan §10, 5b), not by its event.
+    // Each visit by its programme's own schedule, not by its event.
     select: {
       rooms: { where: { externalSpeakerId: { in: speakerIds } }, select: { externalSpeakerId: true } },
       schedule: { select: { status: true } },
@@ -259,7 +259,7 @@ export function countSpeakersOnLists(db: TransactionClient, congregationId: numb
 
 /**
  * « Visites récentes » in the assign panel: a speaker's latest past parts here, latest first, read from the rooms they
- * held (parallel rooms R4: a part's people are on its rows).
+ * held (a part's people are on its rows).
  */
 export async function listRecentSpeakerParts(
   db: TransactionClient,

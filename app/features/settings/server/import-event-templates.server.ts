@@ -41,7 +41,7 @@ function restoredName(record: { key: string; name: string }): string {
 /**
  * Restores the archive's event types, and answers what it said of each one's recurrence, by restored kind id: the
  * weekday and hours an archive with no repetitions (2.33 or older) gives a recurring kind's first one (syncRecurringKinds),
- * never read back from the kind's own columns (8a-3a).
+ * never read back from the kind's own columns.
  */
 export async function importEventTemplates(
   zip: JsZip,
@@ -61,12 +61,12 @@ export async function importEventTemplates(
     color?: string
     /** From archive 2.15 on. */
     attendanceKind?: string
-    /** Until archive 2.38, for its recurrence only (recurrenceOf): never written on the kind (8a-3b). */
+    /** Until archive 2.38, for its recurrence only (recurrenceOf): never written on the kind. */
     startTime?: string
     endTime?: string
-    /** From archive 2.26 on: the type's own responsible (D54). An older archive leaves an existing type's alone. */
+    /** From archive 2.26 on: the type's own responsible. An older archive leaves an existing type's alone. */
     responsibleRoleId?: number | null
-    /** From archive 2.32 on: its length (D14). An older archive leaves an existing type's alone. */
+    /** From archive 2.32 on: its length. An older archive leaves an existing type's alone. */
     wholeDays?: boolean
     durationDays?: number
   }>(zip, 'programme-templates')
@@ -132,7 +132,7 @@ export async function importEventTemplates(
 const UNSAID_HOURS = { startTime: '19:00', endTime: '21:00' }
 
 /**
- * What the archive said of a kind's recurrence, read from the archive and the seed alone (8a-3b: the kind's own columns
+ * What the archive said of a kind's recurrence, read from the archive and the seed alone (the kind's own columns
  * are neither written nor read): its weekday and hours. An archive older than 2.16 carries no hours: a seeded meeting
  * takes the seed's, as the kind it lands on held them, any other type the hours a new type had.
  */

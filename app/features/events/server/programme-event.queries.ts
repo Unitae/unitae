@@ -8,7 +8,7 @@ export function findProgrammeEvent(db: TransactionClient, eventId: number, congr
   return db.event.findFirst({ where: { id: eventId, congregationId } })
 }
 
-/** Whether an event's kind counts in attendance: its events then last one day (D23). */
+/** Whether an event's kind counts in attendance: its events then last one day. */
 export async function eventKindCounts(db: TransactionClient, templateId: number | null, congregationId: number) {
   if (templateId == null) return false
   const kind = await db.eventTemplate.findFirst({

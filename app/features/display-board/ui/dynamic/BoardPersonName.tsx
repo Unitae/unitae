@@ -63,7 +63,7 @@ export function BoardSpeakerName({ speaker }: { speaker: ExternalSpeakerLabelSou
 
 /**
  * A service's group or text: the reader's own group marked as their name is, either lit or passed over by the search
- * like a member. A text reads as written (D61).
+ * like a member. A text reads as written.
  */
 export function BoardHolderName({ holder }: { holder: DutyHolder }) {
   const { reader, query } = useBoardReading()

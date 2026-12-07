@@ -5,7 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 /**
  * Two meetings of one kind whose first part is held in « Salle principale » and « Salle B », a speaker in each (and a
  * second speaker in each when `seconds` names one):
- * `rows` as the app creates it (R4: one item, a row per room), `copies` as meetings created before R4 still hold it (an
+ * `rows` as the app creates it (one item, a row per room), `copies` as meetings created before the rooms change still hold it (an
  * item per room), split by hand from a created one. Every reader must show them alike. The kind and its programme
  * template must exist (seedDefaultTemplates, then its programme part); the people are the caller's.
  */
@@ -22,7 +22,7 @@ export async function seedMeetingsInRooms(
   ctx: { congregationId: number; actorId: number; timezone?: string },
 ) {
   const { congregationId, actorId } = ctx
-  // The kind's first programme part, as its template item (the rooms are the item's own, plan 9c). A kind's items are
+  // The kind's first programme part, as its template item (the rooms are the item's own). A kind's items are
   // those of its schedule templates.
   const first = await db.templateItem.findFirstOrThrow({
     where: {
@@ -59,7 +59,7 @@ export async function seedMeetingsInRooms(
   }
 
   const rows = await meeting(input.days[1])
-  // The same meeting as before R4: « Salle B »'s row taken off the part, an item of its own in that room.
+  // The same meeting as before : « Salle B »'s row taken off the part, an item of its own in that room.
   const copies = await meeting(input.days[0])
   const [, second] = copies.rows as [(typeof copies.rows)[number], (typeof copies.rows)[number]]
   await db.itemRoom.delete({ where: { id: second.id } })
@@ -73,7 +73,7 @@ export async function seedMeetingsInRooms(
       assistantId: input.seconds?.[1] ?? null,
     },
   })
-  // Its main room's copy reads as before R4 too: its people on the item as well as on its row.
+  // Its main room's copy reads as before the rooms change too: its people on the item as well as on its row.
   await db.item.update({
     where: { id: copies.part.id },
     data: { trackOrder: 1, assigneeId: input.speakers[0], assistantId: input.seconds?.[0] ?? null },

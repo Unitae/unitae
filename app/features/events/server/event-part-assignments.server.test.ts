@@ -149,7 +149,7 @@ describe('assignPart', () => {
     vi.mocked(db.item.findFirst).mockResolvedValue({
       id: 1,
       schedule: { status: 'published' },
-      // The event reads otherwise: the item's own schedule decides (plan §10, 5b).
+      // The event reads otherwise: the item's own schedule decides.
       event: { status: 'draft', startDate: new Date(2026, 3, 14), endDate: new Date(2026, 3, 14) },
     } as never)
     vi.mocked(db.absence.findFirst).mockResolvedValue({ id: 99 } as never) // day-off found
@@ -164,7 +164,7 @@ describe('assignPart', () => {
     vi.mocked(db.item.findFirst).mockResolvedValue({
       id: 1,
       schedule: { status: 'published' },
-      // The event reads otherwise: the item's own schedule decides (plan §10, 5b).
+      // The event reads otherwise: the item's own schedule decides.
       event: { status: 'draft', startDate: new Date(2026, 3, 14), endDate: new Date(2026, 3, 14) },
     } as never)
     vi.mocked(allowedRoles.resolveEligibleUserIds).mockResolvedValue([5, 7])
@@ -371,7 +371,7 @@ describe('assignPart', () => {
     expect(updateCall?.data).toMatchObject({ durationMin: null })
   })
 
-  // Wave 1 bug 4 — regression test.
+  // bug 4 — regression test.
   // The same person used to be assignable as both speaker (assigneeId) and
   // reader (assistantId) of the same programme part, because each was
   // validated independently for role eligibility and day-off conflict but
@@ -465,7 +465,7 @@ describe('assignServicePart', () => {
     vi.mocked(db.item.findFirst).mockResolvedValue({
       id: 1,
       schedule: { status: 'published' },
-      // The event reads otherwise: the item's own schedule decides (plan §10, 5b).
+      // The event reads otherwise: the item's own schedule decides.
       event: { status: 'draft', startDate: new Date(2026, 3, 14), endDate: new Date(2026, 3, 14) },
     } as never)
     vi.mocked(db.absence.findFirst).mockResolvedValue({ id: 99 } as never)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { responsibleForPage } from './schedule-responsible'
 
-// What the event page shows of a schedule's responsible (D37): the titulaire and the adjoints, the other holders only
+// What the event page shows of a schedule's responsible: the titulaire and the adjoints, the other holders only
 // when there is neither, four at most; « vous » for the reader, named or not.
 
 const holder = (

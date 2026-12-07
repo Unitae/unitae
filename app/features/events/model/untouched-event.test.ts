@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isUntouched } from './untouched-event'
 
-// The same test as UNTOUCHED_EVENT (spec §5.1a), for an event already read: created by the job, no attendance, not
+// The same test as UNTOUCHED_EVENT, for an event already read: created by the job, no attendance, not
 // changed on its own, nothing it holds ever changed by a person.
 
 const untouched = { origin: 'job', attendance: null, changedOnce: false, contentChangedAt: null }

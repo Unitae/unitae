@@ -8,7 +8,7 @@ import {
 } from '~/features/events/model/schedule.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A kind's schedule templates (plan 9e, D2): a kind stands for the schedule templates it links, and each new item is
+// A kind's schedule templates: a kind stands for the schedule templates it links, and each new item is
 // filed in the first of its sort (ensureKindScheduleTemplate, the one creator). The lock keeps two writers from making the
 // same one twice.
 
@@ -41,7 +41,7 @@ export async function createKindScheduleTemplate(
       eventKinds: { create: { eventKindId: template.id, order: SCHEDULE_ORDER[kind], congregationId } },
     },
   })
-  // Its schedule joins the type's new events: the board documents showing the type show it too (6c). These rewrites
+  // Its schedule joins the type's new events: the board documents showing the type show it too. These rewrites
   // leave no audit, unlike « Utiliser » on the type's page.
   await followLinkedScheduleTemplate(db, template.id, created.id, congregationId)
   return created.id
@@ -83,9 +83,9 @@ export interface KindResponsibleRoles {
 
 /**
  * Writes a kind's archived responsibles onto its first schedule template of each sort, none for a scope without one:
- * what the sync did on every pass until 6b-1b, kept for restoring an archive whose kinds hold their responsibles there
+ * what the sync did on every pass until the schedule templates took them, kept for restoring an archive whose kinds hold their responsibles there
  * alone (2.20 and older, which carries no schedule templates), so restoring gives what migrating live data gave. The
- * roles come from the archive, never from rows of the kind (plan 9a).
+ * roles come from the archive, never from rows of the kind.
  */
 export async function applyKindResponsibles(
   db: TransactionClient,
@@ -119,7 +119,7 @@ export async function applyKindResponsibles(
 /**
  * Deletes the schedule templates only this template suggests: they go with it, every item in them first. A schedule
  * template another type uses stays, with its items. The board documents choosing the templates going
- * are moved onto their schedules first (6c, rehomeScheduleTemplateChoice): returned, for the deletion's audit.
+ * are moved onto their schedules first (rehomeScheduleTemplateChoice): returned, for the deletion's audit.
  */
 export async function deleteTemplateScheduleTemplates(
   db: TransactionClient,
@@ -134,7 +134,7 @@ export async function deleteTemplateScheduleTemplates(
     select: { id: true },
   })
   const ids = only.map(each => each.id)
-  // The board documents choosing them keep showing their schedules, which stay (6c).
+  // The board documents choosing them keep showing their schedules, which stay.
   const boardDocuments = await rehomeScheduleTemplateChoice(db, ids, congregationId)
   if (ids.length > 0) {
     await db.templateItem.deleteMany({ where: { scheduleTemplateId: { in: ids }, congregationId } })

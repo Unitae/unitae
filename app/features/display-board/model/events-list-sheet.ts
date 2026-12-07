@@ -3,7 +3,7 @@ import { formatEventWhen } from '~/features/events'
 import { combineLocalDateTime, formatDateForInput, formatEventDate } from '~/shared/utils/event-time'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// The « Liste d’évènements » document (spec event-documents §4.1): the events of the chosen kinds from today on, grouped
+// The « Liste d’évènements » document: the events of the chosen kinds from today on, grouped
 // by kind, sorted by date. The screen and the printed sheet both draw the plan this file makes, so they cannot differ.
 // It flows over as many pages as it needs: no measuring, no size to fit.
 
@@ -20,7 +20,7 @@ export interface EventsListConfig {
   text: string
 }
 
-/** One answer the document shows: a question of the kind that is marked « affiché sur les documents » (D15). */
+/** One answer the document shows: a question of the kind that is marked « affiché sur les documents ». */
 export interface EventsListAnswer {
   label: string
   /** The question's type, as the kind keeps it: a date reads as its local day, a person by name. */
@@ -39,7 +39,7 @@ export interface EventsListEvent {
   startDate: Date
   endDate: Date
   allDay: boolean
-  /** For some only (D35): its reader's screen shows it, and it never prints. */
+  /** For some only: its reader's screen shows it, and it never prints. */
   restricted?: boolean
   /** The answers to the kind's shown questions, in the question order. */
   answers: EventsListAnswer[]
@@ -52,7 +52,7 @@ export interface EventsListEntry {
   /** The day or days, then the hours (a timed event), as the event page writes them. */
   when: string[]
   fields: { label: string; lines: string[] /** A person's name, as the search reads it. */; person: boolean }[]
-  /** For some only (D35): never printed. */
+  /** For some only: never printed. */
   restricted?: true
 }
 

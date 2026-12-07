@@ -51,8 +51,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         resolveEventItem(db, itemId ?? null, kind, eventId, congregationId),
     }
     const asked = { userId: currentUser.id, congregationId }
-    // An intent writing no item changes the event itself: its kind's responsible's (D54). One writing items asks for
-    // filling and changing their schedule (plan §10, D31, D38), never the event's right.
+    // An intent writing no item changes the event itself: its kind's responsible's. One writing items asks for
+    // filling and changing their schedule, never the event's right.
     const allowed =
       kindsFilledBy(intent).length === 0
         ? await canChangeEvent(db, can, currentUser.id, event, congregationId)

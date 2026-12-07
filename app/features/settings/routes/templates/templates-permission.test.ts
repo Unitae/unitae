@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// A meeting type is the templates' managers' (CanManageProgramTemplates), and its own responsible's (D70): a
+// A meeting type is the templates' managers' (CanManageProgramTemplates), and its own responsible's: a
 // programme reader or a programme manager without either is sent away from the list, the type's panel and its
 // actions, and nothing is written. Services are stubbed: nothing here reaches a database.
 
@@ -30,7 +30,7 @@ vi.mock('~/features/events/index.server', () => ({
     async (_db: unknown, can: (p: string) => boolean, _user: number, kindId: number) =>
       can('can-manage-programs') || own.kinds.includes(kindId),
   ),
-  // The kinds whose own responsible the caller is (D70): none unless a case says so.
+  // The kinds whose own responsible the caller is: none unless a case says so.
   responsibleKindIds: vi.fn(async () => own.kinds),
   canEditKindSettings: vi.fn(
     async (_db: unknown, can: (p: string) => boolean, _user: number, kindId: number) =>
@@ -124,7 +124,7 @@ describe('the meeting types list', () => {
   })
 })
 
-describe('the meeting types list, for a kind’s own responsible (D70)', () => {
+describe('the meeting types list, for a kind’s own responsible', () => {
   it('shows them their kinds alone, never a built-in one', async () => {
     own.kinds = [4, 6]
     vi.mocked(getTemplates).mockResolvedValueOnce([
@@ -150,7 +150,7 @@ describe('the meeting types list, for a kind’s own responsible (D70)', () => {
       isManager: boolean
       showsAttendance: unknown
     }
-    // Its row names the kind's own responsible (D54).
+    // Its row names the kind's own responsible.
     expect(result.templates).toMatchObject([{ id: 4, responsible: { id: 3, key: 'coordinator', name: null } }])
     expect(result).toMatchObject({ builtIn: [], isManager: false, showsAttendance: null })
   })
@@ -223,7 +223,7 @@ describe('the meeting types list, for a kind’s own responsible (D70)', () => {
   })
 })
 
-// A type's own page became its side panel on the list (6b-2b): the old address leads there, reading nothing.
+// A type's own page became its side panel on the list: the old address leads there, reading nothing.
 describe('a meeting type’s old page', () => {
   it('leads to the type in the list’s panel, before reading anything', async () => {
     const response = await respond(() =>

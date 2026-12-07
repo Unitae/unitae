@@ -11,7 +11,7 @@ overwriteGetLocale(() => {
   return localeStore.getStore() ?? DEFAULT_LOCALE
 })
 
-/** Runs `fn` with `getLocale()`, and so every `m.*()` call without an explicit locale, in `locale`. */
+/** Runs `fn` with `getLocale`, and so every `m.*` call without an explicit locale, in `locale`. */
 export function runWithLocale<T>(locale: Locale, fn: () => T): T {
   return localeStore.run(locale, fn)
 }

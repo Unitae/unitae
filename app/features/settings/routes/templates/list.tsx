@@ -51,8 +51,8 @@ export function loader({ request, context }: Route.LoaderArgs) {
   const userId = context.get(currentAccountContext).id
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    // The templates' managers every kind; a kind's own responsible, theirs alone (D70). A schedule template's
-    // responsible fills its schedules on the meetings, nothing here (6a-1c).
+    // The templates' managers every kind; a kind's own responsible, theirs alone. A schedule template's
+    // responsible fills its schedules on the meetings, nothing here.
     const own = isManager ? null : await responsibleKindIds(db, userId, congregationId)
     if (own != null && own.length === 0) throw redirect('/settings')
 
@@ -70,15 +70,15 @@ export function loader({ request, context }: Route.LoaderArgs) {
         key: template.key,
         name: template.name,
         color: template.color,
-        // Its day and hours are its repetitions' (D77).
+        // Its day and hours are its repetitions'.
         habit: habits.get(template.id) ?? kindHabit([], today),
         wholeDays: template.wholeDays,
         durationDays: template.durationDays,
-        // What its schedule templates hold (6b-0).
+        // What its schedule templates hold.
         ...countsOf(template),
         responsible: template.responsibleRole,
       }))
-    // The type open in the side panel (`?type=`, 6b-2b): its fields and the schedule templates it uses.
+    // The type open in the side panel (`?type=`): its fields and the schedule templates it uses.
     const open = Number(new URL(request.url).searchParams.get('type'))
     const panel =
       Number.isInteger(open) && rows.some(row => row.id === open) ? await getTypePanel(db, open, congregationId) : null
@@ -86,7 +86,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const type = panel == null || isManager ? panel : { ...panel, roles: [], storedRole: null }
     return {
       type,
-      // « Récurrences » in its panel: when it takes place, and the way to them for whoever may see them (D56).
+      // « Récurrences » in its panel: when it takes place, and the way to them for whoever may see them.
       habit: rows.find(row => row.id === panel?.id)?.habit ?? kindHabit([], today),
       seesRepetitions: panel != null && (await canChangeEventsOfKind(db, can, userId, panel.id, congregationId)),
       templates: rows.filter(row => !isSystemTemplate(row.key)),
@@ -102,13 +102,13 @@ export function loader({ request, context }: Route.LoaderArgs) {
 
 /**
  * « Afficher l’assistance sur le programme », applied at once, the templates' managers'; and the intents of the type open
- * in the side panel, named by `typeId` (6b-2b), the managers' for every kind and a kind's own responsible's for theirs
- * (D70), told in the panel when refused.
+ * in the side panel, named by `typeId`, the managers' for every kind and a kind's own responsible's for theirs
+ *, told in the panel when refused.
  */
 export async function action({ request, context }: Route.ActionArgs) {
   const isManager = context.get(permissionsContext).has(Permission.CanManageProgramTemplates)
   const formData = await request.formData()
-  // A kind's own responsible acts on their kinds alone (D70), checked against the type named.
+  // A kind's own responsible acts on their kinds alone, checked against the type named.
   if (formData.has('typeId')) return typeAction(request, context, formData, isManager)
   if (!isManager) throw redirect('/settings')
   if (formData.get('intent') !== 'programme-attendance') return { ok: false as const }

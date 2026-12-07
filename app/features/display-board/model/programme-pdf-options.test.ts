@@ -20,7 +20,7 @@ describe('programmePdfOptions', () => {
     expect(options.configMap.get(2)).toEqual({ parts: false, services: true })
   })
 
-  // A document choosing its schedules (6c): each meeting shows those it holds, a lone group of services named, its parts
+  // A document choosing its schedules: each meeting shows those it holds, a lone group of services named, its parts
   // only when it holds some.
   it('names each chosen schedule of a document that chooses its schedules, even alone', () => {
     const options = programmePdfOptions({

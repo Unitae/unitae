@@ -11,7 +11,7 @@ const logger = createLogger('programme-responsibilities')
 const read = new WeakMap<object, Promise<Responsibilities>>()
 
 /**
- * What the caller answers for: some schedule template, some event kind (D54). One scoped transaction per request; a
+ * What the caller answers for: some schedule template, some event kind. One scoped transaction per request; a
  * failure is logged and answers nothing (its own scoped read fails alone, never the caller's transaction).
  */
 export function responsibilitiesOf(context: Context): Promise<Responsibilities> {

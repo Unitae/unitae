@@ -3,7 +3,7 @@ import type { HolderColumns } from '~/features/events/model/duty-holder'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
- * Whom a duty changing hands tells (D24): the person, or a group's overseer and assistant with the group named; a text
+ * Whom a duty changing hands tells: the person, or a group's overseer and assistant with the group named; a text
  * tells nobody. Those it leaves come first: one it comes back to, through their group or on their own, is told last
  * that it is theirs.
  */

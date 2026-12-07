@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { KindField } from '~/features/events/model/kind-field.type'
 import { EventFieldInputs, peopleFor } from './EventFieldInputs'
 
-// « Informations » on « Modifier la réunion » and « Créer un nouvel évènement » (D15, D60): every sort of question renders with
+// « Informations » on « Modifier la réunion » and « Créer un nouvel évènement »: every sort of question renders with
 // no answer yet, and a refused one is marked and described.
 
 const field = (id: number, type: KindField['type'], options: string[] = []): KindField => ({

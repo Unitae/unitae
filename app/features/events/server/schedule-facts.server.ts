@@ -2,7 +2,7 @@ import type { ScheduleKind } from '~/features/events/model/schedule.type'
 import { type ItemKind, SCHEDULE_KIND_OF } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// What the schedule rights read of the events they judge, and the rules over it (plan §10, D47, D49): each
+// What the schedule rights read of the events they judge, and the rules over it: each
 // schedule's responsible role, the templates its kind suggests, and who answers for which. The rights themselves, with
 // their permissions and logs, are schedule-rights.server.ts.
 
@@ -16,7 +16,7 @@ export const answersForEvery = (answerable: readonly Answerable[], roleIds: read
 /** A schedule, or a schedule template its kind suggests, as the rules read it: its kind and responsible role. */
 export interface Answerable {
   kind: ScheduleKind
-  /** None for a schedule without a template (D47), or a template no role answers for. */
+  /** None for a schedule without a template, or a template no role answers for. */
   role: number | null
 }
 
@@ -102,7 +102,7 @@ export function fillsSome(event: { templateId: number | null }, facts: EventFact
   return fills(event, facts, kind, roleIds)
 }
 
-/** D49: the responsible of every schedule it holds — of every template its kind suggests while it holds none. */
+/** The responsible of every schedule it holds — of every template its kind suggests while it holds none. */
 export function publishes(event: { templateId: number | null }, facts: EventFacts, roleIds: number[]) {
   if (event.templateId == null) return false
   return answersForEvery(facts.schedules.length > 0 ? facts.schedules : facts.suggested, roleIds)

@@ -23,9 +23,9 @@ export interface TemplateInfo {
   name: string
   color: string
   attendanceKind: string
-  /** The type's own responsible (D54). */
+  /** The type's own responsible. */
   responsibleRoleId: number | null
-  /** Its events last whole days, this many by default (D14, D59). */
+  /** Its events last whole days, this many by default. */
   wholeDays: boolean
   durationDays: number
 }
@@ -42,15 +42,15 @@ interface TemplateInfoFieldsProps {
   roles: { id: number; label: string }[]
   /** A stored responsible the list no longer offers: shown as it is, kept unless another is picked. */
   storedRole?: { id: number; label: string } | null
-  /** Under its length: when it takes place, which its repetitions say (D77). */
+  /** Under its length: when it takes place, which its repetitions say. */
   afterLength?: ReactNode
-  /** Who its new events are for by default (D81); none on a built-in type. */
+  /** Who its new events are for by default; none on a built-in type. */
   audience?: { value: Audience; choices: AudienceChoices } | null
 }
 
 /**
  * A type's name, length, colour and attendance as a form of their own: the side panel of « Types
- * d’évènement » draws its save (6b-2b), and `typeId` names the type the list's action writes.
+ * d’évènement » draws its save, and `typeId` names the type the list's action writes.
  */
 export function TemplateInfoFields({
   formId,
@@ -72,9 +72,9 @@ export function TemplateInfoFields({
 }) {
   const [color, setColor] = useState(template.color)
   const [wholeDays, setWholeDays] = useState(template.wholeDays)
-  // A counted type lasts one day (D23), so a single event of it can't be extended either.
+  // A counted type lasts one day, so a single event of it can't be extended either.
   const [counted, setCounted] = useState(parseAttendanceKind(template.attendanceKind) !== 'none')
-  // Counted for the averages, its events are for everyone (D80): « Certains seulement » is not offered.
+  // Counted for the averages, its events are for everyone: « Certains seulement » is not offered.
   const [averaged, setAveraged] = useState(countsInAverages(parseAttendanceKind(template.attendanceKind)))
   return (
     <fetcher.Form id={formId} ref={formRef} method="post" className="@container flex flex-col gap-4">
@@ -136,7 +136,7 @@ export function TemplateInfoFields({
   )
 }
 
-/** The type's own responsible (D54): its events', never its schedules'. « none » is what the action reads as no one. */
+/** The type's own responsible: its events', never its schedules'. « none » is what the action reads as no one. */
 function TypeResponsibleField({
   template,
   roles,
@@ -179,8 +179,8 @@ function TypeResponsibleField({
 }
 
 /**
- * Its length (D14, D59): a moment in the day, or whole days with a default number a single event may extend: 7 at most
- * for a type coming back every week; one for a type counted in attendance, whose events stay one day too (D23).
+ * Its length: a moment in the day, or whole days with a default number a single event may extend: 7 at most
+ * for a type coming back every week; one for a type counted in attendance, whose events stay one day too.
  */
 function DurationField({
   wholeDays,
@@ -193,7 +193,7 @@ function DurationField({
   wholeDays: boolean
   onWholeDaysChange: (wholeDays: boolean) => void
   durationDays: number
-  /** 1 for a type counted in attendance (D23), 7 for one coming back every week, which fits in its week. */
+  /** 1 for a type counted in attendance, 7 for one coming back every week, which fits in its week. */
   maxDays: number
   /** Counted in attendance: one day, its events too, so no word of extending one. */
   counted: boolean

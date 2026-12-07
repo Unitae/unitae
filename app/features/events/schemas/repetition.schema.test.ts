@@ -33,7 +33,7 @@ describe('repetitionCreationSchema', () => {
   })
 })
 
-// « Modifier la règle de récurrence » (plan 7d-3a): its rhythm and name, from a date.
+// « Modifier la règle de récurrence »: its rhythm and name, from a date.
 describe('repetitionChangeSchema', () => {
   const change = { weekDay: '1', startTime: '10:00', endTime: '11:30', from: '2026-12-09', name: ' Visio ' }
   const schema = repetitionChangeSchema({ wholeDays: false })

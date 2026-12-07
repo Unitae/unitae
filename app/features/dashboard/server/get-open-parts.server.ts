@@ -17,8 +17,7 @@ export interface OpenSlots {
 
 /**
  * Coming meetings, within `days`, that still have parts with neither an assignee nor a visiting speaker. `roleIds`
- * narrows to the parts whose programme the viewer answers for, through the role its schedule's template names (plan
- * §10); null means all of them (someone who may fill any schedule).
+ * narrows to the parts whose programme the viewer answers for, through the role its schedule's template names; null means all of them (someone who may fill any schedule).
  */
 export async function getOpenParts(
   db: TransactionClient,
@@ -41,7 +40,7 @@ export async function getOpenParts(
       id: true,
       name: true,
       startDate: true,
-      // The open slots are programme parts: the programme's own schedule says whether it is a draft (plan §10, 5b).
+      // The open slots are programme parts: the programme's own schedule says whether it is a draft.
       schedules: { where: { kind: ScheduleKind.Programme }, select: { status: true } },
       items: { where: parts, select: { rooms: { where: openRoom, select: { id: true } } } },
     },

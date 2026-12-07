@@ -20,8 +20,8 @@ export function loader(_args: Route.LoaderArgs) {
 }
 
 /**
- * Deletes one schedule of the event, never the event (D6): « Gérer », or the responsible of its template. The
- * assignees of a published schedule are told « Attribution annulée » once it is gone (D41).
+ * Deletes one schedule of the event, never the event: « Gérer », or the responsible of its template. The
+ * assignees of a published schedule are told « Attribution annulée » once it is gone.
  */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const session = await getSession(request.headers.get('Cookie'))

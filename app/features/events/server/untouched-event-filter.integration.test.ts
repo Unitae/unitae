@@ -6,10 +6,10 @@ import { isUntouched } from '~/features/events/model/untouched-event'
 import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 import { UNTOUCHED_EVENT } from './untouched-event-filter'
 
-// UNTOUCHED_EVENT decides which events the system may move or delete with their kind (spec §5.1a): created by the job,
+// UNTOUCHED_EVENT decides which events the system may move or delete with their kind: created by the job,
 // with no attendance, not changed on its own, and nothing it holds changed by a person — the database keeps that mark
 // (contentChangedAt). It replaces EMPTY_MEETING, « holding no item », which a meeting prepared then emptied, or one
-// changed on its own or answered, passed. A duty is something in it (plan T12): a meeting holding only its duties is
+// changed on its own or answered, passed. A duty is something in it: a meeting holding only its duties is
 // never untouched. isUntouched, the same test on rows already read, must agree. Under the runtime role, rolled back.
 
 const adapter = new PrismaPg({

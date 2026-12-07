@@ -28,7 +28,7 @@ export type EndRepetitionResult =
 type Chain = Awaited<ReturnType<typeof chainRules>>['chain']
 
 /**
- * « Arrêter… » and « Changer la fin… » (spec D32, D67, D78): gives a repetition and its changes to come their last day,
+ * « Arrêter… » and « Changer la fin… »: gives a repetition and its changes to come their last day,
  * or none. Earlier than it was, the events standing for a day after it go with their schedules, prepared ones too, but
  * those changed on their own, counted or begun (planEndedEvents); a repetition or change none of whose days comes by then
  * never takes place, and goes whole. Later, or with no end, the weeks after its former end come back: the job,
@@ -163,7 +163,7 @@ async function deleteEvents(
 
 /**
  * Deletes repetitions that never take place. The kind's own weekday and mark are left as they are: no job since 8a-3a
- * reads them, and nothing writes them any more (8a-3b).
+ * reads them, and nothing writes them any more.
  */
 async function removeRules(db: TransactionClient, ids: number[], congregationId: number) {
   if (ids.length === 0) return

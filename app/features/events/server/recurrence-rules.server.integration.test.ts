@@ -12,8 +12,7 @@ vi.mock('~/shared/infra/logger.server', () => ({
   }),
 }))
 
-// A recurring kind gets its repetition from a restore of an older archive, at the archive's weekday and hours (plan 7d-1,
-// spec §7; since 8a-3a never from the kind's own columns), and its events their occurrences, under the runtime role: a
+// A recurring kind gets its repetition from a restore of an older archive, at the archive's weekday and hours (never from the kind's own columns), and its events their occurrences, under the runtime role: a
 // kind's first events on its weekday linked, those at other hours changed on their own, the other days left, a kind with
 // several repetitions linked to each, and a second run changing nothing. The cases pass the kind's own values as the
 // archive's. Each case in a congregation of its own, rolled back.
@@ -127,13 +126,13 @@ describe('syncKindRule', () => {
     expect(outcome.events).toEqual([
       { name: 'first', occurrenceDay: '2026-09-03', changedOnce: false, linked: true },
       { name: 'in step', occurrenceDay: '2026-12-03', changedOnce: false, linked: true },
-      // Made at 18:30 by hand: an event of its own (user, 2026-12-02).
+      // Made at 18:30 by hand: an event of its own.
       { name: 'other hours', occurrenceDay: null, changedOnce: false, linked: false },
       { name: 'wednesday', occurrenceDay: null, changedOnce: false, linked: false },
     ])
   })
 
-  // The job reads repetitions only (8a-3a): a kind's own weekday no longer gives it one, so a kind whose repetitions
+  // The job reads repetitions only: a kind's own weekday no longer gives it one, so a kind whose repetitions
   // were all removed stays without.
   it('gives no repetition from the kind’s own weekday when no archive brings one', async () => {
     const made = await inCongregation(PARIS, async (tx, congregationId) => {
@@ -187,7 +186,7 @@ describe('syncKindRule', () => {
     expect(linked).toEqual({ occurrenceDay: '2026-12-03', changedOnce: false })
   })
 
-  // From the repetition form on (plan 7d-2d), Réglages' day and hours no longer reach a kind's repetition.
+  // From the repetition form on, Réglages' day and hours no longer reach a kind's repetition.
   it('gives a whole-days kind its repetition by its first day and length', async () => {
     const rows = await inCongregation(PARIS, async (tx, congregationId) => {
       const kind = await tx.eventTemplate.create({
@@ -305,7 +304,7 @@ describe('syncKindRule', () => {
     ])
   })
 
-  // Several repetitions of a kind in force (spec D16, D56): each links its own; none is copied from the kind.
+  // Several repetitions of a kind in force: each links its own; none is copied from the kind.
   it('links each repetition its own events, and keeps a kind holding several out of step with none', async () => {
     logged.length = 0
     const result = await inCongregation(PARIS, async (tx, congregationId) => {

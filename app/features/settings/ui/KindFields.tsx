@@ -31,9 +31,9 @@ export function listRefusalOf(refusal: string | undefined, from: 'list' | 'dialo
 }
 
 /**
- * A type's questions in its side panel (« TourB-Type », « Informations »; spec D15, D59, D60): each with its kind and
- * whether board documents show it, in their order. Whoever edits the type (a templates' manager, or its own responsible,
- * D70) adds, changes, moves and removes them; an event of the type answers them on its form.
+ * A type's questions in its side panel (« TourB-Type », « Informations »): each with its kind and
+ * whether board documents show it, in their order. Whoever edits the type (a templates' manager, or its own responsible)
+ * adds, changes, moves and removes them; an event of the type answers them on its form.
  */
 export function KindFields({ typeId, fields }: { typeId: number; fields: KindField[] }) {
   const fetcher = useFetcher<Reply>()

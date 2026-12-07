@@ -7,9 +7,9 @@ export interface SelectedSchedule {
 }
 
 /**
- * What a selection of the events list holds, read from the schedules the reader sees (user, 2026-12-04): the drafts,
+ * What a selection of the events list holds, read from the schedules the reader sees: the drafts,
  * and those they may publish; « Publier… » only with something publishing would take, « Retirer… » only with
- * something theirs to withdraw, which it announces by schedule, and by event for one holding none (D42, D46).
+ * something theirs to withdraw, which it announces by schedule, and by event for one holding none.
  */
 export function bulkSelection(rows: readonly ProgrammeRowData[]) {
   const seen = rows.flatMap(row => row.schedules.map(chip => ({ row, chip })))
@@ -23,7 +23,7 @@ export function bulkSelection(rows: readonly ProgrammeRowData[]) {
     drafts: drafts.length,
     yours: yours.length,
     // As the event page offers « Tout publier » (publishActionsFor): a draft of theirs publishing would take; never a
-    // meeting still waiting for its programme, nor one holding no schedule (D64).
+    // meeting still waiting for its programme, nor one holding no schedule.
     mayPublish: rows.some(row => row.canRelease && !row.awaitingProgramme),
     mayWithdraw: withdrawYours.length > 0,
     withdraw: {

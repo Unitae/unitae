@@ -5,7 +5,7 @@ import { getRoleDisplayName } from '~/shared/types/role'
 
 /**
  * Everything a meeting type's page shows: the type, how many programmes use it, and the schedule templates it uses in
- * its order, every template it may come to use, with the roles their responsible may be. Their parts and duties are « Modèles de planning »'s since 6a-1c.
+ * its order, every template it may come to use, with the roles their responsible may be. Their parts and duties are « Modèles de planning »'s.
  */
 export async function getTemplatePage(db: TransactionClient, templateId: number, congregationId: number) {
   const template = await getTemplateById(db, templateId, congregationId)
@@ -27,12 +27,12 @@ export async function getTemplatePage(db: TransactionClient, templateId: number,
   return {
     template,
     eventCount,
-    // Each with whether its duties are filled in the event form (D59).
+    // Each with whether its duties are filled in the event form.
     scheduleTemplates: links.flatMap(link => {
       const template = byId.get(link.scheduleTemplateId)
       return template == null ? [] : [{ ...template, inForm: link.inForm }]
     }),
-    // Every template, for « Utiliser un modèle » (6b-2).
+    // Every template, for « Utiliser un modèle ».
     allScheduleTemplates: scheduleTemplates,
     roles: delegatable.map(role => ({ id: role.id, label: getRoleDisplayName(role) })),
   }

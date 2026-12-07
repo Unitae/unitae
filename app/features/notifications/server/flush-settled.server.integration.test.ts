@@ -2,7 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 
-// The flush's read of settled notices, on the database (D82): a page at a time until a page is short, each row once,
+// The flush's read of settled notices, on the database: a page at a time until a page is short, each row once,
 // none still waiting. Rolled back.
 
 const testDb = new PrismaClient({

@@ -52,7 +52,7 @@ const refused = (formErrors: string[], status = 400): TemplateActionResult => ({
 
 /**
  * Writes a schedule template's item from « Modèles de planning »: a programme template's parts, a duties template's
- * services, its own whether a kind uses it or not (6a-1c-2). Null when the template is not the congregation's.
+ * services, its own whether a kind uses it or not. Null when the template is not the congregation's.
  */
 export async function handleScheduleTemplateItem(
   db: TransactionClient,
@@ -65,7 +65,7 @@ export async function handleScheduleTemplateItem(
     logger.warn('handleScheduleTemplateItem: no such schedule template', { scheduleTemplateId, ...actor })
     return null
   }
-  // Its items are its own (plan 9e: a schedule template owns its items alone).
+  // Its items are its own (a schedule template owns its items alone).
   const owner = { scheduleTemplateId }
   const intent = String(formData.get('intent'))
   const own: readonly string[] =
@@ -151,9 +151,9 @@ export async function handleScheduleTemplateItem(
     return { kind: 'saved', message: m.settings_schedule_templates_section_renamed() }
   }
 
-  // The part the form names (plan 9c): its item, or the old row of a page of the previous image, translated to
+  // The part the form names: its item, or the old row of a page of the previous image, translated to
   // the item the writers take. A part posted that is not the template's, or an id that is not positive, is refused here
-  // before any write (plan 9c).
+  // before any write.
   const posted = intent === 'upsert-part' ? postedIdOf(formData.get('templateItemId')) : null
   const part = posted == null ? null : await templateOfItem(db, posted, 'part', owner, congregationId)
   if (posted != null && part == null) {

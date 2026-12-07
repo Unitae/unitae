@@ -8,7 +8,7 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   audit: () => {},
 }))
 
-// A kind counted for the averages while something is being made private in it (D80 (3)): whoever takes the kind's
+// A kind counted for the averages while something is being made private in it: whoever takes the kind's
 // lock second reads it as the first one left it. Two transactions at once, so committed, and cleaned up after.
 
 const testDb = new PrismaClient({

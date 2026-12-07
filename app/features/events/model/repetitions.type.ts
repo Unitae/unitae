@@ -1,4 +1,4 @@
-/** The repetition that takes over from a row's on a date (spec §5.6): shown on that row (« 10:00 à partir du 2 déc. »). */
+/** The repetition that takes over from a row's on a date: shown on that row (« 10:00 à partir du 2 déc. »). */
 export interface RepetitionChange {
   id: number
   /** Local day `YYYY-MM-DD` it starts on. */
@@ -9,14 +9,14 @@ export interface RepetitionChange {
   name: string | null
 }
 
-/** One repetition on the « Évènements récurrents » page (spec D56's « Répétitions »). */
+/** One repetition on the « Évènements récurrents » page. */
 export interface RepetitionRow {
   id: number
   /** 0 = Sunday, as on the kinds. */
   weekDay: number
   startTime: string
   endTime: string
-  /** Its events' name; null when it names none, the kind's name being shown then (D34). */
+  /** Its events' name; null when it names none, the kind's name being shown then. */
   name: string | null
   /** Local days `YYYY-MM-DD`, inclusive; no end while open-ended. */
   validFrom: string
@@ -29,7 +29,7 @@ export interface RepetitionRow {
   chainEnd: string | null
   /** Its events from today on. */
   upcomingEvents: number
-  /** Among them, those changed on their own (D21). */
+  /** Among them, those changed on their own. */
   ownEvents: number
 }
 

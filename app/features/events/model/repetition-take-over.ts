@@ -11,7 +11,7 @@ export interface PairedRule {
 
 /**
  * For each repetition in force on `today` (every one when null), the one of its kind starting the day after it ends: the
- * change to come that a split from a date makes (§5.6). Nothing records which repetition a split came from, so on a day
+ * change to come that a split from a date makes. Nothing records which repetition a split came from, so on a day
  * where several of a kind end and several start, each pairs with the one on its weekday, then a last one left on each
  * side pairs; any other stays unpaired rather than guessed.
  */

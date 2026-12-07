@@ -2,7 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 
-// What the repetition form shows (spec D55, D56, D59; plan 7d-2d): its kind's questions and the duties its kind fills in
+// What the repetition form shows: its kind's questions and the duties its kind fills in
 // the form, the people it may name, and, on a repetition, what it holds. Under the runtime role, rolled back.
 
 const testDb = new PrismaClient({
@@ -91,7 +91,7 @@ describe('repetitionFormData', () => {
         id: ids.kind,
         name: 'Prédication',
         wholeDays: false,
-        // Its repetition to come, not hours of its own (D77).
+        // Its repetition to come, not hours of its own.
         habit: { count: 1, usualDay: 3, latestDay: 3, startTime: '10:00', endTime: '11:30' },
       },
       fields: [{ id: ids.place, name: 'Lieu', type: 'text' }],
@@ -115,8 +115,8 @@ describe('repetitionFormData', () => {
   })
 })
 
-// « Pour qui » on the repetition form (D81): a new one starts from its kind's default, one that exists shows its own,
-// and a kind counted for the averages offers none (D80).
+// « Pour qui » on the repetition form: a new one starts from its kind's default, one that exists shows its own,
+// and a kind counted for the averages offers none.
 const { inAudienceCongregation } = await import('./audience.test-fixture')
 const { writeAudience } = await import('./event-audience.server')
 

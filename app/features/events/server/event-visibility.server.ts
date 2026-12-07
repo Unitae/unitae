@@ -7,7 +7,7 @@ import { currentAccountContext, permissionsContext, type RouteContext } from '~/
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 
-// Who sees an event that is not for everyone (spec §5.3a, D35, D62, D80): the one rule every reader of events takes,
+// Who sees an event that is not for everyone: the one rule every reader of events takes,
 // beside « has a published schedule ». Groups and roles are read when the reader reads.
 
 /** Who reads: everything, for whoever prepares the programmes, or by who they are. */
@@ -23,7 +23,7 @@ interface PlainViewer {
 /** Paper, and a reader without an account: the events for everyone only. */
 export const NO_ACCOUNT: PlainViewer = { prepares: false, memberId: null, groupIds: [], roleIds: [] }
 
-/** Whether the rights alone show every event: preparing the programmes, in any of three ways (spec §5.3a). */
+/** Whether the rights alone show every event: preparing the programmes, in any of three ways. */
 export function preparesProgrammes(can: (permission: Permission) => boolean): boolean {
   return (
     can(Permission.CanManagePrograms) || can(Permission.CanAssignProgramParts) || can(Permission.CanPublishPrograms)
@@ -101,7 +101,7 @@ export function seenBy(viewer: EventViewer): { AND?: Prisma.EventWhereInput[] } 
   return { AND: [{ OR: ways }] }
 }
 
-/** What a person holds on an event: a duty of theirs, a part in any room, a duty of a group of theirs (D24). */
+/** What a person holds on an event: a duty of theirs, a part in any room, a duty of a group of theirs. */
 function assignedTo(memberId: number | null, groupIds: number[]): Prisma.ItemWhereInput[] {
   const held: Prisma.ItemWhereInput[] = []
   if (memberId != null) held.push({ assigneeId: memberId }, { assistantId: memberId }, PART_HELD_BY(memberId))
@@ -110,9 +110,9 @@ function assignedTo(memberId: number | null, groupIds: number[]): Prisma.ItemWhe
 }
 
 /**
- * The events a schedule surface shows this reader (D46, author rule 2026-12-06): those they may see, with a published
+ * The events a schedule surface shows this reader: those they may see, with a published
  * schedule.
- * Event surfaces take seenBy alone: an event has no status (D64). Spread it into an event's where (it sets `AND`).
+ * Event surfaces take seenBy alone: an event has no status. Spread it into an event's where (it sets `AND`).
  */
 export function shownOnSchedules(viewer: EventViewer): { AND: Prisma.EventWhereInput[] } {
   return { AND: [SHOWN_ON_SCHEDULES, ...(seenBy(viewer).AND ?? [])] }

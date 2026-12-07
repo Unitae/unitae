@@ -16,7 +16,7 @@ export type SlotTarget =
     }
   | { kind: 'service'; assignmentId: number; serviceName: string }
 
-// A part's people are its rows' (parallel rooms R4 writes them there alone): each room is a line, a part read before
+// A part's people are its rows' (parallel rooms the writers write them there alone): each room is a line, a part read before
 // rooms (no row) is a line of its own.
 const ROOM_PEOPLE = {
   rooms: {
@@ -92,7 +92,7 @@ interface Options {
   event: { id: number; templateId: number | null; startDate: Date; endDate: Date }
   congregationId: number
   target: SlotTarget
-  /** Whoever is choosing: the past events they may not see say nothing (D35). */
+  /** Whoever is choosing: the past events they may not see say nothing. */
   viewer: EventViewer
 }
 

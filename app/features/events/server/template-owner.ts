@@ -1,6 +1,6 @@
-// Whose parts and services a template writer touches (6a-1c-2). A kind's, by its id: the type's page, the seeds, the
+// Whose parts and services a template writer touches. A kind's, by its id: the type's page, the seeds, the
 // imports and duplication write a kind's items. Or a schedule template's, from « Modèles de planning ». A type stands
-// for its schedule templates (plan 9e, D2): its items are the items of the schedule templates it links.
+// for its schedule templates: its items are the items of the schedule templates it links.
 
 import { TEMPLATE_PART_ITEMS, TEMPLATE_SERVICE_ITEMS } from '~/features/events/server/template-item-reads.server'
 

@@ -13,7 +13,7 @@ import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// A template's items: its parts and its services, with who may take each (plan 9c: written as template items
+// A template's items: its parts and its services, with who may take each (written as template items
 // directly, by their id). Written for a kind, or for a schedule template (« Modèles de planning »), which may be used by
 // no kind (template-owner.ts). A new item of a kind is filed in the kind's first schedule template of its sort, made
 // when missing by the one creator (ensureKindScheduleTemplate): no item is written without one.
@@ -91,7 +91,7 @@ export async function upsertTemplatePart(
       action: AuditAction.PartAllowedRolesChanged,
       congregationId,
       actorId,
-      // The item's own id, under the old entity of its sort (the audit log keeps the old names, plan 9c).
+      // The item's own id, under the old entity of its sort (the audit log keeps the old names).
       entityType: 'TemplatePart',
       entityId: part.id,
       metadata: { speaker: speakerDiff, reader: readerDiff },
@@ -189,7 +189,7 @@ export async function reorderTemplateParts(
 /**
  * Where a new item of the owner is filed: a kind's, in its first schedule template of the sort (made when missing); a
  * schedule template's, in that template alone. Throws for a kind that holds no schedule template of its own (a built-in
- * one): its items are refused by the caller already. An item is never written without its schedule template (plan 9e).
+ * one): its items are refused by the caller already. An item is never written without its schedule template.
  */
 async function placeNewItem(
   db: TransactionClient,

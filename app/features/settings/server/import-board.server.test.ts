@@ -106,7 +106,7 @@ describe('importBoardDynamicDocumentSettings', () => {
     })
   })
 
-  // 6c's shape (v2.25): the types and the schedule templates chosen read through the imported ones, a schedule chosen
+  // the schedule-choice shape (v2.25): the types and the schedule templates chosen read through the imported ones, a schedule chosen
   // by name kept as named; a type or a schedule template the archive did not bring leaves the list.
   it('carries a configuration that chooses its schedules, types and schedule templates read through the imported ones', async () => {
     readNdjsonFile.mockResolvedValue([

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { asSystemContent } from './system-content.server'
 
-// The system's own writes of an event's content (plan T13): while asSystemContent runs, the transaction-local setting
+// The system's own writes of an event's content: while asSystemContent runs, the transaction-local setting
 // `app.system_content` is 'on', so the untouched-event trigger leaves the events it writes unmarked; afterwards it is
 // what it was before, so a person's write later in the same transaction marks again. A fake transaction holds the one
 // setting, as current_setting and set_config read and write it.

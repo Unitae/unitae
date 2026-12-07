@@ -95,7 +95,7 @@ export async function dispatchAssignmentDiffs(
 ): Promise<void> {
   // Whitelist, not blacklist: only a published schedule fires notifications. Anything else — 'draft' today, whatever
   // status the schema grows, an item outside any schedule or gone — is silent, so a typo or an unhandled state cannot
-  // spam publishers. The item's own schedule decides (plan §10, 5b), read here so no caller can hand it the event's
+  // spam publishers. The item's own schedule decides, read here so no caller can hand it the event's
   // status instead. Nothing is kept while it is a draft: publishing tells each current assignee afresh
   // (publishSchedule → notifyTargets → fireReleaseNotifications), and an un-assignment made on a draft is never sent.
   // Read in a savepoint, as each notice is: a failure here costs the notices, never the action.
@@ -262,14 +262,14 @@ export async function notifyAssignment(
       month: 'long',
     })
 
-  // Resolve at notify() time — freezes the URL against the current board
+  // Resolve at notify time — freezes the URL against the current board
   // configuration. If an admin later moves or removes the programme tile,
   // pending notifications retain the previously-resolved URL.
   const link = await resolveProgrammeLink(
     db,
     { id: ctx.event.id, templateId: ctx.event.templateId },
     ctx.congregationId,
-    // The document listing the schedule this item is in (a services document for a duty, 6c).
+    // The document listing the schedule this item is in (a services document for a duty).
     ctx.entityId,
   )
 

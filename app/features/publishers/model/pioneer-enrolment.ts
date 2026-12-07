@@ -72,7 +72,7 @@ export function standingTypeFromEnrolments(enrolments: EnrolmentPeriod[]): Publi
 }
 
 // The enrolment covering a given month (stints never overlap, so at most one), or null. Used to
-// derive a report's pioneer type from the plan so the two can't diverge (spec §7.2).
+// derive a report's pioneer type from the plan so the two can't diverge.
 export function enrolmentForMonth<T extends EnrolmentPeriod>(enrolments: T[], month: number, year: number): T | null {
   return enrolments.find(e => coversMonth(e, month, year)) ?? null
 }

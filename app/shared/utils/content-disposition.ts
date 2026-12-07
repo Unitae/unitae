@@ -15,7 +15,7 @@ const RFC5987_EXTRA_RE = /['()*]/g
 
 /**
  * The Content-Disposition of a file named `filename`, downloaded (`attachment`) or shown (`inline`). A header carries
- * Latin-1 only, so a name in Cyrillic or with « œ » made `new Response()` throw: the name goes in UTF-8 as `filename*`
+ * Latin-1 only, so a name in Cyrillic or with « œ » made `new Response` throw: the name goes in UTF-8 as `filename*`
  * (RFC 6266), with an ASCII `filename` beside it, accents dropped, quotes removed and any other letter replaced, for
  * clients that read only that one.
  */

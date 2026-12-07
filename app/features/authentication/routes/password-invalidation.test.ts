@@ -78,7 +78,7 @@ function invalidate(userId: number) {
   )
 }
 
-/** What the action answers a fetcher with, a `data()` result rather than a Response. */
+/** What the action answers a fetcher with, a `data` result rather than a Response. */
 function answer(userId: number) {
   return action({
     request: new Request(`https://unitae.example.test/users/${userId}/password-invalidation`, { method: 'POST' }),

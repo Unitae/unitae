@@ -13,7 +13,7 @@ interface RepetitionPanelProps {
   row: RepetitionRow
   kind: RepetitionGroup['kind']
   today: string
-  /** The reader may change this repetition: « Gérer », or its kind's responsible (D54, D56). */
+  /** The reader may change this repetition: « Gérer », or its kind's responsible. */
   canEdit: boolean
   docked: boolean
   walk?: SidePanelWalk
@@ -23,7 +23,7 @@ interface RepetitionPanelProps {
 const longDay = (day: string) => formatDay(day, { day: 'numeric', month: 'short', year: 'numeric' })
 
 /**
- * One repetition in the side panel (board TourB-Repetitions, D56): docked beside the list from 1280 px, a sheet below.
+ * One repetition in the side panel (board TourB-Repetitions): docked beside the list from 1280 px, a sheet below.
  * When it started or starts, until when, its name, its coming events and those changed on their own, and its change to
  * come, and « Modifier » and « Arrêter… » for whoever may change it.
  */
@@ -101,7 +101,7 @@ export function RepetitionPanel({ row, kind, today, canEdit, docked, walk, onClo
   )
 }
 
-/** « Modifier », and « Arrêter… » or « Changer la fin… » once it has one (D78). */
+/** « Modifier », and « Arrêter… » or « Changer la fin… » once it has one. */
 function RepetitionActions({ row, title, today }: { row: RepetitionRow; title: string; today: string }) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)

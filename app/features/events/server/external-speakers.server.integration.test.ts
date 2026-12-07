@@ -139,7 +139,7 @@ describe('deleteExternalSpeaker', () => {
 
     expect(result).toEqual({ freedParts: 1, pastParts: 1 })
     const after = await withScope(congregationId, async tx => ({
-      // Who gives a part's talk is on its room row (parallel rooms R4).
+      // Who gives a part's talk is on its room row.
       past: await tx.itemRoom.findFirst({ where: { itemId: pastPart }, select: { externalSpeakerId: true } }),
       future: await tx.itemRoom.findFirst({ where: { itemId: futurePart }, select: { externalSpeakerId: true } }),
       speaker: await tx.externalSpeaker.findFirst({

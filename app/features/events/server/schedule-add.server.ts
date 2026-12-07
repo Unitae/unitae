@@ -28,10 +28,10 @@ import {
   withItemsPartsAndDuties,
 } from './template-item-reads.server'
 
-// Adding one schedule to an event (D39): from a schedule template, with its parts or duties and who may take them, or
+// Adding one schedule to an event: from a schedule template, with its parts or duties and who may take them, or
 // empty, with a name of its own. An event holds one schedule of each kind until a second duty schedule is allowed:
 // only a kind it lacks can be added. A schedule beside another starts as a draft; the first of an event published as
-// it is takes its status (D52).
+// it is takes its status.
 
 const logger = createLogger('schedule-add')
 
@@ -44,8 +44,8 @@ const fromTemplate = (source: ScheduleSource): source is { scheduleTemplateId: n
   source.scheduleTemplateId != null
 
 /**
- * Whether the caller may add a schedule from this source (D39): « Gérer » adds any; the responsible of a schedule
- * template adds its schedules; an empty one has no responsible and is the managers' (D47). A template outside the
+ * Whether the caller may add a schedule from this source: « Gérer » adds any; the responsible of a schedule
+ * template adds its schedules; an empty one has no responsible and is the managers'. A template outside the
  * congregation is refused whatever the rights.
  */
 export async function canAddSchedule(
@@ -192,7 +192,7 @@ export async function addSchedule(
       eventId,
       kind,
       order: SCHEDULE_ORDER[kind],
-      // Every schedule added starts as a draft, to be published on its own (author rule, 2026-12-06).
+      // Every schedule added starts as a draft, to be published on its own.
       status: ScheduleStatus.Draft,
       scheduleTemplateId: template?.id ?? null,
       name,
@@ -219,7 +219,7 @@ export async function addSchedule(
 }
 
 /**
- * What « Ajouter un planning » offers the caller on an event (D39): the schedule templates of a kind the event lacks
+ * What « Ajouter un planning » offers the caller on an event: the schedule templates of a kind the event lacks
  * that they may add — those its kind suggests first, in its order, then the others by name, unnamed ones last — and
  * the kinds of an empty schedule, for « Gérer » only. While the meeting awaits its programme, only templates that bring
  * items of their kind, and no empty one. The kind's suggestions of a kind the event holds are listed too, greyed with

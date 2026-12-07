@@ -266,7 +266,7 @@ afterAll(async () => {
   await testDb.$disconnect()
 })
 
-describe('stats aggregates — boundary semantics (R1)', () => {
+describe('stats aggregates — boundary semantics', () => {
   it('includes an attribution that starts on the last day of the filter window', async () => {
     const results = await withScope(congregationId, async tx => {
       return fetchAttributionsForStats(
@@ -360,7 +360,7 @@ describe('stats aggregates — working/resting exclusivity (#9)', () => {
   })
 })
 
-describe('stats aggregates — never-worked cap (T17)', () => {
+describe('stats aggregates — never-worked cap', () => {
   it('returns at most NEVER_WORKED_MAX territories and reports isCapped', async () => {
     const result = await withScope(congregationId, async tx => {
       return getTerritoriesNeverWorked(

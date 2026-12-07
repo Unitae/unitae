@@ -45,7 +45,7 @@ export async function listScheduleTemplatesForSettings(
     name: row.name,
     key: row.key,
     kind: row.kind,
-    // Its items are all of its kind (plan 9b): a programme's parts or a duty schedule's duties.
+    // Its items are all of its kind: a programme's parts or a duty schedule's duties.
     items: row._count.items,
     responsibleRole: row.responsibleRole,
     kinds: row.eventKinds.map(link => link.eventKind),

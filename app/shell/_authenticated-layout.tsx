@@ -147,7 +147,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         canViewProspection: can(Permission.CanViewProspection),
         canManageTerritories: can(Permission.CanManageTerritories),
         canViewPrograms: can(Permission.CanViewPrograms),
-        // « Répétitions » (D56): « Gérer », or a kind's own responsible; read once per request, never for a manager.
+        // « Répétitions »: « Gérer », or a kind's own responsible; read once per request, never for a manager.
         canViewRepetitions: can(Permission.CanManagePrograms) || (await responsibilitiesOf(context)).kinds,
         canViewAbsences: can(Permission.CanViewAbsences),
         canViewActivity: can(Permission.CanViewActivity),
@@ -181,7 +181,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
             !can(Permission.CanPublishPrograms) &&
             !can(Permission.CanAssignProgramParts) &&
             (await answersForProgrammesOf(context)),
-          // The repetitions' article follows their page (D56): « Gérer » reads it through its right.
+          // The repetitions' article follows their page: « Gérer » reads it through its right.
           !can(Permission.CanManagePrograms) && (await responsibilitiesOf(context)).kinds,
         ),
         helpLocaleFor(getLocale()),

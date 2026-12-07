@@ -70,7 +70,7 @@ export const setupSchema = z.object({
 
 export const changePasswordSchema = z
   .object({
-    // Current password: verified by compare() against the stored hash, so no
+    // Current password: verified by compare against the stored hash, so no
     // minimum-length policy is enforced here (only non-empty) — an already-stored
     // legacy short password must still pass.
     password: z.string({ error: required }).min(1, { error: required }),

@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { kindHabits } from './kind-habit.queries'
 
-// A kind has no day or hours of its own (D58, D77): its repetitions say them. Under the runtime role, rolled back.
+// A kind has no day or hours of its own: its repetitions say them. Under the runtime role, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -41,7 +41,7 @@ async function inCongregation<T>(fn: (tx: Tx, congregationId: number) => Promise
 }
 
 const kind = async (tx: Tx, congregationId: number) =>
-  // A kind holds no day or hours of its own (8a-3a): its repetitions alone give them.
+  // A kind holds no day or hours of its own: its repetitions alone give them.
   (await tx.eventTemplate.create({ data: { name: 'Type', key: `h-${seq++}`, congregationId } })).id
 
 const rule = (tx: Tx, congregationId: number, eventKindId: number, of: object = {}) =>

@@ -86,7 +86,7 @@ describe('the /help index loader', () => {
     }
   })
 
-  // The schedules' help opens to whoever answers for a schedule template or a kind (D54), on that alone.
+  // The schedules' help opens to whoever answers for a schedule template or a kind, on that alone.
   it.each([
     { schedules: true, kinds: false },
     { schedules: false, kinds: true },

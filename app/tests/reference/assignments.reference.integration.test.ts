@@ -99,7 +99,7 @@ function payloadOf(raw: string) {
   )
 }
 
-// A notice names its item (plan T12, 5i-b); the fixture labels an item as a part or a service, by the item's id.
+// A notice names its item; the fixture labels an item as a part or a service, by the item's id.
 function entityOf(entityType: string, entityId: number): string {
   if (entityType !== 'Item') throw new Error(`a notice about an unexpected entity: ${entityType}`)
   const part = fixture.labels.get(`eventPart:${entityId}`)
@@ -255,7 +255,7 @@ async function unpublish(name: string) {
   return { status: await statusOf(fixture.event(name)) }
 }
 
-/** The status a meeting reads as to a reader: released while one of its schedules is published (author rule 2026-12-06). */
+/** The status a meeting reads as to a reader: released while one of its schedules is published. */
 async function statusOf(eventId: number) {
   const { congregationId } = fixture
   const published = await scoped(db => db.schedule.count({ where: { eventId, congregationId, status: 'published' } }))

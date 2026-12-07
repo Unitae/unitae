@@ -2,7 +2,7 @@ import { resolveEffectiveRoleIds } from '~/shared/auth/permissions.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
- * What the caller answers for through the roles they hold: some schedule template, some event kind (D54). One read of
+ * What the caller answers for through the roles they hold: some schedule template, some event kind. One read of
  * their roles for both, which the shell, the help and Réglages share (once per request, through responsibilitiesOf in
  * programme-responsibilities-of.server).
  */

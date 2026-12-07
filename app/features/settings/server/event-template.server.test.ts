@@ -19,7 +19,7 @@ beforeEach(() => {
 })
 
 describe('createEventTemplate', () => {
-  // Its repetitions say when it takes place (D77): none yet, and the job must make none of its own.
+  // Its repetitions say when it takes place: none yet, and the job must make none of its own.
   it('creates a template that comes back on no day', async () => {
     const expected = { id: 2, name: 'Special', key: 'special' }
     mockDb.eventTemplate.create.mockResolvedValue(expected)

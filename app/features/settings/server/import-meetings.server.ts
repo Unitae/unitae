@@ -125,7 +125,7 @@ export async function importMeetings(
     select: { timezone: true },
   })
   // An archive with no repetitions at all (2.33 or older) gives each recurring kind its first one from what it said of
-  // the kind, never from the kind's own columns (8a-3a); a 2.34 one's are in already.
+  // the kind, never from the kind's own columns; a 2.34 one's are in already.
   const older = !hasNdjsonFile(zip, 'recurrence-rules')
   await syncRecurringKinds(
     db,

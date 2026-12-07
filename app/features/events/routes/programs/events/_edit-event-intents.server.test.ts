@@ -16,7 +16,7 @@ vi.mock('~/features/events/server/meeting-part-rooms.server', () => ({
   setMeetingPartRooms: () => Promise.resolve(meetingRooms.outcome),
 }))
 
-// The kind's questions (D15, D60): the question an answer is refused for and why, or null once saved.
+// The kind's questions: the question an answer is refused for and why, or null once saved.
 const answers = vi.hoisted(() => ({
   refused: null as { fieldId: number; reason: string } | null,
   saves: 0,
@@ -45,7 +45,7 @@ const EVENT_ID = 31
 const CONGREGATION_ID = 4242
 const USER_ID = 7777
 // Parts and services: the first item belongs to the event in the URL, the second to another event. An old row's id,
-// which a form of a previous image posted under an old name, names no item (plan 9e).
+// which a form of a previous image posted under an old name, names no item.
 const OWN_ID = 11
 const FOREIGN_ID = 22
 const OWN_LEGACY_ID = 911
@@ -164,7 +164,7 @@ describe('handleEditIntent — « Où » on a meeting part', () => {
   })
 })
 
-// « Modifier la réunion » on the event itself: a moment's day and hours, or whole days' first and last day (D14, D59),
+// « Modifier la réunion » on the event itself: a moment's day and hours, or whole days' first and last day,
 // as the event is stored.
 describe('handleEditIntent — the event’s own fields', () => {
   it('saves a moment at its hours on its day, in the congregation’s zone', async () => {
@@ -185,7 +185,7 @@ describe('handleEditIntent — the event’s own fields', () => {
     })
   })
 
-  // A kind counted in attendance lasts one day (D23), and so do its events (user, 2026-11-30).
+  // A kind counted in attendance lasts one day, and so do its events.
   it('refuses stretching an event of a counted kind past one day, saving nothing', async () => {
     const result = await post(
       { intent: 'update-event', name: 'Assemblée', date: '2026-12-04', lastDay: '2026-12-05' },
@@ -216,7 +216,7 @@ describe('handleEditIntent — the event’s own fields', () => {
     expect(updateEvent).not.toHaveBeenCalled()
   })
 
-  // What the event is decides, never what the form sends (D14): a stale or crafted form can't turn one into the other.
+  // What the event is decides, never what the form sends: a stale or crafted form can't turn one into the other.
   it('keeps a moment a moment: a last day posted for it is refused without its hours, and ignored with them', async () => {
     await post({ intent: 'update-event', name: 'Réunion', date: '2026-12-03', lastDay: '2026-12-05' })
     expect(updateEvent).not.toHaveBeenCalled()
@@ -252,7 +252,7 @@ describe('handleEditIntent — the event’s own fields', () => {
   })
 })
 
-// The schedules an intent fills, whose right the route checks on top of the event's (plan §10, D31).
+// The schedules an intent fills, whose right the route checks on top of the event's.
 describe('kindsFilledBy', () => {
   it('names the schedule a part or a duty intent fills', () => {
     expect(['add-part', 'update-part', 'delete-part'].map(kindsFilledBy)).toEqual([['part'], ['part'], ['part']])
@@ -271,7 +271,7 @@ describe('kindsFilledBy', () => {
   })
 })
 
-// « Modifier la réunion » saves its kind's questions with the event's own fields, all or none (D15, D60).
+// « Modifier la réunion » saves its kind's questions with the event's own fields, all or none.
 describe('update-event and its questions', () => {
   const fields = { intent: 'update-event', name: 'Réunion', date: '2027-03-04', startTime: '19:00', endTime: '20:45' }
 

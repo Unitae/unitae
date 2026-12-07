@@ -11,8 +11,7 @@ import { type EventViewer, seenBy } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// The « Liste d’évènements » data (spec event-documents §4.1). Members see events through their published schedules
-// only (D46), and a kind's answers only through its own questions marked as shown on documents (D15).
+// The « Liste d’évènements » data. Members see the events their audience covers, and a kind's answers only through its own questions marked as shown on documents.
 
 export interface EventsListDocument {
   type: typeof DynamicType.EventsList
@@ -27,7 +26,7 @@ async function timezoneOf(db: TransactionClient, congregationId: number): Promis
   return timezone
 }
 
-/** The events the document lists: its kinds, in its window, visible to members (D46) and to this reader (D35). */
+/** The events the document lists: its kinds, in its window, visible to members and to this reader. */
 function eventsListWhere(
   config: EventsListConfig,
   congregationId: number,

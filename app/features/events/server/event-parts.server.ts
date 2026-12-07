@@ -73,7 +73,7 @@ export async function updateEvent(
       data: { origin: EventOrigin.Manual, createdById: actorId },
     })
   }
-  // One a repetition holds that is renamed or moved is changed on its own (D21): a later change to the repetition
+  // One a repetition holds that is renamed or moved is changed on its own: a later change to the repetition
   // leaves it alone. Writing what it already holds changes nothing.
   const before = await db.event.findFirst({
     where: { id, congregationId },
@@ -264,7 +264,7 @@ export async function updatePartAssignment(
   actorId: number,
 ) {
   const { allowedSpeakerRoleIds, allowedReaderRoleIds, track, trackOrder, ...updateData } = data
-  // A part held in several rooms keeps its « Salle » and order: its rooms are its rows, which they cannot move (R4).
+  // A part held in several rooms keeps its « Salle » and order: its rooms are its rows, which they cannot move.
   const inRooms = (await db.itemRoom.count({ where: { itemId: id, congregationId } })) > 1
   const assignment = await db.item.update({
     where: { id_congregationId: { id, congregationId } },

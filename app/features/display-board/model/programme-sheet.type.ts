@@ -34,7 +34,7 @@ export interface ProgrammeSheetEvent {
   // Absent when the query left services out; the sheet then prints none. The assignee is
   // optional for the same reason — a query that includes services conditionally types it so —
   // and a missing one prints as unassigned, never as an error.
-  // `holder`: the group or the text it is given to, instead of a person (D13).
+  // `holder`: the group or the text it is given to, instead of a person.
   eventServiceParts?: {
     name: string
     assignee?: ProgrammeSheetMember | null
@@ -52,8 +52,8 @@ export interface ServiceSchedule {
 export interface ProgrammeSheetTemplateOptions {
   parts: boolean
   services: boolean
-  /** The document chose among the type's schedules (6c, or older duties templates): a lone group of services says its name. */
+  /** The document chose among the type's schedules (or older duties templates): a lone group of services says its name. */
   narrowed?: boolean
-  /** The document chose its schedules (6c): a meeting shows parts only when it holds some of the chosen ones. */
+  /** The document chose its schedules: a meeting shows parts only when it holds some of the chosen ones. */
   chosen?: boolean
 }

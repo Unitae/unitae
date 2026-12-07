@@ -3,7 +3,7 @@ import { readStoredProgrammeConfig } from '~/features/display-board/schemas/dyna
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /**
- * A schedule template linked to a type (6c, user 2026-11-29): it adds its schedule to the type's new events, beside
+ * A schedule template linked to a type: it adds its schedule to the type's new events, beside
  * theirs, never in place of one, and whoever answers for it removes what they don't want. So every document showing the
  * type gains the template and shows it too; its manager unticks it to hide it. Its keys, names and other templates
  * stay. Older documents need nothing: their types' schedules show without being chosen one by one (as far as a list of

@@ -104,14 +104,14 @@ describe('importEvents', () => {
         contentChangedAt: null,
       },
     })
-    // The kinds' own marks are written by nothing (8a-3b).
+    // The kinds' own marks are written by nothing.
     expect(db.eventTemplate.updateMany).not.toHaveBeenCalled()
     // The repetitions seeding gave it go with their marks: each kind gets its own from the archive's events.
     expect(db.recurrenceRule.deleteMany).toHaveBeenCalledWith({ where: { congregationId: 1 } })
     expect(db.event.create).toHaveBeenCalledTimes(1)
   })
 
-  // An event has no status of its own (author rule, 2026-12-06): the archive's is read for its schedules, never written.
+  // An event has no status of its own: the archive's is read for its schedules, never written.
   it('keeps each event’s archived status for its schedules, and writes none on the event', async () => {
     files([record({ status: 'released' }), record({ id: 2, status: 'draft' })])
     useSequentialIds()
@@ -181,7 +181,7 @@ describe('importEvents', () => {
     ])
   })
 
-  // Since v2.32 an event says whether it lasts whole days (D14); an older archive's events have hours.
+  // Since v2.32 an event says whether it lasts whole days; an older archive's events have hours.
   it('keeps an event of whole days as the archive says, and none for an older archive', async () => {
     files([record({ allDay: true }), record({ id: 2 })])
 

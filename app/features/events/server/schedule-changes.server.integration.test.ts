@@ -5,7 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 import { setItemPeople } from '~/tests/helpers/part-people'
 
-// Renaming a schedule for one event (D44) and deleting one (D41): the event stays, with its other schedules; the assignees of a published schedule are told « Attribution annulée ». Who may: « Gérer », or the responsible
+// Renaming a schedule for one event and deleting one: the event stays, with its other schedules; the assignees of a published schedule are told « Attribution annulée ». Who may: « Gérer », or the responsible
 // of its template. Against the database, in a congregation of its own, rolled back.
 
 const adapter = new PrismaPg({
@@ -121,7 +121,7 @@ afterAll(async () => {
 })
 
 describe('renameSchedule', () => {
-  it('renames the schedule on this event only, its template keeping its name (D44)', async () => {
+  it('renames the schedule on this event only, its template keeping its name', async () => {
     await withMeeting(async ({ db, congregationId, actorId, duties }) => {
       const before = await db.schedule.findFirstOrThrow({
         where: { id: duties.id },
@@ -175,7 +175,7 @@ describe('deleteSchedule', () => {
     })
   })
 
-  it('tells the assignees of a published schedule « Attribution annulée », and nobody for a draft (D41)', async () => {
+  it('tells the assignees of a published schedule « Attribution annulée », and nobody for a draft', async () => {
     await withMeeting(async ({ db, congregationId, actorId, programme, duties, member }) => {
       const usher = await member()
       await setItemPeople(db, duties.itemIds[0], { assigneeId: usher })
@@ -382,7 +382,7 @@ describe('canChangeSchedule: « Gérer », or the responsible of its template', 
   })
 })
 
-describe('a schedule without a template is the managers’ (D47)', () => {
+describe('a schedule without a template is the managers’', () => {
   it('lets « Gérer » change it, never the lead of the template it came from', async () => {
     await withMeeting(async ({ db, congregationId, actorId, dutyLead, duties }) => {
       await db.schedule.update({ where: { id: duties.id }, data: { scheduleTemplateId: null } })

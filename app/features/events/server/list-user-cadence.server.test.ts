@@ -486,7 +486,7 @@ describe('listUserCadence', () => {
     expect(result.past[0].status).toBe('draft')
   })
 
-  it('reads a row by its programme’s own schedule, not its event (plan §10, 5b)', async () => {
+  it('reads a row by its programme’s own schedule, not its event', async () => {
     vi.mocked(db.event.findMany)
       .mockResolvedValueOnce([
         {
