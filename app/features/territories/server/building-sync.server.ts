@@ -97,6 +97,7 @@ export async function saveSyncedAddresses(
     (a.latitude != null && a.longitude != null && pointInPolygon([a.latitude, a.longitude], perimeter))
 
   const seen = { inside: [] as number[], outside: [] as number[] }
+  const created: { address: OpenDataAddress; isInside: boolean }[] = []
   for (const address of addresses) {
     const id = idByKey.get(key(address))
     const isInside = inside(address)
@@ -104,30 +105,9 @@ export async function saveSyncedAddresses(
       seen[isInside ? 'inside' : 'outside'].push(id)
       continue
     }
-    await db.building.create({
-      data: {
-        number: address.number,
-        street: address.street,
-        streetNormalized: stripDiacritics(address.street),
-        zip: address.zip,
-        latitude: address.latitude,
-        longitude: address.longitude,
-        inOpenData: true,
-        lastSeenInSourceAt: runStartedAt,
-        active: isInside,
-        inTerritory: isInside,
-        entrances: {
-          create: {
-            kind: EntranceKind.Residential,
-            latitude: address.latitude,
-            longitude: address.longitude,
-            congregation: { connect: { id: congregationId } },
-          },
-        },
-        congregation: { connect: { id: congregationId } },
-      },
-    })
+    created.push({ address, isInside })
   }
+  await insertListedBuildings(db, { congregationId, runStartedAt, created })
 
   for (const [ids, inTerritory] of [
     [seen.inside, true],
@@ -139,6 +119,64 @@ export async function saveSyncedAddresses(
       data: { inOpenData: true, lastSeenInSourceAt: runStartedAt, inTerritory },
     })
   }
+}
+
+/**
+ * Inserts the new addresses of one batch: each building with its own residential entrance, in a fixed number of
+ * statements whatever the batch size. The ids come from the sequences first, so each entrance can be joined to its
+ * building without reading the rows back.
+ */
+async function insertListedBuildings(
+  db: TransactionClient,
+  {
+    congregationId,
+    runStartedAt,
+    created,
+  }: {
+    congregationId: number
+    runStartedAt: Date
+    created: { address: OpenDataAddress; isInside: boolean }[]
+  },
+) {
+  if (created.length === 0) return
+  const buildingIds = await reserveIds(db, '"Building_id_seq"', created.length)
+  const entranceIds = await reserveIds(db, '"BuildingEntrance_id_seq"', created.length)
+
+  await db.building.createMany({
+    data: created.map(({ address, isInside }, index) => ({
+      id: buildingIds[index],
+      number: address.number,
+      street: address.street,
+      streetNormalized: stripDiacritics(address.street),
+      zip: address.zip,
+      latitude: address.latitude,
+      longitude: address.longitude,
+      inOpenData: true,
+      lastSeenInSourceAt: runStartedAt,
+      active: isInside,
+      inTerritory: isInside,
+      congregationId,
+    })),
+  })
+  await db.buildingEntrance.createMany({
+    data: created.map(({ address }, index) => ({
+      id: entranceIds[index],
+      kind: EntranceKind.Residential,
+      latitude: address.latitude,
+      longitude: address.longitude,
+      congregationId,
+    })),
+  })
+  // The implicit many-to-many table of Building.entrances: A is the building, B the entrance.
+  await db.$executeRaw`
+    INSERT INTO "_BuildingToBuildingEntrance" ("A", "B")
+    SELECT * FROM unnest(${buildingIds}::int[], ${entranceIds}::int[])`
+}
+
+async function reserveIds(db: TransactionClient, sequence: string, count: number): Promise<number[]> {
+  const rows = await db.$queryRaw<{ id: number }[]>`
+    SELECT nextval(${sequence}::regclass)::int AS id FROM generate_series(1, ${count})`
+  return rows.map(row => row.id)
 }
 
 /**
