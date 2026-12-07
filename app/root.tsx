@@ -1,17 +1,18 @@
+import { lazy, Suspense } from 'react'
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from 'react-router'
 
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { requestLocale } from '~/shared/middleware/locale.server'
 import { originCheck } from '~/shared/middleware/origin-check.server'
 import { nonceContext, securityHeaders } from '~/shared/middleware/security-headers.server'
-import { OutsideAppError } from '~/shared/ui/OutsideAppError'
 import { DEFAULT_LOCALE } from '~/shared/utils/language'
 
 import type { Route } from './+types/root'
 import './tailwind.css'
 
 // Opening, closing or swapping the « ? » article changes only `?help=`: the page keeps its data.
-export { skipRevalidationForHelpPanel as shouldRevalidate } from '~/features/help'
+// Imported from the model, not the feature barrel: the barrel loads the help panel and its messages into the root chunk.
+export { skipRevalidationForHelpPanel as shouldRevalidate } from '~/features/help/model/help-revalidation'
 
 // securityHeaders stays outer so the 403 originCheck may return is also hardened. requestLocale comes
 // after originCheck: a request originCheck rejects never pays for the locale lookup.
@@ -75,8 +76,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 // Errors under the authenticated layout are drawn inside the app by its own boundary; this one takes the rest.
+// Loaded on demand: the error page carries the whole AuthShell and its messages, which every visitor would otherwise
+// download with the root. The fallback is empty for the moment the chunk takes to arrive.
+const OutsideAppError = lazy(() =>
+  import('~/shared/ui/OutsideAppError').then(module => ({ default: module.OutsideAppError })),
+)
+
 export function ErrorBoundary() {
-  return <OutsideAppError />
+  return (
+    <Suspense fallback={null}>
+      <OutsideAppError />
+    </Suspense>
+  )
 }
 
 export default function App() {
