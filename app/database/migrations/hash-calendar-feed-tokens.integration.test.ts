@@ -5,7 +5,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 
-// 20261222090000_hash_calendar_feed_tokens: a stored feed token becomes its SHA-256. The link a person already has
+// 20261224090000_hash_calendar_feed_tokens: a stored feed token becomes its SHA-256. The link a person already has
 // keeps working, because its raw token hashes to the stored value. The file runs as the schema owner, inside a
 // fixture rolled back, twice, to prove a second run changes nothing.
 
@@ -13,7 +13,7 @@ const owner = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DB_URL, max: 2, connectionTimeoutMillis: 5000 }),
 })
 
-const SQL = readFileSync(join(import.meta.dirname, '20261222090000_hash_calendar_feed_tokens', 'migration.sql'), 'utf8')
+const SQL = readFileSync(join(import.meta.dirname, '20261224090000_hash_calendar_feed_tokens', 'migration.sql'), 'utf8')
 const STATEMENTS = SQL.replace(/^--.*$/gm, '')
   .split(';')
   .map(statement => statement.trim())
