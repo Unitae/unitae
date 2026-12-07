@@ -12,7 +12,7 @@ export type RequestPasswordResetResult =
   | { status: 'rate-limited' }
   | { status: 'unavailable' }
   | { status: 'no-user' }
-  | { status: 'processed'; emailDelivered: boolean }
+  | { status: 'processed' }
 
 /**
  * Orchestrates a password-reset request. The caller flashes the same success message
@@ -48,7 +48,9 @@ export async function requestPasswordReset(
   // Keep any link already sent: a new request must not cancel the one the user may be opening.
   const token = await createPasswordResetToken(user.id, undefined, { keepPending: true })
   const congregation = await resolveCongregation(user.congregationId)
-  const emailDelivered = await sendResetAccountPasswordEmail(
+  // Sent behind the answer: the mail server's reply time must not tell a known address from an unknown one. A send
+  // that fails is logged by sendResetAccountPasswordEmail, and the person asks again.
+  sendResetAccountPasswordEmail(
     user.id,
     createElement(ResetPassword, {
       email: user.email,
@@ -57,7 +59,7 @@ export async function requestPasswordReset(
       baseUrl: congregation.baseUrl,
       platformName: congregation.displayName,
     }),
-  )
+  ).catch(() => undefined)
 
   audit({
     action: AuditAction.PasswordResetRequested,
@@ -67,5 +69,5 @@ export async function requestPasswordReset(
     entityId: user.id,
   })
 
-  return { status: 'processed', emailDelivered }
+  return { status: 'processed' }
 }

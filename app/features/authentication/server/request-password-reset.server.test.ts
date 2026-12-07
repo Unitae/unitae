@@ -116,18 +116,19 @@ describe('requestPasswordReset', () => {
     expect(audit).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'password.reset.requested', congregationId: 7, actorId: 42, entityId: 42 }),
     )
-    expect(result).toEqual({ status: 'processed', emailDelivered: true })
+    expect(result).toEqual({ status: 'processed' })
   })
 
-  it('remonte l’échec d’envoi de l’email sans changer le statut', async () => {
+  it('answers without waiting for the mail server, as for an unknown address', async () => {
     vi.mocked(guardPasswordResetRequest).mockResolvedValue({ limited: false })
     vi.mocked(db.userAccount.findFirst).mockResolvedValue(fakeUser as never)
     vi.mocked(createPasswordResetToken).mockResolvedValue('reset-token')
     vi.mocked(resolveCongregation).mockResolvedValue(fakeCongregation as never)
-    vi.mocked(sendResetAccountPasswordEmail).mockResolvedValue(false)
+    // A mail server that never answers must not hold the response: its timing would reveal the account.
+    vi.mocked(sendResetAccountPasswordEmail).mockReturnValue(new Promise<boolean>(() => {}))
 
     const result = await requestPasswordReset('test@example.com', '203.0.113.7')
 
-    expect(result).toEqual({ status: 'processed', emailDelivered: false })
+    expect(result).toEqual({ status: 'processed' })
   })
 })
