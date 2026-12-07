@@ -45,7 +45,7 @@ RUN addgroup -g 1001 -S unitae && \
 RUN mkdir -p /app/content/uploads && chown -R 1001:1001 /app/content
 COPY --from=build --chown=1001:1001 /app/build ./build
 COPY --from=build --chown=1001:1001 /app/public ./public
-COPY --from=build --chown=1001:1001 /app/package.json /app/server.js ./
+COPY --from=build --chown=1001:1001 /app/package.json /app/server.js /app/body-limit.js ./
 COPY --from=prod-deps --chown=1001:1001 /app/node_modules ./node_modules
 USER 1001
 EXPOSE 8080

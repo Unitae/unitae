@@ -15,6 +15,7 @@ import url from 'node:url'
 import compression from 'compression'
 import express from 'express'
 import morgan from 'morgan'
+import { bodyLimit } from './body-limit.js'
 
 // React and the app build read NODE_ENV once, when they load (development React, non-secure
 // cookies), so default it before importing either. A static import would run before this line.
@@ -73,6 +74,8 @@ app.use((req, _res, next) => {
   if (ip) req.headers[CLIENT_IP_HEADER] = ip
   next()
 })
+// Body caps before any route reads a body: the default for every route, larger ones for the uploads.
+app.use(bodyLimit)
 app.all('/{*splat}', createRequestHandler({ build, mode: process.env.NODE_ENV }))
 
 // Express 5 hands a bind failure (port taken, no permission) to this callback instead of throwing:
