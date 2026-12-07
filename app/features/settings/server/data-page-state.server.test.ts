@@ -41,7 +41,7 @@ function transferJob(id: string, overrides: Record<string, unknown> = {}) {
 
 function checkJob(overrides: Record<string, unknown> = {}) {
   return {
-    id: 'check-1',
+    id: '6a1f2c3d-0000-4000-8000-0000000000c1',
     data: { congregationId: CONGREGATION, userId: CALLER.userId, storageKey: KEY, locale: 'fr' },
     returnvalue: { entityCounts: {}, conflicts: [], warnings: [] },
     failedReason: null,
@@ -57,44 +57,78 @@ beforeEach(() => {
 
 describe('readFollowedDataState', () => {
   it('reports the export the caller started, with its state and progress', async () => {
-    transfers.set('export-1', transferJob('export-1'))
-    const state = await readFollowedDataState(new URLSearchParams('export=export-1'), CALLER, BOTH)
-    expect(state.exportJob).toEqual({ id: 'export-1', state: 'active', progress: 40, failedReason: null })
+    transfers.set('6a1f2c3d-0000-4000-8000-0000000000e1', transferJob('6a1f2c3d-0000-4000-8000-0000000000e1'))
+    const state = await readFollowedDataState(
+      new URLSearchParams('export=6a1f2c3d-0000-4000-8000-0000000000e1'),
+      CALLER,
+      BOTH,
+    )
+    expect(state.exportJob).toEqual({
+      id: '6a1f2c3d-0000-4000-8000-0000000000e1',
+      state: 'active',
+      progress: 40,
+      failedReason: null,
+    })
   })
 
   it('reads no export of another congregation', async () => {
-    transfers.set('export-1', transferJob('export-1', { data: { type: 'export', congregationId: 99, userId: 7 } }))
-    const state = await readFollowedDataState(new URLSearchParams('export=export-1'), CALLER, BOTH)
+    transfers.set(
+      '6a1f2c3d-0000-4000-8000-0000000000e1',
+      transferJob('6a1f2c3d-0000-4000-8000-0000000000e1', { data: { type: 'export', congregationId: 99, userId: 7 } }),
+    )
+    const state = await readFollowedDataState(
+      new URLSearchParams('export=6a1f2c3d-0000-4000-8000-0000000000e1'),
+      CALLER,
+      BOTH,
+    )
     expect(state.exportJob).toBeNull()
   })
 
   it('reads no export for a caller without the export right, nor an import for one without the import right', async () => {
-    transfers.set('export-1', transferJob('export-1'))
-    transfers.set('import-1', transferJob('import-1', { data: { type: 'import', congregationId: 1, userId: 7 } }))
-    const state = await readFollowedDataState(new URLSearchParams('export=export-1&importJob=import-1'), CALLER, {
-      canExport: false,
-      canImport: false,
-    })
+    transfers.set('6a1f2c3d-0000-4000-8000-0000000000e1', transferJob('6a1f2c3d-0000-4000-8000-0000000000e1'))
+    transfers.set(
+      '6a1f2c3d-0000-4000-8000-000000000091',
+      transferJob('6a1f2c3d-0000-4000-8000-000000000091', { data: { type: 'import', congregationId: 1, userId: 7 } }),
+    )
+    const state = await readFollowedDataState(
+      new URLSearchParams('export=6a1f2c3d-0000-4000-8000-0000000000e1&importJob=6a1f2c3d-0000-4000-8000-000000000091'),
+      CALLER,
+      {
+        canExport: false,
+        canImport: false,
+      },
+    )
     expect(state).toEqual({ exportJob: null, importJob: null, archive: null, check: null })
   })
 
   it('reads the check of an archive the caller uploaded, as ready once its summary is there', async () => {
-    checks.set('check-1', checkJob())
-    const state = await readFollowedDataState(new URLSearchParams({ import: ARCHIVE, check: 'check-1' }), CALLER, BOTH)
+    checks.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob())
+    const state = await readFollowedDataState(
+      new URLSearchParams({ import: ARCHIVE, check: '6a1f2c3d-0000-4000-8000-0000000000c1' }),
+      CALLER,
+      BOTH,
+    )
     expect(state.archive).toBe(ARCHIVE)
-    expect(state.check).toMatchObject({ state: 'ready', checkId: 'check-1' })
+    expect(state.check).toMatchObject({ state: 'ready', checkId: '6a1f2c3d-0000-4000-8000-0000000000c1' })
   })
 
   it('reports a check that is not the caller’s as expired', async () => {
-    checks.set('check-1', checkJob({ data: { congregationId: CONGREGATION, userId: 99, storageKey: KEY } }))
-    const state = await readFollowedDataState(new URLSearchParams({ import: ARCHIVE, check: 'check-1' }), CALLER, BOTH)
+    checks.set(
+      '6a1f2c3d-0000-4000-8000-0000000000c1',
+      checkJob({ data: { congregationId: CONGREGATION, userId: 99, storageKey: KEY } }),
+    )
+    const state = await readFollowedDataState(
+      new URLSearchParams({ import: ARCHIVE, check: '6a1f2c3d-0000-4000-8000-0000000000c1' }),
+      CALLER,
+      BOTH,
+    )
     expect(state.check).toEqual({ state: 'expired' })
   })
 
   it('reports an archive id the server did not mint as expired, whatever check it names', async () => {
-    checks.set('check-1', checkJob())
+    checks.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob())
     const state = await readFollowedDataState(
-      new URLSearchParams({ import: '../../x', check: 'check-1' }),
+      new URLSearchParams({ import: '../../x', check: '6a1f2c3d-0000-4000-8000-0000000000c1' }),
       CALLER,
       BOTH,
     )
@@ -102,11 +136,15 @@ describe('readFollowedDataState', () => {
   })
 
   it('reads no archive check at all without the import right', async () => {
-    checks.set('check-1', checkJob())
-    const state = await readFollowedDataState(new URLSearchParams({ import: ARCHIVE, check: 'check-1' }), CALLER, {
-      canExport: true,
-      canImport: false,
-    })
+    checks.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob())
+    const state = await readFollowedDataState(
+      new URLSearchParams({ import: ARCHIVE, check: '6a1f2c3d-0000-4000-8000-0000000000c1' }),
+      CALLER,
+      {
+        canExport: true,
+        canImport: false,
+      },
+    )
     expect(state).toEqual({ exportJob: null, importJob: null, archive: null, check: null })
   })
 })

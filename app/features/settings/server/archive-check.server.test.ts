@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { jobs, warnings } = vi.hoisted(() => ({
   jobs: new Map<string, Record<string, unknown>>(),
-  warnings: [] as string[],
+  warnings: [] as { message: string; fields: Record<string, unknown> | undefined }[],
 }))
 
 vi.mock('./data-check-queue.server', () => ({
@@ -15,7 +15,7 @@ vi.mock('./data-check-queue.server', () => ({
 }))
 vi.mock('~/shared/infra/logger.server', () => ({
   createLogger: () => ({
-    warn: (message: string) => warnings.push(message),
+    warn: (message: string, fields?: Record<string, unknown>) => warnings.push({ message, fields }),
     info: vi.fn(),
     error: vi.fn(),
     debug: vi.fn(),
@@ -39,10 +39,11 @@ function checkJob(
     returnvalue: unknown
     failedReason: string | null
     timestamp: number
+    processedOn: number
   }> = {},
 ) {
   return {
-    id: 'check-1',
+    id: '6a1f2c3d-0000-4000-8000-0000000000c1',
     data: { congregationId: CONGREGATION, userId: UPLOADER, storageKey: KEY, locale: 'fr' },
     returnvalue: null,
     failedReason: null,
@@ -61,42 +62,57 @@ beforeEach(() => {
 
 describe('readArchiveCheck', () => {
   it('reports a completed check with its summary, for the caller who uploaded it', async () => {
-    jobs.set('check-1', checkJob({ state: 'completed', returnvalue: SUMMARY }))
-    await expect(readArchiveCheck('check-1', OWNER, KEY)).resolves.toEqual({
+    jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'completed', returnvalue: SUMMARY }))
+    await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY)).resolves.toEqual({
       state: 'ready',
-      checkId: 'check-1',
+      checkId: '6a1f2c3d-0000-4000-8000-0000000000c1',
       summary: SUMMARY,
     })
   })
 
   it('treats a completed check without a result as still checking, the worker not having written it yet', async () => {
-    jobs.set('check-1', checkJob({ state: 'completed', returnvalue: null }))
-    await expect(readArchiveCheck('check-1', OWNER, KEY)).resolves.toEqual({ state: 'checking' })
+    jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'completed', returnvalue: null }))
+    await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY)).resolves.toEqual({
+      state: 'checking',
+    })
   })
 
   it('reports a check still waiting or running as checking', async () => {
-    jobs.set('check-1', checkJob({ state: 'active' }))
-    await expect(readArchiveCheck('check-1', OWNER, KEY)).resolves.toEqual({ state: 'checking' })
-    jobs.set('check-1', checkJob({ state: 'waiting' }))
-    await expect(readArchiveCheck('check-1', OWNER, KEY)).resolves.toEqual({ state: 'checking' })
+    jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'active' }))
+    await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY)).resolves.toEqual({
+      state: 'checking',
+    })
+    jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'waiting' }))
+    await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY)).resolves.toEqual({
+      state: 'checking',
+    })
   })
 
   it('reports a check that failed on the archive itself as refused', async () => {
     jobs.set(
-      'check-1',
+      '6a1f2c3d-0000-4000-8000-0000000000c1',
       checkJob({ state: 'failed', failedReason: 'Invalid archive: compression ratio above the limit (data/x.ndjson)' }),
     )
-    await expect(readArchiveCheck('check-1', OWNER, KEY)).resolves.toEqual({ state: 'refused' })
+    await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY)).resolves.toEqual({
+      state: 'refused',
+    })
   })
 
   it('reports a check that failed for another reason as failed', async () => {
-    jobs.set('check-1', checkJob({ state: 'failed', failedReason: 'connect ECONNREFUSED 10.0.0.4:6379' }))
-    await expect(readArchiveCheck('check-1', OWNER, KEY)).resolves.toEqual({ state: 'failed' })
+    jobs.set(
+      '6a1f2c3d-0000-4000-8000-0000000000c1',
+      checkJob({ state: 'failed', failedReason: 'connect ECONNREFUSED 10.0.0.4:6379' }),
+    )
+    await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY)).resolves.toEqual({
+      state: 'failed',
+    })
   })
 
   it('keeps checking when the failure is newer than the snapshot that carries no reason yet', async () => {
-    jobs.set('check-1', checkJob({ state: 'failed', failedReason: null }))
-    await expect(readArchiveCheck('check-1', OWNER, KEY)).resolves.toEqual({ state: 'checking' })
+    jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'failed', failedReason: null }))
+    await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY)).resolves.toEqual({
+      state: 'checking',
+    })
   })
 
   it('reports an unknown check id as expired', async () => {
@@ -108,44 +124,76 @@ describe('readArchiveCheck', () => {
   })
 
   it('reports a check made for another archive as expired', async () => {
-    jobs.set('check-1', checkJob({ state: 'completed', returnvalue: SUMMARY }))
-    await expect(readArchiveCheck('check-1', OWNER, OTHER_KEY)).resolves.toEqual({ state: 'expired' })
+    jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'completed', returnvalue: SUMMARY }))
+    await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, OTHER_KEY)).resolves.toEqual({
+      state: 'expired',
+    })
   })
 
   it('reports another congregation’s check as expired', async () => {
-    jobs.set('check-1', checkJob({ state: 'completed', returnvalue: SUMMARY }))
-    await expect(readArchiveCheck('check-1', { congregationId: 9999, userId: UPLOADER }, KEY)).resolves.toEqual({
+    jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'completed', returnvalue: SUMMARY }))
+    await expect(
+      readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', { congregationId: 9999, userId: UPLOADER }, KEY),
+    ).resolves.toEqual({
       state: 'expired',
     })
   })
 
   it('reports another account’s check in the same congregation as expired', async () => {
-    jobs.set('check-1', checkJob({ state: 'completed', returnvalue: SUMMARY }))
-    await expect(readArchiveCheck('check-1', { congregationId: CONGREGATION, userId: 8 }, KEY)).resolves.toEqual({
+    jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'completed', returnvalue: SUMMARY }))
+    await expect(
+      readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', { congregationId: CONGREGATION, userId: 8 }, KEY),
+    ).resolves.toEqual({
       state: 'expired',
     })
   })
 
   it('reports a check still waiting after ten minutes since it was queued as not started', async () => {
-    jobs.set('check-1', checkJob({ state: 'waiting', timestamp: NOW - 11 * MINUTE }))
-    await expect(readArchiveCheck('check-1', OWNER, KEY, NOW)).resolves.toEqual({ state: 'not-started' })
+    jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'waiting', timestamp: NOW - 11 * MINUTE }))
+    await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY, NOW)).resolves.toEqual({
+      state: 'not-started',
+    })
   })
 
   it('keeps waiting for a check queued less than ten minutes ago', async () => {
-    jobs.set('check-1', checkJob({ state: 'waiting', timestamp: NOW - 9 * MINUTE }))
-    await expect(readArchiveCheck('check-1', OWNER, KEY, NOW)).resolves.toEqual({ state: 'checking' })
+    jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'waiting', timestamp: NOW - 9 * MINUTE }))
+    await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY, NOW)).resolves.toEqual({
+      state: 'checking',
+    })
   })
 
   it('keeps checking a check that has started, however long it runs', async () => {
-    jobs.set('check-1', checkJob({ state: 'active', timestamp: NOW - 60 * MINUTE }))
-    await expect(readArchiveCheck('check-1', OWNER, KEY, NOW)).resolves.toEqual({ state: 'checking' })
+    jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'active', timestamp: NOW - 60 * MINUTE }))
+    await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY, NOW)).resolves.toEqual({
+      state: 'checking',
+    })
   })
 
   it('logs a warning once for a check that never started, however often it is read', async () => {
-    jobs.set('check-stuck', checkJob({ id: 'check-stuck', state: 'waiting', timestamp: NOW - 30 * MINUTE }))
-    await readArchiveCheck('check-stuck', OWNER, KEY, NOW)
-    await readArchiveCheck('check-stuck', OWNER, KEY, NOW)
+    const id = '6a1f2c3d-0000-4000-8000-0000000000c2'
+    jobs.set(id, checkJob({ id, state: 'waiting', timestamp: NOW - 30 * MINUTE }))
+    await readArchiveCheck(id, OWNER, KEY, NOW)
+    await readArchiveCheck(id, OWNER, KEY, NOW)
     expect(warnings).toHaveLength(1)
-    expect(warnings[0]).toContain('check-stuck')
+    expect(warnings[0].fields).toEqual({
+      checkId: id,
+      congregationId: CONGREGATION,
+      state: 'waiting',
+      waitedMs: 30 * MINUTE,
+    })
+  })
+
+  it('does not take a check a worker picked up once for one that never started', async () => {
+    // A stalled job sent back to waiting: it ran once, so a worker exists.
+    const id = '6a1f2c3d-0000-4000-8000-0000000000c3'
+    jobs.set(id, checkJob({ id, state: 'waiting', timestamp: NOW - 30 * MINUTE, processedOn: NOW - 20 * MINUTE }))
+    await expect(readArchiveCheck(id, OWNER, KEY, NOW)).resolves.toEqual({ state: 'checking' })
+    expect(warnings).toHaveLength(0)
+  })
+
+  it('reads a check the queue no longer holds as expired', async () => {
+    const id = '6a1f2c3d-0000-4000-8000-0000000000c4'
+    jobs.set(id, checkJob({ id, state: 'unknown', timestamp: NOW - 30 * MINUTE }))
+    await expect(readArchiveCheck(id, OWNER, KEY, NOW)).resolves.toEqual({ state: 'expired' })
   })
 })

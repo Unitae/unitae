@@ -20,7 +20,7 @@ vi.mock('~/features/settings/server/data-transfer-queue.server', () => ({
   dataTransferQueue: {
     add: vi.fn(async (_name: string, data: { storageKey: string }) => {
       queued.push(data.storageKey)
-      return { id: 'job-1' }
+      return { id: '6a1f2c3d-0000-4000-8000-000000000081' }
     }),
   },
 }))
@@ -38,8 +38,8 @@ const { action } = await import('./settings')
 const ARCHIVE = '6f1c2b0e-8d4a-4e8b-9c3f-1a2b3c4d5e6f'
 
 function confirm(permissions: (typeof Permission)[keyof typeof Permission][], archive = ARCHIVE) {
-  checks.set('check-1', {
-    id: 'check-1',
+  checks.set('6a1f2c3d-0000-4000-8000-0000000000c1', {
+    id: '6a1f2c3d-0000-4000-8000-0000000000c1',
     data: { congregationId: 1, userId: 7, storageKey: `1/imports/${archive}.unitae`, locale: 'fr' },
     returnvalue: { entityCounts: {}, conflicts: [], warnings: [] },
     failedReason: null,
@@ -50,7 +50,7 @@ function confirm(permissions: (typeof Permission)[keyof typeof Permission][], ar
       request: formRequest('https://unitae.example.test/settings/data', {
         intent: 'confirm-import',
         archive,
-        check: 'check-1',
+        check: '6a1f2c3d-0000-4000-8000-0000000000c1',
       }),
       params: {},
       context: routeContext(permissions),
@@ -68,7 +68,7 @@ describe('data action — confirming an import', () => {
     // An admin's resolved permission set holds every permission.
     const response = await confirm(Object.values(Permission))
     expect(queued).toEqual([`1/imports/${ARCHIVE}.unitae`])
-    expect(response.headers.get('Location')).toBe('/settings/data?importJob=job-1')
+    expect(response.headers.get('Location')).toBe('/settings/data?importJob=6a1f2c3d-0000-4000-8000-000000000081')
   })
 
   it('refuses a caller who can import but is not an admin', async () => {

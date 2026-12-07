@@ -6450,6 +6450,7 @@
     "settings_data_import_checking": "Vérification de l’archive… Cette page se met à jour toute seule.",
     "settings_data_import_check_failed": "L’archive n’a pas pu être vérifiée. Réessayez dans un moment.",
     "settings_data_import_check_not_started": "L’archive n’a pas pu être vérifiée : la vérification n’a pas démarré. Réessayez plus tard.",
+    "settings_data_follow_interrupted": "Suivi interrompu : la page réessaie.",
     "settings_data_failed_details": "Détail technique",
     "settings_data_done": "Fermer",
     "audit_log_action_two_factor_enabled": "Vérification en deux étapes activée",

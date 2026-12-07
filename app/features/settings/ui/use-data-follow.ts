@@ -1,21 +1,44 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFetcher, useLocation, useRevalidator } from 'react-router'
-import { type DataFollowView, followKey, isFollowing } from '~/features/settings/model/data-follow'
+import {
+  type DataFollowView,
+  type FollowAnswer,
+  followKey,
+  isFollowAnswer,
+  isFollowing,
+} from '~/features/settings/model/data-follow'
 
 const POLL_INTERVAL_MS = 2000
+const MAX_POLL_INTERVAL_MS = 30_000
+/** Polls in a row that could not be read, from which the page says it is not following its jobs. */
+const FAILURES_BEFORE_NOTICE = 3
+
+export interface DataFollow {
+  /** The latest jobs read by a poll, which carry the progress between two revalidations. */
+  live: DataFollowView | null
+  /** The polls failed in a row: the page keeps retrying, and says so. */
+  interrupted: boolean
+}
 
 /**
- * Follows the jobs the page shows. While one of them runs, the progress route is asked for their state every two
- * seconds, and the page revalidates only when a state there differs from the one it shows. Returns the latest answer,
- * which carries the progress of the jobs between two revalidations.
+ * Follows the jobs the page shows. While one of them is awaited, the progress route is polled: every two seconds, and
+ * further apart after each unreadable answer (up to thirty seconds). The page revalidates only when a state the poll
+ * reads differs from the one the page shows; a revalidation the route skips frees the state for the next answer.
  */
-export function useDataFollow(view: DataFollowView): DataFollowView | null {
-  const fetcher = useFetcher<DataFollowView>()
+export function useDataFollow(view: DataFollowView): DataFollow {
+  const fetcher = useFetcher<FollowAnswer>()
   const revalidator = useRevalidator()
   const { search } = useLocation()
   const following = isFollowing(view)
   const pageKey = followKey(view)
+  const snapshot = fetcher.data
+  const [failures, setFailures] = useState(0)
+  const [live, setLive] = useState<DataFollowView | null>(null)
   const fetcherRef = useRef(fetcher)
+  const requestedKey = useRef<string | null>(null)
+  const { revalidate, state: revalidation } = revalidator
+  const delay = failures === 0 ? POLL_INTERVAL_MS : Math.min(POLL_INTERVAL_MS * 2 ** failures, MAX_POLL_INTERVAL_MS)
+
   useEffect(() => {
     fetcherRef.current = fetcher
   })
@@ -25,15 +48,18 @@ export function useDataFollow(view: DataFollowView): DataFollowView | null {
     if (!following) return
     const timer = setInterval(() => {
       if (fetcherRef.current.state === 'idle') fetcherRef.current.load(`/settings/data/progress${search}`)
-    }, POLL_INTERVAL_MS)
+    }, delay)
     return () => clearInterval(timer)
-  }, [following, search])
+  }, [following, search, delay])
 
-  const snapshot = fetcher.data
-  const requestedKey = useRef<string | null>(null)
-  const { revalidate } = revalidator
   useEffect(() => {
     if (!snapshot) return
+    if (!isFollowAnswer(snapshot)) {
+      setFailures(count => count + 1)
+      return
+    }
+    setFailures(0)
+    setLive(snapshot)
     const key = followKey(snapshot)
     if (key === pageKey) {
       requestedKey.current = null
@@ -44,5 +70,10 @@ export function useDataFollow(view: DataFollowView): DataFollowView | null {
     revalidate()
   }, [snapshot, pageKey, revalidate])
 
-  return snapshot ?? null
+  // The revalidation ended: a state still different was not taken by the page (its route skipped it), so it may be asked again.
+  useEffect(() => {
+    if (revalidation === 'idle') requestedKey.current = null
+  }, [revalidation])
+
+  return { live, interrupted: failures >= FAILURES_BEFORE_NOTICE }
 }

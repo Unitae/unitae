@@ -6450,6 +6450,7 @@
     "settings_data_import_checking": "Checking the archive… This page updates by itself.",
     "settings_data_import_check_failed": "The archive could not be checked. Please try again in a moment.",
     "settings_data_import_check_not_started": "The archive could not be checked: the check did not start. Please try again later.",
+    "settings_data_follow_interrupted": "Progress tracking was interrupted: the page keeps retrying.",
     "settings_data_failed_details": "Technical detail",
     "settings_data_done": "Close",
     "audit_log_action_two_factor_enabled": "Two-step verification turned on",

@@ -4,7 +4,7 @@ import { type DataFollowView, withLiveProgress } from '~/features/settings/model
 import { dataRightsOf, readFollowedDataState } from '~/features/settings/server/data-page-state.server'
 import { dataTransferQueue } from '~/features/settings/server/data-transfer-queue.server'
 import { DataExportSection } from '~/features/settings/ui/DataExportSection'
-import { DataImportSection } from '~/features/settings/ui/DataImportSection'
+import { DataImportSection, type ImportCheckView } from '~/features/settings/ui/DataImportSection'
 import { SettingsHeader } from '~/features/settings/ui/SettingsHeader'
 import { useDataFollow } from '~/features/settings/ui/use-data-follow'
 import * as m from '~/i18n/paraglide/messages'
@@ -40,6 +40,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     { canExport, canImport },
   )
   const check = followed.check
+  const checkView: ImportCheckView | null =
+    check && followed.archive
+      ? check.state === 'ready'
+        ? { state: 'ready', archive: followed.archive, checkId: check.checkId, summary: check.summary }
+        : { state: check.state }
+      : null
   return {
     canExport,
     canImport,
@@ -47,16 +53,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     timeZone: context.get(congregationContext).timezone,
     exportJob: followed.exportJob,
     importJob: followed.importJob,
-    checkState: check?.state ?? null,
-    pending:
-      check?.state === 'ready' && followed.archive
-        ? { archive: followed.archive, check: check.checkId, summary: check.summary }
-        : null,
-    checking: check?.state === 'checking',
-    invalid: check?.state === 'refused',
-    unavailable: check?.state === 'failed',
-    notStarted: check?.state === 'not-started',
-    expired: check?.state === 'expired',
+    check: checkView,
   }
 }
 
@@ -74,23 +71,9 @@ export function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function DataPage({ loaderData }: Route.ComponentProps) {
-  const {
-    canExport,
-    canImport,
-    history,
-    timeZone,
-    exportJob,
-    importJob,
-    checkState,
-    pending,
-    checking,
-    invalid,
-    unavailable,
-    notStarted,
-    expired,
-  } = loaderData
-  const view: DataFollowView = { exportJob, importJob, check: checkState ? { state: checkState } : null }
-  const live = useDataFollow(view)
+  const { canExport, canImport, history, timeZone, exportJob, importJob, check } = loaderData
+  const view: DataFollowView = { exportJob, importJob, check: check ? { state: check.state } : null }
+  const { live, interrupted } = useDataFollow(view)
   return (
     <div className="flex max-w-4xl flex-col">
       <SettingsHeader
@@ -98,21 +81,16 @@ export default function DataPage({ loaderData }: Route.ComponentProps) {
         help={<HelpEntryButton slug="congregation-data" />}
         subtitle={m.settings_data_subtitle()}
       />
+      {interrupted && (
+        <p role="status" className="text-destructive text-sm">
+          {m.settings_data_follow_interrupted()}
+        </p>
+      )}
       <div className="flex flex-col">
         {canExport && (
           <DataExportSection job={withLiveProgress(exportJob, live?.exportJob)} history={history} timeZone={timeZone} />
         )}
-        {canImport && (
-          <DataImportSection
-            job={withLiveProgress(importJob, live?.importJob)}
-            pending={pending}
-            checking={checking}
-            invalid={invalid}
-            unavailable={unavailable}
-            notStarted={notStarted}
-            expired={expired}
-          />
-        )}
+        {canImport && <DataImportSection job={withLiveProgress(importJob, live?.importJob)} check={check} />}
       </div>
     </div>
   )

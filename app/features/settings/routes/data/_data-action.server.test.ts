@@ -21,7 +21,7 @@ vi.mock('~/features/settings/server/data-transfer-queue.server', () => ({
   dataTransferQueue: {
     add: vi.fn(async (name: string, data: Record<string, unknown>) => {
       queued.push({ name, data })
-      return { id: 'job-1' }
+      return { id: '6a1f2c3d-0000-4000-8000-000000000081' }
     }),
   },
 }))
@@ -29,7 +29,7 @@ vi.mock('~/features/settings/server/data-check-queue.server', () => ({
   dataCheckQueue: {
     add: vi.fn(async (name: string, data: Record<string, unknown>) => {
       queued.push({ name, data })
-      return { id: 'check-1' }
+      return { id: '6a1f2c3d-0000-4000-8000-0000000000c1' }
     }),
     getJob: vi.fn(async (id: string) => checks.get(id)),
   },
@@ -52,7 +52,7 @@ const CHECK_DATA = { congregationId: 1, userId: 7, locale: 'fr' }
 /** A check the worker completed for this caller and archive key, with a summary to show. */
 function passedCheck(storageKey: string): Record<string, unknown> {
   return {
-    id: 'check-1',
+    id: '6a1f2c3d-0000-4000-8000-0000000000c1',
     data: { ...CHECK_DATA, storageKey },
     returnvalue: { entityCounts: {}, conflicts: [], warnings: [] },
     failedReason: null,
@@ -201,7 +201,7 @@ describe('handleDataAction', () => {
         },
       },
     ])
-    expect(response.headers.get('Location')).toBe('/settings/data?export=job-1')
+    expect(response.headers.get('Location')).toBe('/settings/data?export=6a1f2c3d-0000-4000-8000-000000000081')
   })
 
   it('starts no export for a caller who cannot export', async () => {
@@ -211,12 +211,15 @@ describe('handleDataAction', () => {
   })
 
   it('starts the import of an archive whose check passed for the caller', async () => {
-    checks.set('check-1', passedCheck(`1/imports/${ARCHIVE}.unitae`))
+    checks.set('6a1f2c3d-0000-4000-8000-0000000000c1', passedCheck(`1/imports/${ARCHIVE}.unitae`))
     const response = await settle(() =>
-      handleDataAction(post({ intent: 'confirm-import', archive: ARCHIVE, check: 'check-1' }), ADMIN),
+      handleDataAction(
+        post({ intent: 'confirm-import', archive: ARCHIVE, check: '6a1f2c3d-0000-4000-8000-0000000000c1' }),
+        ADMIN,
+      ),
     )
     expect(queued.map(job => job.data.storageKey)).toEqual([`1/imports/${ARCHIVE}.unitae`])
-    expect(response.headers.get('Location')).toBe('/settings/data?importJob=job-1')
+    expect(response.headers.get('Location')).toBe('/settings/data?importJob=6a1f2c3d-0000-4000-8000-000000000081')
   })
 
   it('refuses to import an archive whose check was never made', async () => {
@@ -234,32 +237,56 @@ describe('handleDataAction', () => {
   })
 
   it('refuses to import when the check failed', async () => {
-    checks.set('check-1', {
+    checks.set('6a1f2c3d-0000-4000-8000-0000000000c1', {
       ...passedCheck(`1/imports/${ARCHIVE}.unitae`),
       returnvalue: null,
       failedReason: 'boom',
       getState: async () => 'failed',
     })
-    await settle(() => handleDataAction(post({ intent: 'confirm-import', archive: ARCHIVE, check: 'check-1' }), ADMIN))
+    await settle(() =>
+      handleDataAction(
+        post({ intent: 'confirm-import', archive: ARCHIVE, check: '6a1f2c3d-0000-4000-8000-0000000000c1' }),
+        ADMIN,
+      ),
+    )
     expect(queued).toEqual([])
   })
 
   it('refuses to import an archive with a check made for another archive', async () => {
-    checks.set('check-1', passedCheck(`1/imports/6f1c2b0e-0000-4000-8000-000000000000.unitae`))
-    await settle(() => handleDataAction(post({ intent: 'confirm-import', archive: ARCHIVE, check: 'check-1' }), ADMIN))
+    checks.set(
+      '6a1f2c3d-0000-4000-8000-0000000000c1',
+      passedCheck(`1/imports/6f1c2b0e-0000-4000-8000-000000000000.unitae`),
+    )
+    await settle(() =>
+      handleDataAction(
+        post({ intent: 'confirm-import', archive: ARCHIVE, check: '6a1f2c3d-0000-4000-8000-0000000000c1' }),
+        ADMIN,
+      ),
+    )
     expect(queued).toEqual([])
   })
 
   it('refuses to import with a check of another account', async () => {
-    checks.set('check-1', { ...passedCheck(`1/imports/${ARCHIVE}.unitae`), data: { ...CHECK_DATA, userId: 99 } })
-    await settle(() => handleDataAction(post({ intent: 'confirm-import', archive: ARCHIVE, check: 'check-1' }), ADMIN))
+    checks.set('6a1f2c3d-0000-4000-8000-0000000000c1', {
+      ...passedCheck(`1/imports/${ARCHIVE}.unitae`),
+      data: { ...CHECK_DATA, userId: 99 },
+    })
+    await settle(() =>
+      handleDataAction(
+        post({ intent: 'confirm-import', archive: ARCHIVE, check: '6a1f2c3d-0000-4000-8000-0000000000c1' }),
+        ADMIN,
+      ),
+    )
     expect(queued).toEqual([])
   })
 
   it('starts no import for a caller who cannot import', async () => {
-    checks.set('check-1', passedCheck(`1/imports/${ARCHIVE}.unitae`))
+    checks.set('6a1f2c3d-0000-4000-8000-0000000000c1', passedCheck(`1/imports/${ARCHIVE}.unitae`))
     await settle(() =>
-      handleDataAction(post({ intent: 'confirm-import', archive: ARCHIVE, check: 'check-1' }), EXPORTER),
+      handleDataAction(
+        post({ intent: 'confirm-import', archive: ARCHIVE, check: '6a1f2c3d-0000-4000-8000-0000000000c1' }),
+        EXPORTER,
+      ),
     )
     expect(queued).toEqual([])
   })
@@ -278,7 +305,9 @@ describe('handleDataAction', () => {
     expect(storageKey).toMatch(UPLOADED_KEY)
     expect((await getFileBuffer(storageKey))?.equals(ARCHIVE_BYTES)).toBe(true)
     const archive = storageKey.slice('1/imports/'.length, -'.unitae'.length)
-    expect(response.headers.get('Location')).toBe(`/settings/data?import=${archive}&check=check-1`)
+    expect(response.headers.get('Location')).toBe(
+      `/settings/data?import=${archive}&check=6a1f2c3d-0000-4000-8000-0000000000c1`,
+    )
   })
 
   it('refuses a file that is not an archive before anything is stored or checked', async () => {

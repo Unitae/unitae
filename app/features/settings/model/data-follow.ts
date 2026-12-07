@@ -1,5 +1,9 @@
-// What the import and export page follows, as the page and its progress route both see it. Pure functions, shared
-// by the server (the route's answer) and the browser (the page's poll), so both agree on when the page is stale.
+// What the import and export page follows, as the page and its progress route both see it. Pure functions and types,
+// client-safe: the server projects its answer to this shape (toFollowView, in data-page-state.server.ts) and the
+// browser reads it, so both agree on when the page is stale.
+
+/** Where an archive's check stands. `ready` carries its summary on the server only, never in the poll. */
+export type ArchiveCheckState = 'ready' | 'checking' | 'not-started' | 'refused' | 'failed' | 'expired'
 
 export interface FollowedJobView {
   id: string
@@ -11,8 +15,11 @@ export interface FollowedJobView {
 export interface DataFollowView {
   exportJob: FollowedJobView | null
   importJob: FollowedJobView | null
-  check: { state: string } | null
+  check: { state: ArchiveCheckState } | null
 }
+
+/** The progress route's answer: the jobs, or `unavailable` when they could not be read this time. */
+export type FollowAnswer = DataFollowView | { unavailable: true }
 
 const FINAL_JOB_STATES = new Set(['completed', 'failed'])
 
@@ -25,6 +32,11 @@ export function followKey(view: DataFollowView): string {
 export function isFollowing(view: DataFollowView): boolean {
   const running = (job: FollowedJobView | null) => job !== null && !FINAL_JOB_STATES.has(job.state)
   return running(view.exportJob) || running(view.importJob) || view.check?.state === 'checking'
+}
+
+/** Whether an answer is the jobs themselves, rather than a poll that could not read them. */
+export function isFollowAnswer(answer: FollowAnswer): answer is DataFollowView {
+  return !('unavailable' in answer)
 }
 
 /** A job as the page shows it, with the progress the latest poll read for that same job. */

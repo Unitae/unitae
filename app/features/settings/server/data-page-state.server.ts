@@ -1,3 +1,4 @@
+import type { DataFollowView } from '~/features/settings/model/data-follow'
 import { Permission } from '~/shared/types/permission'
 import { type ArchiveCheck, readArchiveCheck } from './archive-check.server'
 import { getOwnedDataTransferJob } from './data-transfer.queries'
@@ -17,7 +18,11 @@ export interface FollowedJob {
   failedReason: string | null
 }
 
-/** The jobs the page follows, read for the caller: an archive's check, the export and the import under way. */
+/**
+ * The jobs the page follows, read for the caller: an archive's check, the export and the import under way. The
+ * congregation's transfers are shared by its administrators: a job is the caller's when it is in their congregation
+ * and of the right kind, not only when they started it. Another account's archive check reads as expired.
+ */
 export interface FollowedDataState {
   exportJob: FollowedJob | null
   importJob: FollowedJob | null
@@ -30,6 +35,16 @@ export interface FollowedDataState {
 export function dataRightsOf(permissions: Set<Permission>): DataPageRights {
   const canImport = permissions.has(Permission.CanImportCongregationData) && permissions.has(Permission.CanDoAnything)
   return { canExport: permissions.has(Permission.CanExportCongregationData), canImport }
+}
+
+/** The poll's answer: the jobs the page follows, with only what the page keeps current (no failure reasons). */
+export function toFollowView(followed: FollowedDataState): DataFollowView {
+  const view = (job: FollowedJob | null) => (job ? { id: job.id, state: job.state, progress: job.progress } : null)
+  return {
+    exportJob: view(followed.exportJob),
+    importJob: view(followed.importJob),
+    check: followed.check ? { state: followed.check.state } : null,
+  }
 }
 
 async function followedJob(
