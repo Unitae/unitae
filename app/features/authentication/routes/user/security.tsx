@@ -133,12 +133,15 @@ async function proveCurrentTwoFactor(userId: number, code: unknown): Promise<'ok
   return 'ok'
 }
 
-async function setupStep(actor: Actor, secret: string, error?: string) {
+async function setupStep(actor: Actor, secret: string, error?: string, headers?: HeadersInit) {
   const qrDataUrl = await QRCode.toDataURL(buildOtpAuthUri(actor.email, secret))
-  return data<TwoFactorResult>({ ok: false, setup: { secret, qrDataUrl }, error }, error ? 400 : 200)
+  return data<TwoFactorResult>(
+    { ok: false, setup: { secret, qrDataUrl }, error },
+    { status: error ? 400 : 200, headers },
+  )
 }
 
-async function startTwoFactor(context: ActionContext, actor: Actor, formData: FormData) {
+async function startTwoFactor(context: ActionContext, session: Session, actor: Actor, formData: FormData) {
   // Re-enrolling regenerates the secret and resets `twoFactorEnabledAt` to null, which disarms the login gate.
   // So when it is already on, require proof of the current factor first — otherwise a hijacked session could
   // silently switch it off, defeating the guarantee the 'disable' intent enforces.
@@ -149,8 +152,23 @@ async function startTwoFactor(context: ActionContext, actor: Actor, formData: Fo
       return data<TwoFactorResult>({ ok: false, error: m.auth_2fa_challenge_rate_limit_error() }, 400)
     if (proof === 'wrong') return data<TwoFactorResult>({ ok: false, error: m.account_2fa_wrong_code() }, 400)
   }
-  const { secret } = await withScopeFromContext(context, db => startTwoFactorEnrollment(db, actor.id, actor.email))
-  return setupStep(actor, secret)
+  const { secret, disarmed } = await withScopeFromContext(context, db =>
+    startTwoFactorEnrollment(db, actor.id, actor.email),
+  )
+  if (!disarmed) return setupStep(actor, secret)
+
+  // Restarting an enabled account disarmed its second step: it is handled as turning it off. The other sessions
+  // ended with the write, this one stays signed in, the audit entry is the same, and the owner is told.
+  audit({
+    action: AuditAction.TwoFactorDisabled,
+    congregationId: actor.congregationId,
+    actorId: actor.id,
+    entityType: 'User',
+    entityId: actor.id,
+  })
+  await establishAuthenticatedSession(session, actor.id)
+  await sendTwoFactorChangedEmail(actor.id, 'disabled')
+  return setupStep(actor, secret, undefined, { 'Set-Cookie': await commitSession(session) })
 }
 
 async function confirmTwoFactor(context: ActionContext, session: Session, actor: Actor, formData: FormData) {
@@ -202,7 +220,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   if (intent === 'password') return changePassword(context, session, actor, formData)
   if (intent === 'sign-out-others') return signOutOthers(session, actor)
-  if (intent === 'start') return startTwoFactor(context, actor, formData)
+  if (intent === 'start') return startTwoFactor(context, session, actor, formData)
   if (intent === 'confirm') return confirmTwoFactor(context, session, actor, formData)
   if (intent === 'disable') return disableTwoFactorFor(context, session, actor, formData)
   return redirect('/me/security')
