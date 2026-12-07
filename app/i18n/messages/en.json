@@ -282,7 +282,7 @@
     "auth_password_forgot_sent_hint": "Nothing after a few minutes? Check your spam folder, or try again.",
     "auth_password_forgot_other_address": "Use another address",
     "auth_email_send_error": "Unable to send the email. Please try again.",
-    "auth_password_forgot_unavailable_error": "The service is temporarily unavailable. Please try again in a few minutes.",
+    "auth_service_unavailable_error": "The service is temporarily unavailable. Please try again in a few minutes.",
     "auth_email_send_warning_user_created": "The user was created but the email could not be sent. You can retry via the password reset button.",
     "auth_password_reset_page_title": "Choose a new password",
     "auth_password_reset_account": "Account",

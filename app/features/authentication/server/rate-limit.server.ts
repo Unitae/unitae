@@ -46,6 +46,15 @@ const twoFactorKey = (userId: number) => `two_factor_fail:user:${userId}`
 const PASSWORD_CHANGE_MAX = limitFromEnv(process.env.PASSWORD_CHANGE_RATE_LIMIT_MAX, 5)
 const passwordChangeKey = (userId: number) => `password_change_fail:user:${userId}`
 
+/**
+ * Why a guard refused: `rate-limited` when the budget is spent, `unavailable` when the Redis call failed (unreachable
+ * or timed out). Callers keep them apart, so an outage is never shown as too many attempts.
+ */
+export type RateLimitReason = 'rate-limited' | 'unavailable'
+
+/** The answer of an attempt guard: `{ limited: false }` to go on, or the reason it refused. */
+export type RateLimitGate = { limited: false } | { limited: true; reason: RateLimitReason }
+
 // Atomic increment-and-check: INCR the counter and, on the first hit of a new
 // window, set its TTL — in one round trip so a concurrent burst cannot slip past a
 // separate GET/INCR (the TOCTOU the old limiter had). Returns the post-increment
@@ -77,14 +86,14 @@ async function incrementAndCount(key: string, ttlSeconds = WINDOW_SECONDS): Prom
  * Gate a login attempt BEFORE the expensive credential check. Atomically counts the
  * attempt against a per-IP limit and a global limit. Fails CLOSED: if Redis is
  * unreachable we cannot enforce the limit, so we deny rather than silently allow
- * brute forcing during an outage.
+ * brute forcing during an outage. The outage is reported as `unavailable`, not as a limit.
  */
-export async function guardLoginAttempt(ip: string | undefined): Promise<{ limited: boolean }> {
+export async function guardLoginAttempt(ip: string | undefined): Promise<RateLimitGate> {
   try {
     const ipCount = await incrementAndCount(loginIpKey(ip))
     if (ipCount > LOGIN_IP_MAX) {
       logger.warn('Login blocked: per-IP rate limit exceeded', { ip })
-      return { limited: true }
+      return { limited: true, reason: 'rate-limited' }
     }
 
     // Short-circuit keeps one IP's contribution to the global counter capped at
@@ -92,13 +101,13 @@ export async function guardLoginAttempt(ip: string | undefined): Promise<{ limit
     const globalCount = await incrementAndCount(LOGIN_GLOBAL_KEY)
     if (globalCount > LOGIN_GLOBAL_MAX) {
       logger.warn('Login blocked: global rate limit exceeded')
-      return { limited: true }
+      return { limited: true, reason: 'rate-limited' }
     }
 
     return { limited: false }
   } catch (error) {
-    logger.error('Login rate limit check failed, denying request (fail-closed)', { error })
-    return { limited: true }
+    logger.error('Login rate limit check failed, denying request (fail-closed)', { ip, error })
+    return { limited: true, reason: 'unavailable' }
   }
 }
 
@@ -116,18 +125,18 @@ export async function releaseLoginAttempt(ip: string | undefined): Promise<void>
  * Gate a TOTP challenge attempt BEFORE verifying the code. Atomically counts the
  * attempt against a per-account limit. Fails CLOSED like `guardLoginAttempt`.
  */
-export async function guardTwoFactorAttempt(userId: number): Promise<{ limited: boolean }> {
+export async function guardTwoFactorAttempt(userId: number): Promise<RateLimitGate> {
   try {
     const count = await incrementAndCount(twoFactorKey(userId))
     if (count > TWO_FACTOR_MAX) {
       logger.warn('Two-factor challenge blocked: per-account rate limit exceeded', { userId })
-      return { limited: true }
+      return { limited: true, reason: 'rate-limited' }
     }
 
     return { limited: false }
   } catch (error) {
-    logger.error('Two-factor rate limit check failed, denying request (fail-closed)', { error })
-    return { limited: true }
+    logger.error('Two-factor rate limit check failed, denying request (fail-closed)', { userId, error })
+    return { limited: true, reason: 'unavailable' }
   }
 }
 
@@ -135,18 +144,18 @@ export async function guardTwoFactorAttempt(userId: number): Promise<{ limited: 
  * Gate the current-password check of a signed-in password change BEFORE it is verified. Counted per
  * account, like the TOTP challenge. Fails CLOSED like `guardLoginAttempt`.
  */
-export async function guardPasswordChangeAttempt(userId: number): Promise<{ limited: boolean }> {
+export async function guardPasswordChangeAttempt(userId: number): Promise<RateLimitGate> {
   try {
     const count = await incrementAndCount(passwordChangeKey(userId))
     if (count > PASSWORD_CHANGE_MAX) {
       logger.warn('Password change blocked: per-account rate limit exceeded', { userId })
-      return { limited: true }
+      return { limited: true, reason: 'rate-limited' }
     }
 
     return { limited: false }
   } catch (error) {
-    logger.error('Password change rate limit check failed, denying request (fail-closed)', { error })
-    return { limited: true }
+    logger.error('Password change rate limit check failed, denying request (fail-closed)', { userId, error })
+    return { limited: true, reason: 'unavailable' }
   }
 }
 
@@ -172,11 +181,9 @@ export async function releaseTwoFactorAttempts(userId: number): Promise<void> {
  * Gate a password-reset request BEFORE looking the address up, so unknown addresses consume the
  * same budget as real ones (otherwise the limit itself would reveal which addresses have an
  * account). Counts the request per client, then per address in a window, then per address per day.
- * Fails CLOSED like `guardLoginAttempt`; the caller shows the same message either way.
+ * Fails CLOSED like `guardLoginAttempt`.
  */
-export type PasswordResetGuard = { limited: false } | { limited: true; reason: 'rate-limited' | 'unavailable' }
-
-export async function guardPasswordResetRequest(email: string, ip: string | undefined): Promise<PasswordResetGuard> {
+export async function guardPasswordResetRequest(email: string, ip: string | undefined): Promise<RateLimitGate> {
   const address = email.toLowerCase()
   if (ip == null) {
     // Every such request shares one per-client bucket, so the proxy setup needs attention.
@@ -197,7 +204,7 @@ export async function guardPasswordResetRequest(email: string, ip: string | unde
     }
     return { limited: false }
   } catch (error) {
-    logger.error('Password reset rate limit check failed, denying request (fail-closed)', { error })
+    logger.error('Password reset rate limit check failed, denying request (fail-closed)', { ip, error })
     return { limited: true, reason: 'unavailable' }
   }
 }

@@ -54,11 +54,11 @@ The database connection is configured in `prisma.config.ts`, not in `schema.pris
 | `REDIS_PORT`     | `6379`      | Redis port                                               |
 | `REDIS_PASSWORD` | —           | Redis password. Required in production                   |
 
-Redis is used for the BullMQ job queue and login rate limiting.
+Redis is used for the BullMQ job queue and authentication rate limiting.
 
 ## Rate Limiting
 
-Authentication rate limiting is backed by Redis (via a fail-fast `redisRateLimit` client). Login is keyed on the client IP plus an instance-wide global counter — **never** on the target email — so no one can lock out a specific account. All windows are 15 minutes.
+Authentication rate limiting is backed by Redis (via a fail-fast `redisRateLimit` client). Login is keyed on the client IP plus an instance-wide global counter — **never** on the target email — so no one can lock out a specific account. All windows are 15 minutes. When Redis cannot be reached, sign-in, two-step verification, password changes and password resets are refused, and the page says the service is temporarily unavailable rather than that there were too many attempts.
 
 | Variable                         | Default | Description                                                                                                                                                          |
 | -------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

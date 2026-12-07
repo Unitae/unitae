@@ -80,6 +80,8 @@ const { action } = await import('./security')
 const m = await import('~/i18n/paraglide/messages')
 const { getTwoFactorStatus } = await import('~/features/authentication/server/two-factor-status.server')
 const { startTwoFactorEnrollment } = await import('~/features/authentication/server/start-two-factor-enrollment.server')
+const { redisRateLimit } = await import('~/shared/infra/redis.server')
+const { verifyTwoFactorChallenge } = await import('~/features/authentication/server/verify-two-factor-challenge.server')
 
 const NEW_PASSWORD = 'Nouveau-mot-de-passe-42'
 
@@ -175,3 +177,89 @@ describe('restarting the second step on an enabled account', () => {
     expect(sent).toEqual(['disabled'])
   })
 })
+
+describe('a Redis outage is not reported as too many attempts', () => {
+  beforeEach(() => {
+    vi.mocked(verifyTwoFactorChallenge).mockResolvedValue(true)
+    vi.mocked(getTwoFactorStatus).mockResolvedValue({ enabled: false, enabledAt: null } as never)
+  })
+
+  it('a password change during an outage answers 503 with the outage message, and leaves the password unchanged', async () => {
+    vi.mocked(redisRateLimit.eval).mockRejectedValueOnce(new Error('connection refused'))
+
+    const response = await changePassword('Ancien-mot-de-passe-1')
+
+    expect(response.status).toBe(503)
+    expect(refusedWith(response, m.auth_service_unavailable_error())).toBe(true)
+    expect(refusedWith(response, m.account_password_rate_limit_error())).toBe(false)
+    expect(account.password).toBe('Ancien-mot-de-passe-1')
+  })
+
+  it('restarting the second step on an enabled account during an outage answers 503, with no new secret', async () => {
+    vi.mocked(getTwoFactorStatus).mockResolvedValue({ enabled: true, enabledAt: new Date() } as never)
+    vi.mocked(redisRateLimit.eval).mockRejectedValueOnce(new Error('connection refused'))
+
+    const response = await twoFactorIntent('start', '123456')
+
+    expect(response.status).toBe(503)
+    expect(refusedWith(response, m.auth_service_unavailable_error())).toBe(true)
+    expect(refusedWith(response, m.auth_2fa_challenge_rate_limit_error())).toBe(false)
+    expect(refusedWith(response, 'JBSWY3DPEHPK3PXP')).toBe(false)
+  })
+
+  it('turning the second step off during an outage answers 503, and turns nothing off', async () => {
+    vi.mocked(getTwoFactorStatus).mockResolvedValue({ enabled: true, enabledAt: new Date() } as never)
+    vi.mocked(redisRateLimit.eval).mockRejectedValueOnce(new Error('connection refused'))
+
+    const response = await twoFactorIntent('disable', '123456')
+
+    expect(response.status).toBe(503)
+    expect(refusedWith(response, m.auth_service_unavailable_error())).toBe(true)
+    expect(refusedWith(response, m.auth_2fa_challenge_rate_limit_error())).toBe(false)
+    expect(sent).toEqual([])
+  })
+})
+
+describe('the second step is limited per account, for disabling and restarting', () => {
+  beforeEach(() => {
+    vi.mocked(getTwoFactorStatus).mockResolvedValue({ enabled: true, enabledAt: new Date() } as never)
+  })
+
+  it('after five wrong codes, disabling with the right code says too many attempts and turns nothing off', async () => {
+    vi.mocked(verifyTwoFactorChallenge).mockResolvedValue(false)
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const response = await twoFactorIntent('disable', '000000')
+      expect(refusedWith(response, m.account_2fa_wrong_code())).toBe(true)
+    }
+
+    vi.mocked(verifyTwoFactorChallenge).mockResolvedValue(true)
+    const sixth = await twoFactorIntent('disable', '123456')
+
+    expect(sixth.status).toBe(400)
+    expect(refusedWith(sixth, m.auth_2fa_challenge_rate_limit_error())).toBe(true)
+    expect(sent).toEqual([])
+  })
+
+  it('after five wrong codes, restarting with the right code says too many attempts, and gives no new secret', async () => {
+    vi.mocked(verifyTwoFactorChallenge).mockResolvedValue(false)
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await twoFactorIntent('start', '000000')
+    }
+
+    vi.mocked(verifyTwoFactorChallenge).mockResolvedValue(true)
+    const sixth = await twoFactorIntent('start', '123456')
+
+    expect(sixth.status).toBe(400)
+    expect(refusedWith(sixth, m.auth_2fa_challenge_rate_limit_error())).toBe(true)
+    expect(refusedWith(sixth, 'JBSWY3DPEHPK3PXP')).toBe(false)
+  })
+})
+
+function twoFactorIntent(intent: 'start' | 'disable', code: string) {
+  return outcome(() =>
+    action({
+      request: formRequest('https://unitae.example.test/me/security', { intent, code }),
+      context: routeContext([], { id: 7, congregationId: 1 }),
+    } as never),
+  )
+}

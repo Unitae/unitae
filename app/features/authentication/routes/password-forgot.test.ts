@@ -74,6 +74,6 @@ describe('password-forgot action', () => {
 
     await forgot('someone@example.com', '203.0.113.77')
 
-    expect(flashes).toEqual([{ kind: 'error', message: m.auth_password_forgot_unavailable_error() }])
+    expect(flashes).toEqual([{ kind: 'error', message: m.auth_service_unavailable_error() }])
   })
 })

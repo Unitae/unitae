@@ -9,7 +9,11 @@ import {
   buildTwoFactorChallengeUrl,
   resolvePostLoginRedirect,
 } from '~/features/authentication/server/post-login-redirect.server'
-import { guardLoginAttempt, releaseLoginAttempt } from '~/features/authentication/server/rate-limit.server'
+import {
+  guardLoginAttempt,
+  type RateLimitReason,
+  releaseLoginAttempt,
+} from '~/features/authentication/server/rate-limit.server'
 import {
   commitSession,
   destroySession,
@@ -31,6 +35,12 @@ import { getClientIp } from '~/shared/utils/get-client-ip'
 import { safeRedirectUrl } from '~/shared/utils/safe-redirect.server'
 import { cn } from '~/shared/utils/utils'
 import type { Route } from './+types/login'
+
+// Every reason a guard can refuse has its own message: adding one fails to compile here until it is worded.
+const LOGIN_GATE_MESSAGE: Record<RateLimitReason, () => string> = {
+  'rate-limited': m.auth_login_rate_limit_error,
+  unavailable: m.auth_service_unavailable_error,
+}
 
 export const meta: Route.MetaFunction = () => {
   return [{ title: `${m.auth_login_page_title()} - Unitae` }]
@@ -146,9 +156,9 @@ export async function action({ request }: Route.ActionArgs) {
   const { email: username, password } = submission.value
 
   const clientIp = getClientIp(request)
-  const { limited } = await guardLoginAttempt(clientIp)
-  if (limited) {
-    session.flash('error', m.auth_login_rate_limit_error())
+  const gate = await guardLoginAttempt(clientIp)
+  if (gate.limited) {
+    session.flash('error', LOGIN_GATE_MESSAGE[gate.reason]())
 
     return redirect(loginUrl, {
       headers: { 'Set-Cookie': await commitSession(session) },

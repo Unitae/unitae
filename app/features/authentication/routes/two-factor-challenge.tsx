@@ -8,7 +8,11 @@ import {
   buildTwoFactorChallengeUrl,
   resolvePostLoginRedirect,
 } from '~/features/authentication/server/post-login-redirect.server'
-import { guardTwoFactorAttempt, releaseTwoFactorAttempts } from '~/features/authentication/server/rate-limit.server'
+import {
+  guardTwoFactorAttempt,
+  type RateLimitReason,
+  releaseTwoFactorAttempts,
+} from '~/features/authentication/server/rate-limit.server'
 import {
   commitSession,
   destroySession,
@@ -26,6 +30,12 @@ import { CodeInput } from '~/shared/ui/CodeInput'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { safeRedirectUrl } from '~/shared/utils/safe-redirect.server'
 import type { Route } from './+types/two-factor-challenge'
+
+// Every reason a guard can refuse has its own message: adding one fails to compile here until it is worded.
+const CHALLENGE_GATE_MESSAGE: Record<RateLimitReason, () => string> = {
+  'rate-limited': m.auth_2fa_challenge_rate_limit_error,
+  unavailable: m.auth_service_unavailable_error,
+}
 
 export const meta: Route.MetaFunction = () => {
   return [{ title: `${m.auth_2fa_challenge_page_title()} - Unitae` }]
@@ -136,9 +146,9 @@ export async function action({ request }: Route.ActionArgs) {
 
   const urlCongregation = await resolveCongregationFromRequest(request)
 
-  const { limited } = await guardTwoFactorAttempt(pendingId)
-  if (limited) {
-    session.flash('error', m.auth_2fa_challenge_rate_limit_error())
+  const gate = await guardTwoFactorAttempt(pendingId)
+  if (gate.limited) {
+    session.flash('error', CHALLENGE_GATE_MESSAGE[gate.reason]())
     return redirect(challengeUrl, { headers: { 'Set-Cookie': await commitSession(session) } })
   }
 

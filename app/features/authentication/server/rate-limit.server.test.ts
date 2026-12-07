@@ -54,7 +54,7 @@ describe('guardLoginAttempt', () => {
 
     const result = await guardLoginAttempt('203.0.113.7')
 
-    expect(result).toEqual({ limited: true })
+    expect(result).toEqual({ limited: true, reason: 'rate-limited' })
   })
 
   it('does not touch the global counter once the per-IP limit is exceeded', async () => {
@@ -71,7 +71,7 @@ describe('guardLoginAttempt', () => {
 
     const result = await guardLoginAttempt('203.0.113.7')
 
-    expect(result).toEqual({ limited: true })
+    expect(result).toEqual({ limited: true, reason: 'rate-limited' })
   })
 
   it('fails closed (blocks) when Redis is unavailable', async () => {
@@ -79,7 +79,7 @@ describe('guardLoginAttempt', () => {
 
     const result = await guardLoginAttempt('203.0.113.7')
 
-    expect(result).toEqual({ limited: true })
+    expect(result).toEqual({ limited: true, reason: 'unavailable' })
   })
 
   it('buckets a missing IP under a shared "unknown" key', async () => {
@@ -137,7 +137,7 @@ describe('guardTwoFactorAttempt', () => {
   it('blocks the attempt when the per-account count exceeds the limit', async () => {
     vi.mocked(redis.eval).mockResolvedValueOnce(6)
 
-    expect(await guardTwoFactorAttempt(42)).toEqual({ limited: true })
+    expect(await guardTwoFactorAttempt(42)).toEqual({ limited: true, reason: 'rate-limited' })
   })
 
   it('keys the counter on the pending account', async () => {
@@ -151,7 +151,7 @@ describe('guardTwoFactorAttempt', () => {
   it('fails closed (blocks) when Redis is unavailable', async () => {
     vi.mocked(redis.eval).mockRejectedValue(new Error('Redis down'))
 
-    expect(await guardTwoFactorAttempt(42)).toEqual({ limited: true })
+    expect(await guardTwoFactorAttempt(42)).toEqual({ limited: true, reason: 'unavailable' })
   })
 })
 
@@ -217,7 +217,7 @@ describe('guardPasswordChangeAttempt', () => {
   it('fails closed (blocks) when Redis is unavailable', async () => {
     vi.mocked(redis.eval).mockRejectedValueOnce(new Error('redis down'))
 
-    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: true })
+    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: true, reason: 'unavailable' })
   })
 })
 
@@ -303,24 +303,28 @@ describe('guardPasswordResetRequest', () => {
   })
 
   it('caps one address at twenty requests a day, then frees it the next day', async () => {
-    let granted = 0
+    const results: Array<{ limited: boolean; reason?: string }> = []
     for (let window = 0; window < 8; window++) {
-      for (let i = 0; i < 3; i++) if (await allowed('victim@example.com', `192.0.2.${window}`)) granted++
+      for (let i = 0; i < 3; i++)
+        results.push(await guardPasswordResetRequest('victim@example.com', `192.0.2.${window}`))
       advanceMinutes(16)
     }
-    expect(granted).toBe(20)
+
+    expect(results.slice(0, 20).every(result => !result.limited)).toBe(true)
+    // The 21st request of the day is refused by the daily cap, not the 15-minute one (its window still has room).
+    expect(results[20]).toEqual({ limited: true, reason: 'rate-limited' })
 
     advanceMinutes(24 * 60)
-    expect(await allowed('victim@example.com', '192.0.2.200')).toBe(true)
+    expect(await guardPasswordResetRequest('victim@example.com', '192.0.2.200')).toEqual({ limited: false })
   })
 
   it('caps one client at ten requests in 15 minutes, whatever the addresses', async () => {
-    const results: boolean[] = []
-    for (let i = 0; i < 11; i++) results.push(await allowed(`person${i}@example.com`, '203.0.113.7'))
+    const results: Array<{ limited: boolean; reason?: string }> = []
+    for (let i = 0; i < 11; i++) results.push(await guardPasswordResetRequest(`person${i}@example.com`, '203.0.113.7'))
 
-    expect(results.slice(0, 10).every(Boolean)).toBe(true)
-    expect(results[10]).toBe(false)
-    expect(await allowed('someone@example.com', '198.51.100.9')).toBe(true)
+    expect(results.slice(0, 10).every(result => !result.limited)).toBe(true)
+    expect(results[10]).toEqual({ limited: true, reason: 'rate-limited' })
+    expect(await guardPasswordResetRequest('someone@example.com', '198.51.100.9')).toEqual({ limited: false })
   })
 
   it('fails closed and says the service is unavailable when Redis is down', async () => {

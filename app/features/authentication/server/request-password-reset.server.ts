@@ -12,18 +12,17 @@ import { sendResetAccountPasswordEmail } from './send-reset-account-password-ema
 export type RequestPasswordResetResult =
   | { status: 'rate-limited' }
   | { status: 'unavailable' }
-  | { status: 'no-user' }
   | { status: 'processed' }
 
 /**
- * Orchestrates a password-reset request. The caller flashes the same success message
- * for every result — a client must not be able to tell a known email from an unknown
- * one. Only `unavailable` (the limiter could not be reached, decided before any lookup)
- * is allowed to diverge; the caller decides how to surface that.
+ * Orchestrates a password-reset request. The caller flashes the same success message for every result, so a client
+ * cannot tell a known email from an unknown one. Only `unavailable` (the limiter could not be reached) and
+ * `rate-limited` are allowed to diverge, and both are decided before anything depends on the address.
  *
- * To keep the happy path non-enumerable, the attempt is counted BEFORE the
- * user-existence check, so unknown emails also consume the reset budget (otherwise the
- * presence/absence of rate-limiting itself leaks which emails belong to real accounts).
+ * The attempt is counted BEFORE anything depends on whether the address has an account, so unknown emails consume
+ * the same reset budget (otherwise the presence or absence of rate-limiting would reveal which addresses belong to
+ * accounts). The answer does not wait for the rest: the account lookup, the token and the e-mail run after it, so the
+ * reply's timing does not reveal whether the address exists. A failure there is logged, and the person asks again.
  */
 export async function requestPasswordReset(
   email: string,
@@ -37,41 +36,56 @@ export async function requestPasswordReset(
     return { status: guard.reason }
   }
 
-  const user = await db.userAccount.findFirst({
-    where: { email: emailStr },
-    include: { member: { select: { firstname: true } } },
-  })
-
-  if (user == null) {
-    return { status: 'no-user' }
-  }
-
-  // Keep any link already sent: a new request must not cancel the one the user may be opening.
-  const token = await createPasswordResetToken(user.id, undefined, { keepPending: true })
-  const congregation = await resolveCongregation(user.congregationId)
-  // Not awaited: the mail server's reply time must not tell a known address from an unknown one. A send that fails
-  // is logged by sendResetAccountPasswordEmail; what fails before it (its lookups) is logged here, and the person
-  // asks again.
-  sendResetAccountPasswordEmail(
-    user.id,
-    createElement(ResetPassword, {
-      email: user.email,
-      firstname: displayFirstname(user) ?? undefined,
-      token,
-      baseUrl: congregation.baseUrl,
-      platformName: congregation.displayName,
-    }),
-  ).catch(error => {
-    logger.error('Password reset e-mail failed before sending', { userId: user.id, error })
-  })
-
-  audit({
-    action: AuditAction.PasswordResetRequested,
-    congregationId: user.congregationId,
-    actorId: user.id,
-    entityType: 'User',
-    entityId: user.id,
-  })
-
+  void sendResetIfAccountExists(emailStr)
   return { status: 'processed' }
+}
+
+type ResetStep = 'lookup' | 'token' | 'congregation' | 'send'
+
+/**
+ * Runs after the answer, from `requestPasswordReset`: never await it on the request path. It does not throw; every
+ * failure is logged with the step it reached and what is known of the request.
+ */
+async function sendResetIfAccountExists(emailStr: string): Promise<void> {
+  let step: ResetStep = 'lookup'
+  let userId: number | undefined
+  try {
+    const user = await db.userAccount.findFirst({
+      where: { email: emailStr },
+      include: { member: { select: { firstname: true } } },
+    })
+    if (user == null) return
+    userId = user.id
+
+    // Keep any link already sent: a new request must not cancel the one the user may be opening.
+    step = 'token'
+    const token = await createPasswordResetToken(user.id, undefined, { keepPending: true })
+    // Recorded once the token exists and before the e-mail goes out, so a failed send does not lose the request.
+    audit({
+      action: AuditAction.PasswordResetRequested,
+      congregationId: user.congregationId,
+      actorId: user.id,
+      entityType: 'User',
+      entityId: user.id,
+    })
+
+    step = 'congregation'
+    const congregation = await resolveCongregation(user.congregationId)
+
+    step = 'send'
+    const sent = await sendResetAccountPasswordEmail(
+      user.id,
+      createElement(ResetPassword, {
+        email: user.email,
+        firstname: displayFirstname(user) ?? undefined,
+        token,
+        baseUrl: congregation.baseUrl,
+        platformName: congregation.displayName,
+      }),
+    )
+    // The sender logs its own send failures; false here also covers an account that vanished between the lookups.
+    if (!sent) logger.warn('Password reset e-mail not sent', { userId: user.id })
+  } catch (error) {
+    logger.error('Password reset request failed after the answer', { email: emailStr, userId, step, error })
+  }
 }
