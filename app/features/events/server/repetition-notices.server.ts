@@ -1,6 +1,5 @@
 import { dayNameInSentence } from '~/features/events/model/day-label'
 import { assignmentLines } from '~/features/events/model/part-rooms'
-import { type RuleAssignees, readRuleAssignees } from '~/features/events/model/rule-values'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import {
   type MovedAssignment,

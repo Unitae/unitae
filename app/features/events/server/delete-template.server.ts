@@ -36,7 +36,7 @@ export async function deleteTemplate(
   templateId: number,
   ctx: DeleteContext,
 ): Promise<DeleteTemplateResult> {
-  const { congregationId, actorId, timeZone, now } = ctx
+  const { congregationId, actorId, timeZone } = ctx
   const where = { id: templateId, congregationId }
   if ((await db.eventTemplate.count({ where })) === 0) return { ok: false, reason: 'not-found' }
   await lockTemplates(db, [templateId], congregationId)

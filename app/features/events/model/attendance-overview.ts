@@ -1,5 +1,5 @@
 import { isEntryOpen } from '~/features/events/model/attendance-access'
-import { type AttendanceKind, countsInAverages } from '~/features/events/model/attendance-kind.type'
+import { countsInAverages } from '~/features/events/model/attendance-kind.type'
 import {
   type AttendanceMeeting,
   averageOf,

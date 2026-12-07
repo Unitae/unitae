@@ -1170,8 +1170,6 @@ describe('legacy direct-grant archives', () => {
       )
 
       const mod = await import('./import-congregation.server')
-      const allPermissions = await testDb.permission.findMany({ select: { id: true, key: true } })
-      const permissionKeyToId = new Map(allPermissions.map(p => [p.key, p.id]))
       const idMap = new EntityIdMap()
       const loadedZip = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer' }))
 
@@ -1238,8 +1236,6 @@ describe('legacy direct-grant archives', () => {
       )
 
       const mod = await import('./import-congregation.server')
-      const allPermissions = await testDb.permission.findMany({ select: { id: true, key: true } })
-      const permissionKeyToId = new Map(allPermissions.map(p => [p.key, p.id]))
       const idMap = new EntityIdMap()
       const loadedZip = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer' }))
 
@@ -1323,8 +1319,6 @@ describe.skip('v1.0 archive backward compatibility', () => {
       const buffer = await zip.generateAsync({ type: 'nodebuffer' })
 
       const mod = await import('./import-congregation.server')
-      const allPermissions = await testDb.permission.findMany({ select: { id: true, key: true } })
-      const permissionKeyToId = new Map(allPermissions.map(p => [p.key, p.id]))
       const idMap = new EntityIdMap()
       const loadedZip = await JsZip.loadAsync(buffer)
 
