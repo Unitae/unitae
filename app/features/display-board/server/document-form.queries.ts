@@ -2,6 +2,7 @@ import { readState, replacementDate } from '~/features/display-board/model/read-
 import { listBoardReaders, sectionAudience } from '~/features/display-board/server/board-audience.queries'
 import type { PdfBoardCard } from '~/features/display-board/server/board-home.queries'
 import { countReads } from '~/features/display-board/server/board-management.queries'
+import { buildSectionVisibilityFilter } from '~/features/display-board/server/section-visibility.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 export interface DocumentVersionRow {
@@ -131,13 +132,26 @@ export async function loadPdfForm(
   }
 }
 
-/** The file of one version of a document, to download it: its own file, not the current one. */
+/**
+ * The file of one version of a document, to download it: its own file, not the current one. Same section
+ * rule as the viewer, thumbnail and PDF: a section the person cannot see gives nothing.
+ */
 export async function findVersionFile(
   db: TransactionClient,
-  { documentId, versionId, congregationId }: { documentId: number; versionId: number; congregationId: number },
+  {
+    documentId,
+    versionId,
+    congregationId,
+    userId,
+  }: { documentId: number; versionId: number; congregationId: number; userId: number },
 ) {
   const version = await db.boardDocumentVersion.findFirst({
-    where: { id: versionId, documentId, congregationId },
+    where: {
+      id: versionId,
+      documentId,
+      congregationId,
+      document: { section: await buildSectionVisibilityFilter(db, userId, congregationId) },
+    },
     select: { uri: true, versionNumber: true, document: { select: { title: true } } },
   })
   if (version == null) return null
