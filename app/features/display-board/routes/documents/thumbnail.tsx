@@ -42,7 +42,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
       status: 200,
       headers: {
         'Content-Type': 'image/png',
-        'Cache-Control': 'public, max-age=86400',
+        'Cache-Control': 'private, max-age=86400',
       },
     })
   })
