@@ -1,11 +1,10 @@
 import { Kbd } from '@unitae/ui'
 import { Search } from 'lucide-react'
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Outlet } from 'react-router'
 import type { TrialBannerInfo } from '~/shared/domain/trial-status'
 import { AppSidebar, type AppSidebarPermissions } from '~/shared/ui/AppSidebar'
 import { BottomTabBar } from '~/shared/ui/BottomTabBar'
-import { CommandPalette } from '~/shared/ui/CommandPalette'
 import { MobileHeader } from '~/shared/ui/MobileHeader'
 import { MoreMenuSheet } from '~/shared/ui/MoreMenuSheet'
 import { NavigationProgress } from '~/shared/ui/NavigationProgress'
@@ -39,6 +38,10 @@ interface AppLayoutProps {
  * bottom tab bar (+ "Plus" sheet for responsibility-holders); at md+ the
  * sidebar is the only chrome.
  */
+const CommandPalette = lazy(() =>
+  import('~/shared/ui/CommandPalette').then(module => ({ default: module.CommandPalette })),
+)
+
 export function AppLayout({
   permissions,
   congregationName,
@@ -51,6 +54,11 @@ export function AppLayout({
 }: AppLayoutProps) {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  // The palette loads on its first opening; after that it stays mounted so its closing animation still runs.
+  const [commandPaletteMounted, setCommandPaletteMounted] = useState(false)
+  useEffect(() => {
+    if (commandPaletteOpen) setCommandPaletteMounted(true)
+  }, [commandPaletteOpen])
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -115,7 +123,11 @@ export function AppLayout({
         <MoreMenuSheet permissions={permissions} open={moreOpen} onOpenChange={setMoreOpen} />
       )}
       <Toaster position="top-right" />
-      <CommandPalette permissions={permissions} open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen} />
+      {commandPaletteMounted && (
+        <Suspense fallback={null}>
+          <CommandPalette permissions={permissions} open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen} />
+        </Suspense>
+      )}
     </SidebarProvider>
   )
 }
