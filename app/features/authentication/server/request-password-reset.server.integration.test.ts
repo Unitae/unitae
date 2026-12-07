@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
+import { AuditAction, flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { unscopedDb } from '~/shared/infra/db.server'
 import { redis, redisRateLimit } from '~/shared/infra/redis.server'
 
@@ -80,14 +80,18 @@ describe('requestPasswordReset (integration)', () => {
     expect(statuses).toEqual(['processed', 'processed', 'processed', 'rate-limited'])
   })
 
-  // A second request must not cancel the link the user may already be opening.
-  it('keeps the first link pending when the user asks for another one', async () => {
+  // A second request must not cancel the link the user may already be opening. The token and the audit entry of
+  // each request are written after the answer, so the test waits for both before the suite cleans up.
+  it('keeps the first link pending, and audits each request, when the user asks again', async () => {
     await requestPasswordReset(KNOWN_EMAIL, KNOWN_CLIENT)
     await requestPasswordReset(KNOWN_EMAIL, KNOWN_CLIENT)
 
-    // The tokens are written after the answer: wait for both.
     await vi.waitFor(async () => {
       expect(await testDb.passwordResetToken.count({ where: { userId } })).toBe(2)
+      const audited = await withScope(congregationId, tx =>
+        tx.auditLog.count({ where: { action: AuditAction.PasswordResetRequested, entityId: userId } }),
+      )
+      expect(audited).toBe(2)
     })
   })
 })
