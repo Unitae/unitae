@@ -14,6 +14,7 @@ import {
   releaseTwoFactorAttempts,
 } from '~/features/authentication/server/rate-limit.server'
 import { endCurrentSessions } from '~/features/authentication/server/revoke-account-sessions.server'
+import { sendTwoFactorChangedEmail } from '~/features/authentication/server/send-two-factor-changed-email.server'
 import {
   commitSession,
   establishAuthenticatedSession,
@@ -167,6 +168,9 @@ async function confirmTwoFactor(context: ActionContext, session: Session, actor:
     entityType: 'User',
     entityId: actor.id,
   })
+  // Arming the second step ended the account's other sessions; this one stays signed in, and its owner is told.
+  await establishAuthenticatedSession(session, actor.id)
+  await sendTwoFactorChangedEmail(actor.id, 'enabled')
   return saved(session, m.account_2fa_enabled())
 }
 
@@ -184,6 +188,9 @@ async function disableTwoFactorFor(context: ActionContext, session: Session, act
     entityType: 'User',
     entityId: actor.id,
   })
+  // Turning the second step off ended the account's other sessions; this one stays signed in, and its owner is told.
+  await establishAuthenticatedSession(session, actor.id)
+  await sendTwoFactorChangedEmail(actor.id, 'disabled')
   return saved(session, m.account_2fa_disabled())
 }
 

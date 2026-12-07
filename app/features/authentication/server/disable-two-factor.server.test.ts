@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 const { disableTwoFactor } = await import('./disable-two-factor.server')
 
 describe('disableTwoFactor', () => {
-  it('clears both the secret and the enabled flag', async () => {
+  it('clears both the secret and the enabled flag, and ends the sessions that were open', async () => {
     const update = vi.fn().mockResolvedValue({})
     const db = { userAccount: { update } }
 
@@ -11,7 +11,7 @@ describe('disableTwoFactor', () => {
 
     expect(update).toHaveBeenCalledWith({
       where: { id: 7 },
-      data: { twoFactorSecret: null, twoFactorEnabledAt: null },
+      data: { twoFactorSecret: null, twoFactorEnabledAt: null, sessionEpoch: { increment: 1 } },
     })
   })
 

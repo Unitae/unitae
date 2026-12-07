@@ -25,9 +25,10 @@ export async function confirmTwoFactorEnrollment(
   const step = matchTotpStep(secret, code)
   if (step === null || !(await acceptTotpStep(db, userId, step))) return false
 
+  // Arming the login gate ends the account's other sessions: they were signed in without the second step.
   await db.userAccount.update({
     where: { id: userId },
-    data: { twoFactorEnabledAt: new Date() },
+    data: { twoFactorEnabledAt: new Date(), sessionEpoch: { increment: 1 } },
   })
 
   return true
