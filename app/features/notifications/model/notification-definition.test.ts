@@ -106,7 +106,7 @@ describe('manifest', () => {
   })
 })
 
-describe('defineNotificationType', () => {
+describe('defineNotificationType: examples are checked against the schema', () => {
   it('rejects an example that does not satisfy the schema (via runtime parse)', () => {
     // A definition's example must parse cleanly — the contract test enforces this
     // for every registered definition. This test asserts safeParse catches mismatches.
