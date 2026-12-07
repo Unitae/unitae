@@ -97,7 +97,7 @@ describe('findUserByCalendarFeedToken', () => {
     expect(result).toEqual({ tokenId: 99, user })
   })
 
-  // The feed holds a person's assignments and the private events of their audiences (D81): a deactivated or
+  // The feed holds a person's assignments and the private events of their audiences: a deactivated or
   // anonymized account's link finds nobody, as its sign-in does.
   it('finds nobody behind the link of a deactivated or anonymized account', async () => {
     for (const user of [

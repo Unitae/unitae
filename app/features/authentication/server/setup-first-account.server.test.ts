@@ -5,7 +5,7 @@ const scopedDb = {
   eventTemplate: { findFirst: vi.fn(), create: vi.fn() },
   // The seeded types' parts and duties, written as template items.
   templateItem: { createMany: vi.fn() },
-  // The meetings' repetitions start today in the congregation's zone (8a-3a).
+  // The meetings' repetitions start today in the congregation's zone.
   congregation: { findFirst: vi.fn(async () => ({ timezone: 'Europe/Paris' })) },
   recurrenceRule: { create: vi.fn() },
   // Seeding the default templates also seeds the part presets they link to.

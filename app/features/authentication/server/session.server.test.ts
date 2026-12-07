@@ -300,7 +300,7 @@ describe('establishAuthenticatedSession', () => {
 async function getRedirectResponse(fn: () => Promise<unknown>): Promise<Response> {
   try {
     const result = await fn()
-    // React Router redirect() returns a Response that gets thrown by the framework,
+    // React Router redirect returns a Response that gets thrown by the framework,
     // but in tests it may be returned directly from the mock
     if (result instanceof Response) return result
     throw new Error('Expected a redirect response')
