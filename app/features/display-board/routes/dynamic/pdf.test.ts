@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearDynamicPdfCache } from '~/features/display-board/server/dynamic-pdf-cache.server'
 
 // The PDF URL is guessable, so the loader must be guarded exactly like the viewer: board
 // permission plus the section visibility filter in the query. It reads the same data as the viewer, and refuses a document
@@ -392,20 +393,29 @@ describe('the dynamic document PDF loader', () => {
   })
 })
 
-const STRONG_TAG = /^"[A-Za-z0-9_-]+"$/
+/** A reader of the board: the rights and the visibility are checked for each request, cached sheet or not. */
+const READER = { id: 1, congregationId: 10 }
 
-describe('the dynamic document PDF as a conditional response', () => {
+describe('the dynamic document PDF cache', () => {
   const plan = {
     groups: [{ kindId: 10, name: 'Convention', entries: [{ id: 1, title: 'Congrès', when: ['lundi'], fields: [] }] }],
     text: [],
   }
 
-  /** The loader, as a reader with the given account; the query and the data mocks are set by each test. */
-  function request(headers: Record<string, string> = {}, reader = { id: 1, congregationId: 10 }) {
+  /** The loader as a reader with the given account, in the given timezone; each test sets the document's mocks. */
+  function request({
+    reader = READER,
+    timezone = 'Pacific/Noumea',
+    headers = {},
+  }: {
+    reader?: typeof READER
+    timezone?: string
+    headers?: Record<string, string>
+  } = {}) {
     const readerContext = {
       get: (key: symbol) => {
         if (key === permissionsContext) return new Set()
-        if (key === congregationContext) return { displayName: 'Assemblée de Lyon', timezone: 'Pacific/Noumea' }
+        if (key === congregationContext) return { displayName: 'Assemblée de Lyon', timezone }
         return reader
       },
     }
@@ -416,64 +426,105 @@ describe('the dynamic document PDF as a conditional response', () => {
     } as never)
   }
 
+  /** Production answers from the cache; the tests below run as production, the others as the test runner. */
   beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'production')
+    clearDynamicPdfCache()
+    // A once-only render left unused by an earlier test must not reach this one.
+    renderPdfResponse.mockReset()
     settingsFindFirst.mockResolvedValue(documentSettings(DynamicType.EventsList, 'Évènements'))
     getDynamicDocumentData.mockResolvedValue({ type: DynamicType.EventsList, plan })
   })
 
-  it('tags the sheet, and answers the same tag 304 without laying the sheet out or rendering it', async () => {
-    const first = await request()
-    const etag = first.headers.get('ETag')
-    expect(first.status).toBe(200)
-    expect(etag).toMatch(STRONG_TAG)
-    expect(first.headers.get('Cache-Control')).toBe('private, no-cache')
-
-    buildBoardSheet.mockClear()
-    renderPdfResponse.mockClear()
-    const second = await request({ 'If-None-Match': etag ?? '' })
-
-    expect(second.status).toBe(304)
-    expect(second.headers.get('ETag')).toBe(etag)
-    expect(buildBoardSheet).not.toHaveBeenCalled()
-    expect(renderPdfResponse).not.toHaveBeenCalled()
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    clearDynamicPdfCache()
   })
 
-  it('gives a different tag when the title of the document changes', async () => {
-    const before = (await request()).headers.get('ETag')
+  it('answers the same sheet again from the cache, without laying it out or rendering it', async () => {
+    const first = await request()
+    expect(first.status).toBe(200)
+
+    renderPdfResponse.mockImplementationOnce(() => {
+      throw new Error('rendered again')
+    })
+    const second = await request()
+
+    expect(second.status).toBe(200)
+    expect(await second.text()).toBe('%PDF')
+    expect(second.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(second.headers.get('ETag')).toBeNull()
+  })
+
+  it('refuses a reader the board refuses, even when the sheet is cached', async () => {
+    await request()
+    requirePermission.mockImplementationOnce(() => {
+      throw new Response(null, { status: 403 })
+    })
+
+    await expect(request()).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('does not serve the cached sheet to a reader whose section the query does not surface', async () => {
+    await request()
+    settingsFindFirst.mockResolvedValueOnce(null)
+
+    await expect(request()).rejects.toMatchObject({ status: 302 })
+  })
+
+  it('renders again when the title changes', async () => {
+    await request()
     settingsFindFirst.mockResolvedValue(documentSettings(DynamicType.EventsList, 'Autres évènements'))
 
-    const after = (await request()).headers.get('ETag')
-
-    expect(after).not.toBe(before)
+    expect(await (await request()).text()).toBe('%PDF')
+    expect(renderPdfResponse).toHaveBeenCalledTimes(2)
   })
 
-  it('gives another reader a tag of their own', async () => {
-    const mine = (await request()).headers.get('ETag')
-    const other = (await request({}, { id: 2, congregationId: 10 })).headers.get('ETag')
+  it('renders again when the data changes', async () => {
+    await request()
+    getDynamicDocumentData.mockResolvedValue({
+      type: DynamicType.EventsList,
+      plan: {
+        groups: [
+          { kindId: 10, name: 'Convention', entries: [{ id: 2, title: 'Assemblée', when: ['mardi'], fields: [] }] },
+        ],
+        text: [],
+      },
+    })
+    renderPdfResponse.mockImplementationOnce(() => new Response('%PDF changed', { status: 200 }))
 
-    expect(other).not.toBe(mine)
+    expect(await (await request()).text()).toBe('%PDF changed')
   })
 
-  it('gives a different tag in another language', async () => {
+  it('renders again in another language, and again on another day', async () => {
     const { getLocale, overwriteGetLocale } = await import('~/i18n/paraglide/runtime')
     const previous = getLocale()
     try {
-      const french = (await request()).headers.get('ETag')
+      await request()
       overwriteGetLocale(() => 'en')
-      const english = (await request()).headers.get('ETag')
-
-      expect(english).not.toBe(french)
+      renderPdfResponse.mockImplementationOnce(() => new Response('%PDF english', { status: 200 }))
+      expect(await (await request()).text()).toBe('%PDF english')
     } finally {
       overwriteGetLocale(() => previous)
     }
+
+    vi.setSystemTime(new Date('2026-10-16T12:00:00Z'))
+    renderPdfResponse.mockImplementationOnce(() => new Response('%PDF tomorrow', { status: 200 }))
+    expect(await (await request()).text()).toBe('%PDF tomorrow')
   })
 
-  it('gives a different tag on another day, since the sheet prints its date', async () => {
-    const today = (await request()).headers.get('ETag')
-    vi.setSystemTime(new Date('2026-10-16T12:00:00Z'))
+  it('renders again in another timezone', async () => {
+    await request()
+    renderPdfResponse.mockImplementationOnce(() => new Response('%PDF paris', { status: 200 }))
 
-    const tomorrow = (await request()).headers.get('ETag')
+    expect(await (await request({ timezone: 'Europe/Paris' })).text()).toBe('%PDF paris')
+  })
 
-    expect(tomorrow).not.toBe(today)
+  it('renders every time outside production, so a layout change shows at once', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    await request()
+    renderPdfResponse.mockImplementationOnce(() => new Response('%PDF edited', { status: 200 }))
+
+    expect(await (await request()).text()).toBe('%PDF edited')
   })
 })
