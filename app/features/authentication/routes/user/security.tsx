@@ -84,8 +84,13 @@ async function changePassword(context: ActionContext, session: Session, actor: A
   const policyError = await checkNewPasswordPolicy(newPassword, { checkBreached })
   if (policyError) return refuse({ new_password: [policyError] })
   // The current password is checked against a per-account budget, like the TOTP challenge.
-  const { limited } = await guardPasswordChangeAttempt(actor.id)
-  if (limited) return refuse({ password: [m.account_password_rate_limit_error()] })
+  const gate = await guardPasswordChangeAttempt(actor.id)
+  if (gate.limited)
+    return refuse({
+      password: [
+        gate.reason === 'unavailable' ? m.auth_service_unavailable_error() : m.account_password_rate_limit_error(),
+      ],
+    })
   if (!(await changeAccountPassword(actor.id, password, newPassword))) {
     return refuse({ password: [m.account_password_wrong()] })
   }
@@ -124,9 +129,15 @@ async function signOutOthers(session: Session, actor: Actor) {
  * Checks the current authenticator code before a 2FA change, against the same per-account budget as the login
  * challenge. A correct code spends its time step, as at login, and releases the budget.
  */
-async function proveCurrentTwoFactor(userId: number, code: unknown): Promise<'ok' | 'wrong' | 'limited'> {
-  const { limited } = await guardTwoFactorAttempt(userId)
-  if (limited) return 'limited'
+type TwoFactorProof = 'ok' | 'wrong' | 'limited' | 'unavailable'
+
+function twoFactorGateMessage(gate: 'limited' | 'unavailable'): string {
+  return gate === 'unavailable' ? m.auth_service_unavailable_error() : m.auth_2fa_challenge_rate_limit_error()
+}
+
+async function proveCurrentTwoFactor(userId: number, code: unknown): Promise<TwoFactorProof> {
+  const gate = await guardTwoFactorAttempt(userId)
+  if (gate.limited) return gate.reason === 'unavailable' ? 'unavailable' : 'limited'
   const proof = twoFactorCodeSchema.safeParse({ code })
   if (!proof.success || !(await verifyTwoFactorChallenge(userId, proof.data.code))) return 'wrong'
   await releaseTwoFactorAttempts(userId)
@@ -148,8 +159,8 @@ async function startTwoFactor(context: ActionContext, session: Session, actor: A
   const status = await withScopeFromContext(context, db => getTwoFactorStatus(db, actor.id))
   if (status.enabled) {
     const proof = await proveCurrentTwoFactor(actor.id, formData.get('code'))
-    if (proof === 'limited')
-      return data<TwoFactorResult>({ ok: false, error: m.auth_2fa_challenge_rate_limit_error() }, 400)
+    if (proof === 'limited' || proof === 'unavailable')
+      return data<TwoFactorResult>({ ok: false, error: twoFactorGateMessage(proof) }, 400)
     if (proof === 'wrong') return data<TwoFactorResult>({ ok: false, error: m.account_2fa_wrong_code() }, 400)
   }
   const { secret, disarmed } = await withScopeFromContext(context, db =>
@@ -194,8 +205,8 @@ async function confirmTwoFactor(context: ActionContext, session: Session, actor:
 
 async function disableTwoFactorFor(context: ActionContext, session: Session, actor: Actor, formData: FormData) {
   const proof = await proveCurrentTwoFactor(actor.id, formData.get('code'))
-  if (proof === 'limited')
-    return data<TwoFactorResult>({ ok: false, error: m.auth_2fa_challenge_rate_limit_error() }, 400)
+  if (proof === 'limited' || proof === 'unavailable')
+    return data<TwoFactorResult>({ ok: false, error: twoFactorGateMessage(proof) }, 400)
   if (proof === 'wrong') return data<TwoFactorResult>({ ok: false, error: m.account_2fa_wrong_code() }, 400)
 
   await withScopeFromContext(context, db => disableTwoFactor(db, actor.id))

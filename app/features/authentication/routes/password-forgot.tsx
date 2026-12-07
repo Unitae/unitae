@@ -86,7 +86,7 @@ export async function action({ request }: Route.ActionArgs) {
   if (result.status === 'unavailable') {
     // The limiter could not be reached, so nothing was sent. This is decided before any account
     // lookup and is the same for every address, so saying so reveals nothing.
-    session.flash('error', m.auth_password_forgot_unavailable_error())
+    session.flash('error', m.auth_service_unavailable_error())
   } else {
     // The same confirmation for every email — unknown, rate-limited, or real — so the reply can't be used to
     // enumerate accounts: it names the address the person typed, which they already know.

@@ -146,9 +146,12 @@ export async function action({ request }: Route.ActionArgs) {
   const { email: username, password } = submission.value
 
   const clientIp = getClientIp(request)
-  const { limited } = await guardLoginAttempt(clientIp)
-  if (limited) {
-    session.flash('error', m.auth_login_rate_limit_error())
+  const gate = await guardLoginAttempt(clientIp)
+  if (gate.limited) {
+    session.flash(
+      'error',
+      gate.reason === 'unavailable' ? m.auth_service_unavailable_error() : m.auth_login_rate_limit_error(),
+    )
 
     return redirect(loginUrl, {
       headers: { 'Set-Cookie': await commitSession(session) },

@@ -136,9 +136,12 @@ export async function action({ request }: Route.ActionArgs) {
 
   const urlCongregation = await resolveCongregationFromRequest(request)
 
-  const { limited } = await guardTwoFactorAttempt(pendingId)
-  if (limited) {
-    session.flash('error', m.auth_2fa_challenge_rate_limit_error())
+  const gate = await guardTwoFactorAttempt(pendingId)
+  if (gate.limited) {
+    session.flash(
+      'error',
+      gate.reason === 'unavailable' ? m.auth_service_unavailable_error() : m.auth_2fa_challenge_rate_limit_error(),
+    )
     return redirect(challengeUrl, { headers: { 'Set-Cookie': await commitSession(session) } })
   }
 

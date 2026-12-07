@@ -282,7 +282,7 @@
     "auth_password_forgot_sent_hint": "Não recebeu nada ao fim de alguns minutos? Verifique a pasta de spam ou tente novamente.",
     "auth_password_forgot_other_address": "Usar outro endereço",
     "auth_email_send_error": "Não foi possível enviar o e-mail. Tente novamente.",
-    "auth_password_forgot_unavailable_error": "O serviço está temporariamente indisponível. Tente novamente dentro de alguns minutos.",
+    "auth_service_unavailable_error": "O serviço está temporariamente indisponível. Tente novamente dentro de alguns minutos.",
     "auth_email_send_warning_user_created": "A conta foi criada, mas não foi possível enviar o e-mail. Pode tentar novamente através do botão para repor a palavra-passe.",
     "auth_password_reset_page_title": "Escolha uma nova palavra-passe",
     "auth_password_reset_account": "Conta",

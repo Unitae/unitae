@@ -175,3 +175,34 @@ describe('restarting the second step on an enabled account', () => {
     expect(sent).toEqual(['disabled'])
   })
 })
+
+describe('a Redis outage is not reported as too many attempts', () => {
+  it('a password change during an outage says the service is unavailable, and leaves the password unchanged', async () => {
+    const { redisRateLimit } = await import('~/shared/infra/redis.server')
+    vi.mocked(redisRateLimit.eval).mockRejectedValueOnce(new Error('connection refused'))
+
+    const response = await changePassword('Ancien-mot-de-passe-1')
+
+    expect(refusedWith(response, m.auth_service_unavailable_error())).toBe(true)
+    expect(refusedWith(response, m.account_password_rate_limit_error())).toBe(false)
+    expect(account.password).toBe('Ancien-mot-de-passe-1')
+  })
+
+  it('turning the second step off during an outage says the service is unavailable', async () => {
+    const { redisRateLimit } = await import('~/shared/infra/redis.server')
+    vi.mocked(getTwoFactorStatus).mockResolvedValueOnce({ enabled: true, enabledAt: new Date() } as never)
+    vi.mocked(redisRateLimit.eval).mockRejectedValueOnce(new Error('connection refused'))
+
+    const response = await outcome(() =>
+      action({
+        request: formRequest('https://unitae.example.test/me/security', { intent: 'disable', code: '123456' }),
+        context: routeContext([], { id: 7, congregationId: 1 }),
+      } as never),
+    )
+
+    expect(response.status).toBe(400)
+    expect(refusedWith(response, m.auth_service_unavailable_error())).toBe(true)
+    expect(refusedWith(response, m.auth_2fa_challenge_rate_limit_error())).toBe(false)
+    expect(sent).toEqual([])
+  })
+})

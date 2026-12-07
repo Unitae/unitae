@@ -54,7 +54,7 @@ describe('guardLoginAttempt', () => {
 
     const result = await guardLoginAttempt('203.0.113.7')
 
-    expect(result).toEqual({ limited: true })
+    expect(result).toEqual({ limited: true, reason: 'rate-limited' })
   })
 
   it('does not touch the global counter once the per-IP limit is exceeded', async () => {
@@ -71,7 +71,7 @@ describe('guardLoginAttempt', () => {
 
     const result = await guardLoginAttempt('203.0.113.7')
 
-    expect(result).toEqual({ limited: true })
+    expect(result).toEqual({ limited: true, reason: 'rate-limited' })
   })
 
   it('fails closed (blocks) when Redis is unavailable', async () => {
@@ -79,7 +79,7 @@ describe('guardLoginAttempt', () => {
 
     const result = await guardLoginAttempt('203.0.113.7')
 
-    expect(result).toEqual({ limited: true })
+    expect(result).toEqual({ limited: true, reason: 'unavailable' })
   })
 
   it('buckets a missing IP under a shared "unknown" key', async () => {
@@ -137,7 +137,7 @@ describe('guardTwoFactorAttempt', () => {
   it('blocks the attempt when the per-account count exceeds the limit', async () => {
     vi.mocked(redis.eval).mockResolvedValueOnce(6)
 
-    expect(await guardTwoFactorAttempt(42)).toEqual({ limited: true })
+    expect(await guardTwoFactorAttempt(42)).toEqual({ limited: true, reason: 'rate-limited' })
   })
 
   it('keys the counter on the pending account', async () => {
@@ -151,7 +151,7 @@ describe('guardTwoFactorAttempt', () => {
   it('fails closed (blocks) when Redis is unavailable', async () => {
     vi.mocked(redis.eval).mockRejectedValue(new Error('Redis down'))
 
-    expect(await guardTwoFactorAttempt(42)).toEqual({ limited: true })
+    expect(await guardTwoFactorAttempt(42)).toEqual({ limited: true, reason: 'unavailable' })
   })
 })
 
@@ -217,7 +217,7 @@ describe('guardPasswordChangeAttempt', () => {
   it('fails closed (blocks) when Redis is unavailable', async () => {
     vi.mocked(redis.eval).mockRejectedValueOnce(new Error('redis down'))
 
-    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: true })
+    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: true, reason: 'unavailable' })
   })
 })
 
