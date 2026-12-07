@@ -14,7 +14,7 @@ import { Permission } from '~/shared/types/permission'
 
 import type { Route } from './+types/emergency-roster'
 
-export function loader({ context }: Route.LoaderArgs) {
+export async function loader({ context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
 
@@ -23,12 +23,13 @@ export function loader({ context }: Route.LoaderArgs) {
   const canView = permissions.has(Permission.CanViewEmergencyInfo) || permissions.has(Permission.CanManageEmergencyInfo)
   if (!canView) throw redirect('/')
 
-  return withScopeFromContext(context, async db => {
-    const publishers = await getPublishersWithEmergencyInfo(db, currentUser.congregationId)
-    return renderPdfResponse(
-      <EmergencyRosterDocument title={m.publishers_emergency_roster_all_groups()} publishers={publishers} />,
-      'urgences.pdf',
-      { demo: isDemoCongregation(context.get(congregationContext)) },
-    )
-  })
+  // Read in the scope, rendered after it closes: the render takes no pool connection.
+  const publishers = await withScopeFromContext(context, db =>
+    getPublishersWithEmergencyInfo(db, currentUser.congregationId),
+  )
+  return renderPdfResponse(
+    <EmergencyRosterDocument title={m.publishers_emergency_roster_all_groups()} publishers={publishers} />,
+    'urgences.pdf',
+    { demo: isDemoCongregation(context.get(congregationContext)) },
+  )
 }

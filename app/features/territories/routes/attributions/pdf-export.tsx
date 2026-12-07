@@ -19,7 +19,7 @@ export const meta: Route.MetaFunction = () => {
   return [{ title: m.attributions_pdf_export_meta_title() }]
 }
 
-export function loader({ params, context }: Route.LoaderArgs) {
+export async function loader({ params, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
 
@@ -36,13 +36,14 @@ export function loader({ params, context }: Route.LoaderArgs) {
 
   const { congregationId } = currentUser
 
-  return withScopeFromContext(context, async db => {
-    const territories = await getTerritoriesExportData(db, congregationId, Number(params.year))
+  // Read in the scope, rendered after it closes: the render takes no pool connection.
+  const territories = await withScopeFromContext(context, db =>
+    getTerritoriesExportData(db, congregationId, Number(params.year)),
+  )
 
-    return renderPdfResponse(
-      <TerritoryAttributionDocument year={Number(params.year)} territories={territories} />,
-      `S-13_F-${params.year}.pdf`,
-      { demo: isDemoCongregation(context.get(congregationContext)) },
-    )
-  })
+  return renderPdfResponse(
+    <TerritoryAttributionDocument year={Number(params.year)} territories={territories} />,
+    `S-13_F-${params.year}.pdf`,
+    { demo: isDemoCongregation(context.get(congregationContext)) },
+  )
 }

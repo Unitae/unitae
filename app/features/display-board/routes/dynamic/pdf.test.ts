@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // permission plus the section visibility filter in the query. It reads the same data as the viewer, and refuses a document
 // that would print as a blank page — the viewer hides its button for exactly those.
 
+// What the scope and the render did, in order: the sheet must be rendered only once the scope has closed.
+const scope = vi.hoisted(() => ({ open: false, renderedWhileOpen: [] as boolean[] }))
+
 const currentAccountContext = Symbol('currentAccountContext')
 const permissionsContext = Symbol('permissionsContext')
 const congregationContext = Symbol('congregationContext')
@@ -21,10 +24,20 @@ vi.mock('~/shared/auth/route-context.server', () => ({
   permissionsContext,
   congregationContext,
   requirePermission,
-  withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) => fn(fakeDb),
+  withScopeFromContext: async (_context: unknown, fn: (db: unknown) => unknown) => {
+    scope.open = true
+    try {
+      return await fn(fakeDb)
+    } finally {
+      scope.open = false
+    }
+  },
 }))
 
-const renderPdfResponse = vi.fn().mockReturnValue(new Response('%PDF', { status: 200 }))
+const renderPdfResponse = vi.fn(() => {
+  scope.renderedWhileOpen.push(scope.open)
+  return new Response('%PDF', { status: 200 })
+})
 vi.mock('~/shared/infra/pdf.server', () => ({
   renderPdfResponse,
   sanitizeFilename: (name: string) => name,
@@ -84,7 +97,7 @@ const meeting = (id: number, day: string) => ({ id, templateId: 3, startDate: ne
 beforeEach(() => {
   vi.clearAllMocks()
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
-  renderPdfResponse.mockReturnValue(new Response('%PDF', { status: 200 }))
+  scope.renderedWhileOpen.length = 0
   buildBoardSheet.mockResolvedValue(SHEET)
   buildSectionVisibilityFilter.mockResolvedValue(VISIBLE_SECTIONS)
 })
@@ -355,5 +368,26 @@ describe('the dynamic document PDF loader', () => {
     await download()
 
     expect(builtSheet().options.congregationName).toBe('Assemblée de Lyon')
+  })
+
+  it('renders the sheet after its database scope has closed, so a render holds no pool connection', async () => {
+    settingsFindFirst.mockResolvedValue(documentSettings(DynamicType.EventsList, 'Évènements'))
+    getDynamicDocumentData.mockResolvedValue({
+      type: DynamicType.EventsList,
+      plan: {
+        groups: [
+          {
+            kindId: 10,
+            name: 'Convention',
+            entries: [{ id: 1, title: 'Congrès', when: ['lundi 4 janvier 2027'], fields: [] }],
+          },
+        ],
+        text: [],
+      },
+    })
+
+    await download()
+
+    expect(scope.renderedWhileOpen).toEqual([false])
   })
 })
