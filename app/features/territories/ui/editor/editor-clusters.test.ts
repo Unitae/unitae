@@ -27,7 +27,11 @@ describe('the editor map clusters', () => {
 
   it('hands back the entrance itself, with its position', () => {
     const [item] = clusterIndex([street[0]]).itemsIn(WORLD, 10)
-    expect(item).toEqual({ kind: 'entrance', entrance: street[0], lat: 45.75, lng: 4.83 })
+    if (item.kind !== 'entrance') throw new Error('expected an entrance')
+    expect(item.entrance).toEqual(street[0])
+    // Supercluster 9 returns the position after a projection round trip, so it is exact only to ~1e-14 degrees.
+    expect(item.lat).toBeCloseTo(45.75, 9)
+    expect(item.lng).toBeCloseTo(4.83, 9)
   })
 
   it('leaves out what lies outside the view', () => {

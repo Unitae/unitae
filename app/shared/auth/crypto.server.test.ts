@@ -53,6 +53,7 @@ describe('hashToken', () => {
   })
 })
 
+// biome-ignore lint/correctness/usePlaywrightValidDescribeCallback: vitest describe takes (name, fn, timeout); the rule reads the timeout as a Playwright callback
 describe(
   'hash',
   () => {
@@ -80,6 +81,7 @@ describe(
   SCRYPT_TIMEOUT_MS,
 )
 
+// biome-ignore lint/correctness/usePlaywrightValidDescribeCallback: vitest describe takes (name, fn, timeout); the rule reads the timeout as a Playwright callback
 describe(
   'compare',
   () => {
