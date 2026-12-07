@@ -5865,6 +5865,7 @@
     "account_calendar_last_read": "Lu par votre agenda {when}.",
     "account_calendar_never_read": "Votre agenda ne l’a pas encore lu.",
     "account_calendar_private": "Gardez-le pour vous : qui a ce lien voit vos parties attribuées. Le « … » le change ou le supprime.",
+    "account_calendar_hidden": "Pour votre confidentialité, l’adresse n’est affichée qu’au moment où elle est créée. Pour la retrouver, créez-en une nouvelle : l’ancienne cesse alors de fonctionner.",
     "account_calendar_none_title": "Pas encore de lien d’agenda",
     "account_calendar_none_description": "Un lien privé pour voir vos parties et services des programmes publiés, et vos absences, dans votre agenda.",
     "account_calendar_create": "Créer mon lien",

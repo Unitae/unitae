@@ -5865,6 +5865,7 @@
     "account_calendar_last_read": "O calendário consultou a ligação {when}.",
     "account_calendar_never_read": "O calendário ainda não consultou esta ligação.",
     "account_calendar_private": "Mantenha a ligação privada: qualquer pessoa que a tenha consegue ver as suas designações. O menu “…” permite alterá-la ou eliminá-la.",
+    "account_calendar_hidden": "Por privacidade, o endereço só é mostrado quando é criado. Para o voltar a ver, crie um novo: o antigo deixa então de funcionar.",
     "account_calendar_none_title": "Ainda não há ligação para o calendário",
     "account_calendar_none_description": "Uma ligação privada para ver no calendário as partes, os serviços dos programas publicados e as suas ausências.",
     "account_calendar_create": "Criar a minha ligação",
