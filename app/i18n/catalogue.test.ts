@@ -109,11 +109,7 @@ describe('the message catalogue', () => {
   })
 })
 
-describe.each(translations.length > 0 ? translations : ['(none yet)'])('the %s translation', locale => {
-  if (locale === '(none yet)') {
-    it.skip('waits for a language beyond French and English', () => {})
-    return
-  }
+describe.each(translations)('the %s translation', locale => {
   const messages = read(locale)
 
   it('only holds keys English has', () => {
