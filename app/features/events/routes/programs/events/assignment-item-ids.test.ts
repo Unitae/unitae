@@ -17,15 +17,14 @@ const { state } = vi.hoisted(() => ({
   },
 }))
 
-// Event 40 holds a part (item 900, mirroring old part 12), a duty (item 901, mirroring old duty 12: the two old tables
-// numbered their rows apart, so the same old id names a part in one and a duty in the other), a part the app made after
-// the flip (item 902, no old row) and a duty mirroring old duty 33, a number no old part has. Event 41 holds a part.
+// Event 40 holds two parts (items 900 and 902) and two duties (901 and 903). Event 41 holds a part (950). The
+// retired row ids of the old tables (12, 33, 70) name no item, so a form that carries one is refused.
 const ITEMS = [
-  { id: 900, eventId: 40, kind: 'programme', legacyPartId: 12, legacyServiceId: null, name: 'Lecture' },
-  { id: 901, eventId: 40, kind: 'duty', legacyPartId: null, legacyServiceId: 12, name: 'Sono' },
-  { id: 902, eventId: 40, kind: 'programme', legacyPartId: null, legacyServiceId: null, name: 'Discours' },
-  { id: 903, eventId: 40, kind: 'duty', legacyPartId: null, legacyServiceId: 33, name: 'Accueil' },
-  { id: 950, eventId: 41, kind: 'programme', legacyPartId: 70, legacyServiceId: null, name: 'Prière' },
+  { id: 900, eventId: 40, kind: 'programme', name: 'Lecture' },
+  { id: 901, eventId: 40, kind: 'duty', name: 'Sono' },
+  { id: 902, eventId: 40, kind: 'programme', name: 'Discours' },
+  { id: 903, eventId: 40, kind: 'duty', name: 'Accueil' },
+  { id: 950, eventId: 41, kind: 'programme', name: 'Prière' },
 ]
 
 type Where = Record<string, unknown> & { AND?: { schedule: { kind: string } }[] }
