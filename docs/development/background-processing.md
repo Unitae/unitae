@@ -130,9 +130,9 @@ campaign attributions, resume).
 
 ### Recurring Events Queue
 
-Keeps every template holding a repetition in force (system templates excepted) created two months ahead, as draft
-events with no author, each holding its kind's schedules, which the people who prepare programmes fill in. A template's
-own weekday is never read (plan 8a-3a).
+Keeps every event type holding a repetition in force created two months ahead, as events with no author, each holding its
+type's schedules. A schedule the job fills entirely from the repetition's in-form duties starts published; the others start as
+drafts, which the people who prepare programmes fill in. A type's own weekday is never read: its repetitions hold it.
 
 - **Producer**: `app/features/events/server/recurring-events-queue.server.ts`
 - **Handler**: `app/features/events/jobs/handle-recurring-events-work.server.ts`
