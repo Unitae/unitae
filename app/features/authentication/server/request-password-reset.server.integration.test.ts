@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { unscopedDb } from '~/shared/infra/db.server'
@@ -77,7 +77,7 @@ describe('requestPasswordReset (integration)', () => {
       statuses.push((await requestPasswordReset(UNKNOWN_EMAIL, UNKNOWN_CLIENT)).status)
     }
 
-    expect(statuses).toEqual(['no-user', 'no-user', 'no-user', 'rate-limited'])
+    expect(statuses).toEqual(['processed', 'processed', 'processed', 'rate-limited'])
   })
 
   // A second request must not cancel the link the user may already be opening.
@@ -85,6 +85,9 @@ describe('requestPasswordReset (integration)', () => {
     await requestPasswordReset(KNOWN_EMAIL, KNOWN_CLIENT)
     await requestPasswordReset(KNOWN_EMAIL, KNOWN_CLIENT)
 
-    expect(await testDb.passwordResetToken.count({ where: { userId } })).toBe(2)
+    // The tokens are written after the answer: wait for both.
+    await vi.waitFor(async () => {
+      expect(await testDb.passwordResetToken.count({ where: { userId } })).toBe(2)
+    })
   })
 })

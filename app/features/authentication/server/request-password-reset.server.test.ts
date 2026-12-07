@@ -48,6 +48,9 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
+// Lets the work started after the answer run to its end: every mock here settles within one macrotask.
+const settle = () => new Promise<void>(resolve => setTimeout(resolve, 0))
+
 const fakeUser = {
   id: 42,
   email: 'test@example.com',
@@ -69,9 +72,10 @@ describe('requestPasswordReset', () => {
     // de rate-limiting devient un oracle d'énumération.
     expect(guardPasswordResetRequest).toHaveBeenCalledWith('inconnu@example.com', '203.0.113.7')
     // Aucun travail spécifique à un compte réel ne doit avoir lieu.
+    await settle()
     expect(createPasswordResetToken).not.toHaveBeenCalled()
     expect(sendResetAccountPasswordEmail).not.toHaveBeenCalled()
-    expect(result).toEqual({ status: 'no-user' })
+    expect(result).toEqual({ status: 'processed' })
   })
 
   it('ne cherche pas le compte quand le rate-limit est atteint', async () => {
@@ -114,6 +118,7 @@ describe('requestPasswordReset', () => {
     vi.mocked(sendResetAccountPasswordEmail).mockResolvedValue(true)
 
     const result = await requestPasswordReset('test@example.com', '203.0.113.7')
+    await settle()
 
     // A self-service request keeps any link the user is already waiting for.
     expect(createPasswordResetToken).toHaveBeenCalledWith(42, undefined, { keepPending: true })
@@ -155,5 +160,58 @@ describe('requestPasswordReset', () => {
       userId: 42,
       error: lookupError,
     })
+  })
+})
+
+describe('requestPasswordReset answers before the account lookup', () => {
+  it('answers while the account lookup is still pending', async () => {
+    vi.mocked(guardPasswordResetRequest).mockResolvedValue({ limited: false })
+    // A lookup that never returns must not hold the answer: its timing would reveal whether the address exists.
+    vi.mocked(db.userAccount.findFirst).mockReturnValue(new Promise(() => {}) as never)
+
+    const result = await requestPasswordReset('test@example.com', '203.0.113.7')
+
+    expect(result).toEqual({ status: 'processed' })
+  })
+
+  it('still creates the token and sends the e-mail for a known address, once the answer is out', async () => {
+    vi.mocked(guardPasswordResetRequest).mockResolvedValue({ limited: false })
+    vi.mocked(db.userAccount.findFirst).mockResolvedValue(fakeUser as never)
+    vi.mocked(createPasswordResetToken).mockResolvedValue('reset-token')
+    vi.mocked(resolveCongregation).mockResolvedValue(fakeCongregation as never)
+    vi.mocked(sendResetAccountPasswordEmail).mockResolvedValue(true)
+
+    await requestPasswordReset('test@example.com', '203.0.113.7')
+    await settle()
+
+    expect(createPasswordResetToken).toHaveBeenCalledWith(42, undefined, { keepPending: true })
+    expect(sendResetAccountPasswordEmail).toHaveBeenCalledWith(42, expect.anything())
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ actorId: 42, entityId: 42 }))
+  })
+
+  it('logs a failure of the lookup after the answer, and raises nothing', async () => {
+    vi.mocked(guardPasswordResetRequest).mockResolvedValue({ limited: false })
+    const lookupError = new Error('database unreachable')
+    vi.mocked(db.userAccount.findFirst).mockRejectedValue(lookupError)
+
+    const result = await requestPasswordReset('test@example.com', '203.0.113.7')
+    await settle()
+
+    expect(result).toEqual({ status: 'processed' })
+    expect(logger.error).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ error: lookupError }))
+  })
+
+  it('logs a failure of the token write after the answer, and raises nothing', async () => {
+    vi.mocked(guardPasswordResetRequest).mockResolvedValue({ limited: false })
+    vi.mocked(db.userAccount.findFirst).mockResolvedValue(fakeUser as never)
+    const tokenError = new Error('token write failed')
+    vi.mocked(createPasswordResetToken).mockRejectedValue(tokenError)
+
+    const result = await requestPasswordReset('test@example.com', '203.0.113.7')
+    await settle()
+
+    expect(result).toEqual({ status: 'processed' })
+    expect(sendResetAccountPasswordEmail).not.toHaveBeenCalled()
+    expect(logger.error).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ error: tokenError }))
   })
 })
