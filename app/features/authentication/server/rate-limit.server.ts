@@ -46,9 +46,14 @@ const twoFactorKey = (userId: number) => `two_factor_fail:user:${userId}`
 const PASSWORD_CHANGE_MAX = limitFromEnv(process.env.PASSWORD_CHANGE_RATE_LIMIT_MAX, 5)
 const passwordChangeKey = (userId: number) => `password_change_fail:user:${userId}`
 
-// What a guard answers: `rate-limited` when the budget is spent, `unavailable` when Redis could not be asked (the
-// request is refused either way, but the page must say which, so an outage is not read as too many attempts).
-export type RateLimitGate = { limited: false } | { limited: true; reason: 'rate-limited' | 'unavailable' }
+/**
+ * Why a guard refused: `rate-limited` when the budget is spent, `unavailable` when the Redis call failed (unreachable
+ * or timed out). Callers keep them apart, so an outage is never shown as too many attempts.
+ */
+export type RateLimitReason = 'rate-limited' | 'unavailable'
+
+/** The answer of an attempt guard: `{ limited: false }` to go on, or the reason it refused. */
+export type RateLimitGate = { limited: false } | { limited: true; reason: RateLimitReason }
 
 // Atomic increment-and-check: INCR the counter and, on the first hit of a new
 // window, set its TTL — in one round trip so a concurrent burst cannot slip past a
@@ -81,7 +86,7 @@ async function incrementAndCount(key: string, ttlSeconds = WINDOW_SECONDS): Prom
  * Gate a login attempt BEFORE the expensive credential check. Atomically counts the
  * attempt against a per-IP limit and a global limit. Fails CLOSED: if Redis is
  * unreachable we cannot enforce the limit, so we deny rather than silently allow
- * brute forcing during an outage.
+ * brute forcing during an outage. The outage is reported as `unavailable`, not as a limit.
  */
 export async function guardLoginAttempt(ip: string | undefined): Promise<RateLimitGate> {
   try {
@@ -101,7 +106,7 @@ export async function guardLoginAttempt(ip: string | undefined): Promise<RateLim
 
     return { limited: false }
   } catch (error) {
-    logger.error('Login rate limit check failed, denying request (fail-closed)', { error })
+    logger.error('Login rate limit check failed, denying request (fail-closed)', { ip, error })
     return { limited: true, reason: 'unavailable' }
   }
 }
@@ -130,7 +135,7 @@ export async function guardTwoFactorAttempt(userId: number): Promise<RateLimitGa
 
     return { limited: false }
   } catch (error) {
-    logger.error('Two-factor rate limit check failed, denying request (fail-closed)', { error })
+    logger.error('Two-factor rate limit check failed, denying request (fail-closed)', { userId, error })
     return { limited: true, reason: 'unavailable' }
   }
 }
@@ -149,7 +154,7 @@ export async function guardPasswordChangeAttempt(userId: number): Promise<RateLi
 
     return { limited: false }
   } catch (error) {
-    logger.error('Password change rate limit check failed, denying request (fail-closed)', { error })
+    logger.error('Password change rate limit check failed, denying request (fail-closed)', { userId, error })
     return { limited: true, reason: 'unavailable' }
   }
 }
@@ -176,7 +181,7 @@ export async function releaseTwoFactorAttempts(userId: number): Promise<void> {
  * Gate a password-reset request BEFORE looking the address up, so unknown addresses consume the
  * same budget as real ones (otherwise the limit itself would reveal which addresses have an
  * account). Counts the request per client, then per address in a window, then per address per day.
- * Fails CLOSED like `guardLoginAttempt`, and reports the outage as `unavailable`.
+ * Fails CLOSED like `guardLoginAttempt`.
  */
 export async function guardPasswordResetRequest(email: string, ip: string | undefined): Promise<RateLimitGate> {
   const address = email.toLowerCase()
@@ -199,7 +204,7 @@ export async function guardPasswordResetRequest(email: string, ip: string | unde
     }
     return { limited: false }
   } catch (error) {
-    logger.error('Password reset rate limit check failed, denying request (fail-closed)', { error })
+    logger.error('Password reset rate limit check failed, denying request (fail-closed)', { ip, error })
     return { limited: true, reason: 'unavailable' }
   }
 }
