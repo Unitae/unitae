@@ -5895,6 +5895,7 @@
     "account_password_dialog_note": "As sessões nos outros dispositivos serão terminadas; a deste dispositivo continuará ativa.",
     "account_password_save": "Guardar palavra-passe",
     "account_password_wrong": "Esta não é a sua palavra-passe atual.",
+    "account_password_rate_limit_error": "Demasiadas palavras-passe erradas. Tente novamente dentro de alguns minutos.",
     "account_password_changed": "Palavra-passe alterada. As sessões nos outros dispositivos foram terminadas.",
     "account_2fa_title": "Verificação em dois passos",
     "account_2fa_on": "Ativada desde {date}",

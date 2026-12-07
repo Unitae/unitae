@@ -29,6 +29,10 @@ const TWO_FACTOR_MAX = Number(process.env.TWO_FACTOR_RATE_LIMIT_MAX) || 5
 const LOGIN_GLOBAL_KEY = 'login_fail:global'
 const loginIpKey = (ip: string | undefined) => `login_fail:ip:${ip ?? 'unknown'}`
 const twoFactorKey = (userId: number) => `two_factor_fail:user:${userId}`
+// The current-password step of a signed-in password change: a hijacked session must not be able to
+// guess the password from inside the app with no limit at all.
+const PASSWORD_CHANGE_MAX = Number(process.env.PASSWORD_CHANGE_RATE_LIMIT_MAX) || 5
+const passwordChangeKey = (userId: number) => `password_change_fail:user:${userId}`
 
 // Atomic increment-and-check: INCR the counter and, on the first hit of a new
 // window, set its TTL — in one round trip so a concurrent burst cannot slip past a
@@ -112,6 +116,34 @@ export async function guardTwoFactorAttempt(userId: number): Promise<{ limited: 
   } catch (error) {
     logger.error('Two-factor rate limit check failed, denying request (fail-closed)', { error })
     return { limited: true }
+  }
+}
+
+/**
+ * Gate the current-password check of a signed-in password change BEFORE it is verified. Counted per
+ * account, like the TOTP challenge. Fails CLOSED like `guardLoginAttempt`.
+ */
+export async function guardPasswordChangeAttempt(userId: number): Promise<{ limited: boolean }> {
+  try {
+    const count = await incrementAndCount(passwordChangeKey(userId))
+    if (count > PASSWORD_CHANGE_MAX) {
+      logger.warn('Password change blocked: per-account rate limit exceeded', { userId })
+      return { limited: true }
+    }
+
+    return { limited: false }
+  } catch (error) {
+    logger.error('Password change rate limit check failed, denying request (fail-closed)', { error })
+    return { limited: true }
+  }
+}
+
+/** Reset the current-password counter for an account after a successful password change. */
+export async function releasePasswordChangeAttempts(userId: number): Promise<void> {
+  try {
+    await redis.del(passwordChangeKey(userId))
+  } catch (error) {
+    logger.warn('Failed to release password change rate limit counter', { error })
   }
 }
 

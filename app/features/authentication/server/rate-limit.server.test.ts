@@ -20,6 +20,8 @@ const {
   guardTwoFactorAttempt,
   releaseTwoFactorAttempts,
   guardPasswordResetRequest,
+  guardPasswordChangeAttempt,
+  releasePasswordChangeAttempts,
 } = await import('./rate-limit.server')
 const { redisRateLimit: redis } = await import('~/shared/infra/redis.server')
 
@@ -171,6 +173,60 @@ describe('releaseTwoFactorAttempts', () => {
 
 // In-memory Redis counters that honour their TTL against a fake clock, so these tests assert on
 // whether a request is allowed as time passes, not on calls to Redis.
+describe('guardPasswordChangeAttempt', () => {
+  it('allows the attempt while the per-account count stays under the limit', async () => {
+    vi.mocked(redis.eval).mockResolvedValueOnce(1)
+
+    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: false })
+  })
+
+  it('allows the attempt exactly at the limit (boundary)', async () => {
+    // Default per-account max is 5 → a count of 5 is still allowed.
+    vi.mocked(redis.eval).mockResolvedValueOnce(5)
+
+    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: false })
+  })
+
+  it('blocks the attempt when the per-account count exceeds the limit', async () => {
+    vi.mocked(redis.eval).mockResolvedValueOnce(6)
+
+    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: true })
+  })
+
+  it('keeps its counter apart from the two-factor counter of the same account', async () => {
+    vi.mocked(redis.eval).mockResolvedValueOnce(1)
+
+    await guardPasswordChangeAttempt(42)
+    await guardTwoFactorAttempt(42)
+
+    const keys = vi.mocked(redis.eval).mock.calls.map(call => call[2])
+    expect(keys[0]).toBe('password_change_fail:user:42')
+    expect(keys[1]).toBe('two_factor_fail:user:42')
+  })
+
+  it('fails closed (blocks) when Redis is unavailable', async () => {
+    vi.mocked(redis.eval).mockRejectedValueOnce(new Error('redis down'))
+
+    expect(await guardPasswordChangeAttempt(42)).toEqual({ limited: true })
+  })
+})
+
+describe('releasePasswordChangeAttempts', () => {
+  it('deletes the per-account counter', async () => {
+    vi.mocked(redis.del).mockResolvedValueOnce(1)
+
+    await releasePasswordChangeAttempts(42)
+
+    expect(redis.del).toHaveBeenCalledWith('password_change_fail:user:42')
+  })
+
+  it('does not throw when Redis is unavailable', async () => {
+    vi.mocked(redis.del).mockRejectedValueOnce(new Error('redis down'))
+
+    await expect(releasePasswordChangeAttempts(42)).resolves.toBeUndefined()
+  })
+})
+
 describe('guardPasswordResetRequest', () => {
   let counters: Map<string, { count: number; expiresAt: number }>
   let now: number

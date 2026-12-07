@@ -5895,6 +5895,7 @@
     "account_password_dialog_note": "Your other devices will be signed out; this one stays signed in.",
     "account_password_save": "Save password",
     "account_password_wrong": "This is not your current password.",
+    "account_password_rate_limit_error": "Too many wrong passwords. Please try again in a few minutes.",
     "account_password_changed": "Password changed. Your other devices are signed out.",
     "account_2fa_title": "Two-step verification",
     "account_2fa_on": "On since {date}",

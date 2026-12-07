@@ -5895,6 +5895,7 @@
     "account_password_dialog_note": "Vos autres appareils seront déconnectés ; celui-ci reste connecté.",
     "account_password_save": "Enregistrer le mot de passe",
     "account_password_wrong": "Ce n’est pas votre mot de passe actuel.",
+    "account_password_rate_limit_error": "Trop de mots de passe erronés. Réessayez dans quelques minutes.",
     "account_password_changed": "Mot de passe changé. Vos autres appareils sont déconnectés.",
     "account_2fa_title": "Vérification en deux étapes",
     "account_2fa_on": "Activée depuis le {date}",
