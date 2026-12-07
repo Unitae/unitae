@@ -1,4 +1,4 @@
-import { resolveProgrammeLink } from '~/features/display-board/index.server'
+import { programmeLinkResolver } from '~/features/display-board/index.server'
 import { DUTY_HELD_FOR, heldBy, partPresetReaderLabel, partPresetSpeakerLabel, VISIBLE_ITEM } from '~/features/events'
 import {
   ITEM_ROOMS,
@@ -171,13 +171,10 @@ export async function getUpcomingAssignments(
   const templateByEvent = new Map<number, number | null>()
   for (const assignment of shown) templateByEvent.set(assignment.eventId, assignment.templateId)
 
-  const linkByEvent = new Map(
-    await Promise.all(
-      [...templateByEvent].map(
-        async ([id, templateId]) => [id, await resolveProgrammeLink(db, { id, templateId }, congregationId)] as const,
-      ),
-    ),
-  )
+  // One event after the other: the transaction runs one query at a time. The resolver reads the programme documents once.
+  const resolveLink = programmeLinkResolver(db, congregationId)
+  const linkByEvent = new Map<number, string>()
+  for (const [id, templateId] of templateByEvent) linkByEvent.set(id, await resolveLink({ id, templateId }))
 
   return shown.map(({ eventId, templateId, ...rest }) => ({ ...rest, link: linkByEvent.get(eventId) ?? '/board' }))
 }

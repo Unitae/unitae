@@ -12,7 +12,7 @@ vi.mock('~/shared/infra/logger.server', () => ({
   createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: warnSpy, error: vi.fn() }),
 }))
 
-const { resolveProgrammeLink } = await import('./event-link.server')
+const { programmeLinkResolver, resolveProgrammeLink } = await import('./event-link.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 // A document only ever renders released events from the start of the current
@@ -303,5 +303,26 @@ describe('resolveProgrammeLink only points at a document that holds the event', 
     } as never)
 
     expect(await resolveProgrammeLink(db, { id: 1, templateId: 9 }, 1)).toBe('/board/dynamic/3/viewer?eventId=1')
+  })
+})
+
+describe('programmeLinkResolver', () => {
+  it('reads the congregation programme documents once, whatever the number of events it resolves', async () => {
+    vi.mocked(db.boardDynamicDocumentSettings.findMany).mockResolvedValue([
+      {
+        id: 42,
+        dynamicType: 'programme',
+        dynamicRef: null,
+        dynamicConfig: { templates: [{ templateId: 5, parts: true, services: false }], groupBy: 'date' },
+      },
+    ] as never)
+    const resolve = programmeLinkResolver(db, 1)
+
+    const first = await resolve({ id: 100, templateId: 5 })
+    const second = await resolve({ id: 101, templateId: 5 })
+
+    expect(db.boardDynamicDocumentSettings.findMany).toHaveBeenCalledTimes(1)
+    expect(first).toBe(await resolveProgrammeLink(db, { id: 100, templateId: 5 }, 1))
+    expect(second).toBe(await resolveProgrammeLink(db, { id: 101, templateId: 5 }, 1))
   })
 })
