@@ -19,13 +19,14 @@ function withTimeout<T>(read: Promise<T>, ms: number): Promise<T> {
   return Promise.race([read, timeout]).finally(() => clearTimeout(timer))
 }
 
-// The page's poll: the state of the jobs it follows, nothing else. The page revalidates only when a state here
-// differs from the one it shows, so the rest of its data is not read again every few seconds. An operational failure
-// is answered as `unavailable`, not thrown: the page's error boundary would replace the whole page for a poll.
+// The page's poll: the id, state and progress of the jobs it follows, and an archive check's state (never its summary).
+// The page revalidates only when a state here differs from the one it shows, so the rest of its data is not read
+// again on every poll. An operational failure is answered as `unavailable`, not thrown: the page's error boundary
+// would replace the whole page for a poll.
 export async function loader({ request, context }: Route.LoaderArgs): Promise<FollowAnswer> {
   const permissions = context.get(permissionsContext)
   const rights = dataRightsOf(permissions)
-  // The same rights as the page: a caller holding neither is refused. A poll is not followed to the page, hence no redirect.
+  // Refused when the page would show neither right (dataRightsOf). A poll has no page to redirect to, hence a 403.
   if (!rights.canExport && !rights.canImport) throw new Response(null, { status: 403 })
   const currentUser = context.get(currentAccountContext)
   try {

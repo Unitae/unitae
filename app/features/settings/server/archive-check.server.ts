@@ -31,7 +31,7 @@ const reportedNotStarted = new Set<string>()
  * Where an upload's check stands, as the page and the confirmation read it:
  * - `ready`: the archive passed, and holds what the summary says;
  * - `checking`: still running, or finished without a result yet (the page asks again);
- * - `not-started`: still waiting ten minutes after it was queued, and never picked up by a worker;
+ * - `not-started`: still waiting past CHECK_START_LIMIT_MS since it was queued, and never picked up by a worker;
  * - `refused`: the archive itself is not one Unitae reads (or is over its limits);
  * - `failed`: the check broke for another reason, so the archive may well be fine;
  * - `expired`: no such check for this upload, not this caller's, for another archive, or gone from the queue.

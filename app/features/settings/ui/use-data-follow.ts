@@ -21,9 +21,11 @@ export interface DataFollow {
 }
 
 /**
- * Follows the jobs the page shows. While one of them is awaited, the progress route is polled: every two seconds, and
- * further apart after each unreadable answer (up to thirty seconds). The page revalidates only when a state the poll
- * reads differs from the one the page shows; a revalidation the route skips frees the state for the next answer.
+ * Follows the jobs the page shows. While one of them is awaited, the progress route is polled every POLL_INTERVAL_MS,
+ * and the interval doubles with each unreadable answer, up to MAX_POLL_INTERVAL_MS. The page revalidates only when a
+ * state the poll reads differs from the one the page shows. `requestedKey` stops a repeated revalidation of the same
+ * state; it is freed when a revalidation ends without the page catching up (its route skipped it, as the help panel's
+ * navigation does), so the next answer may ask again.
  */
 export function useDataFollow(view: DataFollowView): DataFollow {
   const fetcher = useFetcher<FollowAnswer>()

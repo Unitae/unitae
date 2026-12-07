@@ -148,14 +148,14 @@ describe('readArchiveCheck', () => {
     })
   })
 
-  it('reports a check still waiting after ten minutes since it was queued as not started', async () => {
+  it('reports a check still waiting past the start limit since it was queued as not started', async () => {
     jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'waiting', timestamp: NOW - 11 * MINUTE }))
     await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY, NOW)).resolves.toEqual({
       state: 'not-started',
     })
   })
 
-  it('keeps waiting for a check queued less than ten minutes ago', async () => {
+  it('keeps waiting for a check queued within the start limit', async () => {
     jobs.set('6a1f2c3d-0000-4000-8000-0000000000c1', checkJob({ state: 'waiting', timestamp: NOW - 9 * MINUTE }))
     await expect(readArchiveCheck('6a1f2c3d-0000-4000-8000-0000000000c1', OWNER, KEY, NOW)).resolves.toEqual({
       state: 'checking',

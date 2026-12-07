@@ -25,7 +25,7 @@ Earlier archives stay under **Previous exports**, to download them again.
 
 ## Import
 
-1. In **Import**, drop the `.unitae` archive, then click **Read the archive**.
+1. In **Import**, drop the `.unitae` archive, then click **Read the archive**. An archive over 500 MB cannot be imported: a message says so.
 2. The app checks the archive, which can take a moment, then shows what it holds: the data to import, the items that already exist, updated or skipped, and the warnings. If the check has not started after ten minutes, the page says so: try again later.
 3. If everything suits you, click **Start the import**.
 

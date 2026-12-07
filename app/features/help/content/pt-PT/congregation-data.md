@@ -25,7 +25,7 @@ Os arquivos anteriores ficam em **Exportações anteriores**, para os transferir
 
 ## Importar
 
-1. Em **Importar**, largue o arquivo `.unitae` e clique em **Ler o arquivo**.
+1. Em **Importar**, largue o arquivo `.unitae` e clique em **Ler o arquivo**. Um arquivo com mais de 500 MB não pode ser importado: uma mensagem avisa.
 2. A aplicação verifica o arquivo, o que pode demorar um pouco, e depois mostra o que ele contém: os dados a importar, os elementos que já existem, atualizados ou ignorados, e os avisos. Se a verificação não arrancar ao fim de dez minutos, a página avisa: tente novamente mais tarde.
 3. Se estiver tudo bem, clique em **Iniciar importação**.
 
