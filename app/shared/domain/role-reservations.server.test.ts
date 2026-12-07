@@ -55,7 +55,7 @@ function templateItemRoles(tables: Partial<Record<string, Slot[]>>) {
     partIds.has(id)
       ? {
           name: `Part ${id}`,
-          // A schedule template a type uses is named after its first type; one no type uses, after itself (9e-1).
+          // A schedule template a type uses is named after its first type; one no type uses, after itself.
           scheduleTemplate: {
             name: id >= 50 ? 'Visite' : 'Programme de semaine',
             kind: 'programme',
@@ -102,10 +102,10 @@ function db(tables: Partial<Record<string, Slot[]>>) {
     territoryKindAllowedRole: allowedTable(tables.kinds ?? [], 'kindId', id => ({
       kind: { key: `kind-${id}`, name: id === 1 ? null : `Kind ${id}` },
     })),
-    // The template items (plan 9b): a part's slots by slot, a duty's by its one list. From 50 on, the items of a
-    // schedule template no kind uses (6a-1c-2): named, or a duties one left unnamed.
+    // The template items: a part's slots by slot, a duty's by its one list. From 50 on, the items of a
+    // schedule template no kind uses: named, or a duties one left unnamed.
     templateItemAllowedRole: templateItemRoles(tables),
-    // A programme's parts and duties are items (plan T12): a speaker is the main slot, a reader the second, a duty's
+    // A programme's parts and duties are items: a speaker is the main slot, a reader the second, a duty's
     // single list the main slot. Duties take ids of their own, apart from the parts'.
     itemAllowedRole: allowedTable(
       [

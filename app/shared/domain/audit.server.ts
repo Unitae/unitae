@@ -254,7 +254,7 @@ export function audit(entry: AuditEntry): void {
 }
 
 /**
- * Awaits all fire-and-forget `audit()` writes started so far. Test-only — production code
+ * Awaits all fire-and-forget `audit` writes started so far. Test-only — production code
  * intentionally lets audit writes settle in the background.
  */
 export async function flushPendingAuditWrites(): Promise<void> {

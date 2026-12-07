@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '~/shared/ui/dropdown-menu'
 
-/** A list's order, kept in `?sort=`: « Trier : Sortie », one choice among a few. */
+/** A list's order, kept in `?sort=`: « Trier: Sortie », one choice among a few. */
 export function SortMenu<V extends string>({ value, options }: { value: V; options: { value: V; label: string }[] }) {
   const [, setSearchParams] = useSearchParams()
   const current = options.find(option => option.value === value) ?? options[0]

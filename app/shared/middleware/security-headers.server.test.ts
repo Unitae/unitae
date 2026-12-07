@@ -235,7 +235,7 @@ describe('securityHeaders middleware', () => {
     const context = fakeContext()
     const request = new Request('https://unitae.app/redirect')
 
-    // Response.redirect() produces an immutable header guard — headers.set() throws.
+    // Response.redirect produces an immutable header guard — headers.set throws.
     const immutable = Response.redirect('https://unitae.app/login', 302)
 
     const response = await middleware({ request, context }, async () => immutable)

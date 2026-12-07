@@ -35,7 +35,7 @@ const ROLES = [
 let records: Row[]
 let logins: Row[]
 
-/** The where clause of a role filter, as `handGivenRole()` writes it: not personal, custom or a system key. */
+/** The where clause of a role filter, as `handGivenRole` writes it: not personal, custom or a system key. */
 function roleMatches(roleId: number, filter: unknown): boolean {
   if (filter == null) return true
   const role = ROLES.find(r => r.id === roleId)

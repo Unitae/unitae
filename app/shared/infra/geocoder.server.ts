@@ -27,7 +27,7 @@ const CACHE_PREFIX = 'geocode:v1:'
 const MAX_KEY_LENGTH = 200
 const REQUEST_TIMEOUT_MS = 5000
 
-// Lazy so the `new Client()` construct call is delayed until first geocode —
+// Lazy so the `new Client` construct call is delayed until first geocode —
 // the import side-effect would otherwise force test mocks into constructor
 // mode at the wrong moment.
 let client: Client | null = null

@@ -41,7 +41,7 @@ export interface NavigationPermissions {
   canViewProspection: boolean
   canManageTerritories: boolean
   canViewPrograms: boolean
-  /** « Gérer », or a kind's own responsible: the repetitions page opens to them (D56). */
+  /** « Gérer », or a kind's own responsible: the repetitions page opens to them. */
   canViewRepetitions: boolean
   canViewAbsences: boolean
   canViewActivity: boolean

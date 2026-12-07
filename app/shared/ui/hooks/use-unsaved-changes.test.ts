@@ -87,7 +87,7 @@ describe('useUnsavedChanges', () => {
       expect(blocked).toBe(false)
     })
 
-    // An item opened on the same page by a search parameter (« Types d’évènement »'s `?type=`, 6b-2b).
+    // An item opened on the same page by a search parameter (« Types d’évènement »'s `?type=`).
     it('blocks moving the named parameter to another item, or none, when dirty, and nothing else on the page', () => {
       simulateHook(true, 'idle', 'type')
       const from = loc('/settings/templates', '?type=4')

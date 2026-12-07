@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const sendMock = vi.hoisted(() => vi.fn())
 
 vi.mock('resend', () => ({
-  // Must be constructible — `getMailer()` calls `new Resend(...)`.
+  // Must be constructible — `getMailer` calls `new Resend(...)`.
   Resend: class {
     emails = { send: sendMock }
   },

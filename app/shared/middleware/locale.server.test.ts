@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 // The generated runtime keeps the getLocale override in module state; this stand-in does the same,
-// so the tests can read the locale the middleware put in place the way any m.*() call would.
+// so the tests can read the locale the middleware put in place the way any m.* call would.
 const runtime = vi.hoisted(() => ({ getLocale: (): string => 'fr' }))
 
 vi.mock('~/i18n/paraglide/runtime', () => ({
@@ -128,7 +128,7 @@ describe('requestLocale', () => {
     await expect(response.text()).resolves.toBe('fr')
   })
 
-  // Response.redirect() and fetched responses have immutable headers. The locale cookie is a
+  // Response.redirect and fetched responses have immutable headers. The locale cookie is a
   // convenience: failing to write it must not fail the request.
   it('returns a response whose headers cannot be changed as it is', async () => {
     vi.mocked(resolveDocumentLocale).mockResolvedValue({ locale: 'en', persist: true })

@@ -5,7 +5,7 @@ import { contentDisposition } from './content-disposition'
 const INLINE_RE = /^inline; filename="liste.pdf"/
 
 describe('contentDisposition', () => {
-  // A header only carries Latin-1: « Cœur » or « Олег » made new Response() throw, after the render, as a bare 500.
+  // A header only carries Latin-1: « Cœur » or « Олег » made new Response throw, after the render, as a bare 500.
   it('names the file in UTF-8, with a plain ASCII name for older clients', () => {
     const header = contentDisposition('S-89_F-Олег Cœur.pdf')
 

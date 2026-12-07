@@ -11,7 +11,7 @@ import {
 } from './event-time'
 
 describe('combineLocalDateTime', () => {
-  // Zones that skip midnight itself (D14): 00:00 does not exist, so the day starts at the first instant that does, on
+  // Zones that skip midnight itself: 00:00 does not exist, so the day starts at the first instant that does, on
   // that day, never the day before.
   it.each([
     ['America/Santiago', '2026-09-06'],

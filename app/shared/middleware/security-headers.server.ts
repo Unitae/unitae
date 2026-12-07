@@ -119,7 +119,7 @@ interface MiddlewareArgs {
 /**
  * Applies the headers but never lets a header-mutation failure mask the underlying
  * response. `Headers.set` throws on responses with an immutable header guard
- * (`Response.redirect()`, a proxied `fetch()` body); if that ever happens we log and
+ * (`Response.redirect`, a proxied `fetch` body); if that ever happens we log and
  * ship the response un-hardened rather than replacing a valid redirect/response with an
  * opaque, un-traceable 500.
  */
@@ -154,7 +154,7 @@ export function securityHeaders() {
       hardenResponse(response, options)
       return response
     } catch (thrown) {
-      // Loaders/guards throw `redirect()` Responses — harden those too before they leave.
+      // Loaders/guards throw `redirect` Responses — harden those too before they leave.
       if (thrown instanceof Response) {
         hardenResponse(thrown, options)
       }

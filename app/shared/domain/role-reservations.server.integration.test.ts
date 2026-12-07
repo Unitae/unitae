@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { type FixtureItem, writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 
-// The programmes' slots a role alone may take, against real rows (plan T12): read from the items' allowed roles, per
+// The programmes' slots a role alone may take, against real rows: read from the items' allowed roles, per
 // slot (a part's speaker the main slot, its reader the second, a duty's single list the main slot). Only upcoming
 // meetings count: deleting the role would open those slots to everyone.
 

@@ -138,7 +138,7 @@ describe('buildManagementSections', () => {
     expect(programsOf({})).toBeUndefined()
   })
 
-  // « Répétitions » sits under the programmes (D56), for « Gérer » or a kind's own responsible, who may hold no other right.
+  // « Répétitions » sits under the programmes, for « Gérer » or a kind's own responsible, who may hold no other right.
   it('adds the repetitions page after the programmes, behind its own right', () => {
     const programsOf = (granted: Partial<NavigationPermissions>) =>
       buildManagementSections(permissions(granted))

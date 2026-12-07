@@ -242,7 +242,7 @@ export async function adoptServiceCommittee(
 
   // Every mapping is resolved and refused *before* the first write. This whole function runs in
   // the route's transaction, and the route turns an AppError into a flash message rather than
-  // letting it abort the transaction — so a refusal after `place()` would commit a half-placed
+  // letting it abort the transaction — so a refusal after `place` would commit a half-placed
   // committee.
   const mappings = choices
     .filter(choice => choice.fromRoleId != null)

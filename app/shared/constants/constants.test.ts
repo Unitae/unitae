@@ -101,7 +101,7 @@ describe('limits — time windows', () => {
 
 describe('limits — progress / thresholds', () => {
   test('IMPORT_TOTAL_STEPS is 49', () => {
-    // Must equal the number of progress() calls in runImport, or the bar lies.
+    // Must equal the number of progress calls in runImport, or the bar lies.
     expect(IMPORT_TOTAL_STEPS).toBe(49)
   })
 
