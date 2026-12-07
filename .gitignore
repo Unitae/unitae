@@ -9,6 +9,8 @@ node_modules/
 .react-router/
 app/database/generated/
 app/i18n/paraglide/
+# Paraglide 3's compile cache, rebuilt by every compile
+app/i18n/project.inlang/cache/
 graphify-out/
 
 # Environment
