@@ -161,14 +161,14 @@ async function labelsOfImport(congregationId: number): Promise<Map<string, strin
         where: { congregationId: cid },
         select: { id: true, key: true },
       }),
-      // The readers hand out template items (plan 9c): a part or duty is labelled by its item, its template and its place.
+      // The readers hand out template items: a part or duty is labelled by its item, its template and its place.
       templateItems: await db.templateItem.findMany({
         where: { congregationId: cid },
         select: {
           id: true,
           key: true,
           order: true,
-          // A type stands for its schedule templates (9e-1): an item is told by the types its schedule template serves.
+          // A type stands for its schedule templates: an item is told by the types its schedule template serves.
           scheduleTemplate: {
             select: {
               kind: true,
@@ -185,7 +185,7 @@ async function labelsOfImport(congregationId: number): Promise<Map<string, strin
           id: true,
           startDate: true,
           template: { select: { key: true } },
-          // Items, as the app hands them out (plan T12, 5i-b): the fixture writes them, an import mirrors them.
+          // Items, as the app hands them out: the fixture writes them, an import mirrors them.
           items: { select: { id: true, order: true, name: true, schedule: { select: { kind: true } } } },
         },
       }),
@@ -431,7 +431,7 @@ describe('the archive', () => {
     await expect(
       reference({ archive: meetingFiles(reimported, imported), programmeDocuments }, imported),
     ).toMatchFileSnapshot('./__references__/archive-after-import.json')
-    // No restored item is left without a schedule: the database holds none (scheduleId NOT NULL, PR 9e-2).
+    // No restored item is left without a schedule: the database holds none (scheduleId NOT NULL).
   })
 
   it('from before v2.16 imports as it always did: drafts, no configuration', async () => {
@@ -458,14 +458,14 @@ describe('the archive', () => {
     // Hugo's day-off is not restored as an event, nor its template: an absence is its row alone.
     expect(after.meetings).toBe(17)
     // No schedules in the archive: the restore gives them by the migration's rule, drafts like their events. Every
-    // archived meeting holds items, the fixture's job having given its meetings their kind's schedules (D65), but the
+    // archived meeting holds items, the fixture's job having given its meetings their kind's schedules, but the
     // one whose programme a person removed: two schedules for each of the other sixteen.
     expect(
       await withScope(olderTargetId, db =>
         db.schedule.groupBy({ by: ['status'], where: { congregationId: olderTargetId }, _count: true }),
       ),
     ).toEqual([{ _count: 32, status: 'draft' }])
-    // A type keeps no hours of its own (D5): its meetings carry theirs, and the older archive's day-off is no event.
+    // A type keeps no hours of its own: its meetings carry theirs, and the older archive's day-off is no event.
     expect(after.configurations).toHaveLength(4)
     expect(after.configurations.every(document => document.dynamicConfig === null)).toBe(true)
     // No absences file: Hugo's absence comes back from his day-off, on his record, without the event.

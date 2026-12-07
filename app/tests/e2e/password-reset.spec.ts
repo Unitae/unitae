@@ -13,7 +13,7 @@ const KNOWN_EMAIL = E2E_ADMIN_EMAIL
 // Submits the forgot-password form for `email` and returns the exact confirmation text
 // rendered on the reloaded page. Skips only when the app isn't initialised (setup /
 // register redirect); on the forgot page itself the form MUST be present — a missing
-// form fails loudly rather than green-washing via test.skip().
+// form fails loudly rather than green-washing via test.skip.
 async function submitForgotPassword(page: Page, email: string): Promise<string> {
   await page.goto('/password/forgot')
   skipUnlessInitialised(page)

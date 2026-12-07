@@ -182,7 +182,7 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
     const weekend = template('weekend')
 
     // Allowed roles: the midweek talk to elders, the weekend sound to elders and servants.
-    // The writers take the template items (plan 9c): the talk's item, and the sound's.
+    // The writers take the template items: the talk's item, and the sound's.
     const talk = await db.templateItem.findFirstOrThrow({
       where: {
         congregationId,
@@ -230,8 +230,8 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
 
   const ctx = { congregationId, timezone: REFERENCE_TIMEZONE, actorId: adminId }
   await withScope(congregationId, async db => {
-    // A kind has no hours of its own (D77): the weekday and hours the seed gives, as a person would. Read from what the
-    // seed says, never from the kind's own columns, which nothing writes (8a-3b).
+    // A kind has no hours of its own: the weekday and hours the seed gives, as a person would. Read from what the
+    // seed says, never from the kind's own columns, which nothing writes.
     const seeded = (key: string) => {
       const definition = getDefaultTemplates('fr').find(each => each.key === key)
       if (definition == null) throw new Error(`the fixture expected the seed to define ${key}`)
@@ -415,7 +415,7 @@ async function labelSeededRows(db: TransactionClient, congregationId: number, la
     [EventTemplateKey.Freeform, 'freeform'],
   ])
   const all = await db.eventTemplate.findMany({ where: { congregationId }, select: { id: true, key: true } })
-  // The readers hand out template items' ids (plan 9c), so the parts are labelled by their items. A kind's items are
+  // The readers hand out template items' ids, so the parts are labelled by their items. A kind's items are
   // those of the schedule templates it links.
   const items = await db.templateItem.findMany({
     where: { congregationId },
@@ -542,7 +542,7 @@ async function fillServices(
 /**
  * Labels every part and service of the fixture's events: its meeting's label and its order for a part
  * (`midweek-2/part-3`), its name for a service (`midweek-2/service-Audio-vidéo`). Keyed by the item's id, the one the
- * app hands out since the writers moved to items (plan T12, 5i-b); the `eventPart` / `eventServicePart` namespaces stay,
+ * app hands out since the writers moved to items; the `eventPart` / `eventServicePart` namespaces stay,
  * so the reference files read as before.
  */
 async function labelItems(fixture: ReferenceCongregation) {

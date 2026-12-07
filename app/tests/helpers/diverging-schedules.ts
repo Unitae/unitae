@@ -1,7 +1,7 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { writeFixtureEvent } from './fixture-schedules'
 
-// One upcoming released meeting whose two schedules disagree, the shape per-schedule publishing makes (spec D46): its
+// One upcoming released meeting whose two schedules disagree, the shape per-schedule publishing makes: its
 // programme holds a member's part and its duties the same member's duty, both flagged in an absence. A test sets each
 // schedule's status, then asks a reader what members see.
 

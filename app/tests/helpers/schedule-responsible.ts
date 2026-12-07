@@ -5,7 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 /**
  * Makes a role the responsible of a type's first schedule template of a scope's sort, its programme's or its duties'.
  * The template must exist already (its first item of that sort made it); null leaves it to the managers. What « Modèles de planning » sets, without
- * its audit entry. For tests and fixtures: a type no longer holds responsibles of its own besides D54's (plan 9a).
+ * its audit entry. For tests and fixtures: a type no longer holds responsibles of its own apart from the kind's own responsible.
  */
 export async function setScheduleResponsible(
   db: TransactionClient,

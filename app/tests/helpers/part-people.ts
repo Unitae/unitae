@@ -8,7 +8,7 @@ type People = {
 }
 
 /**
- * Puts people on an item where they live (parallel rooms R5): a meeting part's on its row (its only room's, else its
+ * Puts people on an item where they live: a meeting part's on its row (its only room's, else its
  * main room's, or the room named), a duty's on the item itself. For fixtures; the app writes them through its writers.
  */
 export async function setItemPeople(db: TransactionClient, itemId: number, people: People, roomId?: number) {

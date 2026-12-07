@@ -33,9 +33,9 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import type { CongregationId, MemberId } from '~/shared/types/branded'
 
 // Every reader of events, asked as someone an event is not for, as one of its group, and as whoever prepares the
-// programmes (spec §9, D35): the first learns nothing of it, the others do. One past and one to come, published, and one
+// programmes: the first learns nothing of it, the others do. One past and one to come, published, and one
 // to come in draft: a filter that replaced « has a published schedule » would show a member the draft. The attendance
-// page hides nothing (D80). Built and rolled back. A file reading events without the rule fails event-readers.test.ts.
+// page hides nothing. Built and rolled back. A file reading events without the rule fails event-readers.test.ts.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -107,7 +107,7 @@ const READERS: [string, Reader][] = [
   ],
   [
     'the next meeting on the home page',
-    // The draft a day before the coming meeting is the next one for a group member (D64): either shows as theirs.
+    // The draft a day before the coming meeting is the next one for a group member: either shows as theirs.
     async (db, asked, viewer) => {
       const next = (await getNextMeeting(db, 0, asked.congregationId, viewer))?.id
       return next === asked.coming.id || next === asked.draft.id
@@ -152,7 +152,7 @@ const READERS: [string, Reader][] = [
   [
     'the events list’s card',
     async (db, asked, viewer) => {
-      // The card counts the events the reader sees, drafts included (D64): it is there, and the list it counts holds the
+      // The card counts the events the reader sees, drafts included: it is there, and the list it counts holds the
       // coming meeting for this reader, which a congregation's other events never make true for an outsider.
       const card = await getDynamicPreview(db, 'events-list', null, asked.congregationId, viewer, document(asked))
       const data = await getDynamicDocumentData(db, 'events-list', null, asked.congregationId, viewer, {
@@ -407,7 +407,7 @@ async function ask(reader: Reader, who: 'outside' | 'nobody' | 'group' | 'prepar
         ).id
         await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
         const kind = await tx.eventTemplate.create({
-          // Counted apart: the one kind with counts an audience may hold (D80), so « Prochaine réunion » reads it.
+          // Counted apart: the one kind with counts an audience may hold, so « Prochaine réunion » reads it.
           data: { name: 'Prédication', key: 'reader-kind', attendanceKind: 'separate', congregationId },
         })
         const person = (lastname: string) => tx.member.create({ data: { firstname: 'P', lastname, congregationId } })
@@ -496,7 +496,7 @@ describe('an event for a group', () => {
     expect(await shown(reader)).toEqual({ outside: false, nobody: false, group: true, prepares: true })
   })
 
-  // The members' surfaces keep « has a published schedule » beside the audience (D46).
+  // The members' surfaces keep « has a published schedule » beside the audience.
   const MEMBERS: [string, Reader][] = [
     [
       'the board’s programme document',
@@ -525,7 +525,7 @@ describe('an event for a group', () => {
     expect(await shown(reader)).toEqual({ outside: false, nobody: false, group: false, prepares: false })
   })
 
-  // An event has no status (D64): the event surfaces list it to its group while it is a draft, a schedule surface
+  // An event has no status: the event surfaces list it to its group while it is a draft, a schedule surface
   // (the board's programme document, above) still does not.
   const EVENT_SURFACES: [string, Reader][] = [
     [
@@ -545,7 +545,7 @@ describe('an event for a group', () => {
       },
     ],
   ]
-  it.each(EVENT_SURFACES)('shows %s to its group while a draft (D64)', async (_label, reader) => {
+  it.each(EVENT_SURFACES)('shows %s to its group while a draft', async (_label, reader) => {
     expect(await shown(reader)).toEqual({ outside: false, nobody: false, group: true, prepares: true })
   })
 })

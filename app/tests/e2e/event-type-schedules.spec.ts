@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import { E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, login } from './helpers/auth'
 
-// Réglages › « Types d’évènement », a type in the side panel, « Plannings utilisés » (6b-2): a manager stops using a template, uses it again from
+// Réglages › « Types d’évènement », a type in the side panel, « Plannings utilisés »: a manager stops using a template, uses it again from
 // « Utiliser un modèle », and moves it up and back down. Each change shows once its answer is back.
 const REMOVE_RE = /^Retirer « (.+) »$/
 const UP_RE = /^Monter /
@@ -115,7 +115,7 @@ test.describe('Meeting type: the schedule templates it uses', () => {
       .toBe(true)
   })
 
-  // Several duties templates (user, 2026-11-27): a type takes a second one beside its own, then gives it back. The demo's
+  // Several duties templates: a type takes a second one beside its own, then gives it back. The demo's
   // services templates are all unnamed, greyed beside the type's own (next case): the case names one of its own first,
   // and deletes it after. One a failed run left behind is reused.
   test('uses a second services template beside its own, and removes it', async ({ page }) => {
@@ -168,7 +168,7 @@ test.describe('Meeting type: the schedule templates it uses', () => {
     }
   })
 
-  // Two unnamed services schedules would both read « Services » (user, 2026-11-27): the second is named first.
+  // Two unnamed services schedules would both read « Services »: the second is named first.
   test('greys an unnamed services template beside the unnamed one the type uses, with where to name it', async ({
     page,
   }) => {

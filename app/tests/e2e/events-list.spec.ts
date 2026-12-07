@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, login } from './helpers/auth'
 
-// The events list (spec D64, D66; plan 8a): « À venir », « À préparer » and « Passés », eight more weeks at a time, and
+// The events list: « À venir », « À préparer » and « Passés », eight more weeks at a time, and
 // a « Types » filter each person finds again on coming back. Nothing is saved.
 
 const PREPARE_URL_RE = /[?&]view=prepare/

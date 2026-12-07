@@ -493,7 +493,7 @@ test.describe('Schedule templates: a part in the template panel', () => {
     expect(height).toBeGreaterThanOrEqual(800 - 1)
   })
 
-  // « Dupliquer » (user, 2026-11-27): the copy opens in the panel, named « … (copie) »; deleted after, to leave the data.
+  // « Dupliquer »: the copy opens in the panel, named « … (copie) »; deleted after, to leave the data.
   test('duplicates a template and opens the copy', async ({ page }) => {
     await page.goto('/settings/schedule-templates')
     const programme = page.locator('[data-row-primary]').filter({ hasText: 'Spirituel' }).first()

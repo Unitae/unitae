@@ -1,12 +1,12 @@
-// For unit tests written against the old item models (plan T12): readers query `db.item`, and this sends each call to
+// For unit tests written against the old item models: readers query `db.item`, and this sends each call to
 // the test's own `programmeItems` or `dutyItems` mock, so a test keeps its fixtures and its assertions on results, and
 // reads its calls on those mocks (a call's `where` is the item query's). The kind comes from the schedule kind a
 // PART_ITEMS or SERVICE_ITEMS spread names (`where.AND[].schedule.kind`): a query that names neither or both throws, so a
 // reader that drops its kind filter fails here, and so does a reader still looking an item up by its legacy key. Mocked rows
-// carry no `schedule`: itemKind and splitItems cannot run on them. A fixture's id is the item's (5i-b: the public id is
+// carry no `schedule`: itemKind and splitItems cannot run on them. A fixture's id is the item's (the public id is
 // the item's own; as Prisma, a select without `id` gets none); its legacy key is another number, far from any fixture's
 // id, so a reader handing out the old row's id instead shows. A fixture's `partId` / `servicePartId` is the id of the
-// template item it copies (plan 9c), which the mock hands on as the item's `templateItemId`. The legacy keys come whatever
+// template item it copies, which the mock hands on as the item's `templateItemId`. The legacy keys come whatever
 // the select names. Writers are tested
 // against a `db.item` mock of their own, never through this.
 
@@ -47,7 +47,7 @@ function kindOf(args: Args): 'part' | 'service' {
 const LEGACY_ID_OFFSET = 1_000_000
 
 /**
- * A part's one room row, as R1's trigger keeps it beside every part (parallel rooms): its people and conflict, in the
+ * A part's one room row, as the rooms trigger keeps it beside every part (parallel rooms): its people and conflict, in the
  * room its track names (the main room without one). Given only to a query that reads rooms, and never over a fixture's.
  */
 function roomRowOf(item: Row): Row[] {

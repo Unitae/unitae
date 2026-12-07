@@ -11,8 +11,8 @@ import {
   withdrawAll,
 } from './helpers/programmes'
 
-// Each schedule of a meeting publishes on its own (D8): the services first, the board shows them alone and nothing of
-// the draft spiritual schedule (D46: members see published schedules only); then the spiritual one, and the board
+// Each schedule of a meeting publishes on its own: the services first, the board shows them alone and nothing of
+// the draft spiritual schedule (members see published schedules only); then the spiritual one, and the board
 // shows both. A run's own publisher and meeting, anything a stopped run left published withdrawn first.
 
 const DOCUMENT_TITLE = 'Programme des plannings (E2E)'

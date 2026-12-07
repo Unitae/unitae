@@ -36,7 +36,7 @@ test.describe('Assignments', () => {
     await assign(page, 'Lecture de la Bible', 'Orateur', person)
     await assign(page, 'Estrade', 'Proclamateur', person)
 
-    // Each schedule publishes on its own; « Tout publier » publishes both (D43), each section then reads « Publié ».
+    // Each schedule publishes on its own; « Tout publier » publishes both, each section then reads « Publié ».
     await page.getByRole('button', { name: 'Tout publier' }).click()
     await publishAnyway(page)
     await expect(page.getByRole('button', { name: 'Repasser en brouillon' })).toHaveCount(2)

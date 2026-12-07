@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, login } from './helpers/auth'
 
-// The calendar (spec §6.1, plan 8b): « Liste / Calendrier » on the title's row, one week at a time with « Aujourd’hui »
+// The calendar: « Liste / Calendrier » on the title's row, one week at a time with « Aujourd’hui »
 // and its arrows, the list's own remembered « Types », and each block opening its event. Nothing is saved.
 
 const CALENDAR_URL_RE = /\/programs\/calendar(?:\?|$)/
@@ -52,7 +52,7 @@ test.describe('Events calendar', () => {
     await page.getByRole('link', { name: 'Semaine suivante' }).click()
     await expect(page).toHaveURL(TYPE_URL_RE)
 
-    // The list finds the same types, remembered for this person (D66), even showing no event.
+    // The list finds the same types, remembered for this person, even showing no event.
     await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Liste' }).click()
     await expect(page).toHaveURL(url => url.pathname === '/programs' && TYPE_URL_RE.test(url.search))
     // Back on the calendar, whose chips always show, clearing them clears them for both.
