@@ -8,7 +8,7 @@ const fake = vi.hoisted(() => ({
   log: [] as string[],
   added: [] as string[],
   failCommit: false,
-  failAddFor: (_jobId: string) => false,
+  failAddFor: (_jobId: string): boolean => false,
 }))
 
 function updateStatus(ids: number[], data: { status: string; processedAt: Date | null }) {
