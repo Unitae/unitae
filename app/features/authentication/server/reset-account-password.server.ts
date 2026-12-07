@@ -1,4 +1,4 @@
-import { hash } from '~/shared/auth/crypto.server'
+import { hash, hashToken } from '~/shared/auth/crypto.server'
 import { unscopedDb as db } from '~/shared/infra/db.server'
 
 export async function resetAccountPassword(userId: number, password: string) {
@@ -28,5 +28,39 @@ export async function resetAccountPassword(userId: number, password: string) {
       },
     })
     await tx.passwordResetToken.deleteMany({ where: { userId } })
+  })
+}
+
+/**
+ * Resets the password with a reset link, spending that link in the same transaction. The link is deleted
+ * first, and the password changes only if that delete found it: of two requests with the same link, the
+ * second finds nothing and resets nothing. Returns false when the link was not this account's or was spent.
+ */
+export async function resetAccountPasswordWithToken(
+  rawToken: string,
+  userId: number,
+  password: string,
+): Promise<boolean> {
+  const account = await db.userAccount.findUnique({
+    where: { id: userId },
+    select: { emailVerifiedAt: true },
+  })
+
+  const hashedPassword = await hash(password)
+
+  return db.$transaction(async tx => {
+    const spent = await tx.passwordResetToken.deleteMany({ where: { token: hashToken(rawToken), userId } })
+    if (spent.count !== 1) return false
+
+    await tx.userAccount.update({
+      where: { id: userId },
+      data: {
+        password: hashedPassword,
+        sessionEpoch: { increment: 1 },
+        ...(account?.emailVerifiedAt == null ? { emailVerifiedAt: new Date() } : {}),
+      },
+    })
+    await tx.passwordResetToken.deleteMany({ where: { userId } })
+    return true
   })
 }

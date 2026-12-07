@@ -6,7 +6,7 @@ import { resetPasswordSchema } from '~/features/authentication/schemas/login.sch
 import { isAccountInBreachScope } from '~/features/authentication/server/breach-scope.server'
 import { verifyPasswordResetToken } from '~/features/authentication/server/invalidate-account-password.server'
 import { checkNewPasswordPolicy } from '~/features/authentication/server/password-policy.server'
-import { resetAccountPassword } from '~/features/authentication/server/reset-account-password.server'
+import { resetAccountPasswordWithToken } from '~/features/authentication/server/reset-account-password.server'
 import { commitSession, getSession } from '~/features/authentication/server/session.server'
 import * as m from '~/i18n/paraglide/messages'
 import { getCongregationBrand, resolveCongregationFromRequest } from '~/shared/domain/congregation.server'
@@ -123,8 +123,11 @@ export async function action({ request, params }: Route.ActionArgs) {
     return data(submission.reply({ fieldErrors: { password: [policyError] } }), { status: 400 })
   }
 
-  // Also ends every pending reset link of the account, in the same transaction.
-  await resetAccountPassword(user.id, password)
+  // Spends this link and ends the account's other links in one transaction: a second request with the same link
+  // resets nothing.
+  if (!(await resetAccountPasswordWithToken(params.userHash ?? '', user.id, password))) {
+    return data({ invalid: true as const }, { status: 410 })
+  }
 
   session.flash('success', m.auth_password_reset_success_message())
   return redirect('/login', {
