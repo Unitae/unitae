@@ -26,6 +26,8 @@ No painel **Histórico**:
 - o **ficheiro original** pode ser transferido através do botão “Transferir o ficheiro original”, desde que o documento nunca tenha sido substituído;
 - cada **versão** pode ser transferida através do respetivo botão “Transferir versão N”.
 
+Um documento numa secção que não pode ver mostra o histórico sem transferências.
+
 ![O painel Histórico: cada versão, o botão para transferir e “Repor”](capture:board-versions-panel)
 
 ## Repor uma versão

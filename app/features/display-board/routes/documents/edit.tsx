@@ -69,11 +69,8 @@ export function loader({ params, context }: Route.LoaderArgs) {
   return withScopeFromContext(context, async db => {
     const { canReview } = await requireEditable(db, context, documentId)
     const now = new Date()
-    const form = await loadPdfForm(db, {
-      documentId,
-      congregationId: context.get(currentAccountContext).congregationId,
-      now,
-    })
+    const account = context.get(currentAccountContext)
+    const form = await loadPdfForm(db, { documentId, congregationId: account.congregationId, userId: account.id, now })
     if (form == null) throw redirect('/board/documents')
     const window = fromDisplayWindow(form.document, { timeZone: timezone, now })
     return { ...form, canReview, timeZone: timezone, now, window }
@@ -81,7 +78,19 @@ export function loader({ params, context }: Route.LoaderArgs) {
 }
 
 export default function EditDocumentPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { document, sections, versions, reads, highlightedOthers, card, canReview, timeZone, now, window } = loaderData
+  const {
+    document,
+    sections,
+    versions,
+    reads,
+    highlightedOthers,
+    card,
+    canOpenFiles,
+    canReview,
+    timeZone,
+    now,
+    window,
+  } = loaderData
   const [searchParams, setSearchParams] = useSearchParams()
   const { blocker, setDirty } = useUnsavedChanges()
   const onDirtyChange = useCallback((dirty: boolean) => setDirty(dirty), [setDirty])
@@ -173,7 +182,13 @@ export default function EditDocumentPage({ loaderData, actionData }: Route.Compo
         timeZone={timeZone}
         panel={
           searchParams.has('historique') ? (
-            <VersionsPanel documentId={document.id} versions={versions} timeZone={timeZone} onClose={closeHistory} />
+            <VersionsPanel
+              documentId={document.id}
+              versions={versions}
+              canDownload={canOpenFiles}
+              timeZone={timeZone}
+              onClose={closeHistory}
+            />
           ) : undefined
         }
         onCancel={() => setVersion(v => v + 1)}

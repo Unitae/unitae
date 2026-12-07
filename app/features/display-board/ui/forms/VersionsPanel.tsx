@@ -9,6 +9,8 @@ import { Button } from '~/shared/ui/button'
 interface VersionsPanelProps {
   documentId: number
   versions: DocumentVersionRow[]
+  /** False for a reader outside the document's section: its files would be refused, so none is offered. */
+  canDownload: boolean
   timeZone: string
   onClose: () => void
 }
@@ -21,7 +23,7 @@ function formatDay(date: Date, timeZone: string) {
  * A PDF's history beside its form: each file it has shown, newest first, to download as it was or to
  * bring back. A document never replaced since versions were kept shows its original file alone.
  */
-export function VersionsPanel({ documentId, versions, timeZone, onClose }: VersionsPanelProps) {
+export function VersionsPanel({ documentId, versions, canDownload, timeZone, onClose }: VersionsPanelProps) {
   return (
     <SidePanel
       title={m.board_versions_panel_title()}
@@ -36,15 +38,17 @@ export function VersionsPanel({ documentId, versions, timeZone, onClose }: Versi
               <span className="font-medium">{m.board_versions_original()}</span>
               <span className="text-faint text-sm">{m.board_versions_original_help()}</span>
             </span>
-            <Button variant="ghost" size="icon-sm" asChild>
-              <Link
-                reloadDocument
-                to={`/board/documents/${documentId}/view`}
-                aria-label={m.board_versions_download_original()}
-              >
-                <Download className="size-4" aria-hidden="true" />
-              </Link>
-            </Button>
+            {canDownload && (
+              <Button variant="ghost" size="icon-sm" asChild>
+                <Link
+                  reloadDocument
+                  to={`/board/documents/${documentId}/view`}
+                  aria-label={m.board_versions_download_original()}
+                >
+                  <Download className="size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            )}
           </li>
         )}
         {versions.map((version, index) => (
@@ -60,15 +64,17 @@ export function VersionsPanel({ documentId, versions, timeZone, onClose }: Versi
               </span>
             </span>
             <span className="flex shrink-0 items-center gap-0.5">
-              <Button variant="ghost" size="icon-sm" asChild>
-                <Link
-                  reloadDocument
-                  to={`/board/documents/${documentId}/versions/${version.id}/file`}
-                  aria-label={m.board_versions_download({ number: version.versionNumber })}
-                >
-                  <Download className="size-4" aria-hidden="true" />
-                </Link>
-              </Button>
+              {canDownload && (
+                <Button variant="ghost" size="icon-sm" asChild>
+                  <Link
+                    reloadDocument
+                    to={`/board/documents/${documentId}/versions/${version.id}/file`}
+                    aria-label={m.board_versions_download({ number: version.versionNumber })}
+                  >
+                    <Download className="size-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              )}
               {index > 0 && (
                 <Form method="post" action={`/board/documents/${documentId}/versions`}>
                   <input type="hidden" name="versionId" value={version.id} />
