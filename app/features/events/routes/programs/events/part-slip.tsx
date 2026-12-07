@@ -53,7 +53,7 @@ async function slipPart<T extends { id: number }>(
 // view programmes and open the event, may see the programme and fill its parts (canFillSchedule); the programme is
 // published and the part is a student's (isStudentSlipPart). A missing or closed event goes back to /programs, any other
 // refusal to the event page. No document is rendered either way.
-export function loader({ request, params, context }: Route.LoaderArgs) {
+export async function loader({ request, params, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
 
@@ -64,19 +64,19 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
   const backTo = `/programs/events/${eventId}`
   const congregation = context.get(congregationContext)
 
-  return withScopeFromContext(context, async db => {
+  // The guards and reads run in the scope; the slip is laid out and rendered after it closes.
+  const scoped = await withScopeFromContext(context, async db => {
     const { congregationId } = currentUser
     const can = (role: Permission) => permissions.has(role)
     const event = await getEventProgramme(db, eventId, congregationId)
     if (!event) throw redirect('/programs')
 
-    const [canEdit, canPublish, canAssign, canAssignService] = await Promise.all([
-      canChangeEvent(db, can, currentUser.id, event, congregationId),
-      canPublishEvent(db, can, currentUser.id, event, congregationId),
-      canFillSchedule(db, can, currentUser.id, event, 'part', congregationId),
-      // Opening takes filling some duties schedule (a meeting may hold several), as the event page.
-      canFillSomeSchedule(db, can, currentUser.id, event, 'service', congregationId),
-    ])
+    // One query at a time on the transaction's client.
+    const canEdit = await canChangeEvent(db, can, currentUser.id, event, congregationId)
+    const canPublish = await canPublishEvent(db, can, currentUser.id, event, congregationId)
+    const canAssign = await canFillSchedule(db, can, currentUser.id, event, 'part', congregationId)
+    // Opening takes filling some duties schedule (a meeting may hold several), as the event page.
+    const canAssignService = await canFillSomeSchedule(db, can, currentUser.id, event, 'service', congregationId)
     const rights = { canEdit, canPublish, canAssign, canAssignService }
 
     const programme = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)
@@ -88,18 +88,20 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
     const part = await slipPart(db, request, eventId, item, congregationId)
     if (part == null) throw redirect(backTo)
 
-    const slip = buildStudentSlip({
-      event,
-      part,
-      parts: event.eventParts,
-      timezone: congregation.timezone,
-      locale: getLocale(),
-    })
-    const who = slip.name ? `-${sanitizeFilename(slip.name)}` : ''
-    const filename = `${m.slip_pdf_filename()}${who}.pdf`
+    return { event, part }
+  })
 
-    return renderPdfResponse(<StudentSlipDocument slip={slip} />, filename, {
-      demo: isDemoCongregation(congregation),
-    })
+  const slip = buildStudentSlip({
+    event: scoped.event,
+    part: scoped.part,
+    parts: scoped.event.eventParts,
+    timezone: congregation.timezone,
+    locale: getLocale(),
+  })
+  const who = slip.name ? `-${sanitizeFilename(slip.name)}` : ''
+  const filename = `${m.slip_pdf_filename()}${who}.pdf`
+
+  return renderPdfResponse(<StudentSlipDocument slip={slip} />, filename, {
+    demo: isDemoCongregation(congregation),
   })
 }

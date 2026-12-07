@@ -1,4 +1,4 @@
-import { resolveProgrammeLink } from '~/features/display-board/index.server'
+import { programmeLinkResolver } from '~/features/display-board/index.server'
 import { DUTY_HELD_FOR, heldBy, partPresetReaderLabel, partPresetSpeakerLabel, VISIBLE_ITEM } from '~/features/events'
 import {
   ITEM_ROOMS,
@@ -79,48 +79,47 @@ export async function getUpcomingAssignments(
     select: { id: true, templateId: true, name: true, startDate: true, endDate: true, allDay: true },
   }
 
-  const [partRows, serviceRows] = await Promise.all([
-    db.item.findMany({
-      where: {
-        ...PART_ITEMS,
-        ...VISIBLE_ITEM,
-        // Found by the room that holds them (parallel rooms): their slot and partner are that room's.
-        ...PART_HELD_BY(userId),
-        event: eventFilter,
-      },
-      select: {
-        id: true,
-        name: true,
-        topic: true,
-        speakerLabel: true,
-        readerLabel: true,
-        // The kind owns the wording when a part has one, and a seeded kind
-        // stores null and takes it from the catalogue — so the part's own
-        // columns cannot answer this on their own. See slotLabels.
-        preset: { select: { key: true, speakerLabel: true, readerLabel: true } },
-        assigneeId: true,
-        assistantId: true,
-        assignee: { select: { firstname: true, lastname: true } },
-        assistant: { select: { firstname: true, lastname: true } },
-        rooms: {
-          select: {
-            ...ITEM_ROOMS.rooms.select,
-            assignee: { select: { firstname: true, lastname: true } },
-            assistant: { select: { firstname: true, lastname: true } },
-          },
+  // One query at a time: the transaction's client takes one query at a time.
+  const partRows = await db.item.findMany({
+    where: {
+      ...PART_ITEMS,
+      ...VISIBLE_ITEM,
+      // Found by the room that holds them (parallel rooms): their slot and partner are that room's.
+      ...PART_HELD_BY(userId),
+      event: eventFilter,
+    },
+    select: {
+      id: true,
+      name: true,
+      topic: true,
+      speakerLabel: true,
+      readerLabel: true,
+      // The kind owns the wording when a part has one, and a seeded kind
+      // stores null and takes it from the catalogue — so the part's own
+      // columns cannot answer this on their own. See slotLabels.
+      preset: { select: { key: true, speakerLabel: true, readerLabel: true } },
+      assigneeId: true,
+      assistantId: true,
+      assignee: { select: { firstname: true, lastname: true } },
+      assistant: { select: { firstname: true, lastname: true } },
+      rooms: {
+        select: {
+          ...ITEM_ROOMS.rooms.select,
+          assignee: { select: { firstname: true, lastname: true } },
+          assistant: { select: { firstname: true, lastname: true } },
         },
-        event: eventSelect,
       },
-      // The item's id breaks a tie (ITEM_TIE_BREAK).
-      orderBy: [{ event: { startDate: 'asc' } }, ...ITEM_TIE_BREAK],
-    }),
-    db.item.findMany({
-      // Theirs, or their group's.
-      where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, ...DUTY_HELD_FOR(userId), event: eventFilter },
-      select: { id: true, name: true, assigneeGroup: { select: { name: true } }, event: eventSelect },
-      orderBy: SERVICE_ITEMS_BY_DATE,
-    }),
-  ])
+      event: eventSelect,
+    },
+    // The item's id breaks a tie (ITEM_TIE_BREAK).
+    orderBy: [{ event: { startDate: 'asc' } }, ...ITEM_TIE_BREAK],
+  })
+  const serviceRows = await db.item.findMany({
+    // Theirs, or their group's.
+    where: { ...SERVICE_ITEMS, ...VISIBLE_ITEM, ...DUTY_HELD_FOR(userId), event: eventFilter },
+    select: { id: true, name: true, assigneeGroup: { select: { name: true } }, event: eventSelect },
+    orderBy: SERVICE_ITEMS_BY_DATE,
+  })
 
   const raw: RawAssignment[] = [
     ...partRows
@@ -171,13 +170,10 @@ export async function getUpcomingAssignments(
   const templateByEvent = new Map<number, number | null>()
   for (const assignment of shown) templateByEvent.set(assignment.eventId, assignment.templateId)
 
-  const linkByEvent = new Map(
-    await Promise.all(
-      [...templateByEvent].map(
-        async ([id, templateId]) => [id, await resolveProgrammeLink(db, { id, templateId }, congregationId)] as const,
-      ),
-    ),
-  )
+  // One event after the other: the transaction runs one query at a time. The resolver reads the programme documents once.
+  const resolveLink = programmeLinkResolver(db, congregationId)
+  const linkByEvent = new Map<number, string>()
+  for (const [id, templateId] of templateByEvent) linkByEvent.set(id, await resolveLink({ id, templateId }))
 
   return shown.map(({ eventId, templateId, ...rest }) => ({ ...rest, link: linkByEvent.get(eventId) ?? '/board' }))
 }

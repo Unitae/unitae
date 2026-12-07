@@ -39,7 +39,7 @@ function resolveServiceYear(request: Request, timezone: string, backTo: string):
   return Number(requested)
 }
 
-export function loader({ params, request, context }: Route.LoaderArgs) {
+export async function loader({ params, request, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
 
@@ -57,15 +57,16 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
     `/publishers/${publisherId}/view`,
   )
 
-  return withScopeFromContext(context, async db => {
-    const publisher = await getPublisherById(db, publisherId, currentUser.congregationId as CongregationId, serviceYear)
+  // Read in the scope, rendered after it closes: the render takes no pool connection.
+  const publisher = await withScopeFromContext(context, db =>
+    getPublisherById(db, publisherId, currentUser.congregationId as CongregationId, serviceYear),
+  )
 
-    if (!publisher) throw new NotFoundError('publisher', publisherId)
+  if (!publisher) throw new NotFoundError('publisher', publisherId)
 
-    const filename = `${m.activity_pdf_form_filename()}-${sanitizeFilename(publisher.firstname)}-${sanitizeFilename(publisher.lastname)}-${serviceYear}.pdf`
+  const filename = `${m.activity_pdf_form_filename()}-${sanitizeFilename(publisher.firstname)}-${sanitizeFilename(publisher.lastname)}-${serviceYear}.pdf`
 
-    return renderPdfResponse(<PublisherActivityDocument publisher={publisher} serviceYear={serviceYear} />, filename, {
-      demo: isDemoCongregation(context.get(congregationContext)),
-    })
+  return renderPdfResponse(<PublisherActivityDocument publisher={publisher} serviceYear={serviceYear} />, filename, {
+    demo: isDemoCongregation(context.get(congregationContext)),
   })
 }

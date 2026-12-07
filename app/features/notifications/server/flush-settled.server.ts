@@ -1,6 +1,6 @@
 import type { NotificationEvent } from '~/database/generated/client'
 import { unscopedDb } from '~/shared/infra/db.server'
-import { emailQueue } from '~/shared/infra/email-queue.server'
+import { type EmailJobData, emailQueue } from '~/shared/infra/email-queue.server'
 import { createLogger } from '~/shared/infra/logger.server'
 
 const logger = createLogger('notifications')
@@ -12,55 +12,97 @@ export interface FlushResult {
 
 export type NotificationEventRow = NotificationEvent
 
-// Processes settled debounced notifications: groups them into digests and pushes to emailQueue
+interface Digest {
+  /** Deterministic: the same events make the same job, so a queue that already holds it takes no second copy. */
+  jobId: string
+  eventIds: number[]
+  data: EmailJobData & { type: 'notification-digest' }
+}
+
+// Processes settled debounced notifications: groups them into digests and queues one e-mail job per digest.
+//
+// The claim (the rows marked sent) commits before anything is queued. A failed commit therefore queues nothing and
+// the events wait for the next pass. A digest the queue refuses puts its events back to pending, so the next pass
+// sends it. A crash between the commit and the queue loses that pass's digests; it is the one case left, and it
+// leaves no duplicate.
 export async function flushSettledNotifications(): Promise<FlushResult> {
   const now = new Date()
-  let eventsProcessed = 0
-  let emailsEnqueued = 0
+  const digests: Digest[] = []
 
-  // Use a transaction with raw SQL FOR UPDATE SKIP LOCKED to prevent concurrent processing
-  await unscopedDb.$transaction(async tx => {
+  const eventsProcessed = await unscopedDb.$transaction(async tx => {
     const settledEvents = await settledRows(tx, now)
-
-    if (settledEvents.length === 0) return
-
-    eventsProcessed = settledEvents.length
+    if (settledEvents.length === 0) return 0
 
     // Group by (congregationId, recipientId or recipientRole, type family)
-    const groups = groupEvents(settledEvents)
+    for (const [, events] of groupEvents(settledEvents)) digests.push(digestOf(events))
 
-    for (const [_groupKey, events] of groups) {
-      const first = events[0]
-
-      await emailQueue.add('notification-digest', {
-        type: 'notification-digest',
-        congregationId: first.congregationId,
-        recipientId: first.recipientId ?? 0,
-        events: events.map(e => ({
-          type: e.type,
-          entityType: e.entityType,
-          entityId: e.entityId,
-          payload: e.payload,
-        })),
-        notificationEventIds: events.map(e => e.id),
-      })
-
-      emailsEnqueued++
-    }
-
-    // Mark all processed events as sent
-    const eventIds = settledEvents.map(e => e.id)
     await tx.notificationEvent.updateMany({
-      where: { id: { in: eventIds } },
+      where: { id: { in: settledEvents.map(e => e.id) } },
       data: { status: 'sent', processedAt: now },
     })
+    return settledEvents.length
   })
+
+  const emailsEnqueued = await enqueueDigests(digests)
 
   if (eventsProcessed > 0) {
     logger.info('Flushed settled notifications', { eventsProcessed, emailsEnqueued })
   }
 
   return { eventsProcessed, emailsEnqueued }
+}
+
+function digestOf(events: NotificationEventRow[]): Digest {
+  const first = events[0]
+  const eventIds = events.map(e => e.id)
+  return {
+    jobId: `notification-digest:${eventIds.join('-')}`,
+    eventIds,
+    data: {
+      type: 'notification-digest',
+      congregationId: first.congregationId,
+      recipientId: first.recipientId ?? 0,
+      events: events.map(e => ({
+        type: e.type,
+        entityType: e.entityType,
+        entityId: e.entityId,
+        payload: e.payload,
+      })),
+      notificationEventIds: eventIds,
+    },
+  }
+}
+
+/** Queues each digest; the ones the queue refuses go back to pending. Returns how many were queued. */
+async function enqueueDigests(digests: Digest[]): Promise<number> {
+  const refused: Digest[] = []
+  for (const digest of digests) {
+    try {
+      await emailQueue.add('notification-digest', digest.data, { jobId: digest.jobId })
+    } catch (error) {
+      logger.error('Could not queue a notification digest; its events wait for the next pass', {
+        error,
+        eventCount: digest.eventIds.length,
+      })
+      refused.push(digest)
+    }
+  }
+  if (refused.length > 0) {
+    await releaseClaims(refused.flatMap(digest => digest.eventIds))
+  }
+  return digests.length - refused.length
+}
+
+async function releaseClaims(eventIds: number[]): Promise<void> {
+  try {
+    await unscopedDb.notificationEvent.updateMany({
+      where: { id: { in: eventIds }, status: 'sent' },
+      data: { status: 'pending', processedAt: null },
+    })
+  } catch (error) {
+    // The rows stay sent: those digests are then lost, which is logged here so it can be seen.
+    logger.error('Could not release notification events after a failed queue', { error, eventIds })
+  }
 }
 
 const PAGE = 500

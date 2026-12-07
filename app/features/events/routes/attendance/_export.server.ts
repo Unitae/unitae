@@ -28,12 +28,11 @@ export async function loadAttendanceExport(request: Request, context: Context) {
   const serviceYear = serviceYearFrom(new URL(request.url).searchParams.get('year'), current)
   if (serviceYear == null) throw redirect('/attendance')
   const { congregationId } = context.get(currentAccountContext)
-  const [meetings, previous] = await withScopeFromContext(context, db =>
-    Promise.all([
-      listServiceYearAttendance(db, { congregationId, serviceYear, timeZone }),
-      listServiceYearAttendance(db, { congregationId, serviceYear: serviceYear - 1, timeZone }),
-    ]),
-  )
+  // One query at a time on the transaction's client.
+  const { meetings, previous } = await withScopeFromContext(context, async db => ({
+    meetings: await listServiceYearAttendance(db, { congregationId, serviceYear, timeZone }),
+    previous: await listServiceYearAttendance(db, { congregationId, serviceYear: serviceYear - 1, timeZone }),
+  }))
   return {
     meetings,
     previous,

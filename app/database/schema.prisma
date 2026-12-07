@@ -680,6 +680,7 @@ model Territory {
   congregationId Int
 
   @@unique([id, congregationId])
+  @@index([congregationId])
 }
 
 model TerritoryPerimeter {

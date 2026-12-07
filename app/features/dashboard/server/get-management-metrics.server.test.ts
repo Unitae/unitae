@@ -21,7 +21,7 @@ describe('getManagementMetrics', () => {
   it('returns territory occupancy and late counts for a territories manager', async () => {
     const db = fakeDb({ territories: 24, active: 18, late: 3 })
 
-    const metrics = await getManagementMetrics(db as never, NOW, {
+    const metrics = await getManagementMetrics(db as never, 7, NOW, {
       includeTerritories: true,
       includePublishers: false,
     })
@@ -29,15 +29,17 @@ describe('getManagementMetrics', () => {
     expect(metrics.territories).toEqual({ total: 24, assigned: 18, late: 3 })
     expect(metrics.publishers).toBeNull()
     // Late attributions are the still-running ones past their due date.
+    // Every count names the congregation: the tenant index serves it, RLS alone does not.
+    expect(db.territory.count).toHaveBeenCalledWith({ where: { congregationId: 7 } })
     expect(db.attribution.count).toHaveBeenCalledWith({
-      where: { endDate: null, pausedAt: null, lateDate: { lt: NOW } },
+      where: { congregationId: 7, endDate: null, pausedAt: null, lateDate: { lt: NOW } },
     })
   })
 
   it('returns the active publisher count for a publisher manager', async () => {
     const db = fakeDb({ publishers: 57 })
 
-    const metrics = await getManagementMetrics(db as never, NOW, {
+    const metrics = await getManagementMetrics(db as never, 7, NOW, {
       includeTerritories: false,
       includePublishers: true,
     })
@@ -53,7 +55,7 @@ describe('getManagementMetrics', () => {
   it('skips every query when nothing is requested', async () => {
     const db = fakeDb()
 
-    const metrics = await getManagementMetrics(db as never, NOW, {
+    const metrics = await getManagementMetrics(db as never, 7, NOW, {
       includeTerritories: false,
       includePublishers: false,
     })

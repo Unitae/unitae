@@ -22,12 +22,13 @@ import { getOptionalEnv } from '~/shared/utils/env.server'
 import { requireParamId } from '~/shared/utils/params.server'
 import type { Route } from './+types/pdf-download'
 
-export function loader({ params, context }: Route.LoaderArgs) {
+export async function loader({ params, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
   const territoryId = requireParamId(params.territoryId, '/territories')
 
-  return withScopeFromContext(context, async db => {
+  // Only the reads run in the scope: the render below takes no connection, so a slow PDF never holds one.
+  const data = await withScopeFromContext(context, async db => {
     const territory = await findTerritoryWithHistory(db, territoryId, currentUser.congregationId)
 
     if (territory == null) {
@@ -49,36 +50,38 @@ export function loader({ params, context }: Route.LoaderArgs) {
       TerritorySettingKey.TerritoryTypePhoneActive,
       currentUser.congregationId,
     )
-    const apiKey = getOptionalEnv('GOOGLE_MAPS_API_KEY')
-    const mapId = getOptionalEnv('GOOGLE_MAPS_MAP_ID')
     const overlays = await listCardOverlays(db)
     const perimeter = await getPerimeterPaths(db)
-
-    const entrances = territory.entrances.map(aggregateEntrance)
-    const currentAttribution = territory.attributions.find(a => a.endDate == null)
-    const owner = currentAttribution
-      ? `${currentAttribution.publisher.firstname} ${currentAttribution.publisher.lastname?.toUpperCase().at(0)}.`
-      : undefined
-    const ownerFirstname = sanitizeFilename(currentAttribution?.publisher.firstname?.toLowerCase() ?? '')
-    const filename = `${m.territory_pdf_filename({ number: sanitizeFilename(territory.number) })}${ownerFirstname.length > 0 ? `__${ownerFirstname}` : ''}.pdf`
-
-    return renderPdfResponse(
-      <TerritoryDocument
-        name={territory.number}
-        type={territory.type}
-        entrances={entrances}
-        googleMapKey={apiKey}
-        googleMapId={mapId}
-        overlays={overlays}
-        perimeter={perimeter}
-        showPhone={showPhoneOnTerritoryCard(phoneTypeActive ?? false)}
-        owner={owner}
-        restitutionDate={currentAttribution?.lateDate ?? undefined}
-        attributionType={currentAttribution?.type}
-        attributionCampaign={currentAttribution?.campaignId != null}
-      />,
-      filename,
-      { demo: isDemoCongregation(context.get(congregationContext)) },
-    )
+    return { territory, phoneTypeActive, overlays, perimeter }
   })
+
+  const { territory, phoneTypeActive, overlays, perimeter } = data
+  const apiKey = getOptionalEnv('GOOGLE_MAPS_API_KEY')
+  const mapId = getOptionalEnv('GOOGLE_MAPS_MAP_ID')
+  const entrances = territory.entrances.map(aggregateEntrance)
+  const currentAttribution = territory.attributions.find(a => a.endDate == null)
+  const owner = currentAttribution
+    ? `${currentAttribution.publisher.firstname} ${currentAttribution.publisher.lastname?.toUpperCase().at(0)}.`
+    : undefined
+  const ownerFirstname = sanitizeFilename(currentAttribution?.publisher.firstname?.toLowerCase() ?? '')
+  const filename = `${m.territory_pdf_filename({ number: sanitizeFilename(territory.number) })}${ownerFirstname.length > 0 ? `__${ownerFirstname}` : ''}.pdf`
+
+  return renderPdfResponse(
+    <TerritoryDocument
+      name={territory.number}
+      type={territory.type}
+      entrances={entrances}
+      googleMapKey={apiKey}
+      googleMapId={mapId}
+      overlays={overlays}
+      perimeter={perimeter}
+      showPhone={showPhoneOnTerritoryCard(phoneTypeActive ?? false)}
+      owner={owner}
+      restitutionDate={currentAttribution?.lateDate ?? undefined}
+      attributionType={currentAttribution?.type}
+      attributionCampaign={currentAttribution?.campaignId != null}
+    />,
+    filename,
+    { demo: isDemoCongregation(context.get(congregationContext)) },
+  )
 }

@@ -12,7 +12,7 @@ export const meta: Route.MetaFunction = () => {
   return [{ title: m.attributions_excel_export_meta_title() }]
 }
 
-export function loader({ params, context }: Route.LoaderArgs) {
+export async function loader({ params, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
 
@@ -29,16 +29,17 @@ export function loader({ params, context }: Route.LoaderArgs) {
 
   const { congregationId } = currentUser
 
-  return withScopeFromContext(context, async db => {
-    const exportData = await getTerritoriesExportData(db, congregationId, Number(params.year))
-    const file = await generateS13ExportExcel(exportData, params.year)
+  // Read in the scope, the workbook written after it closes: the write takes no pool connection.
+  const exportData = await withScopeFromContext(context, db =>
+    getTerritoriesExportData(db, congregationId, Number(params.year)),
+  )
+  const file = await generateS13ExportExcel(exportData, params.year)
 
-    return new Response(await file.xlsx.writeBuffer(), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/vnd.ms-excel',
-        'Content-Disposition': `attachment; filename="S-13_F-${params.year}.xlsx"`,
-      },
-    })
+  return new Response(await file.xlsx.writeBuffer(), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/vnd.ms-excel',
+      'Content-Disposition': `attachment; filename="S-13_F-${params.year}.xlsx"`,
+    },
   })
 }

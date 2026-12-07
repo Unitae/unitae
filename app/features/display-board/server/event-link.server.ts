@@ -125,23 +125,50 @@ function configuredMatches(
 // (not at delivery). If an admin later removes the tile, existing pending
 // notifications retain the resolved-at-notify-time URL — worst case the
 // viewer route redirects back to /board.
-export async function resolveProgrammeLink(
+export function resolveProgrammeLink(
   db: TransactionClient,
   event: { id: number; templateId: number | null },
   congregationId: number,
   /** The item a notice is about: a document choosing its schedules must hold that item's schedule. */
   itemId?: number,
 ): Promise<string> {
+  return programmeLinkResolver(db, congregationId)(event, itemId)
+}
+
+/**
+ * A resolver for many events of one congregation within one request. The programme documents it chooses from are read
+ * once, on the first event that needs them, not once per event.
+ */
+export function programmeLinkResolver(
+  db: TransactionClient,
+  congregationId: number,
+): (event: { id: number; templateId: number | null }, itemId?: number) => Promise<string> {
+  let candidates: ReturnType<typeof loadProgrammeCandidates> | undefined
+  const loadOnce = () => (candidates ??= loadProgrammeCandidates(db, congregationId))
+  return (event, itemId) => linkFor(db, event, congregationId, itemId, loadOnce)
+}
+
+function loadProgrammeCandidates(db: TransactionClient, congregationId: number) {
+  return db.boardDynamicDocumentSettings.findMany({
+    where: { congregationId, dynamicType: 'programme' },
+    orderBy: { id: 'asc' },
+    select: { id: true, dynamicRef: true, dynamicConfig: true },
+  })
+}
+
+async function linkFor(
+  db: TransactionClient,
+  event: { id: number; templateId: number | null },
+  congregationId: number,
+  itemId: number | undefined,
+  loadCandidates: () => ReturnType<typeof loadProgrammeCandidates>,
+): Promise<string> {
   if (event.templateId == null) return '/board'
 
   const eventRow = await readRenderableEvent(db, event, congregationId)
   if (!eventRow) return '/board'
 
-  const candidates = await db.boardDynamicDocumentSettings.findMany({
-    where: { congregationId, dynamicType: 'programme' },
-    orderBy: { id: 'asc' },
-    select: { id: true, dynamicRef: true, dynamicConfig: true },
-  })
+  const candidates = await loadCandidates()
   if (candidates.length === 0) return '/board'
 
   // Pre-parse each candidate's config once so the legacy-fallback pass below

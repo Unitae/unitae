@@ -1,5 +1,64 @@
-import { describe, expect, it } from 'vitest'
-import { groupEvents, type NotificationEventRow, settledRows } from './flush-settled.server'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushSettledNotifications, groupEvents, type NotificationEventRow, settledRows } from './flush-settled.server'
+
+// An in-memory stand-in for the rows, the transaction and the queue: a failed commit rolls the rows back, and the log
+// records the order in which the claim committed and the digests were queued.
+const fake = vi.hoisted(() => ({
+  rows: new Map<number, { id: number; status: string; processedAt: Date | null }>(),
+  log: [] as string[],
+  added: [] as string[],
+  failCommit: false,
+  failAddFor: (_jobId: string): boolean => false,
+}))
+
+function updateStatus(ids: number[], data: { status: string; processedAt: Date | null }) {
+  for (const id of ids) {
+    const row = fake.rows.get(id)
+    if (row) Object.assign(row, data)
+  }
+  return { count: ids.length }
+}
+
+const pendingRows = () => [...fake.rows.values()].filter(row => row.status === 'pending')
+
+vi.mock('~/shared/infra/db.server', () => ({
+  unscopedDb: {
+    notificationEvent: {
+      updateMany: ({ where, data }: { where: { id: { in: number[] } }; data: never }) =>
+        Promise.resolve(updateStatus(where.id.in, data)),
+    },
+    $transaction: async (work: (tx: unknown) => Promise<unknown>) => {
+      const before = new Map([...fake.rows].map(([id, row]) => [id, { ...row }]))
+      try {
+        const result = await work({
+          $queryRaw: () => Promise.resolve(pendingRows()),
+          notificationEvent: {
+            updateMany: ({ where, data }: { where: { id: { in: number[] } }; data: never }) =>
+              Promise.resolve(updateStatus(where.id.in, data)),
+          },
+        })
+        if (fake.failCommit) throw new Error('commit failed')
+        fake.log.push('commit')
+        return result
+      } catch (error) {
+        fake.rows.clear()
+        for (const [id, row] of before) fake.rows.set(id, row)
+        throw error
+      }
+    },
+  },
+}))
+
+vi.mock('~/shared/infra/email-queue.server', () => ({
+  emailQueue: {
+    add: (_name: string, _data: unknown, options: { jobId: string }) => {
+      if (fake.failAddFor(options.jobId)) return Promise.reject(new Error('redis unavailable'))
+      fake.added.push(options.jobId)
+      fake.log.push('enqueue')
+      return Promise.resolve({})
+    },
+  },
+}))
 
 function row(overrides: Partial<NotificationEventRow>): NotificationEventRow {
   return {
@@ -124,5 +183,47 @@ describe('settledRows', () => {
     const tx = { $queryRaw: () => Promise.resolve(page(1, 500)) }
     const rows = await settledRows(tx as never, new Date())
     expect(rows).toHaveLength(500 * 20)
+  })
+})
+
+describe('flushSettledNotifications', () => {
+  beforeEach(() => {
+    fake.rows.clear()
+    fake.log.length = 0
+    fake.added.length = 0
+    fake.failCommit = false
+    fake.failAddFor = () => false
+    fake.rows.set(1, row({ id: 1, recipientId: 10 }))
+    fake.rows.set(2, row({ id: 2, recipientId: 20 }))
+  })
+
+  it('queues the digests only after the claim has committed', async () => {
+    await flushSettledNotifications()
+
+    expect(fake.log).toEqual(['commit', 'enqueue', 'enqueue'])
+  })
+
+  it('queues nothing and leaves the events pending when the claim does not commit', async () => {
+    fake.failCommit = true
+
+    await expect(flushSettledNotifications()).rejects.toThrow('commit failed')
+
+    expect(fake.added).toEqual([])
+    expect(pendingRows().map(row => row.id)).toEqual([1, 2])
+  })
+
+  it('sends a digest once: a failed queue puts its events back, and the next pass queues it under the same job id', async () => {
+    fake.failAddFor = jobId => jobId === 'notification-digest:2'
+
+    const first = await flushSettledNotifications()
+    expect(first.emailsEnqueued).toBe(1)
+    expect(pendingRows().map(row => row.id)).toEqual([2])
+
+    fake.failAddFor = () => false
+    const second = await flushSettledNotifications()
+
+    expect(second.emailsEnqueued).toBe(1)
+    expect(pendingRows()).toEqual([])
+    expect(fake.added).toEqual(['notification-digest:1', 'notification-digest:2'])
   })
 })

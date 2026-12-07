@@ -46,14 +46,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const canViewAttendance = attendanceRights(permissions).canView
   const serviceYear = toServiceYear(period.month, period.year)
 
-  const [report, meetings] = await withScopeFromContext(context, db =>
-    Promise.all([
-      getBranchReport(db, { congregationId, ...period }),
-      canViewAttendance
-        ? listServiceYearAttendance(db, { congregationId, serviceYear, timeZone: congregation.timezone })
-        : Promise.resolve(null),
-    ]),
-  )
+  // One query at a time on the transaction's client.
+  const { report, meetings } = await withScopeFromContext(context, async db => ({
+    report: await getBranchReport(db, { congregationId, ...period }),
+    meetings: canViewAttendance
+      ? await listServiceYearAttendance(db, { congregationId, serviceYear, timeZone: congregation.timezone })
+      : null,
+  }))
   const weekendAverage =
     meetings == null
       ? null

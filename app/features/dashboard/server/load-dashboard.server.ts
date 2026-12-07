@@ -165,7 +165,10 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     block(visibility.territories, 'territory-figures', async () => {
       // The trend is extra: if it fails, the figures still show, without their curve. One after the other: the trend's
       // savepoint must not overlap the figures' queries.
-      const metrics = await getManagementMetrics(db, now, { includeTerritories: true, includePublishers: false })
+      const metrics = await getManagementMetrics(db, congregationId, now, {
+        includeTerritories: true,
+        includePublishers: false,
+      })
       const trend = await safe('territory-trend', () =>
         getTerritoryTrend(db, congregationId, congregation.timezone, now),
       )

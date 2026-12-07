@@ -14,9 +14,13 @@ vi.mock('~/shared/infra/db.server', async () => {
 // The board deep-link resolver is shared with the assignment notification
 // emails; we mock it here and assert we hand it the right event, rather than
 // re-testing its own board-document lookup (covered in event-link.server.test).
-vi.mock('~/features/display-board/index.server', () => ({
-  resolveProgrammeLink: vi.fn(),
-}))
+vi.mock('~/features/display-board/index.server', () => {
+  const resolveProgrammeLink = vi.fn()
+  // The resolver is built per load; here it forwards each event to the mocked link, as the real one does.
+  const programmeLinkResolver = (db: unknown, congregationId: number) => (event: unknown) =>
+    resolveProgrammeLink(db, event, congregationId)
+  return { resolveProgrammeLink, programmeLinkResolver }
+})
 
 const { getUpcomingAssignments } = await import('./get-upcoming-assignments.server')
 const { unscopedDb } = await import('~/shared/infra/db.server')

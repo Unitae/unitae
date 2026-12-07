@@ -42,7 +42,7 @@ const FALLBACK_FILENAMES: Record<DynamicType, () => string> = {
  * would not. It reads the same data as the viewer, so both show the same people and events; the
  * programme prints this month and the next. Paper shows the events for everyone only, whoever downloads it.
  */
-export function loader({ params, request, context }: Route.LoaderArgs) {
+export async function loader({ params, request, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
   requirePermission(permissions, Permission.CanViewBoard)
   const currentUser = context.get(currentAccountContext)
@@ -51,7 +51,9 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
   const { displayName: congregationName, timezone } = context.get(congregationContext)
   const dynamicId = requireParamId(params.dynamicId, '/board')
 
-  return withScopeFromContext(context, async db => {
+  // The reads and their guards run in the scope; the sheet is laid out and rendered after it closes, so a slow
+  // render never holds a pool connection.
+  const scoped = await withScopeFromContext(context, async db => {
     const { congregationId } = currentUser
     const settings = await db.boardDynamicDocumentSettings.findFirst({
       where: {
@@ -85,32 +87,40 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
       logger.warn(`Board PDF refused: no data for dynamic document ${settings.id} (type ${settings.dynamicType}).`)
       throw redirect('/board')
     }
-    const asOf = new Date()
-    const data = sheetDataFor(filtered, {
-      now: asOf,
-      timezone,
-      narrowedToEvent: eventId != null && !requestedEventMissing,
-    })
-    // Same rule as the viewer's download button: an empty document would print a blank page.
-    if (!isPrintableDynamicDocument(data)) throw redirect('/board')
-
-    const { title } = settings
-    // The programme's guard stays the board's, not `CanViewPrograms`: the sheet shows nothing this
-    // account cannot already read on the board screen.
-    // The form's preview asks for an appearance not saved yet; only those who may change it get one.
-    const override = permissions.has(Permission.CanManageDynamicBoardDocuments)
-      ? readAppearanceOverride(new URL(request.url).searchParams)
-      : null
-    const sheet = await buildBoardSheet(data, parseAppearance(data.type, override ?? settings.appearance), {
-      title,
-      congregationName,
-      asOf,
-      timezone,
-    })
-    return renderPdfResponse(
-      sheet,
-      `${sanitizeFilename(title.toLowerCase()) || sanitizeFilename(FALLBACK_FILENAMES[data.type]().toLowerCase())}.pdf`,
-      { demo: isDemoCongregation(context.get(congregationContext)) },
-    )
+    return {
+      filtered,
+      eventId,
+      requestedEventMissing,
+      title: settings.title,
+      appearance: settings.appearance,
+    }
   })
+
+  const asOf = new Date()
+  const data = sheetDataFor(scoped.filtered, {
+    now: asOf,
+    timezone,
+    narrowedToEvent: scoped.eventId != null && !scoped.requestedEventMissing,
+  })
+  // Same rule as the viewer's download button: an empty document would print a blank page.
+  if (!isPrintableDynamicDocument(data)) throw redirect('/board')
+
+  const { title } = scoped
+  // The programme's guard stays the board's, not `CanViewPrograms`: the sheet shows nothing this
+  // account cannot already read on the board screen.
+  // The form's preview asks for an appearance not saved yet; only those who may change it get one.
+  const override = permissions.has(Permission.CanManageDynamicBoardDocuments)
+    ? readAppearanceOverride(new URL(request.url).searchParams)
+    : null
+  const sheet = await buildBoardSheet(data, parseAppearance(data.type, override ?? scoped.appearance), {
+    title,
+    congregationName,
+    asOf,
+    timezone,
+  })
+  return renderPdfResponse(
+    sheet,
+    `${sanitizeFilename(title.toLowerCase()) || sanitizeFilename(FALLBACK_FILENAMES[data.type]().toLowerCase())}.pdf`,
+    { demo: isDemoCongregation(context.get(congregationContext)) },
+  )
 }
