@@ -1,11 +1,11 @@
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { getDefaultTemplates, type Locale } from '~/features/events/model/seed-templates.data'
 import { ensureKindScheduleTemplate } from '~/features/events/server/schedule-templates.server'
+import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayOf } from '~/shared/utils/calendar-day'
 import { seedDefaultPartPresets } from './seed-part-presets.server'
 
-// biome-ignore lint/suspicious/noExplicitAny: accepts both PrismaClient and unscoped db
-export async function seedDefaultTemplates(db: any, congregationId: number, locale: Locale) {
+export async function seedDefaultTemplates(db: TransactionClient, congregationId: number, locale: Locale) {
   // Presets first: the parts created below reference them. Both are programme
   // defaults for a brand-new congregation and share this one injection point
   // (see seedCongregationDefaults), so there is nothing extra for callers to wire.
@@ -50,6 +50,8 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
         congregationId,
         ScheduleKind.Programme,
       )
+      if (scheduleTemplateId === null)
+        throw new Error(`Seed template ${tpl.key} has no schedule template for its parts`)
       await db.templateItem.createMany({
         data: tpl.parts.map(part => ({
           name: part.name,
@@ -67,6 +69,8 @@ export async function seedDefaultTemplates(db: any, congregationId: number, loca
     }
     if (tpl.serviceParts.length > 0) {
       const scheduleTemplateId = await ensureKindScheduleTemplate(db, created.id, congregationId, ScheduleKind.Duty)
+      if (scheduleTemplateId === null)
+        throw new Error(`Seed template ${tpl.key} has no schedule template for its duties`)
       await db.templateItem.createMany({
         data: tpl.serviceParts.map((role, index) => ({
           name: role.name,

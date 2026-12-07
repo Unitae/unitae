@@ -6,6 +6,7 @@ import {
   SERVICE_COMMITTEE_POST_KEYS,
   SYSTEM_ROLE_KEYS,
 } from '~/shared/domain/built-in-roles.server'
+import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 
@@ -17,8 +18,7 @@ type Locale = (typeof locales)[number]
  *
  * Called from setup (single-tenant), registration (multi-tenant), and the seed script.
  */
-// biome-ignore lint/suspicious/noExplicitAny: accepts both PrismaClient and scoped transaction client
-export async function seedPermissions(db: any) {
+export async function seedPermissions(db: TransactionClient) {
   for (const key of Object.values(Permission)) {
     await db.permission.upsert({
       where: { key },
@@ -28,10 +28,8 @@ export async function seedPermissions(db: any) {
   }
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: accepts both PrismaClient and scoped transaction client
-type SeedTemplatesFn = (db: any, congregationId: number, locale: Locale) => Promise<void>
-// biome-ignore lint/suspicious/noExplicitAny: accepts both PrismaClient and scoped transaction client
-type SeedTerritoryKindsFn = (db: any, congregationId: number) => Promise<void>
+type SeedTemplatesFn = (db: TransactionClient, congregationId: number, locale: Locale) => Promise<void>
+type SeedTerritoryKindsFn = (db: TransactionClient, congregationId: number) => Promise<void>
 
 /**
  * Seed the default programme templates, roles and territory kinds for a newly
@@ -40,8 +38,7 @@ type SeedTerritoryKindsFn = (db: any, congregationId: number) => Promise<void>
  * dependency inversion.
  */
 export async function seedCongregationDefaults(
-  // biome-ignore lint/suspicious/noExplicitAny: accepts both PrismaClient and scoped transaction client
-  db: any,
+  db: TransactionClient,
   congregationId: number,
   locale: Locale,
   seedTemplates: SeedTemplatesFn = async () => {},
@@ -63,8 +60,7 @@ export async function seedCongregationDefaults(
  * publishers retain board access by default — matching the legacy behaviour where
  * every authenticated user could view the board.
  */
-// biome-ignore lint/suspicious/noExplicitAny: accepts both PrismaClient and scoped transaction client
-export async function seedBuiltInRoles(db: any, congregationId: number) {
+export async function seedBuiltInRoles(db: TransactionClient, congregationId: number) {
   // Identity roles (synced from Member flags) and system roles (granted by hand) are
   // both undeletable, so both carry isBuiltIn. Only the first group has predicates in
   // built-in-roles.server.ts, which is why the sync there matches on key, not the flag.
@@ -117,8 +113,7 @@ const ORGANIGRAM_ORDER_STEP = 5
  * adopted by hand — existing congregations get the roles from the migration and place them
  * through the adoption flow instead.
  */
-// biome-ignore lint/suspicious/noExplicitAny: accepts both PrismaClient and scoped transaction client
-export async function placeDefaultOrganigram(db: any, congregationId: number) {
+export async function placeDefaultOrganigram(db: TransactionClient, congregationId: number) {
   const alreadyArranged = await db.role.count({ where: { congregationId, showInOrganigram: true } })
   if (alreadyArranged > 0) return
 
@@ -173,8 +168,7 @@ export const ADMIN_ROLE_KEY = 'admin'
  * `seedBuiltInRoles` already creates it; this stays idempotent so the two provisioning
  * paths can run in either order.
  */
-// biome-ignore lint/suspicious/noExplicitAny: accepts both PrismaClient and scoped transaction client
-export async function ensureAdminRole(db: any, congregationId: number): Promise<number | null> {
+export async function ensureAdminRole(db: TransactionClient, congregationId: number): Promise<number | null> {
   const adminPermission = await db.permission.findUnique({
     where: { key: Permission.CanDoAnything },
     select: { id: true },
