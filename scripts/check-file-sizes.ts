@@ -59,7 +59,8 @@ const EXEMPT_PATTERNS: RegExp[] = [
 const EXEMPT_FILES = new Map<string, number>([
   // Service files >350L.
   ['app/features/display-board/server/dynamic-documents.server.ts', 684],
-  ['app/features/settings/server/export-congregation.server.ts', 1137],
+  // Raised from 1137 by the export's short-transactions fix, merged before the ceilings existed. Due a split.
+  ['app/features/settings/server/export-congregation.server.ts', 1156],
   ['app/shared/domain/roles.server.ts', 402],
 
   // UI components >400L.

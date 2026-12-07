@@ -64,11 +64,6 @@ export const EXEMPT_FILES = new Set<string>([
   'app/features/settings/server/migrate-legacy-users-ndjson.server.ts',
   'app/features/settings/server/validate-congregation-import.server.ts',
 
-  // Export orchestrator — covered by `data-transfer.integration.test.ts`
-  // adjacent to it (data-transfer suite tests both runImport + runExport
-  // end-to-end). Not co-located; grandfathered here to keep the check green.
-  'app/features/settings/server/export-congregation.server.ts',
-
   // PDF thumbnail generation — shells out to the `pdftoppm` poppler binary
   // and does temp-file IO. Unit-mocking child_process + fs is brittle;
   // a fixture-based integration test needs the poppler binary available
