@@ -439,6 +439,9 @@ model Role {
 
   @@unique([key, congregationId])
   @@unique([id, congregationId])
+  // The organigram chart reads the roles by parent. Prisma cannot declare the partial predicate
+  // (`WHERE showInOrganigram`) the migration first used, so the index is declared in full.
+  @@index([congregationId, parentRoleId], map: "Role_organigram_idx")
 }
 
 model RolePermission {
