@@ -30,7 +30,7 @@ Users can request a password reset link by email. Reset links are valid for **24
 
 ### Personal calendar feeds
 
-Each member can subscribe a calendar app to their personal assignments via a private URL (see [Events — Personal Calendar Feed](events.md#personal-calendar-feed)). The URL contains a per-user secret token; the feed gives read-only access to the user's own assignments and absences only. The user can revoke the URL at any time, which immediately stops the feed for any app subscribed to it.
+Each member can subscribe a calendar app to their personal assignments via a private URL (see [Calendar Feed](calendar-feed.md)). The URL contains a per-user secret token; the feed gives read-only access to the user's own assignments and absences only. The user can revoke the URL at any time, which immediately stops the feed for any app subscribed to it.
 
 ## Data isolation between congregations
 

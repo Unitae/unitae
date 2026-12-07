@@ -84,9 +84,12 @@ Permissions are grouped by area of the app. Most areas come in two flavours: **V
 
 ### Programme & events
 
-- **Program Viewer** — open the events list, programmes, and templates
-- **Program Manager** — create, edit, delete, release, and un-release events; assign publishers; manage programme templates
-- **Absence Viewer** — view the congregation's absences (days off) list
+- **View meetings** — open the events list, the calendar and the programmes
+- **Manage meetings** — create, change and delete events and their repetitions; see every event, drafts included
+- **Assign people to parts** — assign and remove people on parts and duties
+- **Publish programmes** — publish and withdraw schedules, on every event
+- **Create and configure event types and schedule templates** — set up what each kind of event is, and its schedule templates; name their persons in charge
+- **View absences** — view the congregation's absences list
 - **External Speaker Viewer** — open the external speaker registry
 - **External Speaker Manager** — add, edit, archive speakers in the registry
 
@@ -113,16 +116,21 @@ The flow is:
 
 So to give someone access to a feature, you don't grant the permission directly — you put them in a role that already has it (or create a new role that does).
 
-## Schedule template responsible
+## Responsibilities on meetings
 
-Besides permissions, each schedule template can name a **responsible role**. Whoever holds it (its leader and deputies) fills, publishes and changes the schedules made from that template — without the broader Program Manager permission. Each event type can name one too: whoever holds it creates, changes and deletes the type's meetings, with no right over their schedules. Useful for delegating one programme (e.g. the midweek meeting) without handing over the rest. Changing the templates themselves, in Settings, needs _Can create and configure meeting templates_.
+Besides permissions, two roles can be named for the meetings:
+
+- each **schedule template** can name a **person in charge** role. Whoever holds it (its leader and deputies) fills, publishes and changes the schedules made from that template, on every meeting, without the broader meeting permissions;
+- each **event type** can name one. Whoever holds it creates, changes and deletes the type's events and manages its repetitions, with no right over their schedules.
+
+This is useful for delegating one programme (for example the midweek meeting) without handing over the rest. Changing the event types and schedule templates themselves, in Settings, needs _Create and configure event types and schedule templates_. See [Events](events.md#who-may-do-what) for who may do what.
 
 ## Default access
 
 Users who have no roles assigned still have a small baseline:
 
 - They can see and edit their own profile
-- They can record their own days off
+- They can record their own absences
 - They can subscribe to their personal calendar feed
 
 Everything else — including viewing the board, territories, or publishers — requires the matching permission.

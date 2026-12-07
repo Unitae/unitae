@@ -128,7 +128,10 @@ Available types (appear only when the related feature has data):
 
 - **Field service groups** — Live list of publisher groups with responsible, deputy, and members
 - **Pioneers** — List of publishers registered as regular pioneers, special pioneers, or missionaries
-- **Programmes** — Configurable live schedule documents. Each programme document selects which template parts and service roles to show, and how to group them (by date or by template). Multiple programme documents can be created with different configurations. The view shows events from the start of the current month with a clean layout: colored section bars, dot leaders between part names and assignees, and per-template content filtering. Only [released](events.md#draft-and-released-events) events appear — drafts stay hidden until the programme manager publishes them.
+- **Programmes** — Configurable live schedule documents. Each programme document selects which template parts and service roles to show, and how to group them (by date or by template). Multiple programme documents can be created with different configurations. The view shows events from the start of the current month with a clean layout: colored section bars, dot leaders between part names and assignees, and per-template content filtering. Only **published** schedules appear — a draft stays hidden until the programme manager publishes it. See [Events](events.md#what-members-see-and-when).
+- **Event list** — The events of the chosen event types, from today on, grouped by type. See [Event documents](#event-documents).
+- **Table** — The events of one event type, one row each, with the holder of each duty in its cell. See [Event documents](#event-documents).
+- **Weekly agenda** — The repetitions of one event type, as a grid of weekday and part of the day. See [Event documents](#event-documents).
 
 Dynamic documents support the same visibility, highlighting, ordering, and section placement controls as PDF documents. They appear alongside PDFs in the same sections on the board. On the board view, each dynamic document card shows a **preview summary** (group count, pioneer count, or next event date) to provide context at a glance.
 
@@ -143,6 +146,7 @@ Each dynamic document has its own look, chosen on its edit page and applied both
   - Organigram: _by overseer_ (the committee, then each post's services) or _posts in columns_ (the committee's three posts side by side, their services beneath).
   - Pioneers: _sections_ (one per pioneer type) or _columns_ (the types side by side).
   - Programmes have a single layout.
+  - Event list, table and weekly agenda have a single layout each; their options are described below.
 
 The choices are curated so every combination stays legible pinned up and printed: there is no free colour, size or font. A document never given a look uses Fira Sans, teal and its first layout.
 
@@ -153,6 +157,77 @@ Every dynamic document can be downloaded as an A4 PDF from its viewer ("Téléch
 - **Groups and pioneers** set their names in the largest size, from 12pt down to 9pt, that keeps the sheet on the fewest pages with every name inside its column. Six groups of 25 people fit on one page in every typeface and layout. A group taller than a page continues on the next one rather than lose names.
 - **Organigram** prints at 10.5pt, a little smaller only when a name is too long for its column.
 - **Programmes** print this month and the next, in the congregation's timezone. A download from a notification's link prints that meeting, wherever it falls.
+- **Event list, table and weekly agenda** print on the same masthead, with the text block set under them (see below).
+
+### Event documents
+
+Three documents are built from events rather than from the programme. Each is made from [event types](events.md#event-types)
+and their schedules, and each is configured when it is added or edited. They share the same look as the other documents: the
+screen and the PDF draw the same plan, so they cannot differ.
+
+**What members see.** The event list shows every event of the chosen types that the reader may see, whatever the state of
+its schedules. The table and the weekly agenda show a meeting only through its published schedule: a draft never shows. The
+audience rules of [Events](events.md#audience) apply to all three: a reader sees what is for them, and paper shows only
+events for everyone.
+
+#### Event list
+
+A list of the events of one or more event types, from today on, grouped by type and sorted by date. Each entry gives the
+date (or the first and last day of a multi-day event), the time, the event's name, and the custom fields marked as shown on
+documents, such as _Place_, _Room_ or _Concerns_.
+
+- **Event types** — one or more types, each once.
+- **Up to** — 3, 6 or 12 months from today, or every event already created.
+- **Show the times** — on or off, for documents that do not need them.
+- **Text block** — printed under the list.
+
+On screen the list reads by section, one per type. On paper it runs over as many pages as it needs, with no shrinking to fit.
+On a phone it reflows the way it prints.
+
+#### Table
+
+One event type and one of its schedules, such as the « cleaning week » type and its « Cleaning » duties. Each row is one
+event of the type. Its cells hold the holders of the schedule's duties: the person, the group or the text.
+
+- **Orientation** — one column per duty (one row per week, each cell naming the holder of that duty), or one column per group
+  (each cell giving the duty that group takes that week).
+- **Row label** — the week (« 30 Nov. – 6 Dec. ») or the first day (« 30 Nov. »).
+- **Period** — the next 12 weeks, or the current service year (from this week to the end of August).
+- **Text block** — printed under the table.
+
+The current week is highlighted on screen, with a « This week » heading, and the coming weeks follow. A phone shows a list of
+two lines per week. On paper the table prints the whole period; a table with many columns splits into two side by side.
+
+#### Weekly agenda
+
+The grid of an ordinary week, for an event type held as several repetitions, such as the field service meeting. It has a
+column per day and a row per part of the day:
+
+- **Morning** — before 12:00;
+- **Midday** — 12:00 to 13:59;
+- **Afternoon** — 14:00 to 16:59;
+- **Evening** — from 17:00.
+
+A part of the day with no meeting in the week does not appear. Each repetition sits in its cell with its time, its displayed
+fields and the holders of the conductors' duties. A repetition with a name and no place (for example « Group preaching ») prints
+its name. The grid is built from the repetitions in force today, not from dated events: it describes an ordinary week.
+
+- **Changes to come** — 4 or 8 weeks. A repetition that starts within the horizon appears in its cell under the current one,
+  marked with its start date. A repetition that ends shows its end date.
+- **One-time changes** — listed under the grid for the same horizon: a moved meeting, a changed time or place, or a day with no
+  meeting. Only changes to published meetings are shown.
+- **Meetings per group** — when several groups meet in the same slot, a signed-in reader sees the cell of their own group, marked
+  « Your group ». Paper and other readers see one collapsed cell, « By group ». They never see a place, a name or a conductor of
+  a meeting that is not for them.
+- **Conductors' schedule** — the duty schedule whose in-form duties appear in the cells. By default, the first duty schedule of
+  the type that has in-form duties.
+- **Text block** — printed under the legend, as written. Keep videoconference identifiers and passwords out of it, since
+  anyone who sees the page can read them.
+
+Which fields appear in a cell is set on the event type, not on the document.
+
+On screen the grid shows from tablet width up. On a phone each day is one line, followed by the one-time changes, the legend and
+the text block. On paper it prints as a grid with the legend of the parts of the day.
 
 ### Unread Detection
 

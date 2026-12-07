@@ -25,8 +25,9 @@ The archive contains all congregation data:
 - Territory attributions
 - Publisher groups, activity records, and pioneer enrolments
 - Publisher emergency information — the DPA-card and survival-backpack flags travel with each member; emergency contacts are exported alongside them
-- Events, event kinds, and programme templates with parts, service roles, and the role gating that decides who can be assigned
-- Programme assignments (including the same role gating, copied per event)
+- Events, with their schedules and their assignments, and their answers to the custom fields
+- Event types, their repetitions, schedule templates with their parts and duties, and the role gating that decides who can be assigned
+- Audiences of events and repetitions
 - The visiting-speaker registry
 - Board sections (with role-based visibility) and documents (with optional uploaded files)
 - Settings and notification preferences
@@ -46,7 +47,7 @@ The export produces a single `.unitae` file that bundles your congregation's dat
 3. The system validates the archive and detects conflicts:
    - **User email conflicts** — Users with matching email addresses
    - **Territory number conflicts** — Territories with matching numbers
-   - **Event kind conflicts** — Event kinds with matching keys
+   - **Event type conflicts** — Event types with matching keys
 4. Review the conflict summary, entity counts, and warnings
 5. Click **Confirm import**
 6. The import runs in the background. A progress page shows the current status.
@@ -56,7 +57,7 @@ The export produces a single `.unitae` file that bundles your congregation's dat
 - **Login accounts**: Skipped if the email already exists in a different congregation. Updated if in the same congregation.
 - **Member profiles**: Always inserted with fresh identifiers; the relationships to attributions, activity reports, and assignments are rewired automatically.
 - **Territories**: Updated with the imported data if the number matches.
-- **Event kinds**: Skipped if a duplicate key exists.
+- **Event types**: Updated in place when the key matches; their repetitions come with the archive's repetitions.
 
 ### Important notes
 
