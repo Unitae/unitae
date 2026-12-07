@@ -42,7 +42,7 @@ export async function getEnrolmentsForServiceYear(
   return candidates.filter(e => enrolledMonthsInServiceYear(e, serviceYear).length > 0)
 }
 
-// Goal layering (spec §7.3): the per-person enrolment goal wins, else the resolved type rate
+// Goal layering: the per-person enrolment goal wins, else the resolved type rate
 // (PioneerGoal override → built-in default).
 export async function resolveEnrolmentMonthlyGoal(
   db: TransactionClient,

@@ -1,5 +1,5 @@
 // Maps a member's explicit enrolment stints (the plan) onto the pace/roster inputs, replacing the
-// per-month `type`-snapshot inference (§7.4). The plan fields — roster type, enrolledSinceYearStart,
+// per-month `type`-snapshot inference. The plan fields — roster type, enrolledSinceYearStart,
 // concluded, notEnrolledMonths — come from the stints; the actual reported hours still come from
 // PublisherActivity. Pure: no DB.
 

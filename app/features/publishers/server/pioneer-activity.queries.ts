@@ -71,7 +71,7 @@ interface MemberWithEnrolments extends MemberWithActivities {
   pioneerEnrolments: EnrolmentPeriod[]
 }
 
-// The roster summary, driven by explicit PioneerEnrolment stints (§7.4): the plan (which months are
+// The roster summary, driven by explicit PioneerEnrolment stints: the plan (which months are
 // owed, at what goal) comes from the stints, the actual hours from PublisherActivity.
 export async function getPioneerActivitySummary(
   db: TransactionClient,

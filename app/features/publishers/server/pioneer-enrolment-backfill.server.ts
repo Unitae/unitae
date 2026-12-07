@@ -8,7 +8,7 @@ const logger = createLogger('pioneer-enrolment-backfill')
 
 // One-time backfill: turn the historical per-month `PublisherActivity.type` snapshots into explicit
 // `PioneerEnrolment` stints. This is the inference logic (stop/restart + concluded) run once, per
-// member, over their WHOLE activity history — see spec §6.1. It is idempotent (skips members who
+// member, over their WHOLE activity history. It is idempotent (skips members who
 // already have enrolments) and writes every stint through the aggregate's `openEnrolment`.
 
 export interface ActivityTypeRow {
@@ -76,7 +76,7 @@ function singleMonthStint(r: ActivityTypeRow): StintDraft {
   return { type: r.type, startMonth: r.month, startYear: r.year, endMonth: r.month, endYear: r.year, monthlyGoal: null }
 }
 
-// Pure derivation (spec §6.1). `memberType` is the member's standing type — it distinguishes a
+// Pure derivation. `memberType` is the member's standing type — it distinguishes a
 // permanent auxiliary (grouped like an annual stint) from a monthly auxiliary (one single-month
 // stint per reported month).
 export function deriveStintsFromActivity(rows: ActivityTypeRow[]): StintDraft[] {
@@ -85,7 +85,7 @@ export function deriveStintsFromActivity(rows: ActivityTypeRow[]): StintDraft[] 
   // Concluded here decides whether the member's FINAL run gets a close date: true when their latest
   // snapshot is no longer a pioneer. This is the backfill's close-the-stint rule — distinct from the
   // pace query's per-service-year "concluded" (pioneer-enrolment-pace.ts), which asks whether the
-  // member is finished pioneering *this year*. The parity test (§14) checks the two produce matching
+  // member is finished pioneering *this year*. The parity test checks the two produce matching
   // pace, not that the intermediate `concluded` values are identical.
   const standingType = deduped.at(-1)?.type ?? PublisherType.Normal
   const concluded = !isPioneerType(standingType)
