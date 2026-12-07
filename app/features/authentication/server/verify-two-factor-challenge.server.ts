@@ -1,6 +1,6 @@
-import { unscopedDb } from '~/shared/infra/db.server'
+import { type TransactionClient, unscopedDb } from '~/shared/infra/db.server'
 import logger from '~/shared/infra/logger.server'
-import { verifyTotpCode } from './totp.server'
+import { matchTotpStep } from './totp.server'
 import { decryptSecret } from './totp-encryption.server'
 
 /**
@@ -34,5 +34,19 @@ export async function verifyTwoFactorChallenge(userId: number, code: string): Pr
     return false
   }
 
-  return verifyTotpCode(secret, code)
+  const step = matchTotpStep(secret, code)
+  return step !== null && (await acceptTotpStep(unscopedDb, userId, step))
+}
+
+/**
+ * Accepts a code's time step for the account, once: a step already accepted, or an earlier one, is refused, so a
+ * code seen in transit cannot be spent a second time inside its window. One conditional update, so two requests
+ * with the same code cannot both pass.
+ */
+export async function acceptTotpStep(db: TransactionClient, userId: number, step: number): Promise<boolean> {
+  const spent = await db.userAccount.updateMany({
+    where: { id: userId, OR: [{ twoFactorLastStep: null }, { twoFactorLastStep: { lt: step } }] },
+    data: { twoFactorLastStep: step },
+  })
+  return spent.count === 1
 }

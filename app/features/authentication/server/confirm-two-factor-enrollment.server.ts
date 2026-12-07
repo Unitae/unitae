@@ -1,6 +1,7 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { verifyTotpCode } from './totp.server'
+import { matchTotpStep } from './totp.server'
 import { decryptSecret } from './totp-encryption.server'
+import { acceptTotpStep } from './verify-two-factor-challenge.server'
 
 /**
  * Confirms a pending TOTP enrollment by validating a code against the stored
@@ -21,7 +22,8 @@ export async function confirmTwoFactorEnrollment(
   if (!account?.twoFactorSecret) return false
 
   const secret = decryptSecret(account.twoFactorSecret)
-  if (!verifyTotpCode(secret, code)) return false
+  const step = matchTotpStep(secret, code)
+  if (step === null || !(await acceptTotpStep(db, userId, step))) return false
 
   await db.userAccount.update({
     where: { id: userId },

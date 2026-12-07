@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
-    userAccount: { findFirst: vi.fn() },
+    userAccount: { findFirst: vi.fn(), updateMany: vi.fn() },
   },
 }))
 
 vi.mock('./totp.server', () => ({
-  verifyTotpCode: vi.fn(),
+  matchTotpStep: vi.fn(),
 }))
 
 vi.mock('./totp-encryption.server', () => ({
@@ -20,12 +20,13 @@ vi.mock('~/shared/infra/logger.server', () => ({
 
 const { verifyTwoFactorChallenge } = await import('./verify-two-factor-challenge.server')
 const { unscopedDb } = await import('~/shared/infra/db.server')
-const { verifyTotpCode } = await import('./totp.server')
+const { matchTotpStep } = await import('./totp.server')
 const { decryptSecret } = await import('./totp-encryption.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(decryptSecret).mockReturnValue('THESECRET')
+  vi.mocked(unscopedDb.userAccount.updateMany).mockResolvedValue({ count: 1 } as never)
 })
 
 const enrolledActiveAccount = {
@@ -37,14 +38,14 @@ const enrolledActiveAccount = {
 describe('verifyTwoFactorChallenge', () => {
   it('returns true for a valid code on an enrolled, active account', async () => {
     vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue(enrolledActiveAccount as never)
-    vi.mocked(verifyTotpCode).mockReturnValue(true)
+    vi.mocked(matchTotpStep).mockReturnValue(100)
 
     expect(await verifyTwoFactorChallenge(7, '123456')).toBe(true)
   })
 
   it('returns false for an invalid code', async () => {
     vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue(enrolledActiveAccount as never)
-    vi.mocked(verifyTotpCode).mockReturnValue(false)
+    vi.mocked(matchTotpStep).mockReturnValue(null)
 
     expect(await verifyTwoFactorChallenge(7, '000000')).toBe(false)
   })
@@ -57,14 +58,14 @@ describe('verifyTwoFactorChallenge', () => {
     } as never)
 
     expect(await verifyTwoFactorChallenge(7, '123456')).toBe(false)
-    expect(verifyTotpCode).not.toHaveBeenCalled()
+    expect(matchTotpStep).not.toHaveBeenCalled()
   })
 
   it('returns false when the account has been deactivated', async () => {
     vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue({ ...enrolledActiveAccount, active: false } as never)
 
     expect(await verifyTwoFactorChallenge(7, '123456')).toBe(false)
-    expect(verifyTotpCode).not.toHaveBeenCalled()
+    expect(matchTotpStep).not.toHaveBeenCalled()
   })
 
   it('returns false when the account does not exist', async () => {
@@ -82,6 +83,44 @@ describe('verifyTwoFactorChallenge', () => {
     })
 
     await expect(verifyTwoFactorChallenge(7, '123456')).resolves.toBe(false)
-    expect(verifyTotpCode).not.toHaveBeenCalled()
+    expect(matchTotpStep).not.toHaveBeenCalled()
+  })
+})
+
+describe('a code is accepted once per time step', () => {
+  // An in-memory account row, as the conditional update sees it: the last step accepted for it.
+  let lastStep: number | null
+  beforeEach(() => {
+    lastStep = null
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue(enrolledActiveAccount as never)
+    vi.mocked(unscopedDb.userAccount.updateMany).mockImplementation((({
+      where,
+      data,
+    }: {
+      where: { OR: [unknown, { twoFactorLastStep: { lt: number } }] }
+      data: { twoFactorLastStep: number }
+    }) => {
+      const before = where.OR[1].twoFactorLastStep.lt
+      if (lastStep !== null && lastStep >= before) return Promise.resolve({ count: 0 })
+      lastStep = data.twoFactorLastStep
+      return Promise.resolve({ count: 1 })
+    }) as never)
+  })
+
+  it('refuses the same code again within its window, and a code of an earlier step', async () => {
+    vi.mocked(matchTotpStep).mockReturnValue(100)
+    expect(await verifyTwoFactorChallenge(42, '123456')).toBe(true)
+    expect(await verifyTwoFactorChallenge(42, '123456')).toBe(false)
+
+    vi.mocked(matchTotpStep).mockReturnValue(99)
+    expect(await verifyTwoFactorChallenge(42, '654321')).toBe(false)
+  })
+
+  it('accepts the next step’s code', async () => {
+    vi.mocked(matchTotpStep).mockReturnValue(100)
+    await verifyTwoFactorChallenge(42, '123456')
+
+    vi.mocked(matchTotpStep).mockReturnValue(101)
+    expect(await verifyTwoFactorChallenge(42, '777777')).toBe(true)
   })
 })

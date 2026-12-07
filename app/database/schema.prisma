@@ -348,6 +348,8 @@ model UserAccount {
   // and set once confirmed — only then is the login challenge armed.
   twoFactorSecret    String?
   twoFactorEnabledAt DateTime?
+  // The last TOTP time step accepted for this account: a code of that step or an earlier one is refused (no replay).
+  twoFactorLastStep Int?
 
   // The interface language this account chose for itself (a Paraglide locale). Null = its
   // congregation's (Congregation.locale), which stays the language of anything not addressed
