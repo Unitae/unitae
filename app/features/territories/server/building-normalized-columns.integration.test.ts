@@ -60,6 +60,7 @@ describe('Building normalized columns — write-through', () => {
         address: { number: '12', street: 'Rue de la Paëx', zip: '75001' },
         coordinates: { latitude: 48.87, longitude: 2.33 },
         congregationId,
+        actorId: 1,
       }),
     )
 
@@ -77,6 +78,7 @@ describe('Building normalized columns — write-through', () => {
         address: { number: '5', street: 'Rue Initial', zip: '75002' },
         coordinates: {},
         congregationId,
+        actorId: 1,
       }),
     )
 
@@ -84,6 +86,7 @@ describe('Building normalized columns — write-through', () => {
       editBuilding(tx, created.id, congregationId, {
         address: { number: '5', street: 'Avenue Élysée', zip: '75002' },
         coordinates: {},
+        actorId: 1,
       }),
     )
 

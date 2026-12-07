@@ -135,11 +135,14 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
   const { notes } = submission.value
 
+  const { id: actorId } = context.get(currentAccountContext)
+
   return withScopeFromContext(context, async (db, congregationId) => {
     const session = await getSession(request.headers.get('Cookie'))
     try {
       await setBuildingNotes(db, requireParamId(params.buildingId, '/territories/buildings'), congregationId, {
         notes,
+        actorId,
       })
 
       session.flash('success', m.prospection_building_notes_updated_success())

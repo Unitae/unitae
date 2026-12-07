@@ -8,9 +8,9 @@ import {
   DEMO_SHARED_BOARD_PREFIX,
   deleteBoardFile,
   saveBoardFile,
-  saveThumbnailFile,
 } from '../../features/display-board/server/document-storage.server'
-import { generateThumbnail } from '../../features/display-board/server/thumbnail.server'
+import type { ThumbnailJobData } from '../../features/display-board/server/thumbnail-queue.server'
+import { thumbnailQueue } from '../../features/display-board/server/thumbnail-queue.server'
 import { EventTemplateKey } from '../../features/events/model/event-template.type'
 import { PartPresetKey } from '../../features/events/model/part-preset.type'
 import { ScheduleKind, ScheduleStatus } from '../../features/events/model/schedule.type'
@@ -504,7 +504,14 @@ async function writeBoard(
   prisma: PrismaClient,
   congregationId: number,
   templateIds: Record<MeetingKind, number> & NewKinds,
-  board: { sections: BoardSection[]; congregation: string; uploadedById: number; now: Date; sharedFiles?: boolean },
+  board: {
+    sections: BoardSection[]
+    congregation: string
+    uploadedById: number
+    now: Date
+    sharedFiles?: boolean
+    enqueueThumbnail: EnqueueThumbnail
+  },
 ) {
   const sections: number[] = []
   let documents = 0
@@ -514,26 +521,19 @@ async function writeBoard(
     for (const [order, document] of section.documents.entries()) {
       const pdf = await boardPdf(board.congregation, document, { demo: board.sharedFiles })
       let uri: string
-      let thumbnailUri: string | null
       if (board.sharedFiles) {
         // Every copy points at the same files, rewritten in place: deleting a copy leaves nothing behind.
         uri = `${DEMO_SHARED_BOARD_PREFIX}/${index}-${order}.pdf`
         await uploadFile(uri, await pdf.arrayBuffer(), 'application/pdf')
-        const thumbnail = await generateThumbnail(uri)
-        thumbnailUri = thumbnail ? `${DEMO_SHARED_BOARD_PREFIX}/${index}-${order}.thumb.png` : null
-        if (thumbnail && thumbnailUri) await uploadFile(thumbnailUri, thumbnail, 'image/png')
       } else {
         uri = await saveBoardFile(congregationId, new File([pdf], 'document.pdf', { type: 'application/pdf' }))
-        const thumbnail = await generateThumbnail(uri)
-        thumbnailUri = thumbnail ? await saveThumbnailFile(congregationId, thumbnail) : null
       }
       const createdAt = new Date(board.now.getTime() - document.age * 24 * 60 * 60 * 1000)
-      await prisma.boardDocument.create({
+      const created = await prisma.boardDocument.create({
         data: {
           title: document.title,
           type: 'pdf',
           uri,
-          thumbnailUri,
           sectionId: row.id,
           order: order + 1,
           isHighlighted: document.highlighted,
@@ -543,7 +543,6 @@ async function writeBoard(
           versions: {
             create: {
               uri,
-              thumbnailUri,
               versionNumber: 1,
               uploadedById: board.uploadedById,
               createdAt,
@@ -552,6 +551,8 @@ async function writeBoard(
           },
         },
       })
+      // The worker renders the thumbnail, as it does for an upload: pdftoppm is not installed in the web image.
+      await board.enqueueThumbnail({ congregationId, documentId: created.id, pdfStorageKey: uri })
       documents++
     }
   }
@@ -648,7 +649,11 @@ export interface SeedDemoOptions {
   demoLogins?: boolean
   /** Point the board's documents at files every copy shares (`demo-shared/board/…`), never deleted with a copy. */
   sharedBoardFiles?: boolean
+  /** Queues a document's thumbnail job; the worker's queue by default. A failed hand-off is logged, not raised. */
+  enqueueThumbnail?: (job: ThumbnailJobData) => Promise<unknown>
 }
+
+type EnqueueThumbnail = (job: ThumbnailJobData) => Promise<unknown>
 
 /**
  * Fills an empty congregation with the demo: people and logins (password `demo1234`), groups, roles, territories,
@@ -661,6 +666,15 @@ export async function seedDemoCongregation(
 ) {
   const now = options.now ?? new Date()
   const log = options.log ?? (() => {})
+  const queue: EnqueueThumbnail = options.enqueueThumbnail ?? (job => thumbnailQueue.add('generate-thumbnail', job))
+  const enqueueThumbnail: EnqueueThumbnail = async job => {
+    try {
+      await queue(job)
+    } catch (error) {
+      // Without a worker or Redis the board still seeds; the documents simply show no thumbnail.
+      log(`  ! thumbnail of document ${job.documentId} not queued: ${error instanceof Error ? error.message : error}`)
+    }
+  }
 
   const random = new Random(SEED)
 
@@ -857,6 +871,7 @@ export async function seedDemoCongregation(
       uploadedById: adminAccount,
       now,
       sharedFiles: options.sharedBoardFiles,
+      enqueueThumbnail,
     },
   )
   log(`  ✓ ${sections.length} board sections, ${documents} documents with their PDF`)

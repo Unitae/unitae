@@ -94,6 +94,12 @@ export const AuditAction = {
   // Buildings joined or left a shared residential entrance.
   BuildingEntranceSharingChanged: 'building.entrance_sharing.changed',
   BuildingProspectionUpdated: 'building.prospection.updated',
+  // A building's own record, as the prospection pages edit it.
+  BuildingCreated: 'building.created',
+  BuildingUpdated: 'building.updated',
+  BuildingDeleted: 'building.deleted',
+  BuildingActiveChanged: 'building.active.changed',
+  BuildingNotesUpdated: 'building.notes.updated',
   // The address sync, once per run: who started it, how it ended.
   BuildingSyncStarted: 'building.sync.started',
   BuildingSyncCompleted: 'building.sync.completed',

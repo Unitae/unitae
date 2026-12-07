@@ -34,28 +34,30 @@ export async function runExport(job: Job<ExportJobData>): Promise<string> {
   const dataDir = zip.folder('data')!
   const entityCounts: Record<string, number> = {}
 
-  await withScope(congregationId, async db => {
-    const steps = buildExportSteps(db, congregationId, options)
-    const totalSteps = steps.length + (options.includeFiles ? 1 : 0)
-    let completedSteps = 0
+  // Every read runs in a short transaction of its own, and the board files are downloaded outside any: the archive
+  // of a whole congregation cannot fit in one transaction under its default 5 s timeout.
+  const stepNames = await withScope(congregationId, async db =>
+    buildExportSteps(db, congregationId, options).map(step => step.name),
+  )
+  const totalSteps = stepNames.length + (options.includeFiles ? 1 : 0)
+  let completedSteps = 0
 
-    for (const step of steps) {
-      const lines = await step.export()
-      // Written even when empty: a restore tells a newer archive by a file being there (archivedAbsenceEvents).
-      const ndjson = lines.map(line => JSON.stringify(line)).join('\n')
-      dataDir.file(`${step.name}.ndjson`, ndjson + (lines.length > 0 ? '\n' : ''))
-      entityCounts[step.name] = lines.length
+  for (const name of stepNames) {
+    const lines = await withScope(congregationId, db => exportStepLines(db, congregationId, options, name))
+    // Written even when empty: a restore tells a newer archive by a file being there (archivedAbsenceEvents).
+    const ndjson = lines.map(line => JSON.stringify(line)).join('\n')
+    dataDir.file(`${name}.ndjson`, ndjson + (lines.length > 0 ? '\n' : ''))
+    entityCounts[name] = lines.length
 
-      completedSteps++
-      await job.updateProgress(Math.round((completedSteps / totalSteps) * EXPORT_PROGRESS_CAP))
-    }
+    completedSteps++
+    await job.updateProgress(Math.round((completedSteps / totalSteps) * EXPORT_PROGRESS_CAP))
+  }
 
-    if (options.includeFiles) {
-      await exportFiles(zip, db, congregationId)
-      completedSteps++
-      await job.updateProgress(EXPORT_PROGRESS_CAP)
-    }
-  })
+  if (options.includeFiles) {
+    await exportFiles(zip, congregationId)
+    completedSteps++
+    await job.updateProgress(EXPORT_PROGRESS_CAP)
+  }
 
   const manifest: ManifestJson = {
     version: ARCHIVE_VERSION,
@@ -87,6 +89,17 @@ export async function runExport(job: Job<ExportJobData>): Promise<string> {
 interface ExportStep {
   name: string
   export: () => Promise<Record<string, unknown>[]>
+}
+
+function exportStepLines(
+  db: TransactionClient,
+  congregationId: number,
+  options: ExportOptions,
+  name: string,
+): Promise<Record<string, unknown>[]> {
+  const step = buildExportSteps(db, congregationId, options).find(each => each.name === name)
+  if (step == null) throw new Error(`no export step ${name}`)
+  return step.export()
 }
 
 /** @internal Exported for integration testing only */
@@ -1101,10 +1114,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
   return steps
 }
 
-async function exportFiles(zip: JsZip, db: TransactionClient, congregationId: number): Promise<void> {
-  // biome-ignore lint/style/noNonNullAssertion: JsZip.folder only returns null on file entries
-  const filesDir = zip.folder('files')!.folder('board')!
-
+async function boardFileUris(db: TransactionClient): Promise<string[]> {
   const documents = await db.boardDocument.findMany({
     select: { uri: true, thumbnailUri: true },
   })
@@ -1112,15 +1122,24 @@ async function exportFiles(zip: JsZip, db: TransactionClient, congregationId: nu
     select: { uri: true, thumbnailUri: true },
   })
 
-  const uris = new Set<string>()
+  const found = new Set<string>()
   for (const doc of documents) {
-    if (doc.uri) uris.add(doc.uri)
-    if (doc.thumbnailUri) uris.add(doc.thumbnailUri)
+    if (doc.uri) found.add(doc.uri)
+    if (doc.thumbnailUri) found.add(doc.thumbnailUri)
   }
   for (const ver of versions) {
-    if (ver.uri) uris.add(ver.uri)
-    if (ver.thumbnailUri) uris.add(ver.thumbnailUri)
+    if (ver.uri) found.add(ver.uri)
+    if (ver.thumbnailUri) found.add(ver.thumbnailUri)
   }
+  return [...found]
+}
+
+async function exportFiles(zip: JsZip, congregationId: number): Promise<void> {
+  // biome-ignore lint/style/noNonNullAssertion: JsZip.folder() only returns null on file entries
+  const filesDir = zip.folder('files')!.folder('board')!
+
+  // The names are read in their own transaction; the downloads below run once it has closed.
+  const uris = await withScope(congregationId, boardFileUris)
 
   for (const uri of uris) {
     const buffer = await getFileBuffer(uri)

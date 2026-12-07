@@ -18,7 +18,13 @@ vi.mock('./update-buildings-in-entrance.server', () => ({
   recalculateEntranceCentroid: vi.fn(),
 }))
 
+vi.mock('~/shared/domain/audit.server', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  audit: vi.fn(),
+}))
+
 const { editBuilding } = await import('./edit-building.server')
+const { AuditAction, audit } = await import('~/shared/domain/audit.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 const { pointInPolygon } = await import('~/shared/utils/point-in-polygon.server')
 const { getPerimeterPaths } = await import('./perimeter.server')
@@ -33,6 +39,7 @@ describe('editBuilding', () => {
     vi.mocked(db.building.update).mockResolvedValue({ id: 1, inTerritory: true, entrances: [] } as never)
 
     await editBuilding(db, 1, 42, {
+      actorId: 9,
       address: { number: '12', street: 'Rue Test', zip: '75001' },
     })
 
@@ -52,6 +59,7 @@ describe('editBuilding', () => {
     vi.mocked(db.building.update).mockResolvedValue({ id: 1, inTerritory: true, entrances: [] } as never)
 
     const result = await editBuilding(db, 1, 42, {
+      actorId: 9,
       address: { number: '5', street: 'Rue Test', zip: '75001' },
       coordinates: { latitude: 5, longitude: 5 },
     })
@@ -63,6 +71,7 @@ describe('editBuilding', () => {
     vi.mocked(db.building.update).mockResolvedValue({ id: 1, inTerritory: true, entrances: [] } as never)
 
     await editBuilding(db, 1, 42, {
+      actorId: 9,
       address: { number: '5', street: 'Rue Test', zip: '75001' },
       coordinates: { latitude: 5 },
     })
@@ -76,11 +85,33 @@ describe('editBuilding', () => {
     vi.mocked(db.building.update).mockResolvedValue({ id: 1, inTerritory: true, entrances: [] } as never)
 
     await editBuilding(db, 1, 42, {
+      actorId: 9,
       address: { number: '5', street: 'Rue Test', zip: '75001' },
       coordinates: { latitude: 5, longitude: 5 },
     })
 
     const callArgs = vi.mocked(db.building.update).mock.calls[0][0]
     expect(callArgs.data.inTerritory).toBe(true)
+  })
+})
+
+describe('editBuilding audit', () => {
+  it('audits the edit, by the actor, on the building', async () => {
+    vi.mocked(db.building.update).mockResolvedValue({ id: 1, inTerritory: true, entrances: [] } as never)
+
+    await editBuilding(db, 1, 42, {
+      address: { number: '2', street: 'Rue Test', zip: '75001' },
+      actorId: 9,
+    })
+
+    expect(audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: AuditAction.BuildingUpdated,
+        congregationId: 42,
+        actorId: 9,
+        entityType: 'Building',
+        entityId: 1,
+      }),
+    )
   })
 })

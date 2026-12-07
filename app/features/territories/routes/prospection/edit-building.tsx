@@ -11,7 +11,12 @@ import { BuildingAddressSections } from '~/features/territories/ui/BuildingAddre
 import { BuildingMeta } from '~/features/territories/ui/BuildingMeta'
 import { DeleteBuildingDialog } from '~/features/territories/ui/DeleteBuildingDialog'
 import * as m from '~/i18n/paraglide/messages'
-import { permissionsContext, requirePermission, withScopeFromContext } from '~/shared/auth/route-context.server'
+import {
+  currentAccountContext,
+  permissionsContext,
+  requirePermission,
+  withScopeFromContext,
+} from '~/shared/auth/route-context.server'
 import logger from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { Button } from '~/shared/ui/button'
@@ -144,6 +149,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   }
 
   const { number, street, zip, latitude, longitude } = submission.value
+  const { id: actorId } = context.get(currentAccountContext)
 
   return withScopeFromContext(context, async (db, congregationId) => {
     const session = await getSession(request.headers.get('Cookie'))
@@ -154,6 +160,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
           longitude: longitude ?? undefined,
         },
         address: { number, street, zip },
+        actorId,
       })
 
       session.flash('success', m.prospection_edit_building_success())
