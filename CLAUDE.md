@@ -141,7 +141,7 @@ pnpm test:unit:watch        # Watch mode
 pnpm test:unit:coverage     # With coverage report
 pnpm test:integration       # Integration tests (requires live DB)
 pnpm test:e2e               # Playwright E2E tests
-pnpm test:lint              # Biome lint check
+pnpm test:lint              # Biome check: formatting, lint and import order
 pnpm test:typecheck         # react-router typegen + tsc
 
 # Architecture guards (all gate CI — run before pushing a structural change)
@@ -207,7 +207,7 @@ Tests and generated code are exempt.
 ### Pre-commit and pre-push hooks
 
 `lefthook` runs two stages:
-- **Pre-commit** (fast — keeps the inner loop tight): Biome lint on staged files + unit tests for changed files.
+- **Pre-commit** (fast — keeps the inner loop tight): Biome check on staged files + unit tests for changed files.
 - **Pre-push** (heavier — catches before CI): full typecheck + file-size budget check.
 
 Installed automatically via `pnpm install` (triggers `lefthook install` from the `prepare` script). `--no-verify` is allowed only when the hook itself is broken; CI gates the merge regardless of bypass.

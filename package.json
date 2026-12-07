@@ -29,7 +29,7 @@
         "start:dev": "react-router dev",
         "start:emails": "email dev --dir app/features",
         "start:worker": "NODE_ENV=${NODE_ENV:-development} pnpm tsx ./app/workers/worker.server.ts",
-        "test:lint": "biome lint",
+        "test:lint": "biome check",
         "test:typecheck": "react-router typegen && tsc",
         "test:unit": "react-router typegen && vitest run",
         "test:unit:watch": "react-router typegen && vitest",

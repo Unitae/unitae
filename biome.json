@@ -152,6 +152,16 @@
             "indentWidth": 4
         }
     },
+    "markdown": {
+        "formatter": {
+            "enabled": false
+        }
+    },
+    "yaml": {
+        "formatter": {
+            "enabled": false
+        }
+    },
     "css": {
         "parser": {
             "cssModules": false,
