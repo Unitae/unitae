@@ -43,7 +43,7 @@ export async function giveStudentPart(prisma: TransactionClient, congregationId:
     absences,
   )
   if (id == null) return
-  // A part's people live on its room row: its mirror reaches the item, never the row.
+  // The item takes the person, then the room row of the room being assigned holds it.
   const item = await prisma.item.update({
     where: { id },
     data: { assigneeId: memberId, updatedAt: now },

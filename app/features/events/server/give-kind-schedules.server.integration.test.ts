@@ -248,7 +248,7 @@ describe('giveKindSchedules', () => {
 describe('the recurring-events job', () => {
   it('gives the meetings it creates their kind’s schedules, and those a stopped kind still holds', async () => {
     const outcome = await withScope(congregationId, async tx => {
-      // Its repetition on Thursdays, as seeding gives it: the job reads repetitions, never a kind's weekday.
+      // Its repetition on Thursdays, as seeding gives it: the job reads repetitions alone.
       await tx.recurrenceRule.create({
         data: {
           eventKindId: kindId,

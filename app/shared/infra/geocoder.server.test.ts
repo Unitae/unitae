@@ -23,6 +23,8 @@ vi.mock('@googlemaps/google-maps-services-js', async () => {
 })
 
 beforeEach(() => {
+  // A developer's shell may export a real key: every test starts without one and sets its own.
+  vi.stubEnv('GOOGLE_MAPS_API_KEY', undefined)
   mockGet.mockReset()
   mockSet.mockReset()
   mockGeocode.mockReset()
@@ -31,7 +33,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  delete process.env.GOOGLE_MAPS_API_KEY
+  vi.unstubAllEnvs()
 })
 
 describe('geocode', () => {
@@ -43,14 +45,14 @@ describe('geocode', () => {
   })
 
   it('returns null for empty/whitespace queries', async () => {
-    process.env.GOOGLE_MAPS_API_KEY = 'test-key'
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key')
     const { geocode } = await import('./geocoder.server')
     expect(await geocode('   ')).toBeNull()
     expect(mockGeocode).not.toHaveBeenCalled()
   })
 
   it('returns a cached result without calling the API', async () => {
-    process.env.GOOGLE_MAPS_API_KEY = 'test-key'
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key')
     const cached = {
       formatted: '12 Rue de la Paix, 75002 Paris, France',
       lat: 48.8696,
@@ -68,7 +70,7 @@ describe('geocode', () => {
   })
 
   it('returns null when cache stores empty sentinel', async () => {
-    process.env.GOOGLE_MAPS_API_KEY = 'test-key'
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key')
     mockGet.mockResolvedValue('')
 
     const { geocode } = await import('./geocoder.server')
@@ -77,7 +79,7 @@ describe('geocode', () => {
   })
 
   it('calls the API on cache miss and writes the result back to Redis', async () => {
-    process.env.GOOGLE_MAPS_API_KEY = 'test-key'
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key')
     mockGeocode.mockResolvedValue({
       data: {
         status: Status.OK,
@@ -109,7 +111,7 @@ describe('geocode', () => {
   })
 
   it('forwards the configured API key (not the Redis cache key) to Google', async () => {
-    process.env.GOOGLE_MAPS_API_KEY = 'real-api-key'
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'real-api-key')
     mockGeocode.mockResolvedValue({
       data: {
         status: Status.OK,
@@ -130,7 +132,7 @@ describe('geocode', () => {
   })
 
   it('falls back through a malformed cache entry to the API', async () => {
-    process.env.GOOGLE_MAPS_API_KEY = 'test-key'
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key')
     mockGet.mockResolvedValue('{not-valid-json')
     mockGeocode.mockResolvedValue({
       data: {
@@ -152,7 +154,7 @@ describe('geocode', () => {
   })
 
   it('does not cache non-OK statuses (treats REQUEST_DENIED as transient)', async () => {
-    process.env.GOOGLE_MAPS_API_KEY = 'test-key'
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key')
     mockGeocode.mockResolvedValue({
       data: { status: Status.REQUEST_DENIED, results: [], error_message: 'bad key' },
     })
@@ -163,7 +165,7 @@ describe('geocode', () => {
   })
 
   it('coerces unknown Google `location_type` to OTHER', async () => {
-    process.env.GOOGLE_MAPS_API_KEY = 'test-key'
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key')
     mockGeocode.mockResolvedValue({
       data: {
         status: Status.OK,
@@ -183,7 +185,7 @@ describe('geocode', () => {
   })
 
   it('caches a miss as the empty sentinel and returns null', async () => {
-    process.env.GOOGLE_MAPS_API_KEY = 'test-key'
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key')
     mockGeocode.mockResolvedValue({
       data: { status: Status.ZERO_RESULTS, results: [] },
     })
@@ -194,7 +196,7 @@ describe('geocode', () => {
   })
 
   it('returns up to two alternates from extra API results', async () => {
-    process.env.GOOGLE_MAPS_API_KEY = 'test-key'
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key')
     mockGeocode.mockResolvedValue({
       data: {
         status: Status.OK,
@@ -232,7 +234,7 @@ describe('geocode', () => {
   })
 
   it('returns null and does not cache when the API throws', async () => {
-    process.env.GOOGLE_MAPS_API_KEY = 'test-key'
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key')
     mockGeocode.mockRejectedValue(new Error('network'))
 
     const { geocode } = await import('./geocoder.server')

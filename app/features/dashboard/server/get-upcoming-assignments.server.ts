@@ -111,7 +111,7 @@ export async function getUpcomingAssignments(
         },
         event: eventSelect,
       },
-      // The item's id breaks a tie the old query left to Postgres (in practice the rows' insertion order).
+      // The item's id breaks a tie (ITEM_TIE_BREAK).
       orderBy: [{ event: { startDate: 'asc' } }, ...ITEM_TIE_BREAK],
     }),
     db.item.findMany({

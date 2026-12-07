@@ -45,9 +45,7 @@ export const EXEMPT_FILES = new Set<string>([
   'app/features/events/server/recurring-events-queue.server.ts',
 
   // Route action helpers — glue code, TDD-exempt per the doc.
-  'app/features/events/routes/programs/events/_edit-event-intents.server.ts',
   'app/features/publishers/routes/publishers/_lifecycle-action.server.ts',
-  'app/features/publishers/routes/publishers/_pioneer-enrolment-action.server.ts',
 
   // Background-job dispatch — thin worker glue, delegates to service functions.
   'app/features/display-board/jobs/handle-thumbnail-work.server.ts',
@@ -55,17 +53,11 @@ export const EXEMPT_FILES = new Set<string>([
   'app/features/settings/jobs/handle-retention-work.server.ts',
 
   // 1-line trivial constant.
-  'app/features/authentication/server/environment.server.ts',
 
   // Import orchestrators — replay archive rows, covered at the top-level
   // import-congregation integration flow (Wave 4 allowlist).
-  'app/features/settings/server/import-audit-consent.server.ts',
-  'app/features/settings/server/import-board.server.ts',
-  'app/features/settings/server/import-buildings.server.ts',
   'app/features/settings/server/import-configuration.server.ts',
   'app/features/settings/server/import-congregation.server.ts',
-  'app/features/settings/server/import-events.server.ts',
-  'app/features/settings/server/import-event-templates.server.ts',
   'app/features/settings/server/import-publishers.server.ts',
   'app/features/settings/server/import-territories.server.ts',
   'app/features/settings/server/import-user-accounts.server.ts',
@@ -127,6 +119,8 @@ interface Report {
   covered: number
   exempt: number
   violations: string[]
+  /** EXEMPT_FILES entries that name no file, or a file that now has a test: delete the entry. */
+  stale: string[]
 }
 
 function collectReport(): Report {
@@ -135,7 +129,7 @@ function collectReport(): Report {
   const all = walk(featuresDir).map(f => toPosix(relative(root, f)))
   const siblings = new Set(all)
 
-  const report: Report = { checked: 0, covered: 0, exempt: 0, violations: [] }
+  const report: Report = { checked: 0, covered: 0, exempt: 0, violations: [], stale: [] }
 
   for (const rel of all) {
     const result = classifyServiceFile(rel, siblings, EXEMPT_FILES)
@@ -144,6 +138,12 @@ function collectReport(): Report {
     if (result.status === 'covered') report.covered++
     else if (result.status === 'exempt') report.exempt++
     else report.violations.push(rel)
+  }
+
+  for (const entry of EXEMPT_FILES) {
+    if (!siblings.has(entry)) report.stale.push(`${entry} (no such file)`)
+    else if (classifyServiceFile(entry, siblings, new Set()).status === 'covered')
+      report.stale.push(`${entry} (has a test)`)
   }
 
   return report
@@ -155,7 +155,14 @@ function main(): void {
 
   if (json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`)
-    process.exit(report.violations.length > 0 ? 1 : 0)
+    process.exit(report.violations.length > 0 || report.stale.length > 0 ? 1 : 0)
+  }
+
+  if (report.stale.length > 0) {
+    process.stderr.write(`\n❌ ${report.stale.length} EXEMPT_FILES entr(ies) to delete:\n`)
+    for (const v of report.stale) process.stderr.write(`  ${v}\n`)
+    process.stderr.write('\n')
+    process.exit(1)
   }
 
   if (report.violations.length > 0) {

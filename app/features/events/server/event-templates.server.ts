@@ -24,7 +24,7 @@ export async function getTemplates(db: TransactionClient, congregationId: number
     where: { congregationId },
     include: {
       _count: { select: { events: true } },
-      // Its items: those of the schedule templates it uses, beside its events, counted as the old rows were.
+      // Its items: those of the schedule templates it uses, beside its events.
       ...TEMPLATE_PROGRAMME_COUNT,
       responsibleRole: RESPONSIBLE_ROLE,
     },
@@ -33,7 +33,7 @@ export async function getTemplates(db: TransactionClient, congregationId: number
   return rows.map(row => withProgrammeCounts(row))
 }
 
-/** A kind with its parts and duties as the old tables read them, by their legacy ids (template-item-reads). */
+/** A kind with its parts and duties, as the template-item reads give them. */
 export async function getTemplateById(db: TransactionClient, templateId: number, congregationId: number) {
   const row = await db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },

@@ -44,8 +44,7 @@ const db = { $executeRawUnsafe: async () => undefined } as unknown as Parameters
 const EVENT_ID = 31
 const CONGREGATION_ID = 4242
 const USER_ID = 7777
-// Parts and services: the first item belongs to the event in the URL, the second to another event. An old row's id,
-// which a form of a previous image posted under an old name, names no item.
+// Parts and services: the first item belongs to the event in the URL, the second to another event.
 const OWN_ID = 11
 const FOREIGN_ID = 22
 const OWN_LEGACY_ID = 911
@@ -92,7 +91,7 @@ const INTENTS: [string, (id: number) => Record<string, string>][] = [
   ['delete-service', id => ({ serviceItemId: String(id) })],
 ]
 
-// The same intents as a form the previous image rendered posted them: the old row's id, under the old names. Read no more.
+// The same intents under the old names: none is read.
 const LEGACY_INTENTS: [string, (id: number) => Record<string, string>][] = [
   ['update-part', id => ({ partAssignmentId: String(id), partName: 'Lecture de la Bible' })],
   ['delete-part', id => ({ partAssignmentId: String(id) })],

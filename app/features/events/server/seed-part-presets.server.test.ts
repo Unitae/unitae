@@ -5,6 +5,10 @@ const { findUnknownVariables } = await import('../model/share-message')
 const { PartPresetKey } = await import('../model/part-preset.type')
 const { partPresetName, partPresetReaderLabel, partPresetShareMessage } = await import('../model/part-preset-defaults')
 
+import type { TransactionClient } from '~/shared/infra/db.server'
+
+// The stubs model only the calls each test makes; the seed functions take the full client.
+const asDb = (stub: unknown) => stub as TransactionClient
 function makeDb() {
   return {
     partPreset: {
@@ -34,7 +38,7 @@ describe('seedDefaultPartPresets', () => {
     db.partPreset.findFirst.mockResolvedValue(null as never)
     db.partPreset.create.mockResolvedValue({} as never)
 
-    await seedDefaultPartPresets(db, 1, 'fr')
+    await seedDefaultPartPresets(asDb(db), 1, 'fr')
 
     expect(createdRows(db)).toHaveLength(PART_PRESET_COUNT)
   })
@@ -43,7 +47,7 @@ describe('seedDefaultPartPresets', () => {
     const db = makeDb()
     db.partPreset.findFirst.mockResolvedValue({ id: 7 } as never)
 
-    await seedDefaultPartPresets(db, 1, 'fr')
+    await seedDefaultPartPresets(asDb(db), 1, 'fr')
 
     expect(createdRows(db)).toHaveLength(0)
   })
@@ -53,7 +57,7 @@ describe('seedDefaultPartPresets', () => {
     db.partPreset.findFirst.mockResolvedValue(null as never)
     db.partPreset.create.mockResolvedValue({} as never)
 
-    await seedDefaultPartPresets(db, 42, 'fr')
+    await seedDefaultPartPresets(asDb(db), 42, 'fr')
 
     expect(createdRows(db).every(row => row.congregationId === 42)).toBe(true)
   })
@@ -63,7 +67,7 @@ describe('seedDefaultPartPresets', () => {
     db.partPreset.findFirst.mockResolvedValue(null as never)
     db.partPreset.create.mockResolvedValue({} as never)
 
-    await seedDefaultPartPresets(db, 1, 'fr')
+    await seedDefaultPartPresets(asDb(db), 1, 'fr')
 
     expect(createdRows(db).every(row => row.isSystem === true)).toBe(true)
   })
@@ -73,7 +77,7 @@ describe('seedDefaultPartPresets', () => {
     db.partPreset.findFirst.mockResolvedValue(null as never)
     db.partPreset.create.mockResolvedValue({} as never)
 
-    await seedDefaultPartPresets(db, 1, 'fr')
+    await seedDefaultPartPresets(asDb(db), 1, 'fr')
 
     expect(createdRows(db).every(row => row.scope === 'part')).toBe(true)
   })
@@ -83,7 +87,7 @@ describe('seedDefaultPartPresets', () => {
     db.partPreset.findFirst.mockResolvedValue(null as never)
     db.partPreset.create.mockResolvedValue({} as never)
 
-    await seedDefaultPartPresets(db, 1, 'fr')
+    await seedDefaultPartPresets(asDb(db), 1, 'fr')
 
     expect(rowFor(db, 'bible-reading')?.hasReaderSlot).toBe(false)
     expect(rowFor(db, 'school-demonstration')?.hasReaderSlot).toBe(true)
@@ -97,7 +101,7 @@ describe('seedDefaultPartPresets', () => {
     db.partPreset.findFirst.mockResolvedValue(null as never)
     db.partPreset.create.mockResolvedValue({} as never)
 
-    await seedDefaultPartPresets(db, 1, 'fr')
+    await seedDefaultPartPresets(asDb(db), 1, 'fr')
 
     expect(rowFor(db, 'prayer')?.allowExternalSpeaker).toBe(true)
     expect(rowFor(db, 'bible-reading')?.allowExternalSpeaker).toBe(false)
@@ -108,7 +112,7 @@ describe('seedDefaultPartPresets', () => {
     db.partPreset.findFirst.mockResolvedValue(null as never)
     db.partPreset.create.mockResolvedValue({} as never)
 
-    await seedDefaultPartPresets(db, 1, 'fr')
+    await seedDefaultPartPresets(asDb(db), 1, 'fr')
 
     const withSlip = createdRows(db)
       .filter(row => row.printsStudentSlip === true)
@@ -124,7 +128,7 @@ describe('seedDefaultPartPresets', () => {
     db.partPreset.findFirst.mockResolvedValue(null as never)
     db.partPreset.create.mockResolvedValue({} as never)
 
-    await seedDefaultPartPresets(db, 1, locale)
+    await seedDefaultPartPresets(asDb(db), 1, locale)
 
     const offenders = createdRows(db)
       .map(row => ({ key: row.key, unknown: findUnknownVariables(String(row.shareMessage)) }))
@@ -139,7 +143,7 @@ describe('seedDefaultPartPresets', () => {
     db.partPreset.findFirst.mockResolvedValue(null as never)
     db.partPreset.create.mockResolvedValue({} as never)
 
-    await seedDefaultPartPresets(db, 1, 'fr')
+    await seedDefaultPartPresets(asDb(db), 1, 'fr')
 
     for (const row of createdRows(db)) {
       expect(row.name).toBeNull()
@@ -161,7 +165,7 @@ describe('seedDefaultPartPresets', () => {
     db.partPreset.findFirst.mockResolvedValue(null as never)
     db.partPreset.create.mockResolvedValue({} as never)
 
-    await seedDefaultPartPresets(db, 1, 'fr')
+    await seedDefaultPartPresets(asDb(db), 1, 'fr')
 
     for (const row of createdRows(db)) {
       const label = partPresetReaderLabel({ key: String(row.key), readerLabel: null })

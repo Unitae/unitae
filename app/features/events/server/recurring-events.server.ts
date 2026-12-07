@@ -60,9 +60,8 @@ export async function createEmptyMeetings(
  * occurrences (syncKindRule), then each repetition in force gives its days — its weekday within its validity — and
  * its events their hours and name (the kind's when it has none), each linked to its occurrence. A day is taken by an
  * occurrence of the repetition, or by the day one of its events sits on (a meeting moved there), never by another
- * repetition's event. The kind's own weekday, hours and mark are never read: each repetition plans from its
- * own mark. The kind's row is locked first and read again after the lock, so this and an edit at the same moment cannot
- * create a day on a weekday that just changed. The kind's own mark is written by nothing either. Returns how
+ * repetition's event. Each repetition plans from its own mark. The kind's row is locked first and read again after
+ * the lock, so this and an edit at the same moment cannot create a day on a weekday that just changed. Returns how
  * many it created.
  */
 async function extendTemplate(
@@ -115,7 +114,7 @@ async function extendTemplate(
       metadata: { count: created },
     })
   }
-  // Each repetition carries its own mark; the kind's is written by nothing and read by nothing.
+  // Each repetition carries its own mark.
   return created
 }
 
@@ -139,7 +138,7 @@ async function planRule(
   ctx: { congregationId: number; timeZone: string; today: string; single: boolean },
 ) {
   const { congregationId, timeZone, today, single } = ctx
-  // The repetition's own mark: the kind's is never read, the job before raising both.
+  // The repetition's own mark is the one read.
   const generatedUntil = rule.generatedUntil
   const lastEvent =
     generatedUntil == null
@@ -180,7 +179,7 @@ async function lockedKind(db: TransactionClient, templateId: number, congregatio
   await db.$queryRaw`SELECT "id" FROM "EventTemplate" WHERE "id" = ${templateId} AND "congregationId" = ${congregationId} FOR UPDATE`
   return db.eventTemplate.findFirst({
     where: { id: templateId, congregationId },
-    // Never its own weekday, hours nor mark: its repetitions hold them.
+    // A kind holds no weekday, hours or mark: its repetitions do.
     select: { id: true, name: true, wholeDays: true, durationDays: true },
   })
 }
@@ -188,7 +187,7 @@ async function lockedKind(db: TransactionClient, templateId: number, congregatio
 /**
  * The kinds the job reads, in id order like a kind change locks them, so the two never wait on each other in a cycle:
  * every kind holding a repetition in force on `today` (the system kinds never do), and those a restore brings `also`
- * for their first one. A kind's own weekday is never read.
+ * for their first one.
  */
 async function recurringKindIds(
   db: TransactionClient,
@@ -248,7 +247,7 @@ interface ExtendContext {
  * Creates the events every recurring kind of a congregation still needs, two months ahead: draft events with no author.
  * Then every meeting of the job still waiting for its kind's schedules, these and earlier ones, is given them as the
  * system when its kind has some (giveKindSchedules), for the people who prepare programmes to fill in. A
- * kind is recurring when it holds a repetition in force (the system kinds never do); its own weekday is never read. Run daily by the
+ * kind is recurring when it holds a repetition in force (the system kinds never do). Run daily by the
  * recurring-events job and once when a congregation is created. `onPublished` is told of the schedules published as
  * they were given, for their people to be told in the same transaction.
  */

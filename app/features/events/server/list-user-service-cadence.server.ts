@@ -41,7 +41,7 @@ export async function listUserServiceCadence(
 
   const servicesSelect = {
     where: SERVICE_ITEMS,
-    // The first matching duty names the person: in the items' order, as the old relation returned its rows.
+    // The first matching duty names the person: in the items' order.
     orderBy: ITEM_TIE_BREAK,
     select: {
       name: true,

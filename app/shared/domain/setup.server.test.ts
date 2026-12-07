@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ADMIN_ROLE_KEY, ensureAdminRole, placeDefaultOrganigram, seedBuiltInRoles } from '~/shared/domain/setup.server'
+import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 
+// The stubs model only the calls each test makes; the seed functions take the full client.
+const asDb = (stub: unknown) => stub as TransactionClient
 const CONGREGATION_ID = 4242
 const ADMIN_PERMISSION_ID = 7
 const ADMIN_ROLE_ID = 99
@@ -31,13 +34,13 @@ describe('ensureAdminRole', () => {
   it('returns the id of a role that grants admin', async () => {
     const db = createDbStub()
 
-    await expect(ensureAdminRole(db, CONGREGATION_ID)).resolves.toBe(ADMIN_ROLE_ID)
+    await expect(ensureAdminRole(asDb(db), CONGREGATION_ID)).resolves.toBe(ADMIN_ROLE_ID)
   })
 
   it('creates it as an undeletable system role with no stored name', async () => {
     const db = createDbStub()
 
-    await ensureAdminRole(db, CONGREGATION_ID)
+    await ensureAdminRole(asDb(db), CONGREGATION_ID)
 
     // isBuiltIn true: a congregation with no admin role cannot be administered, so
     // the role must not be renameable or deletable. No `name` so the label comes from
@@ -49,7 +52,7 @@ describe('ensureAdminRole', () => {
   it('attaches the admin permission to that role', async () => {
     const db = createDbStub()
 
-    await ensureAdminRole(db, CONGREGATION_ID)
+    await ensureAdminRole(asDb(db), CONGREGATION_ID)
 
     const [args] = db.rolePermission.upsert.mock.calls[0]
     expect(args.create).toEqual({
@@ -63,8 +66,8 @@ describe('ensureAdminRole', () => {
   it('returns the same role on a second call without overwriting it', async () => {
     const db = createDbStub()
 
-    const first = await ensureAdminRole(db, CONGREGATION_ID)
-    const second = await ensureAdminRole(db, CONGREGATION_ID)
+    const first = await ensureAdminRole(asDb(db), CONGREGATION_ID)
+    const second = await ensureAdminRole(asDb(db), CONGREGATION_ID)
 
     expect(second).toBe(first)
     // Empty `update` on both writes: re-running provisioning must never clobber
@@ -76,7 +79,7 @@ describe('ensureAdminRole', () => {
   it('returns null, creating nothing, when the admin permission row is absent', async () => {
     const db = createDbStub({ permission: { findUnique: vi.fn(async () => null) } })
 
-    await expect(ensureAdminRole(db, CONGREGATION_ID)).resolves.toBeNull()
+    await expect(ensureAdminRole(asDb(db), CONGREGATION_ID)).resolves.toBeNull()
     // Callers skip the role assignment on null. Creating a role that grants
     // nothing would be worse: it would look like the account had admin.
     expect(db.role.upsert).not.toHaveBeenCalled()
@@ -152,7 +155,7 @@ describe('seedBuiltInRoles — the service committee', () => {
   it('creates the committee and its three posts', async () => {
     const table = createRoleTable()
 
-    await seedBuiltInRoles(table.client, CONGREGATION_ID)
+    await seedBuiltInRoles(asDb(table.client), CONGREGATION_ID)
 
     const keys = table.rows.map(row => row.key)
     expect(keys).toContain('service-committee')
@@ -162,7 +165,7 @@ describe('seedBuiltInRoles — the service committee', () => {
   it('stores no name, so the display string stays localisable', async () => {
     const table = createRoleTable()
 
-    await seedBuiltInRoles(table.client, CONGREGATION_ID)
+    await seedBuiltInRoles(asDb(table.client), CONGREGATION_ID)
 
     const created = table.client.role.upsert.mock.calls.map(([arg]) => arg.create)
     for (const role of created) {
@@ -174,9 +177,9 @@ describe('seedBuiltInRoles — the service committee', () => {
 describe('placeDefaultOrganigram', () => {
   it('puts the committee under the elders and the three posts inside it', async () => {
     const table = createRoleTable()
-    await seedBuiltInRoles(table.client, CONGREGATION_ID)
+    await seedBuiltInRoles(asDb(table.client), CONGREGATION_ID)
 
-    await placeDefaultOrganigram(table.client, CONGREGATION_ID)
+    await placeDefaultOrganigram(asDb(table.client), CONGREGATION_ID)
 
     const byKey = new Map(table.rows.map(row => [row.key, row]))
     const elder = byKey.get('elder')
@@ -192,9 +195,9 @@ describe('placeDefaultOrganigram', () => {
 
   it('orders the three posts coordinator, secretary, service overseer', async () => {
     const table = createRoleTable()
-    await seedBuiltInRoles(table.client, CONGREGATION_ID)
+    await seedBuiltInRoles(asDb(table.client), CONGREGATION_ID)
 
-    await placeDefaultOrganigram(table.client, CONGREGATION_ID)
+    await placeDefaultOrganigram(asDb(table.client), CONGREGATION_ID)
 
     const order = table.rows
       .filter(row => ['coordinator', 'secretary', 'service-overseer'].includes(row.key))
@@ -205,9 +208,9 @@ describe('placeDefaultOrganigram', () => {
 
   it('places the ministerial servants roster as a second root', async () => {
     const table = createRoleTable()
-    await seedBuiltInRoles(table.client, CONGREGATION_ID)
+    await seedBuiltInRoles(asDb(table.client), CONGREGATION_ID)
 
-    await placeDefaultOrganigram(table.client, CONGREGATION_ID)
+    await placeDefaultOrganigram(asDb(table.client), CONGREGATION_ID)
 
     const servants = table.rows.find(row => row.key === 'assistant-servant')
     expect(servants?.showInOrganigram).toBe(true)
@@ -218,11 +221,11 @@ describe('placeDefaultOrganigram', () => {
     // The guard that matters: this must never resurrect a structure an admin has since
     // rearranged, nor duplicate one an existing congregation adopted by hand.
     const table = createRoleTable()
-    await seedBuiltInRoles(table.client, CONGREGATION_ID)
+    await seedBuiltInRoles(asDb(table.client), CONGREGATION_ID)
     const existing = table.rows.find(row => row.key === 'elder')
     if (existing) existing.showInOrganigram = true
 
-    await placeDefaultOrganigram(table.client, CONGREGATION_ID)
+    await placeDefaultOrganigram(asDb(table.client), CONGREGATION_ID)
 
     expect(table.rows.find(row => row.key === 'service-committee')?.showInOrganigram).toBe(false)
   })

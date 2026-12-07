@@ -50,7 +50,7 @@ export async function resolveEligibleUserIds(
   return findMembersWithAnyRole(db, allowedRoleIds, congregationId)
 }
 
-/** A template item's allowed roles in one slot, read by the item (the old rows are no longer written). */
+/** A template item's allowed roles in one slot, read by the item. */
 async function getTemplateItemAllowedRoleIds(
   db: TransactionClient,
   itemId: number,

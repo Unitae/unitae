@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// The stubs model only the calls each test makes; the seed functions take the full client.
+const asDb = (stub: unknown) => stub as TransactionClient
 // The seed files each part and duty as a template item in its kind's schedule template of its sort (ensureKindScheduleTemplate,
-// mocked here: its own tests cover it). Nothing is written to the old template tables.
+// mocked here: its own tests cover it).
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   ensureKindScheduleTemplate: vi.fn(),
 }))
 
 const { seedDefaultTemplates } = await import('./seed-templates.server')
 const { ensureKindScheduleTemplate } = await import('~/features/events/server/schedule-templates.server')
+
+import type { TransactionClient } from '~/shared/infra/db.server'
 
 // Sentinel ids, far from any array index, so a linked presetId cannot be
 // mistaken for a coincidental match.
@@ -74,7 +78,7 @@ describe('seedDefaultTemplates', () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 
-    await seedDefaultTemplates(db, 1, 'fr')
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
 
     expect(db.eventTemplate.findFirst).toHaveBeenCalledTimes(4)
     expect(db.eventTemplate.create).toHaveBeenCalledTimes(4)
@@ -88,7 +92,7 @@ describe('seedDefaultTemplates', () => {
       .mockResolvedValueOnce(null as never) // memorial does not
       .mockResolvedValueOnce(null as never) // freeform does not
 
-    await seedDefaultTemplates(db, 1, 'fr')
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
 
     expect(db.eventTemplate.create).toHaveBeenCalledTimes(3)
   })
@@ -97,7 +101,7 @@ describe('seedDefaultTemplates', () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue({ id: 1 } as never)
 
-    await seedDefaultTemplates(db, 1, 'fr')
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
 
     expect(db.eventTemplate.create).toHaveBeenCalledTimes(0)
   })
@@ -106,7 +110,7 @@ describe('seedDefaultTemplates', () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 
-    await seedDefaultTemplates(db, 1, 'fr')
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
 
     const createdNames = db.eventTemplate.create.mock.calls.map(
       (call: unknown[]) => (call[0] as { data: { name: string } }).data.name,
@@ -118,7 +122,7 @@ describe('seedDefaultTemplates', () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 
-    await seedDefaultTemplates(db, 1, 'fr')
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
 
     const kinds = db.eventTemplate.create.mock.calls.map(([arg]) => {
       const data = (arg as { data: { key: string; attendanceKind?: string } }).data
@@ -137,7 +141,7 @@ describe('seedDefaultTemplates', () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 
-    await seedDefaultTemplates(db, 1, 'fr')
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
 
     const calls = db.eventTemplate.create.mock.calls
     const keys = calls.map(call => (call[0] as { data: { key: string } }).data.key)
@@ -145,7 +149,7 @@ describe('seedDefaultTemplates', () => {
     const freeform = (calls[3][0] as { data: Record<string, unknown> }).data
 
     expect(freeform.key).toBe('freeform')
-    // The kind's own weekday, hours and flag are written by nothing: its recurrences carry them.
+    // The kind holds no weekday or hours: its recurrences carry them.
     for (const column of [
       'isRecurring',
       'weekDay',
@@ -166,7 +170,7 @@ describe('seedDefaultTemplates', () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 
-    await seedDefaultTemplates(db, 1, 'fr')
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
 
     // The midweek template is the first created (id 10).
     const midweekParts = itemsOf(db, PROGRAMME_SCHEDULE(10))
@@ -199,7 +203,7 @@ describe('seedDefaultTemplates', () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 
-    await seedDefaultTemplates(db, 1, 'fr')
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
 
     const midweekParts = itemsOf(db, PROGRAMME_SCHEDULE(10))
     expect(midweekParts.find(p => p.name === 'Lecture de la Bible')?.presetId).toBe(903)
@@ -211,7 +215,7 @@ describe('seedDefaultTemplates', () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 
-    await seedDefaultTemplates(db, 1, 'fr')
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
 
     const ministry = itemsOf(db, PROGRAMME_SCHEDULE(10)).filter(p => p.section === 'Appliquons-nous au ministère')
     expect(ministry).toHaveLength(3)
@@ -223,7 +227,7 @@ describe('seedDefaultTemplates', () => {
     db.partPreset.findMany.mockResolvedValue([] as never)
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 
-    await seedDefaultTemplates(db, 1, 'fr')
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
 
     const midweekParts = itemsOf(db, PROGRAMME_SCHEDULE(10))
     expect(midweekParts.every(p => p.presetId === null)).toBe(true)
@@ -233,7 +237,7 @@ describe('seedDefaultTemplates', () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 
-    await seedDefaultTemplates(db, 1, 'fr')
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
 
     // Only the meeting-style templates (first 3) carry the shared service roles;
     // the freeform template is a structural placeholder with none.
@@ -249,7 +253,7 @@ describe('seedDefaultTemplates', () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 
-    await seedDefaultTemplates(db, 7, 'fr')
+    await seedDefaultTemplates(asDb(db), 7, 'fr')
 
     for (const call of db.eventTemplate.create.mock.calls) {
       expect((call[0] as { data: { congregationId: number } }).data.congregationId).toBe(7)
@@ -263,7 +267,7 @@ describe('seedDefaultTemplates', () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 
-    await seedDefaultTemplates(db, 3, 'fr')
+    await seedDefaultTemplates(asDb(db), 3, 'fr')
 
     const findCalls = db.eventTemplate.findFirst.mock.calls
     expect(findCalls[0][0]).toEqual({ where: { key: 'midweek-meeting', congregationId: 3 } })

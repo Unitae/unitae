@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { seedMeetingsInRooms } from '~/tests/helpers/rooms-fixture'
 
-// Assigning writes the room's row (no dual-write): the room being assigned, or (none named) the
+// Assigning writes the room's row: the room being assigned, or (none named) the
 // part's only or main room; nobody twice in one part (user, 2026-11-28: « prevent it »); its item marked changed. A
 // part in two rooms, Paul in the main room and Marc in « Salle B », on the fixture's meeting with a row per room. In a
 // congregation of its own, rolled back.

@@ -202,6 +202,9 @@ jobs:
       - name: Apply database migrations
         run: pnpm prisma migrate deploy
 
+      - name: Check that the migrations and schema.prisma agree
+        run: pnpm test:schema-drift
+
       - name: Seed database
         run: pnpm prisma db seed
 

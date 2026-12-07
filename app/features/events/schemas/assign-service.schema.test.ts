@@ -7,8 +7,8 @@ const holder = (assigneeId?: string) => {
   return parsed.success ? parsed.data.assigneeId : 'refused'
 }
 
-// One field says who holds a duty, as the picker writes it (dutyHolderValue): the previous image, which reads a number
-// there, refuses a group or a text rather than clear the duty.
+// One field says who holds a duty, as the picker writes it (dutyHolderValue): a value the picker does not write is
+// refused rather than clearing the duty.
 describe('assignServiceSchema', () => {
   it('reads nobody, a person, a group and a text', () => {
     expect(holder()).toEqual({ kind: 'none' })

@@ -109,7 +109,7 @@ async function inCongregation(fn: (fixture: Fixture) => Promise<void>) {
               orderBy: { order: 'asc' },
               include: {
                 scheduleTemplate: { select: { eventKinds: { select: { eventKindId: true } } } },
-                // The writers put the items themselves in their schedule: count the items, not the old rows.
+                // The writers put the items themselves in their schedule: count the items.
                 _count: { select: { items: true } },
               },
             })

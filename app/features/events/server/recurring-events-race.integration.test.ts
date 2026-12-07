@@ -78,7 +78,7 @@ function repetition(tx: Tx, eventKindId: number, weekDay: number) {
 
 /**
  * A kind with a programme template of one part, as « Modèles de planning » holds them: the job gives each meeting one
- * schedule of it and that part as an item (the template's items, not the kind's old parts).
+ * schedule of it and that part as an item (the template's items).
  */
 async function kindWithProgramme(tx: Tx, name: string, key: string): Promise<number> {
   const id = (await tx.eventTemplate.create({ data: { name, key, congregationId } })).id
@@ -132,9 +132,6 @@ describe('the recurring-events job and a person creating an event, at the same m
     }
   })
 })
-
-// The previous image's job of PR 7's rollout read only the kind's weekday and mark. Every job since raises a
-// repetition's mark with its kind's, and the job no longer reads the kind's: the races between the two are past.
 
 describe('the job giving its meetings their kind’s schedules, beside other writers', () => {
   function kindWithPart(name: string, weekDay: number | null) {

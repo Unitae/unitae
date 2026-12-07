@@ -1,13 +1,10 @@
-// For unit tests written against the old item models: readers query `db.item`, and this sends each call to
-// the test's own `programmeItems` or `dutyItems` mock, so a test keeps its fixtures and its assertions on results, and
-// reads its calls on those mocks (a call's `where` is the item query's). The kind comes from the schedule kind a
-// PART_ITEMS or SERVICE_ITEMS spread names (`where.AND[].schedule.kind`): a query that names neither or both throws, so a
-// reader that drops its kind filter fails here, and so does a reader still looking an item up by its legacy key. Mocked rows
-// carry no `schedule`: itemKind and splitItems cannot run on them. A fixture's id is the item's (the public id is
-// the item's own; as Prisma, a select without `id` gets none); its legacy key is another number, far from any fixture's
-// id, so a reader handing out the old row's id instead shows. A fixture's `partId` / `servicePartId` is the id of the
-// template item it copies, which the mock hands on as the item's `templateItemId`. The legacy keys come whatever
-// the select names. Writers are tested
+// For unit tests of readers that query `db.item`: this sends each call to the test's
+// own `programmeItems` or `dutyItems` mock, so a test keeps its fixtures and its assertions on results, and reads its
+// calls on those mocks (a call's `where` is the item query's). The kind comes from the schedule kind a PART_ITEMS or
+// SERVICE_ITEMS spread names (`where.AND[].schedule.kind`): a query that names neither or both throws, so a reader that
+// drops its kind filter fails here. Mocked rows carry no `schedule`: itemKind and splitItems cannot run on them. A
+// fixture's id is the item's own (as Prisma, a select without `id` gets none). A fixture's `partId` / `servicePartId` is
+// the id of the template item it copies, which the mock hands on as the item's `templateItemId`. Writers are tested
 // against a `db.item` mock of their own, never through this.
 
 import type { Mock } from 'vitest'
@@ -31,9 +28,6 @@ function scheduleKindOf(where: Record<string, unknown>): string | undefined {
 function kindOf(args: Args): 'part' | 'service' {
   const where = args?.where ?? {}
   const kind = scheduleKindOf(where)
-  if ('legacyPartId' in where || 'legacyServiceId' in where) {
-    throw new Error('A reader looks an item up by its own id, never by the legacy key of the row it mirrors')
-  }
   const part = kind === 'programme'
   const service = kind === 'duty'
   if (part && !service) return 'part'
@@ -43,8 +37,8 @@ function kindOf(args: Args): 'part' | 'service' {
   )
 }
 
-/** Far from any fixture's ids: a legacy key a test never mistakes for the item's id. */
-const LEGACY_ID_OFFSET = 1_000_000
+/** Far from any fixture's ids, so a room row never shares an id with an item. */
+const ROOM_ID_OFFSET = 1_000_000
 
 /**
  * A part's one room row, as the rooms trigger keeps it beside every part (parallel rooms): its people and conflict, in the
@@ -54,7 +48,7 @@ function roomRowOf(item: Row): Row[] {
   const track = typeof item.track === 'string' ? item.track : ''
   return [
     {
-      id: (typeof item.id === 'number' ? item.id : 0) + LEGACY_ID_OFFSET * 2,
+      id: (typeof item.id === 'number' ? item.id : 0) + ROOM_ID_OFFSET,
       roomId: 1,
       assigneeId: item.assigneeId ?? null,
       assistantId: item.assistantId ?? null,
@@ -74,20 +68,8 @@ function asItem(row: unknown, kind: 'part' | 'service', selectsId: boolean, read
   // As Prisma does, a query whose select leaves `id` out gets no id.
   const item: Row = selectsId ? { id, ...rest } : rest
   if (kind === 'part' && readsRooms && !('rooms' in item)) item.rooms = roomRowOf(row as Row)
-  const legacyId = typeof id === 'number' ? id + LEGACY_ID_OFFSET : null
-  return kind === 'part'
-    ? {
-        legacyPartId: legacyId,
-        legacyServiceId: null,
-        templateItemId: item.partId ?? null,
-        ...item,
-      }
-    : {
-        legacyPartId: null,
-        legacyServiceId: legacyId,
-        templateItemId: item.servicePartId ?? null,
-        ...item,
-      }
+  const templateItemId = kind === 'part' ? item.partId : item.servicePartId
+  return { templateItemId: templateItemId ?? null, ...item }
 }
 
 async function route(models: { part?: Model; service?: Model }, method: 'findMany' | 'findFirst', args: Args) {

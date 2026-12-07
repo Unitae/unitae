@@ -1,5 +1,6 @@
 import { PartPresetKey, PartPresetScope } from '~/features/events/model/part-preset.type'
 import type { locales } from '~/i18n/paraglide/runtime'
+import type { TransactionClient } from '~/shared/infra/db.server'
 
 type Locale = (typeof locales)[number]
 
@@ -48,8 +49,11 @@ export const PART_PRESET_COUNT = PRESETS.length
  * The locale argument is retained for call-site compatibility and is no longer
  * used: nothing language-specific is stored any more.
  */
-// biome-ignore lint/suspicious/noExplicitAny: matches seedDefaultTemplates, called with a scoped client
-export async function seedDefaultPartPresets(db: any, congregationId: number, _locale: Locale): Promise<void> {
+export async function seedDefaultPartPresets(
+  db: TransactionClient,
+  congregationId: number,
+  _locale: Locale,
+): Promise<void> {
   for (const preset of PRESETS) {
     const existing = await db.partPreset.findFirst({ where: { key: preset.key, congregationId } })
     if (existing) continue

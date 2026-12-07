@@ -598,7 +598,6 @@ describe('getConflictingAssignments (integration)', () => {
         ),
       )
 
-      // refreshConflictFlags writes the item, which the old rows no longer follow.
       // A part's flag lives on its room row; a duty's on its item.
       const partFlag = await withScope(congregationId, tx =>
         tx.itemRoom.findFirstOrThrow({ where: { itemId: setup.partId }, select: { hasConflict: true } }),

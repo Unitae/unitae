@@ -1170,8 +1170,6 @@ describe('legacy direct-grant archives', () => {
       )
 
       const mod = await import('./import-congregation.server')
-      const allPermissions = await testDb.permission.findMany({ select: { id: true, key: true } })
-      const permissionKeyToId = new Map(allPermissions.map(p => [p.key, p.id]))
       const idMap = new EntityIdMap()
       const loadedZip = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer' }))
 
@@ -1238,8 +1236,6 @@ describe('legacy direct-grant archives', () => {
       )
 
       const mod = await import('./import-congregation.server')
-      const allPermissions = await testDb.permission.findMany({ select: { id: true, key: true } })
-      const permissionKeyToId = new Map(allPermissions.map(p => [p.key, p.id]))
       const idMap = new EntityIdMap()
       const loadedZip = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer' }))
 
@@ -1274,11 +1270,8 @@ describe('legacy direct-grant archives', () => {
   })
 })
 
-// Skipped upstream of this change, and still skipped: importUserAccounts reads
-// `user-accounts.ndjson` only, so the v1.0 `users.ndjson` split it asserts is not
-// implemented. Un-skipping it fails on the account import, long before it reaches
-// anything about roles.
-describe.skip('v1.0 archive backward compatibility', () => {
+// v1.0 archives: the users.ndjson split runs first (migrateLegacyUsersNdjson), then the account and permission imports.
+describe('v1.0 archive backward compatibility', () => {
   it('accepts a v1.0 manifest and routes legacy congregation-user-roles.ndjson via permission keys', async () => {
     const congregation = await testDb.congregation.create({
       data: { name: `Legacy ${ts}`, slug: `legacy-${ts}`, active: true },
@@ -1323,10 +1316,10 @@ describe.skip('v1.0 archive backward compatibility', () => {
       const buffer = await zip.generateAsync({ type: 'nodebuffer' })
 
       const mod = await import('./import-congregation.server')
-      const allPermissions = await testDb.permission.findMany({ select: { id: true, key: true } })
-      const permissionKeyToId = new Map(allPermissions.map(p => [p.key, p.id]))
       const idMap = new EntityIdMap()
       const loadedZip = await JsZip.loadAsync(buffer)
+      // The import runs this shim before anything reads the archive (import-congregation.server.ts).
+      await mod.migrateLegacyUsersNdjson(loadedZip, manifest.version)
 
       await withScope(congId, async tx => {
         await mod.importUserAccounts(loadedZip, tx, idMap, congId)

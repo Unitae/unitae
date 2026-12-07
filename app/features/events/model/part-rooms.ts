@@ -178,7 +178,7 @@ function withRowPeople<T extends RowPeople>(item: T, row: ItemRoomRow): T {
 /**
  * A programme's items as copies, for a reader that draws them (the board and its PDF, which join copies sharing an
  * order): an item with one room keeps its place (a copy's track) and takes its row's people, which the writers write
- * alone (no dual-write); an item with a row per room (the one-item-per-room shape) becomes one copy per room, with that room's name,
+ * alone; an item with a row per room (the one-item-per-room shape) becomes one copy per room, with that room's name,
  * place and people. A line other than the main room's takes its row's id, negated, so it never reads as an item's: such
  * a reader keys lines by id and acts on none.
  */
@@ -247,7 +247,7 @@ interface MainRoomRow {
 /**
  * A part as its main room holds it, for a reader of one line per part (the meeting page's data, the archive, until the
  * page draws rooms): its one row's people and conflict (a copy, in whatever room), or its main room's row of several, in the
- * place of the item's, which the writers stop updating (no dual-write); its rows left out, the shape it always had.
+ * place of the item's, which the writers stop updating; its rows left out, the shape it always had.
  */
 export function asItsMainRoom<T extends RowPeople & { rooms?: MainRoomRow[] }>(item: T): Omit<T, 'rooms'> {
   const { rooms, ...rest } = item

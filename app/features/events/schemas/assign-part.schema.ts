@@ -20,7 +20,7 @@ export const assignPartSchema = z.object({
     .transform(v => (v != null && v !== '' && v !== 'none' ? Number(v) : null))
     .pipe(z.number().nullable()),
   topic: z.string().optional().default(''),
-  // The room being assigned (parallel rooms); none, the part's only or main room, as a form of the previous image posts.
+  // The room being assigned (parallel rooms); none, the part's only or main room.
   roomId: z
     .string()
     .optional()

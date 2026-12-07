@@ -49,7 +49,7 @@ describe('toCadenceStatus', () => {
     expect(toCadenceStatus('released')).toBe('released')
   })
 
-  // Regression pin: Event.status is a free-form String column today. Anything
+  // Regression pin: Schedule.status is a free-form String column today. Anything
   // that isn't literally 'draft' must be bucketed as 'released' rather than
   // rendered as a distinct visual state — an unrecognised value ("cancelled",
   // "archived", …) still needs a stable classification so the strip does not

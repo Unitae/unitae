@@ -206,7 +206,6 @@ describe('listCongregationAbsences', () => {
     ])
   })
 
-  // The old page ran two queries per absence.
   // The flag follows the item's own schedule, not its event's status: a part in a draft schedule of a released event,
   // or a part in no schedule, is not published.
   // A part held in two rooms (parallel rooms): its conflict is the flagged room's, never the other room's people.

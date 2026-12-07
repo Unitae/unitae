@@ -11,7 +11,7 @@ describe('readItem', () => {
   })
 
   it('reads an item by its item id, whatever its old row: a direct item opens at its own id', () => {
-    // A part with no old row has a negative page id (-35) and the address still names its item (35).
+    // The address names the item by its id alone.
     expect(read('item=part-35')).toEqual({ kind: 'part', id: 35 })
   })
 

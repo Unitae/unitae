@@ -202,7 +202,7 @@ describe('endRepetition, on a last day', () => {
       return { f, result, made, rules: await rulesOf(tx, f), days: await daysOf(tx, f) }
     })
     expect(o.result).toEqual({ id: null, done: 'removed', deleted: 1 })
-    // Its repetition, with its weekday and the job's mark, goes with it: the kind's own columns are gone.
+    // Its repetition, with its weekday and the job's mark, goes with it.
     expect(o.made).toEqual([0, 0])
     expect(o.rules).toEqual([])
     expect(o.days).toEqual([])

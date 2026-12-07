@@ -200,7 +200,7 @@ describe('itemsPerRoom', () => {
     expect(itemsPerRoom(items)).toEqual(items)
   })
 
-  // (no dual-write): the writers put a part's people on its rows only, so a part in one room reads its row's people,
+  // The writers put a part's people on its rows only, so a part in one room reads its row's people,
   // its place staying the item's (a copy's track, read before the writers).
   it('reads a one-room item’s people from its row, its place from the item', () => {
     const one = item(3, {

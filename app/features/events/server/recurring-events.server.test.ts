@@ -19,7 +19,7 @@ const mockDb = {
   $queryRaw: vi.fn(),
 }
 // The kind's repetition (its own tests: recurrence-rules.server.integration.test.ts): Thursday at 19:00, in force since
-// long ago, with its own mark. The kind's own weekday and hours are never read.
+// long ago, with its own mark.
 let ruleMark: string | null = null
 const synced: number[] = []
 // A repetition's answers and people are rule-values' integration test.
@@ -198,7 +198,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
       (event: { occurrenceDay: string }) => event.occurrenceDay,
     )
 
-  // A kind's own weekday is never read: one Réglages cleared still plans the repetition it holds.
+  // The repetition plans its own days, whatever the kind holds.
   it('keeps planning the repetition of a kind read after the lock, whatever the kind’s own weekday', async () => {
     rows = new Map<number, object>([[6, { ...thursday, weekDay: null }]])
     await run()

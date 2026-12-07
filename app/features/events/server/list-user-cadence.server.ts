@@ -51,7 +51,7 @@ export async function listUserCadence(
 
   const partsSelect = {
     where: PART_ITEMS,
-    // The first matching part names the person: in the items' order, as the old relation returned its rows.
+    // The first matching part names the person: in the items' order.
     orderBy: ITEM_TIE_BREAK,
     select: {
       id: true,

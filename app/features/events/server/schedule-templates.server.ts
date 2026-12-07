@@ -82,10 +82,10 @@ export interface KindResponsibleRoles {
 }
 
 /**
- * Writes a kind's archived responsibles onto its first schedule template of each sort, none for a scope without one:
- * what the sync did on every pass until the schedule templates took them, kept for restoring an archive whose kinds hold their responsibles there
- * alone (2.20 and older, which carries no schedule templates), so restoring gives what migrating live data gave. The
- * roles come from the archive, never from rows of the kind.
+ * Writes a kind's archived responsibles onto its first schedule template of each sort, none for a scope without one.
+ * It restores an archive whose kinds hold their responsibles alone (2.20 and older, which carries no
+ * schedule templates), so restoring gives what migrating live data gave. The roles come from the archive, never from
+ * rows of the kind.
  */
 export async function applyKindResponsibles(
   db: TransactionClient,

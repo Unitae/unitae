@@ -6,7 +6,7 @@ import type { ItemKind, PartDraft } from './ScheduleTemplateItemList'
 
 /**
  * The item open at the panel's second level: one of the template's, or a new one (`id: null`). `id` is the item's own
- * id (`templateItemId`), never a page id: the address names the item the same whatever its old row.
+ * id (`templateItemId`): the address names the item by its own id.
  */
 export interface OpenItem {
   kind: ItemKind

@@ -44,8 +44,6 @@ async function inCongregation(
   }
 }
 
-const TODAY = '2026-12-02'
-
 const kindOf = (db: TransactionClient, key: string) => db.eventTemplate.findFirstOrThrow({ where: { key } })
 
 describe('setKindDuration', () => {

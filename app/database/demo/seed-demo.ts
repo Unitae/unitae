@@ -82,8 +82,7 @@ function scheduleOfDemo(
 
 export async function cleanCongregationData(prisma: PrismaClient, congregationId: number) {
   const where = { congregationId }
-  // The schedules take their items with them (Cascade), the old rows of a previous image's copies with their events
-  // and types (the cascades of Event and EventTemplate; the demo writes items only).
+  // The schedules take their items with them (Cascade); the demo writes items only.
   await prisma.schedule.deleteMany({ where })
   // The items before their schedule templates: one no kind uses owns its items, which cannot be left with no owner.
   await prisma.templateItem.deleteMany({ where })
@@ -270,8 +269,7 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
     const config = MEETINGS[kind]
     const template = await prisma.eventTemplate.findFirstOrThrow({ where: { key: keys[kind], congregationId } })
     templateIds[kind] = template.id
-    // Its seeded repetition meets as the congregation does: the kind's own weekday and hours are neither read nor
-    // written.
+    // Its seeded repetition holds the day and hours its meetings take: the kind holds neither.
     await prisma.recurrenceRule.updateMany({
       where: { eventKindId: template.id, congregationId },
       data: { weekDay: config.weekDay, startTime: config.start, endTime: config.end },
@@ -889,7 +887,7 @@ export async function seedDemoCongregation(
     )
     log(`  ✓ demo logins for ${Object.keys(logins).length} roles`)
   }
-  // A part written through an old row brings its people on its item, as the trigger mirrors it: the items let them go.
+  // Programme parts that hold rows keep their people on the rows; their items let them go.
   await clearPartPeopleOnItems(prisma, congregationId)
 
   return { accounts, people, holders }

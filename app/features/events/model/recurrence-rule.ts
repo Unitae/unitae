@@ -1,5 +1,5 @@
 import { type EventKindDays, eventDatesOf } from '~/features/events/model/event-days'
-import { addDays, dayOf } from '~/shared/utils/calendar-day'
+import { dayOf } from '~/shared/utils/calendar-day'
 
 /** A repetition as the job reads it: its weekday, its hours and the days it is in force. */
 export interface RuleTerms {

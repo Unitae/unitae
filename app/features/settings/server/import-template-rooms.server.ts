@@ -25,8 +25,8 @@ interface PartRoomRecord {
  * placed every part in a schedule template, and the database gave each a room). A 2.22 archive carries them
  * (`schedule-template-rooms.ndjson`, `programme-template-part-rooms.ndjson`): the main room takes its name, the others
  * come back in their order, and each part is held in its rooms. An older archive brings a part in several rooms as one
- * copy per room: `merge_template_item_copies` makes them one part held in their rooms, the migration's rule, on the items
- * (the sync files a restored copy's item directly, so the old rows no longer tell its schedule template).
+ * copy per room: `merge_template_item_copies` makes them one part held in their rooms, the migration's rule, on
+ * the items.
  */
 export async function importTemplateRooms(
   zip: JsZip,

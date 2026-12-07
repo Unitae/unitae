@@ -34,13 +34,12 @@ function item(overrides: Partial<TemplateItemRow> & { id: number }): TemplateIte
 
 describe('templateItemKind', () => {
   it('takes the kind of the schedule template the item is in', () => {
-    expect(templateItemKind({ scheduleTemplate: { kind: 'programme' }, key: null })).toBe('part')
-    expect(templateItemKind({ scheduleTemplate: { kind: 'duty' }, key: null })).toBe('service')
+    expect(templateItemKind({ scheduleTemplate: { kind: 'programme' } })).toBe('part')
+    expect(templateItemKind({ scheduleTemplate: { kind: 'duty' } })).toBe('service')
   })
 
-  it('takes the catalogue key of an item no schedule template holds: a duty has one, a part none', () => {
-    expect(templateItemKind({ scheduleTemplate: null, key: null })).toBe('part')
-    expect(templateItemKind({ scheduleTemplate: null, key: 'sono' })).toBe('service')
+  it('refuses a schedule template of neither kind rather than guessing a part', () => {
+    expect(() => templateItemKind({ scheduleTemplate: { kind: 'other' } })).toThrow('neither a programme nor a duty')
   })
 })
 

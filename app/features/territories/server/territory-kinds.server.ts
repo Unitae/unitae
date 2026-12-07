@@ -22,8 +22,7 @@ export const BUILT_IN_TERRITORY_KIND_KEYS = Object.values(TerritoryKindKey)
  *
  * Built-ins carry no `name` — the label comes from i18n, as it does for Role.
  */
-// biome-ignore lint/suspicious/noExplicitAny: accepts both PrismaClient and scoped transaction client
-export async function seedBuiltInTerritoryKinds(db: any, congregationId: number) {
+export async function seedBuiltInTerritoryKinds(db: TransactionClient, congregationId: number) {
   for (const key of BUILT_IN_TERRITORY_KIND_KEYS) {
     await db.territoryKind.upsert({
       // biome-ignore lint/style/useNamingConvention: Prisma compound-key naming

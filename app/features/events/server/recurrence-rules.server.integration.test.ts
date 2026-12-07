@@ -132,7 +132,7 @@ describe('syncKindRule', () => {
     ])
   })
 
-  // The job reads repetitions only: a kind's own weekday no longer gives it one, so a kind whose repetitions
+  // The job reads repetitions only: a kind holds no weekday to give one, so a kind whose repetitions
   // were all removed stays without.
   it('gives no repetition from the kind’s own weekday when no archive brings one', async () => {
     const made = await inCongregation(PARIS, async (tx, congregationId) => {

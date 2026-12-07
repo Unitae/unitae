@@ -82,7 +82,7 @@ describe('a person in another room', () => {
           )
           const events = [seeded.copies, seeded.rows]
           await tx.schedule.updateMany({ where: { eventId: { in: events } }, data: { status: 'published' } })
-          // Jean's row is flagged on both meetings (on the copies' through the copy, which its trigger mirrors).
+          // Jean's row is flagged on both meetings.
           await tx.itemRoom.updateMany({
             where: { assigneeId: jean, item: { eventId: seeded.copies } },
             data: { hasConflict: true },

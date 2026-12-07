@@ -49,7 +49,7 @@ beforeAll(async () => {
         },
       })
     ).id
-    // Its repetition, as seeding gives it: the job reads repetitions, never a kind's own weekday.
+    // Its repetition, as seeding gives it: the job reads repetitions alone.
     await tx.recurrenceRule.create({
       data: {
         eventKindId: templateId,
