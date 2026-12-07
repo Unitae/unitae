@@ -1,6 +1,6 @@
 import { Panel, SectionHeading } from '@unitae/ui'
 import { Copy, MoreHorizontal, RefreshCw, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
 import { toast } from 'sonner'
 import * as m from '~/i18n/paraglide/messages'
@@ -29,7 +29,8 @@ import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { formatRelativeTime } from '~/shared/utils/relative-time'
 
 export interface CalendarFeed {
-  url: string
+  /** Only right after the link is made: the database keeps a hash, so the address is not shown again. */
+  url: string | null
   lastUsedAt: string | Date | null
 }
 
@@ -41,7 +42,12 @@ type Confirm = 'change' | 'delete' | null
  */
 export function CalendarFeedPanel({ calendar }: { calendar: CalendarFeed | null }) {
   const [confirm, setConfirm] = useState<Confirm>(null)
-  const create = useFetcher()
+  const [fresh, setFresh] = useState<string | null>(null)
+  const create = useFetcher<{ url?: string }>()
+  useEffect(() => {
+    if (create.data?.url) setFresh(create.data.url)
+  }, [create.data])
+  const shown = fresh ?? calendar?.url ?? null
 
   async function copy(url: string) {
     try {
@@ -68,19 +74,26 @@ export function CalendarFeedPanel({ calendar }: { calendar: CalendarFeed | null 
         <Panel>
           <div className="flex flex-col gap-2.5 px-4.5 py-4">
             <p className="text-muted-foreground text-sm leading-relaxed">{m.account_calendar_description()}</p>
+            {shown == null && (
+              <p className="text-muted-foreground text-sm leading-relaxed">{m.account_calendar_hidden()}</p>
+            )}
             <div className="flex items-center gap-2">
-              <Input
-                type="text"
-                readOnly={true}
-                value={calendar.url}
-                aria-label={m.account_calendar_link_label()}
-                onFocus={event => event.currentTarget.select()}
-                className="min-w-0 flex-1 font-mono text-muted-foreground text-xs"
-              />
-              <Button type="button" variant="outline" onClick={() => copy(calendar.url)}>
-                <Copy aria-hidden="true" />
-                {m.account_calendar_copy()}
-              </Button>
+              {shown != null && (
+                <>
+                  <Input
+                    type="text"
+                    readOnly={true}
+                    value={shown}
+                    aria-label={m.account_calendar_link_label()}
+                    onFocus={event => event.currentTarget.select()}
+                    className="text-muted-foreground min-w-0 flex-1 font-mono text-xs"
+                  />
+                  <Button type="button" variant="outline" onClick={() => copy(shown)}>
+                    <Copy aria-hidden="true" />
+                    {m.account_calendar_copy()}
+                  </Button>
+                </>
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button type="button" variant="ghost" size="icon" aria-label={m.account_calendar_menu()}>
@@ -106,17 +119,28 @@ export function CalendarFeedPanel({ calendar }: { calendar: CalendarFeed | null 
                 : m.account_calendar_never_read()}
             </span>
           </div>
-          <p className="border-t px-4.5 py-3 text-faint text-sm leading-relaxed">{m.account_calendar_private()}</p>
+          <p className="text-faint border-t px-4.5 py-3 text-sm leading-relaxed">{m.account_calendar_private()}</p>
         </Panel>
       )}
-      <CalendarConfirmDialog confirm={confirm} onOpenChange={open => !open && setConfirm(null)} />
+      <CalendarConfirmDialog confirm={confirm} onOpenChange={open => !open && setConfirm(null)} onCreated={setFresh} />
     </section>
   )
 }
 
-function CalendarConfirmDialog({ confirm, onOpenChange }: { confirm: Confirm; onOpenChange: (open: boolean) => void }) {
-  const fetcher = useFetcher<{ ok?: boolean }>()
+function CalendarConfirmDialog({
+  confirm,
+  onOpenChange,
+  onCreated,
+}: {
+  confirm: Confirm
+  onOpenChange: (open: boolean) => void
+  onCreated: (url: string) => void
+}) {
+  const fetcher = useFetcher<{ ok?: boolean; url?: string }>()
   useCloseOnSave(fetcher, () => onOpenChange(false))
+  useEffect(() => {
+    if (fetcher.data?.url) onCreated(fetcher.data.url)
+  }, [fetcher.data, onCreated])
   const deleting = confirm === 'delete'
 
   return (

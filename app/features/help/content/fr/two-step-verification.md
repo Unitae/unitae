@@ -23,7 +23,7 @@ Avec la vérification en deux étapes, la connexion demande, en plus du mot de p
 4. Dans votre application d’authentification, ajoutez un compte en scannant le code QR. Sans appareil photo, saisissez plutôt la clé affichée à côté ; le bouton de copie la copie.
 5. Dans **Code**, saisissez le code à 6 chiffres que l’application affiche. Il est vérifié dès le sixième chiffre.
 
-La ligne indique alors **Activée depuis le**, suivi de la date.
+La ligne indique alors **Activée depuis le**, suivi de la date. Vos autres sessions sont déconnectées, et un courriel vous prévient de ce changement.
 
 ## Vous connecter
 
@@ -31,10 +31,10 @@ Après le mot de passe, la page **Vérification en deux étapes** demande le cod
 
 ## La désactiver
 
-Dans **Sécurité**, sur la ligne **Vérification en deux étapes**, cliquez sur **Désactiver…** Saisissez un code de votre application, puis cliquez sur **Désactiver**. Votre mot de passe suffit de nouveau pour vous connecter.
+Dans **Sécurité**, sur la ligne **Vérification en deux étapes**, cliquez sur **Désactiver…** Saisissez un code de votre application, puis cliquez sur **Désactiver**. Votre mot de passe suffit de nouveau pour vous connecter. Vos autres sessions sont déconnectées, et un courriel vous prévient.
 
 Vous changez de téléphone ? Tant que vous avez l’ancien, désactivez la vérification, puis activez-la de nouveau avec le nouveau téléphone.
 
 ## Vous n’avez plus accès à votre application d’authentification
 
-Demandez à un administrateur de l’assemblée de réinitialiser la vérification en deux étapes de votre compte. Vous vous connectez ensuite avec votre seul mot de passe, et vous pouvez l’activer de nouveau.
+Demandez à un administrateur de l’assemblée de réinitialiser la vérification en deux étapes de votre compte. Vous vous connectez ensuite avec votre seul mot de passe, et vous pouvez l’activer de nouveau. Un courriel vous prévient de cette réinitialisation.

@@ -7,7 +7,14 @@ import { changeAccountPassword } from '~/features/authentication/server/change-a
 import { confirmTwoFactorEnrollment } from '~/features/authentication/server/confirm-two-factor-enrollment.server'
 import { disableTwoFactor } from '~/features/authentication/server/disable-two-factor.server'
 import { checkNewPasswordPolicy } from '~/features/authentication/server/password-policy.server'
+import {
+  guardPasswordChangeAttempt,
+  guardTwoFactorAttempt,
+  releasePasswordChangeAttempts,
+  releaseTwoFactorAttempts,
+} from '~/features/authentication/server/rate-limit.server'
 import { endCurrentSessions } from '~/features/authentication/server/revoke-account-sessions.server'
+import { sendTwoFactorChangedEmail } from '~/features/authentication/server/send-two-factor-changed-email.server'
 import {
   commitSession,
   establishAuthenticatedSession,
@@ -76,9 +83,13 @@ async function changePassword(context: ActionContext, session: Session, actor: A
   )
   const policyError = await checkNewPasswordPolicy(newPassword, { checkBreached })
   if (policyError) return refuse({ new_password: [policyError] })
+  // The current password is checked against a per-account budget, like the TOTP challenge.
+  const { limited } = await guardPasswordChangeAttempt(actor.id)
+  if (limited) return refuse({ password: [m.account_password_rate_limit_error()] })
   if (!(await changeAccountPassword(actor.id, password, newPassword))) {
     return refuse({ password: [m.account_password_wrong()] })
   }
+  await releasePasswordChangeAttempts(actor.id)
 
   audit({
     action: AuditAction.PasswordChanged,
@@ -109,6 +120,19 @@ async function signOutOthers(session: Session, actor: Actor) {
   return saved(session, m.account_devices_done())
 }
 
+/**
+ * Checks the current authenticator code before a 2FA change, against the same per-account budget as the
+ * login challenge. A correct code releases the budget.
+ */
+async function proveCurrentTwoFactor(userId: number, code: unknown): Promise<'ok' | 'wrong' | 'limited'> {
+  const { limited } = await guardTwoFactorAttempt(userId)
+  if (limited) return 'limited'
+  const proof = twoFactorCodeSchema.safeParse({ code })
+  if (!proof.success || !(await verifyTwoFactorChallenge(userId, proof.data.code))) return 'wrong'
+  await releaseTwoFactorAttempts(userId)
+  return 'ok'
+}
+
 async function setupStep(actor: Actor, secret: string, error?: string) {
   const qrDataUrl = await QRCode.toDataURL(buildOtpAuthUri(actor.email, secret))
   return data<TwoFactorResult>({ ok: false, setup: { secret, qrDataUrl }, error }, error ? 400 : 200)
@@ -120,10 +144,10 @@ async function startTwoFactor(context: ActionContext, actor: Actor, formData: Fo
   // silently switch it off, defeating the guarantee the 'disable' intent enforces.
   const status = await withScopeFromContext(context, db => getTwoFactorStatus(db, actor.id))
   if (status.enabled) {
-    const proof = twoFactorCodeSchema.safeParse({ code: formData.get('code') })
-    if (!proof.success || !(await verifyTwoFactorChallenge(actor.id, proof.data.code))) {
-      return data<TwoFactorResult>({ ok: false, error: m.account_2fa_wrong_code() }, 400)
-    }
+    const proof = await proveCurrentTwoFactor(actor.id, formData.get('code'))
+    if (proof === 'limited')
+      return data<TwoFactorResult>({ ok: false, error: m.auth_2fa_challenge_rate_limit_error() }, 400)
+    if (proof === 'wrong') return data<TwoFactorResult>({ ok: false, error: m.account_2fa_wrong_code() }, 400)
   }
   const { secret } = await withScopeFromContext(context, db => startTwoFactorEnrollment(db, actor.id, actor.email))
   return setupStep(actor, secret)
@@ -144,13 +168,17 @@ async function confirmTwoFactor(context: ActionContext, session: Session, actor:
     entityType: 'User',
     entityId: actor.id,
   })
+  // Arming the second step ended the account's other sessions; this one stays signed in, and its owner is told.
+  await establishAuthenticatedSession(session, actor.id)
+  await sendTwoFactorChangedEmail(actor.id, 'enabled')
   return saved(session, m.account_2fa_enabled())
 }
 
 async function disableTwoFactorFor(context: ActionContext, session: Session, actor: Actor, formData: FormData) {
-  const submission = twoFactorCodeSchema.safeParse({ code: formData.get('code') })
-  const verified = submission.success && (await verifyTwoFactorChallenge(actor.id, submission.data.code))
-  if (!verified) return data<TwoFactorResult>({ ok: false, error: m.account_2fa_wrong_code() }, 400)
+  const proof = await proveCurrentTwoFactor(actor.id, formData.get('code'))
+  if (proof === 'limited')
+    return data<TwoFactorResult>({ ok: false, error: m.auth_2fa_challenge_rate_limit_error() }, 400)
+  if (proof === 'wrong') return data<TwoFactorResult>({ ok: false, error: m.account_2fa_wrong_code() }, 400)
 
   await withScopeFromContext(context, db => disableTwoFactor(db, actor.id))
   audit({
@@ -160,6 +188,9 @@ async function disableTwoFactorFor(context: ActionContext, session: Session, act
     entityType: 'User',
     entityId: actor.id,
   })
+  // Turning the second step off ended the account's other sessions; this one stays signed in, and its owner is told.
+  await establishAuthenticatedSession(session, actor.id)
+  await sendTwoFactorChangedEmail(actor.id, 'disabled')
   return saved(session, m.account_2fa_disabled())
 }
 

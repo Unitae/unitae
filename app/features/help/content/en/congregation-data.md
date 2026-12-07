@@ -26,7 +26,7 @@ Earlier archives stay under **Previous exports**, to download them again.
 ## Import
 
 1. In **Import**, drop the `.unitae` archive, then click **Read the archive**.
-2. The app shows what it holds: the data to import, the items that already exist, updated or skipped, and the warnings.
+2. The app checks the archive, which can take a moment, then shows what it holds: the data to import, the items that already exist, updated or skipped, and the warnings.
 3. If everything suits you, click **Start the import**.
 
 If the import fails, the congregation’s data is not changed. Importing takes being an administrator.

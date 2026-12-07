@@ -38,7 +38,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     const owns = canUpload && (await isDocumentOwnedByUploader(db, documentId, currentUser.id))
     if (!canReview && !owns) throw redirect('/board/documents')
 
-    const file = await findVersionFile(db, { documentId, versionId, congregationId })
+    const file = await findVersionFile(db, { documentId, versionId, congregationId, userId: currentUser.id })
     if (file == null) return unavailable()
 
     const response = await getFileStream({ uri: file.uri, title: `${file.title} (v${file.versionNumber})` })

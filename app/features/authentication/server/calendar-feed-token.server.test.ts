@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const BASE64_URL_PATTERN = /^[A-Za-z0-9_-]+$/
+const HEX_HASH_PATTERN = /^[0-9a-f]{64}$/
 
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
@@ -126,5 +127,21 @@ describe('findUserByCalendarFeedToken', () => {
     expect(args?.include?.user).toMatchObject({
       include: { member: { select: { firstname: true, lastname: true } } },
     })
+  })
+})
+
+describe('calendar feed tokens are kept only as their hash', () => {
+  it('stores a value that is not the token handed out, and finds the account from the token', async () => {
+    vi.mocked(db.calendarFeedToken.deleteMany).mockResolvedValue({ count: 0 } as never)
+    vi.mocked(db.calendarFeedToken.create).mockResolvedValue({} as never)
+    const token = await createCalendarFeedToken(42)
+
+    const stored = vi.mocked(db.calendarFeedToken.create).mock.calls[0]?.[0]?.data.token
+    expect(stored).toMatch(HEX_HASH_PATTERN)
+    expect(stored).not.toBe(token)
+
+    vi.mocked(db.calendarFeedToken.findUnique).mockImplementation((({ where }: { where: { token: string } }) =>
+      where.token === stored ? { id: 9, userId: 42, user: { active: true, anonymizedAt: null } } : null) as never)
+    expect(await findUserByCalendarFeedToken(token)).toMatchObject({ tokenId: 9 })
   })
 })

@@ -22,7 +22,7 @@ Mostra também os eventos que não são para toda a congregação e de que faz p
 
    ![A secção Calendário da página Perfil, antes de existir uma ligação, e o botão “Criar a minha ligação”](capture:account-calendar-create)
 
-4. Clique em **Copiar**.
+4. Clique em **Copiar**. O link só é mostrado quando o cria: copie-o de imediato. Para o voltar a ver mais tarde, mude de link (ver abaixo).
 5. Na aplicação de calendário, adicione um calendário a partir de um endereço (subscrição) e cole a ligação.
 
 Por baixo da ligação, **Consultado pelo calendário**, seguido da hora, indica que o calendário consultou a ligação. O calendário volta a consultá-la ao seu próprio ritmo: uma designação que lhe seja atribuída pode demorar algum tempo a aparecer.

@@ -22,7 +22,7 @@ It also shows the events that are not for the whole congregation and that you ar
 
    ![The Calendar section of the Profile page, before the link exists, and its “Create my link” button](capture:account-calendar-create)
 
-4. Click **Copy**.
+4. Click **Copy**. The link is shown only when you make it: copy it straight away. To get it back later, change the link (see below).
 5. In your calendar app, add a calendar from an address (a subscription), then paste the link.
 
 Under the link, **Read by your calendar**, followed by when, shows that your calendar reads it. Your calendar reads the link again at its own pace: a part you are given can take a while to show there.

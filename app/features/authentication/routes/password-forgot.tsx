@@ -93,9 +93,6 @@ export async function action({ request }: Route.ActionArgs) {
     // they already know. The only deliberate deviation is the send-failure error below, which
     // is reachable solely for a real account and is not attacker-controllable per address.
     session.flash('resetSentTo', submission.value.email)
-    if (result.status === 'processed' && !result.emailDelivered) {
-      session.flash('error', m.auth_email_send_error())
-    }
   }
 
   return redirect('/password/forgot', {

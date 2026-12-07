@@ -26,7 +26,20 @@ const { countHighlighted, findDisplayStart, findVersionFile, isSectionOfCongrega
 const ts = Date.now()
 const now = new Date('2026-11-09T12:00:00Z')
 const days = (d: number) => new Date(now.getTime() + d * 86_400_000)
-const ids = { cong: 0, other: 0, doc: 0, otherDoc: 0, v1: 0, v2: 0, otherVersion: 0, sectionA: 0, sectionB: 0 }
+const ids = {
+  cong: 0,
+  other: 0,
+  doc: 0,
+  otherDoc: 0,
+  v1: 0,
+  v2: 0,
+  otherVersion: 0,
+  sectionA: 0,
+  sectionB: 0,
+  ana: 0,
+  restrictedDoc: 0,
+  restrictedVersion: 0,
+}
 
 async function createCongregation(label: string) {
   const congregation = await testDb.congregation.create({
@@ -63,6 +76,7 @@ beforeAll(async () => {
       })
     const ana = await account('ana')
     const ben = await account('ben')
+    ids.ana = ana.id
     for (const user of [ana, ben]) {
       await tx.userRoleAssignment.create({ data: { userId: user.id, roleId: role.id, congregationId: ids.cong } })
     }
@@ -98,6 +112,31 @@ beforeAll(async () => {
     await tx.boardDocument.create({
       data: { title: 'Comptes', sectionId: ids.sectionA, isHighlighted: true, congregationId: ids.cong },
     })
+    // A section only a role nobody holds may see: its documents' files must not be downloadable either.
+    const restrictedRole = await tx.role.create({
+      data: { key: `restricted-${ts}`, isBuiltIn: false, congregationId: ids.cong },
+    })
+    const restricted = await tx.boardSection.create({
+      data: { name: 'Restreinte', order: 3, congregationId: ids.cong },
+    })
+    await tx.boardSectionVisibilityRole.create({
+      data: { sectionId: restricted.id, roleId: restrictedRole.id, congregationId: ids.cong },
+    })
+    const restrictedDoc = await tx.boardDocument.create({
+      data: { title: 'Confidentiel', sectionId: restricted.id, congregationId: ids.cong },
+    })
+    ids.restrictedDoc = restrictedDoc.id
+    ids.restrictedVersion = (
+      await tx.boardDocumentVersion.create({
+        data: {
+          documentId: restrictedDoc.id,
+          uri: 'restricted.pdf',
+          versionNumber: 1,
+          uploadedById: ana.id,
+          congregationId: ids.cong,
+        },
+      })
+    ).id
     await tx.boardDynamicDocumentSettings.create({
       data: {
         title: 'Groupes',
@@ -130,6 +169,7 @@ afterAll(async () => {
       await tx.boardDocumentVersion.deleteMany({})
       await tx.boardDocument.deleteMany({})
       await tx.boardDynamicDocumentSettings.deleteMany({})
+      await tx.boardSectionVisibilityRole.deleteMany({})
       await tx.boardSection.deleteMany({})
       await tx.userRoleAssignment.deleteMany({})
       await tx.userAccount.deleteMany({})
@@ -148,7 +188,7 @@ describe('loadPdfForm', () => {
     const form = await scoped(tx => loadPdfForm(tx, { documentId: ids.doc, congregationId: ids.cong, now }))
 
     expect(form?.document).toMatchObject({ title: 'Lettre', sectionId: ids.sectionA, isHighlighted: false })
-    expect(form?.sections.map(s => s.name)).toEqual(['Assemblée', 'Vie chrétienne'])
+    expect(form?.sections.map(s => s.name)).toEqual(['Assemblée', 'Vie chrétienne', 'Restreinte'])
     expect(form?.versions.map(v => [v.versionNumber, v.uploadedBy])).toEqual([
       [2, 'Ana Martin'],
       [1, 'Ana Martin'],
@@ -178,15 +218,33 @@ describe('loadPdfForm', () => {
 describe('findVersionFile', () => {
   it('gives the file of an earlier version, named after its document', async () => {
     const file = await scoped(tx =>
-      findVersionFile(tx, { documentId: ids.doc, versionId: ids.v1, congregationId: ids.cong }),
+      findVersionFile(tx, { documentId: ids.doc, versionId: ids.v1, congregationId: ids.cong, userId: ids.ana }),
     )
 
     expect(file).toEqual({ title: 'Lettre', uri: 'v1.pdf', versionNumber: 1 })
   })
 
+  it('finds nothing for a version whose section the person cannot see', async () => {
+    const file = await scoped(tx =>
+      findVersionFile(tx, {
+        documentId: ids.restrictedDoc,
+        versionId: ids.restrictedVersion,
+        congregationId: ids.cong,
+        userId: ids.ana,
+      }),
+    )
+
+    expect(file).toBeNull()
+  })
+
   it('finds nothing for a version of another document', async () => {
     const file = await scoped(tx =>
-      findVersionFile(tx, { documentId: ids.doc, versionId: ids.otherVersion, congregationId: ids.cong }),
+      findVersionFile(tx, {
+        documentId: ids.doc,
+        versionId: ids.otherVersion,
+        congregationId: ids.cong,
+        userId: ids.ana,
+      }),
     )
 
     expect(file).toBeNull()

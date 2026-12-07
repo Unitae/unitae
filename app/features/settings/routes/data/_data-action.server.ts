@@ -3,7 +3,6 @@ import { type FileUpload, parseFormData } from '@mjackson/form-data-parser'
 import { redirect } from 'react-router'
 import { exportOptionsSchema } from '~/features/settings/schemas/data-transfer.schema'
 import { dataTransferQueue } from '~/features/settings/server/data-transfer-queue.server'
-import { validateImport } from '~/features/settings/server/import-congregation.server'
 import { isOwnedImportKey } from '~/features/settings/server/import-storage-key.server'
 import * as m from '~/i18n/paraglide/messages'
 import { buildStorageKey, uploadFile } from '~/shared/infra/file-storage.server'
@@ -15,6 +14,8 @@ const logger = createLogger('settings-data')
 // 500 MB max for import archives
 const MAX_IMPORT_SIZE = 500 * 1024 * 1024
 const ARCHIVE_ID = /^[0-9a-f-]{36}$/
+// How long a finished check stays readable: the page reloads it, and an expired one asks for the file again.
+const CHECK_RESULT_SECONDS = 60 * 60
 
 /** Where an uploaded archive is kept: only an id the server minted, inside the congregation's own folder. */
 export function importStorageKey(congregationId: number, archive: string | null): string | null {
@@ -75,41 +76,45 @@ export async function handleDataAction(request: Request, actor: DataActor): Prom
 }
 
 /**
- * Keeps the uploaded archive and reads it once, so a broken file is refused at once. The page then opens on what it
- * holds, from the archive's id alone: the summary, which lists people's addresses, never travels in the address.
+ * Keeps the uploaded archive and starts its check in the worker: the web request never reads the archive's
+ * content, so a large or hostile file cannot take the web pod's memory. The page follows the check's job and
+ * shows what the archive holds, or why it was refused.
  */
 async function uploadArchive(request: Request, actor: DataActor): Promise<Response> {
-  let uploaded: File | null = null
+  let uploaded: { name: string; bytes: Buffer } | null = null
   await parseFormData(request, { maxFileSize: MAX_IMPORT_SIZE }, async (fileUpload: FileUpload) => {
     if (fileUpload.fieldName !== 'archive') return
-    const chunks: Uint8Array[] = []
-    const reader = fileUpload.stream().getReader()
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      chunks.push(value)
-    }
-    uploaded = new File([new Blob(chunks as BlobPart[], { type: fileUpload.type })], fileUpload.name, {
-      type: fileUpload.type,
-    })
-    return uploaded
+    uploaded = { name: fileUpload.name, bytes: await readStream(fileUpload.stream()) }
   })
-  const file = uploaded as File | null
+  const file = uploaded as { name: string; bytes: Buffer } | null
   if (!file || !file.name.endsWith('.unitae')) {
     return redirectWithToast(request, '/settings/data', m.import_invalid_file(), 'error')
   }
 
   const archive = crypto.randomUUID()
   const storageKey = buildStorageKey(actor.congregationId, 'imports', `${archive}.unitae`)
-  const buffer = Buffer.from(await file.arrayBuffer())
-  await uploadFile(storageKey, buffer, 'application/zip')
-  logger.info('Import archive uploaded', { storageKey, size: buffer.length })
+  await uploadFile(storageKey, file.bytes, 'application/zip')
+  logger.info('Import archive uploaded', { storageKey, size: file.bytes.length })
 
-  try {
-    await validateImport(storageKey, actor.congregationId)
-  } catch (error) {
-    logger.error('Import validation failed', { error })
-    return redirectWithToast(request, '/settings/data', m.import_invalid_file(), 'error')
+  const job = await dataTransferQueue.add(
+    'validate',
+    { type: 'validate', congregationId: actor.congregationId, userId: actor.id, storageKey },
+    {
+      jobId: crypto.randomUUID(),
+      removeOnComplete: { age: CHECK_RESULT_SECONDS },
+      removeOnFail: { age: CHECK_RESULT_SECONDS },
+    },
+  )
+  return redirect(`/settings/data?import=${archive}&check=${job.id}`)
+}
+
+async function readStream(stream: ReadableStream<Uint8Array>): Promise<Buffer> {
+  const chunks: Buffer[] = []
+  const reader = stream.getReader()
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    chunks.push(Buffer.from(value))
   }
-  return redirect(`/settings/data?import=${archive}`)
+  return Buffer.concat(chunks)
 }

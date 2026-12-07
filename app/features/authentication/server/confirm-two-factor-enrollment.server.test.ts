@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./totp.server', () => ({
-  verifyTotpCode: vi.fn(),
+  matchTotpStep: vi.fn(),
 }))
 
 vi.mock('./totp-encryption.server', () => ({
@@ -9,7 +9,7 @@ vi.mock('./totp-encryption.server', () => ({
 }))
 
 const { confirmTwoFactorEnrollment } = await import('./confirm-two-factor-enrollment.server')
-const { verifyTotpCode } = await import('./totp.server')
+const { matchTotpStep } = await import('./totp.server')
 const { decryptSecret } = await import('./totp-encryption.server')
 
 beforeEach(() => {
@@ -22,6 +22,7 @@ function fakeDb(account: unknown) {
     userAccount: {
       findFirst: vi.fn().mockResolvedValue(account),
       update: vi.fn().mockResolvedValue({}),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
   }
 }
@@ -29,7 +30,7 @@ function fakeDb(account: unknown) {
 describe('confirmTwoFactorEnrollment', () => {
   it('confirms enrollment and returns true for a valid code', async () => {
     const db = fakeDb({ twoFactorSecret: 'enc(THESECRET)' })
-    vi.mocked(verifyTotpCode).mockReturnValue(true)
+    vi.mocked(matchTotpStep).mockReturnValue(100)
 
     expect(await confirmTwoFactorEnrollment(db as never, 7, '123456')).toBe(true)
     expect(db.userAccount.update).toHaveBeenCalledWith(
@@ -42,7 +43,7 @@ describe('confirmTwoFactorEnrollment', () => {
 
   it('returns false for an invalid code and does not confirm', async () => {
     const db = fakeDb({ twoFactorSecret: 'enc(THESECRET)' })
-    vi.mocked(verifyTotpCode).mockReturnValue(false)
+    vi.mocked(matchTotpStep).mockReturnValue(null)
 
     expect(await confirmTwoFactorEnrollment(db as never, 7, '000000')).toBe(false)
     expect(db.userAccount.update).not.toHaveBeenCalled()
@@ -52,7 +53,7 @@ describe('confirmTwoFactorEnrollment', () => {
     const db = fakeDb({ twoFactorSecret: null })
 
     expect(await confirmTwoFactorEnrollment(db as never, 7, '123456')).toBe(false)
-    expect(verifyTotpCode).not.toHaveBeenCalled()
+    expect(matchTotpStep).not.toHaveBeenCalled()
   })
 
   it('returns false when the account does not exist', async () => {

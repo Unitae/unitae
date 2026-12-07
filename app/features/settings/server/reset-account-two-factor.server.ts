@@ -1,4 +1,4 @@
-import { disableTwoFactor } from '~/features/authentication/index.server'
+import { disableTwoFactor, sendTwoFactorChangedEmail } from '~/features/authentication/index.server'
 import { assertMayActOnAccount } from '~/shared/domain/account-protection.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { ActorPermissions } from '~/shared/domain/role-grant-limits.server'
@@ -27,5 +27,7 @@ export async function resetAccountTwoFactor(
   await disableTwoFactor(db, accountId)
 
   audit({ action: AuditAction.TwoFactorReset, congregationId, actorId, entityType: 'User', entityId: accountId })
+  // The owner is told: an administrator removed the second step from their account.
+  await sendTwoFactorChangedEmail(accountId, 'reset')
   return account
 }

@@ -1,4 +1,4 @@
-import { compare, hash, needsRehash } from '~/shared/auth/crypto.server'
+import { compare, hash, isPasswordSet, needsRehash } from '~/shared/auth/crypto.server'
 import { unscopedDb as db } from '~/shared/infra/db.server'
 import logger from '~/shared/infra/logger.server'
 
@@ -28,8 +28,9 @@ export async function validateCredentials(email: string, password: string, congr
     },
   })
 
-  // Always pay the scrypt cost, even with no active user, to equalize timing.
-  const passwordHash = user?.active === true ? user.password : DECOY_HASH
+  // Always pay the scrypt cost, even with no active user, to equalize timing. An invited account carries a placeholder
+  // instead of a hash until it sets its password: that is checked against the decoy too, not refused before scrypt.
+  const passwordHash = user?.active === true && isPasswordSet(user.password) ? user.password : DECOY_HASH
 
   let isValid = false
   try {

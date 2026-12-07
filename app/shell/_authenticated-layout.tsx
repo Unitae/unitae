@@ -80,6 +80,11 @@ function sameOriginPath(request: Request): string {
   }
 }
 
+// Signed-in pages are never kept by a shared browser's history cache: going back after sign-out must not show them.
+export function headers() {
+  return { 'Cache-Control': 'private, no-store' }
+}
+
 export const middleware: Route.MiddlewareFunction[] = [
   notFoundForVisitors,
   requireAuth([

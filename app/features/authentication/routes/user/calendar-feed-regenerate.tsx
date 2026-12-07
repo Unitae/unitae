@@ -18,7 +18,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const currentUser = context.get(currentAccountContext)
   const replacing = (await getCalendarFeedToken(currentUser.id)) != null
 
-  await createCalendarFeedToken(currentUser.id)
+  const token = await createCalendarFeedToken(currentUser.id)
 
   audit({
     action: AuditAction.CalendarFeedTokenCreated,
@@ -30,6 +30,11 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   const session = await getSession(request.headers.get('Cookie'))
   session.flash('success', replacing ? m.account_calendar_changed() : m.account_calendar_created())
-  // Data, not a redirect: the confirmation dialog closes on it, and the page revalidates with the new link.
-  return data({ ok: true as const }, { headers: { 'Set-Cookie': await commitSession(session) } })
+  // Data, not a redirect: the dialog closes on it, and the new address is shown once, from this response.
+  return data(
+    { ok: true as const, url: new URL(`/feed/${token}/calendar.ics`, request.url).toString() },
+    {
+      headers: { 'Set-Cookie': await commitSession(session) },
+    },
+  )
 }

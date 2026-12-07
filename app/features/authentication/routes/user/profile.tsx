@@ -16,7 +16,7 @@ export const meta: Route.MetaFunction = () => {
   return [{ title: `${m.account_section_profile()} - Unitae` }]
 }
 
-export async function loader({ request, context }: Route.LoaderArgs) {
+export async function loader({ context }: Route.LoaderArgs) {
   const account = context.get(currentAccountContext)
   const congregation = context.get(congregationContext)
 
@@ -29,12 +29,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return {
     profile,
     congregationName: congregation.displayName ?? congregation.name,
-    calendar: calendarToken
-      ? {
-          url: new URL(`/feed/${calendarToken.token}/calendar.ics`, request.url).toString(),
-          lastUsedAt: calendarToken.lastUsedAt,
-        }
-      : null,
+    // The address is kept only as its hash: it is shown once, when it is made.
+    calendar: calendarToken ? { url: null, lastUsedAt: calendarToken.lastUsedAt } : null,
   }
 }
 

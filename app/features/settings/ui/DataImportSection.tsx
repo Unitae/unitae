@@ -1,6 +1,7 @@
 import { FormSection, Status } from '@unitae/ui'
 import { Upload } from 'lucide-react'
-import { Form, Link } from 'react-router'
+import { useEffect } from 'react'
+import { Form, Link, useRevalidator } from 'react-router'
 import type { ImportSummary } from '~/features/settings/server/data-transfer.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -15,12 +16,16 @@ interface DataImportSectionProps {
   job: TransferJob | null
   /** The archive read and waiting for its confirmation: what it holds. */
   pending: { archive: string; summary: ImportSummary } | null
+  /** The archive is being checked in the background: the page asks again until it is. */
+  checking: boolean
+  /** The check refused the archive. */
+  invalid: boolean
   /** The archive asked for is gone (expired, or another congregation's). */
   expired: boolean
 }
 
 /** Reads an archive, shows what it holds, then imports it once confirmed. */
-export function DataImportSection({ job, pending, expired }: DataImportSectionProps) {
+export function DataImportSection({ job, pending, checking, invalid, expired }: DataImportSectionProps) {
   return (
     <FormSection title={m.settings_data_import()} description={m.settings_data_import_hint()}>
       <div className="col-span-full flex flex-col gap-4">
@@ -28,8 +33,11 @@ export function DataImportSection({ job, pending, expired }: DataImportSectionPr
           <TransferProgress kind="import" job={job} />
         ) : pending ? (
           <ImportSummaryView archive={pending.archive} summary={pending.summary} />
+        ) : checking ? (
+          <CheckingNotice />
         ) : (
           <Form method="post" encType="multipart/form-data" className="flex flex-col gap-3">
+            {invalid && <p className="text-destructive text-sm">{m.import_invalid_file()}</p>}
             {expired && <p className="text-destructive text-sm">{m.settings_data_import_expired()}</p>}
             <div className="flex flex-col gap-2">
               <Label htmlFor="archive">{m.settings_data_file()}</Label>
@@ -44,6 +52,16 @@ export function DataImportSection({ job, pending, expired }: DataImportSectionPr
       </div>
     </FormSection>
   )
+}
+
+/** The check of the archive under way: the page asks again every two seconds until it ends. */
+function CheckingNotice() {
+  const revalidator = useRevalidator()
+  useEffect(() => {
+    const interval = setInterval(() => revalidator.revalidate(), 2000)
+    return () => clearInterval(interval)
+  }, [revalidator])
+  return <p className="text-muted-foreground text-sm">{m.settings_data_import_checking()}</p>
 }
 
 function ImportSummaryView({ archive, summary }: { archive: string; summary: ImportSummary }) {
