@@ -4347,6 +4347,7 @@
     "export_status_failed": "L’export a échoué",
     "export_status_failed_message": "Une erreur est survenue lors de l’export. Veuillez réessayer.",
     "import_invalid_file": "Le fichier sélectionné n’est pas une archive Unitae valide (.unitae).",
+    "import_file_too_large": "Cette archive est trop volumineuse pour être importée.",
     "import_confirm_entity_counts": "Données à importer",
     "import_confirm_conflicts": "Conflits détectés",
     "import_confirm_conflicts_description": "Ces éléments existent déjà et seront mis à jour.",

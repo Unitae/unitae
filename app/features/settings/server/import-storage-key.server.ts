@@ -1,3 +1,14 @@
+import { buildStorageKey } from '~/shared/infra/file-storage.server'
+
+const ARCHIVE_ID = /^[0-9a-f-]{36}$/
+
+/** Where an uploaded archive is kept: only an id the server minted, inside the congregation's own folder. */
+export function importStorageKey(congregationId: number, archive: string | null): string | null {
+  if (archive == null || !ARCHIVE_ID.test(archive)) return null
+  const key = buildStorageKey(congregationId, 'imports', `${archive}.unitae`)
+  return isOwnedImportKey(congregationId, key) ? key : null
+}
+
 /**
  * Asserts that an import `storageKey` is one the given congregation could
  * legitimately have produced at upload time.

@@ -2,13 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The import and export page's form: each intent needs its own right, an archive is only ever one the server minted
 // in the congregation's folder, and an upload that is not an archive is refused before anything is read. Queued jobs
-// and stored files are recorded in memory.
+// are recorded in memory; stored archives go to a scratch folder of the local storage driver.
 
-const { queued, uploaded, checks } = vi.hoisted(() => ({
-  queued: [] as { name: string; data: Record<string, unknown> }[],
-  uploaded: [] as string[],
-  checks: new Map<string, Record<string, unknown>>(),
-}))
+const { queued, checks, storageRoot } = await vi.hoisted(async () => {
+  const { mkdtempSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const storageRoot = mkdtempSync(join(tmpdir(), 'unitae-action-storage-'))
+  process.env.UNITAE_STORAGE_PATH = storageRoot
+  return {
+    queued: [] as { name: string; data: Record<string, unknown> }[],
+    checks: new Map<string, Record<string, unknown>>(),
+    storageRoot,
+  }
+})
 
 vi.mock('~/features/settings/server/data-transfer-queue.server', () => ({
   dataTransferQueue: {
@@ -27,19 +34,16 @@ vi.mock('~/features/settings/server/data-check-queue.server', () => ({
     getJob: vi.fn(async (id: string) => checks.get(id)),
   },
 }))
-vi.mock('~/shared/infra/file-storage.server', () => ({
-  buildStorageKey: (congregationId: number, feature: string, filename: string) =>
-    `${congregationId}/${feature}/${filename}`,
-  uploadFile: vi.fn(async (key: string) => {
-    uploaded.push(key)
-  }),
-}))
 vi.mock('~/features/authentication/index.server', () => ({
   getSession: vi.fn(async () => ({ flash: vi.fn() })),
   commitSession: vi.fn(async () => 'flash=1'),
 }))
 
-const { handleDataAction, importStorageKey } = await import('./_data-action.server')
+const { handleDataAction } = await import('./_data-action.server')
+const { importStorageKey } = await import('~/features/settings/server/import-storage-key.server')
+const { getFileBuffer } = await import('~/shared/infra/file-storage.server')
+const { readdir, rm } = await import('node:fs/promises')
+const { join } = await import('node:path')
 
 const URL = 'https://unitae.example.test/settings/data'
 const ARCHIVE = '6f1c2b0e-8d4a-4e8b-9c3f-1a2b3c4d5e6f'
@@ -58,6 +62,8 @@ function passedCheck(storageKey: string): Record<string, unknown> {
 }
 const ADMIN = { id: 7, congregationId: 1, canExport: true, canImport: true }
 const EXPORTER = { id: 8, congregationId: 1, canExport: true, canImport: false }
+/** Bytes large enough to cross several chunks of the stream, so the test sees the archive stored whole. */
+const ARCHIVE_BYTES = Buffer.from(Array.from({ length: 300_000 }, (_, index) => index % 251))
 
 async function settle(run: () => Promise<Response>): Promise<Response> {
   try {
@@ -70,15 +76,20 @@ async function settle(run: () => Promise<Response>): Promise<Response> {
 
 const post = (fields: Record<string, string>) => new Request(URL, { method: 'POST', body: new URLSearchParams(fields) })
 
-function upload(name: string): Request {
+function upload(name: string, bytes: Buffer = ARCHIVE_BYTES): Request {
   const body = new FormData()
-  body.set('archive', new File([new Uint8Array([80, 75, 3, 4])], name, { type: 'application/zip' }))
+  body.set('archive', new File([new Uint8Array(bytes)], name, { type: 'application/zip' }))
   return new Request(URL, { method: 'POST', body })
 }
 
-beforeEach(() => {
+/** The archives stored for congregation 1, by file name. */
+async function storedImports(): Promise<string[]> {
+  return readdir(join(storageRoot, '1', 'imports')).catch(() => [])
+}
+
+beforeEach(async () => {
   queued.length = 0
-  uploaded.length = 0
+  await rm(join(storageRoot, '1', 'imports'), { recursive: true, force: true })
 })
 
 describe('handleDataAction', () => {
@@ -160,22 +171,24 @@ describe('handleDataAction', () => {
 
   it('reads no upload from a caller who cannot import', async () => {
     const response = await settle(() => handleDataAction(upload('backup.unitae'), EXPORTER))
-    expect(uploaded).toEqual([])
+    expect(await storedImports()).toEqual([])
     expect(response.headers.get('Location')).toBe('/settings/data')
   })
 
-  it('keeps an uploaded archive and queues its check in the worker, opening the page on that check', async () => {
+  it('stores an uploaded archive whole and queues its check in the worker, opening the page on that check', async () => {
     const response = await settle(() => handleDataAction(upload('backup.unitae'), ADMIN))
-    expect(uploaded).toHaveLength(1)
-    expect(uploaded[0]).toMatch(UPLOADED_KEY)
-    expect(queued).toMatchObject([{ name: 'check', data: { congregationId: 1, userId: 7, storageKey: uploaded[0] } }])
-    const archive = uploaded[0]?.slice('1/imports/'.length, -'.unitae'.length)
+    const check = queued.find(job => job.name === 'check')
+    const storageKey = check?.data.storageKey as string
+    expect(check).toMatchObject({ data: { congregationId: 1, userId: 7 } })
+    expect(storageKey).toMatch(UPLOADED_KEY)
+    expect((await getFileBuffer(storageKey))?.equals(ARCHIVE_BYTES)).toBe(true)
+    const archive = storageKey.slice('1/imports/'.length, -'.unitae'.length)
     expect(response.headers.get('Location')).toBe(`/settings/data?import=${archive}&check=check-1`)
   })
 
   it('refuses a file that is not an archive before anything is stored or checked', async () => {
     const notArchive = await settle(() => handleDataAction(upload('backup.zip'), ADMIN))
-    expect(uploaded).toEqual([])
+    expect(await storedImports()).toEqual([])
     expect(queued).toEqual([])
     expect(notArchive.headers.get('Location')).toBe('/settings/data')
   })

@@ -1,6 +1,8 @@
+import { createWriteStream } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { Readable } from 'node:stream'
+import { Readable, Transform } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import logger from './logger.server'
 
 const useS3 = Boolean(process.env.S3_ENDPOINT)
@@ -38,6 +40,19 @@ async function s3Upload(key: string, body: ArrayBuffer | Buffer | Uint8Array, co
       ContentType: contentType,
     }),
   )
+}
+
+/** Uploads a stream to S3 in parts, so the body is never held whole in memory: a failed upload is aborted. */
+async function s3UploadStream(key: string, body: Readable, contentType: string): Promise<void> {
+  const { Upload } = await import('@aws-sdk/lib-storage')
+  const s3 = await getS3Client()
+  const upload = new Upload({ client: s3, params: { Bucket: BUCKET, Key: key, Body: body, ContentType: contentType } })
+  try {
+    await upload.done()
+  } catch (error) {
+    await upload.abort().catch(() => undefined)
+    throw error
+  }
 }
 
 async function s3GetFile(key: string): Promise<{ body: ReadableStream; contentType: string } | null> {
@@ -150,6 +165,13 @@ async function localUpload(key: string, body: ArrayBuffer | Buffer | Uint8Array,
   await fs.writeFile(metaPath(key), contentType, 'utf-8')
 }
 
+async function localUploadStream(key: string, body: Readable, contentType: string): Promise<void> {
+  const filePath = localPath(key)
+  await fs.mkdir(path.dirname(filePath), { recursive: true })
+  await pipeline(body, createWriteStream(filePath))
+  await fs.writeFile(metaPath(key), contentType, 'utf-8')
+}
+
 async function localGetFile(key: string): Promise<{ body: ReadableStream; contentType: string } | null> {
   const filePath = safeLocalPath(key, 'read')
   if (filePath === null) return null
@@ -208,6 +230,50 @@ async function localDelete(key: string): Promise<void> {
 
 export function uploadFile(key: string, body: ArrayBuffer | Buffer | Uint8Array, contentType: string): Promise<void> {
   return useS3 ? s3Upload(key, body, contentType) : localUpload(key, body, contentType)
+}
+
+/** Thrown when a streamed upload passes the cap it was given. Nothing is left stored under its key. */
+export class UploadTooLargeError extends Error {
+  readonly code = 'UPLOAD_TOO_LARGE'
+  readonly maxBytes: number
+
+  constructor(maxBytes: number) {
+    super(`Upload exceeds the ${maxBytes}-byte limit`)
+    this.name = 'UploadTooLargeError'
+    this.maxBytes = maxBytes
+  }
+}
+
+/**
+ * Stores a stream as it arrives, without holding it in memory. Its bytes are counted while they pass: a stream over
+ * `maxBytes` is cut off with an UploadTooLargeError. Any failure (the cap, a broken source, a storage error) deletes
+ * what was written under `key`, so a refused upload leaves nothing behind. `key` must be a fresh key.
+ * Resolves with the number of bytes stored.
+ */
+export async function uploadFileStream(
+  key: string,
+  source: Readable,
+  contentType: string,
+  maxBytes: number,
+): Promise<number> {
+  let stored = 0
+  const counter = new Transform({
+    transform(chunk: Buffer, _encoding, callback) {
+      stored += chunk.length
+      if (stored > maxBytes) callback(new UploadTooLargeError(maxBytes))
+      else callback(null, chunk)
+    },
+  })
+  // A failure of the source destroys the counter, so it reaches the store through the counter.
+  pipeline(source, counter).catch(() => undefined)
+  try {
+    if (useS3) await s3UploadStream(key, counter, contentType)
+    else await localUploadStream(key, counter, contentType)
+    return stored
+  } catch (error) {
+    await deleteFileFromStorage(key)
+    throw error
+  }
 }
 
 export function getFile(key: string): Promise<{ body: ReadableStream; contentType: string } | null> {
