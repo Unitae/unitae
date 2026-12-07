@@ -43,7 +43,7 @@ export function ScheduleTemplateDeleteMenu({ template, onDeleted }: { template: 
   const errors = answer?.ok === false && answer !== handled.current ? answer.errors : null
 
   const lines = scheduleTemplateDeleteLines(template)
-  // « Dupliquer »: the copy opens in the panel once it exists (user, 2026-11-27).
+  // « Dupliquer »: the copy opens in the panel once it exists.
   const navigate = useNavigate()
   const copier = useFetcher<{ ok: true; id: number } | { ok: false; errors: string[] }>({
     key: `schedule-template-${template.id}-duplicate`,

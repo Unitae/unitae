@@ -12,7 +12,7 @@ import { distinct } from '~/shared/utils/distinct'
 
 /**
  * A schedule template's items as « Modèles de planning » edits them: a programme template's parts, or a duties
- * template's services, with who may take each and what their forms offer. They are its own (plan 9e: every row the
+ * template's services, with who may take each and what their forms offer. They are its own (every row the
  * template holds, whatever kind uses it). A programme template's rooms come with it, the main room first, and each part
  * with the rooms it is held in. Null when the template is not the congregation's.
  */

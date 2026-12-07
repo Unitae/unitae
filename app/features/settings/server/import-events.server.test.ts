@@ -111,7 +111,7 @@ describe('importEvents', () => {
     expect(db.event.create).toHaveBeenCalledTimes(1)
   })
 
-  // An event has no status of its own (author rule, 2026-12-06): the archive's is read for its schedules, never written.
+  // An event has no status of its own: the archive's is read for its schedules, never written.
   it('keeps each event’s archived status for its schedules, and writes none on the event', async () => {
     files([record({ status: 'released' }), record({ id: 2, status: 'draft' })])
     useSequentialIds()

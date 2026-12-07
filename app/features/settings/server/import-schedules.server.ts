@@ -69,7 +69,7 @@ export async function importScheduleTemplates(
 
 /**
  * After the events, before their items, which name them. One whose event did not come, of a kind outside the
- * catalogue, or a second programme for its event (D9), is left out; an unknown status comes back as a draft. Both are
+ * catalogue, or a second programme for its event, is left out; an unknown status comes back as a draft. Both are
  * logged, the way the events' importer logs its own.
  */
 export async function importEventSchedules(
@@ -157,7 +157,7 @@ export async function dutyTemplatesBeforeRestore(
  * (20261128090000_duties_own_responsible): a kind naming a programme responsible and no services one, with services,
  * gives its duties the role they inherited: its duties schedule template's role when the congregation already had that
  * one (a kind merged into the congregation's, `hadBefore`), or the programme's when the restore made it. Read from the
- * archive, kept in memory: a type holds no responsibles of its own besides D54's (plan 9a).
+ * archive, kept in memory: a type holds no responsibles of its own apart from the kind's own responsible.
  */
 async function withInheritedServiceResponsibles(
   db: TransactionClient,
@@ -168,7 +168,7 @@ async function withInheritedServiceResponsibles(
   const inheriting = [...responsibles].filter(([, roles]) => roles.programme != null && roles.service == null)
   if (inheriting.length === 0) return responsibles
   const kinds = await db.eventTemplate.findMany({
-    // A kind's items are its schedule templates' (9e-1): one of them a duty with a key.
+    // A kind's items are its schedule templates': one of them a duty with a key.
     where: {
       id: { in: inheriting.map(([id]) => id) },
       congregationId,
@@ -187,7 +187,7 @@ async function withInheritedServiceResponsibles(
   for (const kind of kinds) {
     const roles = responsibles.get(kind.id)
     if (roles == null) continue
-    // The restore makes a kind's missing duties schedule template at insert (9e-1): that one inherits the programme's.
+    // The restore makes a kind's missing duties schedule template at insert: that one inherits the programme's.
     const duties = kind.scheduleTemplates[0]?.scheduleTemplate
     const kept = duties != null && hadBefore.has(duties.id)
     settled.set(kind.id, { ...roles, service: kept ? duties.responsibleRoleId : roles.programme })
@@ -198,7 +198,7 @@ async function withInheritedServiceResponsibles(
 /**
  * Last: an archive from 2.20 and older holds its responsibles on its kinds alone (no schedule templates): they go onto
  * the schedule templates the restore gave each kind, of their sort (applyKindResponsibles). The items and their
- * schedules were written with theirs (plan 9e): nothing is filed afterwards.
+ * schedules were written with theirs: nothing is filed afterwards.
  */
 export async function settleImportedSchedules(
   zip: JsZip,

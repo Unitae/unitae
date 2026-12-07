@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The type panel's « Informations » intents (spec D15, D59, D60): what each sends to the kind's question services, and
+// The type panel's « Informations » intents: what each sends to the kind's question services, and
 // how a refusal answers. The route checked the right to edit the kind first (canEditKindSettings).
 
 const { writes, state } = vi.hoisted(() => ({

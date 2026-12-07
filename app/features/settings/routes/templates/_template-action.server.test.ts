@@ -268,7 +268,7 @@ describe('handleTemplateAction', () => {
     expect(result).toMatchObject({ message: expect.stringContaining('2 récurrences copiées') })
   })
 
-  // The schedule templates it uses: the managers', like its other fields since 6a-1c.
+  // The schedule templates it uses: the managers', like its other fields.
   it('uses, stops using and orders its schedule templates for a manager', async () => {
     const run = (fields: Record<string, string | string[]>) => {
       const formData = new FormData()
@@ -324,7 +324,7 @@ describe('handleTemplateAction', () => {
     }
   })
 
-  // D59: « Dans le formulaire », the managers' and the kind's own responsible's, as the rest of the list.
+  // « Dans le formulaire », the managers' and the kind's own responsible's, as the rest of the list.
   it('puts a duties template in the event form and takes it out, for a manager or the kind’s responsible', async () => {
     for (const actor of [MANAGER, RESPONSIBLE]) {
       writes.length = 0
@@ -473,7 +473,7 @@ describe('handleTemplateAction', () => {
       }
     })
 
-    // The kind's responsible doesn't decide how it counts: posting « Non comptée » doesn't get round D23.
+    // The kind's responsible doesn't decide how it counts: posting « Non comptée » doesn't get round the rule for counted kinds.
     it('refuses its responsible several days on a counted kind, whatever attendance they post', async () => {
       const result = await handleTemplateAction(
         kindWith({ durationDays: 1, attendanceKind: 'midweek' }),

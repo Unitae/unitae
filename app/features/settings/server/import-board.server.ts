@@ -228,7 +228,7 @@ export async function importBoardDynamicDocumentSettings(
 
 /**
  * A document's configuration in the imported congregation, in the shape it was saved in: a programme's types and the
- * schedule templates it names (`dutyTemplates`, or 6c's chosen schedules) by their new ids; one the archive does not
+ * schedule templates it names (`dutyTemplates`, or the chosen schedules) by their new ids; one the archive does not
  * carry leaves the list (it fetched nothing in the source either), and a schedule chosen by name or key stays as it is.
  */
 function importedConfig(

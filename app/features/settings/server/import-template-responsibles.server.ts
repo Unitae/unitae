@@ -8,13 +8,13 @@ import { readNdjsonFile } from './ndjson-archive'
 const logger = createLogger('import-event-templates')
 
 /**
- * The archive's responsible of each scope, by restored kind id, as it held them on the kind (plan 9a): every kind the
+ * The archive's responsible of each scope, by restored kind id, as it held them on the kind: every kind the
  * archive restored, one naming none with none.
  */
 export type KindResponsibles = Map<number, KindResponsibleRoles>
 
 /**
- * Reads the archive's type-level responsibles, which a type no longer holds (plan 9a): handed on to the settle step,
+ * Reads the archive's type-level responsibles, which a type no longer holds: handed on to the settle step,
  * which gives them to the schedule templates of an archive carrying none (2.20 and older), as migrating live data did.
  * Writes nothing.
  */

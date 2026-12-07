@@ -30,7 +30,7 @@ export async function runExport(job: Job<ExportJobData>): Promise<string> {
   await job.updateProgress(0)
 
   const zip = new JsZip()
-  // biome-ignore lint/style/noNonNullAssertion: JsZip.folder() only returns null when called on a file entry, not a new folder
+  // biome-ignore lint/style/noNonNullAssertion: JsZip.folder only returns null when called on a file entry, not a new folder
   const dataDir = zip.folder('data')!
   const entityCounts: Record<string, number> = {}
 
@@ -582,12 +582,12 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             key: true,
             description: true,
             // Its recurrence is the repetitions' (recurrence-rules, 2.34): the kind's own weekday, hours and flag are not
-            // carried from 2.39 on (plan 16).
+            // carried from 2.39 on.
             color: true,
             attendanceKind: true,
-            // The type's own responsible (2.26, D54).
+            // The type's own responsible (2.26).
             responsibleRoleId: true,
-            // Its length (2.32, D14).
+            // Its length (2.32).
             wholeDays: true,
             durationDays: true,
           },
@@ -604,7 +604,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
     },
     {
       // Which schedule templates each template suggests, in order (2.21), and whether each is filled in the event form
-      // (2.30, D59).
+      // (2.30).
       name: 'kind-schedule-templates',
       export: () =>
         db.eventKindScheduleTemplate.findMany({
@@ -613,7 +613,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
-      // Each type's questions (2.27, D15, D60).
+      // Each type's questions (2.27).
       name: 'event-kind-fields',
       export: () =>
         db.eventKindField.findMany({
@@ -648,7 +648,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             presetId: true,
             scheduleTemplateId: true,
           },
-          // By position, then the item's id (2.40, D6, D9): a part says no type it is filed under.
+          // By position, then the item's id (2.40): a part says no type it is filed under.
           orderBy: [{ order: 'asc' }, { id: 'asc' }],
         })
         return items
@@ -701,7 +701,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             allowsGroup: true,
             allowsText: true,
           },
-          // By position, then the item's id (2.40, D6, D9): a duty says no type it is filed under.
+          // By position, then the item's id (2.40): a duty says no type it is filed under.
           orderBy: [{ order: 'asc' }, { id: 'asc' }],
         })
         return items
@@ -718,7 +718,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
       },
     },
     {
-      // Each kind's repetitions, ended ones included (2.34, D55). Not their mark: a kind's is not carried either, and a
+      // Each kind's repetitions, ended ones included (2.34). Not their mark: a kind's is not carried either, and a
       // restore starts the job again from the restored events. Their assignees name each duty by its template service,
       // as the archive names template duties (2.35); their answers name questions and members, as events' answers do.
       name: 'recurrence-rules',
@@ -755,15 +755,15 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
             description: true,
             startDate: true,
             endDate: true,
-            // Whole days (2.32, D14).
+            // Whole days (2.32).
             allDay: true,
             templateId: true,
             createdById: true,
             createdAt: true,
-            // No status from 2.39 on (D64): each schedule carries its own (schedules.ndjson).
+            // No status from 2.39 on: each schedule carries its own (schedules.ndjson).
             origin: true,
-            // The occurrence it stands for, whether it was changed on its own (D21) and when it got its kind's
-            // schedules (D71) (2.34).
+            // The occurrence it stands for, whether it was changed on its own and when it got its kind's
+            // schedules (2.34).
             recurrenceRuleId: true,
             occurrenceDay: true,
             changedOnce: true,
@@ -775,7 +775,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
         }),
     },
     {
-      // Who each restricted kind, repetition and event is for (2.36, D35, D62): a line each, nobody left on it included.
+      // Who each restricted kind, repetition and event is for (2.36): a line each, nobody left on it included.
       name: 'event-audiences',
       export: () => exportAudiences(db, congregationId),
     },
@@ -848,7 +848,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
           orderBy: [{ scheduleId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
         }),
     },
-    // The four item files keep their shape (plan T12): filled from items now that the writers write them, an item's
+    // The four item files keep their shape: filled from items now that the writers write them, an item's
     // id standing for the old row's and its template item's legacy key for the template part or service. An importer
     // of any supported version reads them as before.
     {
@@ -889,7 +889,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
           orderBy: { id: 'asc' },
         })
         // In the file's own key order: `partId` after `eventId`, as the old rows' columns came. A part's people are its
-        // main room's (parallel rooms R4 writes them on its rows alone), the file's shape unchanged; a part held in
+        // main room's (parallel rooms the writers write them on its rows alone), the file's shape unchanged; a part held in
         // several rooms is also a copy per other room, as older versions read it (2.24), under its row's id negated.
         return mainCopiesFirst(items.flatMap(asCopies)).map(({ templateItemId, eventId, presetId, ...item }) => {
           const { assigneeId, assistantId, allowExternalSpeaker, externalSpeakerId, scheduleId, ...head } = item
@@ -1102,7 +1102,7 @@ export function buildExportSteps(db: TransactionClient, congregationId: number, 
 }
 
 async function exportFiles(zip: JsZip, db: TransactionClient, congregationId: number): Promise<void> {
-  // biome-ignore lint/style/noNonNullAssertion: JsZip.folder() only returns null on file entries
+  // biome-ignore lint/style/noNonNullAssertion: JsZip.folder only returns null on file entries
   const filesDir = zip.folder('files')!.folder('board')!
 
   const documents = await db.boardDocument.findMany({

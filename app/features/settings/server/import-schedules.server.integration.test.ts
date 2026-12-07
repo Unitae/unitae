@@ -77,7 +77,7 @@ async function restored(fn: (state: Restored) => Promise<void>) {
           },
         })
       // Their items are written by each test's restore (restoreItemsOf), which replaces what an event holds: no item is
-      // ever left without a schedule (NOT NULL since PR 9e-2), so the fixture writes none.
+      // ever left without a schedule (NOT NULL), so the fixture writes none.
       const released = await event('Réunion')
       const empty = await event('Réunion vide')
       await fn({
@@ -622,7 +622,7 @@ describe('restoring a 2.21 archive that a real export could not have written', (
           order: 0,
           status: 'published',
         },
-        // A second programme for the same event (D9 refuses it), a kind and a status this version does not know.
+        // A second programme for the same event (the database refuses it), a kind and a status this version does not know.
         {
           id: 22,
           eventId: 3,
@@ -721,7 +721,7 @@ describe('restoring a 2.21 archive that a real export could not have written', (
       const duties = idMap.getOptional('schedules', 24)
       expect([idMap.getOptional('schedules', 22), idMap.getOptional('schedules', 23)]).toEqual([null, null])
       // « Accueil » names the programme of its event, not a duties schedule of it: its event's duties schedule is made
-      // at insert (9e-1: an item never comes without a schedule), as a draft, the archive saying nothing of its status.
+      // at insert (an item never comes without a schedule), as a draft, the archive saying nothing of its status.
       const accueil = (await db.item.findFirstOrThrow({ where: { name: 'Accueil' }, select: { scheduleId: true } }))
         .scheduleId
       expect(

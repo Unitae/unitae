@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A template's items, written from its page or from « Modèles de planning »: a part or a service of another template
 // is refused, and an intent that is not an item's is left to the caller. The form names an item by its id
-// (`templateItemId`), and the old names (`partId`, `roleId`) are not read (plan 9e). Writes land in a list.
+// (`templateItemId`), and the old names (`partId`, `roleId`) are not read. Writes land in a list.
 
 // Each item is named by its own id.
 const { writes, own } = vi.hoisted(() => ({

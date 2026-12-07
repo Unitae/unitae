@@ -5,7 +5,7 @@ vi.mock('~/shared/infra/logger.server', () => ({ createLogger: () => ({ warn, in
 
 const { restoredLength } = await import('./restored-kind.server')
 
-// The type's length an archive restores (2.32, D14, D23), by Réglages' rules. Its responsible is covered through
+// The type's length an archive restores (2.32), by Réglages' rules. Its responsible is covered through
 // importEventTemplates (import-event-templates.server.test.ts).
 
 const kind = (record: object = {}) => ({ id: 5, key: 'cleaning', ...record })
@@ -21,7 +21,7 @@ describe('restoredLength', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
-  // An older archive may count a type that lasts several days here (D23): it comes back as one day, and says so.
+  // An older archive may count a type that lasts several days here: it comes back as one day, and says so.
   it('brings an existing several-day type back to one day when an older archive counts it', () => {
     expect(restoredLength(kind(), 'midweek', { wholeDays: true, durationDays: 7 })).toEqual({ durationDays: 1 })
     expect(restoredLength(kind(), 'midweek', { wholeDays: false, durationDays: 1 })).toEqual({})
@@ -53,7 +53,7 @@ describe('restoredLength', () => {
     expect(warn).toHaveBeenCalledTimes(3)
   })
 
-  // A type coming back every week may last more than a week (user, 2026-12-03).
+  // A type coming back every week may last more than a week.
   it('keeps the length of a type coming back every week', () => {
     const long = { wholeDays: true, durationDays: 10 }
     expect(restoredLength(kind({ weekDay: 2 }), 'none', long)).toEqual({})
@@ -61,7 +61,7 @@ describe('restoredLength', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
-  it('brings a counted type back as one day (D23), and logs it', () => {
+  it('brings a counted type back as one day, and logs it', () => {
     expect(restoredLength(kind({ wholeDays: true, durationDays: 3 }), 'midweek')).toEqual({
       wholeDays: true,
       durationDays: 1,

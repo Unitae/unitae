@@ -90,7 +90,7 @@ describe('updateTemplateSchema', () => {
     }
   })
 
-  // A page opened before the day and hours left it (D77) still posts them: read, and dropped.
+  // A page opened before the day and hours left it still posts them: read, and dropped.
   it('reads the name and drops the day and hours an older page still posts', () => {
     const parsed = updateTemplateSchema.parse({
       intent: 'update-template',

@@ -17,12 +17,12 @@ export type TemplateScheduleRow = Pick<ScheduleTemplateView, 'id' | 'title' | 'd
     inForm?: boolean
   }
 
-// Its sort, and for a template it may come to use the types using it: no responsible nor contents (user, 2026-11-30).
+// Its sort, and for a template it may come to use the types using it: no responsible nor contents.
 const rowLine = (row: TemplateScheduleRow) => [row.detail, row.suggestedBy].filter(Boolean).join(' · ')
 
 /**
  * The schedule templates a meeting type uses (« TourA-Reglages-Types »'s « Plannings »), in their order. Whoever may
- * edit the type (a templates' manager, or the type's own responsible, D70) adds one (« Utiliser un modèle »: one
+ * edit the type (a templates' manager, or the type's own responsible) adds one (« Utiliser un modèle »: one
  * programme, any duties templates, each a schedule of its own on new meetings), removes one and moves it up or down.
  * A manager also opens each in « Modèles de planning », where its parts or services are set; the type's responsible,
  * who cannot open that page, is told whom to ask.

@@ -14,7 +14,7 @@ export async function getTypePanel(db: TransactionClient, templateId: number, co
   const page = await getTemplatePage(db, templateId, congregationId)
   if (!page) return null
   const builtIn = isSystemTemplate(page.template.key)
-  // By name and sort alone (user, 2026-11-30): its responsible, parts and rooms are « Modèles de planning »'s to say.
+  // By name and sort alone: its responsible, parts and rooms are « Modèles de planning »'s to say.
   const row = (each: (typeof page.allScheduleTemplates)[number]) => {
     const { id, title, suggestedBy } = scheduleTemplateView(each, page.roles, new Map())
     const tag = kindTag(each.kind)
@@ -26,7 +26,7 @@ export async function getTypePanel(db: TransactionClient, templateId: number, co
     return each.kind === ScheduleKind.Duty ? { ...shown, inForm: each.inForm } : shown
   })
   // A programme template while it uses none (a meeting holds one), every duties template it does not use yet (one
-  // schedule each, user 2026-11-27).
+  // schedule each).
   const used = new Set(page.scheduleTemplates.map(each => each.id))
   const usesProgramme = page.scheduleTemplates.some(each => each.kind === ScheduleKind.Programme)
   // An unnamed duties template beside one the type uses unnamed is shown greyed, with why: it would be refused.

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Permission } from '~/shared/types/permission'
 
-// What decides the parts of Réglages a viewer sees: their rights, and whether they answer for some event kind (D70),
+// What decides the parts of Réglages a viewer sees: their rights, and whether they answer for some event kind,
 // read once per request by the events feature (faked here).
 
 const state = vi.hoisted(() => ({ kinds: false, schedules: false, asked: 0 }))

@@ -3,10 +3,10 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// A schedule template no kind uses (6a-1c-2) has items of its own: « Modèles de planning » writes its parts and
-// services under no kind, written as template items directly (plan 9c), its parts in its main room. Its deletion goes through
+// A schedule template no kind uses has items of its own: « Modèles de planning » writes its parts and
+// services under no kind, written as template items directly, its parts in its main room. Its deletion goes through
 // the app, which takes its items first (deleteScheduleTemplate): the database itself no longer refuses a delete under
-// them, since the old tables' owner checks went (plan 9c). In a congregation of its own, rolled back.
+// them, since the old tables' owner checks went. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -222,7 +222,7 @@ describe('a schedule template no kind uses', () => {
     expect(read.afterDelete).toEqual(['Prière'])
     expect(read.placed).toEqual(['Soir:Cantique', 'Soir:Prière finale'])
     expect([read.foreign, read.foreignKept]).toEqual(['refused', true])
-    // A part added once a kind uses the template is the template's alone too (6b-1).
+    // A part added once a kind uses the template is the template's alone too.
     expect(read.adopted).toEqual(['Cantique:own', 'Prière finale:own', 'Conclusion:own'])
     expect(read.services).toEqual([{ name: 'Son' }, { name: 'Zoom' }])
     expect(read.deletedWithItems).toBe(true)

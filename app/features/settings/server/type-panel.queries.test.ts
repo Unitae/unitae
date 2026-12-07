@@ -65,7 +65,7 @@ describe('getTypePanel', () => {
     expect(panel?.candidates?.map(each => [each.id, each.suggestedBy])).toEqual([[7, 'Mémorial']])
   })
 
-  // A second unnamed duties template would be refused: shown greyed, with why (user, 2026-11-27).
+  // A second unnamed duties template would be refused: shown greyed, with why.
   it('greys an unnamed duties template beside the unnamed one it uses, not a named one', async () => {
     const used = [listed(9, 'programme'), { ...listed(7, 'duty'), name: null, key: 'services' }]
     const all = [...used, { ...listed(6, 'duty'), name: null, key: 'services' }, listed(5, 'duty')]
@@ -78,7 +78,7 @@ describe('getTypePanel', () => {
     ])
   })
 
-  // One programme at most, every duties template once (user, 2026-11-27).
+  // One programme at most, every duties template once.
   it('offers the duties templates it does not use, and no programme once it uses one', async () => {
     const used = [listed(9, 'programme'), listed(7, 'duty')]
     const all = [...used, listed(8, 'programme'), listed(6, 'duty')]
@@ -105,7 +105,7 @@ describe('getTypePanel', () => {
   })
 
   // The type's panel lists its schedules by name and sort alone: their responsible and contents are « Modèles de
-  // planning »'s (user, 2026-11-30).
+  // planning »'s.
   it('names each schedule template by its title and sort, never its responsible, parts or rooms', async () => {
     const programme = listed(9, 'programme', ['Réunion de semaine'])
     const duty = listed(7, 'duty', ['Mémorial'])
@@ -137,7 +137,7 @@ describe('getTypePanel', () => {
     expect(findFirst).toHaveBeenCalledTimes(1)
   })
 
-  // D59: a duties template says whether its duties are filled in the event form; a programme has its own page.
+  // A duties template says whether its duties are filled in the event form; a programme has its own page.
   it('says of each duties template it uses whether it is in the form, and nothing of the programme', async () => {
     const used = [
       { ...listed(9, 'programme'), inForm: false },

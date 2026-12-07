@@ -5,7 +5,7 @@ import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { readNdjsonFile } from './ndjson-archive'
 
-// Who a restored event, repetition or kind is for (archive 2.36; spec D35, D62). Nothing private comes back public (user,
+// Who a restored event, repetition or kind is for (archive 2.36). Nothing private comes back public (user,
 // 2026-12-03): a line restricts what it names whatever it lists, and whoever did not come back is left out of it alone.
 
 const logger = createLogger('import-audiences')

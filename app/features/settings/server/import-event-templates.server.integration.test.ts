@@ -6,7 +6,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { EntityIdMap } from './data-transfer.type'
 import { writeNdjsonFile } from './ndjson-archive'
 
-// A restore of event types against the database, where the real CHECK judges (D23): a type counted in attendance never
+// A restore of event types against the database, where the real CHECK judges: a type counted in attendance never
 // lasts several days, whatever the archive. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
@@ -27,7 +27,7 @@ afterAll(async () => {
 
 describe('importEventTemplates against the database', () => {
   // An archive from before 2.32 says nothing of a type's length but may count it in attendance: a type that lasts
-  // several days here comes back as one day, as Réglages would have it (D23), never a refused write.
+  // several days here comes back as one day, as Réglages would have it, never a refused write.
   it('brings a several-day type back to one day when an older archive counts it in attendance', async () => {
     let after: { wholeDays: boolean; durationDays: number; attendanceKind: string } | undefined
     try {

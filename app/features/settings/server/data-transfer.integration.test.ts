@@ -674,7 +674,7 @@ describe('Export/Import round-trip', () => {
     expect(entityCounts.events).toBe(1)
     expect(entityCounts.attendance).toBe(1)
     expect(entityCounts['event-kind-fields']).toBe(2)
-    // A type's old responsibles no longer travel (2.37, plan 9a), though the source still holds such rows.
+    // A type's old responsibles no longer travel (2.37), though the source still holds such rows.
     expect(zip.file('data/programme-template-responsibles.ndjson')).toBeNull()
     expect(entityCounts['event-field-values']).toBe(2)
     // Written even with none: its presence tells a 2.19 archive's restore to take the absences from it.
@@ -919,7 +919,7 @@ describe('Export/Import round-trip', () => {
       ])
       const serviceParts = await tx.templateItem.findMany({ where: { scheduleTemplate: { kind: 'duty' } } })
       expect(serviceParts).toHaveLength(1)
-      // A type holds no responsibles of its own besides D54's (plan 9a): a restore writes none, its schedule templates
+      // A type holds no responsibles of its own apart from the kind's own responsible: a restore writes none, its schedule templates
       // carrying theirs.
       expect(await tx.scheduleTemplate.count({ where: { responsibleRoleId: { not: null } } })).toBe(2)
 
@@ -1622,7 +1622,7 @@ describe('pre-2.7 template responsibles', () => {
       const responsibles = await importTemplateResponsibles(zip, idMap)
 
       // No scope in the file: a pre-2.8 archive's single row IS the whole-event delegation, handed on as the programme's
-      // (plan 9a: read, never written on the type).
+      // (read, never written on the type).
       expect([...responsibles]).toEqual([[template.id, { programme: role.id, service: null }]])
     } finally {
       await withScope(cong.id, async tx => {
@@ -2185,7 +2185,7 @@ describe('an existing account linked to a record by a restore', () => {
 })
 
 // The 2.38 archive case (a 2.37 rewrite restored to the same template and meetings) is retired with the old tables: its
-// source was written as old rows through the mirror triggers, which PR 9e-2 drops.
+// source was written as old rows through the mirror triggers, which later migrations drop.
 describe('the untouched mark and the schedules of a 2.39 archive', () => {
   /**
    * A job meeting holding only the schedule the job gave it (system content: no mark), a job meeting a person changed

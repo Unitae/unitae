@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The congregation map's intents, run against an in-memory record of what each would write: zones count against the
-// plan's limit, an update without a new shape keeps the old one, and an imported file adds its zones and replaces the
+// limit of the plan, an update without a new shape keeps the old one, and an imported file adds its zones and replaces the
 // perimeter, or writes nothing when it cannot be read.
 
 const { writes, plan } = vi.hoisted(() => ({

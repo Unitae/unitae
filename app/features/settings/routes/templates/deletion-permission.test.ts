@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-// What « Supprimer… » says of a type is the types' managers' to read, who delete them: not a kind's own responsible's
-// (D70), nor a programme manager's. Services are stubbed: nothing here reaches a database.
+// What « Supprimer… » says of a type is the types' managers' to read, who delete them: not a kind's own responsible's, nor a programme manager's. Services are stubbed: nothing here reaches a database.
 
 const asked = vi.hoisted(() => [] as number[])
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({

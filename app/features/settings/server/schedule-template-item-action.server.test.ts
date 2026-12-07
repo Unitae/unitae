@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// « Modèles de planning » writes a template's items as its own (plan 9e: a schedule template owns the items it holds,
+// « Modèles de planning » writes a template's items as its own (a schedule template owns the items it holds,
 // whatever kind uses it): the parts of a programme template and the services of a duties one only; a template not there
 // has nothing. The forms name an item by its id; the old names are not read.
 

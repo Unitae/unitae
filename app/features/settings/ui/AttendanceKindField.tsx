@@ -16,7 +16,7 @@ export function AttendanceKindField({
   onValueChange,
 }: {
   value: AttendanceKind
-  /** Told the kind picked, for what depends on it (a counted kind lasts one day, D23). */
+  /** Told the kind picked, for what depends on it (a counted kind lasts one day). */
   onValueChange?: (kind: AttendanceKind) => void
 }) {
   return (

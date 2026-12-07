@@ -31,7 +31,7 @@ export interface TemplateActor {
   congregationId: number
   /**
    * Manages every template: how it counts, who answers for it, duplicating and deleting it. Otherwise the kind's own
-   * responsible (D70), whom the caller checked with canEditKindSettings: its other fields and the schedules its events
+   * responsible, whom the caller checked with canEditKindSettings: its other fields and the schedules its events
    * start with.
    */
   isManager: boolean
@@ -48,7 +48,7 @@ const refused = (reply: unknown, status = 400): TemplateActionResult => ({
 
 /**
  * The template page's intents. A built-in template only takes its colour; duplicating and deleting it are for the
- * template managers. Its parts and services are written from « Modèles de planning » since 6a-1c.
+ * template managers. Its parts and services are written from « Modèles de planning ».
  */
 export async function handleTemplateAction(
   db: TransactionClient,
@@ -78,8 +78,8 @@ export async function handleTemplateAction(
     const { name, color, attendanceKind, wholeDays, durationDays } = submission.value
     // How a template counts in attendance is the managers' call, like who runs it.
     const counting = actor.isManager ? { attendanceKind } : {}
-    // Its length (D14, D59), the kind's responsible's call too (D70). A kind counted in attendance never lasts several
-    // days (D23): the saved result is checked whole, then written in an order the database accepts at each step.
+    // Its length, the kind's responsible's call too. A kind counted in attendance never lasts several
+    // days: the saved result is checked whole, then written in an order the database accepts at each step.
     const duration =
       wholeDays === undefined
         ? undefined
@@ -92,9 +92,9 @@ export async function handleTemplateAction(
         : m.settings_template_duration_counted_responsible()
       return refused({ status: 'error', error: { '': [counted] } })
     }
-    // The type's own responsible (D54), the managers' call too; a role left unoffered (« ») changes nothing.
+    // The type's own responsible, the managers' call too; a role left unoffered (« ») changes nothing.
     const responsible = actor.isManager ? responsibleOf(formData.get('responsibleRoleId')) : undefined
-    // Who its new events are for (D81), as its other fields: none on the built-in type.
+    // Who its new events are for, as its other fields: none on the built-in type.
     const audience = isSystemTemplate(template.key) ? undefined : readAudienceField(formData)
     // All or nothing: a refusal half way rolls back what was written before it, in its savepoint.
     try {
@@ -116,7 +116,7 @@ export async function handleTemplateAction(
           const set = await setKindAudience(db, templateId, audience, { congregationId, actorId })
           if (set != null && 'refused' in set) throw new KindSaveRefused(audienceRefusalMessage(set.refused))
         }
-        // Opened before attendance may count it; made private only after, so that counting it refuses it (D80).
+        // Opened before attendance may count it; made private only after, so that counting it refuses it.
         if (audience?.restricted === false) await setAudience()
         await updateTemplate(db, templateId, { name, color, ...counting }, congregationId, actorId)
         if (audience?.restricted === true) await setAudience()
@@ -124,17 +124,17 @@ export async function handleTemplateAction(
       })
     } catch (error) {
       if (error instanceof KindSaveRefused) return refused({ status: 'error', error: { '': [error.message] } })
-      // Counting it for the averages while something of it is private (D80).
+      // Counting it for the averages while something of it is private.
       if (error instanceof ValidationError) return refused({ status: 'error', error: { '': [error.message] } })
       throw error
     }
     return { kind: 'saved', message: m.settings_template_saved() }
   }
 
-  // Which schedules its events start with: the managers', and the kind's own responsible's (D54, D70).
+  // Which schedules its events start with: the managers', and the kind's own responsible's.
   const scheduleIntent = await handleScheduleTemplatesIntent(db, templateId, formData, actor)
   if (scheduleIntent !== undefined) return scheduleIntent
-  // Its questions (D15, D59, D60): the same two.
+  // Its questions: the same two.
   const fieldIntent = await handleKindFieldIntent(db, templateId, formData, actor)
   if (fieldIntent !== undefined) return fieldIntent
 
@@ -144,7 +144,7 @@ export async function handleTemplateAction(
     const today = dayOf(new Date(), actor.timeZone)
     const copy = await duplicateTemplate(db, templateId, congregationId, actorId, {
       today,
-      // Not for someone who could neither see nor stop them (user, 2026-12-03).
+      // Not for someone who could neither see nor stop them.
       withRepetitions: actor.managesPrograms,
     })
     if (!copy) return null
@@ -214,8 +214,8 @@ const USE_REFUSALS: Record<AddKindScheduleTemplateRefusal, (manager: boolean) =>
 }
 
 /**
- * The schedule templates the type uses (6b-2): « Utiliser un modèle », « Retirer », their order, and whether each
- * duties schedule is filled in the event form (« Dans le formulaire », D59). Undefined for any other intent.
+ * The schedule templates the type uses: « Utiliser un modèle », « Retirer », their order, and whether each
+ * duties schedule is filled in the event form (« Dans le formulaire »). Undefined for any other intent.
  */
 async function handleScheduleTemplatesIntent(
   db: TransactionClient,
@@ -251,7 +251,7 @@ async function handleScheduleTemplatesIntent(
   return saved
 }
 
-/** D59: its duties filled in the event form; a programme is prepared on its own page (D38), refused. */
+/** Its duties filled in the event form; a programme is prepared on its own page, refused. */
 async function inFormIntent(
   db: TransactionClient,
   templateId: number,

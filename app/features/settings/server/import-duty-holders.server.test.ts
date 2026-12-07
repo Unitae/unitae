@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// A duty's group or text holder, and whether a duty may take one (archive 2.33, spec D13, D61), restored onto the
+// A duty's group or text holder, and whether a duty may take one (archive 2.33), restored onto the
 // rows the import has just made: template items through their template service, items through their meeting service.
 
 const files: Record<string, unknown[]> = {}
@@ -119,7 +119,7 @@ describe('importDutyHolders', () => {
     })
   })
 
-  // What a duty allows may change after it was given (D61): the app keeps its holder, and so does a restore.
+  // What a duty allows may change after it was given: the app keeps its holder, and so does a restore.
   it('keeps a group and a text the duty no longer allows', async () => {
     const idMap = mapped()
     idMap.set('programme-service-role-assignments', 7, 70)

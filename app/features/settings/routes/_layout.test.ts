@@ -36,7 +36,7 @@ describe('settings layout gate', () => {
     expect(await passesGate(middleware, routeContext([permission]))).toBe(true)
   })
 
-  // A kind's own responsible edits their kinds in « Types d’évènement » (D70).
+  // A kind's own responsible edits their kinds in « Types d’évènement ».
   it('admits a kind’s responsible holding none of the rights', async () => {
     state.kinds = [4]
     try {

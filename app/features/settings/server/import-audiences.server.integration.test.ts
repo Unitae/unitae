@@ -6,9 +6,8 @@ import { asSystemContent } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { EntityIdMap } from './data-transfer.type'
 
-// Who an event, a repetition or a kind's new events are for survives an archive round trip (2.36, spec D35, D62), and
-// nothing private comes back public: a group, a role or a person that did not come back leaves its holder restricted
-// (user, 2026-12-03). In one transaction, rolled back.
+// Who an event, a repetition or a kind's new events are for survives an archive round trip (2.36), and
+// nothing private comes back public: a group, a role or a person that did not come back leaves its holder restricted. In one transaction, rolled back.
 
 const logged = vi.hoisted(() => [] as { message: string; meta: unknown }[])
 vi.mock('~/shared/infra/logger.server', () => ({
@@ -69,7 +68,7 @@ type Read = {
   }[]
 }
 
-/** « oui · NORD, Pionniers, PETIT » : whether it is restricted, then who it is for. */
+/** « oui · NORD, Pionniers, PETIT »: whether it is restricted, then who it is for. */
 const said = (read: Read | null) =>
   read == null
     ? null

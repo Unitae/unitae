@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The meeting items of an archive: restored straight onto items of their event, each in the schedule the archive names
-// when it came, else the event's own of its kind, made at the insert (restoredScheduleOf), never a null (plan 9e).
+// when it came, else the event's own of its kind, made at the insert (restoredScheduleOf), never a null.
 
 const files: Record<string, unknown[]> = {}
 vi.mock('./ndjson-archive', () => ({

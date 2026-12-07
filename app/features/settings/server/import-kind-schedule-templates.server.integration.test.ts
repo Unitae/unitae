@@ -55,7 +55,7 @@ async function matched(fn: (db: TransactionClient, congregationId: number, templ
   }
 }
 
-// D59: several archived duties templates of one kind merge into its own duties template; it is filled in the event form
+// Several archived duties templates of one kind merge into its own duties template; it is filled in the event form
 // when any archived link merged into it was, in whatever order they come.
 describe('restoring « Dans le formulaire » onto a duties template the archive merges into', () => {
   for (const [label, flags, expected] of [
@@ -149,7 +149,7 @@ describe('restoring an archive that says nothing of « Dans le formulaire », or
         { id: 11, name: 'Réunion', key: null, kind: 'programme', responsibleRoleId: null },
         { id: 12, name: 'Accueil', key: null, kind: 'duty', responsibleRoleId: null },
       ])
-      // Before 2.30 a link has no inForm; a programme's is never honoured (D38).
+      // Before 2.30 a link has no inForm; a programme's is never honoured.
       writeNdjsonFile(zip, 'kind-schedule-templates', [
         { eventKindId: 2, scheduleTemplateId: 11, order: 0, inForm: true },
         { eventKindId: 2, scheduleTemplateId: 12, order: 1 },

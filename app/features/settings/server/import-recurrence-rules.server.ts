@@ -52,9 +52,9 @@ interface RestoredValues {
 }
 
 /**
- * A restore's repetitions (archive 2.34; spec D55): each comes back under its restored kind as the archive has it, ended
- * ones included, then each restored event keeps its occurrence, whether it was changed on its own (D21), and when it got
- * its kind's schedules (D71). Run right after importEvents, in the same transaction, so the job's first run after the
+ * A restore's repetitions (archive 2.34): each comes back under its restored kind as the archive has it, ended
+ * ones included, then each restored event keeps its occurrence, whether it was changed on its own, and when it got
+ * its kind's schedules. Run right after importEvents, in the same transaction, so the job's first run after the
  * restore reads them.
  *
  * When the archive brings repetitions, the congregation's (those seeding gave) go first, here as well as in importEvents,

@@ -25,7 +25,7 @@ interface TypeDeleteDialogProps {
 }
 
 /**
- * « Supprimer… » a type (D67, D79): what goes with it as it stands when the dialog opens, and how many people are told.
+ * « Supprimer… » a type: what goes with it as it stands when the dialog opens, and how many people are told.
  * An event with attendance counts keeps the type: the dialog says so, and nothing can be confirmed.
  */
 export function TypeDeleteDialog({ typeId, name, open, onOpenChange, onConfirm, trigger }: TypeDeleteDialogProps) {

@@ -85,13 +85,13 @@ export const ARCHIVE_VERSION = '2.40'
 // template parts no longer carry a room in `track`. A 2.21 or older archive brings a part in several rooms as one copy
 // per room: a restore makes them one part held in their rooms, the template_rooms migration's rule.
 // v2.23: a template part or service may belong to no kind (`templateId` null), the item of a schedule template no kind
-// uses (6a-1c-2); it imports under its schedule template. Older archives have none.
-// v2.24 carries a meeting's rooms (parallel rooms R4): `schedule-rooms.ndjson` (each programme's rooms, the main room's
+// uses; it imports under its schedule template. Older archives have none.
+// v2.24 carries a meeting's rooms: `schedule-rooms.ndjson` (each programme's rooms, the main room's
 // `key`, name and order) and `programme-part-rooms.ndjson` (each part's room rows with their people and conflict). A
 // part held in several rooms is also written into `programme-part-assignments.ndjson` as one copy per room (the shape
 // older versions read, so a restore by one loses nobody): its other rooms' copies carry a negative id, the row's
 // negated, which a 2.24 restore skips. A 2.23 or older archive restores as before.
-// v2.25: a programme document's `dynamicConfig` may be saved in 6c's shape, `{ kinds: [{ kindId, scheduleTemplateIds,
+// v2.25: a programme document's `dynamicConfig` may be saved in the schedule-choice shape, `{ kinds: [{ kindId, scheduleTemplateIds,
 // scheduleNames, scheduleKeys }] }` (its types, each with its schedules chosen by template or, made without one, by
 // name, or by key when unnamed); a restore re-points the types and schedule templates and keeps names and keys, as it
 // does an older configuration's types and now its `dutyTemplates` (which kept the source's ids before). A 2.24 or older
@@ -110,7 +110,7 @@ export const ARCHIVE_VERSION = '2.40'
 // archive leaves a link as it is, and a new one out of the form.
 // v2.32 (2.31 was held for the group and text assignees, and no archive was ever written at it):
 // `programme-templates.ndjson` gains `wholeDays` and `durationDays`, a type's length: restored by Réglages'
-// rules (a counted type comes back as one day, D23; a weekly one as 7 days at most). `events.ndjson` gains `allDay`. A
+// rules (a counted type comes back as one day; a weekly one as 7 days at most). `events.ndjson` gains `allDay`. A
 // 2.30 or older archive leaves an existing type's length as it is, unless it counts the type (one day) or brings it
 // back every week past 7 days (7), each logged; its events keep their hours.
 // v2.33: a duty may be held by a publisher group or by free text. `part-presets.ndjson` and
@@ -138,11 +138,11 @@ export const ARCHIVE_VERSION = '2.40'
 // events' `partId` / `servicePartId` and a repetition's assignees are keyed by the template item's id, not by the old
 // row's. An importer resolves every such id through its id map, whatever the version, so an archive of 2.37 or older
 // (the old rows' ids) restores as before.
-// v2.40 stops naming the type a template part or duty is filed under (`templateId`, plan 9e, D9): a schedule template
+// v2.40 stops naming the type a template part or duty is filed under (`templateId`): a schedule template
 // owns its items, and a type reaches them through the schedule templates it links. Its parts and duties come in order
 // (by position, then id). An importer files an item of an older archive, which names its type alone, into the type's
 // first schedule template of its sort, made when missing (ensureKindScheduleTemplate), as a 2.20 archive's are.
-// v2.39 stops carrying what the drop of Event.status and of the kind-level recurrence columns removes (plan 9d, 9e, 16):
+// v2.39 stops carrying what the drop of Event.status and of the kind-level recurrence columns removes (16):
 // `events.ndjson` no longer has `status` (each schedule's own status is in `schedules.ndjson`), and
 // `programme-templates.ndjson` no longer has `weekDay`, `isRecurring`, `startTime` or `endTime` (a kind's repetitions are
 // in `recurrence-rules.ndjson`, 2.34). It carries each event's `contentChangedAt`, the untouched mark, which a
