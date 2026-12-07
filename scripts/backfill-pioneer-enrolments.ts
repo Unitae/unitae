@@ -6,7 +6,7 @@ import { PrismaClient } from '../app/database/generated/client'
 import { backfillCongregationEnrolments } from '../app/features/publishers/server/pioneer-enrolment-backfill.server'
 
 // One-off backfill: derive explicit PioneerEnrolment stints from each congregation's historical
-// PublisherActivity rows (spec §6.1). Run ONCE after `prisma migrate deploy` in the deploy step —
+// PublisherActivity rows. Run ONCE after `prisma migrate deploy` in the deploy step —
 // it is NOT part of the SQL migration because the run-grouping logic is TypeScript, not SQL.
 //
 // Run with: pnpm tsx scripts/backfill-pioneer-enrolments.ts

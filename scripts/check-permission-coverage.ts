@@ -65,14 +65,14 @@ export const POLICY_HELPERS: Record<string, string> = {
   reportAccess: 'app/features/publishers/model/group-activity-access.ts',
   // The attendance page and its write action refuse whoever holds neither entry right.
   attendanceRights: 'app/features/events/model/attendance-access.ts',
-  // Filling a schedule (plan §10): « Attribuer » or « Gérer », else its template's responsible. Takes a `can` closure.
+  // Filling a schedule: « Attribuer » or « Gérer », else its template's responsible. Takes a `can` closure.
   canFillSchedule: 'app/features/events/server/schedule-rights.server.ts',
-  // The event-level rules (plan §10, D28, D49), each naming the permission it decides.
+  // The event-level rules, each naming the permission it decides.
   canChangeEvent: 'app/features/events/server/schedule-rights.server.ts',
   canChangeEventsOfKind: 'app/features/events/server/schedule-rights.server.ts',
   canDeleteEvent: 'app/features/events/server/schedule-rights.server.ts',
   canPublishEvent: 'app/features/events/server/schedule-rights.server.ts',
-  // Publishing one schedule (plan §10, D8): « Publier », else its template's responsible.
+  // Publishing one schedule: « Publier », else its template's responsible.
   canPublishSchedule: 'app/features/events/server/schedule-status.server.ts',
 }
 
@@ -146,7 +146,7 @@ function guardBody(src: string, afterCondition: number): string {
 /**
  * Booleans bound to permissions, so `if (!canViewX)` can be traced back.
  *
- * The initialiser is often a multi-line OR of several has() calls, and often refers to
+ * The initialiser is often a multi-line OR of several has calls, and often refers to
  * an earlier boolean — `const canView = canManage || permissions.has(...)` — so bindings
  * are resolved transitively rather than matched as a single call.
  */

@@ -28,7 +28,7 @@ UPDATE "BuildingEntrance" SET notes = 'Mailboxes in the hall. The caretaker is t
 
 -- The demo accounts read the app in English.
 UPDATE "UserAccount" SET locale = 'en' WHERE email LIKE '%@demo.unitae.app';
--- The kinds round B brought (plan 7f): their names, schedules, duties, questions and answers.
+-- The kinds of the second design round: their names, schedules, duties, questions and answers.
 UPDATE "EventTemplate" t SET "name" = v.tr FROM (VALUES ('Réunion pour la prédication', 'Meeting for field service'), ('Semaine de nettoyage', 'Cleaning week'), ('Témoignage public', 'Public witnessing')) AS v(fr, tr) WHERE t."name" = v.fr;
 UPDATE "Event" t SET "name" = v.tr FROM (VALUES ('Réunion pour la prédication', 'Meeting for field service'), ('Semaine de nettoyage', 'Cleaning week'), ('Témoignage public', 'Public witnessing'), ('Prédication par groupe', 'Field service by group')) AS v(fr, tr) WHERE t."name" = v.fr;
 UPDATE "RecurrenceRule" t SET "name" = v.tr FROM (VALUES ('Prédication par groupe', 'Field service by group')) AS v(fr, tr) WHERE t."name" = v.fr;

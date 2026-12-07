@@ -28,7 +28,7 @@ UPDATE "BuildingEntrance" SET notes = 'Caixas do correio no átrio. O porteiro e
 
 -- The demo accounts read the app in European Portuguese.
 UPDATE "UserAccount" SET locale = 'pt-PT' WHERE email LIKE '%@demo.unitae.app';
--- The kinds round B brought (plan 7f): their names, schedules, duties, questions and answers.
+-- The kinds of the second design round: their names, schedules, duties, questions and answers.
 UPDATE "EventTemplate" t SET "name" = v.tr FROM (VALUES ('Réunion pour la prédication', 'Reunião para o serviço de campo'), ('Semaine de nettoyage', 'Semana de limpeza'), ('Témoignage public', 'Testemunho público')) AS v(fr, tr) WHERE t."name" = v.fr;
 UPDATE "Event" t SET "name" = v.tr FROM (VALUES ('Réunion pour la prédication', 'Reunião para o serviço de campo'), ('Semaine de nettoyage', 'Semana de limpeza'), ('Témoignage public', 'Testemunho público'), ('Prédication par groupe', 'Serviço de campo por grupo')) AS v(fr, tr) WHERE t."name" = v.fr;
 UPDATE "RecurrenceRule" t SET "name" = v.tr FROM (VALUES ('Prédication par groupe', 'Serviço de campo por grupo')) AS v(fr, tr) WHERE t."name" = v.fr;

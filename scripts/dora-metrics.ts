@@ -8,7 +8,7 @@
 //
 // This module exports the pure analyzer for unit-testing; the CLI wrapper
 // (git log + gh pr list + markdown output) is at the bottom of the file
-// under `main()`.
+// under `main`.
 //
 // Usage:
 //   pnpm test:dora-metrics             # report for the previous ISO week
@@ -186,7 +186,7 @@ export function computeWeeklyReport(commits: Commit[], prs: PullRequest[], from:
 // ── I/O layer ────────────────────────────────────────────────────────────
 //
 // Everything below shells out or writes files. Kept out of the analyzer so
-// the tests can stay pure. `main()` at the very bottom wires them together.
+// the tests can stay pure. `main` at the very bottom wires them together.
 
 const PR_REFERENCE_RE = /#(\d+)/g
 const WEEK_STRING_RE = /^(\d{4})-W(\d{2})$/
@@ -446,7 +446,7 @@ function main(): void {
   process.stdout.write(`✅ Wrote ${outPath}\n`)
 }
 
-// Gate main() so importing this file (e.g. from the test file) does not shell
+// Gate main so importing this file (e.g. from the test file) does not shell
 // out to git/gh. Matching on `process.argv[1]` covers both `tsx dora-metrics.ts`
 // and `pnpm test:dora-metrics`; `import.meta.url` would need URL comparison and
 // buys nothing here since the argv path already exists as a plain string.
