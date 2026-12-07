@@ -31,6 +31,10 @@ vi.mock('~/features/authentication/emails/reset-password', () => ({
   default: () => null,
 }))
 
+vi.mock('~/shared/infra/logger.server', () => ({
+  default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+}))
+
 const { requestPasswordReset } = await import('./request-password-reset.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 const { guardPasswordResetRequest } = await import('./rate-limit.server')
@@ -38,6 +42,7 @@ const { createPasswordResetToken } = await import('./invalidate-account-password
 const { sendResetAccountPasswordEmail } = await import('./send-reset-account-password-email.server')
 const { resolveCongregation } = await import('~/shared/domain/congregation.server')
 const { audit } = await import('~/shared/domain/audit.server')
+const logger = (await import('~/shared/infra/logger.server')).default
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -130,5 +135,25 @@ describe('requestPasswordReset', () => {
     const result = await requestPasswordReset('test@example.com', '203.0.113.7')
 
     expect(result).toEqual({ status: 'processed' })
+  })
+
+  it('does not let a send that fails before its own try become an unhandled rejection, and logs it', async () => {
+    vi.mocked(guardPasswordResetRequest).mockResolvedValue({ limited: false })
+    vi.mocked(db.userAccount.findFirst).mockResolvedValue(fakeUser as never)
+    vi.mocked(createPasswordResetToken).mockResolvedValue('reset-token')
+    vi.mocked(resolveCongregation).mockResolvedValue(fakeCongregation as never)
+    // The sender's own lookup fails, before its try: nothing else would report it.
+    const lookupError = new Error('lookup failed')
+    vi.mocked(sendResetAccountPasswordEmail).mockRejectedValue(lookupError)
+
+    const result = await requestPasswordReset('test@example.com', '203.0.113.7')
+    // Let the rejected promise settle: an unhandled rejection fails the run.
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(result).toEqual({ status: 'processed' })
+    expect(logger.error).toHaveBeenCalledWith('Password reset e-mail failed before sending', {
+      userId: 42,
+      error: lookupError,
+    })
   })
 })

@@ -88,10 +88,8 @@ export async function action({ request }: Route.ActionArgs) {
     // lookup and is the same for every address, so saying so reveals nothing.
     session.flash('error', m.auth_password_forgot_unavailable_error())
   } else {
-    // The same confirmation for every email — unknown, rate-limited, or real — so the happy
-    // path can't be used to enumerate accounts: it names the address the person typed, which
-    // they already know. The only deliberate deviation is the send-failure error below, which
-    // is reachable solely for a real account and is not attacker-controllable per address.
+    // The same confirmation for every email — unknown, rate-limited, or real — so the reply can't be used to
+    // enumerate accounts: it names the address the person typed, which they already know.
     session.flash('resetSentTo', submission.value.email)
   }
 
