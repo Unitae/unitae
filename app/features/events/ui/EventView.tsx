@@ -176,8 +176,8 @@ export function EventView({
           .flatMap(schedule => servicesOf(schedule.id).map(item => item.id)),
       )
 
-  // `?item=part-12` opens that item's panel: the absences page links here to reassign a part someone is away for. It
-  // was `?assign=` with the old rows' ids; such a link now opens the event alone, never another slot.
+  // `?item=part-12` opens that item's panel: the absences page links here to reassign a part someone is away for.
+  // A `?assign=` link is not read: it opens the event alone.
   useOpenParam('item', value => {
     const slot = parseAssignKey(value)
     if (slot != null && (slot.kind === 'part' ? canAssign : fillsService(slot.id)))

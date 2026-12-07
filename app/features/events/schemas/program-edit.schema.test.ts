@@ -217,7 +217,7 @@ describe('managed role slots', () => {
   })
 })
 
-// Whether a duty may go to a group or a text: a form that does not ask (the previous image's) leaves it as it is.
+// Whether a duty may go to a group or a text: a form that does not ask leaves it as it is.
 describe('what a duty may go to', () => {
   const update = (fields: object) =>
     updateServiceSchema.parse({ intent: 'update-service', serviceItemId: '1', serviceName: 'Sono', ...fields }).holders

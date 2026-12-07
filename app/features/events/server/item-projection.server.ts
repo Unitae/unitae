@@ -3,8 +3,8 @@ import { ScheduleKind } from '~/features/events/model/schedule.type'
 
 // Parts and duties are items. Readers read `Item` and hand out its own id, projected into the part and
 // duty shapes the events read, where `partId` / `servicePartId` are the id of the template item the part copies (its
-// `templateItemId`). An item's kind is its schedule's: a programme holds parts, a duty schedule duties. The old rows and
-// their legacy keys are gone: an item's order is its position, then its own id (ITEM_TIE_BREAK).
+// `templateItemId`). An item's kind is its schedule's: a programme holds parts, a duty schedule duties. An item's
+// order is its position, then its own id (ITEM_TIE_BREAK).
 
 interface WithTemplateItem {
   id: number

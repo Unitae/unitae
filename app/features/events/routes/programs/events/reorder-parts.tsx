@@ -20,8 +20,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const currentUser = context.get(currentAccountContext)
   const eventId = requireParamId(params.eventId, '/programs')
 
-  // Item ids, under a name of their own: a page the previous image rendered posts the old rows' ids as
-  // `orderedIds`, refused here rather than read as items.
+  // Item ids are read under `itemIds` alone: another name reads no item.
   const { itemIds: orderedIds } = (await request.json()) as { itemIds: number[] }
   if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
     return { ok: false }

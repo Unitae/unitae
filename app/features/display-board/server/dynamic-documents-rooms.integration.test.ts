@@ -72,7 +72,7 @@ describe('the programme document, a part in two rooms', () => {
                 trackOrder: part.trackOrder,
                 assignee: part.assignee?.firstname ?? null,
               }))
-          // the writers write a part's people on its rows alone (no dual-write): a part in one room whose row holds someone
+          // the writers write a part's people on its rows alone: a part in one room whose row holds someone
           // other than its item's columns reads the row's.
           const jean = await person('Jean')
           const oneRoom = await tx.item.findFirstOrThrow({

@@ -598,7 +598,7 @@ async function fetchPioneers(db: TransactionClient, congregationId: number) {
 
 // A programme's parts, and its services when the document shows them, from items: one list in the programme's
 // order, then each kind read as before. The parts' order is the programme page's; services, with no track nor part id,
-// fall back to their position then the tie-breaks (the old row's id, then the item's).
+// fall back to their position, then their id.
 function programmeItems(withServices: boolean) {
   return {
     where: { ...(withServices ? SCHEDULED_ITEMS : PART_ITEMS), ...VISIBLE_ITEM },

@@ -4,7 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// Template items written directly by Réglages: no old row is written. A part and a duty made on a
+// Template items written directly by Réglages. A part and a duty made on a
 // type reach the meetings made from it with their roles and rooms; the editor's room choice wins over the defaults; a
 // duplicate and a deletion of a schedule template take their items with them. In a congregation of its own, rolled back.
 

@@ -151,9 +151,8 @@ export async function handleScheduleTemplateItem(
     return { kind: 'saved', message: m.settings_schedule_templates_section_renamed() }
   }
 
-  // The part the form names: its item, or the old row of a page of the previous image, translated to
-  // the item the writers take. A part posted that is not the template's, or an id that is not positive, is refused here
-  // before any write.
+  // The part the form names, by its item id. A part posted that is not the template's, or an id that is not positive,
+  // is refused here before any write.
   const posted = intent === 'upsert-part' ? postedIdOf(formData.get('templateItemId')) : null
   const part = posted == null ? null : await templateOfItem(db, posted, 'part', owner, congregationId)
   if (posted != null && part == null) {

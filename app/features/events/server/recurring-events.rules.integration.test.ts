@@ -184,7 +184,7 @@ describe('the recurring-events job, for a kind holding several repetitions', () 
     expect(outcome.events.every(event => event.occurrenceDay === event.day)).toBe(true)
     expect(outcome.created).toBe(18)
     expect(outcome.rules).toEqual([{ generatedUntil: HORIZON }, { generatedUntil: HORIZON }])
-    // Each repetition carries its own mark; the kind's is no longer written.
+    // Each repetition carries its own mark; the kind holds none.
     // « N réunions créées »: one entry for the kind, however many repetitions made them.
     expect(outcome.journal.map(entry => ({ ...entry, metadata: JSON.parse(String(entry.metadata)) }))).toEqual([
       { entityId: outcome.kindId, metadata: { count: 18 } },

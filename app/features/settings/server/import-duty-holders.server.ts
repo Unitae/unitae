@@ -5,9 +5,9 @@ import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { readNdjsonFile } from './ndjson-archive'
 
-// A duty's group or text holder, and whether a duty may take one (archive 2.33). The template and
-// meeting services are restored through their old rows, which the triggers mirror into template items and items; these
-// fields live on the mirrors alone, so they are written there once the services are in. An older archive carries none.
+// A duty's group or text holder, and whether a duty may take one (archive 2.33). The template services take the
+// flags and the meeting services the holder too, so they are written once the services are in. An older archive carries
+// none.
 // A restore keeps what the app would have: a group that came back, a text cleaned as the form cleans it and no longer
 // than it takes, on a duty that holds no person; whether or not the duty still allows it, as one that no longer does
 // keeps its holder (assignServiceGroup, assignServiceText). Whatever else is left out, named in one log line with why; a bad row never stops the

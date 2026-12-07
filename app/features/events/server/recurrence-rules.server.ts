@@ -15,7 +15,7 @@ import { dayOf, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
 
 const logger = createLogger('recurrence-rules')
 
-/** A kind as the job reads it: its length; never its own weekday, hours or mark. */
+/** A kind as the job reads it: its length alone. */
 export interface SyncedKind extends Pick<EventKindDays, 'wholeDays' | 'durationDays'> {
   id: number
 }
@@ -54,7 +54,7 @@ const RULE_SELECT = {
  * (`archived`; planKindRule, the backfill: it starts on the kind's earliest past event, with no mark, none
  * being restored), then links the kind's unlinked events to their occurrence of each repetition in force
  * (planOccurrenceLinks: only an event at a repetition's exact hours; one at other hours is an event of its own): an older
- * worker's, or one made by hand there. The kind's own weekday, hours and mark are never read: a kind whose
+ * worker's, or one made by hand there. A kind holds no weekday, hours or mark: a kind whose
  * repetitions were all removed stays without, and its repetitions are their own.
  *
  * Run by the recurring-events job and after a restore, with the kind's row locked. An archive's kind it cannot read

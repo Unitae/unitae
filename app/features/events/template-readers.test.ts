@@ -2,13 +2,12 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// The template side moved from the old tables (TemplatePart, TemplateServicePart and their allowed-role and room tables,
-// and the parts / serviceParts relations of a kind or a schedule template) to the template items. Every
-// file still on them is named here with how many uses it has, so a new one fails until it is decided, and a file that
-// moves drops out: since the move, only the audit labels, the type shapes and the legacy labels named below still name them. The scan sees the delegates, the
-// types, the relation keys in a query, a filter or a nested write (the event's old `parts` / `serviceParts` relations
-// too, which the same drop removes) and the shared include constants; a result read through a property
-// (`template.parts`) is seen by the typechecker, not here.
+// Guards the template side against the old tables (TemplatePart, TemplateServicePart and their allowed-role and room
+// tables, and the parts / serviceParts relations of a kind or a schedule template), dropped in favour of the template
+// items. Every file still naming one is listed below with its use count, so a new use fails until it is decided. The
+// scan sees the delegates, the types, the relation keys in a query, a filter or a nested write (the event's old `parts`
+// / `serviceParts` relations too) and the shared include constants; a result read through a property (`template.parts`)
+// is seen by the typechecker, not here.
 
 const ROOT = join(import.meta.dirname, '../..')
 const SOURCE = /\.tsx?$/

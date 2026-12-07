@@ -39,8 +39,7 @@ interface Read {
 
 /**
  * The counts of both fixture meetings, its first part with Paul in the main room and `second` in « Salle B » (open
- * without one); `flagSecond` flags « Salle B »'s room for a conflict, on the copies' through the copy (its trigger
- * mirrors it) and on the other through its row.
+ * without one); `flagSecond` flags « Salle B »'s room for a conflict, on each meeting's room row.
  */
 async function readCounts({ withSecond, flagSecond }: { withSecond: boolean; flagSecond: boolean }): Promise<Read> {
   let read: Read | undefined

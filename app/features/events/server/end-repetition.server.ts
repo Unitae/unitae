@@ -162,8 +162,7 @@ async function deleteEvents(
 }
 
 /**
- * Deletes repetitions that never take place. The kind's own weekday and mark are left as they are: no job since 8a-3a
- * reads them, and nothing writes them any more.
+ * Deletes repetitions that never take place, touching nothing else of the kind.
  */
 async function removeRules(db: TransactionClient, ids: number[], congregationId: number) {
   if (ids.length === 0) return

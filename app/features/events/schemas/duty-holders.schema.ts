@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { DutyHolderKinds } from '~/features/events/model/duty-holder'
 
 // Whether a duty may go to a group or a text, as its form posts it: an unticked box is absent, so the form says it
-// asks (`asksHolders`). One that does not, the previous image's, leaves the duty as it is.
+// asks (`asksHolders`). A form that does not leaves the duty as it is.
 
 export const dutyHoldersFields = {
   asksHolders: z.string().optional(),

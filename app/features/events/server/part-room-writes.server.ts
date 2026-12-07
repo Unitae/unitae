@@ -28,7 +28,7 @@ export function inAnotherRoom(others: RoomPeople[], people: RoomPeople): boolean
 }
 
 /**
- * Writes who holds a part's room (no dual-write): on its row, the item taking the part's own fields
+ * Writes who holds a part's room: on its row, the item taking the part's own fields
  * and its updatedAt (the board and the calendar feed read it); on the item for a part read before rooms (no row).
  * Answers the part as it now reads, its room's people in the place of its own.
  */
@@ -72,10 +72,8 @@ export async function holdInRooms(
 }
 
 /**
- * Programme parts written through their old rows bring their people on their item, which the trigger put on their first
- * row, made with it (a restore, the demo seed): their rows now hold them, and their items let them go, as the
- * rooms_contract migration did. A duty keeps its own (it has no rows), and so does a part without
- * one.
+ * Programme parts that hold rows keep their people on the rows, and their items let them go (a restore or the demo seed
+ * may bring them on the item first). A duty keeps its own, and so does a part without a row.
  */
 export async function clearPartPeopleOnItems(db: TransactionClient, congregationId: number): Promise<number> {
   const { count } = await db.item.updateMany({

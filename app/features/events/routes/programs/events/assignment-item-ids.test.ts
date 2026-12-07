@@ -18,7 +18,7 @@ const { state } = vi.hoisted(() => ({
 }))
 
 // Event 40 holds two parts (items 900 and 902) and two duties (901 and 903). Event 41 holds a part (950). The
-// retired row ids of the old tables (12, 33, 70) name no item, so a form that carries one is refused.
+// The ids 12, 33 and 70 name no item, so a form that carries one is refused.
 const ITEMS = [
   { id: 900, eventId: 40, kind: 'programme', name: 'Lecture' },
   { id: 901, eventId: 40, kind: 'duty', name: 'Sono' },

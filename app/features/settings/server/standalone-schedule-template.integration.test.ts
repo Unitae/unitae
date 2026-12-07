@@ -5,8 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 // A schedule template no kind uses has items of its own: « Modèles de planning » writes its parts and
 // services under no kind, written as template items directly, its parts in its main room. Its deletion goes through
-// the app, which takes its items first (deleteScheduleTemplate): the database itself no longer refuses a delete under
-// them, since the old tables' owner checks went. In a congregation of its own, rolled back.
+// the app (deleteScheduleTemplate), which removes its items with it. In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({

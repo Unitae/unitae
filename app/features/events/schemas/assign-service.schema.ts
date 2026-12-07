@@ -5,8 +5,8 @@ import * as m from '~/i18n/paraglide/messages'
 export const assignServiceSchema = z.object({
   // The item's id.
   itemId: z.string().optional(),
-  // Who holds it, as the picker writes it (dutyHolderValue). The previous image reads a number here: it refuses a group
-  // or a text, rather than clear the duty.
+  // Who holds it, as the picker writes it (dutyHolderValue): a value it does not read is refused,
+  // rather than clear the duty.
   assigneeId: z
     .string()
     .optional()

@@ -240,7 +240,7 @@ describe('handleTemplateAction', () => {
     },
   )
 
-  // « Déplacer les N évènements à venir » went with the type's day: an older page's post does nothing.
+  // The « Déplacer les N évènements à venir » action is gone: an older page's post does nothing.
   it('does nothing of the move an older page still offers', async () => {
     expect(await handleTemplateAction(dbWith('study'), 4, form({ intent: 'move-meetings' }), MANAGER)).toBeNull()
     expect(writes).toEqual([])

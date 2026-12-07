@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // The stubs model only the calls each test makes; the seed functions take the full client.
 const asDb = (stub: unknown) => stub as TransactionClient
 // The seed files each part and duty as a template item in its kind's schedule template of its sort (ensureKindScheduleTemplate,
-// mocked here: its own tests cover it). Nothing is written to the old template tables.
+// mocked here: its own tests cover it).
 vi.mock('~/features/events/server/schedule-templates.server', () => ({
   ensureKindScheduleTemplate: vi.fn(),
 }))
@@ -149,7 +149,7 @@ describe('seedDefaultTemplates', () => {
     const freeform = (calls[3][0] as { data: Record<string, unknown> }).data
 
     expect(freeform.key).toBe('freeform')
-    // The kind's own weekday, hours and flag are written by nothing: its recurrences carry them.
+    // The kind holds no weekday or hours: its recurrences carry them.
     for (const column of [
       'isRecurring',
       'weekDay',

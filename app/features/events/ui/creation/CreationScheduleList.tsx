@@ -24,7 +24,7 @@ export function CreationScheduleList({
   return (
     <ul aria-label={m.programs_new_schedules_title()} className={className}>
       {schedules.map(schedule => (
-        // One schedule of each kind on a meeting (until PR 6/7): kind and name tell them apart.
+        // One schedule of each kind on a meeting: kind and name tell them apart.
         <li key={`${schedule.kind}-${schedule.name ?? ''}`} className="flex flex-col px-3 py-1.5 text-sm">
           <span>{scheduleTitle(schedule.name === typeName ? { ...schedule, name: null } : schedule)}</span>
           <span className="text-faint text-xs tabular-nums">{scheduleContent(schedule)}</span>

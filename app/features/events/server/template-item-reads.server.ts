@@ -5,8 +5,7 @@ import { kindOfSlot, type PartRoleKind } from '~/features/events/server/allowed-
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // The template side reads its items: a template part or duty is a TemplateItem, in the schedule template it
-// sits in. A kind's items are those of the schedule templates it links. A read hands out the item's own id as `id`
-// (the page ids of the previous image are gone with the old rows).
+// sits in. A kind's items are those of the schedule templates it links. A read hands out the item's own id as `id`.
 
 export type TemplateItemKind = 'part' | 'service'
 

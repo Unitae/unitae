@@ -173,7 +173,7 @@ describe.each([
     expect(state.written).toEqual([])
   })
 
-  // A page the previous image rendered posts the old rows' ids under the old name: never read as items.
+  // Ids posted under another name than `itemIds` are never read as items.
   it('answers no, writing nothing, to the old rows’ ids of a previous page', async () => {
     const result = await post(action, [Permission.CanManagePrograms], { orderedIds: [2, 1] })
 

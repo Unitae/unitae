@@ -35,7 +35,7 @@ export async function seedDefaultTemplates(db: TransactionClient, congregationId
       data: {
         name: tpl.name,
         key: tpl.key,
-        // Not its own weekday, hours nor flag: its recurrence, below, carries them.
+        // Its day and hours are its repetition's, below, not the kind's.
         attendanceKind: tpl.attendanceKind,
         color: tpl.color,
         congregationId,
@@ -81,7 +81,7 @@ export async function seedDefaultTemplates(db: TransactionClient, congregationId
         })),
       })
     }
-    // Its repetition from the first day: the job no longer reads a kind's own weekday to give it one.
+    // Its repetition from the first day, on the seed's weekday.
     if (tpl.isRecurring && tpl.weekDay != null) {
       await db.recurrenceRule.create({
         data: {

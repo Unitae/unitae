@@ -89,7 +89,7 @@ export async function repetitionComing(
   })
   if (rule == null) return { events: [], taken: [], deleted: [] }
   const { events, taken } = await comingEvents(db, rule.eventKindId, ruleId, from, ctx)
-  // Its own mark: the kind's is neither read nor written.
+  // Its own mark: a kind holds none.
   const made = rule.generatedUntil
   const first = from < rule.validFrom ? rule.validFrom : from
   const last = made == null ? null : rule.validUntil != null && rule.validUntil < made ? rule.validUntil : made

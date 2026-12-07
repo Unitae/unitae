@@ -181,8 +181,8 @@ type LegacyRow = {
 }
 /**
  * A kind as the read gives it: its schedule templates, a programme one holding its parts and a duties one its
- * duties, each item carrying its own id (the parts 10000 plus the old row's id, the duties 20000 plus it), the slot of
- * each allowed role (speaker « main », reader « second », a duty « main »).
+ * duties, each item carrying its own id (the parts 10000 plus the template item's id, the duties 20000 plus it),
+ * the slot of each allowed role (speaker « main », reader « second », a duty « main »).
  */
 function asKind(
   kind: { id: number; parts?: LegacyRow[]; serviceParts?: LegacyRow[]; [field: string]: unknown } | null,
@@ -609,7 +609,7 @@ describe('what a programme takes from its template', () => {
 
     await createProgrammeOnDay(db, { templateId: 270, day: '2026-11-26' }, CTX)
 
-    // Each duty is the item its template service copies (asKind's ids: 20000 plus the legacy id).
+    // Each duty is the item its template service copies (asKind's ids: 20000 plus the item's id).
     expect(itemsCreatedIn(DUTY_SCHEDULE)).toEqual([
       expect.objectContaining({
         eventId: 100,

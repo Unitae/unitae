@@ -4,8 +4,8 @@ import { PrismaClient } from '~/database/generated/client'
 import { dayOf } from '~/shared/utils/calendar-day'
 
 // A new congregation's two meetings repeat from their first day: each gets its repetition when it is seeded,
-// at its weekday and hours, from today in the congregation's own zone. The job no longer reads a kind's own weekday to
-// give it one. The other seeded kinds repeat nothing. In a congregation of its own, rolled back.
+// at its weekday and hours, from today in the congregation's own zone. The other seeded kinds repeat nothing.
+// In a congregation of its own, rolled back.
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({

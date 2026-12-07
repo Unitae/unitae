@@ -1,4 +1,4 @@
-// For unit tests written against the old item models: readers query `db.item`, and this sends each call to the test's
+// For unit tests of readers that query `db.item`: this sends each call to the test's
 // own `programmeItems` or `dutyItems` mock, so a test keeps its fixtures and its assertions on results, and reads its
 // calls on those mocks (a call's `where` is the item query's). The kind comes from the schedule kind a PART_ITEMS or
 // SERVICE_ITEMS spread names (`where.AND[].schedule.kind`): a query that names neither or both throws, so a reader that
