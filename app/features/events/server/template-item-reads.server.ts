@@ -10,20 +10,21 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 export type TemplateItemKind = 'part' | 'service'
 
-/** What classifies a template item: its schedule template's kind, else whether it has a catalogue key (a duty has one). */
+/** What classifies a template item: the kind of the schedule template it sits in. A reader must select that relation. */
 export interface TemplateItemKindFields {
-  scheduleTemplate: { kind: string } | null
-  key: string | null
+  scheduleTemplate: { kind: string }
 }
 
 /**
- * An item's kind: a programme's items are parts, a duty schedule's duties. Every template item sits in a schedule template
- * (NOT NULL); the key fallback only answers a row handed in without its schedule template.
+ * An item's kind: a programme's items are parts, a duty schedule's duties. Every template item sits in a schedule
+ * template (NOT NULL), so a kind neither schedule kind names is a broken row, not a part.
  */
 export function templateItemKind(item: TemplateItemKindFields): TemplateItemKind {
-  if (item.scheduleTemplate?.kind === ScheduleKind.Programme) return 'part'
-  if (item.scheduleTemplate?.kind === ScheduleKind.Duty) return 'service'
-  return item.key == null ? 'part' : 'service'
+  if (item.scheduleTemplate.kind === ScheduleKind.Programme) return 'part'
+  if (item.scheduleTemplate.kind === ScheduleKind.Duty) return 'service'
+  throw new Error(
+    `A template item sits in a "${item.scheduleTemplate.kind}" schedule template, which is neither a programme nor a duty`,
+  )
 }
 
 // The same rule as templateItemKind, as where clauses: a reader filters in the query with these and counts with the function.
