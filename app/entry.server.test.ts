@@ -55,7 +55,7 @@ function contextWithNonce(nonce: string) {
   return context
 }
 
-// The context requestLocale() leaves behind once it has resolved the request's locale.
+// The context requestLocale leaves behind once it has resolved the request's locale.
 function contextWithLocale(resolved: DocumentLocale) {
   const context = contextWithNonce('n0nce')
   context.set(documentLocaleContext, resolved)
@@ -170,7 +170,7 @@ describe('handleRequest', () => {
     expect(response.headers.get('Set-Cookie')).toBeNull()
   })
 
-  // The nonce is the one securityHeaders() advertises in the CSP. React Router's streaming scripts
+  // The nonce is the one securityHeaders advertises in the CSP. React Router's streaming scripts
   // (the loader data) and React's inline runtime carry it only if both are handed it here; without
   // it an enforced policy blocks them and the page never hydrates.
   it.each([
