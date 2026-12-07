@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// A restore's repetitions (archive 2.34; spec D55, plan 7d-1b): each comes back under its restored kind as the archive
+// A restore's repetitions (archive 2.34): each comes back under its restored kind as the archive
 // has it, and each restored event keeps its occurrence, whether it was changed on its own, and when it got its kind's
 // schedules. The seeded repetitions go first. A row the database would refuse, which would undo the whole restore, is
 // left out and named in one log line; so is a link that cannot hold. Values and assignees come back re-pointed through

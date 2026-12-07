@@ -233,7 +233,7 @@ describe('audiences through an archive', () => {
     expect(logged).toEqual([])
   })
 
-  // An untouched event follows its repetition (spec §5.1a): restoring the audience it got from it is no person's change.
+  // An untouched event follows its repetition: restoring the audience it got from it is no person's change.
   it('leave an event with its repetition’s audience untouched, and mark one with its own', async () => {
     await roundTrip()
     expect(marks).toEqual({ followed: false, own: true })
@@ -282,7 +282,7 @@ describe('audiences through an archive', () => {
     expect(read.kind).toBe('restricted · here')
   })
 
-  // Nothing private becomes public by a restore (D80): only « Pour qui » opens it.
+  // Nothing private becomes public by a restore: only « Pour qui » opens it.
   it('leave an existing kind’s own audience as it is, the archive’s being for everyone', async () => {
     const read = await roundTrip({
       before: async (tx, congregationId) => {

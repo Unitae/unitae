@@ -6,7 +6,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { getRoleDisplayName } from '~/shared/types/role'
 
 /**
- * What a meeting type's side panel shows on « Types d’évènement » (6b-2b): its own fields, how many programmes use it, the
+ * What a meeting type's side panel shows on « Types d’évènement »: its own fields, how many programmes use it, the
  * schedule templates it uses and those it may come to use (one
  * programme, any duties templates). Null for a type of another congregation.
  */
@@ -20,7 +20,7 @@ export async function getTypePanel(db: TransactionClient, templateId: number, co
     const tag = kindTag(each.kind)
     return { id, title, detail: tag === title ? '' : tag, suggestedBy }
   }
-  // A duties template says whether it is filled in the event form (D59); a programme has its own page (D38).
+  // A duties template says whether it is filled in the event form; a programme has its own page.
   const schedules = page.scheduleTemplates.map(each => {
     const { suggestedBy: _, ...shown } = row(each)
     return each.kind === ScheduleKind.Duty ? { ...shown, inForm: each.inForm } : shown
@@ -58,16 +58,16 @@ export async function getTypePanel(db: TransactionClient, templateId: number, co
       wholeDays,
       durationDays,
     },
-    // The roles the type's own responsible may be (D54): those a schedule template may have.
+    // The roles the type's own responsible may be: those a schedule template may have.
     roles: page.roles,
     storedRole: stored == null ? null : { id: stored.id, label: getRoleDisplayName(stored) },
     eventCount: page.eventCount,
     builtIn,
     schedules,
     candidates,
-    // Its questions (D15, D59, D60); a built-in type takes none.
+    // Its questions; a built-in type takes none.
     fields: builtIn ? [] : await kindFieldsOf(db, templateId, congregationId),
-    // Who its new events are for by default (D81); a built-in type has none.
+    // Who its new events are for by default; a built-in type has none.
     audience: builtIn ? null : await defaultAudience(db, templateId, congregationId),
   }
 }

@@ -142,7 +142,7 @@ describe('handleTemplateAction', () => {
       const result = await handleTemplateAction(
         dbWith('midweek'),
         4,
-        // A tab opened before 6a-1b may still post the old responsible fields: they are ignored.
+        // A tab opened before the responsible moved to the schedule templates may still post the old responsible fields: they are ignored.
         form({ intent: 'update-template', name: 'Semaine', programmeRoleId: '3', serviceRoleId: 'none' }),
         actor,
       )
@@ -170,7 +170,7 @@ describe('handleTemplateAction', () => {
     expect(writes).toEqual(['update 4'])
   })
 
-  it('names the type’s own responsible for a manager, « none » for no one, never for anyone else (D54)', async () => {
+  it('names the type’s own responsible for a manager, « none » for no one, never for anyone else', async () => {
     await handleTemplateAction(
       dbWith('midweek'),
       4,
@@ -231,7 +231,7 @@ describe('handleTemplateAction', () => {
     expect(writes).toEqual([])
   })
 
-  // A type's parts and services are written from « Modèles de planning » (6a-1c): its page takes none of their intents.
+  // A type's parts and services are written from « Modèles de planning »: its page takes none of their intents.
   it.each(['upsert-part', 'delete-part', 'upsert-service-role', 'delete-service-role'])(
     'leaves %s to « Modèles de planning »',
     async intent => {
@@ -240,7 +240,7 @@ describe('handleTemplateAction', () => {
     },
   )
 
-  // « Déplacer les N évènements à venir » went with the type's day (D77): an older page's post does nothing.
+  // « Déplacer les N évènements à venir » went with the type's day: an older page's post does nothing.
   it('does nothing of the move an older page still offers', async () => {
     expect(await handleTemplateAction(dbWith('study'), 4, form({ intent: 'move-meetings' }), MANAGER)).toBeNull()
     expect(writes).toEqual([])
@@ -268,7 +268,7 @@ describe('handleTemplateAction', () => {
     expect(result).toMatchObject({ message: expect.stringContaining('2 récurrences copiées') })
   })
 
-  // The schedule templates it uses (6b-2): the managers', like its other fields since 6a-1c.
+  // The schedule templates it uses: the managers', like its other fields since 6a-1c.
   it('uses, stops using and orders its schedule templates for a manager', async () => {
     const run = (fields: Record<string, string | string[]>) => {
       const formData = new FormData()
@@ -385,7 +385,7 @@ describe('handleTemplateAction', () => {
     expect(await said(MANAGER)).toEqual([m.settings_template_schedules_unnamed()])
   })
 
-  // The kind's own responsible decides which schedules its events start with (D54, D70); the route checked the kind.
+  // The kind's own responsible decides which schedules its events start with; the route checked the kind.
   it('lets the kind’s responsible choose its schedule templates, and a built-in template takes none', async () => {
     await handleTemplateAction(
       dbWith('midweek'),
@@ -404,7 +404,7 @@ describe('handleTemplateAction', () => {
     expect(writes).toEqual([])
   })
 
-  // Its length (D14, D59), the kind's responsible's call too (D70); several days never on a counted kind (D23).
+  // Its length, the kind's responsible's call too; several days never on a counted kind.
   describe('its length', () => {
     it('makes an uncounted kind last whole days, after its other fields, for a manager or its responsible', async () => {
       for (const actor of [MANAGER, RESPONSIBLE]) {
@@ -545,8 +545,8 @@ describe('handleTemplateAction', () => {
     })
   })
 
-  // Who its new events are for (D81), the managers' and the kind's responsible's call, as its other fields are. Opened to
-  // everyone before attendance may count it; made private only after, so that counting it refuses it (D80).
+  // Who its new events are for, the managers' and the kind's responsible's call, as its other fields are. Opened to
+  // everyone before attendance may count it; made private only after, so that counting it refuses it.
   describe('« Pour qui »', () => {
     const some = JSON.stringify({ groups: [5], roles: [], members: [] })
 

@@ -5,7 +5,7 @@ import { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
 import type { Route } from './+types/deletion'
 
-/** What « Supprimer… » says of a type (plan 7d-3b-2), read when its dialog opens: the types' managers', who delete them. */
+/** What « Supprimer… » says of a type, read when its dialog opens: the types' managers', who delete them. */
 export function loader({ params, context }: Route.LoaderArgs) {
   if (!context.get(permissionsContext).has(Permission.CanManageProgramTemplates)) throw redirect('/settings')
   const { timezone: timeZone } = context.get(congregationContext)

@@ -14,7 +14,7 @@ vi.mock('~/shared/domain/roles.server', () => ({
 const { importEventTemplates } = await import('./import-event-templates.server')
 const { EntityIdMap } = await import('./data-transfer.type')
 
-// The kind as written, with its own hours: what the archive said of its recurrence is read from the archive alone (8a-3b).
+// The kind as written, with its own hours: what the archive said of its recurrence is read from the archive alone.
 const WRITTEN = { startTime: '19:00', endTime: '20:45' }
 
 const db = {
@@ -120,7 +120,7 @@ describe('importEventTemplates — attendance', () => {
 describe('importEventTemplates — hours', () => {
   // Before v2.16 the archive had no hours: a restored template kept the hours the congregation it landed in already
   // had (the seeded ones) or got the default 19:00 – 21:00, and the meetings created ahead took those hours.
-  // The kind's own weekday, hours and flag are written by nothing (8a-3b); its recurrence takes them from the archive.
+  // The kind's own weekday, hours and flag are written by nothing; its recurrence takes them from the archive.
   it('answers the weekday and hours an archive carries for each kind, and writes none of them on it', async () => {
     db.eventTemplate.findFirst.mockResolvedValueOnce({ id: 30 }).mockResolvedValueOnce(null)
     readNdjsonFile.mockResolvedValue([
@@ -290,7 +290,7 @@ describe('importEventTemplates — its length (2.32)', () => {
     expect(db.eventTemplate.update.mock.calls[0][0].data).not.toHaveProperty('durationDays')
   })
 
-  // A counted type lasting several days would break the database's rule (D23): it comes back as one day.
+  // A counted type lasting several days would break the database's rule: it comes back as one day.
   it('brings a counted type back as one day, whatever the archive says', async () => {
     db.eventTemplate.findFirst.mockResolvedValue({ id: 30 })
     readNdjsonFile.mockResolvedValue([template({ wholeDays: true, durationDays: 3, attendanceKind: 'midweek' })])

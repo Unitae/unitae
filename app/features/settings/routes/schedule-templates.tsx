@@ -39,7 +39,7 @@ import type { Route } from './+types/schedule-templates'
 
 export const meta: Route.MetaFunction = () => [{ title: m.settings_schedule_templates_meta_title() }]
 
-/** Réglages › « Modèles de planning » (6a-1b, 6a-1c): a schedule template's name, responsible and items. */
+/** Réglages › « Modèles de planning »: a schedule template's name, responsible and items. */
 export function loader({ request, context }: Route.LoaderArgs) {
   if (!context.get(permissionsContext).has(Permission.CanManageProgramTemplates)) throw redirect('/settings')
   return withScopeFromContext(context, async (db, congregationId) => {

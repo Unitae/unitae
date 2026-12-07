@@ -13,7 +13,7 @@ export type TemplateScheduleRow = Pick<ScheduleTemplateView, 'id' | 'title' | 'd
   Partial<Pick<ScheduleTemplateView, 'suggestedBy'>> & {
     /** A candidate it would refuse: unnamed beside the unnamed services template the type uses. */
     unavailable?: 'unnamed'
-    /** A duties template the type uses: whether its duties are filled in the event form (D59). None for a programme. */
+    /** A duties template the type uses: whether its duties are filled in the event form. None for a programme. */
     inForm?: boolean
   }
 
@@ -34,7 +34,7 @@ export function TemplateSchedules({
   editable,
   manager,
 }: {
-  /** The type whose templates these are: the list's action writes it (6b-2b). */
+  /** The type whose templates these are: the list's action writes it. */
   typeId: number
   rows: TemplateScheduleRow[]
   /** The templates it may come to use: a programme one while it uses none, every duties template it does not use. */
@@ -256,7 +256,7 @@ function RowText({ row }: { row: TemplateScheduleRow }) {
 }
 
 /**
- * « Dans le formulaire » (D59), saved at once by its own fetcher: it shows the value asked while saving and is never
+ * « Dans le formulaire », saved at once by its own fetcher: it shows the value asked while saving and is never
  * disabled meanwhile, like « Afficher l’assistance »; several switches save side by side. A reader who may not change
  * the type sees it read-only.
  */

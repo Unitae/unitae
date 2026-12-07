@@ -34,7 +34,7 @@ type Audience = Partial<Record<(typeof AUDIENCES)[number]['column'], number>>
  * left out, named in one log line; a line naming nothing restored is left out with them. A kind with a line takes the
  * archive's default; one without keeps its own, so that a restore opens nothing. One counted midweek or weekend takes
  * none: it is for the whole congregation, and the database refuses it (EventTemplate_restricted_check); its events keep
- * theirs. An event with its repetition's audience stays untouched (§5.1a): it got it from it. An older archive has no file.
+ * theirs. An event with its repetition's audience stays untouched: it got it from it. An older archive has no file.
  */
 export async function importAudiences(
   zip: JsZip,

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// What a meeting type's side panel reads (6b-2b): its own fields, the templates it uses and those it may
+// What a meeting type's side panel reads: its own fields, the templates it uses and those it may
 // come to use (one programme, any duties templates).
 
 vi.mock('~/features/events/index.server', () => ({
@@ -94,7 +94,7 @@ describe('getTypePanel', () => {
     expect(await getTypePanel({} as never, 5, 1)).toBeNull()
   })
 
-  // Its questions (D15, D59, D60), none for a built-in type.
+  // Its questions, none for a built-in type.
   it('reads the type’s questions, and none for the built-in type', async () => {
     const lieu = { id: 1, name: 'Lieu', type: 'text' as const, options: [], showOnDocuments: true }
     vi.mocked(kindFieldsOf).mockResolvedValueOnce([lieu])
@@ -119,7 +119,7 @@ describe('getTypePanel', () => {
     }
   })
 
-  // A stored responsible the list no longer offers shows as it is, so a save keeps it (D54).
+  // A stored responsible the list no longer offers shows as it is, so a save keeps it.
   it('names a stored responsible the list does not offer, and none for one it offers', async () => {
     const stored = { ...page('midweek-meeting', [], []), roles: [{ id: 6, label: 'Prédication' }] }
     const findFirst = vi.fn().mockResolvedValue({ id: 9, key: 'brother', name: null, isBuiltIn: true })
@@ -137,7 +137,7 @@ describe('getTypePanel', () => {
     expect(findFirst).toHaveBeenCalledTimes(1)
   })
 
-  // D59: a duties template says whether its duties are filled in the event form; a programme has its own page (D38).
+  // D59: a duties template says whether its duties are filled in the event form; a programme has its own page.
   it('says of each duties template it uses whether it is in the form, and nothing of the programme', async () => {
     const used = [
       { ...listed(9, 'programme'), inForm: false },
@@ -151,7 +151,7 @@ describe('getTypePanel', () => {
     ])
   })
 
-  // « Pour qui » by default for its new events (D81): what it holds, or everyone; a built-in type has none.
+  // « Pour qui » by default for its new events: what it holds, or everyone; a built-in type has none.
   it('reads who its new events are for, everyone when nothing is set, and nothing for the built-in type', async () => {
     const some = { restricted: true, groups: [2], roles: [], members: [] }
     vi.mocked(getTemplatePage).mockResolvedValue(page('custom-1', [], []) as never)
