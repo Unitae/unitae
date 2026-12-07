@@ -93,6 +93,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Build and push worker image
+        id: build-worker
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -104,6 +105,7 @@ jobs:
           cache-from: type=gha
 
       - name: Build and push migrate image
+        id: build-migrate
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -119,3 +121,13 @@ jobs:
           TAGS: ${{ steps.meta.outputs.tags }}
           DIGEST: ${{ steps.build-and-push.outputs.digest }}
         run: echo "$TAGS" | xargs -I {} cosign sign --yes {}@"$DIGEST"
+
+      # The worker and migrate images are signed by digest the same way as the runtime image: the
+      # signature is per image digest, so one signature covers every tag that points at it.
+      - name: Sign the worker and migrate images
+        env:
+          WORKER_DIGEST: ${{ steps.build-worker.outputs.digest }}
+          MIGRATE_DIGEST: ${{ steps.build-migrate.outputs.digest }}
+        run: |
+          cosign sign --yes "ghcr.io/unitae/unitae/worker@$WORKER_DIGEST"
+          cosign sign --yes "ghcr.io/unitae/unitae/migrate@$MIGRATE_DIGEST"

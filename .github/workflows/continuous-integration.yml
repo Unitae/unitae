@@ -8,6 +8,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Every job only reads the repository and the dependency graph. Nothing here writes to the repository,
+# its packages or its pull requests, so the default token keeps no more than contents: read.
+permissions:
+  contents: read
+
 jobs:
   lint:
     name: Lint
