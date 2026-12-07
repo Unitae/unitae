@@ -51,7 +51,7 @@ import {
 } from './import-territories.server'
 import { importCongregationUserPermissions, importMembers, importUserAccounts } from './import-user-accounts.server'
 import { migrateLegacyUsersNdjson } from './migrate-legacy-users-ndjson.server'
-import { readManifest } from './ndjson-archive'
+import { assertArchiveWithinLimits, readManifest } from './ndjson-archive'
 
 // Importers re-exported for the integration tests; importAbsences and importAttendance are imported from their own.
 export {
@@ -131,6 +131,7 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
   }
 
   const zip = await JsZip.loadAsync(buffer)
+  assertArchiveWithinLimits(zip)
   const manifest = await readManifest(zip)
 
   // v1.x → v2.0 shim: split legacy users.ndjson into members + user-accounts so the rest of runImport reads the v2.0

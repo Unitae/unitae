@@ -1,8 +1,17 @@
 import JsZip from 'jszip'
 import { describe, expect, it } from 'vitest'
-import { fallbackServiceOrders, readManifest, readNdjsonFile, writeNdjsonFile } from './ndjson-archive'
+import {
+  assertArchiveWithinLimits,
+  fallbackServiceOrders,
+  readManifest,
+  readNdjsonFile,
+  writeNdjsonFile,
+} from './ndjson-archive'
 
 const MISSING_MANIFEST_PATTERN = /missing manifest\.json/
+const RATIO_PATTERN = /compression ratio/
+const SIZE_PATTERN = /size/
+const ENTRIES_PATTERN = /entries/
 
 describe('readManifest', () => {
   it('parses manifest.json from the archive', async () => {
@@ -61,5 +70,45 @@ describe('fallbackServiceOrders', () => {
     const orders = fallbackServiceOrders(records, record => record.eventId)
 
     expect(Object.fromEntries(orders)).toEqual({ 1: 0, 3: 5, 9: 10, 5: 0, 7: 5 })
+  })
+})
+
+describe('assertArchiveWithinLimits', () => {
+  it('accepts an ordinary archive', async () => {
+    const zip = new JsZip()
+    zip.file('manifest.json', JSON.stringify({ version: '2.0', entityCounts: {} }))
+    zip.file('data/territories.ndjson', '{"number":"1"}\n'.repeat(1000))
+    const reloaded = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }))
+
+    expect(() => assertArchiveWithinLimits(reloaded)).not.toThrow()
+  })
+
+  it('refuses a zip bomb: a small file that inflates far beyond any real ratio', async () => {
+    const zip = new JsZip()
+    zip.file('data/territories.ndjson', Buffer.alloc(20 * 1024 * 1024, 0), { compression: 'DEFLATE' })
+    const bomb = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }))
+
+    expect(() => assertArchiveWithinLimits(bomb)).toThrow(RATIO_PATTERN)
+  })
+
+  it('refuses an archive whose entries inflate beyond the total size cap, read from the central directory', async () => {
+    const zip = new JsZip()
+    zip.file('data/a.ndjson', 'x')
+    const reloaded = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }))
+    // Claimed sizes, as a crafted central directory could state them: nothing is inflated to find out.
+    for (const file of Object.values(reloaded.files)) {
+      const data = (file as unknown as { _data: { uncompressedSize: number } })._data
+      data.uncompressedSize = 3 * 1024 * 1024 * 1024
+    }
+
+    expect(() => assertArchiveWithinLimits(reloaded)).toThrow(SIZE_PATTERN)
+  })
+
+  it('refuses an archive with too many entries', async () => {
+    const zip = new JsZip()
+    for (let i = 0; i < 50_001; i++) zip.file(`files/${i}.bin`, '')
+    const many = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }))
+
+    expect(() => assertArchiveWithinLimits(many)).toThrow(ENTRIES_PATTERN)
   })
 })

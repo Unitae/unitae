@@ -4,10 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // in the congregation's folder, and an upload that is not an archive is refused before anything is read. Queued jobs
 // and stored files are recorded in memory.
 
-const { queued, uploaded, validation } = vi.hoisted(() => ({
+const { queued, uploaded } = vi.hoisted(() => ({
   queued: [] as { name: string; data: Record<string, unknown> }[],
   uploaded: [] as string[],
-  validation: { fails: false },
 }))
 
 vi.mock('~/features/settings/server/data-transfer-queue.server', () => ({
@@ -17,11 +16,6 @@ vi.mock('~/features/settings/server/data-transfer-queue.server', () => ({
       return { id: 'job-1' }
     }),
   },
-}))
-vi.mock('~/features/settings/server/import-congregation.server', () => ({
-  validateImport: vi.fn(async () => {
-    if (validation.fails) throw new Error('broken archive')
-  }),
 }))
 vi.mock('~/shared/infra/file-storage.server', () => ({
   buildStorageKey: (congregationId: number, feature: string, filename: string) =>
@@ -63,7 +57,6 @@ function upload(name: string): Request {
 beforeEach(() => {
   queued.length = 0
   uploaded.length = 0
-  validation.fails = false
 })
 
 describe('handleDataAction', () => {
@@ -106,22 +99,22 @@ describe('handleDataAction', () => {
     expect(response.headers.get('Location')).toBe('/settings/data')
   })
 
-  it('keeps an uploaded archive and opens the page on what it holds', async () => {
+  it('keeps an uploaded archive and queues its check in the worker, opening the page on that check', async () => {
     const response = await settle(() => handleDataAction(upload('backup.unitae'), ADMIN))
     expect(uploaded).toHaveLength(1)
     expect(uploaded[0]).toMatch(UPLOADED_KEY)
+    expect(queued).toEqual([
+      { name: 'validate', data: { type: 'validate', congregationId: 1, userId: 7, storageKey: uploaded[0] } },
+    ])
     const archive = uploaded[0]?.slice('1/imports/'.length, -'.unitae'.length)
-    expect(response.headers.get('Location')).toBe(`/settings/data?import=${archive}`)
+    expect(response.headers.get('Location')).toBe(`/settings/data?import=${archive}&check=job-1`)
   })
 
-  it('refuses a file that is not an archive, and one that cannot be read', async () => {
+  it('refuses a file that is not an archive before anything is stored or checked', async () => {
     const notArchive = await settle(() => handleDataAction(upload('backup.zip'), ADMIN))
     expect(uploaded).toEqual([])
+    expect(queued).toEqual([])
     expect(notArchive.headers.get('Location')).toBe('/settings/data')
-
-    validation.fails = true
-    const broken = await settle(() => handleDataAction(upload('backup.unitae'), ADMIN))
-    expect(broken.headers.get('Location')).toBe('/settings/data')
   })
 })
 

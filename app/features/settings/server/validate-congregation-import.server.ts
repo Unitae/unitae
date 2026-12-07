@@ -5,7 +5,7 @@ import { getFileBuffer } from '~/shared/infra/file-storage.server'
 import { legacyPresetWarnings } from '../archive-warnings'
 import { type ImportConflict, type ImportSummary, SUPPORTED_ARCHIVE_VERSIONS } from './data-transfer.type'
 import { migrateLegacyUsersNdjson } from './migrate-legacy-users-ndjson.server'
-import { readManifest, readNdjsonFile } from './ndjson-archive'
+import { assertArchiveWithinLimits, readManifest, readNdjsonFile } from './ndjson-archive'
 
 /**
  * Validates a .unitae archive without writing any data.
@@ -18,6 +18,7 @@ export async function validateImport(storageKey: string, congregationId: number)
   }
 
   const zip = await JsZip.loadAsync(buffer)
+  assertArchiveWithinLimits(zip)
   const manifest = await readManifest(zip)
 
   if (!(SUPPORTED_ARCHIVE_VERSIONS as readonly string[]).includes(manifest.version)) {

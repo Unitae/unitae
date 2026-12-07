@@ -14,6 +14,13 @@ export const dataTransferQueue = new Queue(QUEUE_NAMES.dataTransfer, {
 
 export type DataTransferJobData =
   | {
+      // Reads an uploaded archive and reports what it holds: runs in the worker, not in the web request.
+      type: 'validate'
+      congregationId: number
+      userId: number
+      storageKey: string
+    }
+  | {
       type: 'export'
       congregationId: number
       userId: number

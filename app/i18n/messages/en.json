@@ -6434,6 +6434,7 @@
     "settings_data_conflict_update": "Updated",
     "settings_data_import_start": "Start the import",
     "settings_data_import_expired": "This archive is no longer available: upload it again.",
+    "settings_data_import_checking": "Checking the archive… This page updates by itself.",
     "settings_data_failed_details": "Technical detail",
     "settings_data_done": "Close",
     "audit_log_action_two_factor_enabled": "Two-step verification turned on",

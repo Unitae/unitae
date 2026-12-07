@@ -1,6 +1,39 @@
 import type JsZip from 'jszip'
 import type { ManifestJson } from './data-transfer.type'
 
+// Limits checked from the zip's central directory, before anything is inflated: a crafted archive can claim
+// any sizes, so they are read only to refuse, never trusted to allocate. A real archive holds a few dozen
+// NDJSON files and its board PDFs, and compresses by a few times at most.
+export const MAX_ARCHIVE_ENTRIES = 50_000
+export const MAX_ARCHIVE_UNCOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024
+export const MAX_COMPRESSION_RATIO = 100
+const RATIO_CHECK_MIN_BYTES = 1024 * 1024
+
+interface CentralDirectoryEntry {
+  uncompressedSize: number
+  compressedSize: number
+}
+
+/** Refuses an archive that would inflate past the entry, size or ratio caps. Throws; reads no entry content. */
+export function assertArchiveWithinLimits(zip: JsZip): void {
+  const entries = Object.values(zip.files).filter(file => !file.dir)
+  if (entries.length > MAX_ARCHIVE_ENTRIES) {
+    throw new Error(`Invalid archive: too many entries (${entries.length})`)
+  }
+
+  let total = 0
+  for (const file of entries) {
+    const { uncompressedSize, compressedSize } = (file as unknown as { _data: CentralDirectoryEntry })._data
+    total += uncompressedSize
+    if (total > MAX_ARCHIVE_UNCOMPRESSED_BYTES) {
+      throw new Error('Invalid archive: uncompressed size above the limit')
+    }
+    if (uncompressedSize >= RATIO_CHECK_MIN_BYTES && uncompressedSize > compressedSize * MAX_COMPRESSION_RATIO) {
+      throw new Error(`Invalid archive: compression ratio above the limit (${file.name})`)
+    }
+  }
+}
+
 export async function readManifest(zip: JsZip): Promise<ManifestJson> {
   const manifestFile = zip.file('manifest.json')
   if (!manifestFile) {
