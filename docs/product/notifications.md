@@ -11,16 +11,29 @@ Unitae sends email notifications to keep congregation members informed about eve
 | **Document deletion**        | A document is removed from the board                                             | Members with Board Validator      | Instant (cancels pending "new document" or "updated" notifications) |
 | **Document expiring soon**   | Board documents are approaching their visibility end date                        | Members with Board Validator      | Instant                                                             |
 | **Open data sync completed** | The open-data import finishes                                                    | The member who triggered the sync | Instant                                                             |
-| **Programme assignment**     | A publisher is assigned to a programme part or service role on a released event  | The assigned publisher            | 30 minutes                                                          |
-| **Programme un-assignment**  | A publisher is removed from a programme part or service role on a released event | The un-assigned publisher         | Instant (cancels a pending "assignment" if not yet sent)            |
+| **Programme assignment**     | A person is assigned to a part or a duty of a published schedule, or a group's duty is published | The assigned person; for a group, its overseer and assistant | 30 minutes                                                          |
+| **Programme un-assignment**  | A person is removed from a part or a duty of a published schedule, or a schedule is withdrawn | The un-assigned person | Instant (cancels a pending "assignment" if not yet sent)            |
+| **Assignments cancelled**    | A repetition is stopped, or an event type is deleted                              | Each person losing published assignments | Instant, one e-mail per person                                      |
 
 All types respect user notification preferences and can be individually toggled off.
 
-### Draft events don't notify
+### Drafts don't notify
 
-Programme events start as [drafts](events.md#draft-and-released-events). While draft, adding, editing, or removing an assignment sends **no email** — the schedule is still being built. When the programme manager releases the event, one assignment notification fires for each current assignee.
+A schedule starts as a [draft](events.md#schedules). While a schedule is a draft, adding, editing or removing an assignment on it
+sends **no email**: it is still being built. When the programme manager publishes the schedule, one assignment notification
+goes to each current assignee. Publishing a schedule tells only its own assignees; the other schedules of the same event stay
+silent.
 
-The 30-minute debounce on assignment notifications is a **safety net** for accidental releases: a manager who releases the wrong event has 30 minutes to un-release before any email leaves. Un-releasing cancels the pending emails. Publishers who already received a notification (release + 30 min) keep it — Unitae doesn't send a follow-up "never mind" email.
+Meetings made by a repetition follow the same rule. Their duties are published when the repetition fills them entirely, and
+each person the repetition names is told once, when it is saved. A change to a repetition tells the people who gain or lose a
+published assignment, and nobody else.
+
+The 30-minute delay on assignment notifications is a **safety net** for accidental publishing: a manager who publishes the
+wrong schedule has 30 minutes to withdraw it before any email leaves. Withdrawing cancels the pending emails. People who already
+received a notification keep it: Unitae doesn't send a follow-up "never mind" email.
+
+When a repetition is stopped, or an event type is deleted, each person who loses published assignments receives a single
+"assignments cancelled" email with the dates concerned. Nothing is sent when a repetition's end is moved or removed.
 
 ## How Debouncing Works
 

@@ -6,9 +6,10 @@ Every member can subscribe to their own programme assignments and absences from 
 
 - Programme part assignments where the member is the speaker or the reader
 - Service role assignments where the member is the assignee
-- Days off the member has recorded
+- Absences the member has recorded
+- Events the member is in the audience of, such as a meeting for their group
 
-Only assignments on [released](events.md#draft-and-released-events) events appear in the feed. An assignment on a draft event stays invisible until the programme manager publishes the event — at which point the calendar app picks it up on its next refresh.
+Only assignments on [published schedules](events.md#schedules) appear in the feed. An assignment on a draft schedule stays invisible until the programme manager publishes the schedule — at which point the calendar app picks it up on its next refresh.
 
 The feed contains all future events plus events from the last three months. Anything older is dropped to keep calendar apps responsive.
 
@@ -48,5 +49,5 @@ Any member with an active account can use this feature for themselves — no spe
 
 ## Related
 
-- [Events](events.md) — How programme assignments and days off feed into the calendar
+- [Events](events.md) — How programme assignments and absences feed into the calendar
 - [Security](security.md) — How tokens and personal data are protected

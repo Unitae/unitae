@@ -26,7 +26,7 @@ The display board is a digital notice board where congregation administrators ca
 - **Highlighting** — Pin important documents to a distinct "Featured" section at the top of the board
 - **Status badges** — New, Unread, and Updated badges on document thumbnails to communicate freshness at a glance
 - **View tracking** — See which members have viewed each document
-- **Dynamic documents** — Live views of publisher groups, pioneer lists, and meeting programmes alongside uploaded PDFs, with preview summaries on cards
+- **Dynamic documents** — Live views of publisher groups, pioneer lists, meeting programmes, event lists, duty tables and weekly agendas alongside uploaded PDFs, with preview summaries on cards
 - **In-app PDF viewer** — Embedded viewer that works on all major browsers and on mobile devices
 - **File replacement & versioning** — Replace a document's PDF while preserving previous versions
 - **Thumbnails** — Auto-generated first-page preview thumbnails for PDF documents
@@ -69,16 +69,22 @@ See [Publishers](publishers.md) for details.
 
 ## Events & Programme Management
 
-Manage congregation meeting programmes, event scheduling, and publisher assignments.
+Manage the congregation's calendar and what is prepared for it: meetings, duties and the people assigned to them.
 
-- **Programme templates** — Define meeting structures (parts + service roles) with recurring weekdays. Ships with midweek, weekend, and memorial defaults
-- **Parallel parts (rooms)** — Declare the rooms of a programme template once, then hold a part in several of them at the same time (e.g., "Main hall" and "Children"), each room with its own speaker. The board and its PDF draw the part once, with a line per room. See [Events](events.md#rooms)
-- **Event generation** — Auto-generate events from templates, or create one-time events from templates or freeform. Events are listed from the start of the current month onward
-- **Draft and released events** — New events start as drafts so programme organizers can build the schedule privately. Drafts stay off the display board, calendar feeds, and dashboards; releasing publishes the event and sends assignment emails (with a 30-minute safety net for accidental releases). Un-releasing hides the event again and cancels not-yet-sent emails
-- **Publisher assignments** — Assign speakers, readers, and service roles with a dynamic info card showing availability, conflicts, and rotation history
-- **Conflict detection** — Days-off conflicts flag assignments in real time and retroactively; unresolved conflicts block the release of a draft event until fixed
-- **Per-template responsibility** — Delegate programme management to specific elders without granting the full Program Manager permission
-- **Days off** — Members record their upcoming absences so programme organizers can plan accordingly
+- **Event types** — What a kind of event is (midweek meeting, Memorial, cleaning week): its length, default times, custom fields, colour and the schedules it starts with
+- **Repetitions** — A weekly rhythm for an event type (its weekday, hours and the days it is in force); each repetition creates its events two months ahead
+- **Multi-day and whole-day events** — A cleaning week, a convention or a visit, from Monday to Sunday
+- **Schedules** — The programme and any number of duty schedules for one event, each a draft or published on its own
+- **Schedule templates** — Shared models of a programme or a duty schedule, with their parts or duties, reused across event types
+- **Custom fields** — Place, room, format and similar answers, shown on the board's documents, on screen and on paper
+- **Audiences** — An event for everyone, or for chosen publisher groups, roles and people
+- **Publisher assignments** — Assign speakers, readers, duties, publisher groups or free text, with a card showing availability, conflicts and rotation history
+- **Parallel parts (rooms)** — Hold a part in several rooms at the same time, each with its own speaker. See [Events](events.md#rooms)
+- **Publishing** — Schedules start as drafts; publishing one tells its assignees only. Events themselves are always visible to the people they are for
+- **Event documents** — The event list, a table of duties by week and a weekly agenda, as printable board documents. See [Display Board](display-board.md#event-documents)
+- **Conflict detection** — Absences flag assignments in real time and retroactively, and block an assignment made during an absence
+- **Responsibility delegated** — A person in charge for a schedule template fills and publishes its schedules, and a person in charge for an event type creates its events, without the full programme permission
+- **Absences** — Members record their upcoming absences so programme organizers can plan accordingly
 - **External speakers** — Maintain a registry of guest speakers (with congregation, phone, notes) and pick from it when assigning a programme part — kept separate from regular publishers
 - **Personal calendar feed** — Each member can subscribe to their own assignments and absences from any calendar app (Apple Calendar, Google Calendar, Outlook…) via a private iCalendar URL managed from My account → Profile. See [Calendar Feed](calendar-feed.md)
 
@@ -110,7 +116,7 @@ Configure the congregation and manage users.
 
 - **General** — The congregation's name, language, time zone and password rules
 - **Publishers** — Pioneer goals per service year, and the continuous auxiliary pioneer option
-- **Programme templates and part types** — The meetings that repeat, each edited as one page like the event editor, and the kinds of part they are made of
+- **Event types, schedule templates and part types** — What each kind of event is, the schedules it starts with, the parts and duties those schedules hold, and the kinds of part
 - **Territory settings** — Allowed postal codes for open data sync, assignment durations, who may take each territory kind, phone territory toggle
 - **Users** — Create, edit, and deactivate user accounts, give them roles, and see each account's state
 - **Roles and permissions** — What each role allows; roles themselves are created and given from the organigram
