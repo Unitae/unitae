@@ -48,5 +48,7 @@ export async function acceptTotpStep(db: TransactionClient, userId: number, step
     where: { id: userId, OR: [{ twoFactorLastStep: null }, { twoFactorLastStep: { lt: step } }] },
     data: { twoFactorLastStep: step },
   })
-  return spent.count === 1
+  if (spent.count === 1) return true
+  logger.warn('TOTP step already used', { userId, step })
+  return false
 }
