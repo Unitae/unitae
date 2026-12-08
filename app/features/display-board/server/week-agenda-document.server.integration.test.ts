@@ -222,8 +222,8 @@ describe('weekAgendaDocument', () => {
     const sunday = screen.days.find(day => day.weekDay === 0)?.parts.morning?.[0]
     expect(sunday).toMatchObject({ kind: 'groups' })
     expect(sunday?.kind === 'groups' && sunday.groups.map(group => [group.name, group.mine])).toEqual([
-      ['Nord', true],
-      ['Sud', false],
+      ['NORD', true],
+      ['SUD', false],
     ])
     const paper = await plan()
     const printed = paper.days.find(day => day.weekDay === 0)?.parts.morning?.[0]

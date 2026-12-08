@@ -326,7 +326,12 @@ function groupEntry(
     if (rule.audience.kind !== 'groups') continue
     const detail = detailOf(rule)
     for (const group of rule.audience.groups) {
-      groups.push({ ...detail, id: group.id, name: group.name, mine: viewer.screen && viewer.groupId === group.id })
+      groups.push({
+        ...detail,
+        id: group.id,
+        name: formatGroupName(group.name),
+        mine: viewer.screen && viewer.groupId === group.id,
+      })
     }
   }
   groups.sort((a, b) => a.name.localeCompare(b.name))

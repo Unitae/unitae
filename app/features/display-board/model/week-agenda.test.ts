@@ -164,15 +164,15 @@ describe('planWeekAgenda', () => {
 
   it('collapses one repetition per group into a group cell, marking the reader’s group on screen only', () => {
     const groups = [
-      rule({ id: 7, weekDay: 0, audience: { kind: 'groups', groups: [{ id: 10, name: 'CENTRE' }] } }),
-      rule({ id: 8, weekDay: 0, audience: { kind: 'groups', groups: [{ id: 11, name: 'EST' }] } }),
+      rule({ id: 7, weekDay: 0, audience: { kind: 'groups', groups: [{ id: 10, name: 'Groupe Centre' }] } }),
+      rule({ id: 8, weekDay: 0, audience: { kind: 'groups', groups: [{ id: 11, name: 'Groupe Est' }] } }),
     ]
     const screen = planWeekAgenda(input(groups, { viewer: { screen: true, groupId: 10, canAct: false } }))
     const cell = screen.days.find(day => day.weekDay === 0)?.parts.morning?.[0]
     expect(cell).toMatchObject({ kind: 'groups', common: { time: '09:30' } })
     expect(cell?.kind === 'groups' && cell.groups.map(g => [g.name, g.mine])).toEqual([
-      ['CENTRE', true],
-      ['EST', false],
+      ['GROUPE CENTRE', true],
+      ['GROUPE EST', false],
     ])
     const paper = planWeekAgenda(input(groups))
     const printed = paper.days.find(day => day.weekDay === 0)?.parts.morning?.[0]
