@@ -2,7 +2,7 @@ import { parseWithZod } from '@conform-to/zod/v4'
 import { Status, type StatusTone } from '@unitae/ui'
 import { Eye, MoreHorizontal } from 'lucide-react'
 import { useCallback, useState } from 'react'
-import { data, Link, redirect } from 'react-router'
+import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from 'react-router'
 import type { Prisma } from '~/database/generated/client'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { type DisplayState, displayState } from '~/features/display-board/model/display-state'
@@ -14,10 +14,11 @@ import { loadDynamicForm } from '~/features/display-board/server/dynamic-form.qu
 import { updateDynamicDocument } from '~/features/display-board/server/update-dynamic-document.server'
 import { BOARD_WEB_FONTS_HREF } from '~/features/display-board/ui/dynamic/board-web-fonts'
 import { DynamicDocumentForm } from '~/features/display-board/ui/forms/DynamicDocumentForm'
+import { isPreviewAnswer } from '~/features/display-board/ui/forms/use-live-preview'
 import { DeleteBoardItemDialog } from '~/features/display-board/ui/manage/DeleteBoardItemDialog'
 import { stateText } from '~/features/display-board/ui/manage/StateLabel'
 import { eventViewerOf } from '~/features/events/index.server'
-import { HelpEntryButton } from '~/features/help'
+import { HelpEntryButton, onlyHelpPanelChanged } from '~/features/help'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -40,7 +41,11 @@ export const meta: Route.MetaFunction = ({ loaderData }) => [
   { title: `${loaderData?.document.title ?? m.board_dynamic_edit_meta_title()} - Unitae` },
 ]
 
-export { skipRevalidationForHelpPanel as shouldRevalidate } from '~/features/help'
+export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
+  if (isPreviewAnswer(args)) return false
+  if (onlyHelpPanelChanged(args)) return false
+  return args.defaultShouldRevalidate
+}
 
 // The typeface samples and the preview are set in the board's faces.
 export const links: Route.LinksFunction = () => [{ rel: 'stylesheet', href: BOARD_WEB_FONTS_HREF }]

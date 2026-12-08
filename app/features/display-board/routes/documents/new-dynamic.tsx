@@ -1,7 +1,7 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { Calendar, CalendarDays, ChevronRight, Network, Star, Table2, Users } from 'lucide-react'
 import { useCallback } from 'react'
-import { data, Link, redirect } from 'react-router'
+import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from 'react-router'
 import type { Prisma } from '~/database/generated/client'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { fromDisplayWindow, toDisplayWindow } from '~/features/display-board/model/display-window'
@@ -14,8 +14,9 @@ import { isSectionOfCongregation } from '~/features/display-board/server/documen
 import { listDynamicChoices, loadDynamicForm } from '~/features/display-board/server/dynamic-form.queries'
 import { BOARD_WEB_FONTS_HREF } from '~/features/display-board/ui/dynamic/board-web-fonts'
 import { DynamicDocumentForm } from '~/features/display-board/ui/forms/DynamicDocumentForm'
+import { isPreviewAnswer } from '~/features/display-board/ui/forms/use-live-preview'
 import { eventViewerOf } from '~/features/events/index.server'
-import { HelpEntryButton } from '~/features/help'
+import { HelpEntryButton, onlyHelpPanelChanged } from '~/features/help'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -35,7 +36,11 @@ import type { Route } from './+types/new-dynamic'
 
 export const meta: Route.MetaFunction = () => [{ title: `${m.board_new_dynamic_title()} - Unitae` }]
 
-export { skipRevalidationForHelpPanel as shouldRevalidate } from '~/features/help'
+export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
+  if (isPreviewAnswer(args)) return false
+  if (onlyHelpPanelChanged(args)) return false
+  return args.defaultShouldRevalidate
+}
 
 export const links: Route.LinksFunction = () => [{ rel: 'stylesheet', href: BOARD_WEB_FONTS_HREF }]
 

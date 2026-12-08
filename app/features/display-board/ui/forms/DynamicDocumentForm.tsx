@@ -1,7 +1,7 @@
 import { getFormProps, getInputProps, type SubmissionResult, useForm } from '@conform-to/react'
 import { parseWithZod } from '@conform-to/zod/v4'
 import { Callout, FormSection } from '@unitae/ui'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Form, Link } from 'react-router'
 import type { BoardAppearance } from '~/features/display-board/model/board-appearance'
 import type { DisplayWindowInput } from '~/features/display-board/model/display-window'
@@ -16,6 +16,7 @@ import { TableConfigFields } from '~/features/display-board/ui/dynamic/TableConf
 import { WeekAgendaConfigFields } from '~/features/display-board/ui/dynamic/WeekAgendaConfigFields'
 import { AppearancePreview } from '~/features/display-board/ui/forms/AppearancePreview'
 import { DisplayFields } from '~/features/display-board/ui/forms/DisplayFields'
+import { useLivePreview } from '~/features/display-board/ui/forms/use-live-preview'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { FormSaveBar } from '~/shared/ui/FormSaveBar'
@@ -91,6 +92,16 @@ export function DynamicDocumentForm({
 }: DynamicDocumentFormProps) {
   const isNew = id == null
   const { ref, changes } = useFormChanges()
+  const [formElement, setFormElement] = useState<HTMLFormElement | null>(null)
+  const attachForm = useCallback(
+    (element: HTMLFormElement | null) => {
+      ref(element)
+      setFormElement(element)
+    },
+    [ref],
+  )
+  // The data as the choices now held give it: the saved data while nothing differs from what was saved.
+  const preview = useLivePreview({ form: formElement, documentId: id, saved: data })
   useEffect(() => onDirtyChange?.(changes > 0), [changes, onDirtyChange])
   useFocusError(lastResult)
   const [form, fields] = useForm({
@@ -103,6 +114,8 @@ export function DynamicDocumentForm({
   // A refused choice of schedules has no field to focus: its message is brought into view instead.
   const contentError = useRef<HTMLDivElement>(null)
   const contentErrors = fields.dynamicConfig.errors?.join(' ')
+  // The refusal of the saved choice, whether or not conform has a field for it: the list it sends back names it.
+  const configError = fields.dynamicConfig.errors?.[0] ?? lastResult?.error?.dynamicConfig?.[0]
   useEffect(() => {
     if (contentErrors == null) return
     contentError.current?.scrollIntoView({ block: 'center' })
@@ -114,7 +127,7 @@ export function DynamicDocumentForm({
   return (
     // The preview sticks to the top as the form scrolls: the shell needs to know.
     <div className="flex items-start gap-10" data-sticky-content="">
-      <Form method="post" {...getFormProps(form)} ref={ref} className="flex min-w-0 flex-1 flex-col pb-24">
+      <Form method="post" {...getFormProps(form)} ref={attachForm} className="flex min-w-0 flex-1 flex-col pb-24">
         <FormSection title={m.board_form_document_title()} description={m.board_form_document_description()}>
           <div className="col-span-full flex flex-col gap-2">
             <Label htmlFor={fields.title.id}>{m.board_form_title_label()}</Label>
@@ -167,27 +180,19 @@ export function DynamicDocumentForm({
             <EventsListConfigFields kinds={kinds} storedConfig={defaults.dynamicConfig} />
           </FormSection>
         )}
+        {/* A table and an agenda show their refusal on the field it concerns, not in a callout above. */}
         {type === DynamicType.Table && (
           <FormSection title={m.board_table_content_title()} description={m.board_table_content_description()}>
-            {fields.dynamicConfig.errors && (
-              <div ref={contentError} tabIndex={-1} className="col-span-full outline-none">
-                <Callout tone="danger" role="alert" title={fields.dynamicConfig.errors[0]} />
-              </div>
-            )}
             <TableConfigFields
               kinds={kinds.map(kind => ({ ...kind, schedules: kind.schedules ?? [] }))}
               storedConfig={defaults.dynamicConfig}
+              error={configError}
             />
           </FormSection>
         )}
         {type === DynamicType.Week && (
-          <FormSection title={m.board_form_content_title()} description={m.board_form_content_description()}>
-            {fields.dynamicConfig.errors && (
-              <div ref={contentError} tabIndex={-1} className="col-span-full outline-none">
-                <Callout tone="danger" role="alert" title={fields.dynamicConfig.errors[0]} />
-              </div>
-            )}
-            <WeekAgendaConfigFields kinds={kinds} storedConfig={defaults.dynamicConfig} />
+          <FormSection title={m.board_week_content_title()} description={m.board_week_content_description()}>
+            <WeekAgendaConfigFields kinds={kinds} storedConfig={defaults.dynamicConfig} error={configError} />
           </FormSection>
         )}
         <FormSection title={m.board_appearance_title()} description={m.board_form_appearance_description()}>
@@ -216,15 +221,17 @@ export function DynamicDocumentForm({
           </FormSaveBar>
         )}
       </Form>
-      <div className="sticky top-6 w-[440px] shrink-0 max-xl:hidden">
+      <div className="sticky top-6 w-[480px] shrink-0 max-xl:hidden">
         <AppearancePreview
-          data={data}
+          data={preview.data}
+          status={preview.status}
           appearance={appearance}
           title={title}
           congregationName={congregationName}
           now={now}
           timeZone={timeZone}
           pdfUrl={id == null ? null : `/board/dynamic/${id}/pdf`}
+          unsaved={changes > 0}
         />
       </div>
     </div>

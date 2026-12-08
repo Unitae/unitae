@@ -314,7 +314,12 @@ describe('the dynamic document PDF loader', () => {
 
     expect(response.status).toBe(200)
     expect(builtSheet().data).toEqual(data)
-    expect(builtSheet().appearance).toEqual({ typeface: 'fira', accent: 'teal', layout: expect.any(String) })
+    expect(builtSheet().appearance).toEqual({
+      typeface: 'fira',
+      accent: 'teal',
+      layout: expect.any(String),
+      options: {},
+    })
     expect(builtSheet().options).toMatchObject({ title: 'Mon Document' })
     expect(renderPdfResponse).toHaveBeenCalledWith(SHEET, 'mon document.pdf', { demo: false })
   })
@@ -345,7 +350,7 @@ describe('the dynamic document PDF loader', () => {
 
     await download()
 
-    expect(builtSheet().appearance).toEqual({ typeface: 'serif', accent: 'wine', layout: 'bands' })
+    expect(builtSheet().appearance).toEqual({ typeface: 'serif', accent: 'wine', layout: 'bands', options: {} })
   })
 
   it('prints a document never given a look in the defaults', async () => {
@@ -357,7 +362,7 @@ describe('the dynamic document PDF loader', () => {
 
     await download()
 
-    expect(builtSheet().appearance).toEqual({ typeface: 'fira', accent: 'teal', layout: 'leader' })
+    expect(builtSheet().appearance).toEqual({ typeface: 'fira', accent: 'teal', layout: 'leader', options: {} })
   })
 
   it('prints the congregation’s display name, not the raw provisioning name', async () => {

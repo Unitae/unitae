@@ -171,6 +171,9 @@ function sameJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(sorted(a)) === JSON.stringify(sorted(b))
 }
 
+/** The types whose form must choose something before it can be saved. */
+const CHOICE_REQUIRED = new Set<string>(['events-list', 'table', 'week'])
+
 /**
  * A dynamic document's configuration as its form submitted it. A programme's is taken only in the schedule-choice shape its form
  * writes, and only when it reads back as sent: anything else is refused (the document keeps nothing it didn't choose,
@@ -192,9 +195,19 @@ export function submittedDynamicConfig(
     }
   | {
       ok: false
-      reason: 'not-json' | 'not-chosen-schedules' | 'does-not-read-back' | 'not-events-list' | 'not-table' | 'not-week'
+      reason:
+        | 'nothing-chosen'
+        | 'not-json'
+        | 'not-chosen-schedules'
+        | 'does-not-read-back'
+        | 'not-events-list'
+        | 'not-table'
+        | 'not-week'
     } {
-  if (!raw) return { ok: true, config: undefined }
+  // A type that prints its choice cannot be saved without it: an agenda, a table or a list with nothing chosen would
+  // print a document with nothing to say.
+  if (!raw)
+    return CHOICE_REQUIRED.has(dynamicType) ? { ok: false, reason: 'nothing-chosen' } : { ok: true, config: undefined }
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)

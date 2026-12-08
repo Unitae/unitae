@@ -61,6 +61,7 @@ export default [
         route('/:dynamicId/pdf', 'features/display-board/routes/dynamic/pdf.tsx'),
         route('/:dynamicId/edit', 'features/display-board/routes/dynamic/edit.tsx'),
         route('/:dynamicId/delete', 'features/display-board/routes/dynamic/delete.tsx'),
+        route('preview', 'features/display-board/routes/dynamic/preview.tsx'),
       ]),
       ...prefix('documents', [
         index('features/display-board/routes/documents/list.tsx'),

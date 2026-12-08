@@ -1,16 +1,14 @@
 import type { Prisma } from '~/database/generated/client'
+import { newDocumentAppearance } from '~/features/display-board/model/board-appearance'
 import { DynamicType, isDynamicType } from '~/features/display-board/model/dynamic-document.type'
 import { initialSelection, selectionConfig } from '~/features/display-board/model/programme-selection'
 import { parseAppearance } from '~/features/display-board/schemas/appearance.schema'
 import { readStoredProgrammeConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import { countHighlighted, listSectionChoices } from '~/features/display-board/server/document-form.queries'
-import {
-  getDynamicDocumentData,
-  listAvailableDynamicTypes,
-} from '~/features/display-board/server/dynamic-documents.server'
+import { listAvailableDynamicTypes } from '~/features/display-board/server/dynamic-documents.server'
+import { previewDocumentData } from '~/features/display-board/server/dynamic-preview.server'
 import { programmeScheduleChoices } from '~/features/display-board/server/programme-schedule-choices.queries'
-import { withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
-import { type EventViewer, getTemplates, NO_ACCOUNT } from '~/features/events/index.server'
+import { type EventViewer, getTemplates } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -89,7 +87,11 @@ async function eventKindChoices(db: TransactionClient, congregationId: number) {
   return kinds.map(kind => ({
     id: kind.id,
     name: kind.name,
-    duties: kind.scheduleTemplates.map(link => link.scheduleTemplate),
+    // An unnamed schedule reads by the name of the type it is suggested to: there is no other name for it.
+    duties: kind.scheduleTemplates.map(link => ({
+      id: link.scheduleTemplate.id,
+      name: link.scheduleTemplate.name ?? kind.name,
+    })),
   }))
 }
 
@@ -171,19 +173,18 @@ export async function loadDynamicForm(
         dynamicConfig: existing.dynamicConfig,
       }
     : newDocument(type, target, sections[0]?.id ?? 0, now, templates)
-  const data = await withServiceSchedules(
+  // As it prints: the events for everyone.
+  const data = await previewDocumentData(
     db,
-    // As it prints: the events for everyone.
-    await getDynamicDocumentData(db, type, document.ref, congregationId, NO_ACCOUNT, {
-      showServices: document.showServices,
-      dynamicConfig: document.dynamicConfig,
-    }),
     congregationId,
+    { type, ref: document.ref, showServices: document.showServices },
+    document.dynamicConfig,
   )
 
   return {
     document,
-    appearance: parseAppearance(type, existing?.appearance ?? null),
+    // A stored appearance reads as it was saved; a new document starts from the new-document default.
+    appearance: existing ? parseAppearance(type, existing.appearance) : newDocumentAppearance(type),
     sections,
     templates,
     kinds,

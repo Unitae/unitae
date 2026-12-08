@@ -8,6 +8,18 @@ describe('readAppearanceOverride', () => {
     expect(readAppearanceOverride(params)).toEqual({ typeface: 'serif', accent: 'wine', layout: 'bands' })
   })
 
+  it('reads the layout options a preview address carries', () => {
+    const params = new URLSearchParams('typeface=fira&accent=teal&layout=grid&emptyCells=grey&header=band')
+
+    expect(readAppearanceOverride(params)).toEqual({
+      typeface: 'fira',
+      accent: 'teal',
+      layout: 'grid',
+      emptyCells: 'grey',
+      header: 'band',
+    })
+  })
+
   it('gives nothing when the address carries none, so the saved one applies', () => {
     expect(readAppearanceOverride(new URLSearchParams('eventId=4'))).toBeNull()
   })

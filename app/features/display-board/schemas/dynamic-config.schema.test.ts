@@ -94,6 +94,13 @@ describe('submittedDynamicConfig', () => {
     expect(submittedDynamicConfig('programme', '{nope')).toEqual({ ok: false, reason: 'not-json' })
   })
 
+  it('refuses a table, an agenda or a list sent with nothing chosen: they cannot print without a choice', () => {
+    for (const type of ['table', 'week', 'events-list']) {
+      expect(submittedDynamicConfig(type, '')).toEqual({ ok: false, reason: 'nothing-chosen' })
+      expect(submittedDynamicConfig(type, undefined)).toEqual({ ok: false, reason: 'nothing-chosen' })
+    }
+  })
+
   it('takes nothing when nothing was sent, and another type’s configuration as it is', () => {
     expect(submittedDynamicConfig('programme', undefined)).toEqual({ ok: true, config: undefined })
     expect(submittedDynamicConfig('organigram', '{"anything":1}')).toEqual({ ok: true, config: { anything: 1 } })
