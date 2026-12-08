@@ -19,6 +19,7 @@ Um documento dinâmico é construído com os dados da congregação: muda sozinh
 - **Pioneiros**: os pioneiros atuais, por tipo.
 - **Organigrama**: as responsabilidades da congregação, cargo a cargo.
 - **Lista de eventos**: os eventos de tipos escolhidos, por tipo e por data, com as respetivas respostas. Veja o artigo « Como acrescento uma lista de eventos ao quadro de anúncios? ».
+- **Escala rotativa**: quem assegura cada tarefa de um planeamento, semana após semana, uma coluna por grupo ou por tarefa. Veja o artigo « Como acrescentar uma escala rotativa ao quadro de avisos? ».
 
 Um tipo só é proposto se a congregação tiver esses dados: grupos, pioneiros, um organigrama. Os grupos, os pioneiros e o organigrama só se adicionam uma vez; se já estiverem no quadro, a linha indica **Já adicionado · Abrir**.
 

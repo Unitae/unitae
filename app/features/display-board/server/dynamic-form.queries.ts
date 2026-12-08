@@ -8,6 +8,7 @@ import { countHighlighted, listSectionChoices } from '~/features/display-board/s
 import { listAvailableDynamicTypes } from '~/features/display-board/server/dynamic-documents.server'
 import { previewDocumentData } from '~/features/display-board/server/dynamic-preview.server'
 import { programmeScheduleChoices } from '~/features/display-board/server/programme-schedule-choices.queries'
+import { holdersOfTasks, TEMPLATE_TASK_SELECT } from '~/features/display-board/server/table-holders.queries'
 import { type EventViewer, getTemplates } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -107,7 +108,11 @@ function tableKindChoices(db: TransactionClient, congregationId: number) {
         scheduleTemplates: {
           where: { scheduleTemplate: { kind: 'duty' } },
           orderBy: [{ order: 'asc' }, { id: 'asc' }],
-          select: { scheduleTemplate: { select: { id: true, name: true } } },
+          select: {
+            scheduleTemplate: {
+              select: { id: true, name: true, items: { select: TEMPLATE_TASK_SELECT } },
+            },
+          },
         },
       },
     })
@@ -119,6 +124,7 @@ function tableKindChoices(db: TransactionClient, congregationId: number) {
           id: link.scheduleTemplate.id,
           // A duty schedule is named, or unnamed only as the catalogue's « Services ».
           name: link.scheduleTemplate.name ?? m.settings_schedule_templates_services_label(),
+          holders: holdersOfTasks(link.scheduleTemplate.items),
         })),
       })),
     )

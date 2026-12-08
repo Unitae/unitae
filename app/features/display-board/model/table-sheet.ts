@@ -1,22 +1,27 @@
-import { type BoardPerson, formatBoardPersonName } from '~/features/display-board/model/board-roster'
 import { type EventsListTextBlock, textBlockOf } from '~/features/display-board/model/events-list-sheet'
-import { addDays, dayOf, mondayOf } from '~/shared/utils/calendar-day'
+import {
+  effectiveOrientation,
+  type TableHolders,
+  type TableOrientation,
+} from '~/features/display-board/model/table-holders'
+import { type TableNamePerson, tableNameTexts } from '~/features/display-board/model/table-names'
+import { dayOf, mondayOf } from '~/shared/utils/calendar-day'
 import { formatEventDate } from '~/shared/utils/event-time'
 import { formatGroupName } from '~/shared/utils/format-group-name'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// The « Tableau » document: the events of one type from the current week on, one row each,
-// and either the duties of one schedule as columns (the assignee in each cell) or the groups as columns (the duty each
-// takes). The screen and the printed sheet both draw the plan this file makes.
+// The « Tableau de rotation »: the events of one type over N months from the first day of the current month, one row
+// each, and either the tasks of one schedule as columns (the holder of each in its cell) or the groups as columns (the
+// task each takes). The screen and the printed sheet both draw the plan this file makes.
 
-export const TABLE_ORIENTATIONS = ['duties', 'groups'] as const
-export type TableOrientation = (typeof TABLE_ORIENTATIONS)[number]
+export { TABLE_ORIENTATIONS, type TableOrientation } from '~/features/display-board/model/table-holders'
 
-export const TABLE_ROW_LABELS = ['week', 'day'] as const
-export type TableRowLabel = (typeof TABLE_ROW_LABELS)[number]
+const emptyCell: TableCell = { text: null, person: null, memberId: null, mine: false }
 
-export const TABLE_RANGES = ['next-12-weeks', 'service-year'] as const
-export type TableRange = (typeof TABLE_RANGES)[number]
+export const TABLE_MONTHS = [3, 6, 12] as const
+export type TableMonths = (typeof TABLE_MONTHS)[number]
+/** The period a table reads when its admin chose none: three months. */
+export const TABLE_DEFAULT_MONTHS: TableMonths = 3
 
 /** How many columns a printed table holds before it splits in two, side by side. */
 export const TABLE_COLUMNS_PER_PRINTED_TABLE = 8
@@ -26,26 +31,25 @@ export interface TableConfig {
   kindId: number
   scheduleTemplateId: number
   orientation: TableOrientation
-  rowLabel: TableRowLabel
-  range: TableRange
-  /** A text printed under the table, as the list document's. Empty when none. */
+  months: TableMonths
+  /** A text printed under the table, once. Empty when none. */
   text: string
 }
 
-/** Who holds a duty: a person, a publisher group, or a text. `mine` is the reader's own group, screen only. */
+/** Who holds a task: a person, a publisher group, or a text. `mine` is the reader's own group, screen only. */
 export type TableHolder =
-  | { kind: 'person'; person: Omit<BoardPerson, 'id'>; memberId: number | null }
+  | { kind: 'person'; person: Omit<TableNamePerson, 'memberId'>; memberId: number | null }
   | { kind: 'group'; id: number; name: string; mine: boolean }
   | { kind: 'text'; text: string }
 
 export interface TableDuty {
-  /** The duty's position in its schedule: its column, in the duties orientation. */
+  /** The task's position in its schedule: its column, in the tasks orientation. */
   order: number
   name: string
   holder: TableHolder | null
 }
 
-/** An event as the document reads it: its duties of the chosen schedule, and what its shown answers say. */
+/** An event as the table reads it: its tasks of the chosen schedule, and the choice answers the type shows. */
 export interface TableEvent {
   id: number
   startDate: Date
@@ -54,8 +58,6 @@ export interface TableEvent {
   restricted: boolean
   /** The shown choice answers, printed in bold beside the row. */
   markers: string[]
-  /** The shown text answers: the week's instructions, printed under its row. */
-  notes: string[]
   duties: TableDuty[]
 }
 
@@ -65,10 +67,10 @@ export interface TableColumn {
 }
 
 export interface TableCell {
-  /** What the cell holds, as paper prints it, or null for a duty or a group nobody holds: « — ». */
+  /** What the cell holds, as paper prints it, or null for a task or a group nobody holds: « — ». */
   text: string | null
   /** The person holding it, whose name the reading layer shows and the search lights up. */
-  person: Omit<BoardPerson, 'id'> | null
+  person: Omit<TableNamePerson, 'memberId'> | null
   memberId: number | null
   /** The reader's own group, screen only. */
   mine: boolean
@@ -79,16 +81,19 @@ export interface TableRow {
   label: string
   /** The week of today: highlighted on screen only. */
   current: boolean
+  /** A week that ended before this one: the phone list leaves it out. */
+  past: boolean
+  /** A weekend row: its days are a Saturday and a Sunday. */
+  weekend: boolean
   restricted: boolean
   markers: string[]
-  notes: string[]
   cells: TableCell[]
 }
 
 export interface TablePlan {
   orientation: TableOrientation
-  /** How the rows are labelled: names the first column. */
-  rowLabel: TableRowLabel
+  /** The first column's head: « Week-end » when every row is a weekend, « Semaine » otherwise. */
+  rowHead: 'weekend' | 'week'
   columns: TableColumn[]
   rows: TableRow[]
   text: EventsListTextBlock[]
@@ -98,51 +103,86 @@ interface PlanOptions {
   timeZone: string
   locale: string
   now: Date
+  /** The holders of the schedule's tasks: one column per group is offered only when they are groups. */
+  holders: TableHolders
 }
 
 /**
- * The days a table reads: from the Monday of the current week (no past row), up to `end` (exclusive). A next-12-weeks
- * table runs twelve weeks; a service-year one to the end of August, the service year (which starts in September).
+ * The days a table reads: from the first day of the current month, for `months` months (exclusive end). An event
+ * still under way on that day counts, as its row is the one it was in.
  */
-export function tableWindow(now: Date, timeZone: string, range: TableRange): { start: string; end: string } {
-  const today = dayOf(now, timeZone)
-  const start = mondayOf(today)
-  if (range === 'next-12-weeks') return { start, end: addDays(start, 84) }
-  const [year = 1970, month = 1] = today.split('-').map(Number)
-  // September, 1-based: the service year runs from September to August.
-  const serviceYear = month >= 9 ? year : year - 1
-  return { start, end: `${serviceYear + 1}-09-01` }
+export function tableWindow(now: Date, timeZone: string, months: TableMonths): { start: string; end: string } {
+  const start = `${dayOf(now, timeZone).slice(0, 7)}-01`
+  return { start, end: addMonths(start, months) }
+}
+
+/** The first day of the month `months` after the day `day` (a yyyy-mm-dd), on the first of its month. */
+export function addMonths(day: string, months: number): string {
+  const [year = 1970, month = 1] = day.split('-').map(Number)
+  const index = month - 1 + months
+  const target = new Date(Date.UTC(year, index, 1))
+  return target.toISOString().slice(0, 10)
 }
 
 function shortDay(date: Date, { timeZone, locale }: Pick<PlanOptions, 'timeZone' | 'locale'>): string {
   return formatEventDate(date, timeZone, locale, { day: 'numeric', month: 'short' })
 }
 
-/** The row's label: the span of its event (« 30 nov. – 6 déc. », « 5 – 6 déc. » within a month), or its first day. */
-function rowLabel(event: TableEvent, config: TableConfig, options: PlanOptions): string {
-  const { timeZone, locale } = options
+function weekdayOf(day: string): number {
+  return new Date(`${day}T12:00:00Z`).getUTCDay()
+}
+
+/** A weekend row: its days are a Saturday and a Sunday, or one of them. */
+function isWeekend(firstDay: string, lastDay: string): boolean {
+  const days = [firstDay, lastDay].map(weekdayOf)
+  return days.every(day => day === 0 || day === 6)
+}
+
+/**
+ * The row's label, from the days of its event: « 12 – 13 déc. » for a weekend, « 7 – 13 déc. » for a week (a span
+ * within one month reads its first day alone), « 28 déc. – 3 janv. » across two. A single day reads « 12 déc. ».
+ */
+function rowLabel(event: TableEvent, options: PlanOptions): string {
+  const { timeZone } = options
   const first = shortDay(event.startDate, options)
-  if (config.rowLabel === 'day') return sanitizeText(first)
   const firstDay = dayOf(event.startDate, timeZone)
   const lastDay = dayOf(event.endDate, timeZone)
   if (firstDay === lastDay) return sanitizeText(first)
-  if (firstDay.slice(0, 7) === lastDay.slice(0, 7)) {
-    return sanitizeText(`${Number(firstDay.slice(8))} – ${shortDay(event.endDate, { timeZone, locale })}`)
-  }
-  return sanitizeText(`${first} – ${shortDay(event.endDate, { timeZone, locale })}`)
+  const last = shortDay(event.endDate, options)
+  if (firstDay.slice(0, 7) === lastDay.slice(0, 7)) return sanitizeText(`${Number(firstDay.slice(8))} – ${last}`)
+  return sanitizeText(`${first} – ${last}`)
 }
 
-function cellOf(duty: TableDuty | undefined): TableCell {
+/** Each person's printed name, by identity, over every person the rows hold. */
+function namesOf(events: TableEvent[]): Map<string, string> {
+  const persons: TableNamePerson[] = []
+  for (const event of events) {
+    for (const duty of event.duties) {
+      if (duty.holder?.kind === 'person') {
+        persons.push({ ...duty.holder.person, memberId: duty.holder.memberId })
+      }
+    }
+  }
+  return tableNameTexts(persons)
+}
+
+function identityOfHolder(person: Omit<TableNamePerson, 'memberId'>, memberId: number | null): string {
+  return memberId != null ? `m${memberId}` : `n${person.firstname}\u0000${person.lastname}`
+}
+
+function cellOf(duty: TableDuty | undefined, names: Map<string, string>): TableCell {
   const holder = duty?.holder
   if (holder == null) return { text: null, person: null, memberId: null, mine: false }
   switch (holder.kind) {
-    case 'person':
+    case 'person': {
+      const name = names.get(identityOfHolder(holder.person, holder.memberId))
       return {
-        text: sanitizeText(formatBoardPersonName(holder.person).plain),
+        text: sanitizeText(name ?? ''),
         person: holder.person,
         memberId: holder.memberId,
         mine: false,
       }
+    }
     case 'group':
       return { text: sanitizeText(formatGroupName(holder.name)), person: null, memberId: null, mine: holder.mine }
     case 'text':
@@ -150,7 +190,7 @@ function cellOf(duty: TableDuty | undefined): TableCell {
   }
 }
 
-/** The duties orientation: a column per duty position, the holder of each duty in each row. */
+/** The tasks orientation: a column per task position, the holder of each task in each row. */
 function dutyColumns(events: TableEvent[]): TableColumn[] {
   const names = new Map<number, string>()
   for (const event of events) {
@@ -161,16 +201,19 @@ function dutyColumns(events: TableEvent[]): TableColumn[] {
     .map(order => ({ key: `duty-${order}`, label: sanitizeText(names.get(order) ?? '') }))
 }
 
-function dutyCells(event: TableEvent, columns: TableColumn[]): TableCell[] {
+function dutyCells(event: TableEvent, columns: TableColumn[], names: Map<string, string>): TableCell[] {
   return columns.map(column => {
     const order = Number(column.key.slice('duty-'.length))
-    return cellOf(event.duties.find(duty => duty.order === order))
+    return cellOf(
+      event.duties.find(duty => duty.order === order),
+      names,
+    )
   })
 }
 
 /**
- * The groups orientation: a column per group that holds a duty in the table, in the order the publisher groups
- * document lists them (by name), the duty it takes in each row.
+ * The groups orientation: a column per group that holds a task in the table, in the order the publisher groups
+ * document lists them (by name), the task it takes in each row.
  */
 function groupColumns(events: TableEvent[], locale: string): { id: number; column: TableColumn }[] {
   const groups = new Map<number, string>()
@@ -193,47 +236,82 @@ function groupCells(event: TableEvent, groups: { id: number }[]): TableCell[] {
 }
 
 /**
- * The plan of the table: its rows from the events of the window, sorted by date; the columns of its orientation. A
- * table with no event has no rows and no columns.
+ * Whether every task the rows hold is held by a group, or by nobody: the one-column-per-group layout shows nothing else.
+ */
+function heldByGroupsOnly(events: TableEvent[]): boolean {
+  return events.every(event => event.duties.every(duty => duty.holder == null || duty.holder.kind === 'group'))
+}
+
+/**
+ * The plan of the table: its rows from the events of the window, sorted by date; the columns of its orientation. The
+ * stored « per group » layout prints only when the schedule's tasks are held by groups and the rows hold no person and no
+ * text; otherwise one column per task. A table with no event has no rows and no columns.
  */
 export function planTable(events: TableEvent[], config: TableConfig, options: PlanOptions): TablePlan {
   const sorted = [...events].sort((a, b) => a.startDate.getTime() - b.startDate.getTime() || a.id - b.id)
   const thisMonday = mondayOf(dayOf(options.now, options.timeZone))
   const text = textBlockOf(config.text)
-
-  if (config.orientation === 'duties') {
-    const columns = dutyColumns(sorted)
-    return {
-      orientation: 'duties',
-      rowLabel: config.rowLabel,
-      columns,
-      text,
-      rows: sorted.map(event => ({
+  const orientation =
+    effectiveOrientation(config.orientation, options.holders) === 'groups' && heldByGroupsOnly(sorted)
+      ? 'groups'
+      : 'duties'
+  const names = namesOf(sorted)
+  const rowsOf = (cells: (event: TableEvent) => TableCell[]) =>
+    sorted.map(event => {
+      const firstDay = dayOf(event.startDate, options.timeZone)
+      const lastDay = dayOf(event.endDate, options.timeZone)
+      const monday = mondayOf(firstDay)
+      return {
         id: event.id,
-        label: rowLabel(event, config, options),
-        current: mondayOf(dayOf(event.startDate, options.timeZone)) === thisMonday,
+        label: rowLabel(event, options),
+        current: monday === thisMonday,
+        past: monday < thisMonday,
         restricted: event.restricted,
         markers: event.markers.map(sanitizeText),
-        notes: event.notes.map(sanitizeText),
-        cells: dutyCells(event, columns),
-      })),
-    }
+        weekend: isWeekend(firstDay, lastDay),
+        cells: cells(event),
+      }
+    })
+
+  if (orientation === 'duties') {
+    const columns = dutyColumns(sorted)
+    const rows = rowsOf(event => dutyCells(event, columns, names))
+    return { orientation, rowHead: rowHeadOf(rows), columns, text, rows }
   }
 
   const groups = groupColumns(sorted, options.locale)
+  const rows = rowsOf(event => groupCells(event, groups))
   return {
-    orientation: 'groups',
-    rowLabel: config.rowLabel,
+    orientation,
+    rowHead: rowHeadOf(rows),
     columns: groups.map(group => group.column),
     text,
-    rows: sorted.map(event => ({
-      id: event.id,
-      label: rowLabel(event, config, options),
-      current: mondayOf(dayOf(event.startDate, options.timeZone)) === thisMonday,
-      restricted: event.restricted,
-      markers: event.markers.map(sanitizeText),
-      notes: event.notes.map(sanitizeText),
-      cells: groupCells(event, groups),
-    })),
+    rows,
+  }
+}
+
+function rowHeadOf(rows: TableRow[]): TablePlan['rowHead'] {
+  return rows.length > 0 && rows.every(row => row.weekend) ? 'weekend' : 'week'
+}
+
+/**
+ * The plan as it prints: the rows that never print are left out, and in the groups orientation so are the groups that
+ * hold nothing in the rows left (a column of nothing would print as a blank). The screen keeps the whole plan.
+ */
+export function printablePlan(plan: TablePlan): TablePlan {
+  const rows = plan.rows.filter(row => !row.restricted)
+  if (plan.orientation === 'duties') return { ...plan, rows, rowHead: rowHeadOf(rows) }
+  const kept = plan.columns
+    .map((column, index) => ({ column, index }))
+    .filter(({ index }) => rows.some(row => row.cells[index]?.text != null))
+  const project = (row: TableRow): TableRow => ({
+    ...row,
+    cells: kept.map(({ index }) => row.cells[index] ?? emptyCell),
+  })
+  return {
+    ...plan,
+    rows: rows.map(project),
+    columns: kept.map(({ column }) => column),
+    rowHead: rowHeadOf(rows),
   }
 }

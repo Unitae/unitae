@@ -125,8 +125,7 @@ describe('parseTableConfig', () => {
     kindId: 4,
     scheduleTemplateId: 9,
     orientation: 'groups',
-    rowLabel: 'day',
-    range: 'service-year',
+    months: 12,
     text: 'Clés chez Paul.',
   }
 
@@ -134,9 +133,25 @@ describe('parseTableConfig', () => {
     expect(parseTableConfig(valid)).toEqual(valid)
   })
 
+  it('reads a table saved before the months as its old period: 12 weeks as three months, a service year as twelve', () => {
+    const { months: _months, ...rest } = valid
+    expect(parseTableConfig({ ...rest, range: 'next-12-weeks', rowLabel: 'week' })?.months).toBe(3)
+    expect(parseTableConfig({ ...rest, range: 'service-year', rowLabel: 'day' })?.months).toBe(12)
+  })
+
+  it('reads a table with no period at all as three months', () => {
+    const { months: _months, ...rest } = valid
+    expect(parseTableConfig(rest)?.months).toBe(3)
+  })
+
+  it('refuses a period outside three, six and twelve months', () => {
+    expect(parseTableConfig({ ...valid, months: 4 })).toBeNull()
+  })
+
   it('refuses a missing schedule, or a choice outside the fixed ones', () => {
     expect(parseTableConfig({ ...valid, scheduleTemplateId: undefined })).toBeNull()
     expect(parseTableConfig({ ...valid, orientation: 'diagonal' })).toBeNull()
+    expect(parseTableConfig(null)).toBeNull()
     expect(parseTableConfig({})).toBeNull()
   })
 

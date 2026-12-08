@@ -1,5 +1,4 @@
 import { CalendarDays } from 'lucide-react'
-import { Fragment } from 'react'
 import { Link } from 'react-router'
 import { textMatches } from '~/features/display-board/model/board-reader'
 import type { TableCell, TablePlan, TableRow } from '~/features/display-board/model/table-sheet'
@@ -36,14 +35,6 @@ function Marks({ row }: { row: TableRow }) {
   ))
 }
 
-function Notes({ row }: { row: TableRow }) {
-  return row.notes.map(note => (
-    <p key={note} className="text-muted-foreground m-0 text-sm">
-      {note}
-    </p>
-  ))
-}
-
 function TextBlock({ plan }: { plan: TablePlan }) {
   if (plan.text.length === 0) return null
   return (
@@ -66,8 +57,8 @@ function TextBlock({ plan }: { plan: TablePlan }) {
 }
 
 /**
- * A phone row's lines: in the groups orientation, each held point reads « GROUPE · point » (a group without a point is
- * left out); in the duties orientation, each held duty reads its holder.
+ * A phone row's lines, one per held cell, each naming its column: in the groups orientation « GROUP · task », in the
+ * tasks orientation « task · holder ». A cell nobody holds is left out.
  */
 function PhoneHolders({ row, plan }: { row: TableRow; plan: TablePlan }) {
   const held = row.cells.flatMap((cell, index) =>
@@ -78,14 +69,8 @@ function PhoneHolders({ row, plan }: { row: TableRow; plan: TablePlan }) {
     <>
       {held.map(({ key, cell, column }) => (
         <span key={key} className="block font-semibold">
-          {plan.orientation === 'groups' && column != null ? (
-            <>
-              <span className="text-muted-foreground">{column.label} · </span>
-              <span>{cell.text}</span>
-            </>
-          ) : (
-            <CellHolder cell={cell} />
-          )}
+          {column != null && <span className="text-muted-foreground">{column.label} · </span>}
+          {plan.orientation === 'groups' ? <span>{cell.text}</span> : <CellHolder cell={cell} />}
         </span>
       ))}
     </>
@@ -102,7 +87,6 @@ function PhoneRow({ row, plan }: { row: TableRow; plan: TablePlan }) {
         <PhoneHolders row={row} plan={plan} />
         <Marks row={row} />
       </div>
-      <Notes row={row} />
     </li>
   )
 }
@@ -129,9 +113,10 @@ export function TableView({ plan }: { plan: TablePlan }) {
     )
   }
 
+  // The phone lists this week and the weeks after it: the weeks already past are on the screen's table only.
   const current = plan.rows.filter(row => row.current)
-  const upcoming = plan.rows.filter(row => !row.current)
-  const rowHead = plan.rowLabel === 'day' ? m.board_table_row_head_day() : m.board_table_row_head_week()
+  const upcoming = plan.rows.filter(row => !row.current && !row.past)
+  const rowHead = plan.rowHead === 'weekend' ? m.board_table_row_head_weekend() : m.board_table_row_head_week()
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pb-6 md:px-6">
@@ -151,32 +136,20 @@ export function TableView({ plan }: { plan: TablePlan }) {
             {plan.rows.map(row => {
               const markAt = row.cells.findIndex(cell => cell.text != null)
               return (
-                <Fragment key={row.id}>
-                  <tr className={cn(row.current && 'bg-muted')}>
-                    <td className="border-border border-b px-2 py-3 align-top tabular-nums">
-                      {row.label}
-                      {row.current && (
-                        <span className="text-primary mt-1 block text-xs font-semibold">{m.board_table_current()}</span>
-                      )}
+                <tr key={row.id} className={cn(row.current && 'bg-muted')}>
+                  <td className="border-border border-b px-2 py-3 align-top tabular-nums">
+                    {row.label}
+                    {row.current && (
+                      <span className="text-primary mt-1 block text-xs font-semibold">{m.board_table_current()}</span>
+                    )}
+                  </td>
+                  {row.cells.map((cell, index) => (
+                    <td key={plan.columns[index]?.key ?? index} className="border-border border-b px-2 py-3 align-top">
+                      <CellHolder cell={cell} />
+                      {index === markAt && <Marks row={row} />}
                     </td>
-                    {row.cells.map((cell, index) => (
-                      <td
-                        key={plan.columns[index]?.key ?? index}
-                        className="border-border border-b px-2 py-3 align-top"
-                      >
-                        <CellHolder cell={cell} />
-                        {index === markAt && <Marks row={row} />}
-                      </td>
-                    ))}
-                  </tr>
-                  {row.notes.length > 0 && (
-                    <tr>
-                      <td colSpan={plan.columns.length + 1} className="border-border border-b px-2 pt-0 pb-3">
-                        <Notes row={row} />
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
+                  ))}
+                </tr>
               )
             })}
           </tbody>

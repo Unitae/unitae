@@ -1,11 +1,7 @@
 import { z } from 'zod'
 import type { EventsListConfig } from '~/features/display-board/model/events-list-sheet'
-import {
-  TABLE_ORIENTATIONS,
-  TABLE_RANGES,
-  TABLE_ROW_LABELS,
-  type TableConfig,
-} from '~/features/display-board/model/table-sheet'
+import { TABLE_ORIENTATIONS } from '~/features/display-board/model/table-holders'
+import { TABLE_DEFAULT_MONTHS, type TableConfig } from '~/features/display-board/model/table-sheet'
 
 const eventTemplateConfigSchema = z.object({
   templateId: z.number().int().positive(),
@@ -121,21 +117,29 @@ export function parseEventsListConfig(raw: unknown): EventsListConfig | null {
   return read.success ? read.data : null
 }
 
-/** The longest text a « Tableau » prints under its table (about a page). */
+/** The longest text a « Tableau de rotation » prints under its table (about a page). */
 export const TABLE_TEXT_MAX = 5000
 
 const tableConfigSchema = z.object({
   kindId: z.number().int().positive(),
   scheduleTemplateId: z.number().int().positive(),
   orientation: z.enum(TABLE_ORIENTATIONS),
-  rowLabel: z.enum(TABLE_ROW_LABELS),
-  range: z.enum(TABLE_RANGES),
+  months: z.union([z.literal(3), z.literal(6), z.literal(12)]),
   text: z.string().max(TABLE_TEXT_MAX).default(''),
 })
 
-/** A « Tableau »'s configuration as stored; null when it does not read. */
+/**
+ * The period a table saved before the months were chosen reads as: its « 12 prochaines semaines » as three months, its
+ * « Année de service en cours » as twelve. Read, never rewritten: the stored value keeps its old name.
+ */
+const LEGACY_RANGE_MONTHS: Record<string, number> = { 'next-12-weeks': 3, 'service-year': 12 }
+
+/** A « Tableau de rotation »'s configuration as stored, the older shape read as it was meant; null when it does not read. */
 export function parseTableConfig(raw: unknown): TableConfig | null {
-  const read = tableConfigSchema.safeParse(raw)
+  if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const { range, months, ...rest } = raw as Record<string, unknown>
+  const legacy = typeof range === 'string' ? LEGACY_RANGE_MONTHS[range] : undefined
+  const read = tableConfigSchema.safeParse({ ...rest, months: months ?? legacy ?? TABLE_DEFAULT_MONTHS })
   return read.success ? read.data : null
 }
 

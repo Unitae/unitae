@@ -7,16 +7,16 @@ import {
   type TableHolder,
   tableWindow,
 } from '~/features/display-board/model/table-sheet'
+import { scheduleHoldersOf } from '~/features/display-board/server/table-holders.queries'
 import { type EventViewer, seenBy } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { startOfDay } from '~/shared/utils/calendar-day'
 
-// The « Tableau » data: the events of one type from the current week on, with the duties
-// of their one published schedule (a draft is never shown). Each duty's holder is read on the item; the answers
-// the type shows give each row its markers (choice answers) and its instructions (text answers).
-
-const TEXT_ANSWERS = ['text', 'longText'] as const
+// The « Tableau de rotation » data: the events of one type over the chosen months, from the first of the current
+// month, with the tasks of their one published schedule (a draft is never shown). Each task's holder is read on the
+// item; the choice answers the type shows give each row its markers. Text answers never print on a row: the document's
+// own text block is the one place for instructions.
 
 async function timezoneOf(db: TransactionClient, congregationId: number): Promise<string> {
   const { timezone } = await db.congregation.findFirstOrThrow({
@@ -34,7 +34,7 @@ function tableWhere(
   timeZone: string,
   viewer: EventViewer,
 ): Prisma.EventWhereInput {
-  const { start, end } = tableWindow(now, timeZone, config.range)
+  const { start, end } = tableWindow(now, timeZone, config.months)
   return {
     congregationId,
     templateId: config.kindId,
@@ -109,8 +109,8 @@ export async function tableDocument(
         },
       },
       fieldValues: {
-        where: { field: { showOnDocuments: true, eventKindId: config.kindId } },
-        select: { value: true, field: { select: { id: true, type: true, order: true } } },
+        where: { field: { showOnDocuments: true, eventKindId: config.kindId, type: 'choice' } },
+        select: { value: true, field: { select: { id: true, order: true } } },
       },
     },
   })
@@ -122,12 +122,7 @@ export async function tableDocument(
       startDate: row.startDate,
       endDate: row.endDate,
       restricted: row.restricted,
-      markers: answers
-        .filter(answer => answer.field.type === 'choice' && answer.value.trim() !== '')
-        .map(answer => answer.value.trim()),
-      notes: answers
-        .filter(answer => (TEXT_ANSWERS as readonly string[]).includes(answer.field.type) && answer.value.trim() !== '')
-        .map(answer => answer.value.trim()),
+      markers: answers.filter(answer => answer.value.trim() !== '').map(answer => answer.value.trim()),
       duties: row.schedules.flatMap(schedule =>
         schedule.items.map(item => ({
           order: item.order,
@@ -138,9 +133,10 @@ export async function tableDocument(
     }
   })
 
+  const holders = await scheduleHoldersOf(db, congregationId, config.scheduleTemplateId)
   return {
     type: DynamicType.Table,
-    plan: planTable(events, config, { timeZone, locale, now }),
+    plan: planTable(events, config, { timeZone, locale, now, holders }),
   } as const
 }
 
@@ -171,7 +167,11 @@ export async function tableVersion(
       select: { updatedAt: true },
     }),
     db.eventFieldValue.findFirst({
-      where: { congregationId, field: { showOnDocuments: true, eventKindId: config.kindId }, event: where },
+      where: {
+        congregationId,
+        field: { showOnDocuments: true, eventKindId: config.kindId, type: 'choice' },
+        event: where,
+      },
       orderBy: { updatedAt: 'desc' },
       select: { updatedAt: true },
     }),
