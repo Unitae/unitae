@@ -1,4 +1,5 @@
 import { type BoardPerson, formatBoardPersonName } from '~/features/display-board/model/board-roster'
+import { listDatesOf } from '~/features/display-board/model/events-list-dates'
 import { formatEventWhen } from '~/features/events'
 import { combineLocalDateTime, formatDateForInput, formatEventDate } from '~/shared/utils/event-time'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
@@ -167,7 +168,14 @@ function monthOf(event: EventsListEvent, { timeZone, locale }: PlanOptions): { m
 }
 
 function rowOf(event: EventsListEvent, options: PlanOptions, showHours: boolean): EventsListRow {
+  // Its day or run of days, then its hours when they show: a whole-day event has none, so its hours list is empty.
   const when = formatEventWhen(event, options.timeZone, options.locale).map(sanitizeText)
+  const dates = listDatesOf(
+    event.startDate,
+    event.allDay ? event.endDate : event.startDate,
+    options.timeZone,
+    options.locale,
+  )
   const { month, label } = monthOf(event, options)
   return {
     id: event.id,
@@ -175,8 +183,7 @@ function rowOf(event: EventsListEvent, options: PlanOptions, showHours: boolean)
     heading: headingOf(event),
     month,
     monthLabel: label,
-    // Its day first, then its hours: hidden, the day stays.
-    date: (showHours ? when : when.slice(0, 1)).join(' · '),
+    date: [dates, ...(showHours ? when.slice(1) : [])].join(' · '),
     shortDate: shortDateOf(event, options),
     time:
       showHours && !event.allDay

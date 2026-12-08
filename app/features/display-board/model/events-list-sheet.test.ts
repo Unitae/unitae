@@ -103,8 +103,7 @@ describe('planEventsList', () => {
         endDate: new Date('2026-12-13T12:59:00Z'), // 13 December
       }),
     ])
-    expect(rows[0]?.date).toContain('7 décembre 2026')
-    expect(rows[0]?.date).toContain('13 décembre 2026')
+    expect(rows[0]?.date).toBe('lundi 7 – dimanche 13 décembre 2026')
     expect(rows[0]?.time).toBeNull()
     expect(rows[0]?.shortDate).toContain('–')
   })
