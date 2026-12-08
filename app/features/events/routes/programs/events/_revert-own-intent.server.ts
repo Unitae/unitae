@@ -4,12 +4,19 @@ import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 const FIELD = /^field-([1-9][0-9]*)$/
+const DUTY = /^duty-([1-9][0-9]*)$/
 
-/** The value a « revenir à … » names: `name`, `when`, `audience` or `field-<id>`; null for anything else. */
+/**
+ * The value a « revenir à … » names: `name`, `when`, `audience`, `format`, `field-<id>` or `duty-<template item id>`;
+ * null for anything else.
+ */
 export function revertTargetOf(raw: FormDataEntryValue | null): RevertTarget | null {
   if (raw === 'name' || raw === 'when' || raw === 'audience' || raw === 'format') return raw
-  const field = typeof raw === 'string' ? FIELD.exec(raw) : null
-  return field == null ? null : { fieldId: Number(field[1]) }
+  if (typeof raw !== 'string') return null
+  const field = FIELD.exec(raw)
+  if (field != null) return { fieldId: Number(field[1]) }
+  const duty = DUTY.exec(raw)
+  return duty == null ? null : { dutyId: Number(duty[1]) }
 }
 
 /**

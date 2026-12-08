@@ -1,6 +1,7 @@
 import { redirect } from 'react-router'
 import { countsInAverages, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
 import { type Audience, FOR_EVERYONE } from '~/features/events/model/audience'
+import { dutyRepetitionMark } from '~/features/events/model/duty-repetition-mark'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import {
   getPartAssignmentAllowedRoleIdsForParts,
@@ -10,7 +11,7 @@ import { buildAssignmentCandidates } from '~/features/events/server/assignment-c
 import { audienceChoices } from '~/features/events/server/audience-choices.queries'
 import { dutyGroupsFor } from '~/features/events/server/duty-holder-kinds.server'
 import { audienceOf } from '~/features/events/server/event-audience.server'
-import { repetitionOriginOf } from '~/features/events/server/event-own-values.queries'
+import { type RepetitionOrigin, repetitionOriginOf } from '~/features/events/server/event-own-values.queries'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { meetingPartPlaces } from '~/features/events/server/event-part-rooms.queries'
 import { inFormSchedules } from '~/features/events/server/in-form-schedules.queries'
@@ -29,6 +30,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { distinct } from '~/shared/utils/distinct'
+import { formatGroupName } from '~/shared/utils/format-group-name'
+import { formatPersonName } from '~/shared/utils/format-person-name'
 import { requireParamId } from '~/shared/utils/params.server'
 import type { Route } from './+types/edit'
 
@@ -58,15 +61,15 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
     const focused = await editedPart(db, can, { userId: currentUser.id, congregationId }, whole, focusId)
     const event = { ...whole, schedules: focused == null ? [] : [focused], ...itemsOf(whole, focused) }
     const isProgramme = focused?.kind === ScheduleKind.Programme
-    const { fieldForm, inForm } =
-      focused == null
-        ? await meetingForm(db, can, { userId: currentUser.id, congregationId }, whole)
-        : { fieldForm: null, inForm: null }
     // What its repetition says of it, so the form marks what is its own.
     const origin =
       focused == null
         ? await repetitionOriginOf(db, eventId, congregationId, context.get(congregationContext).timezone)
         : null
+    const { fieldForm, inForm } =
+      focused == null
+        ? await meetingForm(db, can, { userId: currentUser.id, congregationId }, whole, origin)
+        : { fieldForm: null, inForm: null }
     // Who it is for, on the meeting's own form; none on a kind counted for the averages.
     const audienceForm =
       focused == null && !countsInAverages(parseAttendanceKind(whole.template?.attendanceKind ?? ''))
@@ -152,10 +155,16 @@ type Asked = { userId: number; congregationId: number }
  * What « Modifier la réunion » asks besides the event's own fields: its kind's questions and its in-form
  * schedules the reader fills, assigned in place as on the event page. A schedule's own page asks neither.
  */
-async function meetingForm(db: Parameters<typeof inFormSchedules>[0], can: Can, asked: Asked, event: EventProgramme) {
+async function meetingForm(
+  db: Parameters<typeof inFormSchedules>[0],
+  can: Can,
+  asked: Asked,
+  event: EventProgramme,
+  origin: RepetitionOrigin | null,
+) {
   // One query at a time: the transaction client runs one query at a time.
   const fieldForm = await eventFieldForm(db, event, asked.congregationId)
-  const inForm = await inFormOf(db, can, asked, event)
+  const inForm = await inFormOf(db, can, asked, event, origin)
   return { fieldForm, inForm }
 }
 
@@ -164,7 +173,13 @@ async function meetingForm(db: Parameters<typeof inFormSchedules>[0], can: Can, 
  * members who may be picked and who may take each duty, as the event page has them. A duty carries what the form shows,
  * its assignee's name and nothing else of the member. Null when there is none.
  */
-async function inFormOf(db: Parameters<typeof inFormSchedules>[0], can: Can, asked: Asked, event: EventProgramme) {
+async function inFormOf(
+  db: Parameters<typeof inFormSchedules>[0],
+  can: Can,
+  asked: Asked,
+  event: EventProgramme,
+  origin: RepetitionOrigin | null,
+) {
   const schedules = await inFormSchedules(db, can, asked.userId, event, asked.congregationId)
   if (schedules.length === 0) return null
   const ids = schedules.map(schedule => schedule.id)
@@ -173,6 +188,7 @@ async function inFormOf(db: Parameters<typeof inFormSchedules>[0], can: Can, ask
   const services = event.eventServiceParts
     .map(service => ({
       id: service.id,
+      templateItemId: service.servicePartId,
       name: service.name,
       scheduleId: service.scheduleId ?? firstDuties,
       assigneeId: service.assigneeId,
@@ -195,7 +211,20 @@ async function inFormOf(db: Parameters<typeof inFormSchedules>[0], can: Can, ask
     asked.congregationId,
   )
   const dutyGroups = await dutyGroupsFor(db, services, asked.congregationId)
-  return { schedules, services, users, serviceCandidates, dutyGroups }
+  // What the repetition holds for each duty, beside what the event holds: « revenir à … » reads it.
+  const peopleNames = new Map(users.map(user => [user.id, formatPersonName(user)]))
+  const groupNames = new Map(dutyGroups.map(group => [group.id, formatGroupName(group.name)]))
+  const repetition = (templateItemId: number | null) =>
+    origin == null || templateItemId == null
+      ? undefined
+      : { templateItemId, ...dutyRepetitionMark(templateItemId, origin.assignees, peopleNames, groupNames) }
+  return {
+    schedules,
+    services: services.map(service => ({ ...service, repetition: repetition(service.templateItemId) })),
+    users,
+    serviceCandidates,
+    dutyGroups,
+  }
 }
 type Can = (permission: Permission) => boolean
 

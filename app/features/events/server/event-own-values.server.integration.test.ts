@@ -32,8 +32,8 @@ let seq = 0
 
 type Target = Parameters<typeof revertToRepetition>[2]
 
-/** A step of the case: a target, or « the Lieu answer », whose id the fixture knows. */
-type Step = Target | 'field'
+/** A step of the case: a target, or « the Lieu answer » or « the conductor », whose ids the fixture knows. */
+type Step = Target | 'field' | 'duty'
 
 async function revertAll(targets: Step[]) {
   let read:
@@ -41,9 +41,10 @@ async function revertAll(targets: Step[]) {
         name: string
         startDate: Date
         endDate: Date
-        format: string | null
         changedOnce: boolean
         place: string | null
+        format: string | null
+        conductor: number | null
       }
     | undefined
   try {
@@ -60,6 +61,14 @@ async function revertAll(targets: Step[]) {
       const place = await tx.eventKindField.create({
         data: { eventKindId: kind.id, name: 'Lieu', type: 'text', order: 1, congregationId },
       })
+      const template = await tx.scheduleTemplate.create({ data: { kind: 'duty', name: 'Conducteurs', congregationId } })
+      await tx.eventKindScheduleTemplate.create({
+        data: { eventKindId: kind.id, scheduleTemplateId: template.id, order: 0, inForm: true, congregationId },
+      })
+      const conductor = await tx.templateItem.create({
+        data: { name: 'Conducteur', scheduleTemplateId: template.id, congregationId },
+      })
+      const alain = await tx.member.create({ data: { firstname: 'A', lastname: 'DUBOIS', congregationId } })
       const rule = await tx.recurrenceRule.create({
         data: {
           eventKindId: kind.id,
@@ -68,11 +77,12 @@ async function revertAll(targets: Step[]) {
           endTime: '11:00',
           validFrom: '2026-11-01',
           fieldValues: { [place.id]: { value: 'Salle du Royaume', memberId: null } },
-          format: 'Hybrid',
+          format: 'OnSite',
+          assignees: { [conductor.id]: alain.id },
           congregationId,
         },
       })
-      // Changed on its own: renamed, moved to 14:00 the next day, at the Annexe, on site only.
+      // Changed on its own: renamed, moved to 14:00 the next day, at the Annexe, remote, its conductor left open.
       const event = await tx.event.create({
         data: {
           name: 'À l’Annexe',
@@ -81,22 +91,43 @@ async function revertAll(targets: Step[]) {
           recurrenceRuleId: rule.id,
           occurrenceDay: '2026-12-09',
           changedOnce: true,
-          format: 'OnSite',
           startDate: new Date('2026-12-10T13:00:00Z'),
           endDate: new Date('2026-12-10T14:30:00Z'),
+          format: 'Remote',
           congregationId,
         },
       })
       await tx.eventFieldValue.create({
         data: { eventId: event.id, fieldId: place.id, value: 'Annexe', congregationId },
       })
+      const service = await tx.schedule.create({
+        data: {
+          eventId: event.id,
+          kind: 'duty',
+          name: 'Conducteurs',
+          status: 'draft',
+          scheduleTemplateId: template.id,
+          congregationId,
+        },
+      })
+      const item = await tx.item.create({
+        data: {
+          name: 'Conducteur',
+          eventId: event.id,
+          scheduleId: service.id,
+          templateItemId: conductor.id,
+          congregationId,
+        },
+      })
       for (const target of targets) {
-        const resolved: Target = target === 'field' ? { fieldId: place.id } : target
+        const resolved: Target =
+          target === 'field' ? { fieldId: place.id } : target === 'duty' ? { dutyId: conductor.id } : target
         await revertToRepetition(tx, event.id, resolved, { congregationId, actorId, timeZone: PARIS })
       }
       const after = await tx.event.findFirstOrThrow({ where: { id: event.id } })
       const answer = await tx.eventFieldValue.findFirst({ where: { eventId: event.id, fieldId: place.id } })
-      read = { ...after, place: answer?.value ?? null }
+      const held = await tx.item.findFirstOrThrow({ where: { id: item.id } })
+      read = { ...after, place: answer?.value ?? null, conductor: held.assigneeId }
       throw new Rollback()
     })
   } catch (caught) {
@@ -118,14 +149,18 @@ describe('revertToRepetition', () => {
     })
   })
 
-  it('puts its format back, the event still changed on its own while its name differs', async () => {
-    expect(await revertAll(['format'])).toMatchObject({ format: 'Hybrid', name: 'À l’Annexe', changedOnce: true })
-  })
-
   it('puts an answer back, and once nothing differs the event is no longer changed on its own', async () => {
-    expect(await revertAll(['name', 'when', 'field', 'format'])).toMatchObject({
+    expect(await revertAll(['name', 'when', 'field', 'format', 'duty'])).toMatchObject({
       place: 'Salle du Royaume',
       changedOnce: false,
     })
+  })
+
+  it('puts its format back, the event still changed on its own while another value differs', async () => {
+    expect(await revertAll(['format'])).toMatchObject({ format: 'OnSite', changedOnce: true })
+  })
+
+  it('puts its duty’s holder back as the repetition holds it, a holder the event lacks included', async () => {
+    expect(await revertAll(['duty'])).toMatchObject({ conductor: expect.any(Number), changedOnce: true })
   })
 })
