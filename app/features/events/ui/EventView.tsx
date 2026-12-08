@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useFetcher } from 'react-router'
 import { type DutyGroup, isHeldOnPage } from '~/features/events/model/duty-holder'
 import { formatEventWhen } from '~/features/events/model/event-days'
-import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
 import type { EventPartRooms } from '~/features/events/model/part-room-view'
 import { schedulePublishAction } from '~/features/events/model/programme-access'
@@ -53,7 +52,6 @@ interface EventViewProps {
     /** The schedules this reader may see: the others never reach the page (maySeeSchedule). */
     schedules: EventScheduleView[]
     facts?: { name: string; type: string; value: string }[]
-    format?: EventFormatValue | null
   }
   /** A meeting waiting for its programme (isAwaitingProgramme): « Créer le programme » replaces publishing it. */
   awaitingProgramme: boolean
@@ -280,13 +278,7 @@ export function EventView({
     <div data-sticky-content="">
       <UnsavedChangesDialog blocker={blocker} />
       <EventHeader
-        event={{
-          id: event.id,
-          name: event.name,
-          startDate: event.startDate,
-          facts: event.facts,
-          format: event.format,
-        }}
+        event={event}
         timeZone={timezone}
         subtitle={[...when, ...(bySchedule ? [m.programs_schedule_count({ count: event.schedules.length })] : [])].join(
           ' · ',
