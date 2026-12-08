@@ -563,6 +563,7 @@ async function writeBoard(
     kinds: [{ kindId, scheduleTemplateIds: [scheduleTemplateId], scheduleNames: [], scheduleKeys: [] }],
   })
   const [, programmes, preaching, , , life] = sections as [number, number, number, number, number, number]
+  // Published from the day the demo is built, as the PDFs above are: without a start the board keeps them unpublished.
   await prisma.boardDynamicDocumentSettings.createMany({
     data: [
       {
@@ -625,7 +626,7 @@ async function writeBoard(
         order: 12,
         showServices: true,
       },
-    ].map(document => ({ ...document, isHighlighted: false, congregationId })),
+    ].map(document => ({ ...document, isHighlighted: false, visibleFrom: board.now, congregationId })),
   })
   return documents
 }
