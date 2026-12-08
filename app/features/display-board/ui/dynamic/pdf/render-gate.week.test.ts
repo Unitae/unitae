@@ -26,8 +26,9 @@ function rule(over: Partial<WeekRule> & { id: number; weekDay: number }): WeekRu
     validFrom: '2026-11-01',
     validUntil: null,
     generatedUntil: null,
+    format: null,
     fields: [{ id: 1, lines: ['Salle du Royaume'] }],
-    conductors: [],
+    tasks: [],
     audience: everyone,
     ...over,
   }
@@ -39,13 +40,16 @@ const RULES: WeekRule[] = [
   rule({
     id: 1,
     weekDay: 2,
-    conductors: [marie, null],
+    tasks: [
+      { label: 'Conducteur', holder: { kind: 'person', person: marie } },
+      { label: 'Lecture', holder: null },
+    ],
     fields: [
       { id: 1, lines: ['Salle du Royaume'] },
       { id: 2, lines: ['Sur place'] },
     ],
   }),
-  rule({ id: 2, weekDay: 3, startTime: '17:45', conductors: [null] }),
+  rule({ id: 2, weekDay: 3, startTime: '17:45', tasks: [{ label: 'Conducteur', holder: null }] }),
   rule({ id: 3, weekDay: 6, startTime: null, name: 'Prédication par groupe', fields: [] }),
   rule({
     id: 4,
@@ -87,7 +91,7 @@ describe.each(BOARD_TYPEFACES)('the weekly agenda in %s', typeface => {
       )
 
       expect(pages).toHaveLength(1)
-      expectPrinted(pages, ['Salle du Royaume', 'Chez un proclamateur', 'Marie DUPONT', 'Prédication par groupe'])
+      expectPrinted(pages, ['Salle du Royaume', 'Chez un proclamateur', 'Marie D.', 'Prédication par groupe'])
       expect(printedText(pages), 'the group cell prints').toContain('Par groupe')
       expect(printedText(pages), 'the text block prints').toContain('Visioconférence : lien publié.')
       expect(printedText(pages), 'no open slot is named on paper').not.toContain('À pourvoir')

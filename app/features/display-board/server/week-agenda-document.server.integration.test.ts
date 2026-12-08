@@ -193,13 +193,13 @@ afterAll(async () => {
 describe('weekAgendaDocument', () => {
   it('places each repetition in its cell with its displayed fields and its conductors', async () => {
     const result = await plan()
-    expect(result.parts).toEqual(['morning'])
+    expect(result.parts).toEqual(['morning', 'noon', 'afternoon', 'evening'])
     const tuesday = result.days.find(day => day.weekDay === 2)
     expect(tuesday?.parts.morning?.[0]).toMatchObject({
       kind: 'rule',
       time: '09:30',
       lines: ['Salle du Royaume'],
-      conductors: [expect.objectContaining({ id: marieId, firstname: 'Marie' })],
+      holders: [expect.objectContaining({ person: expect.objectContaining({ id: marieId, firstname: 'Marie' }) })],
     })
   })
 
@@ -207,7 +207,7 @@ describe('weekAgendaDocument', () => {
     const result = await plan({ screen: true })
     expect(result.days.find(day => day.weekDay === 4)?.parts.morning?.[0]).toMatchObject({
       kind: 'rule',
-      conductors: [null],
+      holders: [expect.objectContaining({ name: null })],
     })
   })
 
@@ -222,8 +222,8 @@ describe('weekAgendaDocument', () => {
     const sunday = screen.days.find(day => day.weekDay === 0)?.parts.morning?.[0]
     expect(sunday).toMatchObject({ kind: 'groups' })
     expect(sunday?.kind === 'groups' && sunday.groups.map(group => [group.name, group.mine])).toEqual([
-      ['Nord', true],
-      ['Sud', false],
+      ['NORD', true],
+      ['SUD', false],
     ])
     const paper = await plan()
     const printed = paper.days.find(day => day.weekDay === 0)?.parts.morning?.[0]
@@ -232,10 +232,12 @@ describe('weekAgendaDocument', () => {
 
   it('lists a deleted occurrence as no meeting, and a moved published one with its new day, never a draft', async () => {
     const result = await plan()
-    const changes = result.changes.filter(change => change.day >= '2026-12-08' && change.day <= '2026-12-29')
+    const changes = result.changes.filter(
+      change => 'day' in change && change.day >= '2026-12-08' && change.day <= '2026-12-29',
+    )
     expect(changes).toContainEqual({ kind: 'none', day: '2026-12-29', group: null })
     expect(changes).toContainEqual(expect.objectContaining({ kind: 'moved', day: '2026-12-22', toDay: '2026-12-23' }))
-    expect(changes.some(change => change.day === '2026-12-15')).toBe(false)
-    expect(changes.some(change => change.day === '2026-12-08')).toBe(false)
+    expect(changes.some(change => 'day' in change && change.day === '2026-12-15')).toBe(false)
+    expect(changes.some(change => 'day' in change && change.day === '2026-12-08')).toBe(false)
   })
 })

@@ -7,6 +7,7 @@ import {
   resolveEventsListShape,
 } from '~/features/display-board/model/events-list-shape'
 import type { ServiceSchedule } from '~/features/display-board/model/programme-sheet.type'
+import { weekLayoutOf } from '~/features/display-board/model/week-agenda-sheet'
 import type { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
 import { EventsListView } from './EventsListView'
 import { OrganigramChartView } from './OrganigramChartView'
@@ -71,7 +72,7 @@ export function DynamicDocumentView({
     case DynamicType.Table:
       return <TableView plan={data.plan} />
     case DynamicType.Week:
-      return <WeekAgendaView doc={data} />
+      return <WeekAgendaView doc={data} layout={weekLayoutOf(options)} />
     case DynamicType.Programme:
       return (
         <ProgrammeView

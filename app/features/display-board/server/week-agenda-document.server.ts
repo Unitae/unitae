@@ -1,13 +1,18 @@
 import { DynamicType } from '~/features/display-board/model/dynamic-document.type'
 import {
   planWeekAgenda,
-  type WeekAudience,
   type WeekEventFact,
-  type WeekField,
   type WeekOccurrence,
   type WeekPlan,
   type WeekRule,
 } from '~/features/display-board/model/week-agenda'
+import {
+  type Answer,
+  fieldsOf,
+  type HolderSources,
+  ruleOf,
+  weekFormatOf,
+} from '~/features/display-board/model/week-agenda-read'
 import type { WeekDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import { answersOn, assigneesOn, personOf, readRuleAnswers, readRuleAssignees } from '~/features/events'
 import { type EventViewer, shownOnSchedules } from '~/features/events/index.server'
@@ -16,13 +21,13 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays, dayOf } from '~/shared/utils/calendar-day'
 import { formatDateForInput } from '~/shared/utils/event-time'
 
-// The « Agenda hebdomadaire » data: the repetitions in force today and their changes to come,
-// read from the repetitions themselves (never from dated events), their displayed fields, their conductors (the in-form
-// duties of the chosen schedule) and audiences; the one-time changes from the events linked to them. Published schedules
-// only for what a change shows (shownOnSchedules), so a draft never shows.
+// The « Agenda hebdomadaire » data: the repetitions in force today and their changes to come, read from the repetitions
+// themselves (never from dated events): their displayed answers, the format, the duties of the chosen schedule with their
+// holders, and audiences; the one-time changes from the events linked to them. Published schedules only for what a change
+// shows (shownOnSchedules), so a draft never shows.
 
 export interface WeekAgendaReader {
-  /** The screen marks the reader's own group and open slots they can fill; the paper and no-account readers see neither. */
+  /** The screen marks the reader's own group; the paper and no-account readers see no mark. */
   screen: boolean
   /** The reader's own publisher group. */
   groupId: number | null
@@ -37,11 +42,9 @@ export interface WeekAgendaDocument {
   horizon: 4 | 8
   /** The text block printed under the grid. */
   text: string
-  /** Whether the reader may fill the open slots (the screen says « À pourvoir » to them only). */
+  /** Whether the reader may fill the open tasks (the screen says « À pourvoir » to them only). */
   canAct: boolean
 }
-
-const HOURS = /^([01]\d|2[0-3]):[0-5]\d$/
 
 async function timezoneOf(db: TransactionClient, congregationId: number): Promise<string> {
   const { timezone } = await db.congregation.findFirstOrThrow({
@@ -62,45 +65,9 @@ export function localTimeOf(date: Date, timeZone: string): string {
   return `${parts.find(p => p.type === 'hour')?.value}:${parts.find(p => p.type === 'minute')?.value}`
 }
 
-interface FieldDef {
-  id: number
-  type: string
-}
-
-type Answer = { value: string; memberId: number | null }
-
 /** A repetition's answers by field id, as a map: the value each holds on `day` (a rotation's turn of that week). */
 function answerMapOf(stored: unknown, day: string): Map<number, Answer> {
   return new Map(Object.entries(answersOn(readRuleAnswers(stored), day)).map(([id, answer]) => [Number(id), answer]))
-}
-
-/** A stored answer as its lines, as the list writes them: a person by name, anything else one line per line. */
-function linesOf(
-  field: FieldDef,
-  answer: { value: string; memberId: number | null } | undefined,
-  names: Map<number, string>,
-) {
-  if (answer == null) return []
-  if (field.type === 'person') {
-    const name = answer.memberId == null ? undefined : names.get(answer.memberId)
-    return name == null ? [] : [name]
-  }
-  return answer.value
-    .split('\n')
-    .map(line => line.trim())
-    .filter(line => line !== '')
-}
-
-/** The displayed fields with their lines, in the kind's order; a field with no answer is left out. */
-function fieldsOf(
-  fields: FieldDef[],
-  answers: Map<number, { value: string; memberId: number | null }>,
-  names: Map<number, string>,
-): WeekField[] {
-  return fields.flatMap(field => {
-    const lines = linesOf(field, answers.get(field.id), names)
-    return lines.length > 0 ? [{ id: field.id, lines }] : []
-  })
 }
 
 /** The one-time changes and the grid of the « Agenda hebdomadaire » as one reader sees it, as of `now`. Null for a kind not the congregation's. */
@@ -126,7 +93,7 @@ export async function weekAgendaDocument(
     orderBy: [{ order: 'asc' }, { id: 'asc' }],
     select: { id: true, type: true },
   })
-  // The conductors: the in-form duties of the chosen duty schedule, else of the first one the kind has.
+  // The duties: the in-form duties of the chosen duty schedule, else of the first one the kind has.
   const dutyTemplates = await db.eventKindScheduleTemplate.findMany({
     where: { eventKindId: kind.id, inForm: true, scheduleTemplate: { kind: 'duty' } },
     orderBy: [{ order: 'asc' }, { id: 'asc' }],
@@ -139,7 +106,7 @@ export async function weekAgendaDocument(
       : await db.templateItem.findMany({
           where: { congregationId, scheduleTemplateId: dutyTemplateId },
           orderBy: [{ order: 'asc' }, { id: 'asc' }],
-          select: { id: true },
+          select: { id: true, name: true },
         })
 
   const rows = await db.recurrenceRule.findMany({
@@ -156,6 +123,7 @@ export async function weekAgendaDocument(
       startTime: true,
       endTime: true,
       name: true,
+      format: true,
       validFrom: true,
       validUntil: true,
       generatedUntil: true,
@@ -169,61 +137,43 @@ export async function weekAgendaDocument(
   // The week the document is for: a rotating value shows the turn of this week.
   const answersOf = new Map(rows.map(row => [row.id, answerMapOf(row.fieldValues, today)]))
   const assigneesOf = new Map(rows.map(row => [row.id, assigneesOn(readRuleAssignees(row.assignees), today)]))
+  const holders = [...assigneesOf.values()].flatMap(assignees => Object.values(assignees))
   const memberIds = new Set<number>([
-    ...[...assigneesOf.values()].flatMap(assignees =>
-      Object.values(assignees).flatMap(holder => personOf(holder) ?? []),
-    ),
+    ...holders.flatMap(holder => personOf(holder) ?? []),
     ...[...answersOf.values()].flatMap(answers =>
       [...answers.values()].flatMap(a => (a.memberId == null ? [] : [a.memberId])),
     ),
   ])
+  const groupIds = new Set<number>(holders.flatMap(holder => (holder.kind === 'group' ? [holder.id] : [])))
   const members = await db.member.findMany({
     where: { congregationId, id: { in: [...memberIds] } },
     select: { id: true, firstname: true, lastname: true, anonymizedAt: true, leftAt: true },
   })
-  const memberById = new Map(members.map(member => [member.id, member]))
+  const groups =
+    groupIds.size === 0
+      ? []
+      : await db.publisherGroup.findMany({
+          where: { congregationId, id: { in: [...groupIds] } },
+          select: { id: true, name: true },
+        })
+  const sources: HolderSources = {
+    members: new Map(members.map(member => [member.id, member])),
+    groups: new Map(groups.map(group => [group.id, group.name])),
+  }
   const names = new Map(members.map(member => [member.id, `${member.firstname} ${member.lastname}`.trim()]))
 
-  const rules: WeekRule[] = []
-  for (const row of rows) {
-    const timed = !kind.wholeDays
-    if (!Number.isInteger(row.weekDay) || row.weekDay < 0 || row.weekDay > 6) continue
-    if (timed && !(HOURS.test(row.startTime) && HOURS.test(row.endTime))) continue
-    const groups = row.audience.flatMap(a =>
-      a.groupId != null && a.group != null ? [{ id: a.groupId, name: a.group.name }] : [],
-    )
-    const audience: WeekAudience = !row.restricted
-      ? { kind: 'everyone' }
-      : groups.length > 0
-        ? { kind: 'groups', groups }
-        : { kind: 'other' }
-    const assignees = assigneesOf.get(row.id) ?? {}
-    rules.push({
-      id: row.id,
-      weekDay: row.weekDay,
-      startTime: timed ? row.startTime : null,
-      name: row.name,
-      validFrom: row.validFrom,
-      validUntil: row.validUntil,
-      generatedUntil: row.generatedUntil,
-      fields: fieldsOf(fields, answersOf.get(row.id) ?? new Map(), names),
-      conductors: slots.flatMap(slot => {
-        const memberId = personOf(assignees[slot.id])
-        const member = memberId == null ? undefined : memberById.get(memberId)
-        return member == null || member.leftAt != null
-          ? [null]
-          : [
-              {
-                id: member.id,
-                firstname: member.firstname,
-                lastname: member.lastname,
-                anonymizedAt: member.anonymizedAt,
-              },
-            ]
-      }),
-      audience,
+  const rules: WeekRule[] = rows.flatMap(row => {
+    const rule = ruleOf(row, {
+      timed: !kind.wholeDays,
+      slots,
+      assignees: assigneesOf.get(row.id) ?? {},
+      fields,
+      answers: answersOf.get(row.id) ?? new Map(),
+      names,
+      sources,
     })
-  }
+    return rule == null ? [] : [rule]
+  })
 
   const occurrenceWindow = { gte: today, lte: horizonEnd }
   // The days its occurrences stand for, of every event (a deleted one is « no meeting », whoever may see the others).
@@ -245,6 +195,7 @@ export async function weekAgendaDocument(
       occurrenceDay: true,
       startDate: true,
       allDay: true,
+      format: true,
       fieldValues: { select: { fieldId: true, value: true, memberId: true } },
     },
   })
@@ -257,6 +208,7 @@ export async function weekAgendaDocument(
         occurrenceDay: event.occurrenceDay,
         day: dayOf(event.startDate, timeZone),
         startTime: event.allDay ? null : localTimeOf(event.startDate, timeZone),
+        format: weekFormatOf(event.format),
         fields: fieldsOf(fields, answers, names),
       },
     ]
@@ -314,7 +266,7 @@ export async function weekAgendaVersion(
     }),
   ])
   const dates = [rule?.updatedAt, event?.updatedAt, answer?.updatedAt].filter((d): d is Date => d instanceof Date)
-  return dates.length === 0 ? null : dates.reduce((latest, date) => (date > latest ? date : latest))
+  return dates.length === 0 ? null : new Date(Math.max(...dates.map(date => date.getTime())))
 }
 
 /** The card's line on the board: how many repetitions are in force today, or nothing when none is. */
