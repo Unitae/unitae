@@ -8,6 +8,7 @@ import {
   isBoardLayout,
   isLayoutOptionValue,
   LAYOUT_OPTION_DEFAULTS,
+  layoutOptionsShownOf,
   newDocumentAppearance,
 } from './board-appearance'
 import { DynamicType } from './dynamic-document.type'
@@ -76,5 +77,23 @@ describe('appearanceParams', () => {
       dayColumn: 'band',
       header: 'rule',
     })
+  })
+})
+
+describe('layoutOptionsShownOf', () => {
+  it('hides the date block of a compact events list, which has no large headings to put it beside', () => {
+    expect(layoutOptionsShownOf(DynamicType.EventsList, { shape: 'compact', dateBlock: 'left' })).toEqual(['shape'])
+  })
+
+  it.each(['auto', 'headings'] as const)('shows the date block with the %s shape', shape => {
+    expect(layoutOptionsShownOf(DynamicType.EventsList, { shape, dateBlock: 'left' })).toEqual(['shape', 'dateBlock'])
+  })
+
+  it('shows the date block when no shape is stored, the shape then being automatic', () => {
+    expect(layoutOptionsShownOf(DynamicType.EventsList, {})).toEqual(['shape', 'dateBlock'])
+  })
+
+  it('shows every option the type offers, whatever the other options say', () => {
+    expect(layoutOptionsShownOf(DynamicType.Table, { dates: 'chips' })).toEqual(['dates'])
   })
 })

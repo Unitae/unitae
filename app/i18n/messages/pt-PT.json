@@ -584,6 +584,7 @@
     "board_layout_shape_compact": "Lista compacta",
     "board_layout_shape_compact_hint": "Uma linha por evento, sem rubricas.",
     "board_layout_date_block_label": "Data",
+    "board_layout_date_block_hint": "Aplica-se apenas às grandes rubricas.",
     "board_layout_date_block_below": "Por baixo do título",
     "board_layout_date_block_below_hint": "A data por baixo do título do evento.",
     "board_layout_date_block_left": "À esquerda",

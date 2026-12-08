@@ -189,7 +189,7 @@ event that only has its type's name is headed by that.
   date on its own line, and shared values print once), or _Compact list_ (a heading per month, one line per event:
   date, time, values; a month that continues on the next column or page says « (suite) »; two columns when that fits
   better).
-- **Date block** — under the title (the default) or in a column on the left, for major headings.
+- **Date block** — under the title (the default) or in a column on the left, for major headings. A compact list does not show it; its stored choice is kept.
 - **Text block** — printed once, at the end, its line breaks kept.
 
 The list is laid out at the largest text size, from 12pt down to 9pt, that keeps it on the fewest pages. An entry is never

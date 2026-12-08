@@ -33,7 +33,7 @@ A **lista de eventos** mostra os eventos dos tipos que escolhe, do mais próximo
 7. Em **Texto sob a lista**, escreva as instruções, a legenda ou os acessos: parágrafos, e linhas que começam por um traço para uma lista.
 8. Em **Aparência**, escolha a **forma da lista**, a **data** e o tipo de letra, e clique em **Adicionar ao painel**.
 
-A forma **Automática**, a predefinida, usa grandes rubricas até dez eventos e a lista compacta além disso. Escolha uma forma para a impor. A data fica por baixo do título, ou à esquerda numa coluna, nas listas em que se procura uma data.
+A forma **Automática**, a predefinida, usa grandes rubricas até dez eventos e a lista compacta além disso. Escolha uma forma para a impor. A data fica por baixo do título, ou à esquerda numa coluna, nas listas em que se procura uma data. Esta escolha aplica-se só às grandes rubricas: não aparece com a lista compacta.
 
 A folha impressa usa o maior tamanho de texto, de 12 a 9 pontos, que a mantenha no menor número de páginas. Nunca transborda.
 
