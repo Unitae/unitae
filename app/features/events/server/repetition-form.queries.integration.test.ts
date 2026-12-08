@@ -95,7 +95,9 @@ describe('repetitionFormData', () => {
         habit: { count: 1, usualDay: 3, latestDay: 3, startTime: '10:00', endTime: '11:30' },
       },
       fields: [{ id: ids.place, name: 'Lieu', type: 'text' }],
-      duties: [{ id: ids.conductor, name: 'Conducteur', scheduleName: 'Conducteurs' }],
+      duties: [
+        { id: ids.conductor, name: 'Conducteur', scheduleName: 'Conducteurs', allowsGroup: false, allowsText: false },
+      ],
       people: [{ id: ids.alain, firstname: 'Alain', lastname: 'DUBOIS' }],
       rule: null,
     })
@@ -109,7 +111,7 @@ describe('repetitionFormData', () => {
       name: 'Salle du Royaume',
       format: null,
       answers: [{ fieldId: ids.place, value: 'Salle du Royaume', memberId: null }],
-      assignees: { [ids.conductor]: ids.alain },
+      assignees: { [ids.conductor]: { kind: 'person', id: ids.alain } },
     })
     expect(held?.kind.id).toBe(ids.kind)
     expect(none).toBeNull()
