@@ -10,11 +10,11 @@ import { addDays, daysBetween } from '~/shared/utils/calendar-day'
 export const WEEK_PARTS = ['morning', 'noon', 'afternoon', 'evening'] as const
 export type WeekPart = (typeof WEEK_PARTS)[number]
 
-/** The part of the day a meeting falls in, from its start (« HH:MM »): before 12:00, 12:00 to 13:59, 14:00 to 16:59, from 17:00. */
+/** The part of the day a meeting falls in, from its start (« HH:MM »): before 11:30, 11:30 to 13:59, 14:00 to 16:59, from 17:00. */
 export function partOfDay(time: string): WeekPart {
   const [hours = 0, minutes = 0] = time.split(':').map(Number)
   const at = hours * 60 + minutes
-  if (at < 12 * 60) return 'morning'
+  if (at < 11 * 60 + 30) return 'morning'
   if (at < 14 * 60) return 'noon'
   if (at < 17 * 60) return 'afternoon'
   return 'evening'

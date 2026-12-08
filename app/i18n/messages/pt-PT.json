@@ -8613,7 +8613,7 @@
     "board_week_change_moved": "{day}: adiada para {toDay}, {detail}",
     "board_week_change_changed": "{day}: {detail}, em vez de {before}",
     "board_week_change_for_group": "{text}, grupo {group}",
-    "board_week_legend_parts": "Partes do dia: manhã antes das 12:00; meio-dia das 12:00 às 13:59; tarde das 14:00 às 16:59; noite a partir das 17:00.",
+    "board_week_legend_parts": "Partes do dia: manhã antes das 11:30; meio-dia das 11:30 às 13:59; tarde das 14:00 às 16:59; noite a partir das 17:00.",
     "board_week_empty_title": "Nenhuma reunião para mostrar",
     "board_week_empty_description": "As repetições do tipo de evento escolhido aparecem aqui.",
     "board_week_preview": "{count} repetições",

@@ -203,8 +203,8 @@ two lines per week. On paper the table prints the whole period; a table with man
 The grid of an ordinary week, for an event type held as several repetitions, such as the field service meeting. It has a
 column per day and a row per part of the day:
 
-- **Morning** — before 12:00;
-- **Midday** — 12:00 to 13:59;
+- **Morning** — before 11:30;
+- **Midday** — 11:30 to 13:59;
 - **Afternoon** — 14:00 to 16:59;
 - **Evening** — from 17:00.
 

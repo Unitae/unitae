@@ -16,7 +16,7 @@ The **weekly agenda** shows the meetings of an ordinary week: a grid of the days
 ## What it shows
 
 - One row per day of the week, Monday to Sunday. A day with no meeting says « No meeting ».
-- Four parts of the day, fixed for every congregation: **morning** before 12:00, **midday** from 12:00 to 13:59, **afternoon** from 14:00 to 16:59, **evening** from 17:00. A part with no meeting all week disappears from the grid, midday most often.
+- Four parts of the day, fixed for every congregation: **morning** before 11:30, **midday** from 11:30 to 13:59, **afternoon** from 14:00 to 16:59, **evening** from 17:00. A part with no meeting all week disappears from the grid, midday most often.
 - A meeting with no time, such as « Prédication par groupe », takes the row of its day, under its name.
 - Meetings per group, one for each group in the same slot. On the screen, your own group's meeting is marked « Your group »; on paper, the cell reads « By group », with the common time and place when they are the same for every group.
 - The changes to come within the horizon (4 or 8 weeks): a change that starts under the meeting it replaces, « from … ». On the screen, two are shown, with « + 1 other » to unfold the rest.

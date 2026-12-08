@@ -33,7 +33,8 @@ function input(rules: WeekRule[], over: Partial<WeekInput> = {}): WeekInput {
 
 describe('partOfDay', () => {
   it('splits the day at the fixed hours', () => {
-    expect(partOfDay('11:59')).toBe('morning')
+    expect(partOfDay('11:29')).toBe('morning')
+    expect(partOfDay('11:30')).toBe('noon')
     expect(partOfDay('12:00')).toBe('noon')
     expect(partOfDay('13:59')).toBe('noon')
     expect(partOfDay('14:00')).toBe('afternoon')

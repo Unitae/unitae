@@ -16,7 +16,7 @@ A **agenda semanal** mostra as reuniões de uma semana habitual: uma grelha dos 
 ## O que mostra
 
 - Uma linha por dia da semana, de segunda a domingo. Um dia sem reunião diz « Sem reunião ».
-- Quatro partes do dia, fixas para todas as congregações: **manhã** antes das 12:00, **meio-dia** das 12:00 às 13:59, **tarde** das 14:00 às 16:59, **noite** a partir das 17:00. Uma parte sem reunião na semana desaparece da grelha, o meio-dia na maioria das vezes.
+- Quatro partes do dia, fixas para todas as congregações: **manhã** antes das 11:30, **meio-dia** das 11:30 às 13:59, **tarde** das 14:00 às 16:59, **noite** a partir das 17:00. Uma parte sem reunião na semana desaparece da grelha, o meio-dia na maioria das vezes.
 - Uma reunião sem hora, como « Predicação por grupo », ocupa a linha do seu dia, com o seu nome.
 - As reuniões por grupo, uma por grupo no mesmo horário. No ecrã, a do seu grupo aparece como « O seu grupo »; no papel, a célula diz « Por grupo », com a hora e o local comuns quando são iguais para todos.
 - As alterações previstas dentro do horizonte (4 ou 8 semanas): uma alteração que começa debaixo da reunião que substitui, « a partir de … ». No ecrã, mostram-se duas, com « + 1 outra » para desdobrar o resto.
