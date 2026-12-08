@@ -36,7 +36,16 @@ type Target = Parameters<typeof revertToRepetition>[2]
 type Step = Target | 'field'
 
 async function revertAll(targets: Step[]) {
-  let read: { name: string; startDate: Date; endDate: Date; changedOnce: boolean; place: string | null } | undefined
+  let read:
+    | {
+        name: string
+        startDate: Date
+        endDate: Date
+        format: string | null
+        changedOnce: boolean
+        place: string | null
+      }
+    | undefined
   try {
     await testDb.$transaction(async (tx: Tx) => {
       const stamp = `revert-${process.pid}-${Date.now()}-${seq++}`
@@ -59,10 +68,11 @@ async function revertAll(targets: Step[]) {
           endTime: '11:00',
           validFrom: '2026-11-01',
           fieldValues: { [place.id]: { value: 'Salle du Royaume', memberId: null } },
+          format: 'Hybrid',
           congregationId,
         },
       })
-      // Changed on its own: renamed, moved to 14:00 the next day, at the Annexe.
+      // Changed on its own: renamed, moved to 14:00 the next day, at the Annexe, on site only.
       const event = await tx.event.create({
         data: {
           name: 'À l’Annexe',
@@ -71,6 +81,7 @@ async function revertAll(targets: Step[]) {
           recurrenceRuleId: rule.id,
           occurrenceDay: '2026-12-09',
           changedOnce: true,
+          format: 'OnSite',
           startDate: new Date('2026-12-10T13:00:00Z'),
           endDate: new Date('2026-12-10T14:30:00Z'),
           congregationId,
@@ -107,8 +118,12 @@ describe('revertToRepetition', () => {
     })
   })
 
+  it('puts its format back, the event still changed on its own while its name differs', async () => {
+    expect(await revertAll(['format'])).toMatchObject({ format: 'Hybrid', name: 'À l’Annexe', changedOnce: true })
+  })
+
   it('puts an answer back, and once nothing differs the event is no longer changed on its own', async () => {
-    expect(await revertAll(['name', 'when', 'field'])).toMatchObject({
+    expect(await revertAll(['name', 'when', 'field', 'format'])).toMatchObject({
       place: 'Salle du Royaume',
       changedOnce: false,
     })

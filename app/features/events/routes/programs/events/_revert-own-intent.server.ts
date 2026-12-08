@@ -7,7 +7,7 @@ const FIELD = /^field-([1-9][0-9]*)$/
 
 /** The value a « revenir à … » names: `name`, `when`, `audience` or `field-<id>`; null for anything else. */
 export function revertTargetOf(raw: FormDataEntryValue | null): RevertTarget | null {
-  if (raw === 'name' || raw === 'when' || raw === 'audience') return raw
+  if (raw === 'name' || raw === 'when' || raw === 'audience' || raw === 'format') return raw
   const field = typeof raw === 'string' ? FIELD.exec(raw) : null
   return field == null ? null : { fieldId: Number(field[1]) }
 }

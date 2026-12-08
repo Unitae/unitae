@@ -11,6 +11,7 @@ describe('revertTargetOf', () => {
     expect(revertTargetOf('name')).toBe('name')
     expect(revertTargetOf('audience')).toBe('audience')
     expect(revertTargetOf('when')).toBe('when')
+    expect(revertTargetOf('format')).toBe('format')
     expect(revertTargetOf('field-12')).toEqual({ fieldId: 12 })
     expect(revertTargetOf('field-0')).toBeNull()
     expect(revertTargetOf('startDate')).toBeNull()
