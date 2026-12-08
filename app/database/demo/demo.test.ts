@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
+import { isEventFormat } from '../../features/events/model/event-format.type'
 import { PartPresetKey } from '../../features/events/model/part-preset.type'
 import { type BoardSection, boardDocuments } from './board'
 import { generateAttributions, generatePioneers, generateReports } from './history'
-import { cleaningGroup, NEW_KINDS_SEED, planNewKinds, WITNESSING_POINTS, witnessingHolders } from './kinds'
+import {
+  cleaningGroup,
+  eventFormatOf,
+  NEW_KINDS_SEED,
+  planNewKinds,
+  WITNESSING_POINTS,
+  witnessingHolders,
+} from './kinds'
 import {
   classifyParts,
   generateAbsences,
@@ -657,6 +665,13 @@ describe('the demo new kinds', () => {
         )
       }
     }
+  })
+
+  it('gives each field service meeting the event format of its « Format » answer', () => {
+    expect(eventFormatOf('Sur place')).toBe('OnSite')
+    expect(eventFormatOf('Hybride')).toBe('Hybrid')
+    expect(eventFormatOf('Visioconférence')).toBe('Remote')
+    for (const rule of plan.fieldService) expect(isEventFormat(eventFormatOf(rule.format))).toBe(true)
   })
 
   it('gives each week’s cleaning to the next group, every group in turn', () => {
