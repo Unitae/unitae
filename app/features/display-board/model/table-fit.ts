@@ -95,7 +95,11 @@ function segmentWidth(orientation: SheetOrientation, segments: number): number {
   return (width - (segments - 1) * TABLE_SEGMENT_GAP) / segments
 }
 
-/** The first column's width at `size`: its widest period or the head, plus the inset, within its bounds. */
+/**
+ * The first column's width at `size`: its widest period or the head, plus the inset and the safety room twice (the
+ * measured room takes one safety off the column, so the widest period keeps one safety to spare inside it), within
+ * its bounds.
+ */
 export function labelWidthAt(
   plan: TablePlan,
   measurer: TextMeasurer,
@@ -105,7 +109,8 @@ export function labelWidthAt(
   const { width } = sheetContentBox(orientation)
   const texts = [headLabelOf(plan), ...plan.rows.map(row => sanitizeText(row.label))]
   const widest = Math.max(...texts.map(text => runsWidth([{ text, weight: 'bold' }], measurer, size)))
-  return Math.min(Math.max(widest + TABLE_TEXT_INSET + TABLE_TEXT_SAFETY, TABLE_LABEL_MIN), width * TABLE_LABEL_SHARE)
+  const needed = widest + TABLE_TEXT_INSET + 2 * TABLE_TEXT_SAFETY
+  return Math.min(Math.max(needed, TABLE_LABEL_MIN), width * TABLE_LABEL_SHARE)
 }
 
 function lines(runs: TextRun[], measurer: TextMeasurer, size: number, width: number): number {

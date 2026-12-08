@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { TextMeasurer } from '~/features/display-board/model/sheet-text'
-import { fitTableSheet, headText, tableSegments } from '~/features/display-board/model/table-fit'
-import { planTable, type TableEvent, type TablePlan } from '~/features/display-board/model/table-sheet'
+import { runsWidth, type TextMeasurer } from '~/features/display-board/model/sheet-text'
+import {
+  fitTableSheet,
+  headText,
+  TABLE_LINE_HEIGHT,
+  TABLE_ROW_SLACK,
+  TABLE_TEXT_SAFETY,
+  tableSegments,
+  textRoomIn,
+} from '~/features/display-board/model/table-fit'
+import { planTable, type TableEvent, type TablePlan, type TableRow } from '~/features/display-board/model/table-sheet'
 
 // A fixed-width stand-in: every character is half the size of its text, as far as the lines go.
 const MEASURER: TextMeasurer = { width: text => text.length * 0.5, baseline: 0.8 }
@@ -102,5 +110,35 @@ describe('headText', () => {
   it('writes the head in capitals, sanitised', () => {
     expect(headText('Week-end')).toBe('WEEK-END')
     expect(headText('Halle du marché')).toBe('HALLE DU MARCHÉ')
+  })
+})
+
+describe('fitTableSheet row heights', () => {
+  // The widest period is measured inside its column's room, and that room keeps TABLE_TEXT_SAFETY to spare: a period
+  // that exactly fills its room wraps on paper's rounding, and its row then prints two lines tall for one line of text.
+  it('keeps the safety room to spare for the widest period of the first column', () => {
+    const labels = ['12 – 13 déc.', '2 – 3 janv.', '23 – 24 janv.', '30 – 31 janv.']
+    const rows: TableRow[] = labels.map((label, id) => ({
+      id,
+      label,
+      current: false,
+      past: false,
+      weekend: true,
+      restricted: false,
+      markers: [],
+      cells: [{ text: 'Groupe Est', person: null, memberId: null, mine: false }],
+    }))
+    const plan: TablePlan = {
+      orientation: 'duties',
+      rowHead: 'weekend',
+      columns: [{ key: 'duty-0', label: 'Marché couvert' }],
+      rows,
+      text: [],
+    }
+    const layout = fitTableSheet(plan, MEASURER)
+    const widest = [{ text: '23 – 24 janv.', weight: 'bold' as const }]
+    const room = textRoomIn(layout.labelWidth)
+    expect(room - runsWidth(widest, MEASURER, layout.size)).toBeGreaterThanOrEqual(TABLE_TEXT_SAFETY)
+    expect(layout.rows[2]).toBeCloseTo(layout.size * TABLE_LINE_HEIGHT + TABLE_ROW_SLACK, 5)
   })
 })
