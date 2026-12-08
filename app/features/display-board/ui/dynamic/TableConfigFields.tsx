@@ -1,4 +1,6 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { Link } from 'react-router'
+import { autoPicked } from '~/features/display-board/model/dynamic-choice'
 import {
   TABLE_ORIENTATIONS,
   TABLE_RANGES,
@@ -12,6 +14,7 @@ import * as m from '~/i18n/paraglide/messages'
 import { Label } from '~/shared/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select'
 import { Textarea } from '~/shared/ui/textarea'
+import { refusedField } from './choice-refusal'
 
 // A « Tableau »'s content, in its form's « Contenu » section: its event type and schedule, the orientation, the row label,
 // the period and the text printed under it. Fixed choices only: nothing here changes the layout's free text. Submitted with
@@ -41,23 +44,47 @@ const RANGE_LABEL: Record<TableRange, () => string> = {
   'service-year': m.board_table_range_service,
 }
 
-export function TableConfigFields({ kinds, storedConfig }: { kinds: TableKindChoice[]; storedConfig: unknown }) {
+export function TableConfigFields({
+  kinds,
+  storedConfig,
+  error,
+}: {
+  kinds: TableKindChoice[]
+  storedConfig: unknown
+  /** The refusal of the saved choice, shown on the field it concerns. */
+  error?: string
+}) {
   const id = useId()
   const stored = parseTableConfig(storedConfig)
-  const [kindId, setKindId] = useState(String(stored?.kindId ?? kinds[0]?.id ?? ''))
+  // Nothing is preselected: a type and, when it has several, a schedule are the person’s choice.
+  const [kindId, setKindId] = useState(String(stored?.kindId ?? ''))
   const kind = kinds.find(each => String(each.id) === kindId)
-  const [scheduleId, setScheduleId] = useState(String(stored?.scheduleTemplateId ?? ''))
+  const schedules = kind?.schedules ?? []
+  const [pickedSchedule, setPickedSchedule] = useState(String(stored?.scheduleTemplateId ?? ''))
+  const schedule = autoPicked(schedules, Number(pickedSchedule) || null)
   const [orientation, setOrientation] = useState<TableOrientation>(stored?.orientation ?? 'duties')
   const [rowLabel, setRowLabel] = useState<TableRowLabel>(stored?.rowLabel ?? 'week')
   const [range, setRange] = useState<TableRange>(stored?.range ?? 'next-12-weeks')
   const [text, setText] = useState(stored?.text ?? '')
 
-  const chosenSchedule = kind?.schedules.find(each => String(each.id) === scheduleId)
+  // A refused save lands on the field still missing its choice: the type with no schedule says why.
+  const shownOn = refusedField(error, {
+    typeMissing: kind == null,
+    scheduleMissing: schedules.length > 1 && schedule == null,
+  })
+  const kindError =
+    shownOn === 'kind' ? (kind != null && schedules.length === 0 ? m.board_table_kind_no_schedule() : error) : undefined
+  const scheduleError = shownOn === 'schedule' ? error : undefined
+  useEffect(() => {
+    if (shownOn) document.getElementById(`${id}-${shownOn}`)?.focus()
+  }, [shownOn, id])
+  const hasScheduleless = kinds.some(each => each.schedules.length === 0)
+
   const config: TableConfig | null =
-    kind != null && chosenSchedule != null
+    kind != null && schedule != null
       ? {
           kindId: kind.id,
-          scheduleTemplateId: chosenSchedule.id,
+          scheduleTemplateId: schedule.id,
           orientation,
           rowLabel,
           range,
@@ -73,39 +100,76 @@ export function TableConfigFields({ kinds, storedConfig }: { kinds: TableKindCho
           value={kindId}
           onValueChange={value => {
             setKindId(value)
-            const next = kinds.find(each => String(each.id) === value)
-            setScheduleId(String(next?.schedules[0]?.id ?? ''))
+            setPickedSchedule('')
           }}
         >
-          <SelectTrigger id={`${id}-kind`} className="w-full sm:w-96">
-            <SelectValue />
+          <SelectTrigger
+            id={`${id}-kind`}
+            className="w-full sm:w-96"
+            aria-invalid={kindError ? true : undefined}
+            aria-describedby={kindError ? `${id}-kind-error` : undefined}
+          >
+            <SelectValue placeholder={m.board_table_kind_placeholder()} />
           </SelectTrigger>
           <SelectContent>
-            {kinds.map(each => (
-              <SelectItem key={each.id} value={String(each.id)}>
-                {each.name}
-              </SelectItem>
-            ))}
+            {kinds.map(each => {
+              // A type without a task schedule has nothing to print: it is listed, greyed, and cannot be chosen.
+              const none = each.schedules.length === 0
+              return (
+                <SelectItem key={each.id} value={String(each.id)} disabled={none}>
+                  {each.name}
+                  {none && <span className="text-muted-foreground"> · {m.board_table_kind_no_schedule()}</span>}
+                </SelectItem>
+              )
+            })}
           </SelectContent>
         </Select>
+        {kindError && (
+          <p id={`${id}-kind-error`} role="alert" className="text-destructive m-0 text-sm">
+            {kindError}
+          </p>
+        )}
+        {hasScheduleless && (
+          <Link to="/settings/templates" className="text-brand-text text-sm font-medium underline">
+            {m.board_table_schedules_link()}
+          </Link>
+        )}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-schedule`}>{m.board_table_schedule_label()}</Label>
-        <Select value={scheduleId} onValueChange={setScheduleId} disabled={(kind?.schedules.length ?? 0) === 0}>
-          <SelectTrigger id={`${id}-schedule`} className="w-full sm:w-96">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(kind?.schedules ?? []).map(schedule => (
-              <SelectItem key={schedule.id} value={String(schedule.id)}>
-                {schedule.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-faint m-0 text-xs">{m.board_table_schedule_hint()}</p>
-      </div>
+      {schedules.length > 1 ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${id}-schedule`}>{m.board_table_schedule_label()}</Label>
+          <Select value={schedule == null ? '' : String(schedule.id)} onValueChange={setPickedSchedule}>
+            <SelectTrigger
+              id={`${id}-schedule`}
+              className="w-full sm:w-96"
+              aria-invalid={scheduleError ? true : undefined}
+              aria-describedby={scheduleError ? `${id}-schedule-error` : undefined}
+            >
+              <SelectValue placeholder={m.board_table_schedule_placeholder()} />
+            </SelectTrigger>
+            <SelectContent>
+              {schedules.map(each => (
+                <SelectItem key={each.id} value={String(each.id)}>
+                  {each.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {scheduleError && (
+            <p id={`${id}-schedule-error`} role="alert" className="text-destructive m-0 text-sm">
+              {m.board_table_schedule_placeholder()}
+            </p>
+          )}
+          <p className="text-faint m-0 text-xs">{m.board_table_schedule_hint()}</p>
+        </div>
+      ) : (
+        schedule != null && (
+          <p className="text-muted-foreground m-0 text-sm">
+            {m.board_table_schedule_label()} : {schedule.name}
+          </p>
+        )
+      )}
 
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${id}-orientation`}>{m.board_table_orientation_label()}</Label>

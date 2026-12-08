@@ -167,27 +167,23 @@ export function DynamicDocumentForm({
             <EventsListConfigFields kinds={kinds} storedConfig={defaults.dynamicConfig} />
           </FormSection>
         )}
+        {/* A table and an agenda show their refusal on the field it concerns, not in a callout above. */}
         {type === DynamicType.Table && (
           <FormSection title={m.board_table_content_title()} description={m.board_table_content_description()}>
-            {fields.dynamicConfig.errors && (
-              <div ref={contentError} tabIndex={-1} className="col-span-full outline-none">
-                <Callout tone="danger" role="alert" title={fields.dynamicConfig.errors[0]} />
-              </div>
-            )}
             <TableConfigFields
               kinds={kinds.map(kind => ({ ...kind, schedules: kind.schedules ?? [] }))}
               storedConfig={defaults.dynamicConfig}
+              error={fields.dynamicConfig.errors?.[0]}
             />
           </FormSection>
         )}
         {type === DynamicType.Week && (
-          <FormSection title={m.board_form_content_title()} description={m.board_form_content_description()}>
-            {fields.dynamicConfig.errors && (
-              <div ref={contentError} tabIndex={-1} className="col-span-full outline-none">
-                <Callout tone="danger" role="alert" title={fields.dynamicConfig.errors[0]} />
-              </div>
-            )}
-            <WeekAgendaConfigFields kinds={kinds} storedConfig={defaults.dynamicConfig} />
+          <FormSection title={m.board_week_content_title()} description={m.board_week_content_description()}>
+            <WeekAgendaConfigFields
+              kinds={kinds}
+              storedConfig={defaults.dynamicConfig}
+              error={fields.dynamicConfig.errors?.[0]}
+            />
           </FormSection>
         )}
         <FormSection title={m.board_appearance_title()} description={m.board_form_appearance_description()}>

@@ -90,7 +90,11 @@ async function eventKindChoices(db: TransactionClient, congregationId: number) {
   return kinds.map(kind => ({
     id: kind.id,
     name: kind.name,
-    duties: kind.scheduleTemplates.map(link => link.scheduleTemplate),
+    // An unnamed schedule reads by the name of the type it is suggested to: there is no other name for it.
+    duties: kind.scheduleTemplates.map(link => ({
+      id: link.scheduleTemplate.id,
+      name: link.scheduleTemplate.name ?? kind.name,
+    })),
   }))
 }
 

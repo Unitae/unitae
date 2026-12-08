@@ -1,5 +1,6 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router'
+import { autoPicked } from '~/features/display-board/model/dynamic-choice'
 import {
   EVENTS_LIST_TEXT_MAX,
   parseWeekConfig,
@@ -9,11 +10,13 @@ import * as m from '~/i18n/paraglide/messages'
 import { Label } from '~/shared/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select'
 import { Textarea } from '~/shared/ui/textarea'
+import { refusedField } from './choice-refusal'
 import { partLabel } from './week-agenda-text'
 
 // The « Agenda hebdomadaire »'s content, in its form's « Contenu » section: its event type, the horizon of the changes to
 // come, the duty schedule the conductors come from, the text printed under the grid, and the fixed parts of the day
 // (read only). The displayed fields are set on the type, with a link. Submitted with the form as `dynamicConfig` JSON.
+// Nothing is preselected: the type is the person's choice, and so is the schedule when the type has several.
 
 interface WeekKindChoice {
   id: number
@@ -21,24 +24,47 @@ interface WeekKindChoice {
   duties?: { id: number; name: string | null }[]
 }
 
-export function WeekAgendaConfigFields({ kinds, storedConfig }: { kinds: WeekKindChoice[]; storedConfig: unknown }) {
+export function WeekAgendaConfigFields({
+  kinds,
+  storedConfig,
+  error,
+}: {
+  kinds: WeekKindChoice[]
+  storedConfig: unknown
+  /** The refusal of the saved choice, shown on the field it concerns. */
+  error?: string
+}) {
   const id = useId()
   const stored = parseWeekConfig(storedConfig)
-  const [kind, setKind] = useState<string>(String(stored?.kind ?? kinds[0]?.id ?? ''))
+  const [kind, setKind] = useState<string>(String(stored?.kind ?? ''))
   const [horizon, setHorizon] = useState<string>(String(stored?.horizon ?? 8))
   const chosen = kinds.find(each => String(each.id) === kind)
-  const [duty, setDuty] = useState<string>(String(stored?.dutyTemplateId ?? ''))
+  const duties = chosen?.duties ?? []
+  const [pickedDuty, setPickedDuty] = useState<string>(String(stored?.dutyTemplateId ?? ''))
   const [text, setText] = useState(stored?.text ?? '')
-  const dutyChoice = (chosen?.duties ?? []).find(each => String(each.id) === duty) ?? (chosen?.duties ?? [])[0] ?? null
+  const duty = autoPicked(duties, Number(pickedDuty) || null)
 
-  const config: WeekDynamicConfig | null = chosen
-    ? {
-        kind: chosen.id,
-        horizon: horizon === '4' ? 4 : 8,
-        dutyTemplateId: dutyChoice?.id ?? null,
-        text,
-      }
-    : null
+  // A refused save is brought to the field it concerns: the type, else the schedule when several are offered.
+  const shownOn = refusedField(error, {
+    typeMissing: chosen == null,
+    scheduleMissing: duties.length > 1 && duty == null,
+  })
+  const kindError = shownOn === 'kind' ? error : undefined
+  const dutyError = shownOn === 'schedule' ? error : undefined
+  useEffect(() => {
+    if (shownOn) document.getElementById(`${id}-${shownOn === 'schedule' ? 'duty' : 'kind'}`)?.focus()
+  }, [shownOn, id])
+
+  // Chosen with no duty in it: the grid still reads, with no name in its cells.
+  const config: WeekDynamicConfig | null =
+    chosen != null && (duties.length <= 1 || duty != null)
+      ? {
+          kind: chosen.id,
+          horizon: horizon === '4' ? 4 : 8,
+          dutyTemplateId: duty?.id ?? null,
+          text,
+        }
+      : null
 
   return (
     <div className="col-span-full flex flex-col gap-6">
@@ -49,11 +75,16 @@ export function WeekAgendaConfigFields({ kinds, storedConfig }: { kinds: WeekKin
           value={kind}
           onValueChange={value => {
             setKind(value)
-            setDuty('')
+            setPickedDuty('')
           }}
         >
-          <SelectTrigger id={`${id}-kind`} className="w-full sm:w-80">
-            <SelectValue />
+          <SelectTrigger
+            id={`${id}-kind`}
+            className="w-full sm:w-80"
+            aria-invalid={kindError ? true : undefined}
+            aria-describedby={kindError ? `${id}-kind-error` : undefined}
+          >
+            <SelectValue placeholder={m.board_week_kind_placeholder()} />
           </SelectTrigger>
           <SelectContent>
             {kinds.map(each => (
@@ -63,6 +94,11 @@ export function WeekAgendaConfigFields({ kinds, storedConfig }: { kinds: WeekKin
             ))}
           </SelectContent>
         </Select>
+        {kindError && (
+          <p id={`${id}-kind-error`} role="alert" className="text-destructive m-0 text-sm">
+            {kindError}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-2">
@@ -86,22 +122,39 @@ export function WeekAgendaConfigFields({ kinds, storedConfig }: { kinds: WeekKin
         </Select>
       </div>
 
-      {chosen && (chosen.duties ?? []).length > 0 && (
+      {chosen != null && duties.length > 1 && (
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-duty`}>{m.board_week_duty_label()}</Label>
-          <Select value={dutyChoice == null ? '' : String(dutyChoice.id)} onValueChange={setDuty}>
-            <SelectTrigger id={`${id}-duty`} className="w-full sm:w-80">
-              <SelectValue />
+          <p className="text-muted-foreground m-0 text-xs">{m.board_week_duty_help()}</p>
+          <Select value={duty == null ? '' : String(duty.id)} onValueChange={setPickedDuty}>
+            <SelectTrigger
+              id={`${id}-duty`}
+              className="w-full sm:w-80"
+              aria-invalid={dutyError ? true : undefined}
+              aria-describedby={dutyError ? `${id}-duty-error` : undefined}
+            >
+              <SelectValue placeholder={m.board_week_duty_placeholder()} />
             </SelectTrigger>
             <SelectContent>
-              {(chosen.duties ?? []).map(each => (
+              {duties.map(each => (
                 <SelectItem key={each.id} value={String(each.id)}>
-                  {each.name ?? m.board_week_duty_fallback()}
+                  {each.name ?? chosen.name}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          {dutyError && (
+            <p id={`${id}-duty-error`} role="alert" className="text-destructive m-0 text-sm">
+              {m.board_week_duty_placeholder()}
+            </p>
+          )}
         </div>
+      )}
+
+      {chosen != null && duties.length === 1 && (
+        <p className="text-muted-foreground m-0 text-sm">
+          {m.board_week_duty_label()} : {duties[0].name ?? chosen.name}
+        </p>
       )}
 
       <div className="flex flex-col gap-2">
