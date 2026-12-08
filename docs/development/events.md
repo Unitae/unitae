@@ -66,6 +66,16 @@ A repetition (`RecurrenceRule`) belongs to one type and holds the values of the 
 - `validFrom` and `validUntil` (local days `YYYY-MM-DD`, inclusive; no `validUntil` means open-ended);
 - `generatedUntil`, the high-water mark: the day up to which its events exist, or were left out on purpose.
 
+**Rotating values** (« À tour de rôle », `model/rule-rotation.ts`). An entry of `assignees` or `fieldValues` is a value or a
+rotation `{ turns, from, swaps }`: `turns` the list (an empty turn is `null`, never compacted), `from` the first turn's
+day, and `swaps` the weeks changed by an absence (Monday → turn index). `valueOn(entry, day)` resolves a day's value;
+`assigneesOn` and `answersOn` resolve a whole map for a day. The job resolves each event on its own `occurrenceDay`
+(`giveRuleAnswers`, `giveRuleAssignees`); a change from a date resolves « before » at the event's old day and « after »
+at its new one (`giveChangedValues`). `decideRotationSwaps` (`rule-swaps.server.ts`) decides the absence swaps before
+the job makes the events and stores them on the rule: a week carrying a record is never decided again, and a list or
+first day changed starts without them (`keptValues`). A stored rotation is read by `readRotation`: an unreadable turn
+keeps its place as `null`; a bad entry is dropped. The archive is 2.43: a rotation's turns come back in place.
+
 **The job.** `extendRecurringEvents` (`recurring-events.server.ts`) runs daily at 01:00 UTC (see
 [Background Processing](./background-processing.md)) for each active congregation, and keeps every repetition in
 force two months ahead. It creates only after the repetition's `generatedUntil`, so a deleted or passed week does not

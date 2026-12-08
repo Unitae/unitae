@@ -8154,7 +8154,7 @@
     "event_format_hybrid": "Hybride",
     "event_format_remote": "Visioconférence",
     "repetitions_form_name_body": "Le nom donné aux évènements créés par cette règle de récurrence. Par défaut, ce sera le nom du type de l’évènement.",
-    "repetitions_form_duties_body": "Les mêmes chaque semaine, prévenus quand leur planning est publié ; un évènement peut avoir les siens.",
+    "repetitions_form_duties_body": "Qui tient chaque tâche, prévenu quand le planning est publié ; un évènement peut avoir les siens.",
     "repetitions_form_submit_new": "Créer la règle de récurrence",
     "repetitions_form_submit": "Enregistrer",
     "repetitions_flash_created": "Récurrence créée. Ses évènements se créent dans la nuit.",
@@ -8176,6 +8176,55 @@
     "settings_template_repetitions_none": "Aucune règle définie",
     "settings_template_repetitions_see": "Voir",
     "repetitions_change_from": "À partir du",
+    "repetitions_rotation_always": "Toujours",
+    "repetitions_rotation_turns": "À tour de rôle",
+    "repetitions_rotation_turn_label": "Tour {n}",
+    "repetitions_rotation_up": "Monter",
+    "repetitions_rotation_down": "Descendre",
+    "repetitions_rotation_remove": "Retirer ce tour",
+    "repetitions_rotation_add": "Ajouter un tour",
+    "repetitions_rotation_shift": "Décaler d’un cran",
+    "repetitions_rotation_shift_hint": "Chaque tour reprend celui de la tâche choisie, la semaine d’avant.",
+    "repetitions_rotation_first": "Premier tour le",
+    "repetitions_rotation_first_hint": "Un tour par semaine civile, compté depuis cette date : semaine 1 = tour 1, et ainsi de suite, en revenant au premier tour après le dernier.",
+    "repetitions_rotation_preview": "Aperçu",
+    "repetitions_rotation_preview_body": "Les six premières semaines, tel qu’il sortira.",
+    "repetitions_rotation_week": "Semaine",
+    "repetitions_rotation_missing": "Valeur manquante",
+    "repetitions_rotation_missing_hint": "Cette valeur a été retirée : la case reste vide jusqu’au choix d’une valeur.",
+    "repetitions_rotation_one_value": "Une seule valeur : elle ne change jamais.",
+    "repetitions_rotation_list_label": "Ordre des tours : {name}",
+    "repetitions_rotation_empty": "Aucun tour pour l’instant.",
+    "repetitions_change_list_title": "Changer la liste à partir du…",
+    "repetitions_change_list_body": "Nouvelle liste pour « {name} », à partir de cette date :",
+    "repetitions_change_list_changes": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement prend la nouvelle liste.",
+                "countPlural=*": "{count} évènements prennent la nouvelle liste."
+            }
+        }
+    ],
+    "repetitions_change_list_keeps": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} évènement garde sa propre valeur.",
+                "countPlural=*": "{count} évènements gardent leur propre valeur."
+            }
+        }
+    ],
+    "repetitions_change_list_cut": "La règle est coupée à cette date : l’ancienne liste reste celle des évènements passés.",
+    "repetitions_change_list_apply": "Appliquer à partir de cette date",
     "repetitions_change_list": "Prochains évènements",
     "repetitions_change_none": "Aucun évènement créé à partir de cette date. Les suivants prendront les nouvelles valeurs.",
     "repetitions_change_footnote": "Si un évènement a été modifié manuellement et ne suit déjà plus la récurrence, il ne sera pas modifié par ce changement. De même, un évènement dont l’assistance est déjà saisie ne peut pas être modifié, car il a déjà eu lieu.",

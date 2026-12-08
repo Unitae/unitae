@@ -5,7 +5,7 @@ title: Onde ver as reuniões que se repetem todas as semanas?
 summary: A página Eventos recorrentes lista o que se repete todas as semanas, tipo a tipo, com os eventos por vir de cada recorrência.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: recorrência, recorrências, evento recorrente, eventos recorrentes, todas as semanas, repetição, regular, reunião regular, dia, horário, a partir de, terminada, terminar, eliminar, último dia, para quem, público, reservado, privado, grupo, função, formato, presencial, híbrido, videoconferência
+keywords: vezes em rotação, vez, rotação, lista, deslocar, valor em falta, recorrência, recorrências, evento recorrente, eventos recorrentes, todas as semanas, repetição, regular, reunião regular, dia, horário, a partir de, terminada, terminar, eliminar, último dia, para quem, público, reservado, privado, grupo, função, formato, presencial, híbrido, videoconferência
 related: schedules
 order: 3
 ---
@@ -54,6 +54,18 @@ O formato segue a mesma regra: um evento que ainda tem o antigo formato da recor
 As pessoas de um planeamento publicado que muda de data recebem um único e-mail, com todas as suas designações, a data anterior e a nova. Se substituir alguém, a pessoa que deixa de ter essas designações e a que as recebe recebem cada uma um e-mail, com as suas datas. Uma mudança futura vê-se na linha da recorrência; **Alterar esta mudança**, no seu painel, retoma-a.
 
 Um evento que se renomeia ou desloca na sua própria página passa a ser próprio: a recorrência deixa de o alterar.
+
+## Vezes em rotação
+
+Uma tarefa (quem dirige, quem tem a sala, um ponto) ou uma resposta (o local, por exemplo) é **Sempre**, um único valor como antes, ou **À vez**, uma lista de valores que a recorrência faz rodar. Uma vez por semana civil, a partir de **Primeira vez em…** (por defeito, o primeiro dia da recorrência): a primeira semana toma a primeira vez, a seguinte a segunda, e assim por diante, voltando à primeira depois da última.
+
+Na lista, **↑** e **↓** deslocam uma vez, e **+ Acrescentar uma vez** acrescenta uma. Uma vez pode ser um grupo, uma pessoa ou um texto, conforme a tarefa o permite. Uma lista com uma só vez nunca muda, e o formulário avisa. A pré-visualização mostra as seis semanas seguintes.
+
+Quando várias tarefas rodam em conjunto, por exemplo cinco pontos e cinco grupos, cada uma tem a sua lista. **Deslocar uma vez** preenche uma lista a partir de outra: cada semana, a tarefa tem o valor que a outra tinha na semana anterior.
+
+Uma pessoa ausente no dia em que o evento é criado: a pessoa seguinte na lista fica com essa semana, e a pessoa ausente toma a vez desta na semana seguinte. Ninguém mais se move, e a troca mantém-se mesmo que o evento seja apagado e criado de novo. Uma ausência declarada depois de criado o evento não troca nada: aparece apenas como aviso no rascunho.
+
+**Alterar a lista a partir de…** aplica uma nova lista a partir de uma data, por defeito a semana seguinte. Os eventos já criados e não alterados à mão tomam os novos valores; os que alterou mantêm os seus. Se um valor da lista desaparecer (um grupo retirado, uma pessoa que saiu), a sua semana fica vazia com « Valor em falta » até escolher outro; as outras vezes não se movem.
 
 ## Terminar uma recorrência
 

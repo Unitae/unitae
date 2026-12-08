@@ -5,7 +5,7 @@ title: Where can I see the meetings that come back every week?
 summary: The Recurring events page lists what comes back every week, type by type, with the upcoming events of each one.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: recurring, recurring events, every week, repeat, regular, regular meeting, day, times, from, ended, stop, delete, last day, who for, audience, restricted, private, group, role, format, in person, hybrid, videoconference
+keywords: rotating turns, turn, rotation, list, shift, missing value, recurring, recurring events, every week, repeat, regular, regular meeting, day, times, from, ended, stop, delete, last day, who for, audience, restricted, private, group, role, format, in person, hybrid, videoconference
 related: schedules
 order: 3
 ---
@@ -54,6 +54,18 @@ The format follows the same rule: an event still holding the recurring event’s
 The people of a published schedule that changes date get a single e-mail, with all their assignments, their old date and the new one. If you replace someone, the person who no longer has these assignments and the one who receives them each get an e-mail, with their dates. A change to come shows on the recurring event’s row; **Edit this change**, in its panel, takes it up again.
 
 An event renamed or moved on its own page becomes its own: the recurring event no longer changes it.
+
+## Rotating turns
+
+A duty (who leads, who holds the room, a point) or an answer (the place, say) is either **Always**, one value as before, or **Rotating**, a list of values the repetition turns through. One turn per calendar week, starting from **First turn on…** (by default the repetition's first day): the first week takes the first turn, the next the second, and so on, back to the first after the last.
+
+In the list, **↑** and **↓** move a turn, and **+ Add a turn** adds one. A turn can be a group, a person or a free text, as the duty allows. A list with one turn never changes, and the form says so. The preview shows the next six weeks.
+
+When several duties turn together, for example five points and five groups, each has its own list. **Shift one turn** fills a list from another: each week the duty holds the value the other one held the week before.
+
+A person away on the day their event is created: the next person in the list holds that week, and the absent person takes that next person's turn the week after. Nobody else moves, and the swap is kept even if the event is deleted and made again. An absence declared after the event was created swaps nothing: it only shows a warning on the draft.
+
+**Change the list from…** applies a new list from a date, by default the next week. Events already created and not changed by hand take the new values; those you changed keep theirs. If a value of the list goes (a group removed, a person who left), its week stays empty with « Missing value » until you choose another; the other turns do not move.
 
 ## Stopping a recurring event
 

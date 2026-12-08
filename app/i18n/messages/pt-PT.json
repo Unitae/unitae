@@ -8154,7 +8154,7 @@
     "event_format_hybrid": "Híbrido",
     "event_format_remote": "Videoconferência",
     "repetitions_form_name_body": "O nome dado aos eventos criados por esta regra de recorrência. Por omissão, é o nome do tipo de evento.",
-    "repetitions_form_duties_body": "Os mesmos todas as semanas, avisados quando o seu planeamento é publicado; um evento pode ter os seus.",
+    "repetitions_form_duties_body": "Quem assegura cada tarefa, avisado quando o planeamento é publicado; um evento pode ter os seus.",
     "repetitions_form_submit_new": "Criar a regra de recorrência",
     "repetitions_form_submit": "Gravar",
     "repetitions_flash_created": "Recorrência criada. Os seus eventos são criados durante a noite.",
@@ -8176,6 +8176,55 @@
     "settings_template_repetitions_none": "Nenhuma regra definida",
     "settings_template_repetitions_see": "Ver",
     "repetitions_change_from": "A partir de",
+    "repetitions_rotation_always": "Sempre",
+    "repetitions_rotation_turns": "Por turnos",
+    "repetitions_rotation_turn_label": "Turno {n}",
+    "repetitions_rotation_up": "Subir",
+    "repetitions_rotation_down": "Descer",
+    "repetitions_rotation_remove": "Remover este turno",
+    "repetitions_rotation_add": "Adicionar um turno",
+    "repetitions_rotation_shift": "Deslocar um turno",
+    "repetitions_rotation_shift_hint": "Cada vez reproduz a da tarefa escolhida, da semana anterior.",
+    "repetitions_rotation_first": "Primeiro turno a",
+    "repetitions_rotation_first_hint": "Um turno por semana civil, contado a partir desta data: semana 1 = turno 1, e assim sucessivamente, voltando ao primeiro turno depois do último.",
+    "repetitions_rotation_preview": "Pré-visualização",
+    "repetitions_rotation_preview_body": "As primeiras seis semanas, tal como sairão.",
+    "repetitions_rotation_week": "Semana",
+    "repetitions_rotation_missing": "Valor em falta",
+    "repetitions_rotation_missing_hint": "Este valor foi retirado: a casa fica vazia até escolher um valor.",
+    "repetitions_rotation_one_value": "Um único valor: nunca muda.",
+    "repetitions_rotation_list_label": "Ordem dos turnos: {name}",
+    "repetitions_rotation_empty": "Ainda sem turnos.",
+    "repetitions_change_list_title": "Alterar a lista a partir de…",
+    "repetitions_change_list_body": "Nova lista para « {name} », a partir desta data:",
+    "repetitions_change_list_changes": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento toma a nova lista.",
+                "countPlural=*": "{count} eventos tomam a nova lista."
+            }
+        }
+    ],
+    "repetitions_change_list_keeps": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} evento mantém o seu próprio valor.",
+                "countPlural=*": "{count} eventos mantêm o seu próprio valor."
+            }
+        }
+    ],
+    "repetitions_change_list_cut": "A regra é cortada nesta data: a lista antiga mantém-se nos eventos passados.",
+    "repetitions_change_list_apply": "Aplicar a partir desta data",
     "repetitions_change_list": "Próximos eventos",
     "repetitions_change_none": "Nenhum evento criado a partir dessa data. Os seguintes terão os novos valores.",
     "repetitions_change_footnote": "Se um evento foi alterado manualmente e já não segue a recorrência, não é alterado por esta mudança. Do mesmo modo, um evento cuja assistência já está registada não pode ser alterado, pois já se realizou.",

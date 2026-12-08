@@ -4,11 +4,14 @@ import {
   type EventFormatValue,
   isEventFormat,
   isHolderAllowed,
+  isRotation,
   type RuleAnswers,
   type RuleAssignees,
+  type RuleEntry,
   type RuleHolder,
   readRuleAnswers,
   readRuleAssignees,
+  storedRuleAnswers,
   storedRuleAssignees,
 } from '~/features/events'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -105,7 +108,7 @@ export async function importRecurrenceRules(
     const created = await db.recurrenceRule.create({
       data: {
         ...data,
-        fieldValues: values.fieldValues as unknown as Prisma.InputJsonObject,
+        fieldValues: storedRuleAnswers(values.fieldValues) as unknown as Prisma.InputJsonObject,
         assignees: storedRuleAssignees(values.assignees) as unknown as Prisma.InputJsonObject,
         congregationId,
       },
@@ -206,14 +209,20 @@ async function restoreValues(
   const fieldValues: RuleAnswers = {}
   const assignees: RuleAssignees = {}
   let dropped = false
-  for (const [key, answer] of Object.entries(readRuleAnswers(rule.fieldValues))) {
+  for (const [key, entry] of Object.entries(readRuleAnswers(rule.fieldValues))) {
     const fieldId = idMap.getOptional('event-kind-fields', Number(key))
-    const memberId = member(answer.memberId)
-    if (fieldId == null || (answer.memberId != null && memberId == null)) {
+    if (fieldId == null) {
       dropped = true
       continue
     }
-    fieldValues[fieldId] = { value: answer.value, memberId }
+    // A rotation keeps the position of each turn: one that did not come back is an empty turn.
+    const restored = restoreEntry(entry, answer => {
+      const memberId = member(answer.memberId)
+      if (answer.memberId != null && memberId == null) return null
+      return answer.memberId == null && answer.value.trim() === '' ? null : { value: answer.value, memberId }
+    })
+    if (restored.lost) dropped = true
+    if (restored.entry != null) fieldValues[fieldId] = restored.entry
   }
   const archivedDuties = Object.entries(readRuleAssignees(rule.assignees))
   // What each restored duty allows: a group or a text it was given only where it allows one.
@@ -235,15 +244,42 @@ async function restoreValues(
   for (const [key, archived] of archivedDuties) {
     // The archived duty's template item, as restored.
     const duty = idMap.getOptional('programme-template-service-roles', Number(key))
-    const holder = duty == null ? null : restoredHolder(archived, idMap)
     const kind = duty == null ? undefined : kinds.get(duty)
-    if (duty == null || holder == null || kind == null || !isHolderAllowed(holder, kind)) {
+    if (duty == null || kind == null) {
       dropped = true
       continue
     }
-    assignees[duty] = holder
+    const restored = restoreEntry(archived, holder => {
+      const again = restoredHolder(holder, idMap)
+      return again != null && isHolderAllowed(again, kind) ? again : null
+    })
+    if (restored.lost) dropped = true
+    if (restored.entry != null) assignees[duty] = restored.entry
+    else dropped = true
   }
   return { fieldValues, assignees, dropped }
+}
+
+/**
+ * One archived value re-pointed: a single value is restored or dropped (null, and `lost`); a rotation keeps its list
+ * and its first day, its turns restored in place, an empty one where a turn did not come back (`lost`).
+ */
+function restoreEntry<T>(
+  entry: RuleEntry<T>,
+  restore: (turn: T) => T | null,
+): { entry: RuleEntry<T> | null; lost: boolean } {
+  if (!isRotation(entry)) {
+    const again = restore(entry)
+    return { entry: again, lost: again == null }
+  }
+  let lost = false
+  const turns = entry.turns.map(turn => {
+    if (turn == null) return null
+    const again = restore(turn)
+    if (again == null) lost = true
+    return again
+  })
+  return { entry: { turns, from: entry.from, swaps: { ...entry.swaps } }, lost }
 }
 
 /** A holder as the archive names it, re-pointed through the restored people and groups; null for one that did not come back. */

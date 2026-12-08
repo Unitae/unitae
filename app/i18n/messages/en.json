@@ -8154,7 +8154,7 @@
     "event_format_hybrid": "Hybrid",
     "event_format_remote": "Videoconference",
     "repetitions_form_name_body": "The name given to the events this recurrence rule creates. By default, the event type’s name.",
-    "repetitions_form_duties_body": "The same every week, told when their schedule is published; an event may have its own.",
+    "repetitions_form_duties_body": "Who holds each task, told when the schedule is published; an event may have its own.",
     "repetitions_form_submit_new": "Create the recurrence rule",
     "repetitions_form_submit": "Save",
     "repetitions_flash_created": "Recurring event created. Its events are created overnight.",
@@ -8176,6 +8176,55 @@
     "settings_template_repetitions_none": "No rule defined",
     "settings_template_repetitions_see": "View",
     "repetitions_change_from": "From",
+    "repetitions_rotation_always": "Always",
+    "repetitions_rotation_turns": "Taking turns",
+    "repetitions_rotation_turn_label": "Turn {n}",
+    "repetitions_rotation_up": "Move up",
+    "repetitions_rotation_down": "Move down",
+    "repetitions_rotation_remove": "Remove this turn",
+    "repetitions_rotation_add": "Add a turn",
+    "repetitions_rotation_shift": "Shift one turn",
+    "repetitions_rotation_shift_hint": "Each turn takes the one of the chosen task, the week before.",
+    "repetitions_rotation_first": "First turn on",
+    "repetitions_rotation_first_hint": "One turn per calendar week, counted from this date: week 1 = turn 1, and so on, back to the first turn after the last.",
+    "repetitions_rotation_preview": "Preview",
+    "repetitions_rotation_preview_body": "The first six weeks, as they will come out.",
+    "repetitions_rotation_week": "Week",
+    "repetitions_rotation_missing": "Missing value",
+    "repetitions_rotation_missing_hint": "This value was removed: the slot stays empty until a value is chosen.",
+    "repetitions_rotation_one_value": "A single value: it never changes.",
+    "repetitions_rotation_list_label": "Turn order: {name}",
+    "repetitions_rotation_empty": "No turn yet.",
+    "repetitions_change_list_title": "Change the list from…",
+    "repetitions_change_list_body": "New list for « {name} », from this date:",
+    "repetitions_change_list_changes": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event takes the new list.",
+                "countPlural=*": "{count} events take the new list."
+            }
+        }
+    ],
+    "repetitions_change_list_keeps": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} event keeps its own value.",
+                "countPlural=*": "{count} events keep their own value."
+            }
+        }
+    ],
+    "repetitions_change_list_cut": "The repetition is cut at this date: the old list stays on past events.",
+    "repetitions_change_list_apply": "Apply from this date",
     "repetitions_change_list": "Coming events",
     "repetitions_change_none": "No event created from that date on. The next ones will take the new values.",
     "repetitions_change_footnote": "An event that was changed by hand and no longer follows the recurring event is not changed here. Nor can an event whose attendance is already recorded be changed, since it has taken place.",

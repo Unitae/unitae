@@ -49,7 +49,7 @@ export function EventFieldInputs({
     <FormSection title={m.event_fields_section_title()} description={m.event_fields_section_body()}>
       <div className="flex flex-col gap-4">
         {form.fields.map(field => (
-          <FieldInput
+          <EventFieldInput
             key={field.id}
             field={field}
             answer={answerOf(field.id)}
@@ -64,7 +64,7 @@ export function EventFieldInputs({
 }
 
 /** One question's input, by its sort, with the error its last save got. */
-function FieldInput({
+export function EventFieldInput({
   field,
   answer,
   people,

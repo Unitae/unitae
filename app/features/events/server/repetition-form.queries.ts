@@ -6,7 +6,13 @@ import type { EventFormatValue } from '~/features/events/model/event-format.type
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import type { EventFieldValue, KindField } from '~/features/events/model/kind-field.type'
 import { type KindHabit, kindHabit } from '~/features/events/model/kind-habit'
-import { type RuleAssignees, readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
+import type { RuleEntry } from '~/features/events/model/rule-rotation'
+import {
+  type RuleAnswer,
+  type RuleAssignees,
+  readRuleAnswers,
+  readRuleAssignees,
+} from '~/features/events/model/rule-values'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { audienceChoices } from '~/features/events/server/audience-choices.queries'
 import { dutyGroupsFor } from '~/features/events/server/duty-holder-kinds.server'
@@ -52,7 +58,8 @@ export interface RepetitionFormData {
     validUntil: string | null
     name: string | null
     format: EventFormatValue | null
-    answers: EventFieldValue[]
+    /** Each question's answer: one value, or a rotation of them (« À tour de rôle »). */
+    answers: { fieldId: number; entry: RuleEntry<RuleAnswer> }[]
     assignees: RuleAssignees
   } | null
 }
@@ -149,10 +156,9 @@ export async function repetitionFormData(
           validUntil: stored.validUntil,
           name: stored.name,
           format: stored.format,
-          answers: Object.entries(readRuleAnswers(stored.fieldValues)).map(([fieldId, answer]) => ({
+          answers: Object.entries(readRuleAnswers(stored.fieldValues)).map(([fieldId, entry]) => ({
             fieldId: Number(fieldId),
-            value: answer.value,
-            memberId: answer.memberId,
+            entry,
           })),
           assignees: readRuleAssignees(stored.assignees),
         }

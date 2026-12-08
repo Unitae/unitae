@@ -2,7 +2,14 @@ import { type Audience, FOR_EVERYONE } from '~/features/events/model/audience'
 import { eventDatesOf } from '~/features/events/model/event-days'
 import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import type { EventFieldValue } from '~/features/events/model/kind-field.type'
-import { type RuleAssignees, readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
+import {
+  answersOn,
+  assigneesOn,
+  type ResolvedAnswers,
+  type ResolvedAssignees,
+  readRuleAnswers,
+  readRuleAssignees,
+} from '~/features/events/model/rule-values'
 import { audienceOf } from '~/features/events/server/event-audience.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -24,7 +31,7 @@ export interface RepetitionOrigin {
   startDate: Date
   endDate: Date
   answers: EventFieldValue[]
-  assignees: RuleAssignees
+  assignees: ResolvedAssignees
   audience: Audience
 }
 
@@ -72,12 +79,15 @@ export async function repetitionOriginOf(
     leftBehind: rule.validUntil != null && rule.validUntil < event.occurrenceDay,
     startDate: dates.startDate,
     endDate: dates.endDate,
-    answers: Object.entries(readRuleAnswers(rule.fieldValues)).map(([fieldId, answer]) => ({
-      fieldId: Number(fieldId),
-      value: answer.value,
-      memberId: answer.memberId,
-    })),
-    assignees: readRuleAssignees(rule.assignees),
+    // What the repetition holds on the day this event stands for: a rotation gives its turn of that week.
+    answers: Object.entries(answersOn(readRuleAnswers(rule.fieldValues), event.occurrenceDay)).map(
+      ([fieldId, answer]) => ({
+        fieldId: Number(fieldId),
+        value: answer.value,
+        memberId: answer.memberId,
+      }),
+    ),
+    assignees: assigneesOn(readRuleAssignees(rule.assignees), event.occurrenceDay),
     audience: (await audienceOf(db, { recurrenceRuleId: rule.id }, congregationId)) ?? FOR_EVERYONE,
   }
 }

@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.42'
+export const ARCHIVE_VERSION = '2.43'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -162,6 +162,10 @@ export const ARCHIVE_VERSION = '2.42'
 // their responsibles as migrating live data did, the duties inheriting the programme's; a newer archive's says nothing.
 // v1.x archives are listed here so the import path reports them with a warning rather than rejecting outright;
 // `migrateLegacyUsersNdjson` splits their `users.ndjson` before the import runs.
+// v2.43 carries « À tour de rôle »: a `fieldValues` answer or an `assignees` duty may be a rotation, `{ turns, from,
+// swaps }`, its turns in the shapes above (an empty turn as null) and its swap records by Monday. A restore keeps each
+// turn's position, an empty one where a turn did not come back. A 2.42 or older archive has only single values, which
+// come back as « Toujours ».
 export const SUPPORTED_ARCHIVE_VERSIONS = [
   '1.0',
   '1.1',
@@ -205,6 +209,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.40',
   '2.41',
   '2.42',
+  '2.43',
 ] as const
 
 export interface ManifestJson {

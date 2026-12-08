@@ -9,7 +9,7 @@ import {
   type WeekRule,
 } from '~/features/display-board/model/week-agenda'
 import type { WeekDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
-import { personOf, readRuleAnswers, readRuleAssignees } from '~/features/events'
+import { answersOn, assigneesOn, personOf, readRuleAnswers, readRuleAssignees } from '~/features/events'
 import { type EventViewer, shownOnSchedules } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -69,9 +69,9 @@ interface FieldDef {
 
 type Answer = { value: string; memberId: number | null }
 
-/** A repetition's stored answers by field id, as a map. */
-function answerMapOf(stored: unknown): Map<number, Answer> {
-  return new Map(Object.entries(readRuleAnswers(stored)).map(([id, answer]) => [Number(id), answer]))
+/** A repetition's answers by field id, as a map: the value each holds on `day` (a rotation's turn of that week). */
+function answerMapOf(stored: unknown, day: string): Map<number, Answer> {
+  return new Map(Object.entries(answersOn(readRuleAnswers(stored), day)).map(([id, answer]) => [Number(id), answer]))
 }
 
 /** A stored answer as its lines, as the list writes them: a person by name, anything else one line per line. */
@@ -166,8 +166,9 @@ export async function weekAgendaDocument(
     },
   })
   const ruleIds = rows.map(row => row.id)
-  const answersOf = new Map(rows.map(row => [row.id, answerMapOf(row.fieldValues)]))
-  const assigneesOf = new Map(rows.map(row => [row.id, readRuleAssignees(row.assignees)]))
+  // The week the document is for: a rotating value shows the turn of this week.
+  const answersOf = new Map(rows.map(row => [row.id, answerMapOf(row.fieldValues, today)]))
+  const assigneesOf = new Map(rows.map(row => [row.id, assigneesOn(readRuleAssignees(row.assignees), today)]))
   const memberIds = new Set<number>([
     ...[...assigneesOf.values()].flatMap(assignees =>
       Object.values(assignees).flatMap(holder => personOf(holder) ?? []),

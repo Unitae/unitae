@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import { Form, Link } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Form, Link, useFetcher } from 'react-router'
 import type { RepetitionComing } from '~/features/events/server/repetition-events.queries'
 import type { RepetitionFormData } from '~/features/events/server/repetition-form.queries'
 import { FieldError } from '~/features/events/ui/creation/creation-fields'
 import { RepetitionChangeList } from '~/features/events/ui/RepetitionChangeList'
 import { RepetitionValueFields } from '~/features/events/ui/RepetitionForm'
 import { RepetitionRhythm } from '~/features/events/ui/RepetitionRhythm'
+import { type ListChangeCounts, RotationChangeDialog } from '~/features/events/ui/RotationChangeDialog'
 import { changeRows } from '~/features/events/ui/repetition-change-labels'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -14,6 +15,7 @@ import { FormSaveBar } from '~/shared/ui/FormSaveBar'
 import { useFormChanges } from '~/shared/ui/hooks/use-form-changes'
 import { Label } from '~/shared/ui/label'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
+import { addDays, mondayOf } from '~/shared/utils/calendar-day'
 import { countChangedFields } from '~/shared/utils/form-changes'
 
 interface RepetitionChangeFormProps {
@@ -59,6 +61,31 @@ export function RepetitionChangeForm({
   )
   const [movePrepared, setMovePrepared] = useState(false)
   const { ref, changes } = useFormChanges(countChanges)
+  const formNode = useRef<HTMLFormElement | null>(null)
+  const setFormNode = (node: HTMLFormElement | null) => {
+    formNode.current = node
+    ref(node)
+  }
+  // A changed list asks from which day it applies first; confirming submits the form with that day.
+  const [listNames, setListNames] = useState<string[]>([])
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+  // The counts of the changed list from a day: asked of the server, which reads the same plan the save applies.
+  const counter = useFetcher<{ counts: ListChangeCounts | null }>()
+  const askCounts = (day: string) => {
+    if (formNode.current == null) return
+    const data = new FormData(formNode.current)
+    data.set('intent', 'counts')
+    data.set('from', day)
+    counter.submit(data, { method: 'post' })
+  }
+  useEffect(() => {
+    if (!confirmed) return
+    setConfirmed(false)
+    formNode.current?.requestSubmit()
+  }, [confirmed])
+  const nextWeek = addDays(mondayOf(today), 7)
+  const defaultFrom = nextWeek > earliest ? nextWeek : earliest
   const { rows, prepared } = changeRows({
     coming,
     kind,
@@ -68,10 +95,20 @@ export function RepetitionChangeForm({
     now,
   })
   return (
-    <Form ref={ref} method="post" className="flex flex-col gap-6 pb-28 xl:flex-row xl:items-start xl:gap-8">
+    <Form
+      ref={setFormNode}
+      method="post"
+      className="flex flex-col gap-6 pb-28 xl:flex-row xl:items-start xl:gap-8"
+      onSubmit={event => {
+        if (listNames.length === 0 || confirmed) return
+        event.preventDefault()
+        setDialogOpen(true)
+        askCounts(defaultFrom)
+      }}
+    >
       <div className="flex max-w-3xl min-w-0 flex-1 flex-col gap-6">
         <RepetitionRhythm terms={terms} onChange={setTerms} wholeDays={kind.wholeDays} errors={errors} />
-        <RepetitionValueFields form={form} errors={errors} />
+        <RepetitionValueFields form={form} errors={errors} today={today} onListsChange={setListNames} />
       </div>
       <RepetitionChangeList
         rows={rows}
@@ -102,6 +139,20 @@ export function RepetitionChangeForm({
         </Button>
         <SubmitButton disabled={changes === 0}>{m.repetitions_form_submit()}</SubmitButton>
       </FormSaveBar>
+      <RotationChangeDialog
+        open={dialogOpen}
+        name={listNames.join(', ')}
+        defaultFrom={defaultFrom}
+        min={earliest}
+        counts={counter.data?.counts ?? null}
+        onFromChange={askCounts}
+        onCancel={() => setDialogOpen(false)}
+        onConfirm={day => {
+          setFrom(day)
+          setDialogOpen(false)
+          setConfirmed(true)
+        }}
+      />
     </Form>
   )
 }

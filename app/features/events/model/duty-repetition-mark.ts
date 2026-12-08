@@ -1,5 +1,5 @@
 import { dutyHolderValue } from '~/features/events/model/duty-holder'
-import type { RuleAssignees } from '~/features/events/model/rule-values'
+import type { ResolvedAssignees } from '~/features/events/model/rule-values'
 
 /** The holder a repetition gives a duty, as the duty's picker values it, and how « revenir à … » reads it. */
 export interface DutyRepetitionMark {
@@ -15,7 +15,7 @@ export interface DutyRepetitionMark {
  */
 export function dutyRepetitionMark(
   templateItemId: number,
-  assignees: RuleAssignees,
+  assignees: ResolvedAssignees,
   people: ReadonlyMap<number, string>,
   groups: ReadonlyMap<number, string>,
 ): DutyRepetitionMark {

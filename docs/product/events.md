@@ -65,6 +65,19 @@ A repetition holds:
 - its format (Not set, In person, Hybrid or Videoconference), copied onto each event it creates;
 - the days it is in force: from a first day, and until a last day or with no end.
 
+**Values that turn (« À tour de rôle »).** A duty's holder or an answer is either **Always** (one value) or **Rotating**: a
+list of values, one per calendar week, Monday to Sunday, in the congregation's zone. Week *k* from the first turn's week
+(« First turn on… », by default the repetition's first day) takes turn *k* mod *n*, and the list loops. Several duties
+may turn together, each with its own list; « Shift one turn » fills a list from another, one turn behind. A list may mix
+groups, people and texts where each duty allows them. An empty turn (a group removed) keeps its place with « Missing
+value » until someone picks another; the others do not move.
+
+An absent person whose turn falls on the day an event is created swaps with the next turn for that week: the next one
+holds the week, the absent one takes the next one's turn the week after. The swap is kept on the repetition, so
+re-running the job or making the event again changes nothing. An absence declared later only shows a warning on the
+draft. A list changed from a date (by default the next week) applies to the events not changed by hand; those changed
+by hand keep their own values.
+
 **Creating events.** Each repetition creates its events two months ahead, every day, at night (about 01:00 UTC). Each event
 is created with the type's schedules and with the repetition's format. A deleted occurrence stays deleted: the job never recreates it. When an event of
 the type already exists at the repetition's exact hours on that day, that event is the occurrence, and no second one is

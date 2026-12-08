@@ -1,5 +1,6 @@
+import type { Prisma } from '~/database/generated/client'
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
-import { readRuleAnswers } from '~/features/events/model/rule-values'
+import { type RuleAnswers, readRuleAnswers, storedRuleAnswers } from '~/features/events/model/rule-values'
 import { copyAudience } from '~/features/events/server/event-audience.server'
 import * as m from '~/i18n/paraglide/messages'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
@@ -124,7 +125,7 @@ async function copyRepetitions(
       data: {
         ...rule,
         validFrom: rule.validFrom < today ? today : rule.validFrom,
-        fieldValues: answersOf(rule.fieldValues, copy.fieldIds),
+        fieldValues: storedRuleAnswers(answersOf(rule.fieldValues, copy.fieldIds)) as Prisma.InputJsonObject,
         eventKindId: copy.to,
         congregationId,
       },
@@ -136,10 +137,7 @@ async function copyRepetitions(
 }
 
 /** A repetition's answers under the copied questions: one to a question that is gone stays behind. */
-function answersOf(
-  stored: unknown,
-  fieldIds: ReadonlyMap<number, number>,
-): Record<string, { value: string; memberId: number | null }> {
+function answersOf(stored: unknown, fieldIds: ReadonlyMap<number, number>): RuleAnswers {
   return Object.fromEntries(
     Object.entries(readRuleAnswers(stored)).flatMap(([fieldId, answer]) => {
       const copied = fieldIds.get(Number(fieldId))

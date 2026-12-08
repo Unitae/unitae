@@ -67,7 +67,18 @@ async function repetitionNaming(tx: Tx, f: Awaited<ReturnType<typeof heldDuties>
     where: { id: f.eventId },
     data: { recurrenceRuleId: rule.id, occurrenceDay: '2027-03-06', contentChangedAt: null },
   })
-  return { assignees, event: { id: f.eventId, startDate, endDate, moves: false, untouched: true } }
+  return {
+    assignees,
+    event: {
+      id: f.eventId,
+      startDate,
+      endDate,
+      oldDay: '2027-01-02',
+      day: '2027-01-02',
+      moves: false,
+      untouched: true,
+    },
+  }
 }
 
 const holders = async (tx: Tx, f: Awaited<ReturnType<typeof heldDuties>>) => ({

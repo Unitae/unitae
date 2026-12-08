@@ -110,7 +110,7 @@ describe('repetitionFormData', () => {
       validUntil: null,
       name: 'Salle du Royaume',
       format: null,
-      answers: [{ fieldId: ids.place, value: 'Salle du Royaume', memberId: null }],
+      answers: [{ fieldId: ids.place, entry: { value: 'Salle du Royaume', memberId: null } }],
       assignees: { [ids.conductor]: { kind: 'person', id: ids.alain } },
     })
     expect(held?.kind.id).toBe(ids.kind)

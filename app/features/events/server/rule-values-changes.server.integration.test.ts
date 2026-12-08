@@ -115,11 +115,44 @@ const untouched = (eventId: number) => ({
   id: eventId,
   startDate: combineLocalDateTime(DAY, '09:30', PARIS),
   endDate: combineLocalDateTime(DAY, '11:00', PARIS),
+  oldDay: DAY,
+  day: DAY,
   moves: false,
   untouched: true,
 })
 
 describe('giveChangedValues', () => {
+  it('gives each event the turn of its own week after a change to a list, the event on another week taking that week', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      // The event stands for DAY, a Wednesday of the week of 2026-12-07: the list's first turn from that Monday on is 'Zoom'.
+      await giveChangedValues(
+        tx,
+        [{ ...untouched(f.event), oldDay: DAY, day: DAY }],
+        {
+          answers: {
+            before: { [f.place]: { value: 'Salle', memberId: null } },
+            after: {
+              [f.place]: {
+                turns: [
+                  { value: 'Zoom', memberId: null },
+                  { value: 'Salle', memberId: null },
+                ],
+                from: '2026-12-07',
+                swaps: {},
+              },
+            },
+          },
+          assignees: { before: {}, after: {} },
+        },
+        congregationId,
+      )
+      const answer = await tx.eventFieldValue.findFirstOrThrow({ where: { eventId: f.event, fieldId: f.place } })
+      return answer.value
+    })
+    expect(outcome).toBe('Zoom')
+  })
+
   it('moves an answer the event still holds of the old one, and keeps the one it holds of its own', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)

@@ -10,6 +10,7 @@ import { giveKindSchedules, waitingKindIds } from '~/features/events/server/give
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { type PublishedSchedule, publishedSchedules } from '~/features/events/server/published-assignments.queries'
 import { type SyncedRule, syncKindRule } from '~/features/events/server/recurrence-rules.server'
+import { decideRotationSwaps } from '~/features/events/server/rule-swaps.server'
 import { giveRuleAnswers } from '~/features/events/server/rule-values.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -92,6 +93,9 @@ async function extendTemplate(
     const plan = await planRule(db, template, rule, { congregationId, timeZone, today, single })
     const audience = (await audienceOf(db, { recurrenceRuleId: rule.id }, congregationId)) ?? FOR_EVERYONE
     const there = new Set((await occurrencesOn(db, rule.id, plan.days, congregationId)).map(event => event.id))
+    // The swaps of the turns whose person is away on the days now made are stored before the events are, so the
+    // events take them (rule-rotation.ts).
+    await decideRotationSwaps(db, rule.id, plan.days, { congregationId, timeZone })
     const made = await createEmptyMeetings(
       db,
       { ...template, name: rule.name ?? template.name, startTime: rule.startTime, endTime: rule.endTime },

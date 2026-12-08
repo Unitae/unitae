@@ -4,6 +4,7 @@ import { commitSession, getSession } from '~/features/authentication/index.serve
 import { repetitionChangeSchema } from '~/features/events/schemas/repetition.schema'
 import { changeRepetition } from '~/features/events/server/change-repetition.server'
 import { audienceRefusalMessage } from '~/features/events/server/event-audience.server'
+import { listChangeCounts } from '~/features/events/server/repetition-change-counts.queries'
 import { repetitionComing } from '~/features/events/server/repetition-events.queries'
 import { repetitionFormData } from '~/features/events/server/repetition-form.queries'
 import { canChangeEventsOfKind } from '~/features/events/server/schedule-rights.server'
@@ -17,7 +18,7 @@ import {
 } from '~/shared/auth/route-context.server'
 import type { Permission } from '~/shared/types/permission'
 import { PageHeader } from '~/shared/ui/PageHeader'
-import { dayOf } from '~/shared/utils/calendar-day'
+import { dayOf, isCalendarDay } from '~/shared/utils/calendar-day'
 import { requireParamId } from '~/shared/utils/params.server'
 import { repetitionValuesFrom } from '../_repetition-form.server'
 import type { Route } from './+types/edit'
@@ -60,6 +61,26 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const today = dayOf(now, context.get(congregationContext).timezone)
   const { form, userId, timeZone } = await formOf(context, ruleId, today)
   const formData = await request.formData()
+  // The dialog asks for the counts of a list from a day: read only, the same plan the save then applies.
+  if (formData.get('intent') === 'counts') {
+    const day = formData.get('from')
+    const posted = repetitionValuesFrom(formData, form)
+    if (typeof day !== 'string' || !isCalendarDay(day) || 'errors' in posted) return data({ counts: null })
+    const counts = await withScopeFromContext(context, (db, congregationId) =>
+      listChangeCounts(
+        db,
+        ruleId,
+        {
+          from: day,
+          movePrepared: false,
+          fieldValues: posted.values.fieldValues,
+          assignees: posted.values.assignees,
+        },
+        { congregationId, timeZone, now },
+      ),
+    )
+    return data({ counts })
+  }
   const submission = parseWithZod(formData, { schema: repetitionChangeSchema({ wholeDays: form.kind.wholeDays }) })
   if (submission.status !== 'success') {
     return data({ errors: (submission.error ?? {}) as Record<string, string[]> }, { status: 400 })
@@ -117,7 +138,10 @@ export default function EditRepetitionPage({ loaderData, actionData }: Route.Com
         title={m.repetitions_form_edit_title()}
         breadcrumbs={[{ label: m.repetitions_title(), to: BACK }, { label: m.repetitions_form_edit_title() }]}
       />
-      <RepetitionChangeForm {...loaderData} errors={actionData?.errors} />
+      <RepetitionChangeForm
+        {...loaderData}
+        errors={actionData != null && 'errors' in actionData ? actionData.errors : undefined}
+      />
     </div>
   )
 }
