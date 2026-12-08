@@ -35,10 +35,13 @@ export function WeekAgendaView({ doc, layout }: { doc: WeekAgendaDocument; layou
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full border-collapse text-sm">
+        <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr
-              className={cn('border-foreground border-b', layout.header === 'band' && 'bg-brand border-b-0 text-white')}
+              className={cn(
+                'border-foreground border-b',
+                layout.header === 'band' && 'bg-brand border-b-0 text-background',
+              )}
             >
               <th className="w-28 px-2 py-1.5 text-left font-semibold" />
               {plan.parts.map(part => (
@@ -128,7 +131,7 @@ function DayRow({
             scope="row"
             className={cn(
               'px-2 py-2 text-left align-top font-bold',
-              layout.dayColumn === 'band' && 'bg-brand text-white',
+              layout.dayColumn === 'band' && 'bg-brand text-background',
             )}
           >
             {dayName}
@@ -144,7 +147,7 @@ function DayRow({
             scope="row"
             className={cn(
               'px-2 py-2 text-left align-top font-bold',
-              layout.dayColumn === 'band' && 'bg-brand text-white',
+              layout.dayColumn === 'band' && 'bg-brand text-background',
             )}
           >
             {untimed.length > 0 ? null : dayName}
