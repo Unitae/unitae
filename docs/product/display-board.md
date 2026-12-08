@@ -179,7 +179,7 @@ documents, such as _Place_, _Room_ or _Concerns_.
 - **Event types** — one or more types, each once.
 - **Up to** — 3, 6 or 12 months from today, or every event already created.
 - **Show the times** — on or off, for documents that do not need them.
-- **Text block** — printed under the list.
+- **Text block** — printed under the list, its line breaks kept.
 
 On screen the list reads by section, one per type. On paper it runs over as many pages as it needs, with no shrinking to fit.
 On a phone it reflows the way it prints.
@@ -193,7 +193,7 @@ event of the type. Its cells hold the holders of the schedule's duties: the pers
   (each cell giving the duty that group takes that week).
 - **Row label** — the week (« 30 Nov. – 6 Dec. ») or the first day (« 30 Nov. »).
 - **Period** — the next 12 weeks, or the current service year (from this week to the end of August).
-- **Text block** — printed under the table.
+- **Text block** — printed under the table, its line breaks kept.
 
 The current week is highlighted on screen, with a « This week » heading, and the coming weeks follow. A phone shows a list of
 two lines per week. On paper the table prints the whole period; a table with many columns splits into two side by side.
@@ -203,8 +203,8 @@ two lines per week. On paper the table prints the whole period; a table with man
 The grid of an ordinary week, for an event type held as several repetitions, such as the field service meeting. It has a
 column per day and a row per part of the day:
 
-- **Morning** — before 12:00;
-- **Midday** — 12:00 to 13:59;
+- **Morning** — before 11:30;
+- **Midday** — 11:30 to 13:59;
 - **Afternoon** — 14:00 to 16:59;
 - **Evening** — from 17:00.
 
@@ -221,8 +221,7 @@ its name. The grid is built from the repetitions in force today, not from dated 
   a meeting that is not for them.
 - **Conductors' schedule** — the duty schedule whose in-form duties appear in the cells. By default, the first duty schedule of
   the type that has in-form duties.
-- **Text block** — printed under the legend, as written. Keep videoconference identifiers and passwords out of it, since
-  anyone who sees the page can read them.
+- **Text block** — printed under the legend, its line breaks kept.
 
 Which fields appear in a cell is set on the event type, not on the document.
 

@@ -16,7 +16,7 @@ A **agenda semanal** mostra as reuniões de uma semana habitual: uma grelha dos 
 ## O que mostra
 
 - Uma linha por dia da semana, de segunda a domingo. Um dia sem reunião diz « Sem reunião ».
-- Quatro partes do dia, fixas para todas as congregações: **manhã** antes das 12:00, **meio-dia** das 12:00 às 13:59, **tarde** das 14:00 às 16:59, **noite** a partir das 17:00. Uma parte sem reunião na semana desaparece da grelha, o meio-dia na maioria das vezes.
+- Quatro partes do dia, fixas para todas as congregações: **manhã** antes das 11:30, **meio-dia** das 11:30 às 13:59, **tarde** das 14:00 às 16:59, **noite** a partir das 17:00. Uma parte sem reunião na semana desaparece da grelha, o meio-dia na maioria das vezes.
 - Uma reunião sem hora, como « Predicação por grupo », ocupa a linha do seu dia, com o seu nome.
 - As reuniões por grupo, uma por grupo no mesmo horário. No ecrã, a do seu grupo aparece como « O seu grupo »; no papel, a célula diz « Por grupo », com a hora e o local comuns quando são iguais para todos.
 - As alterações previstas dentro do horizonte (4 ou 8 semanas): uma alteração que começa debaixo da reunião que substitui, « a partir de … ». No ecrã, mostram-se duas, com « + 1 outra » para desdobrar o resto.
@@ -33,7 +33,7 @@ As reuniões reservadas a certas pessoas não figuram no documento. Os rascunhos
 4. Em **Tipo de evento**, escolha o tipo cujas repetições formam a grelha, por exemplo « Reunião para o ministério ».
 5. Em **Alterações previstas**, escolha 4 ou 8 semanas.
 6. Em **Planeamento dos dirigentes**, escolha o planeamento de onde são lidos os dirigentes de cada célula.
-7. Em **Bloco de texto**, escreva a legenda dos formatos e o acesso à videoconferência: imprime-se tal como está escrito, debaixo da grelha. Não coloque aí nenhum identificador nem palavra-passe.
+7. Em **Bloco de texto**, escreva a legenda dos formatos e o acesso à videoconferência: imprime-se tal como está escrito, debaixo da grelha.
 8. Em **Aspeto**, escolha o tipo de letra e a cor de destaque, e depois clique em **Adicionar ao painel**.
 
 Os campos apresentados (local, formato…) definem-se no tipo de evento, pela ligação que a página propõe: é aí que cada campo aparece ou se oculta. As partes do dia não são editáveis.

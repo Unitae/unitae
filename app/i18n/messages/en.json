@@ -8613,7 +8613,7 @@
     "board_week_change_moved": "{day}: moved to {toDay}, {detail}",
     "board_week_change_changed": "{day}: {detail}, instead of {before}",
     "board_week_change_for_group": "{text}, group {group}",
-    "board_week_legend_parts": "Parts of the day: morning before 12:00; midday 12:00 to 13:59; afternoon 14:00 to 16:59; evening from 17:00.",
+    "board_week_legend_parts": "Parts of the day: morning before 11:30; midday 11:30 to 13:59; afternoon 14:00 to 16:59; evening from 17:00.",
     "board_week_empty_title": "No meeting to show",
     "board_week_empty_description": "The repetitions of the chosen event type appear here.",
     "board_week_preview": "{count} repetitions",
@@ -8630,6 +8630,5 @@
     "board_week_fields_label": "Displayed fields",
     "board_week_fields_hint": "Set on the event type: each field shows or hides there.",
     "board_week_fields_link": "Set the fields on the event type",
-    "board_week_text_label": "Text block",
-    "board_week_text_hint": "Printed as written: keep videoconference identifiers and passwords out of it."
+    "board_week_text_label": "Text block"
 }

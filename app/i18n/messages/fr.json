@@ -8613,7 +8613,7 @@
     "board_week_change_moved": "{day} : déplacée au {toDay}, {detail}",
     "board_week_change_changed": "{day} : {detail}, au lieu de {before}",
     "board_week_change_for_group": "{text}, groupe {group}",
-    "board_week_legend_parts": "Parties de la journée : matin avant 12:00 ; midi 12:00 à 13:59 ; après-midi 14:00 à 16:59 ; soir à partir de 17:00.",
+    "board_week_legend_parts": "Parties de la journée : matin avant 11:30 ; midi 11:30 à 13:59 ; après-midi 14:00 à 16:59 ; soir à partir de 17:00.",
     "board_week_empty_title": "Aucune réunion à afficher",
     "board_week_empty_description": "Les répétitions du type d’évènement choisi apparaissent ici.",
     "board_week_preview": "{count} répétitions",
@@ -8630,6 +8630,5 @@
     "board_week_fields_label": "Champs affichés",
     "board_week_fields_hint": "Réglés sur le type d’évènement : chaque champ s’y montre ou s’y cache.",
     "board_week_fields_link": "Régler les champs sur le type d’évènement",
-    "board_week_text_label": "Bloc de texte",
-    "board_week_text_hint": "Imprimé tel qu’il est écrit : n’y mettez ni identifiant ni mot de passe de visioconférence."
+    "board_week_text_label": "Bloc de texte"
 }
