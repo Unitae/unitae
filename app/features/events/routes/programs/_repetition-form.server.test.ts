@@ -8,7 +8,7 @@ const form = {
     { id: 2, name: 'Chez', type: 'person' as const, options: [], showOnDocuments: false },
     { id: 3, name: 'Format', type: 'choice' as const, options: ['Hybride'], showOnDocuments: false },
   ],
-  duties: [{ id: 7, name: 'Conducteur', scheduleName: 'Conducteurs' }],
+  duties: [{ id: 7, name: 'Conducteur', scheduleName: 'Conducteurs', allowsGroup: false, allowsText: false }],
   audience: null,
 }
 
