@@ -232,10 +232,12 @@ describe('weekAgendaDocument', () => {
 
   it('lists a deleted occurrence as no meeting, and a moved published one with its new day, never a draft', async () => {
     const result = await plan()
-    const changes = result.changes.filter(change => change.day >= '2026-12-08' && change.day <= '2026-12-29')
+    const changes = result.changes.filter(
+      change => 'day' in change && change.day >= '2026-12-08' && change.day <= '2026-12-29',
+    )
     expect(changes).toContainEqual({ kind: 'none', day: '2026-12-29', group: null })
     expect(changes).toContainEqual(expect.objectContaining({ kind: 'moved', day: '2026-12-22', toDay: '2026-12-23' }))
-    expect(changes.some(change => change.day === '2026-12-15')).toBe(false)
-    expect(changes.some(change => change.day === '2026-12-08')).toBe(false)
+    expect(changes.some(change => 'day' in change && change.day === '2026-12-15')).toBe(false)
+    expect(changes.some(change => 'day' in change && change.day === '2026-12-08')).toBe(false)
   })
 })

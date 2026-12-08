@@ -164,20 +164,21 @@ function documentNames(document: SearchableDocument): (string | null)[] {
         row.cells.map(cell => (cell.person != null ? searchableName(cell.person) : cell.text)),
       )
     case DynamicType.Week:
-      // The conductors the grid names, each as its cell writes them.
-      return weekConductors(document.plan).map(searchableName)
+      // The people the grid names, each as its cell writes them.
+      return weekPeople(document.plan).map(searchableName)
   }
 }
 
-/** The people the « Agenda hebdomadaire » names in its cells: its conductors, of every repetition and group. */
-function weekConductors(plan: WeekPlan): (BoardPerson | null)[] {
+/** The people the « Agenda hebdomadaire » names in its cells: the holders of every repetition and group. */
+function weekPeople(plan: WeekPlan): BoardPerson[] {
   const cells = plan.days.flatMap(day => [
     ...day.untimed,
     ...Object.values(day.parts).flatMap(entries => entries ?? []),
   ])
-  return cells.flatMap(cell =>
-    cell.kind === 'rule' ? cell.conductors : cell.groups.flatMap(group => group.conductors),
-  )
+  return cells.flatMap(cell => {
+    const lines = cell.kind === 'rule' ? cell.holders : cell.groups.flatMap(group => group.holders)
+    return lines.flatMap(line => (line.person == null ? [] : [line.person]))
+  })
 }
 
 /** How many names the search lights up in the document, as its viewer shows beside the search. */

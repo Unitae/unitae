@@ -1,131 +1,201 @@
-import { Document, StyleSheet, View } from '@react-pdf/renderer'
+import { Document, Rect, StyleSheet, Svg, View } from '@react-pdf/renderer'
 import type { BoardTypeface } from '~/features/display-board/model/board-appearance'
 import { textBlockOf } from '~/features/display-board/model/events-list-sheet'
-import type { WeekCellEntry, WeekDay, WeekPart, WeekPlan } from '~/features/display-board/model/week-agenda'
+import type { WeekCellEntry, WeekDay, WeekFormat, WeekPart, WeekPlan } from '~/features/display-board/model/week-agenda'
 import { type WeekDateLabels, weekDateLabels, weekdayHeading } from '~/features/display-board/model/week-agenda-dates'
-import { changeText, groupReading, partLabel, ruleReading } from '~/features/display-board/ui/dynamic/week-agenda-text'
+import { WEEK_DAY_WIDTH } from '~/features/display-board/model/week-agenda-sheet'
+import {
+  changeText,
+  commonDetail,
+  formatWord,
+  holderLineText,
+  legendLines,
+  partLabel,
+  weekendLabel,
+} from '~/features/display-board/ui/dynamic/week-agenda-text'
 import * as m from '~/i18n/paraglide/messages'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 import { BOARD_PDF_MUTED, BoardPdfMasthead, BoardPdfPage, SheetText } from './board-pdf'
 
-// The printed « Agenda hebdomadaire »: the same plan as the screen (week-agenda), read for paper: no marks of the reader,
-// no « À pourvoir », the « Par groupe » cell with its common time and place. A week grid, the changes to come in their
-// cells, the one-time changes under it, then the legend and the text block.
+// The printed « Agenda hebdomadaire »: the same plan as the screen, read for paper: four fixed columns (Matin, Midi,
+// Après-midi, Soir), the weekend in one row when it prints the same, the changes to come under the grid, the legend and
+// the text block. The format is a drawn mark with its word; the layout options shade empty cells, band the day column or
+// the header in the accent (white text). Its text size is fitted by week-agenda-sheet.
 
-const DAY_WIDTH = 74
+const EMPTY_GREY = '#e9ebee'
 
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'column', marginBottom: 10 },
-  head: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#000000', paddingBottom: 3 },
-  row: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: BOARD_PDF_MUTED, paddingVertical: 4 },
-  untimedRow: { flexDirection: 'row', paddingVertical: 4 },
-  day: { width: DAY_WIDTH, fontSize: 10, fontWeight: 'bold' },
-  head_cell: { flex: 1, fontSize: 10, fontWeight: 'bold', paddingRight: 6 },
-  cell: { flex: 1, paddingRight: 6 },
-  untimed: { flex: 1 },
-  idle: { flex: 1, fontSize: 10, color: BOARD_PDF_MUTED },
-  time: { fontSize: 10, fontWeight: 'bold' },
-  line: { fontSize: 9.5 },
-  change: { fontSize: 9, marginTop: 2, color: BOARD_PDF_MUTED },
-  heading: { fontSize: 10, fontWeight: 'bold', marginTop: 8, marginBottom: 3 },
-  note: { fontSize: 9.5, marginTop: 2 },
-  text: { fontSize: 10, marginTop: 4 },
-  item: { flexDirection: 'row', fontSize: 10, marginTop: 2 },
-  bullet: { width: 12 },
-  itemText: { flex: 1 },
-})
+export interface WeekLayout {
+  emptyCells: 'white' | 'grey'
+  dayColumn: 'plain' | 'band'
+  header: 'rule' | 'band'
+}
 
-function Entry({ entry, dates }: { entry: WeekCellEntry; dates: WeekDateLabels }) {
+/** The sizes a size step derives from the text size: the body, the small print and the day names. */
+function makeStyles(size: number) {
+  return StyleSheet.create({
+    grid: { flexDirection: 'column', marginBottom: 10 },
+    head: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#000000', paddingBottom: 3 },
+    row: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: BOARD_PDF_MUTED },
+    day: { width: WEEK_DAY_WIDTH, fontSize: size, fontWeight: 'bold', paddingVertical: 4, paddingRight: 4 },
+    dayBand: { width: WEEK_DAY_WIDTH, paddingVertical: 4, paddingHorizontal: 4 },
+    headCell: { flex: 1, fontSize: size, fontWeight: 'bold', paddingRight: 6 },
+    cell: { flex: 1, paddingVertical: 4, paddingRight: 6 },
+    cellGrey: { flex: 1, paddingVertical: 4, paddingRight: 6, backgroundColor: EMPTY_GREY },
+    fullCell: { flex: 1, paddingVertical: 4, paddingRight: 6 },
+    time: { fontSize: size, fontWeight: 'bold' },
+    line: { fontSize: size - 0.5 },
+    format: { flexDirection: 'row', alignItems: 'center', fontSize: size - 0.5, fontWeight: 'bold', marginTop: 1 },
+    entry: { marginBottom: 3 },
+    heading: { fontSize: size, fontWeight: 'bold', marginTop: 8, marginBottom: 3 },
+    note: { fontSize: size - 0.5, marginTop: 2 },
+    legend: { flexDirection: 'row', alignItems: 'center', fontSize: size - 0.5, marginTop: 2 },
+    text: { fontSize: size, marginTop: 4 },
+    item: { flexDirection: 'row', fontSize: size, marginTop: 2 },
+    bullet: { width: 12 },
+    itemText: { flex: 1 },
+  })
+}
+
+type Styles = ReturnType<typeof makeStyles>
+
+/** The format's mark, drawn as a shape in the accent: filled (on site), half-filled (hybrid), an outline (videoconference). */
+function FormatMark({ format, color }: { format: WeekFormat; color: string }) {
+  return (
+    <Svg width={8} height={8} viewBox="0 0 9 9" style={{ marginRight: 3 }}>
+      <Rect x={0.5} y={0.5} width={8} height={8} fill={format === 'on-site' ? color : 'none'} stroke={color} />
+      {format === 'hybrid' && <Rect x={0.5} y={0.5} width={4} height={8} fill={color} />}
+    </Svg>
+  )
+}
+
+function FormatLine({ format, color, styles }: { format: WeekFormat; color: string; styles: Styles }) {
+  return (
+    <View style={styles.format}>
+      <FormatMark format={format} color={color} />
+      <SheetText style={{ fontSize: styles.line.fontSize, fontWeight: 'bold' }}>{formatWord(format)}</SheetText>
+    </View>
+  )
+}
+
+function Entry({ entry, color, styles }: { entry: WeekCellEntry; color: string; styles: Styles }) {
   if (entry.kind === 'groups') {
-    const reading = groupReading(entry, dates, { screen: false, canAct: false })
     return (
-      <View>
+      <View style={styles.entry}>
         {entry.title && <SheetText style={styles.line}>{sanitizeText(entry.title)}</SheetText>}
         <SheetText style={styles.time}>{m.board_week_by_group()}</SheetText>
-        {reading.common?.time && <SheetText style={styles.line}>{reading.common.time}</SheetText>}
-        {reading.common?.lines.map(line => (
-          <SheetText key={line} style={styles.line}>
-            {sanitizeText(line)}
-          </SheetText>
-        ))}
+        {entry.common != null ? (
+          <>
+            {entry.common.time && <SheetText style={styles.line}>{entry.common.time}</SheetText>}
+            {entry.common.lines.map(line => (
+              <SheetText key={line} style={styles.line}>
+                {sanitizeText(line)}
+              </SheetText>
+            ))}
+            {entry.common.format && <FormatLine format={entry.common.format} color={color} styles={styles} />}
+          </>
+        ) : (
+          entry.groups.map(group => (
+            <SheetText key={group.id} style={styles.line}>
+              {`${group.name} · ${commonDetail(group)}`}
+            </SheetText>
+          ))
+        )}
       </View>
     )
   }
-  const view = ruleReading(entry, dates, { screen: false, canAct: false })
   return (
-    <View>
-      {view.title && <SheetText style={styles.line}>{sanitizeText(view.title)}</SheetText>}
-      {view.startsOn && <SheetText style={styles.change}>{view.startsOn}</SheetText>}
-      {view.time && <SheetText style={styles.time}>{view.time}</SheetText>}
-      {view.lines.map(line => (
+    <View style={styles.entry}>
+      {entry.title && <SheetText style={styles.line}>{sanitizeText(entry.title)}</SheetText>}
+      {entry.time && <SheetText style={styles.time}>{entry.time}</SheetText>}
+      {entry.lines.map(line => (
         <SheetText key={line} style={styles.line}>
           {sanitizeText(line)}
         </SheetText>
       ))}
-      {view.conductors.length > 0 && <SheetText style={styles.line}>{view.conductors.join(', ')}</SheetText>}
-      {view.changes.map(line => (
-        <SheetText key={line} style={styles.change}>
-          {sanitizeText(line)}
+      {entry.format && <FormatLine format={entry.format} color={color} styles={styles} />}
+      {entry.holders.map((holder, index) => (
+        <SheetText key={index} style={styles.line}>
+          {sanitizeText(holderLineText(holder, { screen: false, canAct: false }))}
         </SheetText>
       ))}
-      {view.endsOn && <SheetText style={styles.change}>{view.endsOn}</SheetText>}
     </View>
   )
 }
 
 function Stack({
   entries,
-  dates,
-  style,
+  color,
+  styles,
+  cellStyle,
 }: {
   entries: WeekCellEntry[]
-  dates: WeekDateLabels
-  style: (typeof styles)[keyof typeof styles]
+  color: string
+  styles: Styles
+  cellStyle: Styles['cell']
 }) {
   return (
-    <View style={style}>
+    <View style={cellStyle}>
       {entries.map((entry, index) => (
-        <Entry key={index} entry={entry} dates={dates} />
+        <Entry key={index} entry={entry} color={color} styles={styles} />
       ))}
+    </View>
+  )
+}
+
+function DayLabel({ label, band, color, styles }: { label: string; band: boolean; color: string; styles: Styles }) {
+  if (!band) return <SheetText style={styles.day}>{label}</SheetText>
+  return (
+    <View style={{ ...styles.dayBand, backgroundColor: color }}>
+      <SheetText style={{ fontSize: styles.day.fontSize, fontWeight: 'bold', color: '#ffffff' }}>{label}</SheetText>
     </View>
   )
 }
 
 function Day({
   day,
-  parts,
-  dayName,
-  dates,
+  label,
+  plan,
+  layout,
+  color,
+  styles,
 }: {
   day: WeekDay
-  parts: WeekPart[]
-  dayName: string
-  dates: WeekDateLabels
+  label: string
+  plan: WeekPlan
+  layout: WeekLayout
+  color: string
+  styles: Styles
 }) {
-  if (day.empty) {
-    return (
-      <View style={styles.row} wrap={false}>
-        <SheetText style={styles.day}>{dayName}</SheetText>
-        <SheetText style={styles.idle}>{m.board_week_no_meeting()}</SheetText>
-      </View>
-    )
-  }
-  // An untimed repetition takes the row by its name, across the parts; the timed ones follow on their own line.
-  const timed = parts.some(part => (day.parts[part]?.length ?? 0) > 0)
+  const band = layout.dayColumn === 'band'
+  const timed = plan.parts.some(part => (day.parts[part]?.length ?? 0) > 0)
   return (
     <>
       {day.untimed.length > 0 && (
-        <View style={timed ? styles.untimedRow : styles.row} wrap={false}>
-          <SheetText style={styles.day}>{dayName}</SheetText>
-          <Stack entries={day.untimed} dates={dates} style={styles.untimed} />
+        <View style={styles.row} wrap={false}>
+          <DayLabel label={label} band={band} color={color} styles={styles} />
+          <Stack entries={day.untimed} color={color} styles={styles} cellStyle={styles.fullCell} />
         </View>
       )}
-      {timed && (
+      {(day.untimed.length === 0 || timed) && (
         <View style={styles.row} wrap={false}>
-          <SheetText style={styles.day}>{day.untimed.length > 0 ? '' : dayName}</SheetText>
-          {parts.map(part => (
-            <Stack key={part} entries={day.parts[part] ?? []} dates={dates} style={styles.cell} />
-          ))}
+          {day.untimed.length === 0 ? (
+            <DayLabel label={label} band={band} color={color} styles={styles} />
+          ) : (
+            <View style={{ width: WEEK_DAY_WIDTH }} />
+          )}
+          {plan.parts.map((part: WeekPart) => {
+            const entries = day.parts[part] ?? []
+            const grey = layout.emptyCells === 'grey' && entries.length === 0
+            return (
+              <Stack
+                key={part}
+                entries={entries}
+                color={color}
+                styles={styles}
+                cellStyle={grey ? styles.cellGrey : styles.cell}
+              />
+            )
+          })}
         </View>
       )}
     </>
@@ -142,6 +212,8 @@ export function WeekAgendaDocument({
   text,
   typeface,
   accentColor,
+  layout,
+  size,
 }: {
   plan: WeekPlan
   today: string
@@ -152,29 +224,38 @@ export function WeekAgendaDocument({
   text: string
   typeface: BoardTypeface
   accentColor: string
+  layout: WeekLayout
+  size: number
 }) {
-  const dates = weekDateLabels(today, locale)
+  const styles = makeStyles(size)
+  const dates: WeekDateLabels = weekDateLabels(today, locale)
   const blocks = textBlockOf(text)
+  const days = plan.days.filter(day => !(plan.weekendShared && day.weekDay === 0))
+  const headBand = layout.header === 'band'
   return (
     <Document title={sanitizeText(title)}>
       <BoardPdfPage typeface={typeface} accentColor={accentColor}>
         <BoardPdfMasthead congregationName={congregationName} title={title} asOf={asOf} />
         <View style={styles.grid}>
-          <View style={styles.head}>
-            <SheetText style={styles.day}> </SheetText>
+          <View
+            style={headBand ? { flexDirection: 'row', backgroundColor: accentColor, paddingVertical: 3 } : styles.head}
+          >
+            <SheetText style={{ ...styles.day, color: headBand ? '#ffffff' : '#000000' }}> </SheetText>
             {plan.parts.map(part => (
-              <SheetText key={part} style={styles.head_cell}>
+              <SheetText key={part} style={{ ...styles.headCell, color: headBand ? '#ffffff' : '#000000' }}>
                 {partLabel(part)}
               </SheetText>
             ))}
           </View>
-          {plan.days.map(day => (
+          {days.map(day => (
             <Day
               key={day.weekDay}
               day={day}
-              parts={plan.parts}
-              dayName={weekdayHeading(day.weekDay, locale)}
-              dates={dates}
+              label={plan.weekendShared && day.weekDay === 6 ? weekendLabel() : weekdayHeading(day.weekDay, locale)}
+              plan={plan}
+              layout={layout}
+              color={accentColor}
+              styles={styles}
             />
           ))}
         </View>
@@ -183,14 +264,22 @@ export function WeekAgendaDocument({
             <SheetText style={styles.heading}>
               {m.board_week_changes_title({ date: dates.startsOn(plan.horizonEnd) })}
             </SheetText>
-            {plan.changes.map(change => (
-              <SheetText key={`${change.kind}-${change.day}-${change.group ?? ''}`} style={styles.note}>
+            {plan.changes.map((change, index) => (
+              <SheetText key={index} style={styles.note}>
                 {sanitizeText(changeText(change, dates))}
               </SheetText>
             ))}
           </View>
         )}
-        <SheetText style={styles.note}>{m.board_week_legend_parts()}</SheetText>
+        <View style={{ marginTop: 6 }}>
+          {legendLines().map(line => (
+            <View key={line.format} style={styles.legend}>
+              <FormatMark format={line.format} color={accentColor} />
+              <SheetText style={styles.note}>{sanitizeText(line.text)}</SheetText>
+            </View>
+          ))}
+          <SheetText style={styles.note}>{m.board_week_legend_parts()}</SheetText>
+        </View>
         {blocks.map(block =>
           block.kind === 'list' ? (
             <View key={block.id}>

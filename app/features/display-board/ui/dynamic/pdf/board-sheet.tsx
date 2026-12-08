@@ -17,6 +17,7 @@ import {
   resolveEventsListShape,
 } from '~/features/display-board/model/events-list-shape'
 import type { EventsListPlan } from '~/features/display-board/model/events-list-sheet'
+import { textBlockOf } from '~/features/display-board/model/events-list-sheet'
 import { organigramSheetSize } from '~/features/display-board/model/organigram-sheet'
 import { fitPioneersSheet, type SheetPioneer } from '~/features/display-board/model/pioneers-sheet'
 import { programmePdfOptions } from '~/features/display-board/model/programme-pdf-options'
@@ -24,8 +25,11 @@ import type { ProgrammeSheetEvent, ServiceSchedule } from '~/features/display-bo
 import { fitGroupsSheet, type SheetPublisherGroup } from '~/features/display-board/model/publisher-groups-sheet'
 import type { TablePlan } from '~/features/display-board/model/table-sheet'
 import type { WeekPlan } from '~/features/display-board/model/week-agenda'
+import { weekDateLabels } from '~/features/display-board/model/week-agenda-dates'
+import { fitWeekSheetSize, type WeekSheetTail } from '~/features/display-board/model/week-agenda-sheet'
 import { loadBoardPdfTypeface } from '~/features/display-board/server/board-pdf-fonts.server'
 import * as m from '~/i18n/paraglide/messages'
+import { changeText, legendLines } from '~/features/display-board/ui/dynamic/week-agenda-text'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { OrganigramNode } from '~/shared/domain/organigram.queries'
 import { formatEventDate } from '~/shared/utils/event-time'
@@ -35,7 +39,7 @@ import { PioneersDocument } from './PioneersDocument'
 import { ProgrammeDocument } from './ProgrammeDocument'
 import { PublisherGroupsDocument } from './PublisherGroupsDocument'
 import { TableDocument } from './TableDocument'
-import { WeekAgendaDocument } from './WeekAgendaDocument'
+import { WeekAgendaDocument, type WeekLayout } from './WeekAgendaDocument'
 
 // The printable sheet of a dynamic document, in the look and layout chosen for it: loads its
 // typeface, measures with it where the sheet plans its own pages, and draws it.
@@ -65,6 +69,26 @@ export interface BoardSheetOptions {
   /** When the sheet is printed: « À jour au … », in the congregation's timezone. */
   asOf: Date
   timezone: string
+}
+
+/** The layout options of the week sheet, each at its default when the stored appearance leaves it out. */
+function weekLayoutOf(appearance: BoardAppearance): WeekLayout {
+  const options = appearance.options as Partial<Record<string, string>>
+  return {
+    emptyCells: options.emptyCells === 'grey' ? 'grey' : 'white',
+    dayColumn: options.dayColumn === 'band' ? 'band' : 'plain',
+    header: options.header === 'band' ? 'band' : 'rule',
+  }
+}
+
+/** The lines printed under the grid, as the sheet writes them (the changes, the legend, the text block). */
+function weekSheetTailOf(data: { plan: WeekPlan; today: string; text: string }): WeekSheetTail {
+  const dates = weekDateLabels(data.today, getLocale())
+  return {
+    changes: data.plan.changes.map(change => changeText(change, dates)),
+    legend: legendLines().map(line => line.text),
+    text: textBlockOf(data.text).flatMap(block => (block.kind === 'list' ? block.items : [block.text])),
+  }
 }
 
 function layoutOf<T extends DynamicType>(type: T, appearance: BoardAppearance): BoardLayout<T> {
@@ -129,7 +153,15 @@ export async function buildBoardSheet(
       return <TableDocument {...common} plan={data.plan} />
     case DynamicType.Week:
       return (
-        <WeekAgendaDocument {...common} plan={data.plan} today={data.today} locale={getLocale()} text={data.text} />
+        <WeekAgendaDocument
+          {...common}
+          plan={data.plan}
+          today={data.today}
+          locale={getLocale()}
+          text={data.text}
+          layout={weekLayoutOf(appearance)}
+          size={fitWeekSheetSize(data.plan, weekSheetTailOf(data), measurer)}
+        />
       )
     case DynamicType.Programme: {
       // The board document's own template choices: which templates print parts and services.
