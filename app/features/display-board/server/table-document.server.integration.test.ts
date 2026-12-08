@@ -310,12 +310,14 @@ describe('tableDocument', () => {
     expect(plan.rows[0]).not.toHaveProperty('notes')
   })
 
-  it('reads the groups orientation as a column per group and the duty it takes', async () => {
+  // The groups layout needs a schedule held by groups and rows that hold no person or text: the second week holds a
+  // person, so the table falls back to one column per duty, whatever the stored layout.
+  it('falls back to one column per duty when a row holds a person, even for the groups orientation', async () => {
     const { plan } = await run({ orientation: 'groups' })
 
-    expect(plan.columns.map(column => column.label)).toEqual(['CENTRE'])
-    // The second week's duty is a person's, not a group's: its cell is empty.
-    expect(plan.rows.map(row => row.cells.map(cell => cell.text))).toEqual([['Groupe chargé'], [null]])
+    expect(plan.orientation).toBe('duties')
+    expect(plan.columns.map(column => column.label)).toEqual(['Groupe chargé'])
+    expect(plan.rows.map(row => row.cells.map(cell => cell.text))).toEqual([['CENTRE'], ['Marie D.']])
   })
 
   it('keeps an event for a reader with no audience only to its readers', async () => {
