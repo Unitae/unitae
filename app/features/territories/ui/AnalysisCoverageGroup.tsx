@@ -1,4 +1,4 @@
-import { BarList, ChartCard, ChartEmpty, LineChart } from '@unitae/ui'
+import { BarList, ChartCard, ChartEmpty } from '@unitae/ui'
 import type { CoverageByType } from '~/features/territories/server/compute-coverage-by-territory-type.server'
 import type { DurationStats } from '~/features/territories/server/compute-duration-stats.server'
 import type { MonthlyCoverage } from '~/features/territories/server/compute-monthly-coverage-evolution.server'
@@ -14,6 +14,7 @@ import {
 import TerritoriesNeverWorkedList from '~/features/territories/ui/TerritoriesNeverWorkedList'
 import { TerritoryLink } from '~/features/territories/ui/TerritoryLink'
 import * as m from '~/i18n/paraglide/messages'
+import { LineChart } from '~/shared/ui/LazyCharts'
 import { formatMonthLabel, formatMonthLong } from '~/shared/utils/month-label'
 
 /** The share of the file worked since the period began, month by month. */

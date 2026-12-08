@@ -1,7 +1,6 @@
 import {
   ChartCard,
   chartContext,
-  LineChart,
   MetricStrip,
   SegmentedControl,
   StatTile,
@@ -19,6 +18,7 @@ import {
 } from '~/features/events/model/attendance-overview'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
+import { LineChart } from '~/shared/ui/LazyCharts'
 
 interface AttendanceOverviewProps {
   meetings: OverviewMeeting[]

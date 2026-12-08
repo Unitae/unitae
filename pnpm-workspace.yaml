@@ -5,3 +5,8 @@ onlyBuiltDependencies: '["canvas"]'
 # versions wait out that window before we resolve them. Versions already pinned in the lockfile
 # are not re-checked on install; the window applies when a version is resolved or updated.
 minimumReleaseAge: 10080
+
+# Our own packages (@unitae/tokens, @unitae/ui) are published by the design repo's CI through npm
+# trusted publishing: they skip the wait, so a design release can be adopted the day it ships.
+minimumReleaseAgeExclude:
+  - '@unitae/*'

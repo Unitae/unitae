@@ -1,11 +1,11 @@
-import { ChartLegend, ColumnChart, LineChart, seriesColor } from '@unitae/ui'
+import { ChartLegend, seriesColor } from '@unitae/ui'
 
 import { paceColumns, paceTotals } from '~/features/publishers/model/pioneer-chart-data'
 import type { PioneerAnnualRow } from '~/features/publishers/model/pioneer-roster.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
+import { ColumnChart, LineChart } from '~/shared/ui/LazyCharts'
 import { cn } from '~/shared/utils/utils'
-
 import { hoursText, projectionSentence } from './pioneer-pace-copy'
 
 const DASHED = `repeating-linear-gradient(90deg, ${seriesColor(0)} 0 3px, transparent 3px 6px)`
