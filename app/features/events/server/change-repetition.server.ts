@@ -145,12 +145,16 @@ export async function changeRepetition(
     congregationId,
   })
   const states = new Map(events.map(event => [event.id, event.state]))
+  const oldDays = new Map(events.map(event => [event.id, event.occurrenceDay]))
   await giveChangedValues(
     db,
     follows.map(event => ({
       id: event.id,
       startDate: event.startDate,
       endDate: event.endDate,
+      // Its turns are read on the day it stood for before, and on the day it stands for now.
+      oldDay: oldDays.get(event.id) ?? dayOf(event.startDate, timeZone),
+      day: event.day,
       moves: event.moves,
       untouched: states.get(event.id) === 'untouched',
     })),

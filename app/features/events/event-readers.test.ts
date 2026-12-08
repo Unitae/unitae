@@ -93,6 +93,7 @@ const WITHOUT: Record<string, string> = {
   'app/features/events/server/repetitions.queries.ts': KIND,
   'app/features/events/server/resolve-external-speaker-cadence.server.ts': ADDRESS,
   'app/features/events/server/resolve-publisher-cadence.server.ts': ADDRESS,
+  'app/features/events/server/rule-swaps.server.ts': WRITES,
   'app/features/events/server/rule-values.server.ts': WRITES,
   'app/features/events/server/rule-values-changes.server.ts': KIND,
   'app/features/events/server/schedule-add.server.ts': ADDRESS,

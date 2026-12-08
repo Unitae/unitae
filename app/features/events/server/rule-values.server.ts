@@ -1,9 +1,14 @@
 import { holderColumns, OPEN_DUTY } from '~/features/events/model/duty-holder'
 import {
+  answersIn,
+  answersOn,
+  assigneesOn,
   holderOfColumns,
+  holdersOf,
   isHolderAllowed,
   personOf,
-  type RuleAssignees,
+  type ResolvedAssignees,
+  type RuleAnswers,
   type RuleHolder,
   readRuleAnswers,
   readRuleAssignees,
@@ -33,7 +38,7 @@ export async function giveRuleAnswers(
     select: { eventKindId: true, fieldValues: true },
   })
   if (rule == null) return
-  const answers = readRuleAnswers(rule.fieldValues)
+  const answers: RuleAnswers = readRuleAnswers(rule.fieldValues)
   const asked = Object.keys(answers).map(Number)
   if (asked.length === 0) return
   // One query at a time: the transaction client runs one query at a time.
@@ -41,10 +46,14 @@ export async function giveRuleAnswers(
     where: { eventKindId: rule.eventKindId, congregationId, id: { in: asked } },
     select: { id: true },
   })
+  const days = await db.event.findMany({
+    where: { id: { in: eventIds }, congregationId },
+    select: { id: true, occurrenceDay: true },
+  })
   const members = await db.member.findMany({
     where: {
       congregationId,
-      id: { in: Object.values(answers).flatMap(answer => (answer.memberId == null ? [] : [answer.memberId])) },
+      id: { in: answersIn(answers).flatMap(answer => (answer.memberId == null ? [] : [answer.memberId])) },
     },
     select: { id: true },
   })
@@ -54,14 +63,16 @@ export async function giveRuleAnswers(
   })
   const known = new Set(members.map(member => member.id))
   const taken = new Set(held.map(value => `${value.eventId}:${value.fieldId}`))
-  const data = eventIds.flatMap(eventId =>
-    fields.flatMap(field => {
-      const answer = answers[field.id]
+  const data = days.flatMap(({ id: eventId, occurrenceDay }) => {
+    // A rotation gives each event the turn of its own week; an event with no day takes no turn.
+    const resolved = occurrenceDay == null ? {} : answersOn(answers, occurrenceDay)
+    return fields.flatMap(field => {
+      const answer = resolved[field.id]
       if (answer == null || taken.has(`${eventId}:${field.id}`)) return []
       if (answer.memberId != null && !known.has(answer.memberId)) return []
       return [{ eventId, fieldId: field.id, value: answer.value, memberId: answer.memberId, congregationId }]
-    }),
-  )
+    })
+  })
   if (data.length === 0) return
   await asSystemContent(db, () => db.eventFieldValue.createMany({ data }))
 }
@@ -81,13 +92,20 @@ export async function giveRuleAssignees(
 ): Promise<number[]> {
   const event = await db.event.findFirst({
     where: { id: eventId, congregationId },
-    select: { startDate: true, endDate: true, recurrenceRule: { select: { assignees: true } } },
+    select: {
+      startDate: true,
+      endDate: true,
+      occurrenceDay: true,
+      recurrenceRule: { select: { assignees: true } },
+    },
   })
-  if (event?.recurrenceRule == null) return []
-  const assignees = readRuleAssignees(event.recurrenceRule.assignees)
-  const named = Object.keys(assignees).map(Number)
+  if (event?.recurrenceRule == null || event.occurrenceDay == null) return []
+  const stored = readRuleAssignees(event.recurrenceRule.assignees)
+  const named = Object.keys(stored).map(Number)
   if (named.length === 0) return []
-  const known = await knownHolders(db, Object.values(assignees), congregationId)
+  // The holders of this event's day: a rotation gives its turn of the week. Every turn is known, not only this one.
+  const assignees = assigneesOn(stored, event.occurrenceDay)
+  const known = await knownHolders(db, holdersOf(stored), congregationId)
   const slots = await db.item.findMany({
     // A duty a group or a text holds is not open either: it stays theirs.
     where: { eventId, congregationId, templateItemId: { in: named }, ...OPEN_DUTY, ...SERVICE_ITEMS },
@@ -156,7 +174,7 @@ export function isGiveable(
 export async function publishFilledSchedules(
   db: TransactionClient,
   eventId: number,
-  assignees: RuleAssignees,
+  assignees: ResolvedAssignees,
   congregationId: number,
 ): Promise<number[]> {
   const schedules = await db.schedule.findMany({

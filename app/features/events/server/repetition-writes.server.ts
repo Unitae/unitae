@@ -2,11 +2,16 @@ import type { Prisma } from '~/database/generated/client'
 import type { Audience, AudienceRefusal } from '~/features/events/model/audience'
 import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
+import { isRotation, type RuleEntry, sameTurns } from '~/features/events/model/rule-rotation'
 import {
+  answersIn,
+  holdersOf,
   type RuleAnswers,
   type RuleAssignees,
   readRuleAnswers,
   readRuleAssignees,
+  sameHolder,
+  storedRuleAnswers,
   storedRuleAssignees,
 } from '~/features/events/model/rule-values'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
@@ -106,14 +111,16 @@ async function lockedKind(db: TransactionClient, kindId: number, congregationId:
 /**
  * The values as the repetition keeps them: its name trimmed (none when blank), the answers to its kind's own questions,
  * and the people of the duties its kind fills in the form, each a member of the congregation. What the repetition
- * `stored` of a duty the form does not show stays as it is.
+ * `stored` of a duty the form does not show stays as it is. A rotation keeps the position of each turn the congregation
+ * no longer allows as an empty turn (never compacted), and keeps its swap records only while its list and first day are
+ * the ones stored: a new list or first day starts without them.
  */
 export async function keptValues(
   db: TransactionClient,
   kindId: number,
   input: RepetitionValues,
   congregationId: number,
-  stored: { assignees: unknown; format?: EventFormatValue | null } | null = null,
+  stored: { assignees: unknown; fieldValues?: unknown; format?: EventFormatValue | null } | null = null,
 ): Promise<{
   name: string | null
   format: EventFormatValue | null
@@ -123,7 +130,7 @@ export async function keptValues(
   const answers = readRuleAnswers(input.fieldValues)
   // Read as the form gives them, already holders: a stored one would read them as bare ids.
   const assignees: RuleAssignees = input.assignees
-  const people = Object.values(answers).flatMap(answer => (answer.memberId == null ? [] : [answer.memberId]))
+  const people = answersIn(answers).flatMap(answer => (answer.memberId == null ? [] : [answer.memberId]))
   // One query at a time: the transaction client runs one query at a time.
   const fields = await db.eventKindField.findMany({
     where: { eventKindId: kindId, congregationId, id: { in: Object.keys(answers).map(Number) } },
@@ -139,32 +146,59 @@ export async function keptValues(
     },
     select: { id: true, allowsGroup: true, allowsText: true },
   })
-  const holders = await knownHolders(db, Object.values(assignees), congregationId)
+  const holders = await knownHolders(db, holdersOf(assignees), congregationId)
   const members = await db.member.findMany({ where: { congregationId, id: { in: people } }, select: { id: true } })
   const known = new Set(members.map(member => member.id))
+  const storedAnswers = readRuleAnswers(stored?.fieldValues)
   const keptAnswers: RuleAnswers = {}
   for (const field of fields) {
-    const answer = answers[field.id]
-    if (answer == null || (answer.memberId != null && !known.has(answer.memberId))) continue
-    if (answer.memberId == null && answer.value.trim() === '') continue
-    keptAnswers[field.id] = answer
+    const entry = answers[field.id]
+    if (entry == null) continue
+    const kept = keepEntry(
+      entry,
+      storedAnswers[field.id],
+      answer => (answer.memberId == null ? answer.value.trim() !== '' : known.has(answer.memberId)),
+      (a, b) => a.value === b.value && a.memberId === b.memberId,
+    )
+    if (kept != null) keptAnswers[field.id] = kept
   }
   // A duty its form does not show (taken out of it since) was not cleared there: its person stays.
   const shown = new Set(duties.map(duty => duty.id))
+  const storedDuties = readRuleAssignees(stored?.assignees)
   const keptAssignees: RuleAssignees = Object.fromEntries(
-    Object.entries(readRuleAssignees(stored?.assignees)).filter(([dutyId]) => !shown.has(Number(dutyId))),
+    Object.entries(storedDuties).filter(([dutyId]) => !shown.has(Number(dutyId))),
   )
   for (const duty of duties) {
-    const holder = assignees[duty.id]
-    if (holder != null && isGiveable(holder, duty, holders)) keptAssignees[duty.id] = holder
+    const entry = assignees[duty.id]
+    if (entry == null) continue
+    const kept = keepEntry(entry, storedDuties[duty.id], holder => isGiveable(holder, duty, holders), sameHolder)
+    if (kept != null) keptAssignees[duty.id] = kept
   }
   const name = input.name?.trim() ?? ''
   return {
     name: name === '' ? null : name,
     format: input.format === undefined ? (stored?.format ?? null) : input.format,
-    fieldValues: keptAnswers as unknown as Prisma.InputJsonObject,
-    assignees: storedRuleAssignees(keptAssignees) as unknown as Prisma.InputJsonObject,
+    fieldValues: storedRuleAnswers(keptAnswers) as Prisma.InputJsonObject,
+    assignees: storedRuleAssignees(keptAssignees) as Prisma.InputJsonObject,
   }
+}
+
+/**
+ * One value as it is kept: a single value, or none when the congregation does not allow it; a rotation keeps every turn
+ * in place (an empty one where it is not allowed), with the swap records of the stored rotation only when it turns
+ * through the same list from the same first day.
+ */
+function keepEntry<T>(
+  entry: RuleEntry<T>,
+  stored: RuleEntry<T> | undefined,
+  allowed: (turn: T) => boolean,
+  same: (a: T, b: T) => boolean,
+): RuleEntry<T> | null {
+  if (!isRotation(entry)) return allowed(entry) ? entry : null
+  const turns = entry.turns.map(turn => (turn != null && allowed(turn) ? turn : null))
+  const previous = stored != null && isRotation(stored) ? stored : null
+  const kept = previous != null && sameTurns(previous, { turns, from: entry.from }, same) ? previous.swaps : {}
+  return { turns, from: entry.from, swaps: kept }
 }
 
 /** Which of its values a change touched, for the journal: names only, never what they hold. */

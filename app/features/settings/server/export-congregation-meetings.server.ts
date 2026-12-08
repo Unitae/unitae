@@ -198,7 +198,7 @@ export function meetingTemplateSteps(db: TransactionClient): ExportStep[] {
         return rules.map(rule => ({
           ...rule,
           // Keyed by the duty's item (2.38), which the importer resolves through its id map, as it does every template id;
-          // each holder as the archive stores it (2.42).
+          // each holder as the archive stores it (2.42), a rotation's turns alike (2.43).
           assignees: storedRuleAssignees(readRuleAssignees(rule.assignees)),
         }))
       },

@@ -1,23 +1,33 @@
 import { z } from 'zod'
 import { ASSIGNEE_TEXT_MAX, cleanAssigneeText } from '~/features/events/model/assignee-text'
 import type { DutyHolderKinds, GivenHolder, HolderColumns } from '~/features/events/model/duty-holder'
+import { isRotation, type RuleEntry, readRotation, storeRotation, valueOn } from '~/features/events/model/rule-rotation'
 
 /**
  * What a repetition holds for its events: its answers to its kind's questions, by question id, and who holds each of
  * its kind's in-form duties, by the duty's template item id. Stored as JSON on the repetition
- * (`RecurrenceRule.fieldValues`, `assignees`); a person, like an event's answer, is a member id.
+ * (`RecurrenceRule.fieldValues`, `assignees`); a person, like an event's answer, is a member id. An entry is one value
+ * (« Toujours ») or a rotation through a list (« À tour de rôle », see rule-rotation.ts).
  */
 export interface RuleAnswer {
   value: string
   memberId: number | null
 }
 
-export type RuleAnswers = Record<number, RuleAnswer>
+/** The repetition's answers as they are held: one entry per question, a value or a rotation. */
+export type RuleAnswers = Record<number, RuleEntry<RuleAnswer>>
+
+/** The answers of one day: what each event of the repetition holds, one value per question. */
+export type ResolvedAnswers = Record<number, RuleAnswer>
 
 /** Who holds a duty a repetition names: a person, a publisher group or a free text, as the duty allows. */
 export type RuleHolder = Exclude<GivenHolder, { kind: 'none' }>
 
-export type RuleAssignees = Record<number, RuleHolder>
+/** The repetition's duties as they are held: one entry per template item, a holder or a rotation of holders. */
+export type RuleAssignees = Record<number, RuleEntry<RuleHolder>>
+
+/** The duties of one day: who holds each, by template item id. */
+export type ResolvedAssignees = Record<number, RuleHolder>
 
 /**
  * A holder as it is stored: a person as the bare member id (as the repetitions always stored it), a group as `{ group }`,
@@ -35,17 +45,43 @@ const entries = (stored: unknown): [number, unknown][] =>
       })
     : []
 
+/** One stored answer, read; null for anything that is not an answer. */
+function readAnswer(raw: unknown): RuleAnswer | null {
+  if (raw == null || typeof raw !== 'object') return null
+  const { value, memberId } = raw as { value?: unknown; memberId?: unknown }
+  const member = isId(memberId) ? memberId : null
+  if (typeof value !== 'string' && member == null) return null
+  return { value: typeof value === 'string' ? value : '', memberId: member }
+}
+
 /** A repetition's stored answers, read defensively: anything not an answer (a restored or hand-edited row) is left out. */
 export function readRuleAnswers(stored: unknown): RuleAnswers {
   const answers: RuleAnswers = {}
   for (const [fieldId, raw] of entries(stored)) {
-    if (raw == null || typeof raw !== 'object') continue
-    const { value, memberId } = raw as { value?: unknown; memberId?: unknown }
-    const member = isId(memberId) ? memberId : null
-    if (typeof value !== 'string' && member == null) continue
-    answers[fieldId] = { value: typeof value === 'string' ? value : '', memberId: member }
+    if (isRotationStored(raw)) {
+      const rotation = readRotation(raw, readAnswer)
+      if (rotation != null) answers[fieldId] = rotation
+      continue
+    }
+    const answer = readAnswer(raw)
+    if (answer != null) answers[fieldId] = answer
   }
   return answers
+}
+
+/** Whether a stored value is a rotation (a list of turns), as opposed to one value. */
+function isRotationStored(raw: unknown): boolean {
+  return raw != null && typeof raw === 'object' && !Array.isArray(raw) && 'turns' in raw
+}
+
+/** The stored form of the answers: one value each, a rotation's turns stored as they are. */
+export function storedRuleAnswers(answers: RuleAnswers): Record<number, unknown> {
+  return Object.fromEntries(
+    Object.entries(answers).map(([fieldId, entry]) => [
+      fieldId,
+      isRotation(entry) ? storeRotation(entry, answer => ({ value: answer.value, memberId: answer.memberId })) : entry,
+    ]),
+  )
 }
 
 const POSITIVE_ID = z.number().int().positive()
@@ -67,10 +103,18 @@ export function readRuleHolder(stored: unknown): RuleHolder | null {
   return text == null || text.length > ASSIGNEE_TEXT_MAX ? null : { kind: 'text', text }
 }
 
-/** A repetition's stored in-form assignees, read defensively: a slot naming no holder, or one not valid, is left out. */
+/**
+ * A repetition's stored in-form assignees, read defensively: a slot naming no holder, or one not valid, is left out; a
+ * rotation keeps the position of a turn it cannot read as an empty turn.
+ */
 export function readRuleAssignees(stored: unknown): RuleAssignees {
   const assignees: RuleAssignees = {}
   for (const [templateItemId, raw] of entries(stored)) {
+    if (isRotationStored(raw)) {
+      const rotation = readRotation(raw, readRuleHolder)
+      if (rotation != null) assignees[templateItemId] = rotation
+      continue
+    }
     const holder = readRuleHolder(raw)
     if (holder != null) assignees[templateItemId] = holder
   }
@@ -84,9 +128,46 @@ export function storedRuleHolder(holder: RuleHolder): StoredRuleHolder {
 }
 
 /** The in-form assignees as the repetition stores them, by template item id. */
-export function storedRuleAssignees(assignees: RuleAssignees): Record<number, StoredRuleHolder> {
+export function storedRuleAssignees(assignees: RuleAssignees): Record<number, unknown> {
   return Object.fromEntries(
-    Object.entries(assignees).map(([templateItemId, holder]) => [templateItemId, storedRuleHolder(holder)]),
+    Object.entries(assignees).map(([templateItemId, entry]) => [
+      templateItemId,
+      isRotation(entry) ? storeRotation(entry, storedRuleHolder) : storedRuleHolder(entry),
+    ]),
+  )
+}
+
+/** The duties of one day: who holds each, from the entries (a rotation's turn of that week); nobody is left out. */
+export function assigneesOn(assignees: RuleAssignees, day: string): ResolvedAssignees {
+  const resolved: ResolvedAssignees = {}
+  for (const [templateItemId, entry] of Object.entries(assignees)) {
+    const holder = valueOn(entry, day)
+    if (holder != null) resolved[Number(templateItemId)] = holder
+  }
+  return resolved
+}
+
+/** The answers of one day: each question's value, a rotation's turn of that week. */
+export function answersOn(answers: RuleAnswers, day: string): ResolvedAnswers {
+  const resolved: ResolvedAnswers = {}
+  for (const [fieldId, entry] of Object.entries(answers)) {
+    const answer = valueOn(entry, day)
+    if (answer != null) resolved[Number(fieldId)] = answer
+  }
+  return resolved
+}
+
+/** Every holder a duty entry can give, whichever its turn: a rotation's turns, or the one value. */
+export function holdersOf(assignees: RuleAssignees): RuleHolder[] {
+  return Object.values(assignees).flatMap(entry =>
+    isRotation(entry) ? entry.turns.flatMap(turn => (turn == null ? [] : [turn])) : [entry],
+  )
+}
+
+/** Every answer an answer entry can give, whichever its turn. */
+export function answersIn(answers: RuleAnswers): RuleAnswer[] {
+  return Object.values(answers).flatMap(entry =>
+    isRotation(entry) ? entry.turns.flatMap(turn => (turn == null ? [] : [turn])) : [entry],
   )
 }
 

@@ -1,6 +1,10 @@
 import { holderColumns, isDutyHeld } from '~/features/events/model/duty-holder'
 import {
+  answersIn,
+  answersOn,
+  assigneesOn,
   holderOfColumns,
+  holdersOf,
   type RuleAnswer,
   type RuleAnswers,
   type RuleAssignees,
@@ -22,6 +26,10 @@ interface FollowingEvent {
   id: number
   startDate: Date
   endDate: Date
+  /** The day it stood for before the change (its occurrence day), read at the old values. */
+  oldDay: string
+  /** The day it stands for after the change, read at the new values (a rotation's turn of that week). */
+  day: string
   /** Its day or hours changed. */
   moves: boolean
   /** As the job made it: what it lacks is nobody's choice, and its schedules are published as the job would. */
@@ -55,22 +63,26 @@ export async function giveChangedValues(
     )
   })
   for (const event of events) {
-    if (event.untouched) await settleFilledSchedules(db, event.id, change.assignees, congregationId)
+    if (event.untouched) await settleFilledSchedules(db, event.id, change.assignees, event.day, congregationId)
   }
 }
 
-const sameAnswer = (a: RuleAnswer | undefined, b: RuleAnswer | undefined) =>
+const sameAnswer = (a: RuleAnswer | null | undefined, b: RuleAnswer | null | undefined) =>
   a?.value === b?.value && a?.memberId === b?.memberId
 
 const keysOf = (...records: object[]) => [...new Set(records.flatMap(record => Object.keys(record).map(Number)))]
 
+/**
+ * Each event's answers: the one it holds of each question, before or now. An event holding its repetition's old answer
+ * (or, untouched, none) takes the new one for its day; one it changed by hand keeps its own.
+ */
 async function changeAnswers(
   db: TransactionClient,
   events: FollowingEvent[],
   { before, after }: { before: RuleAnswers; after: RuleAnswers },
   congregationId: number,
 ) {
-  const asked = keysOf(before, after).filter(fieldId => !sameAnswer(before[fieldId], after[fieldId]))
+  const asked = keysOf(before, after)
   if (asked.length === 0) return
   const held = new Map(
     (
@@ -80,26 +92,29 @@ async function changeAnswers(
       })
     ).map(value => [`${value.eventId}:${value.fieldId}`, value]),
   )
-  const replaced = events.flatMap(event =>
-    asked.flatMap(fieldId => {
+  const replaced: { eventId: number; fieldId: number; id?: number; next: RuleAnswer | undefined }[] = []
+  for (const event of events) {
+    const old = answersOn(before, event.oldDay)
+    const now = answersOn(after, event.day)
+    for (const fieldId of asked) {
+      if (sameAnswer(old[fieldId], now[fieldId])) continue
       const own = held.get(`${event.id}:${fieldId}`)
-      const asBefore = sameAnswer(own, before[fieldId]) || (event.untouched && own == null)
-      return asBefore ? [{ eventId: event.id, fieldId, id: own?.id }] : []
-    }),
-  )
+      const asBefore = sameAnswer(own, old[fieldId]) || (event.untouched && own == null)
+      if (asBefore) replaced.push({ eventId: event.id, fieldId, id: own?.id, next: now[fieldId] })
+    }
+  }
   const old = replaced.flatMap(each => (each.id == null ? [] : [each.id]))
   if (old.length > 0) await db.eventFieldValue.deleteMany({ where: { id: { in: old }, congregationId } })
-  const data = replaced.flatMap(({ eventId, fieldId }) => {
-    const answer = after[fieldId]
-    return answer == null ? [] : [{ eventId, fieldId, value: answer.value, memberId: answer.memberId, congregationId }]
-  })
+  const data = replaced.flatMap(({ eventId, fieldId, next }) =>
+    next == null ? [] : [{ eventId, fieldId, value: next.value, memberId: next.memberId, congregationId }],
+  )
   if (data.length > 0) await db.eventFieldValue.createMany({ data })
 }
 
 /**
  * The events a duty of which changed hands: each duty still holding what the repetition gave it before (or nobody's, on
- * an untouched event that lacks one) takes what it gives now, when the duty allows it and the holder is still there;
- * a group or a text given by hand stays.
+ * an untouched event that lacks one) takes what it gives now, on its day, when the duty allows it and the holder is
+ * still there; a group or a text given by hand stays.
  */
 async function changeAssignees(
   db: TransactionClient,
@@ -107,7 +122,7 @@ async function changeAssignees(
   { before, after }: { before: RuleAssignees; after: RuleAssignees },
   congregationId: number,
 ): Promise<Set<number>> {
-  const named = keysOf(before, after).filter(dutyId => !sameHolder(before[dutyId], after[dutyId]))
+  const named = keysOf(before, after)
   if (named.length === 0) return new Set()
   // One query at a time: the transaction client runs one query at a time.
   const slots = await db.item.findMany({
@@ -127,15 +142,18 @@ async function changeAssignees(
       templateItem: { select: { allowsGroup: true, allowsText: true } },
     },
   })
-  const known = await knownHolders(db, Object.values(after), congregationId)
-  const untouched = new Set(events.filter(event => event.untouched).map(event => event.id))
+  const known = await knownHolders(db, holdersOf(after), congregationId)
+  const byEvent = new Map(events.map(event => [event.id, event]))
   const given = new Set<number>()
   for (const slot of slots) {
-    if (slot.templateItemId == null) continue
+    const event = byEvent.get(slot.eventId)
+    if (event == null || slot.templateItemId == null) continue
+    const was = assigneesOn(before, event.oldDay)[slot.templateItemId]
+    const next = assigneesOn(after, event.day)[slot.templateItemId]
+    if (sameHolder(was, next)) continue
     const held = holderOfColumns(slot)
-    const lacking = held == null && untouched.has(slot.eventId)
-    if (!lacking && !sameHolder(held, before[slot.templateItemId])) continue
-    const next = after[slot.templateItemId]
+    const lacking = held == null && event.untouched
+    if (!lacking && !sameHolder(held, was)) continue
     const kinds = slot.templateItem ?? NO_HOLDER_KINDS
     const holder = next != null && isGiveable(next, kinds, known) ? next : null
     // Where it still holds what it did: a group or a text given meanwhile is not overwritten.
@@ -162,11 +180,12 @@ async function settleFilledSchedules(
   db: TransactionClient,
   eventId: number,
   { before, after }: { before: RuleAssignees; after: RuleAssignees },
+  day: string,
   congregationId: number,
 ) {
   const named = keysOf(before, after)
   if (named.length === 0) return
-  await publishFilledSchedules(db, eventId, after, congregationId)
+  await publishFilledSchedules(db, eventId, assigneesOn(after, day), congregationId)
   const published = await db.schedule.findMany({
     where: {
       eventId,

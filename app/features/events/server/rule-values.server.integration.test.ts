@@ -258,3 +258,34 @@ describe('giveRuleAssignees with a group or a text', () => {
     expect(outcome.status).toBe('draft')
   })
 })
+
+describe('a rotating answer', () => {
+  it('gives the event the turn of its own week', async () => {
+    const value = await inCongregation(async (tx, congregationId) => {
+      // The Wednesday of DAY is the second week after 2026-11-25: the repetition's second turn.
+      const f = await fixture(tx, congregationId, {})
+      await tx.recurrenceRule.update({
+        where: { id: f.repetition },
+        data: {
+          fieldValues: {
+            [String(f.place)]: {
+              turns: [
+                { value: 'Salle', memberId: null },
+                { value: 'Zoom', memberId: null },
+              ],
+              from: '2026-12-02',
+              swaps: {},
+            },
+          } as never,
+        },
+      })
+      await giveRuleAnswers(tx, f.repetition, [f.event], congregationId)
+      const held = await tx.eventFieldValue.findFirstOrThrow({
+        where: { eventId: f.event, fieldId: f.place },
+        select: { value: true },
+      })
+      return held.value
+    })
+    expect(value).toBe('Zoom')
+  })
+})

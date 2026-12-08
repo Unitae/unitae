@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Form, Link } from 'react-router'
 import type { RepetitionComing } from '~/features/events/server/repetition-events.queries'
 import type { RepetitionFormData } from '~/features/events/server/repetition-form.queries'
@@ -6,6 +6,7 @@ import { FieldError } from '~/features/events/ui/creation/creation-fields'
 import { RepetitionChangeList } from '~/features/events/ui/RepetitionChangeList'
 import { RepetitionValueFields } from '~/features/events/ui/RepetitionForm'
 import { RepetitionRhythm } from '~/features/events/ui/RepetitionRhythm'
+import { type ListChangeCounts, RotationChangeDialog } from '~/features/events/ui/RotationChangeDialog'
 import { changeRows } from '~/features/events/ui/repetition-change-labels'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -14,6 +15,7 @@ import { FormSaveBar } from '~/shared/ui/FormSaveBar'
 import { useFormChanges } from '~/shared/ui/hooks/use-form-changes'
 import { Label } from '~/shared/ui/label'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
+import { addDays, mondayOf } from '~/shared/utils/calendar-day'
 import { countChangedFields } from '~/shared/utils/form-changes'
 
 interface RepetitionChangeFormProps {
@@ -25,6 +27,8 @@ interface RepetitionChangeFormProps {
   now: Date
   timeZone: string
   errors?: Record<string, string[]>
+  /** The coming events a changed list reaches, from the server; null while not known. */
+  listCounts?: ListChangeCounts | null
 }
 
 /** The changes made to the repetition: the date they take effect on, and who follows, say how, not what. */
@@ -50,6 +54,7 @@ export function RepetitionChangeForm({
   now,
   timeZone,
   errors = {},
+  listCounts = null,
 }: RepetitionChangeFormProps) {
   const { kind } = form
   const [terms, setTerms] = useState({ weekDay: rule.weekDay, startTime: rule.startTime, endTime: rule.endTime })
@@ -59,6 +64,21 @@ export function RepetitionChangeForm({
   )
   const [movePrepared, setMovePrepared] = useState(false)
   const { ref, changes } = useFormChanges(countChanges)
+  const formNode = useRef<HTMLFormElement | null>(null)
+  const setFormNode = (node: HTMLFormElement | null) => {
+    formNode.current = node
+    ref(node)
+  }
+  // A changed list asks from which day it applies first; confirming submits the form with that day.
+  const [listNames, setListNames] = useState<string[]>([])
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+  useEffect(() => {
+    if (!confirmed) return
+    setConfirmed(false)
+    formNode.current?.requestSubmit()
+  }, [confirmed])
+  const nextWeek = addDays(mondayOf(today), 7)
   const { rows, prepared } = changeRows({
     coming,
     kind,
@@ -68,10 +88,19 @@ export function RepetitionChangeForm({
     now,
   })
   return (
-    <Form ref={ref} method="post" className="flex flex-col gap-6 pb-28 xl:flex-row xl:items-start xl:gap-8">
+    <Form
+      ref={setFormNode}
+      method="post"
+      className="flex flex-col gap-6 pb-28 xl:flex-row xl:items-start xl:gap-8"
+      onSubmit={event => {
+        if (listNames.length === 0 || confirmed) return
+        event.preventDefault()
+        setDialogOpen(true)
+      }}
+    >
       <div className="flex max-w-3xl min-w-0 flex-1 flex-col gap-6">
         <RepetitionRhythm terms={terms} onChange={setTerms} wholeDays={kind.wholeDays} errors={errors} />
-        <RepetitionValueFields form={form} errors={errors} />
+        <RepetitionValueFields form={form} errors={errors} today={today} onListsChange={setListNames} />
       </div>
       <RepetitionChangeList
         rows={rows}
@@ -102,6 +131,19 @@ export function RepetitionChangeForm({
         </Button>
         <SubmitButton disabled={changes === 0}>{m.repetitions_form_submit()}</SubmitButton>
       </FormSaveBar>
+      <RotationChangeDialog
+        open={dialogOpen}
+        name={listNames.join(', ')}
+        defaultFrom={nextWeek > earliest ? nextWeek : earliest}
+        min={earliest}
+        counts={listCounts}
+        onCancel={() => setDialogOpen(false)}
+        onConfirm={day => {
+          setFrom(day)
+          setDialogOpen(false)
+          setConfirmed(true)
+        }}
+      />
     </Form>
   )
 }

@@ -84,10 +84,17 @@ export {
   RESPONSIBILITY_SCOPES,
   ResponsibilityScope,
 } from './model/responsibility-scope.type'
+export { isRotation, type Rotation, type RuleEntry, shiftOneTurn, turnAt, weekIndex } from './model/rule-rotation'
 export {
+  answersIn,
+  answersOn,
+  assigneesOn,
   holderOfColumns,
+  holdersOf,
   isHolderAllowed,
   personOf,
+  type ResolvedAnswers,
+  type ResolvedAssignees,
   type RuleAnswers,
   type RuleAssignees,
   type RuleHolder,
@@ -95,6 +102,7 @@ export {
   readRuleAssignees,
   ruleHolderOf,
   sameHolder,
+  storedRuleAnswers,
   storedRuleAssignees,
 } from './model/rule-values'
 export { isScheduleKind, ScheduleKind, ScheduleStatus, UNNAMED_SCHEDULE_KEY } from './model/schedule.type'

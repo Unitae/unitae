@@ -15,7 +15,7 @@ vi.mock('~/shared/infra/logger.server', () => ({ createLogger: () => ({ error: v
 const mockDb = {
   eventTemplate: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
   event: { findFirst: vi.fn(), findMany: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-  recurrenceRule: { update: vi.fn() },
+  recurrenceRule: { update: vi.fn(), findFirst: vi.fn() },
   $queryRaw: vi.fn(),
 }
 // The kind's repetition (its own tests: recurrence-rules.server.integration.test.ts): Thursday at 19:00, in force since
