@@ -33,7 +33,7 @@ The **events list** shows the events of the kinds you choose, from the nearest t
 7. Under **Text under the list**, write the instructions, the legend or the access details: paragraphs, and lines starting with a dash for a list.
 8. Under **Appearance**, choose the **list shape**, the **date** and the typeface, then click **Add to the board**.
 
-The **Automatic** shape, the default, uses major headings for up to ten events and the compact list beyond. Choose a shape yourself to force it. The date goes under the title, or on the left in a column, for lists where people look for a date.
+The **Automatic** shape, the default, uses major headings for up to ten events and the compact list beyond. Choose a shape yourself to force it. The date goes under the title, or on the left in a column, for lists where people look for a date. This choice applies to major headings only: it does not appear with the compact list.
 
 The printed sheet takes the largest text size, from 12 to 9 points, that keeps it on the fewest pages. It never overflows.
 

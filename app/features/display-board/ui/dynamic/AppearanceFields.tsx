@@ -11,6 +11,7 @@ import {
   LAYOUT_OPTION_CHOICES,
   LAYOUT_OPTION_DEFAULTS,
   type LayoutOptionKey,
+  layoutOptionsShownOf,
 } from '~/features/display-board/model/board-appearance'
 import type { DynamicType } from '~/features/display-board/model/dynamic-document.type'
 import * as m from '~/i18n/paraglide/messages'
@@ -122,6 +123,8 @@ interface AppearanceFieldsProps {
 export function AppearanceFields({ dynamicType, value, onChange }: AppearanceFieldsProps) {
   const layouts: readonly BoardLayout[] = BOARD_LAYOUTS[dynamicType]
   const set = (patch: Partial<BoardAppearance>) => onChange({ ...value, ...patch })
+  const offered = BOARD_LAYOUT_OPTIONS[dynamicType] as readonly LayoutOptionKey[]
+  const shown = layoutOptionsShownOf(dynamicType, value.options)
 
   return (
     <>
@@ -178,29 +181,45 @@ export function AppearanceFields({ dynamicType, value, onChange }: AppearanceFie
       </Field>
 
       {/* The layout options of this type: each a curated variant, submitted as `appearance.options.*`. */}
-      {(BOARD_LAYOUT_OPTIONS[dynamicType] as readonly LayoutOptionKey[]).map(key => (
-        <Field key={key} label={OPTION_LABEL[key]()}>
-          <RadioGroup
+      {offered.map(key =>
+        shown.includes(key) ? (
+          <Field
+            key={key}
+            label={OPTION_LABEL[key]()}
+            hint={key === 'dateBlock' ? m.board_layout_date_block_hint() : undefined}
+          >
+            <RadioGroup
+              name={`appearance.options.${key}`}
+              value={String(value.options[key] ?? LAYOUT_OPTION_DEFAULTS[key])}
+              onValueChange={choice =>
+                set({ options: { ...value.options, [key]: choice } } as Partial<BoardAppearance>)
+              }
+              className="grid gap-3 sm:grid-cols-3"
+            >
+              {LAYOUT_OPTION_CHOICES[key].map(choice => {
+                const [label, hint] = OPTION_CHOICE[key][choice]
+                return (
+                  <Label key={choice} htmlFor={`appearance-${key}-${choice}`} className={OPTION}>
+                    <span className="flex items-center gap-2">
+                      <RadioGroupItem value={choice} id={`appearance-${key}-${choice}`} />
+                      <span className="font-medium text-sm">{label()}</span>
+                    </span>
+                    <span className="text-muted-foreground text-xs">{hint()}</span>
+                  </Label>
+                )
+              })}
+            </RadioGroup>
+          </Field>
+        ) : (
+          // Hidden, the option still submits its stored value: hiding it never resets it.
+          <input
+            key={key}
+            type="hidden"
             name={`appearance.options.${key}`}
             value={String(value.options[key] ?? LAYOUT_OPTION_DEFAULTS[key])}
-            onValueChange={choice => set({ options: { ...value.options, [key]: choice } } as Partial<BoardAppearance>)}
-            className="grid gap-3 sm:grid-cols-3"
-          >
-            {LAYOUT_OPTION_CHOICES[key].map(choice => {
-              const [label, hint] = OPTION_CHOICE[key][choice]
-              return (
-                <Label key={choice} htmlFor={`appearance-${key}-${choice}`} className={OPTION}>
-                  <span className="flex items-center gap-2">
-                    <RadioGroupItem value={choice} id={`appearance-${key}-${choice}`} />
-                    <span className="font-medium text-sm">{label()}</span>
-                  </span>
-                  <span className="text-muted-foreground text-xs">{hint()}</span>
-                </Label>
-              )
-            })}
-          </RadioGroup>
-        </Field>
-      ))}
+          />
+        ),
+      )}
 
       {/* The programme has a single layout: nothing to choose, but it still submits. */}
       {layouts.length > 1 ? (

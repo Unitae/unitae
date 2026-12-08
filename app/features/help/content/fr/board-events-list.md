@@ -33,7 +33,7 @@ La **liste d’évènements** montre les évènements des types que vous choisis
 7. Dans **Texte sous la liste**, écrivez les consignes, la légende ou les accès : des paragraphes, et des lignes qui commencent par un tiret pour une liste.
 8. Dans **Apparence**, choisissez la **forme de la liste**, les **dates** et la police, puis cliquez sur **Ajouter au tableau**.
 
-La forme **Automatique**, par défaut, prend les grandes rubriques jusqu’à dix évènements et la liste compacte au-delà. Choisissez une forme vous-même pour l’imposer. Les dates se mettent sous le titre, ou à gauche, en bloc, pour les listes où l’on cherche une date.
+La forme **Automatique**, par défaut, prend les grandes rubriques jusqu’à dix évènements et la liste compacte au-delà. Choisissez une forme vous-même pour l’imposer. Les dates se mettent sous le titre, ou à gauche, en bloc, pour les listes où l’on cherche une date. Ce choix ne concerne que les grandes rubriques : il n’apparaît pas avec la liste compacte.
 
 La feuille imprimée prend la plus grande taille de texte, de 12 à 9 points, qui la garde sur le moins de pages possible : elle ne déborde jamais.
 

@@ -584,6 +584,7 @@
     "board_layout_shape_compact": "Compact list",
     "board_layout_shape_compact_hint": "One line per event, no headings.",
     "board_layout_date_block_label": "Date",
+    "board_layout_date_block_hint": "Applies to major headings only.",
     "board_layout_date_block_below": "Under the title",
     "board_layout_date_block_below_hint": "The date under the event’s title.",
     "board_layout_date_block_left": "On the left",

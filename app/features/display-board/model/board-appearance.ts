@@ -129,6 +129,21 @@ export function isLayoutOptionValue<K extends LayoutOptionKey>(key: K, value: un
  * The appearance as flat query parameters, for a preview's address: `typeface`, `accent`, `layout`, then each
  * layout option of its type by its key. Read back by `readAppearanceOverride`.
  */
+/**
+ * The layout options a form shows for a document of this type with these stored options. The date block only
+ * applies to the large headings of an events list, so a compact list does not show it; a hidden option keeps its
+ * stored value, which the form still submits.
+ */
+export function layoutOptionsShownOf(
+  type: DynamicType,
+  options: Partial<Record<LayoutOptionKey, unknown>>,
+): LayoutOptionKey[] {
+  const shape = isLayoutOptionValue('shape', options.shape) ? options.shape : LAYOUT_OPTION_DEFAULTS.shape
+  return (BOARD_LAYOUT_OPTIONS[type] as readonly LayoutOptionKey[]).filter(
+    key => !(key === 'dateBlock' && shape === 'compact'),
+  )
+}
+
 export function appearanceParams(appearance: BoardAppearance): Record<string, string> {
   const options = Object.entries(appearance.options as Record<string, string>)
   return {
