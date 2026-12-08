@@ -107,6 +107,7 @@ describe('repetitionFormData', () => {
       validFrom: '2026-12-09',
       validUntil: null,
       name: 'Salle du Royaume',
+      format: null,
       answers: [{ fieldId: ids.place, value: 'Salle du Royaume', memberId: null }],
       assignees: { [ids.conductor]: ids.alain },
     })

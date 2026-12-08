@@ -80,6 +80,7 @@ describe('repetitionOriginOf', () => {
       startTime: '09:30',
       endTime: '11:00',
       name: 'Prédication',
+      format: null,
       leftBehind: false,
       startDate: new Date('2026-12-09T08:30:00Z'),
       endDate: new Date('2026-12-09T10:00:00Z'),

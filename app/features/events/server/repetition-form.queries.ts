@@ -1,6 +1,7 @@
 import { countsInAverages, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
 import { type Audience, FOR_EVERYONE } from '~/features/events/model/audience'
 import type { AudienceChoices } from '~/features/events/model/audience-form'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import type { EventFieldValue, KindField } from '~/features/events/model/kind-field.type'
 import { type KindHabit, kindHabit } from '~/features/events/model/kind-habit'
@@ -43,6 +44,7 @@ export interface RepetitionFormData {
     validFrom: string
     validUntil: string | null
     name: string | null
+    format: EventFormatValue | null
     answers: EventFieldValue[]
     assignees: RuleAssignees
   } | null
@@ -73,6 +75,7 @@ export async function repetitionFormData(
             validFrom: true,
             validUntil: true,
             name: true,
+            format: true,
             fieldValues: true,
             assignees: true,
           },
@@ -128,6 +131,7 @@ export async function repetitionFormData(
           validFrom: stored.validFrom,
           validUntil: stored.validUntil,
           name: stored.name,
+          format: stored.format,
           answers: Object.entries(readRuleAnswers(stored.fieldValues)).map(([fieldId, answer]) => ({
             fieldId: Number(fieldId),
             value: answer.value,

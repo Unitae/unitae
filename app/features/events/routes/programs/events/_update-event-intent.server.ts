@@ -1,6 +1,7 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { readAudienceField } from '~/features/events/model/audience-form'
 import { eventDatesOf } from '~/features/events/model/event-days'
+import { readEventFormat } from '~/features/events/model/event-format.type'
 import { updateEventRefusals, updateEventSchema } from '~/features/events/schemas/program-edit.schema'
 import { audienceRefusalMessage, setEventAudience } from '~/features/events/server/event-audience.server'
 import { type UpdateEventFields, updateEvent } from '~/features/events/server/event-parts.server'
@@ -69,6 +70,10 @@ export async function handleUpdateEvent(
     const endDate = combineLocalDateTime(dateStr, endTimeStr, timezone)
     if (!Number.isNaN(endDate.getTime())) payload.endDate = endDate
   }
+
+  // « Format » as the form sent it: left alone when the form has no such field.
+  const format = readEventFormat(formData.get('format'))
+  if (format !== undefined) payload.format = format
 
   await updateEvent(db, eventId, congregationId, payload, actorId)
   return { message: m.programs_edit_event_updated() }

@@ -1,4 +1,5 @@
 import { type Audience, type AudienceRefusal, FOR_EVERYONE, sameAudience } from '~/features/events/model/audience'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import {
   type ChangeOutcome,
   changeStart,
@@ -68,6 +69,7 @@ const RULE_SELECT = {
   validUntil: true,
   generatedUntil: true,
   name: true,
+  format: true,
   fieldValues: true,
   assignees: true,
 } as const
@@ -148,6 +150,9 @@ export async function changeRepetition(
     // A name of its own stays.
     renamed: new Set(events.filter(event => event.name === (rule.name ?? rule.eventKind.name)).map(event => event.id)),
     name: values.name ?? rule.eventKind.name,
+    // As the name: an event that holds the old format of its repetition takes the new one; its own stays.
+    formatted: new Set(events.filter(event => event.format === rule.format).map(event => event.id)),
+    format: values.format ?? null,
     congregationId,
   })
   const states = new Map(events.map(event => [event.id, event.state]))
@@ -244,7 +249,14 @@ const STAYS_OWN: ReadonlySet<ChangeOutcome> = new Set<ChangeOutcome>(['left', 'l
 async function writeEvents(
   db: TransactionClient,
   planned: PlannedEvent[],
-  to: { ruleId: number; renamed: Set<number>; name: string; congregationId: number },
+  to: {
+    ruleId: number
+    renamed: Set<number>
+    name: string
+    formatted: Set<number>
+    format: EventFormatValue | null
+    congregationId: number
+  },
 ) {
   const { congregationId } = to
   const idsOf = (is: (event: PlannedEvent) => boolean) => planned.filter(is).map(event => event.id)
@@ -271,6 +283,7 @@ async function writeEvents(
           endDate,
           allDay,
           ...(to.renamed.has(event.id) ? { name: to.name } : {}),
+          ...(to.formatted.has(event.id) ? { format: to.format } : {}),
         }),
       },
     })
@@ -295,6 +308,7 @@ async function writeRule(
     startTime: string
     endTime: string
     name: string | null
+    format: EventFormatValue | null
     fieldValues: RepetitionJson
     assignees: RepetitionJson
   },

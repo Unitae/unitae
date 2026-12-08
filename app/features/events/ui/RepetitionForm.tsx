@@ -5,6 +5,7 @@ import type { RepetitionFormData } from '~/features/events/server/repetition-for
 import { AudienceField } from '~/features/events/ui/AudienceField'
 import { FieldError } from '~/features/events/ui/creation/creation-fields'
 import { EventFieldInputs } from '~/features/events/ui/EventFieldInputs'
+import { EventFormatField } from '~/features/events/ui/EventFormatField'
 import { RepetitionRhythm } from '~/features/events/ui/RepetitionRhythm'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -92,6 +93,9 @@ export function RepetitionValueFields({
             maxLength={120}
           />
           <FieldError messages={errors.name} />
+        </div>
+        <div className="col-span-full">
+          <EventFormatField id="repetition-format" value={rule?.format ?? null} error={errors.format} />
         </div>
       </FormSection>
       {form.audience != null && (

@@ -1,4 +1,5 @@
 import type { DutyHolderKinds } from '~/features/events/model/duty-holder'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
@@ -56,6 +57,8 @@ export interface UpdateEventFields {
   name?: string
   startDate?: Date
   endDate?: Date
+  /** « Format »: null for not set. Left out when the form does not send it. */
+  format?: EventFormatValue | null
 }
 
 export async function updateEvent(
@@ -77,11 +80,12 @@ export async function updateEvent(
   // leaves it alone. Writing what it already holds changes nothing.
   const before = await db.event.findFirst({
     where: { id, congregationId },
-    select: { name: true, startDate: true, endDate: true, recurrenceRuleId: true },
+    select: { name: true, format: true, startDate: true, endDate: true, recurrenceRuleId: true },
   })
   const changes =
     before != null &&
     ((data.name !== undefined && data.name !== before.name) ||
+      (data.format !== undefined && data.format !== before.format) ||
       (data.startDate !== undefined && data.startDate.getTime() !== before.startDate.getTime()) ||
       (data.endDate !== undefined && data.endDate.getTime() !== before.endDate.getTime()))
   const ownChange = changes && before?.recurrenceRuleId != null ? { changedOnce: true } : {}

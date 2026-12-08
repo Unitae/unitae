@@ -1,5 +1,6 @@
 import { FOR_EVERYONE } from '~/features/events/model/audience'
 import { type EventKindDays, eventDatesOf } from '~/features/events/model/event-days'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import { EventOrigin } from '~/features/events/model/event-origin.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { type KindRecurrence, withinValidity } from '~/features/events/model/recurrence-rule'
@@ -34,7 +35,15 @@ export async function createEmptyMeetings(
     timeZone,
     ruleId,
     restricted,
-  }: { congregationId: number; timeZone: string; ruleId?: number; restricted: boolean },
+    format,
+  }: {
+    congregationId: number
+    timeZone: string
+    ruleId?: number
+    restricted: boolean
+    /** The repetition's format, copied onto each meeting; null when it has none. */
+    format?: EventFormatValue | null
+  },
 ): Promise<number> {
   if (days.length === 0) return 0
   const { count } = await db.event.createMany({
@@ -46,6 +55,7 @@ export async function createEmptyMeetings(
       ...eventDatesOf(template, day, timeZone),
       createdById: null,
       origin: EventOrigin.Job,
+      format: format ?? null,
       // Private from the start: who it is for is written next (giveAudience), in the same transaction.
       restricted,
       ...(ruleId == null ? {} : { recurrenceRuleId: ruleId, occurrenceDay: day }),
@@ -86,7 +96,7 @@ async function extendTemplate(
       db,
       { ...template, name: rule.name ?? template.name, startTime: rule.startTime, endTime: rule.endTime },
       plan.days,
-      { congregationId, timeZone, ruleId: rule.id, restricted: audience.restricted },
+      { congregationId, timeZone, ruleId: rule.id, restricted: audience.restricted, format: rule.format },
     )
     created += made
     // The repetition's answers and audience reach the events it just made; its in-form people come with their

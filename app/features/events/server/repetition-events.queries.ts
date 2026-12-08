@@ -1,4 +1,5 @@
 import { dayInSameWeek } from '~/features/events/model/empty-meetings'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import { daysOnWeekday } from '~/features/events/model/programme-dates'
 import type { ComingEvent } from '~/features/events/model/repetition-change'
 import { isUntouched } from '~/features/events/model/untouched-event'
@@ -21,7 +22,7 @@ export async function comingEvents(
   ruleId: number,
   from: string,
   { congregationId, timeZone }: { congregationId: number; timeZone: string },
-): Promise<{ events: (ComingEvent & { name: string })[]; taken: Dates[] }> {
+): Promise<{ events: (ComingEvent & { name: string; format: EventFormatValue | null })[]; taken: Dates[] }> {
   // One query at a time: the transaction client runs one query at a time.
   const rows = await db.event.findMany({
     where: { recurrenceRuleId: ruleId, congregationId, occurrenceDay: { gte: from } },
@@ -29,6 +30,7 @@ export async function comingEvents(
     select: {
       id: true,
       name: true,
+      format: true,
       startDate: true,
       endDate: true,
       allDay: true,
@@ -51,10 +53,10 @@ export async function comingEvents(
     select: { startDate: true, endDate: true, allDay: true },
   })
   const events = rows.map(row => {
-    const { id, name, startDate, endDate, allDay } = row
+    const { id, name, format, startDate, endDate, allDay } = row
     const state: ComingEvent['state'] =
       row.attendance != null ? 'counted' : row.changedOnce ? 'own' : isUntouched(row) ? 'untouched' : 'prepared'
-    return { id, name, startDate, endDate, allDay, occurrenceDay: row.occurrenceDay ?? '', state }
+    return { id, name, format, startDate, endDate, allDay, occurrenceDay: row.occurrenceDay ?? '', state }
   })
   return { events, taken }
 }

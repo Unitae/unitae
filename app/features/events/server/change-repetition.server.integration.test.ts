@@ -66,6 +66,7 @@ interface RuleData {
   validUntil?: string | null
   generatedUntil?: string | null
   name?: string | null
+  format?: 'OnSite' | 'Hybrid' | 'Remote' | null
 }
 
 /** A field service kind asking « Lieu », filling « Conducteur » in the form, with one repetition on Wednesdays 9:30. */
@@ -871,6 +872,49 @@ describe('changeRepetition, who is told', () => {
       return notices(tx)
     })
     expect(told).toEqual([])
+  })
+})
+
+describe('changeRepetition, its format', () => {
+  it('gives the events that follow it the new format, an event’s own format staying', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const follows = await f.event('2026-12-09')
+      const own = await f.event('2026-12-16')
+      await tx.event.update({ where: { id: own.id }, data: { format: 'Remote' } })
+      await change(tx, f, { from: '2026-12-09', format: 'OnSite' })
+      const formatOf = async (id: number) => (await tx.event.findFirstOrThrow({ where: { id } })).format
+      return { followsFormat: await formatOf(follows.id), ownFormat: await formatOf(own.id) }
+    })
+    expect(o).toEqual({ followsFormat: 'OnSite', ownFormat: 'Remote' })
+  })
+
+  it('counts a change of format alone as a change: the repetition that takes over holds it', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const result = await change(tx, f, { from: '2026-12-09', format: 'Hybrid' })
+      const rules = await tx.recurrenceRule.findMany({
+        where: { eventKindId: f.kind },
+        orderBy: { id: 'asc' },
+        select: { format: true },
+      })
+      return { result, rules }
+    })
+    expect(o.result).toMatchObject({ from: '2026-12-09' })
+    expect(o.rules.map(rule => rule.format)).toEqual([null, 'Hybrid'])
+  })
+
+  it('keeps the stored format when the form gives none', async () => {
+    const rules = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { format: 'Hybrid' })
+      await change(tx, f, { from: '2026-12-09', name: 'Visio' })
+      return tx.recurrenceRule.findMany({
+        where: { eventKindId: f.kind },
+        orderBy: { id: 'asc' },
+        select: { format: true },
+      })
+    })
+    expect(rules.map(rule => rule.format)).toEqual(['Hybrid', 'Hybrid'])
   })
 })
 

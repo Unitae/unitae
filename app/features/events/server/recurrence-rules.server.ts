@@ -1,4 +1,5 @@
 import type { EventKindDays } from '~/features/events/model/event-days'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import {
   inForce,
   type KindRecurrence,
@@ -21,7 +22,11 @@ export interface SyncedKind extends Pick<EventKindDays, 'wholeDays' | 'durationD
 }
 
 /** A repetition in force after syncKindRule, with its mark and its events' name (the kind's when unset). */
-export type SyncedRule = RuleTerms & { generatedUntil: string | null; name: string | null }
+export type SyncedRule = RuleTerms & {
+  generatedUntil: string | null
+  name: string | null
+  format: EventFormatValue | null
+}
 
 /** What a kind's repetitions are after syncKindRule: the ones the job plans, and how many the kind holds. */
 export interface SyncedRules {
@@ -47,6 +52,7 @@ const RULE_SELECT = {
   validUntil: true,
   generatedUntil: true,
   name: true,
+  format: true,
 } as const
 
 /**
