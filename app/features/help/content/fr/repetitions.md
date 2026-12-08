@@ -5,7 +5,7 @@ title: Où voir les réunions qui reviennent chaque semaine ?
 summary: La page Évènements récurrents liste ce qui revient chaque semaine, type par type, avec les évènements à venir de chaque récurrence.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: récurrence, récurrences, évènement récurrent, évènements récurrents, chaque semaine, répétition, régulier, réunion régulière, jour, horaires, à partir du, terminée, arrêter, supprimer, dernier jour, pour qui, public, réservé, privé, groupe, rôle, format, sur place, hybride, visioconférence
+keywords: à tour de rôle, tour, tours, rotation, liste, décaler, valeur manquante, récurrence, récurrences, évènement récurrent, évènements récurrents, chaque semaine, répétition, régulier, réunion régulière, jour, horaires, à partir du, terminée, arrêter, supprimer, dernier jour, pour qui, public, réservé, privé, groupe, rôle, format, sur place, hybride, visioconférence
 related: schedules
 order: 3
 ---
@@ -54,6 +54,18 @@ Le format suit la même règle : un évènement qui a encore l’ancien format d
 Les personnes d’un planning publié qui change de date reçoivent un seul e-mail, avec toutes leurs attributions, leur ancienne date et la nouvelle. Si vous remplacez une personne, celle qui n’a plus ces attributions et celle qui les reçoit reçoivent chacune un e-mail, avec leurs dates. Un changement à venir se voit sur la ligne de la récurrence ; **Modifier ce changement**, dans son panneau, le reprend.
 
 Un évènement qu’on renomme ou qu’on déplace sur sa propre page devient propre à lui-même : la récurrence ne le change plus.
+
+## À tour de rôle
+
+Une tâche (qui tient le lieu, le conducteur, un point) ou une réponse (le lieu, par exemple) peut être **Toujours**, une seule valeur comme avant, ou **À tour de rôle**, une liste de valeurs que la récurrence fait tourner. Un tour par semaine civile, en commençant par **Premier tour le…** (par défaut le premier jour de la récurrence) : la première semaine prend le premier tour, la suivante le deuxième, et ainsi de suite, en revenant au premier après le dernier.
+
+Dans la liste, **↑** et **↓** déplacent un tour, **+ Ajouter un tour** en ajoute un. Un tour peut être un groupe, une personne ou un texte, selon ce que la tâche permet. Une liste d’un seul tour ne change jamais : le formulaire le signale. L’aperçu donne les six premières semaines.
+
+Quand plusieurs tâches tournent ensemble, par exemple cinq points et cinq groupes, chacune a sa liste. **Décaler d’un cran** remplit une liste à partir d’une autre : chaque semaine, la tâche tient la valeur que l’autre tenait la semaine d’avant.
+
+Une personne absente le jour où son évènement est créé : la personne suivante dans la liste tient cette semaine-là, et la personne absente prend le tour de celle-ci la semaine d’après. Personne d’autre ne bouge, et l’échange reste fixé, même si l’évènement est supprimé puis recréé. Une absence déclarée après la création de l’évènement n’échange rien : elle n’apparaît qu’en avertissement sur le brouillon.
+
+**Changer à partir du…** applique une nouvelle liste à partir d’une date, par défaut la semaine suivante. Les évènements déjà créés et non modifiés à la main prennent les nouvelles valeurs ; ceux que vous avez modifiés gardent les leurs. Si une valeur de la liste disparaît (un groupe supprimé, une personne partie), sa semaine reste vide avec « Valeur manquante » jusqu’à ce que vous en choisissiez une autre ; les autres tours ne bougent pas.
 
 ## Arrêter une récurrence
 
