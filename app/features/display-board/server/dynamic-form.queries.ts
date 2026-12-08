@@ -5,13 +5,10 @@ import { initialSelection, selectionConfig } from '~/features/display-board/mode
 import { parseAppearance } from '~/features/display-board/schemas/appearance.schema'
 import { readStoredProgrammeConfig } from '~/features/display-board/schemas/dynamic-config.schema'
 import { countHighlighted, listSectionChoices } from '~/features/display-board/server/document-form.queries'
-import {
-  getDynamicDocumentData,
-  listAvailableDynamicTypes,
-} from '~/features/display-board/server/dynamic-documents.server'
+import { listAvailableDynamicTypes } from '~/features/display-board/server/dynamic-documents.server'
+import { previewDocumentData } from '~/features/display-board/server/dynamic-preview.server'
 import { programmeScheduleChoices } from '~/features/display-board/server/programme-schedule-choices.queries'
-import { withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
-import { type EventViewer, getTemplates, NO_ACCOUNT } from '~/features/events/index.server'
+import { type EventViewer, getTemplates } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -176,14 +173,12 @@ export async function loadDynamicForm(
         dynamicConfig: existing.dynamicConfig,
       }
     : newDocument(type, target, sections[0]?.id ?? 0, now, templates)
-  const data = await withServiceSchedules(
+  // As it prints: the events for everyone.
+  const data = await previewDocumentData(
     db,
-    // As it prints: the events for everyone.
-    await getDynamicDocumentData(db, type, document.ref, congregationId, NO_ACCOUNT, {
-      showServices: document.showServices,
-      dynamicConfig: document.dynamicConfig,
-    }),
     congregationId,
+    { type, ref: document.ref, showServices: document.showServices },
+    document.dynamicConfig,
   )
 
   return {
