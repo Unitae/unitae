@@ -10,6 +10,12 @@ import {
 } from '~/features/display-board/model/board-appearance'
 import { auxiliaryMonthLabel } from '~/features/display-board/model/board-roster'
 import { DynamicType, type ProgrammeDynamicConfig } from '~/features/display-board/model/dynamic-document.type'
+import { fitEventsListSheet } from '~/features/display-board/model/events-list-pages'
+import {
+  eventsListChoicesOf,
+  printedCountOf,
+  resolveEventsListShape,
+} from '~/features/display-board/model/events-list-shape'
 import type { EventsListPlan } from '~/features/display-board/model/events-list-sheet'
 import { organigramSheetSize } from '~/features/display-board/model/organigram-sheet'
 import { fitPioneersSheet, type SheetPioneer } from '~/features/display-board/model/pioneers-sheet'
@@ -19,6 +25,7 @@ import { fitGroupsSheet, type SheetPublisherGroup } from '~/features/display-boa
 import type { TablePlan } from '~/features/display-board/model/table-sheet'
 import type { WeekPlan } from '~/features/display-board/model/week-agenda'
 import { loadBoardPdfTypeface } from '~/features/display-board/server/board-pdf-fonts.server'
+import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { OrganigramNode } from '~/shared/domain/organigram.queries'
 import { formatEventDate } from '~/shared/utils/event-time'
@@ -104,8 +111,20 @@ export async function buildBoardSheet(
         <PioneersDocument {...common} plan={fitPioneersSheet(layout, data.pioneers, measurer, month)} layout={layout} />
       )
     }
-    case DynamicType.EventsList:
-      return <EventsListDocument {...common} plan={data.plan} />
+    case DynamicType.EventsList: {
+      const choices = eventsListChoicesOf(appearance.options as Partial<Record<string, unknown>>)
+      const rows = data.plan.rows.filter(row => !row.restricted)
+      const shape = resolveEventsListShape(choices.shape, printedCountOf(data.plan.rows))
+      const sheet = fitEventsListSheet({
+        rows,
+        shape,
+        dateBlock: choices.dateBlock,
+        text: data.plan.text,
+        measurer,
+        continued: heading => m.board_events_list_continued({ heading }),
+      })
+      return <EventsListDocument {...common} sheet={sheet} shape={shape} dateBlock={choices.dateBlock} />
+    }
     case DynamicType.Table:
       return <TableDocument {...common} plan={data.plan} />
     case DynamicType.Week:

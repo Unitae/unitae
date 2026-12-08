@@ -135,10 +135,7 @@ const READERS: [string, Reader][] = [
       const data = await getDynamicDocumentData(db, 'events-list', null, asked.congregationId, viewer, {
         dynamicConfig: document(asked),
       })
-      return (
-        data?.type === 'events-list' &&
-        data.plan.groups.flatMap(group => group.entries).some(entry => entry.id === asked.coming.id)
-      )
+      return data?.type === 'events-list' && data.plan.rows.some(row => row.id === asked.coming.id)
     },
   ],
   [
@@ -158,11 +155,7 @@ const READERS: [string, Reader][] = [
       const data = await getDynamicDocumentData(db, 'events-list', null, asked.congregationId, viewer, {
         dynamicConfig: document(asked),
       })
-      return (
-        card != null &&
-        data?.type === 'events-list' &&
-        data.plan.groups.flatMap(group => group.entries).some(entry => entry.id === asked.coming.id)
-      )
+      return card != null && data?.type === 'events-list' && data.plan.rows.some(row => row.id === asked.coming.id)
     },
   ],
   ...(
@@ -538,10 +531,7 @@ describe('an event for a group', () => {
         const data = await getDynamicDocumentData(db, 'events-list', null, asked.congregationId, viewer, {
           dynamicConfig: document(asked),
         })
-        return (
-          data?.type === 'events-list' &&
-          data.plan.groups.flatMap(group => group.entries).some(entry => entry.id === asked.draft.id)
-        )
+        return data?.type === 'events-list' && data.plan.rows.some(row => row.id === asked.draft.id)
       },
     ],
   ]

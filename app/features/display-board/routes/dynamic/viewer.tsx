@@ -255,7 +255,13 @@ export default function DynamicViewerPage({ loaderData }: Route.ComponentProps) 
         </div>
         {data && (
           <BoardReadingProvider value={{ reader, query, canManage: loaderData.canManage }}>
-            <DynamicDocumentView data={data} layout={appearance?.layout} now={now} timeZone={timeZone} />
+            <DynamicDocumentView
+              data={data}
+              layout={appearance?.layout}
+              options={appearance?.options as Partial<Record<string, unknown>> | undefined}
+              now={now}
+              timeZone={timeZone}
+            />
           </BoardReadingProvider>
         )}
       </div>

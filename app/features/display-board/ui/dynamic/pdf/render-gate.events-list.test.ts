@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { BOARD_LAYOUTS, BOARD_TYPEFACES } from '~/features/display-board/model/board-appearance'
+import { BOARD_TYPEFACES } from '~/features/display-board/model/board-appearance'
 import { DynamicType } from '~/features/display-board/model/dynamic-document.type'
 import { type EventsListEvent, planEventsList } from '~/features/display-board/model/events-list-sheet'
 import {
@@ -84,14 +84,20 @@ function namesOf(events: EventsListEvent[]): string[] {
 }
 
 describe.each(BOARD_TYPEFACES)('the events list in %s', typeface => {
-  describe.each(BOARD_LAYOUTS[DynamicType.EventsList])('as %s', layout => {
+  const LOOKS = [
+    { name: 'grandes rubriques, date dessous', shape: 'headings', dateBlock: 'below' },
+    { name: 'grandes rubriques, date à gauche', shape: 'headings', dateBlock: 'left' },
+    { name: 'liste compacte', shape: 'compact', dateBlock: 'below' },
+  ] as const
+
+  describe.each(LOOKS)('as $name', ({ shape, dateBlock }) => {
     it('holds a short list on one page, every title, name and the text block printed', async () => {
       const events = eventsOf(4)
       const plan = planFor(events)
 
       const pages = await renderSheet(
         { type: DynamicType.EventsList, plan },
-        { typeface, options: {}, accent: 'plum', layout },
+        { typeface, options: { shape, dateBlock }, accent: 'plum', layout: 'list' },
       )
 
       expect(pages).toHaveLength(1)
@@ -111,7 +117,7 @@ describe.each(BOARD_TYPEFACES)('the events list in %s', typeface => {
 
       const pages = await renderSheet(
         { type: DynamicType.EventsList, plan },
-        { typeface, options: {}, accent: 'plum', layout },
+        { typeface, options: { shape, dateBlock }, accent: 'plum', layout: 'list' },
       )
 
       expect(pages.length).toBeGreaterThan(1)

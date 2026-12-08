@@ -17,20 +17,17 @@ describe('forEveryone', () => {
     })
   })
 
-  it('leaves out an events list’s, and the kinds left without one', () => {
-    const entry = (id: number) => ({ id, title: null, when: [], fields: [] })
+  it('leaves out the restricted events of an events list', () => {
+    const row = (id: number, restricted: boolean) => ({ id, restricted })
     const data = {
       type: 'events-list',
       plan: {
-        groups: [
-          { kindId: 1, name: 'Prédication', entries: [{ ...entry(1), restricted: true as const }, entry(2)] },
-          { kindId: 2, name: 'Réunion des pionniers', entries: [{ ...entry(3), restricted: true as const }] },
-        ],
+        rows: [row(1, true), row(2, false), row(3, true)],
         text: [{ id: 0, kind: 'paragraph' as const, text: 'Sous réserve.' }],
       },
     }
     expect(forEveryone(data).plan).toEqual({
-      groups: [{ kindId: 1, name: 'Prédication', entries: [entry(2)] }],
+      rows: [row(2, false)],
       text: [{ id: 0, kind: 'paragraph', text: 'Sous réserve.' }],
     })
   })

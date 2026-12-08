@@ -629,6 +629,7 @@
     "board_events_list_unreadable": "Não foi possível guardar este documento. Marque pelo menos um tipo de evento e tente novamente.",
     "board_events_list_empty_title": "Nenhum evento para mostrar",
     "board_events_list_empty_description": "Os eventos dos tipos escolhidos aparecem aqui assim que forem publicados.",
+    "board_events_list_continued": "{heading} (continuação)",
     "board_dynamic_type_table": "Tabela",
     "board_dynamic_type_table_description": "Uma linha por semana (ou fim de semana): os postos de um plano, ou os grupos, com quem assume cada um.",
     "board_table_content_title": "Tabela",

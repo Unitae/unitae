@@ -31,7 +31,7 @@ export function isPrintableDynamicDocument(data: DynamicDocumentShape): boolean 
     case DynamicType.Programme:
       return data.events.length > 0
     case DynamicType.EventsList:
-      return data.plan.groups.length > 0
+      return data.plan.rows.length > 0
     case DynamicType.Table:
       return data.plan.rows.length > 0
     default:

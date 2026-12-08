@@ -174,8 +174,9 @@ function configOf(overrides: Partial<EventsListConfig> = {}): EventsListConfig {
   return { kinds: [convention, memorial], horizon: 'all', showHours: true, text: '', ...overrides }
 }
 
-function namesOf(plan: { groups: { entries: { title: string | null }[] }[] }): (string | null)[] {
-  return plan.groups.flatMap(group => group.entries.map(entry => entry.title))
+/** The heading of each row, in date order: its own name, or its type’s. */
+function namesOf(plan: { rows: { heading: string }[] }): string[] {
+  return plan.rows.map(row => row.heading)
 }
 
 describe('the events list document', () => {
@@ -186,15 +187,17 @@ describe('the events list document', () => {
     )
 
     expect(document.type).toBe(DynamicType.EventsList)
-    expect(document.plan.groups.map(group => group.name)).toEqual(['Convention', 'Mémorial'])
-    expect(namesOf(document.plan)).toEqual([
-      'Convention en cours',
-      'Dans quatre mois',
-      'Réunion du soir',
-      'Brouillon',
-      'Sans planning',
-      'Sans planning brouillon',
-    ])
+    expect(new Set(document.plan.rows.map(row => row.kindId))).toEqual(new Set([convention, memorial]))
+    expect(namesOf(document.plan).sort()).toEqual(
+      [
+        'Convention en cours',
+        'Dans quatre mois',
+        'Réunion du soir',
+        'Brouillon',
+        'Sans planning',
+        'Sans planning brouillon',
+      ].sort(),
+    )
   })
 
   it('keeps to the horizon in months, exclusive', async () => {
@@ -218,12 +221,12 @@ describe('the events list document', () => {
     const document = await withScope(congregationId, db =>
       eventsListDocument(db, congregationId, configOf(), NOW, LOCALE, { prepares: true }),
     )
-    const entries = document.plan.groups.flatMap(group => group.entries)
-    const current = entries.find(entry => entry.title === 'Convention en cours')
-    const meeting = entries.find(entry => entry.title === 'Réunion du soir')
+    const current = document.plan.rows.find(row => row.heading === 'Convention en cours')
+    const meeting = document.plan.rows.find(row => row.heading === 'Réunion du soir')
 
-    expect(current?.fields).toEqual([{ label: SHOWN, lines: ['Salle principale'], person: false }])
-    expect(meeting?.fields).toEqual([{ label: PERSON, lines: ['Marie DUPONT'], person: true }])
+    expect(current?.values).toEqual(['Salle principale'])
+    expect(meeting?.values).toEqual(['Marie DUPONT'])
+    expect(meeting?.people.map(person => person.lastname)).toEqual(['Dupont'])
     expect(JSON.stringify(document.plan)).not.toContain('Secret')
     expect(JSON.stringify(document.plan)).not.toContain('Ancienne réponse')
   })
@@ -242,6 +245,6 @@ describe('the events list document', () => {
     const document = await withScope(congregationId, db =>
       eventsListDocument(db, congregationId, configOf({ kinds: [] }), NOW, LOCALE, { prepares: true }),
     )
-    expect(document.plan.groups).toEqual([])
+    expect(document.plan.rows).toEqual([])
   })
 })

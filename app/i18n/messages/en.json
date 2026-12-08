@@ -629,6 +629,7 @@
     "board_events_list_unreadable": "This document couldn’t be saved. Tick at least one event kind, then try again.",
     "board_events_list_empty_title": "No event to show",
     "board_events_list_empty_description": "Events of the chosen kinds appear here as soon as they are published.",
+    "board_events_list_continued": "{heading} (continued)",
     "board_dynamic_type_table": "Table",
     "board_dynamic_type_table_description": "One row per week (or weekend): the duties of a schedule, or the groups, with who holds each.",
     "board_table_content_title": "Table",

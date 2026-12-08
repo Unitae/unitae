@@ -146,7 +146,7 @@ Each dynamic document has its own look, chosen on its edit page and applied both
   - Organigram: _by overseer_ (the committee, then each post's services) or _posts in columns_ (the committee's three posts side by side, their services beneath).
   - Pioneers: _sections_ (one per pioneer type) or _columns_ (the types side by side).
   - Programmes have a single layout.
-  - Event list, table and weekly agenda have a single layout each; their options are described below.
+  - Event list has two shapes and a date block, chosen by its layout options; table and weekly agenda have a single layout each. Their options are described below.
 
 - **Layout options** — curated variants of the same information, never of its text, each with a default: the agenda has its empty cells (white or light grey), its day column (plain or band) and its header (rule or band); the event list has its shape (automatic, major headings, compact) and its date block (under the title or on the left); the table has its dates (as text or as chips). They are stored with the document; the sheets read them as they are laid out.
 
@@ -161,7 +161,7 @@ Every dynamic document can be downloaded as an A4 PDF from its viewer ("Téléch
 - **Groups and pioneers** set their names in the largest size, from 12pt down to 9pt, that keeps the sheet on the fewest pages with every name inside its column. Six groups of 25 people fit on one page in every typeface and layout. A group taller than a page continues on the next one rather than lose names.
 - **Organigram** prints at 10.5pt, a little smaller only when a name is too long for its column.
 - **Programmes** print this month and the next, in the congregation's timezone. A download from a notification's link prints that meeting, wherever it falls.
-- **Event list, table and weekly agenda** print on the same masthead, with the text block set under them (see below).
+- **Event list** sets its text at the largest size, from 12pt down to 9pt, that keeps it on the fewest pages; the table and the weekly agenda print on the same masthead, with the text block set under them (see below).
 
 ### Event documents
 
@@ -176,17 +176,26 @@ events for everyone.
 
 #### Event list
 
-A list of the events of one or more event types, from today on, grouped by type and sorted by date. Each entry gives the
-date (or the first and last day of a multi-day event), the time, the event's name, and the custom fields marked as shown on
-documents, such as _Place_, _Room_ or _Concerns_.
+A list of the events of one or more event types, from today on, in date order whatever their type. Each event gives its
+date (or the first and last day of a multi-day event), its time when shown, and the answers marked as shown on documents,
+such as _Place_ or _Format_, printed without their question's name. An event with a name of its own is headed by it; an
+event that only has its type's name is headed by that.
 
-- **Event types** — one or more types, each once.
-- **Up to** — 3, 6 or 12 months from today, or every event already created.
+- **Event types** — one or more types, each once. Every type is offered, even one with no event to come.
+- **Up to** — 3, 6 or 12 months from today, or every event already created. A new document starts on 12 months.
 - **Show the times** — on or off, for documents that do not need them.
-- **Text block** — printed under the list, its line breaks kept.
+- **List shape** — _Automatic_ (the default: major headings up to ten printed events, a compact list beyond), _Major
+  headings_ (one heading per event, its date beneath; events of the same name and type gather under one heading, each
+  date on its own line, and shared values print once), or _Compact list_ (a heading per month, one line per event:
+  date, time, values; a month that continues on the next column or page says « (suite) »; two columns when that fits
+  better).
+- **Date block** — under the title (the default) or in a column on the left, for major headings.
+- **Text block** — printed once, at the end, its line breaks kept.
 
-On screen the list reads by section, one per type. On paper it runs over as many pages as it needs, with no shrinking to fit.
-On a phone it reflows the way it prints.
+The list is laid out at the largest text size, from 12pt down to 9pt, that keeps it on the fewest pages. An entry is never
+split between pages or columns. Events for some people only are on screen and never on paper; a heading whose events all
+are for some only does not print. On screen the list is a white sheet, as it prints, in the app's typeface and accent; on
+a phone it stacks its date above its values.
 
 #### Table
 

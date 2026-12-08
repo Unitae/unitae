@@ -3,34 +3,34 @@ import { formatEventWhen } from '~/features/events'
 import { combineLocalDateTime, formatDateForInput, formatEventDate } from '~/shared/utils/event-time'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// The « Liste d’évènements » document: the events of the chosen kinds from today on, grouped
-// by kind, sorted by date. The screen and the printed sheet both draw the plan this file makes, so they cannot differ.
-// It flows over as many pages as it needs: no measuring, no size to fit.
+// The « Liste d’évènements » plan: the events of the chosen types from today on, in date order across all of them.
+// The screen and the printed sheet both read this plan; how it is laid out (headings or a compact list, the date
+// block, the pages) is decided from it in events-list-shape and events-list-pages.
 
 /** How far ahead the document reads: in whole months from today, or every event created. */
 export type EventsListHorizon = 3 | 6 | 12 | 'all'
 
 export interface EventsListConfig {
-  /** The event kinds the document lists, in the order it shows them. */
+  /** The event types the document lists. */
   kinds: number[]
   horizon: EventsListHorizon
-  /** Whether a timed event shows its hours under its day; a whole-day event never has any. */
+  /** Whether a timed event shows its hours. A whole-day event never has any. */
   showHours: boolean
   /** A text printed under the list: plain paragraphs and « - » lines. Empty when none. */
   text: string
 }
 
-/** One answer the document shows: a question of the kind that is marked « affiché sur les documents ». */
+/** One answer the document shows: a question of the type that is marked « affiché sur les documents ». */
 export interface EventsListAnswer {
   label: string
-  /** The question's type, as the kind keeps it: a date reads as its local day, a person by name. */
+  /** The question's type, as the type keeps it: a date reads as its local day, a person by name. */
   type: string
   value: string
   /** The person an answer names, when the question asks for one. */
   member: BoardPerson | null
 }
 
-/** An event as the document reads it: the query has already kept to its published schedules and its kind's answers. */
+/** An event as the document reads it: the query has already kept to its published schedules and its type's answers. */
 export interface EventsListEvent {
   id: number
   name: string
@@ -41,25 +41,31 @@ export interface EventsListEvent {
   allDay: boolean
   /** For some only: its reader's screen shows it, and it never prints. */
   restricted?: boolean
-  /** The answers to the kind's shown questions, in the question order. */
+  /** The answers to the type's shown questions, in the question order. */
   answers: EventsListAnswer[]
 }
 
-export interface EventsListEntry {
+/** One event, as the list prints it: its values read without their labels, one line each. */
+export interface EventsListRow {
   id: number
-  /** Its own name, null when it is its kind's: the group's heading already says it. */
-  title: string | null
-  /** The day or days, then the hours (a timed event), as the event page writes them. */
-  when: string[]
-  fields: { label: string; lines: string[] /** A person's name, as the search reads it. */; person: boolean }[]
-  /** For some only: never printed. */
-  restricted?: true
-}
-
-export interface EventsListGroup {
   kindId: number
-  name: string
-  entries: EventsListEntry[]
+  /** Its own name, or its type's when it has none: the heading it gathers under with the others of that name and type. */
+  heading: string
+  /** The month it starts in, as a key that sorts (« 2026-12 »), and its label (« Décembre 2026 »). */
+  month: string
+  monthLabel: string
+  /** Its day or days, then its hours when they show: « vendredi 29 janvier 2027 · 14:00 ». */
+  date: string
+  /** Its date for a line of the compact list: « mar. 8 déc. », or both ends of a run of days. */
+  shortDate: string
+  /** Its start hour for a line of the compact list, or null for a whole-day event or when the hours are hidden. */
+  time: string | null
+  /** What the type shows on documents, each value on its own line, joined by « · » when printed inline. */
+  values: string[]
+  /** The people its answers name, as the board’s search reads them. */
+  people: BoardPerson[]
+  /** For some only: never printed. */
+  restricted: boolean
 }
 
 /** A block of the text under the list: a paragraph, or the consecutive list lines as one list. `id` is its place. */
@@ -68,11 +74,12 @@ export type EventsListTextBlock =
   | { id: number; kind: 'list'; items: string[] }
 
 export interface EventsListPlan {
-  groups: EventsListGroup[]
+  /** Every event of the chosen types in the window, in date order. Restricted ones included: paper drops them. */
+  rows: EventsListRow[]
   text: EventsListTextBlock[]
 }
 
-interface PlanOptions {
+export interface PlanOptions {
   timeZone: string
   locale: string
 }
@@ -135,53 +142,74 @@ function linesOf(answer: EventsListAnswer, { locale }: Pick<PlanOptions, 'locale
     .filter(line => line !== '')
 }
 
-/** An event's name when it is not its kind's, which a new event copies; null when it would only repeat the heading. */
-function ownName(event: EventsListEvent): string | null {
+/** An event's name when it is not its type's, which a new event copies; its type's name otherwise. */
+function headingOf(event: EventsListEvent): string {
   const name = event.name.trim()
-  return name === '' || name === event.kindName.trim() ? null : sanitizeText(name)
+  const kindName = event.kindName.trim()
+  return sanitizeText(name === '' || name === kindName ? kindName : name)
 }
 
-function entryOf(event: EventsListEvent, options: PlanOptions, showHours: boolean): EventsListEntry {
+/** The short date of a line: « mar. 8 déc. », or both ends of a run of days, « mar. 22 déc. – dim. 27 déc. ». */
+function shortDateOf(event: EventsListEvent, { timeZone, locale }: PlanOptions): string {
+  const short = { weekday: 'short', day: 'numeric', month: 'short' } as const
+  const first = formatEventDate(event.startDate, timeZone, locale, short)
+  const last = formatDateForInput(event.endDate, timeZone)
+  const firstDay = formatDateForInput(event.startDate, timeZone)
+  if (last === firstDay) return sanitizeText(first)
+  return sanitizeText(`${first} – ${formatEventDate(event.endDate, timeZone, locale, short)}`)
+}
+
+/** The month an event starts in, as a sorting key and as its heading (« Décembre 2026 »). */
+function monthOf(event: EventsListEvent, { timeZone, locale }: PlanOptions): { month: string; label: string } {
+  const label = formatEventDate(event.startDate, timeZone, locale, { month: 'long', year: 'numeric' })
+  const capitalised = label.charAt(0).toLocaleUpperCase(locale) + label.slice(1)
+  return { month: formatDateForInput(event.startDate, timeZone).slice(0, 7), label: sanitizeText(capitalised) }
+}
+
+function rowOf(event: EventsListEvent, options: PlanOptions, showHours: boolean): EventsListRow {
   const when = formatEventWhen(event, options.timeZone, options.locale).map(sanitizeText)
+  const { month, label } = monthOf(event, options)
   return {
     id: event.id,
-    title: ownName(event),
+    kindId: event.kindId,
+    heading: headingOf(event),
+    month,
+    monthLabel: label,
     // Its day first, then its hours: hidden, the day stays.
-    when: showHours ? when : when.slice(0, 1),
-    fields: event.answers
-      .map(answer => ({
-        label: sanitizeText(answer.label),
-        lines: linesOf(answer, options),
-        person: answer.type === 'person',
-      }))
-      .filter(field => field.lines.length > 0),
-    ...(event.restricted === true ? { restricted: true as const } : {}),
+    date: (showHours ? when : when.slice(0, 1)).join(' · '),
+    shortDate: shortDateOf(event, options),
+    time:
+      showHours && !event.allDay
+        ? sanitizeText(
+            // A time formatter, not a date one: a date formatter would add the day to the hour.
+            new Intl.DateTimeFormat(options.locale, {
+              timeZone: options.timeZone,
+              hour: '2-digit',
+              minute: '2-digit',
+            }).format(event.startDate),
+          )
+        : null,
+    values: event.answers.flatMap(answer => linesOf(answer, options)),
+    people: event.answers.flatMap(answer => (answer.type === 'person' && answer.member != null ? [answer.member] : [])),
+    ...(event.restricted === true ? { restricted: true } : { restricted: false }),
   }
 }
 
 /**
- * The plan of the list: each chosen kind's events, the kinds in the order the document chooses them, a kind with no
- * event left out, each kind's events by date.
+ * The plan of the list: the events of the chosen types, from the window's first day, in date order whatever their
+ * type, the same date ordering the screen and the sheet share.
  */
 export function planEventsList(
   events: EventsListEvent[],
   config: EventsListConfig,
   options: PlanOptions,
 ): EventsListPlan {
-  const groups: EventsListGroup[] = []
-  for (const kindId of config.kinds) {
-    const own = events
-      .filter(event => event.kindId === kindId)
-      .sort((a, b) => a.startDate.getTime() - b.startDate.getTime() || a.id - b.id)
-    const first = own[0]
-    if (first == null) continue
-    groups.push({
-      kindId,
-      name: sanitizeText(first.kindName),
-      entries: own.map(event => entryOf(event, options, config.showHours)),
-    })
-  }
-  return { groups, text: textBlockOf(config.text) }
+  const chosen = new Set(config.kinds)
+  const rows = events
+    .filter(event => chosen.has(event.kindId))
+    .sort((a, b) => a.startDate.getTime() - b.startDate.getTime() || a.id - b.id)
+    .map(event => rowOf(event, options, config.showHours))
+  return { rows, text: textBlockOf(config.text) }
 }
 
 /**

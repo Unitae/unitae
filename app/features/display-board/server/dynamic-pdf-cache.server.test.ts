@@ -11,7 +11,7 @@ import {
 
 const _CHANGED_DATA: BoardSheetData = {
   type: DynamicType.EventsList,
-  plan: { groups: [], text: [{ id: 1, kind: 'paragraph', text: 'Nouveau' }] },
+  plan: { rows: [], text: [{ id: 1, kind: 'paragraph', text: 'Nouveau' }] },
 }
 
 const BASE: DynamicPdfRender = {
@@ -26,7 +26,7 @@ const BASE: DynamicPdfRender = {
     asOf: new Date('2026-10-15T01:00:00Z'),
     timezone: 'Pacific/Noumea',
   },
-  data: { type: DynamicType.EventsList, plan: { groups: [], text: [] } },
+  data: { type: DynamicType.EventsList, plan: { rows: [], text: [] } },
   appearance: defaultAppearance(DynamicType.EventsList),
 }
 
@@ -38,7 +38,7 @@ const CHANGES: [string, DynamicPdfRender][] = [
       ...BASE,
       data: {
         type: DynamicType.EventsList,
-        plan: { groups: [], text: [{ id: 1, kind: 'paragraph', text: 'Nouveau' }] },
+        plan: { rows: [], text: [{ id: 1, kind: 'paragraph', text: 'Nouveau' }] },
       },
     },
   ],
