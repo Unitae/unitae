@@ -8183,7 +8183,7 @@
     "repetitions_rotation_remove": "Remove this turn",
     "repetitions_rotation_add": "Add a turn",
     "repetitions_rotation_shift": "Shift one turn",
-    "repetitions_rotation_shift_hint": "Fills this with « {source} », shifted by one turn.",
+    "repetitions_rotation_shift_hint": "Each turn takes the one of the chosen task, the week before.",
     "repetitions_rotation_first": "First turn on",
     "repetitions_rotation_first_hint": "One turn per calendar week, counted from this date: week 1 = turn 1, and so on, back to the first turn after the last.",
     "repetitions_rotation_preview": "Preview",
@@ -8204,8 +8204,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} upcoming event changes value.",
-                "countPlural=*": "{count} upcoming events change value."
+                "countPlural=one": "{count} event takes the new list.",
+                "countPlural=*": "{count} events take the new list."
             }
         }
     ],
@@ -8217,8 +8217,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} event changed by hand keeps its value.",
-                "countPlural=*": "{count} events changed by hand keep their value."
+                "countPlural=one": "{count} event keeps its own value.",
+                "countPlural=*": "{count} events keep their own value."
             }
         }
     ],

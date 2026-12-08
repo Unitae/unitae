@@ -8183,7 +8183,7 @@
     "repetitions_rotation_remove": "Remover este turno",
     "repetitions_rotation_add": "Adicionar um turno",
     "repetitions_rotation_shift": "Deslocar um turno",
-    "repetitions_rotation_shift_hint": "Preenche com « {source} », deslocada um turno.",
+    "repetitions_rotation_shift_hint": "Cada vez reproduz a da tarefa escolhida, da semana anterior.",
     "repetitions_rotation_first": "Primeiro turno a",
     "repetitions_rotation_first_hint": "Um turno por semana civil, contado a partir desta data: semana 1 = turno 1, e assim sucessivamente, voltando ao primeiro turno depois do último.",
     "repetitions_rotation_preview": "Pré-visualização",
@@ -8204,8 +8204,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} evento a vir muda de valor.",
-                "countPlural=*": "{count} eventos a vir mudam de valor."
+                "countPlural=one": "{count} evento toma a nova lista.",
+                "countPlural=*": "{count} eventos tomam a nova lista."
             }
         }
     ],
@@ -8217,8 +8217,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} evento alterado à mão mantém o seu valor.",
-                "countPlural=*": "{count} eventos alterados à mão mantêm o seu valor."
+                "countPlural=one": "{count} evento mantém o seu próprio valor.",
+                "countPlural=*": "{count} eventos mantêm o seu próprio valor."
             }
         }
     ],

@@ -199,9 +199,7 @@ function RotationBody<T>({
             <Button type="button" variant="outline" size="sm" onClick={() => onTurnsChange(shiftOneTurn(shift.turns))}>
               {m.repetitions_rotation_shift()}
             </Button>
-            <span className="text-muted-foreground text-xs">
-              {m.repetitions_rotation_shift_hint({ source: shift.source })}
-            </span>
+            <span className="text-muted-foreground text-xs">{m.repetitions_rotation_shift_hint()}</span>
           </>
         )}
       </div>

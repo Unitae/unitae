@@ -22,6 +22,7 @@ export function RotationChangeDialog({
   counts,
   onCancel,
   onConfirm,
+  onFromChange,
 }: {
   open: boolean
   /** The changed list's name, from the data. */
@@ -31,6 +32,8 @@ export function RotationChangeDialog({
   counts: ListChangeCounts | null
   onCancel: () => void
   onConfirm: (from: string) => void
+  /** Told of each day picked, so the counts follow it. */
+  onFromChange?: (day: string) => void
 }) {
   const [from, setFrom] = useState(defaultFrom)
   return (
@@ -40,7 +43,16 @@ export function RotationChangeDialog({
           <DialogTitle>{m.repetitions_change_list_title()}</DialogTitle>
           <DialogDescription>{m.repetitions_change_list_body({ name })}</DialogDescription>
         </DialogHeader>
-        <DateInput id="rotation-change-from" value={from || null} min={min} onChange={next => setFrom(next ?? '')} />
+        <DateInput
+          id="rotation-change-from"
+          value={from || null}
+          min={min}
+          onChange={next => {
+            const day = next ?? ''
+            setFrom(day)
+            if (day !== '') onFromChange?.(day)
+          }}
+        />
         {counts != null && (
           <div className="flex flex-col gap-1 rounded-md border border-border bg-muted/40 p-3 text-sm">
             <p className="m-0 font-semibold">{m.repetitions_change_list_changes({ count: counts.changes })}</p>

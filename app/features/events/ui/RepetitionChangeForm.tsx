@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Form, Link } from 'react-router'
+import { Form, Link, useFetcher } from 'react-router'
 import type { RepetitionComing } from '~/features/events/server/repetition-events.queries'
 import type { RepetitionFormData } from '~/features/events/server/repetition-form.queries'
 import { FieldError } from '~/features/events/ui/creation/creation-fields'
@@ -27,8 +27,6 @@ interface RepetitionChangeFormProps {
   now: Date
   timeZone: string
   errors?: Record<string, string[]>
-  /** The coming events a changed list reaches, from the server; null while not known. */
-  listCounts?: ListChangeCounts | null
 }
 
 /** The changes made to the repetition: the date they take effect on, and who follows, say how, not what. */
@@ -54,7 +52,6 @@ export function RepetitionChangeForm({
   now,
   timeZone,
   errors = {},
-  listCounts = null,
 }: RepetitionChangeFormProps) {
   const { kind } = form
   const [terms, setTerms] = useState({ weekDay: rule.weekDay, startTime: rule.startTime, endTime: rule.endTime })
@@ -73,12 +70,22 @@ export function RepetitionChangeForm({
   const [listNames, setListNames] = useState<string[]>([])
   const [dialogOpen, setDialogOpen] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
+  // The counts of the changed list from a day: asked of the server, which reads the same plan the save applies.
+  const counter = useFetcher<{ counts: ListChangeCounts | null }>()
+  const askCounts = (day: string) => {
+    if (formNode.current == null) return
+    const data = new FormData(formNode.current)
+    data.set('intent', 'counts')
+    data.set('from', day)
+    counter.submit(data, { method: 'post' })
+  }
   useEffect(() => {
     if (!confirmed) return
     setConfirmed(false)
     formNode.current?.requestSubmit()
   }, [confirmed])
   const nextWeek = addDays(mondayOf(today), 7)
+  const defaultFrom = nextWeek > earliest ? nextWeek : earliest
   const { rows, prepared } = changeRows({
     coming,
     kind,
@@ -96,6 +103,7 @@ export function RepetitionChangeForm({
         if (listNames.length === 0 || confirmed) return
         event.preventDefault()
         setDialogOpen(true)
+        askCounts(defaultFrom)
       }}
     >
       <div className="flex max-w-3xl min-w-0 flex-1 flex-col gap-6">
@@ -134,9 +142,10 @@ export function RepetitionChangeForm({
       <RotationChangeDialog
         open={dialogOpen}
         name={listNames.join(', ')}
-        defaultFrom={nextWeek > earliest ? nextWeek : earliest}
+        defaultFrom={defaultFrom}
         min={earliest}
-        counts={listCounts}
+        counts={counter.data?.counts ?? null}
+        onFromChange={askCounts}
         onCancel={() => setDialogOpen(false)}
         onConfirm={day => {
           setFrom(day)

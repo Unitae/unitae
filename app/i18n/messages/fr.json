@@ -8183,7 +8183,7 @@
     "repetitions_rotation_remove": "Retirer ce tour",
     "repetitions_rotation_add": "Ajouter un tour",
     "repetitions_rotation_shift": "Décaler d’un cran",
-    "repetitions_rotation_shift_hint": "Remplit cette tâche à partir de « {source} », décalée d’un tour.",
+    "repetitions_rotation_shift_hint": "Chaque tour reprend celui de la tâche choisie, la semaine d’avant.",
     "repetitions_rotation_first": "Premier tour le",
     "repetitions_rotation_first_hint": "Un tour par semaine civile, compté depuis cette date : semaine 1 = tour 1, et ainsi de suite, en revenant au premier tour après le dernier.",
     "repetitions_rotation_preview": "Aperçu",
@@ -8204,8 +8204,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} évènement à venir change de valeur.",
-                "countPlural=*": "{count} évènements à venir changent de valeur."
+                "countPlural=one": "{count} évènement prend la nouvelle liste.",
+                "countPlural=*": "{count} évènements prennent la nouvelle liste."
             }
         }
     ],
@@ -8217,8 +8217,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} évènement modifié à la main garde sa valeur.",
-                "countPlural=*": "{count} évènements modifiés à la main gardent leur valeur."
+                "countPlural=one": "{count} évènement garde sa propre valeur.",
+                "countPlural=*": "{count} évènements gardent leur propre valeur."
             }
         }
     ],
