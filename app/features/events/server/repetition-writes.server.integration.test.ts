@@ -153,19 +153,31 @@ describe('createRepetition', () => {
       const kept = await createRepetition(
         tx,
         f.kind,
-        { ...RHYTHM, assignees: { [f.conductor]: { kind: 'group', id: group.id } } },
+        { ...RHYTHM, name: null, fieldValues: {}, assignees: { [f.conductor]: { kind: 'group', id: group.id } } },
         { congregationId, actorId: f.actorId },
       )
       const text = await createRepetition(
         tx,
         f.kind,
-        { ...RHYTHM, validFrom: '2027-01-06', assignees: { [f.conductor]: { kind: 'text', text: 'Autre' } } },
+        {
+          ...RHYTHM,
+          name: null,
+          fieldValues: {},
+          validFrom: '2027-01-06',
+          assignees: { [f.conductor]: { kind: 'text', text: 'Autre' } },
+        },
         { congregationId, actorId: f.actorId },
       )
       const gone = await createRepetition(
         tx,
         f.kind,
-        { ...RHYTHM, validFrom: '2027-01-13', assignees: { [f.conductor]: { kind: 'group', id: 999999 } } },
+        {
+          ...RHYTHM,
+          name: null,
+          fieldValues: {},
+          validFrom: '2027-01-13',
+          assignees: { [f.conductor]: { kind: 'group', id: 999999 } },
+        },
         { congregationId, actorId: f.actorId },
       )
       const stored = await tx.recurrenceRule.findMany({
