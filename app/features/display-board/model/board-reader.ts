@@ -155,10 +155,8 @@ function documentNames(document: SearchableDocument): (string | null)[] {
     case DynamicType.Programme:
       return programmeNames(document)
     case DynamicType.EventsList:
-      // The people an answer names, as the list prints them.
-      return document.plan.groups.flatMap(group =>
-        group.entries.flatMap(entry => entry.fields.filter(field => field.person).flatMap(field => field.lines)),
-      )
+      // The people an answer names, as the search reads them.
+      return document.plan.rows.flatMap(row => row.people.map(searchableName))
     case DynamicType.Table:
       // The people a duty names, as the search reads them; a group or a text holder is matched as its text, as the
       // programme's services are.

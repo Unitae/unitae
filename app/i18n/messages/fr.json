@@ -631,6 +631,7 @@
     "board_events_list_unreadable": "Ce document n’a pas pu être enregistré. Cochez au moins un type d’évènement, puis réessayez.",
     "board_events_list_empty_title": "Aucun évènement à afficher",
     "board_events_list_empty_description": "Les évènements des types choisis apparaissent ici dès qu’ils sont publiés.",
+    "board_events_list_continued": "{heading} (suite)",
     "board_dynamic_type_table": "Tableau",
     "board_dynamic_type_table_description": "Une ligne par semaine (ou par week-end) : les postes d’un planning, ou les groupes, avec qui tient chaque point.",
     "board_table_content_title": "Tableau",

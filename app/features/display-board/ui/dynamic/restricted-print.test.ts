@@ -89,34 +89,36 @@ describe('a programme on paper', () => {
 })
 
 describe('an events list on paper', () => {
-  const entry = (id: number, restricted = false) => ({
+  const row = (id: number, restricted = false) => ({
     id,
-    title: `Évènement ${id}`,
-    when: ['mardi 8 décembre 2026'],
-    fields: [],
-    ...(restricted ? { restricted: true as const } : {}),
+    kindId: 1,
+    heading: `Évènement ${id}`,
+    month: '2026-12',
+    monthLabel: 'Décembre 2026',
+    date: 'mardi 8 décembre 2026',
+    shortDate: 'mar. 8 déc.',
+    time: null,
+    values: [],
+    people: [],
+    restricted,
   })
-  const list = (groups: { kindId: number; name: string; entries: ReturnType<typeof entry>[] }[]) =>
-    render(createElement(EventsListView, { plan: { groups, text: [] } }))
+  const list = (rows: ReturnType<typeof row>[], shape: 'headings' | 'compact' = 'headings') =>
+    render(createElement(EventsListView, { plan: { rows, text: [] }, shape, dateBlock: 'below' }))
 
-  it('holds the events for everyone only, and counts those', () => {
-    const markup = list([{ kindId: 1, name: 'Prédication', entries: [entry(1), entry(2, true), entry(3, true)] }])
+  it('holds the events for everyone only, the restricted ones hidden on paper', () => {
+    const markup = list([row(1), row(2, true), row(3, true)])
     expect(printsText(markup, 'Évènement 1')).toBe(true)
     expect(printsText(markup, 'Évènement 2')).toBe(false)
-    expect(markup).toContain('<span class="print:hidden">3</span><span class="hidden print:inline">1</span>')
+    expect(printsText(markup, 'Évènement 3')).toBe(false)
   })
 
-  it('holds no kind left with none', () => {
-    const markup = list([
-      { kindId: 1, name: 'Prédication', entries: [entry(1, true)] },
-      { kindId: 2, name: 'Assemblée', entries: [entry(2)] },
-    ])
-    expect(printsText(markup, 'Prédication')).toBe(false)
-    expect(printsText(markup, 'Assemblée')).toBe(true)
+  it('holds a compact line of a restricted event off paper too', () => {
+    const markup = list([row(1), row(2, true)], 'compact')
+    expect(markup).toContain('print:hidden')
   })
 
-  it('writes one count when all of them print', () => {
-    const markup = list([{ kindId: 2, name: 'Assemblée', entries: [entry(2)] }])
+  it('writes no count of events, on screen or on paper', () => {
+    const markup = list([row(1), row(2, true)])
     expect(markup).not.toContain('print:inline')
   })
 })

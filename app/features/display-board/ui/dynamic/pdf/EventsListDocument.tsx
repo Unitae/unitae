@@ -1,102 +1,153 @@
-import { Document, StyleSheet, View } from '@react-pdf/renderer'
+import { Document, View } from '@react-pdf/renderer'
 import type { BoardTypeface } from '~/features/display-board/model/board-appearance'
-import type { EventsListGroup, EventsListPlan } from '~/features/display-board/model/events-list-sheet'
+import {
+  COLUMN_GAP,
+  DATE_BLOCK_WIDTH,
+  DATE_GAP,
+  type EventsListSheetPlan,
+  HEAD_GAP,
+  type SheetEntry,
+} from '~/features/display-board/model/events-list-pages'
+import type { EventsListShape } from '~/features/display-board/model/events-list-shape'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
-import { BOARD_PDF_MUTED, BoardPdfMasthead, BoardPdfPage, boardPdfStyles, SheetText } from './board-pdf'
+import { BOARD_PDF_INK, BoardPdfLabel, BoardPdfMasthead, BoardPdfPage, SheetText } from './board-pdf'
 
-// The printable « Liste d’évènements », drawn from the plan the screen draws too (events-list-sheet): a section per kind,
-// its events by date, the text block last. It flows over pages; a single event never splits across one.
+// The printed « Liste d’évènements », drawn from the pages the planner made (events-list-pages): each page holds the
+// columns and the text block it was given, so the sheet prints what was measured. A « grandes rubriques » entry sets
+// its dates bold and its values under them, or beside them in a date block; a compact line is one line.
 
-const styles = StyleSheet.create({
-  section: { marginBottom: 16 },
-  heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 },
-  title: { fontSize: 14, lineHeight: 1.2, fontWeight: 'bold', maxWidth: '82%' },
-  count: { fontSize: 10, color: BOARD_PDF_MUTED },
-  entry: { flexDirection: 'row', gap: 14, paddingVertical: 4 },
-  when: { width: 150, fontSize: 10, color: BOARD_PDF_MUTED },
-  body: { flex: 1 },
-  entryTitle: { fontSize: 11, fontWeight: 'bold' },
-  field: { fontSize: 10, marginTop: 2 },
-  fieldLabel: { color: BOARD_PDF_MUTED },
-  text: { fontSize: 10, marginTop: 4 },
-  item: { flexDirection: 'row', fontSize: 10, marginTop: 2 },
-  bullet: { width: 12 },
-  itemText: { flex: 1 },
-})
+const LEADING = 1.3
 
-function Group({ group }: { group: EventsListGroup }) {
-  return (
-    <View style={styles.section}>
-      <View style={styles.heading} wrap={false} minPresenceAhead={40}>
-        <SheetText style={styles.title}>{sanitizeText(group.name)}</SheetText>
-        <SheetText style={styles.count}>{group.entries.length}</SheetText>
-      </View>
-      {group.entries.map((entry, index) => (
-        <View key={entry.id} style={index === 0 ? styles.entry : [styles.entry, boardPdfStyles.entryRule]}>
-          <View style={styles.when}>
-            {entry.when.map(line => (
-              <SheetText key={line}>{line}</SheetText>
-            ))}
-          </View>
-          <View style={styles.body}>
-            {entry.title && <SheetText style={styles.entryTitle}>{entry.title}</SheetText>}
-            {entry.fields.map(field => (
-              <View key={field.label} style={styles.field}>
-                <SheetText>
-                  <SheetText style={styles.fieldLabel}>{`${field.label} : `}</SheetText>
-                  {field.lines[0]}
-                </SheetText>
-                {field.lines.slice(1).map(line => (
-                  <SheetText key={line}>{line}</SheetText>
-                ))}
-              </View>
-            ))}
-          </View>
+function EntryView({
+  entry,
+  size,
+  headSize,
+  shape,
+  dateBlock,
+}: {
+  entry: SheetEntry
+  size: number
+  headSize: number
+  shape: EventsListShape
+  dateBlock: 'below' | 'left'
+}) {
+  const { unit, head } = entry
+  const compact = shape === 'compact'
+  const heading =
+    head == null ? null : (
+      <BoardPdfLabel
+        style={{
+          fontSize: headSize,
+          lineHeight: 1.2,
+          fontWeight: 'bold',
+          marginBottom: HEAD_GAP,
+          ...(compact
+            ? { borderBottomWidth: 1, borderBottomColor: BOARD_PDF_INK, paddingBottom: 2, marginBottom: 3 }
+            : {}),
+        }}
+      >
+        {sanitizeText(head)}
+      </BoardPdfLabel>
+    )
+  const values = unit.values.map(value => (
+    <SheetText key={value} style={{ fontSize: size, lineHeight: LEADING, marginTop: 2 }}>
+      {sanitizeText(value)}
+    </SheetText>
+  ))
+
+  if (dateBlock === 'left' && unit.dates.length > 0) {
+    return (
+      <View style={{ flexDirection: 'row', marginBottom: unit.gap }} wrap={false}>
+        <View style={{ width: DATE_BLOCK_WIDTH }}>
+          {unit.dates.map(date => (
+            <SheetText key={date} style={{ fontSize: size, lineHeight: LEADING, fontWeight: 'bold' }}>
+              {sanitizeText(date)}
+            </SheetText>
+          ))}
         </View>
+        <View style={{ width: DATE_GAP }} />
+        <View style={{ flex: 1 }}>
+          {heading}
+          {values}
+        </View>
+      </View>
+    )
+  }
+
+  return (
+    <View style={{ marginBottom: unit.gap }} wrap={false}>
+      {heading}
+      {unit.dates.map(date => (
+        <SheetText key={date} style={{ fontSize: size, lineHeight: LEADING, fontWeight: 'bold' }}>
+          {sanitizeText(date)}
+        </SheetText>
       ))}
+      {values}
     </View>
   )
 }
 
 export function EventsListDocument({
-  plan,
+  sheet,
+  shape,
+  dateBlock,
   title,
   congregationName,
   asOf,
   typeface,
   accentColor,
 }: {
-  plan: EventsListPlan
+  sheet: EventsListSheetPlan
+  shape: EventsListShape
+  dateBlock: 'below' | 'left'
   title: string
   congregationName: string
   asOf: string
   typeface: BoardTypeface
   accentColor: string
 }) {
+  const headSize = sheet.size + (shape === 'headings' ? 2 : 1)
   return (
     <Document title={sanitizeText(title)}>
-      <BoardPdfPage typeface={typeface} accentColor={accentColor}>
-        <BoardPdfMasthead congregationName={congregationName} title={title} asOf={asOf} />
-        {plan.groups.map(group => (
-          <Group key={group.kindId} group={group} />
-        ))}
-        {plan.text.map(block =>
-          block.kind === 'list' ? (
-            <View key={block.id}>
-              {block.items.map(item => (
-                <View key={item} style={styles.item} wrap={false}>
-                  <SheetText style={styles.bullet}>•</SheetText>
-                  <SheetText style={styles.itemText}>{item}</SheetText>
+      {sheet.pages.map((page, index) => (
+        <BoardPdfPage key={index} typeface={typeface} accentColor={accentColor}>
+          {page.first && <BoardPdfMasthead congregationName={congregationName} title={title} asOf={asOf} />}
+          {page.columns.length > 0 && (
+            <View style={{ flexDirection: 'row' }}>
+              {page.columns.map((entries, column) => (
+                <View key={column} style={{ flex: 1, marginLeft: column > 0 ? COLUMN_GAP : 0 }}>
+                  {entries.map((entry, position) => (
+                    <EntryView
+                      key={position}
+                      entry={entry}
+                      size={sheet.size}
+                      headSize={headSize}
+                      shape={shape}
+                      dateBlock={dateBlock}
+                    />
+                  ))}
                 </View>
               ))}
             </View>
-          ) : (
-            <SheetText key={block.id} style={styles.text}>
-              {block.text}
-            </SheetText>
-          ),
-        )}
-      </BoardPdfPage>
+          )}
+          {page.text.map(block =>
+            block.kind === 'list' ? (
+              <View key={block.id} style={{ marginTop: 4 }}>
+                {block.items.map(item => (
+                  <View key={item} style={{ flexDirection: 'row', fontSize: sheet.size, marginTop: 1 }} wrap={false}>
+                    <SheetText style={{ width: 12, fontSize: sheet.size }}>•</SheetText>
+                    <SheetText style={{ flex: 1, fontSize: sheet.size }}>{item}</SheetText>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <SheetText key={block.id} style={{ marginTop: 4, fontSize: sheet.size, lineHeight: LEADING }}>
+                {block.text}
+              </SheetText>
+            ),
+          )}
+        </BoardPdfPage>
+      ))}
     </Document>
   )
 }

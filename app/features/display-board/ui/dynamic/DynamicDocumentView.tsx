@@ -1,6 +1,11 @@
 import { BOARD_LAYOUTS, type BoardLayout, isBoardLayout } from '~/features/display-board/model/board-appearance'
 import { auxiliaryMonthLabel } from '~/features/display-board/model/board-roster'
 import { DynamicType } from '~/features/display-board/model/dynamic-document.type'
+import {
+  eventsListChoicesOf,
+  printedCountOf,
+  resolveEventsListShape,
+} from '~/features/display-board/model/events-list-shape'
 import type { ServiceSchedule } from '~/features/display-board/model/programme-sheet.type'
 import type { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
 import { EventsListView } from './EventsListView'
@@ -26,11 +31,14 @@ function layoutOf<T extends DynamicType>(type: T, layout: string | undefined): B
 export function DynamicDocumentView({
   data,
   layout,
+  options,
   now,
   timeZone,
 }: {
   data: DocumentData
   layout: string | undefined
+  /** The layout options the document is stored with: a missing one reads as its default. */
+  options?: Partial<Record<string, unknown>>
   /** When the document is read, from the server, so the month and the current week agree with the sheet. */
   now: Date
   timeZone: string
@@ -53,7 +61,13 @@ export function DynamicDocumentView({
         />
       )
     case DynamicType.EventsList:
-      return <EventsListView plan={data.plan} />
+      return (
+        <EventsListView
+          plan={data.plan}
+          shape={resolveEventsListShape(eventsListChoicesOf(options ?? {}).shape, printedCountOf(data.plan.rows))}
+          dateBlock={eventsListChoicesOf(options ?? {}).dateBlock}
+        />
+      )
     case DynamicType.Table:
       return <TableView plan={data.plan} />
     case DynamicType.Week:

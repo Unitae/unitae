@@ -107,6 +107,23 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+/** A row of the events list as the plan holds it: the heading is its name. */
+function eventRow(id: number, heading: string) {
+  return {
+    id,
+    kindId: 10,
+    heading,
+    month: '2027-01',
+    monthLabel: 'Janvier 2027',
+    date: 'lundi 4 janvier 2027',
+    shortDate: 'lun. 4 janv.',
+    time: null,
+    values: [],
+    people: [],
+    restricted: false,
+  }
+}
+
 describe('the dynamic document PDF loader', () => {
   it('requires the board permission before reading anything', async () => {
     requirePermission.mockImplementationOnce(() => {
@@ -142,7 +159,7 @@ describe('the dynamic document PDF loader', () => {
     [DynamicType.PublisherGroups, { type: DynamicType.PublisherGroups, groups: [] }],
     [DynamicType.Pioneers, { type: DynamicType.Pioneers, pioneers: [] }],
     [DynamicType.Programme, { type: DynamicType.Programme, events: [], showServices: false, config: null }],
-    [DynamicType.EventsList, { type: DynamicType.EventsList, plan: { groups: [], text: [] } }],
+    [DynamicType.EventsList, { type: DynamicType.EventsList, plan: { rows: [], text: [] } }],
   ])('refuses an empty %s document rather than printing a blank page', async (dynamicType, data) => {
     settingsFindFirst.mockResolvedValue(documentSettings(dynamicType, 'Document'))
     getDynamicDocumentData.mockResolvedValue(data)
@@ -153,13 +170,7 @@ describe('the dynamic document PDF loader', () => {
 
   it('prints a configured events list as its plan, named by its title', async () => {
     const plan = {
-      groups: [
-        {
-          kindId: 10,
-          name: 'Convention',
-          entries: [{ id: 1, title: 'Congrès', when: ['lundi 4 janvier 2027'], fields: [] }],
-        },
-      ],
+      rows: [eventRow(1, 'Congrès')],
       text: [],
     }
     settingsFindFirst.mockResolvedValue(documentSettings(DynamicType.EventsList, 'Évènements'))
@@ -381,13 +392,7 @@ describe('the dynamic document PDF loader', () => {
     getDynamicDocumentData.mockResolvedValue({
       type: DynamicType.EventsList,
       plan: {
-        groups: [
-          {
-            kindId: 10,
-            name: 'Convention',
-            entries: [{ id: 1, title: 'Congrès', when: ['lundi 4 janvier 2027'], fields: [] }],
-          },
-        ],
+        rows: [eventRow(1, 'Congrès')],
         text: [],
       },
     })
@@ -403,7 +408,7 @@ const READER = { id: 1, congregationId: 10 }
 
 describe('the dynamic document PDF cache', () => {
   const plan = {
-    groups: [{ kindId: 10, name: 'Convention', entries: [{ id: 1, title: 'Congrès', when: ['lundi'], fields: [] }] }],
+    rows: [eventRow(1, 'Congrès')],
     text: [],
   }
 
@@ -490,9 +495,7 @@ describe('the dynamic document PDF cache', () => {
     getDynamicDocumentData.mockResolvedValue({
       type: DynamicType.EventsList,
       plan: {
-        groups: [
-          { kindId: 10, name: 'Convention', entries: [{ id: 2, title: 'Assemblée', when: ['mardi'], fields: [] }] },
-        ],
+        rows: [eventRow(2, 'Assemblée')],
         text: [],
       },
     })
