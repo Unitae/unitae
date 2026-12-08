@@ -9,7 +9,7 @@ import {
   type WeekRule,
 } from '~/features/display-board/model/week-agenda'
 import type { WeekDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
-import { readRuleAnswers, readRuleAssignees } from '~/features/events'
+import { personOf, readRuleAnswers, readRuleAssignees } from '~/features/events'
 import { type EventViewer, shownOnSchedules } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -169,7 +169,9 @@ export async function weekAgendaDocument(
   const answersOf = new Map(rows.map(row => [row.id, answerMapOf(row.fieldValues)]))
   const assigneesOf = new Map(rows.map(row => [row.id, readRuleAssignees(row.assignees)]))
   const memberIds = new Set<number>([
-    ...[...assigneesOf.values()].flatMap(assignees => Object.values(assignees)),
+    ...[...assigneesOf.values()].flatMap(assignees =>
+      Object.values(assignees).flatMap(holder => personOf(holder) ?? []),
+    ),
     ...[...answersOf.values()].flatMap(answers =>
       [...answers.values()].flatMap(a => (a.memberId == null ? [] : [a.memberId])),
     ),
@@ -205,7 +207,7 @@ export async function weekAgendaDocument(
       generatedUntil: row.generatedUntil,
       fields: fieldsOf(fields, answersOf.get(row.id) ?? new Map(), names),
       conductors: slots.flatMap(slot => {
-        const memberId = assignees[slot.id]
+        const memberId = personOf(assignees[slot.id])
         const member = memberId == null ? undefined : memberById.get(memberId)
         return member == null || member.leftAt != null
           ? [null]

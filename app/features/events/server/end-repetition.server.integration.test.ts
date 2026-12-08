@@ -145,7 +145,7 @@ describe('endRepetition, on a last day', () => {
           endTime: '11:30',
           name: null,
           fieldValues: {},
-          assignees: { [f.conductor]: f.alain.member },
+          assignees: { [f.conductor]: { kind: 'person', id: f.alain.member } },
           from: '2027-01-04',
           movePrepared: false,
         },

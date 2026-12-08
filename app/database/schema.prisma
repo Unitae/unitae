@@ -1936,8 +1936,9 @@ model RecurrenceRule {
   endTime        String
   // Its events' name when set, else the kind's: the job names the events it creates so.
   name           String?
-  // To be copied onto each event it creates: its answers to the kind's questions and the in-form schedules'
-  // assignees. Empty, and not read yet.
+  // Copied onto each event it creates: its answers to the kind's questions (by question id) and who holds each of
+  // the in-form schedules' duties (by template item id). Read and written by the repetition form, the job and a change
+  // from a date; see app/features/events/model/rule-values.ts for the shape.
   fieldValues    Json    @default("{}")
   assignees      Json    @default("{}")
   // Local days `YYYY-MM-DD`, inclusive; no end while open-ended.

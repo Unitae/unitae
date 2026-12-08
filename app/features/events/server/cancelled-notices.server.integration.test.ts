@@ -86,7 +86,7 @@ describe('tellCancelled, when a repetition stops', () => {
       await changeRepetition(
         tx,
         f.rule,
-        { ...CHANGE, assignees: { [f.conductor]: f.alain.member } },
+        { ...CHANGE, assignees: { [f.conductor]: { kind: 'person', id: f.alain.member } } },
         { congregationId, actorId: f.actorId, timeZone: PARIS, now: NOW },
       )
       const before = (await noticesOf(tx)).filter(notice => notice.recipientId === f.julien.account)
@@ -107,7 +107,7 @@ describe('tellCancelled, when a repetition stops', () => {
       await changeRepetition(
         tx,
         f.rule,
-        { ...CHANGE, assignees: { [f.conductor]: f.alain.member } },
+        { ...CHANGE, assignees: { [f.conductor]: { kind: 'person', id: f.alain.member } } },
         { congregationId, actorId: f.actorId, timeZone: PARIS, now: NOW },
       )
       const before = (await noticesOf(tx)).filter(notice => notice.recipientId === f.julien.account).length
@@ -172,7 +172,7 @@ describe('tellCancelled, when a repetition stops', () => {
           endTime: '11:00',
           name: null,
           fieldValues: {},
-          assignees: { [f.conductor]: f.julien.member },
+          assignees: { [f.conductor]: { kind: 'person', id: f.julien.member } },
           from: '2026-12-09',
           movePrepared: false,
         },

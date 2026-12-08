@@ -14,7 +14,7 @@ import {
   type RepetitionValues,
   type RepetitionWriteContext,
 } from '~/features/events/server/repetition-writes.server'
-import { giveChangedValues } from '~/features/events/server/rule-values.server'
+import { giveChangedValues } from '~/features/events/server/rule-values-changes.server'
 import { isLocale } from '~/i18n/paraglide/runtime'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'

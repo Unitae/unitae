@@ -33,7 +33,7 @@ describe('repetitionValuesFrom', () => {
     ).toEqual({
       values: {
         fieldValues: { 1: { value: 'Salle du Royaume', memberId: null }, 2: { value: '', memberId: 40 } },
-        assignees: { 7: 41 },
+        assignees: { 7: { kind: 'person', id: 41 } },
       },
     })
     expect(repetitionValuesFrom(sent({ 'field-1': '', 'field-2': '', 'duty-7': '' }), form)).toEqual({

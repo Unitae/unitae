@@ -207,3 +207,54 @@ describe('giveRuleAssignees', () => {
     expect(outcome.state).toMatchObject({ status: 'draft', assignees: [outcome.f.alain, outcome.f.eric] })
   })
 })
+
+describe('giveRuleAssignees with a group or a text', () => {
+  /** A group of the congregation, led by someone who is not one of the fixture's people. */
+  const groupOf = async (tx: Tx, congregationId: number, name: string) => {
+    const leader = await tx.member.create({ data: { firstname: 'L', lastname: `LEADER-${seq++}`, congregationId } })
+    return (await tx.publisherGroup.create({ data: { name, adress: '', responsibleId: leader.id, congregationId } })).id
+  }
+
+  it('gives a duty the group or the text its repetition names, where the duty allows it, and publishes the schedule', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, {})
+      const group = await groupOf(tx, congregationId, 'Groupe 3')
+      await tx.templateItem.update({ where: { id: f.slots.first }, data: { allowsGroup: true } })
+      await tx.templateItem.update({ where: { id: f.slots.second }, data: { allowsText: true } })
+      await tx.recurrenceRule.update({
+        where: { id: f.repetition },
+        data: { assignees: { [f.slots.first]: { group }, [f.slots.second]: { text: 'Autre congrégation' } } },
+      })
+      await giveRuleAssignees(tx, f.event, congregationId)
+      const items = await tx.item.findMany({
+        where: { eventId: f.event },
+        orderBy: { id: 'asc' },
+        select: { assigneeId: true, assigneeGroupId: true, assigneeText: true },
+      })
+      return { group, items, status: (await stateOf(tx, f.event)).status }
+    })
+    expect(outcome.items).toEqual([
+      { assigneeId: null, assigneeGroupId: outcome.group, assigneeText: null },
+      { assigneeId: null, assigneeGroupId: null, assigneeText: 'Autre congrégation' },
+    ])
+    expect(outcome.status).toBe('published')
+  })
+
+  it('leaves the duty open when its template item does not allow a group, a text, or a group that is gone', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, {})
+      const group = await groupOf(tx, congregationId, 'Groupe 4')
+      await tx.templateItem.update({ where: { id: f.slots.first }, data: { allowsGroup: true } })
+      await tx.recurrenceRule.update({
+        where: { id: f.repetition },
+        data: { assignees: { [f.slots.first]: { group: 999999 }, [f.slots.second]: { text: 'Autre' } } },
+      })
+      await giveRuleAssignees(tx, f.event, congregationId)
+      const first = await tx.item.findFirstOrThrow({ where: { eventId: f.event, templateItemId: f.slots.first } })
+      const second = await tx.item.findFirstOrThrow({ where: { eventId: f.event, templateItemId: f.slots.second } })
+      return { group, held: [first.assigneeGroupId, second.assigneeText], status: (await stateOf(tx, f.event)).status }
+    })
+    expect(outcome.held).toEqual([null, null])
+    expect(outcome.status).toBe('draft')
+  })
+})

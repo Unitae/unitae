@@ -1,15 +1,16 @@
-import { checkTextAnswer, type RuleAnswers, type RuleAssignees } from '~/features/events'
+import { checkTextAnswer } from '~/features/events'
 import { readAudienceField } from '~/features/events/model/audience-form'
+import { readDutyHolderValue } from '~/features/events/model/duty-holder'
 import { readEventFormat } from '~/features/events/model/event-format.type'
+import { type RuleAnswers, type RuleAssignees, ruleHolderOf } from '~/features/events/model/rule-values'
 import type { RepetitionFormData } from '~/features/events/server/repetition-form.queries'
 import type { RepetitionValues } from '~/features/events/server/repetition-writes.server'
 import { answersFrom, fieldRefusalErrors } from './events/_event-field-answers.server'
 
-// The repetition form's answers and people: its kind's questions as `field-<id>`, as the
-// event form sends them, and each in-form duty's person as `duty-<template item id>` (empty for no one); who it is for
+// The repetition form's answers and holders: its kind's questions as `field-<id>`, as the
+// event form sends them, and each in-form duty's holder as `duty-<template item id>`, a person, `group:<id>`, `text:<text>` or
+// empty for no one; who it is for
 // as `audience`, only where the form offers it: a kind counted for the averages has none.
-
-const ID = /^[1-9][0-9]*$/
 
 type Parsed = { values: Omit<RepetitionValues, 'name'> } | { errors: Record<string, string[]> }
 
@@ -36,7 +37,8 @@ export function repetitionValuesFrom(
   const assignees: RuleAssignees = {}
   for (const duty of form.duties) {
     const raw = formData.get(`duty-${duty.id}`)
-    if (typeof raw === 'string' && ID.test(raw)) assignees[duty.id] = Number(raw)
+    const holder = typeof raw === 'string' ? ruleHolderOf(readDutyHolderValue(raw) ?? { kind: 'none' }) : null
+    if (holder != null) assignees[duty.id] = holder
   }
   const audience = form.audience == null ? undefined : readAudienceField(formData)
   const format = readEventFormat(formData.get('format'))

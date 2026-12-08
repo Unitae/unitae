@@ -1,6 +1,10 @@
+import { z } from 'zod'
+import { ASSIGNEE_TEXT_MAX, cleanAssigneeText } from '~/features/events/model/assignee-text'
+import type { DutyHolderKinds, GivenHolder, HolderColumns } from '~/features/events/model/duty-holder'
+
 /**
- * What a repetition holds for its events: its answers to its kind's questions, by question id, and the people
- * of its kind's in-form duties, by the duty's template item id. Stored as JSON on the repetition
+ * What a repetition holds for its events: its answers to its kind's questions, by question id, and who holds each of
+ * its kind's in-form duties, by the duty's template item id. Stored as JSON on the repetition
  * (`RecurrenceRule.fieldValues`, `assignees`); a person, like an event's answer, is a member id.
  */
 export interface RuleAnswer {
@@ -10,7 +14,16 @@ export interface RuleAnswer {
 
 export type RuleAnswers = Record<number, RuleAnswer>
 
-export type RuleAssignees = Record<number, number>
+/** Who holds a duty a repetition names: a person, a publisher group or a free text, as the duty allows. */
+export type RuleHolder = Exclude<GivenHolder, { kind: 'none' }>
+
+export type RuleAssignees = Record<number, RuleHolder>
+
+/**
+ * A holder as it is stored: a person as the bare member id (as the repetitions always stored it), a group as `{ group }`,
+ * a text as `{ text }`. Read back by `readRuleHolder`, which accepts exactly these.
+ */
+export type StoredRuleHolder = number | { group: number } | { text: string }
 
 const isId = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0
 
@@ -35,11 +48,91 @@ export function readRuleAnswers(stored: unknown): RuleAnswers {
   return answers
 }
 
-/** A repetition's stored in-form assignees, read defensively: a slot naming no member id is left out. */
+const POSITIVE_ID = z.number().int().positive()
+
+const STORED_HOLDER = z.union([
+  POSITIVE_ID,
+  z.strictObject({ group: POSITIVE_ID }),
+  z.strictObject({ text: z.string() }),
+])
+
+/** One stored holder, read; null for anything else, a text left blank or longer than a duty takes included. */
+export function readRuleHolder(stored: unknown): RuleHolder | null {
+  const parsed = STORED_HOLDER.safeParse(stored)
+  if (!parsed.success) return null
+  const value = parsed.data
+  if (typeof value === 'number') return { kind: 'person', id: value }
+  if ('group' in value) return { kind: 'group', id: value.group }
+  const text = cleanAssigneeText(value.text)
+  return text == null || text.length > ASSIGNEE_TEXT_MAX ? null : { kind: 'text', text }
+}
+
+/** A repetition's stored in-form assignees, read defensively: a slot naming no holder, or one not valid, is left out. */
 export function readRuleAssignees(stored: unknown): RuleAssignees {
   const assignees: RuleAssignees = {}
-  for (const [templateItemId, memberId] of entries(stored)) {
-    if (isId(memberId)) assignees[templateItemId] = memberId
+  for (const [templateItemId, raw] of entries(stored)) {
+    const holder = readRuleHolder(raw)
+    if (holder != null) assignees[templateItemId] = holder
   }
   return assignees
+}
+
+/** A holder as the repetition stores it (see `StoredRuleHolder`). */
+export function storedRuleHolder(holder: RuleHolder): StoredRuleHolder {
+  if (holder.kind === 'person') return holder.id
+  return holder.kind === 'group' ? { group: holder.id } : { text: holder.text }
+}
+
+/** The in-form assignees as the repetition stores them, by template item id. */
+export function storedRuleAssignees(assignees: RuleAssignees): Record<number, StoredRuleHolder> {
+  return Object.fromEntries(
+    Object.entries(assignees).map(([templateItemId, holder]) => [templateItemId, storedRuleHolder(holder)]),
+  )
+}
+
+/** A duty's holder as the repetition reads it, from the values a form posted (none for no one). Null for one it cannot have. */
+export function ruleHolderOf(given: GivenHolder): RuleHolder | null {
+  switch (given.kind) {
+    case 'none':
+      return null
+    case 'person':
+      return given.id > 0 ? { kind: 'person', id: given.id } : null
+    case 'group':
+      return given.id > 0 ? { kind: 'group', id: given.id } : null
+    case 'text': {
+      const text = cleanAssigneeText(given.text)
+      return text == null || text.length > ASSIGNEE_TEXT_MAX ? null : { kind: 'text', text }
+    }
+  }
+}
+
+/** The holder an event's duty (an item) holds, by its three columns; null for nobody. */
+export function holderOfColumns(item: HolderColumns): RuleHolder | null {
+  if (item.assigneeId != null) return { kind: 'person', id: item.assigneeId }
+  if (item.assigneeGroupId != null) return { kind: 'group', id: item.assigneeGroupId }
+  return item.assigneeText == null ? null : { kind: 'text', text: item.assigneeText }
+}
+
+/** Whether two holders are the same: the same person, group or text; nobody (null or absent) is nobody. */
+export function sameHolder(a: RuleHolder | null | undefined, b: RuleHolder | null | undefined): boolean {
+  if (a == null || b == null) return a == null && b == null
+  switch (a.kind) {
+    case 'person':
+      return b.kind === 'person' && a.id === b.id
+    case 'group':
+      return b.kind === 'group' && a.id === b.id
+    case 'text':
+      return b.kind === 'text' && a.text === b.text
+  }
+}
+
+/** The person a holder names, if it names one: a repetition's people are what the day's schedules show. */
+export function personOf(holder: RuleHolder | null | undefined): number | null {
+  return holder?.kind === 'person' ? holder.id : null
+}
+
+/** Whether a holder is one its duty may take, by what the duty allows; the people and groups that exist are checked apart. */
+export function isHolderAllowed(holder: RuleHolder, kinds: DutyHolderKinds): boolean {
+  if (holder.kind === 'person') return true
+  return holder.kind === 'group' ? kinds.allowsGroup : kinds.allowsText
 }
