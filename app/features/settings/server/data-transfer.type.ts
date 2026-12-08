@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.41'
+export const ARCHIVE_VERSION = '2.42'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -141,6 +141,10 @@ export const ARCHIVE_VERSION = '2.41'
 // v2.41 carries how a meeting takes place: `events.ndjson` and `recurrence-rules.ndjson` gain `format`, the Prisma
 // enum's member (`OnSite`, `Hybrid` or `Remote`), or null when not set. A restore reads only those three names: any
 // other value, or none, restores as not set. No « Format » question is read as the format of an older archive.
+// v2.42 carries a repetition's duties given to a group or a text: `recurrence-rules.ndjson`'s `assignees` keep a person as
+// the bare member id (as before), a publisher group as `{ group }` (re-pointed through the archive's `publisher-groups`) and
+// a free text as `{ text }`. A restore keeps a group or a text only on a duty that allows it, and a group only if it came
+// back, logging what it leaves out. A 2.41 or older archive has persons only.
 // v2.40 stops naming the type a template part or duty is filed under (`templateId`): a schedule template
 // owns its items, and a type reaches them through the schedule templates it links. Its parts and duties come in order
 // (by position, then id). An importer files an item of an older archive, which names its type alone, into the type's
@@ -200,6 +204,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.39',
   '2.40',
   '2.41',
+  '2.42',
 ] as const
 
 export interface ManifestJson {
