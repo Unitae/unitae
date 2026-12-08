@@ -13,11 +13,15 @@ vi.mock('~/features/display-board/server/programme-schedules.server', () => ({
 }))
 
 const CONGREGATION = 7
-const saved = { dynamicType: DynamicType.Table, dynamicRef: null, showServices: false }
+const saved = { dynamicType: DynamicType.Table, dynamicRef: null, showServices: false, id: 12, congregationId: 7 }
 
-function fakeDb(row: typeof saved | null) {
+// A database that answers as the scoped query would: only the document of the given congregation and id is found.
+function fakeDb(row: (typeof saved & { id?: number; congregationId?: number }) | null) {
   return {
-    boardDynamicDocumentSettings: { findFirst: async () => row },
+    boardDynamicDocumentSettings: {
+      findFirst: async ({ where }: { where: { id?: number; congregationId?: number } }) =>
+        row != null && where.congregationId === row.congregationId && where.id === (row.id ?? where.id) ? row : null,
+    },
   } as unknown as TransactionClient
 }
 
@@ -65,6 +69,18 @@ describe('previewForForm', () => {
 
     expect(result.ok).toBe(true)
     expect(readDocument.mock.calls[0][1]).toBe(DynamicType.Table)
+  })
+
+  it('refuses a saved document of another congregation, even when its id is known', async () => {
+    expect(
+      await previewForForm(fakeDb({ ...saved, congregationId: 99 }), CONGREGATION, {
+        documentId: 12,
+        type: DynamicType.Table,
+        ref: null,
+        dynamicConfig: TABLE_CHOICE,
+      }),
+    ).toEqual({ ok: false, reason: 'unknown-document' })
+    expect(readDocument).not.toHaveBeenCalled()
   })
 
   it('reads nothing when the document is not this congregation’s or its type is unknown', async () => {
