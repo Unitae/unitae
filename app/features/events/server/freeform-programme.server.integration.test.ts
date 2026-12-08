@@ -163,3 +163,17 @@ describe('« Autre évènement » over hours (integration)', () => {
     })
   })
 })
+
+describe('« Autre évènement », its format (integration)', () => {
+  it('creates the event with the format it is given', async () => {
+    const created = await withScope(congId, tx =>
+      createFreeformProgramme(
+        tx,
+        { name: 'Visio', day: '2027-06-10', wholeDays: false, startTime: '10:00', endTime: '11:00', format: 'Remote' },
+        ctx(),
+      ),
+    )
+    const event = await testDb.event.findFirstOrThrow({ where: { id: created.id }, select: { format: true } })
+    expect(event.format).toBe('Remote')
+  })
+})

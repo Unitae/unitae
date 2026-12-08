@@ -1,6 +1,7 @@
 import { AttendanceKind, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
 import type { Audience } from '~/features/events/model/audience'
 import { type EventKindDays, eventDatesOf, MAX_KIND_DAYS } from '~/features/events/model/event-days'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { type KindHabit, kindHabit } from '~/features/events/model/kind-habit'
 import { lastDayRefusal } from '~/features/events/schemas/program-edit.schema'
@@ -68,7 +69,7 @@ const HOURS = /^([01]\d|2[0-3]):[0-5]\d$/
  */
 export async function createProgrammeOnDay(
   db: TransactionClient,
-  input: { templateId: number; day: string } & CreationTiming,
+  input: { templateId: number; day: string; format?: EventFormatValue | null } & CreationTiming,
   ctx: CreationContext,
 ): Promise<CreatedProgramme> {
   // Read once its row is held: counted for the averages meanwhile, it is seen counted.
@@ -101,7 +102,13 @@ export async function createProgrammeOnDay(
   // The one holding a programme first, else the first: that is where the person is sent.
   const existing = sameDay.find(event => (event._count?.items ?? 0) > 0) ?? sameDay[0]
   if (existing) throw new ProgrammeExistsError(existing.id)
-  return createProgramme(db, template, input.day, { ...dates, audience: audience.audience }, ctx)
+  return createProgramme(
+    db,
+    template,
+    input.day,
+    { ...dates, audience: audience.audience, format: input.format ?? null },
+    ctx,
+  )
 }
 
 /** The event's dates from its kind and what the form gives beyond it; refused with the field named. */
@@ -143,13 +150,18 @@ async function createProgramme(
   db: TransactionClient,
   template: TemplateWithRelations,
   day: string,
-  { audience, ...dates }: { startDate: Date; endDate: Date; allDay: boolean; audience: Audience },
+  {
+    audience,
+    format,
+    ...dates
+  }: { startDate: Date; endDate: Date; allDay: boolean; audience: Audience; format: EventFormatValue | null },
   ctx: CreationContext,
 ): Promise<CreatedProgramme> {
   const event = await db.event.create({
     data: {
       name: template.name,
       ...dates,
+      format,
       templateId: template.id,
       createdById: ctx.actorId,
       // Private from the start; who it is for is written next, in the same transaction.

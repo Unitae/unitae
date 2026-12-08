@@ -5,6 +5,7 @@ import { FOR_EVERYONE } from '~/features/events/model/audience'
 import type { AudienceChoices } from '~/features/events/model/audience-form'
 import type { CreationTemplate } from '~/features/events/model/programme-creation'
 import { AudienceField } from '~/features/events/ui/AudienceField'
+import { EventFormatField } from '~/features/events/ui/EventFormatField'
 import * as m from '~/i18n/paraglide/messages'
 import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
@@ -172,6 +173,10 @@ export function CreationSingleSections(props: SectionsProps) {
             </Link>
           )}
           {!wholeDays && <HoursFields errors={errors} state={state} />}
+          {/* « Format », not set by default: « Non précisé » sends nothing the event keeps. */}
+          <div className="col-span-full">
+            <EventFormatField id="creation-format" value={null} />
+          </div>
           {moved && (
             <p className="col-span-full text-faint text-sm">
               {m.programs_new_moved_hint({ usual: weekdayName(usualDay) })}

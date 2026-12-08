@@ -225,3 +225,20 @@ describe('a whole-days type, with a last day (integration)', () => {
     })
   })
 })
+
+describe('« Créer un nouvel évènement », its format (integration)', () => {
+  it('creates a kind’s event with the format it is given, and none when it is given none', async () => {
+    const given = await withScope(congId, tx =>
+      createProgrammeOnDay(tx, { templateId: midweekId, day: '2027-06-03', format: 'Hybrid' }, ctx()),
+    )
+    const none = await withScope(congId, tx =>
+      createProgrammeOnDay(tx, { templateId: memorialId, day: '2027-06-04' }, ctx()),
+    )
+    const formats = await testDb.event.findMany({
+      where: { id: { in: [given.id, none.id] } },
+      orderBy: { id: 'asc' },
+      select: { format: true },
+    })
+    expect(formats.map(event => event.format)).toEqual(['Hybrid', null])
+  })
+})

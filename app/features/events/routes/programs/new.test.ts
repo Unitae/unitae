@@ -122,7 +122,7 @@ describe('creating a single meeting with its answers', () => {
   it('hands the hours to the creation, a cleared one as cleared and the last day not sent as unset', async () => {
     await respond(() => submit({ mode: 'single', templateId: '3', day: '2099-03-04', startTime: '18:00', endTime: '' }))
     expect(state.created).toEqual([
-      { templateId: 3, day: '2099-03-04', startTime: '18:00', endTime: '', lastDay: undefined },
+      { templateId: 3, day: '2099-03-04', startTime: '18:00', endTime: '', lastDay: undefined, format: null },
     ])
   })
 

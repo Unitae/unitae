@@ -26,6 +26,8 @@ export async function createFreeformEvent(
     /** Whole days, from 00:00 on the first to 23:59 on the last (« Autre évènement » over days). */
     allDay?: boolean
     restricted?: boolean
+    /** « Format », null for not set. */
+    format?: EventFormatValue | null
   },
 ) {
   // Freeform events are identified by
