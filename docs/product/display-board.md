@@ -216,21 +216,27 @@ two lines per week. On paper the table prints the whole period; a table with man
 #### Weekly agenda
 
 The grid of an ordinary week, for an event type held as several repetitions, such as the field service meeting. It has a
-column per day and a row per part of the day:
+column per day and, always, four columns per part of the day on paper:
 
 - **Morning** — before 11:30;
 - **Midday** — 11:30 to 13:59;
 - **Afternoon** — 14:00 to 16:59;
 - **Evening** — from 17:00.
 
-A part of the day with no meeting in the week does not appear. Each repetition sits in its cell with its time, its displayed
-fields and, in each cell, its tasks with who holds each one. A repetition with a name and no place (for example « Group preaching ») prints
-its name. The grid is built from the repetitions in force today, not from dated events: it describes an ordinary week.
+On a phone, the empty parts are hidden. Saturday and Sunday form one row, « Saturday and Sunday », when they print the same
+thing; a day with no meeting stays blank. Each repetition sits in its cell with its time, its displayed answers (without
+labels), its format and, for each task of the chosen schedule, who holds it. A repetition with a name and no time (for example
+« Group preaching ») takes the row of its day, across the four columns. The grid is built from the repetitions in force today,
+not from dated events: it describes an ordinary week.
 
-- **Changes to come** — 4 or 8 weeks. A repetition that starts within the horizon appears in its cell under the current one,
-  marked with its start date. A repetition that ends shows its end date.
-- **One-time changes** — listed under the grid for the same horizon: a moved meeting, a changed time or place, or a day with no
-  meeting. Only changes to published meetings are shown.
+- **Format** — a property of the meeting (on site, hybrid, videoconference), set on its repetition and copied to each
+  meeting. It is a mark (a filled, half-filled or empty square, drawn in the accent) and its word, which stays for black-and-white
+  print. The legend lists the three formats, always, with their meanings, and the day-part line under it.
+- **Holders** — one task alone in its cell prints its holder’s name; several tasks print one line each, « Task label: name ».
+  A person is written « First N. », with the full name when two people share the first name and initial. A group is written in
+  capitals; a text as written. An open task is a dash on paper, « To be filled » on screen for those who may assign it.
+- **Changes to come** — 4 or 8 weeks, under the grid: a repetition that starts, a repetition that ends, a meeting moved or
+  changed in time, format or answers, and a cancelled meeting. Only changes to published meetings are shown.
 - **Meetings per group** — when several groups meet in the same slot, a signed-in reader sees the cell of their own group, marked
   « Your group ». Paper and other readers see one collapsed cell, « By group ». They never see a place, a name or a conductor of
   a meeting that is not for them.

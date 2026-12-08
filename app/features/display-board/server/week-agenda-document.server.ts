@@ -1,17 +1,20 @@
 import { DynamicType } from '~/features/display-board/model/dynamic-document.type'
 import {
   planWeekAgenda,
-  type WeekAudience,
   type WeekEventFact,
-  type WeekField,
-  type WeekFormat,
   type WeekOccurrence,
   type WeekPlan,
   type WeekRule,
 } from '~/features/display-board/model/week-agenda'
-import type { WeekHolder } from '~/features/display-board/model/week-agenda-names'
+import {
+  type Answer,
+  fieldsOf,
+  type HolderSources,
+  ruleOf,
+  weekFormatOf,
+} from '~/features/display-board/model/week-agenda-read'
 import type { WeekDynamicConfig } from '~/features/display-board/schemas/dynamic-config.schema'
-import { answersOn, assigneesOn, personOf, type RuleHolder, readRuleAnswers, readRuleAssignees } from '~/features/events'
+import { answersOn, assigneesOn, personOf, readRuleAnswers, readRuleAssignees } from '~/features/events'
 import { type EventViewer, shownOnSchedules } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -43,14 +46,6 @@ export interface WeekAgendaDocument {
   canAct: boolean
 }
 
-const HOURS = /^([01]\d|2[0-3]):[0-5]\d$/
-
-/** The format a Prisma enum value stands for, in the agenda's words. */
-const FORMATS: Record<string, WeekFormat> = { OnSite: 'on-site', Hybrid: 'hybrid', Remote: 'remote' }
-export function weekFormatOf(value: string | null | undefined): WeekFormat | null {
-  return value == null ? null : (FORMATS[value] ?? null)
-}
-
 async function timezoneOf(db: TransactionClient, congregationId: number): Promise<string> {
   const { timezone } = await db.congregation.findFirstOrThrow({
     where: { id: congregationId },
@@ -70,120 +65,9 @@ export function localTimeOf(date: Date, timeZone: string): string {
   return `${parts.find(p => p.type === 'hour')?.value}:${parts.find(p => p.type === 'minute')?.value}`
 }
 
-interface FieldDef {
-  id: number
-  type: string
-}
-
-type Answer = { value: string; memberId: number | null }
-
 /** A repetition's answers by field id, as a map: the value each holds on `day` (a rotation's turn of that week). */
 function answerMapOf(stored: unknown, day: string): Map<number, Answer> {
   return new Map(Object.entries(answersOn(readRuleAnswers(stored), day)).map(([id, answer]) => [Number(id), answer]))
-}
-
-/** A stored answer as its lines, as the list writes them: a person by name, anything else one line per line. */
-function linesOf(field: FieldDef, answer: Answer | undefined, names: Map<number, string>) {
-  if (answer == null) return []
-  if (field.type === 'person') {
-    const name = answer.memberId == null ? undefined : names.get(answer.memberId)
-    return name == null ? [] : [name]
-  }
-  return answer.value
-    .split('\n')
-    .map(line => line.trim())
-    .filter(line => line !== '')
-}
-
-/** The displayed answers with their lines, in the kind's order; an answer with no line is left out. */
-function fieldsOf(fields: FieldDef[], answers: Map<number, Answer>, names: Map<number, string>): WeekField[] {
-  return fields.flatMap(field => {
-    const lines = linesOf(field, answers.get(field.id), names)
-    return lines.length > 0 ? [{ id: field.id, lines }] : []
-  })
-}
-
-interface HolderSources {
-  members: Map<
-    number,
-    { id: number; firstname: string | null; lastname: string | null; anonymizedAt: Date | null; leftAt: Date | null }
-  >
-  groups: Map<number, string>
-}
-
-/** A duty's holder as the document reads it; null for an open duty, or a person who has left. */
-function holderOf(holder: RuleHolder | undefined, sources: HolderSources): WeekHolder | null {
-  if (holder == null) return null
-  if (holder.kind === 'text') return { kind: 'text', text: holder.text }
-  if (holder.kind === 'group') {
-    const name = sources.groups.get(holder.id)
-    return name == null ? null : { kind: 'group', name }
-  }
-  const member = sources.members.get(holder.id)
-  if (member == null || member.leftAt != null) return null
-  return {
-    kind: 'person',
-    person: {
-      id: member.id,
-      firstname: member.firstname,
-      lastname: member.lastname,
-      anonymizedAt: member.anonymizedAt,
-    },
-  }
-}
-
-interface RuleContext {
-  timed: boolean
-  slots: { id: number; name: string }[]
-  assignees: Record<number, RuleHolder>
-  fields: FieldDef[]
-  answers: Map<number, Answer>
-  names: Map<number, string>
-  sources: HolderSources
-}
-
-type RuleRow = {
-  id: number
-  weekDay: number
-  startTime: string
-  endTime: string
-  name: string | null
-  format: string | null
-  validFrom: string
-  validUntil: string | null
-  generatedUntil: string | null
-  restricted: boolean
-  audience: { groupId: number | null; group: { name: string } | null }[]
-}
-
-/** One repetition as the document reads it, or null for a row the document cannot show (a bad weekday or time). */
-function ruleOf(row: RuleRow, context: RuleContext): WeekRule | null {
-  if (!Number.isInteger(row.weekDay) || row.weekDay < 0 || row.weekDay > 6) return null
-  if (context.timed && !(HOURS.test(row.startTime) && HOURS.test(row.endTime))) return null
-  const groupList = row.audience.flatMap(a =>
-    a.groupId != null && a.group != null ? [{ id: a.groupId, name: a.group.name }] : [],
-  )
-  const audience: WeekAudience = !row.restricted
-    ? { kind: 'everyone' }
-    : groupList.length > 0
-      ? { kind: 'groups', groups: groupList }
-      : { kind: 'other' }
-  return {
-    id: row.id,
-    weekDay: row.weekDay,
-    startTime: context.timed ? row.startTime : null,
-    name: row.name,
-    validFrom: row.validFrom,
-    validUntil: row.validUntil,
-    generatedUntil: row.generatedUntil,
-    format: weekFormatOf(row.format),
-    fields: fieldsOf(context.fields, context.answers, context.names),
-    tasks: context.slots.map(slot => ({
-      label: slot.name,
-      holder: holderOf(context.assignees[slot.id], context.sources),
-    })),
-    audience,
-  }
 }
 
 /** The one-time changes and the grid of the « Agenda hebdomadaire » as one reader sees it, as of `now`. Null for a kind not the congregation's. */
