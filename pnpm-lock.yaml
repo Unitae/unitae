@@ -96,11 +96,11 @@ importers:
         specifier: ^8.5.3
         version: 8.5.3(@typescript/typescript6@6.0.2)(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@unitae/tokens':
-        specifier: ^0.3.0
-        version: 0.3.0(@fontsource/ibm-plex-sans@5.3.0)(@protomaps/basemaps@5.7.2)
+        specifier: ^0.3.1
+        version: 0.3.1(@fontsource/ibm-plex-sans@5.3.0)(@protomaps/basemaps@5.7.2)
       '@unitae/ui':
-        specifier: ^0.13.0
-        version: 0.13.0(@unitae/tokens@0.3.0(@fontsource/ibm-plex-sans@5.3.0)(@protomaps/basemaps@5.7.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(recharts@3.11.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1))
+        specifier: ^0.14.0
+        version: 0.14.0(@unitae/tokens@0.3.1(@fontsource/ibm-plex-sans@5.3.0)(@protomaps/basemaps@5.7.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(recharts@3.11.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1))
       '@vis.gl/react-maplibre':
         specifier: 8.1.3
         version: 8.1.3(maplibre-gl@6.20.0(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2939,8 +2939,8 @@ packages:
     resolution: {integrity: sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==}
     hasBin: true
 
-  '@unitae/tokens@0.3.0':
-    resolution: {integrity: sha512-pweCcMz6FhsIDaCWtgKGnrJfCpe3hbazLPn6scMgsVGTqU9qfdHtsGTiErQIiPeO7DqieN/ffSA84VoFK3bg8w==}
+  '@unitae/tokens@0.3.1':
+    resolution: {integrity: sha512-1w5ryACgdYV1WCU+ohx8N7H/jrHMc7JEY/XHldVJj2lUo5eZH4CH19ligk/7qpsX1Ztwsahybl9JPvloV/3SaA==}
     engines: {node: '>=22.22.0'}
     peerDependencies:
       '@fontsource/ibm-plex-sans': ^5.0.0
@@ -2951,8 +2951,8 @@ packages:
       '@protomaps/basemaps':
         optional: true
 
-  '@unitae/ui@0.13.0':
-    resolution: {integrity: sha512-ZoWMAr1cnX2YBQUp3PSEi38IFKwebHYRSPkxIgJl4Qe+3gwAW64kTWlh5KuU9uEH5hLuAlsecawYtRrB7aNI8g==}
+  '@unitae/ui@0.14.0':
+    resolution: {integrity: sha512-yIWCbxSoPZftPNTHZGGvwhb4MmyJsQOv86G2FVrIln/47wp0r3mIn538zfKqREvmtOTfq+uYBia5W2mlfJzSAg==}
     engines: {node: '>=22.22.0'}
     peerDependencies:
       '@unitae/tokens': ^0.1.0 || ^0.2.0 || ^0.3.0
@@ -9699,14 +9699,14 @@ snapshots:
     dependencies:
       '@typescript/old': typescript@6.0.3
 
-  '@unitae/tokens@0.3.0(@fontsource/ibm-plex-sans@5.3.0)(@protomaps/basemaps@5.7.2)':
+  '@unitae/tokens@0.3.1(@fontsource/ibm-plex-sans@5.3.0)(@protomaps/basemaps@5.7.2)':
     optionalDependencies:
       '@fontsource/ibm-plex-sans': 5.3.0
       '@protomaps/basemaps': 5.7.2
 
-  '@unitae/ui@0.13.0(@unitae/tokens@0.3.0(@fontsource/ibm-plex-sans@5.3.0)(@protomaps/basemaps@5.7.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(recharts@3.11.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1))':
+  '@unitae/ui@0.14.0(@unitae/tokens@0.3.1(@fontsource/ibm-plex-sans@5.3.0)(@protomaps/basemaps@5.7.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(recharts@3.11.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1))':
     dependencies:
-      '@unitae/tokens': 0.3.0(@fontsource/ibm-plex-sans@5.3.0)(@protomaps/basemaps@5.7.2)
+      '@unitae/tokens': 0.3.1(@fontsource/ibm-plex-sans@5.3.0)(@protomaps/basemaps@5.7.2)
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       react: 19.3.1

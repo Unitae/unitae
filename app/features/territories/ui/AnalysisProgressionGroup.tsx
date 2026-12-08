@@ -1,4 +1,4 @@
-import { ChartCard, ChartEmpty, ColumnChart, MetricStrip, StatTile } from '@unitae/ui'
+import { ChartCard, ChartEmpty, MetricStrip, StatTile } from '@unitae/ui'
 import type { MonthlyCount } from '~/features/territories/server/compute-attributions-per-month.server'
 import type { DurationStats } from '~/features/territories/server/compute-duration-stats.server'
 import type { FoyersReached } from '~/features/territories/server/compute-foyers-reached.server'
@@ -13,6 +13,7 @@ import {
   statsViewLabels,
 } from '~/features/territories/ui/stats-format'
 import * as m from '~/i18n/paraglide/messages'
+import { ColumnChart } from '~/shared/ui/LazyCharts'
 import { formatMonthLabel, formatMonthLong } from '~/shared/utils/month-label'
 
 interface AnalysisTilesProps {
