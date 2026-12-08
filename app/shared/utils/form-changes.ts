@@ -20,3 +20,15 @@ export function countChangedFields(before: FormData, after: FormData): number {
   const names = new Set([...before.keys(), ...after.keys()])
   return [...names].filter(name => fieldChanged(before, after, name)).length
 }
+
+/**
+ * A form's entries as one comparable string: equal when the form holds the same values. A file reads by its name,
+ * size, date and type, since a file serialises to nothing and a picked file would otherwise look like none.
+ */
+export function formFingerprint(data: FormData): string {
+  return JSON.stringify(
+    Array.from(data.entries(), ([name, value]) =>
+      typeof value === 'string' ? [name, value] : [name, value.name, value.size, value.lastModified, value.type],
+    ),
+  )
+}

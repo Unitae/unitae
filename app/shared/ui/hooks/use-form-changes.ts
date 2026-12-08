@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { countChangedFields } from '~/shared/utils/form-changes'
+import { countChangedFields, formFingerprint } from '~/shared/utils/form-changes'
 
 type CountChanges = (before: FormData, after: FormData) => number
 
@@ -30,14 +30,13 @@ export function useFormChanges(count: CountChanges = countChangedFields) {
     // DOM mutation. Counted on the next task, once those writes have settled.
     // What the form held when it was last looked at: a write that leaves the entries as they were is not a change, and
     // answering it with a render (which writes again) looped without end once the person had interacted.
-    const entriesOf = (data: FormData) => JSON.stringify(Array.from(data.entries()))
-    let seen = entriesOf(initial)
+    let seen = formFingerprint(initial)
     let timer: ReturnType<typeof setTimeout> | undefined
     const later = () => {
       clearTimeout(timer)
       timer = setTimeout(() => {
         const now = new FormData(form)
-        const entries = entriesOf(now)
+        const entries = formFingerprint(now)
         if (entries === seen) return
         seen = entries
         if (interacted) setChanges(count(initial, now))
