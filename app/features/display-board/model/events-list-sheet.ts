@@ -81,14 +81,14 @@ const LIST_MARK = /^\s*[-•*]\s+/
 const LOCAL_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 /**
- * The text block as paragraphs and lists: blank lines end a paragraph; « - », « • » or « * » lines are list items, and
- * consecutive ones make one list.
+ * The text block as paragraphs and lists: blank lines end a paragraph, and a paragraph keeps its other line breaks;
+ * « - », « • » or « * » lines are list items, and consecutive ones make one list.
  */
 export function textBlockOf(text: string): EventsListTextBlock[] {
   const blocks: EventsListTextBlock[] = []
   let paragraph: string[] = []
   const flush = () => {
-    const joined = paragraph.join(' ').trim()
+    const joined = paragraph.join('\n').trim()
     if (joined !== '') blocks.push({ id: blocks.length, kind: 'paragraph', text: sanitizeText(joined) })
     paragraph = []
   }

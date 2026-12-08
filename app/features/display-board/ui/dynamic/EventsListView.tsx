@@ -85,7 +85,7 @@ export function EventsListView({ plan }: { plan: EventsListPlan }) {
                 ))}
               </ul>
             ) : (
-              <p key={block.id} className="m-0">
+              <p key={block.id} className="m-0 whitespace-pre-line">
                 {block.text}
               </p>
             ),

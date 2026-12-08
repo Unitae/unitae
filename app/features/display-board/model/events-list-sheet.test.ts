@@ -234,9 +234,15 @@ describe('planEventsList', () => {
 describe('textBlockOf', () => {
   it('reads paragraphs on blank lines and « - », « • » or « * » lines as one list, and drops empty ones', () => {
     expect(textBlockOf('  Intro  \nsuite\n\n• Point\n* Autre\n-  \n\nFin')).toEqual([
-      { id: 0, kind: 'paragraph', text: 'Intro suite' },
+      { id: 0, kind: 'paragraph', text: 'Intro\nsuite' },
       { id: 1, kind: 'list', items: ['Point', 'Autre'] },
       { id: 2, kind: 'paragraph', text: 'Fin' },
+    ])
+  })
+
+  it('keeps a paragraph’s line breaks, as the text was written', () => {
+    expect(textBlockOf('Zoom\nID : 123 456 7890\nCode : 4321')).toEqual([
+      { id: 0, kind: 'paragraph', text: 'Zoom\nID : 123 456 7890\nCode : 4321' },
     ])
   })
 
