@@ -187,7 +187,7 @@ describe('the events list document', () => {
     )
 
     expect(document.type).toBe(DynamicType.EventsList)
-    expect(new Set(document.plan.rows.map(row => row.heading))).toEqual(new Set(['Convention', 'Mémorial']))
+    expect(new Set(document.plan.rows.map(row => row.kindId))).toEqual(new Set([convention, memorial]))
     expect(namesOf(document.plan).sort()).toEqual(
       [
         'Convention en cours',
@@ -226,7 +226,7 @@ describe('the events list document', () => {
 
     expect(current?.values).toEqual(['Salle principale'])
     expect(meeting?.values).toEqual(['Marie DUPONT'])
-    expect(meeting?.people.map(person => person.lastname)).toEqual(['DUPONT'])
+    expect(meeting?.people.map(person => person.lastname)).toEqual(['Dupont'])
     expect(JSON.stringify(document.plan)).not.toContain('Secret')
     expect(JSON.stringify(document.plan)).not.toContain('Ancienne réponse')
   })
