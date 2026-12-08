@@ -221,8 +221,7 @@ its name. The grid is built from the repetitions in force today, not from dated 
   a meeting that is not for them.
 - **Conductors' schedule** — the duty schedule whose in-form duties appear in the cells. By default, the first duty schedule of
   the type that has in-form duties.
-- **Text block** — printed under the legend, as written. Keep videoconference identifiers and passwords out of it, since
-  anyone who sees the page can read them.
+- **Text block** — printed under the legend, as written.
 
 Which fields appear in a cell is set on the event type, not on the document.
 

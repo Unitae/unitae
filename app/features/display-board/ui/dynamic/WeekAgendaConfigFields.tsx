@@ -123,7 +123,6 @@ export function WeekAgendaConfigFields({ kinds, storedConfig }: { kinds: WeekKin
           rows={4}
           onChange={event => setText(event.currentTarget.value)}
         />
-        <p className="text-faint m-0 text-xs">{m.board_week_text_hint()}</p>
       </div>
 
       <input type="hidden" name="dynamicConfig" value={config == null ? '' : JSON.stringify(config)} />

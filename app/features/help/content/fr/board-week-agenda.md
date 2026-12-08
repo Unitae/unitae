@@ -33,7 +33,7 @@ Les réunions réservées à certaines personnes ne figurent pas sur le document
 4. Dans **Type d’évènement**, choisissez le type dont les répétitions forment la grille, par exemple « Réunion pour la prédication ».
 5. Dans **Changements à venir**, choisissez 4 ou 8 semaines.
 6. Dans **Planning des conducteurs**, choisissez le planning dont les conducteurs sont lus dans chaque case.
-7. Dans **Bloc de texte**, écrivez la légende des formats et l’accès à la visioconférence : il s’imprime tel qu’il est écrit, sous la grille. N’y mettez ni identifiant ni mot de passe.
+7. Dans **Bloc de texte**, écrivez la légende des formats et l’accès à la visioconférence : il s’imprime tel qu’il est écrit, sous la grille.
 8. Dans **Apparence**, choisissez la police et la couleur d’accent, puis cliquez sur **Ajouter au tableau**.
 
 Les champs affichés (lieu, format…) se règlent sur le type d’évènement, avec le lien proposé sur la page : c’est là que l’œil d’un champ décide s’il apparaît sur le document. Les parties de la journée ne se modifient pas.

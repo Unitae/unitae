@@ -8630,6 +8630,5 @@
     "board_week_fields_label": "Campos apresentados",
     "board_week_fields_hint": "Definidos no tipo de evento: cada campo aparece ou se oculta aí.",
     "board_week_fields_link": "Definir os campos no tipo de evento",
-    "board_week_text_label": "Bloco de texto",
-    "board_week_text_hint": "Impresso tal como está escrito: não inclua aqui identificadores nem palavras-passe de videoconferência."
+    "board_week_text_label": "Bloco de texto"
 }

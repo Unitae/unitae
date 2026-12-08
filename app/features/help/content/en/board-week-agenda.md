@@ -33,7 +33,7 @@ Meetings meant for chosen people only are not on the document. Drafts never appe
 4. Under **Event type**, choose the type whose repetitions make the grid, for example « Meeting for the ministry ».
 5. Under **Changes to come**, choose 4 or 8 weeks.
 6. Under **Conductors' schedule**, choose the schedule the conductors are read from in each cell.
-7. In **Text block**, write the legend of the formats and the videoconference access: it prints as written, under the grid. Do not put any identifier or password in it.
+7. In **Text block**, write the legend of the formats and the videoconference access: it prints as written, under the grid.
 8. Under **Appearance**, choose the typeface and the accent colour, then click **Add to the board**.
 
 The displayed fields (place, format…) are set on the event type, through the link the page offers: each field shows or hides there. The parts of the day are not editable.

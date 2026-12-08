@@ -8630,6 +8630,5 @@
     "board_week_fields_label": "Displayed fields",
     "board_week_fields_hint": "Set on the event type: each field shows or hides there.",
     "board_week_fields_link": "Set the fields on the event type",
-    "board_week_text_label": "Text block",
-    "board_week_text_hint": "Printed as written: keep videoconference identifiers and passwords out of it."
+    "board_week_text_label": "Text block"
 }

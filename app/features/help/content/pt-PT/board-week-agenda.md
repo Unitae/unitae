@@ -33,7 +33,7 @@ As reuniões reservadas a certas pessoas não figuram no documento. Os rascunhos
 4. Em **Tipo de evento**, escolha o tipo cujas repetições formam a grelha, por exemplo « Reunião para o ministério ».
 5. Em **Alterações previstas**, escolha 4 ou 8 semanas.
 6. Em **Planeamento dos dirigentes**, escolha o planeamento de onde são lidos os dirigentes de cada célula.
-7. Em **Bloco de texto**, escreva a legenda dos formatos e o acesso à videoconferência: imprime-se tal como está escrito, debaixo da grelha. Não coloque aí nenhum identificador nem palavra-passe.
+7. Em **Bloco de texto**, escreva a legenda dos formatos e o acesso à videoconferência: imprime-se tal como está escrito, debaixo da grelha.
 8. Em **Aspeto**, escolha o tipo de letra e a cor de destaque, e depois clique em **Adicionar ao painel**.
 
 Os campos apresentados (local, formato…) definem-se no tipo de evento, pela ligação que a página propõe: é aí que cada campo aparece ou se oculta. As partes do dia não são editáveis.
