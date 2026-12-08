@@ -8695,7 +8695,6 @@
     "board_week_by_group": "By group",
     "board_week_by_group_others": "By group: {groups}",
     "board_week_open": "To be filled",
-    "board_week_starts_on": "From {date}",
     "board_week_ends_on": "until {date}",
     "board_week_more_one": "+ 1 other",
     "board_week_more_many": "+ {count} others",

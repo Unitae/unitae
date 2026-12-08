@@ -8695,7 +8695,6 @@
     "board_week_by_group": "Por grupo",
     "board_week_by_group_others": "Por grupo: {groups}",
     "board_week_open": "A preencher",
-    "board_week_starts_on": "A partir de {date}",
     "board_week_ends_on": "até {date}",
     "board_week_more_one": "+ 1 outra",
     "board_week_more_many": "+ {count} outras",

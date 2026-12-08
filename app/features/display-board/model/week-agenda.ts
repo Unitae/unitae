@@ -311,7 +311,7 @@ function printable(entry: WeekCellEntry): unknown {
 function printedDay(day: WeekDay): string {
   return JSON.stringify({
     untimed: day.untimed.map(printable),
-    parts: WEEK_PARTS.map(part => (day.parts[part] ?? []).map(printable)),
+    partCells: WEEK_PARTS.map(part => (day.parts[part] ?? []).map(printable)),
   })
 }
 

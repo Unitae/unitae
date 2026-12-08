@@ -193,13 +193,13 @@ afterAll(async () => {
 describe('weekAgendaDocument', () => {
   it('places each repetition in its cell with its displayed fields and its conductors', async () => {
     const result = await plan()
-    expect(result.parts).toEqual(['morning'])
+    expect(result.parts).toEqual(['morning', 'noon', 'afternoon', 'evening'])
     const tuesday = result.days.find(day => day.weekDay === 2)
     expect(tuesday?.parts.morning?.[0]).toMatchObject({
       kind: 'rule',
       time: '09:30',
       lines: ['Salle du Royaume'],
-      conductors: [expect.objectContaining({ id: marieId, firstname: 'Marie' })],
+      holders: [expect.objectContaining({ person: expect.objectContaining({ id: marieId, firstname: 'Marie' }) })],
     })
   })
 
@@ -207,7 +207,7 @@ describe('weekAgendaDocument', () => {
     const result = await plan({ screen: true })
     expect(result.days.find(day => day.weekDay === 4)?.parts.morning?.[0]).toMatchObject({
       kind: 'rule',
-      conductors: [null],
+      holders: [expect.objectContaining({ name: null })],
     })
   })
 
