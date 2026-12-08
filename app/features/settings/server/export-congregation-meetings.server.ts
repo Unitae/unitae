@@ -186,6 +186,8 @@ export function meetingTemplateSteps(db: TransactionClient): ExportStep[] {
             startTime: true,
             endTime: true,
             name: true,
+            // How the events it creates take place (2.41), null when not set.
+            format: true,
             fieldValues: true,
             assignees: true,
             validFrom: true,

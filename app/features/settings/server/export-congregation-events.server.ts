@@ -18,6 +18,8 @@ export function eventSteps(db: TransactionClient, congregationId: number): Expor
             endDate: true,
             // Whole days (2.32).
             allDay: true,
+            // How it takes place (2.41): the Prisma enum's member, null when not set.
+            format: true,
             templateId: true,
             createdById: true,
             createdAt: true,

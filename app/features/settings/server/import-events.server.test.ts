@@ -283,6 +283,33 @@ describe('importEvents', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('absence(s) whose owner'), { congregationId: 1 })
   })
 
+  // An event's format is the archive's own value, read as a format this version knows; anything else is not set.
+  it('restores each event’s format as the archive names it', async () => {
+    files([record({ format: 'Hybrid' }), record({ id: 2, format: 'Remote' }), record({ id: 3, format: 'OnSite' })])
+    useSequentialIds()
+
+    await importEvents(archive(false), db as never, idMap(), 1)
+
+    expect(db.event.create.mock.calls.map(([{ data }]) => data.format)).toEqual(['Hybrid', 'Remote', 'OnSite'])
+  })
+
+  it('restores an event of an archive without a format as not set', async () => {
+    files([record()])
+
+    await importEvents(archive(false), db as never, idMap(), 1)
+
+    expect(db.event.create.mock.calls[0]![0].data.format).toBeNull()
+  })
+
+  it('restores an unknown or invalid format as not set, never as the value it was not', async () => {
+    files([record({ format: 'on-site' }), record({ id: 2, format: 'Video' }), record({ id: 3, format: 7 })])
+    useSequentialIds()
+
+    await importEvents(archive(false), db as never, idMap(), 1)
+
+    expect(db.event.create.mock.calls.map(([{ data }]) => data.format)).toEqual([null, null, null])
+  })
+
   it('leaves everything alone when the archive has no events', async () => {
     files([])
 
