@@ -90,6 +90,13 @@
   }
 }
 
+/* A band in the document's accent (the agenda's header or day column), white text on it: the vetted accents are dark,
+   so white reads on them in both themes. */
+@utility board-accent-band {
+  background-color: var(--board-accent, var(--color-primary));
+  color: #ffffff;
+}
+
 [data-board-sheet] .font-display {
   font-family: inherit;
 }

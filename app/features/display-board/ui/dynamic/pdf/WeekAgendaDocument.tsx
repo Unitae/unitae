@@ -139,7 +139,7 @@ function Stack({
 }
 
 function DayLabel({ label, band, color, styles }: { label: string; band: boolean; color: string; styles: Styles }) {
-  if (!band) return <SheetText style={styles.day}>{label}</SheetText>
+  if (!band) return <SheetText style={{ ...styles.day, color }}>{label}</SheetText>
   return (
     <View style={{ ...styles.dayBand, backgroundColor: color }}>
       <SheetText style={{ fontSize: styles.day.fontSize, fontWeight: 'bold', color: '#ffffff' }}>{label}</SheetText>
@@ -257,7 +257,7 @@ export function WeekAgendaDocument({
         </View>
         {plan.changes.length > 0 && (
           <View>
-            <SheetText style={styles.heading}>
+            <SheetText style={{ ...styles.heading, color: accentColor }}>
               {m.board_week_changes_title({ date: dates.startsOn(plan.horizonEnd) })}
             </SheetText>
             {plan.changes.map((change, index) => (

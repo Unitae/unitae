@@ -11,7 +11,7 @@ import { displayedLines, formatWord, holderLineText, type WeekReading } from './
 export function FormatMark({ format }: { format: WeekFormat }) {
   return (
     <svg
-      className="text-brand mr-1 inline-block size-2.5 shrink-0 align-[-1px] print:text-black"
+      className="board-accent mr-1 inline-block size-2.5 shrink-0 align-[-1px] print:text-black"
       viewBox="0 0 9 9"
       aria-hidden="true"
     >
