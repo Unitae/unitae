@@ -9,6 +9,7 @@
       "endDate": "2027-03-16T19:45:00.000Z",
       "allDay": false,
       "restricted": false,
+      "format": null,
       "templateId": "<template:midweek>",
       "createdById": "<account:admin>",
       "origin": "manual",

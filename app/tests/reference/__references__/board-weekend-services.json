@@ -9,6 +9,7 @@
       "endDate": "2027-03-13T10:45:00.000Z",
       "allDay": false,
       "restricted": false,
+      "format": null,
       "templateId": "<template:weekend>",
       "createdById": "<account:admin>",
       "origin": "manual",
