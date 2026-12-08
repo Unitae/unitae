@@ -36,6 +36,12 @@ const db = {
       return Promise.resolve()
     }),
   },
+  // Every duty restored here allows a group, and none a text.
+  templateItem: {
+    findMany: vi.fn(({ where }: { where: { id: { in: number[] } } }) =>
+      Promise.resolve(where.id.in.map(id => ({ id, allowsGroup: true, allowsText: false }))),
+    ),
+  },
 }
 
 const rule = (overrides: Record<string, unknown>) => ({
@@ -188,6 +194,21 @@ describe('importRecurrenceRules', () => {
 
   // A repetition's answers name its kind's questions and people, its assignees its in-form duties (by their template
   // service, as the archive names template duties) and people: each re-pointed through what came back (2.35).
+  it('brings a duty’s group back where the duty allows one, and leaves out a text the duty does not allow and a group that did not come back', async () => {
+    files.content['recurrence-rules'] = [
+      rule({ id: 1, assignees: { 20: { group: 9 }, 21: { text: 'Autre congrégation' }, 22: { group: 99 } } }),
+    ]
+    const map = idMap()
+    map.set('programme-template-service-roles', 20, 2000)
+    map.set('programme-template-service-roles', 21, 2100)
+    map.set('programme-template-service-roles', 22, 2200)
+    map.set('publisher-groups', 9, 90)
+
+    await importRecurrenceRules({} as never, db as never, map, 7)
+
+    expect(created[0]).toMatchObject({ assignees: { 2000: { group: 90 } } })
+  })
+
   it('brings values and assignees back re-pointed, leaving out and naming those whose question, duty or person did not', async () => {
     files.content['recurrence-rules'] = [
       rule({

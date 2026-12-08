@@ -3,10 +3,13 @@ import type { Prisma } from '~/database/generated/client'
 import {
   type EventFormatValue,
   isEventFormat,
+  isHolderAllowed,
   type RuleAnswers,
   type RuleAssignees,
+  type RuleHolder,
   readRuleAnswers,
   readRuleAssignees,
+  storedRuleAssignees,
 } from '~/features/events'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -97,13 +100,13 @@ export async function importRecurrenceRules(
       faults[data].push(rule.id)
       continue
     }
-    const values = restoreValues(rule, idMap)
+    const values = await restoreValues(db, congregationId, rule, idMap)
     if (values.dropped) withoutValues.push(rule.id)
     const created = await db.recurrenceRule.create({
       data: {
         ...data,
         fieldValues: values.fieldValues as unknown as Prisma.InputJsonObject,
-        assignees: values.assignees as unknown as Prisma.InputJsonObject,
+        assignees: storedRuleAssignees(values.assignees) as unknown as Prisma.InputJsonObject,
         congregationId,
       },
     })
@@ -193,7 +196,12 @@ function instantOf(value: unknown): Date | null {
 }
 
 /** A repetition's answers and assignees re-pointed through the restored questions, duties and people. */
-function restoreValues(rule: ArchivedRule, idMap: EntityIdMap): RestoredValues {
+async function restoreValues(
+  db: TransactionClient,
+  congregationId: number,
+  rule: ArchivedRule,
+  idMap: EntityIdMap,
+): Promise<RestoredValues> {
   const member = (id: number | null) => (id == null ? null : idMap.getOptional('members', id))
   const fieldValues: RuleAnswers = {}
   const assignees: RuleAssignees = {}
@@ -207,15 +215,49 @@ function restoreValues(rule: ArchivedRule, idMap: EntityIdMap): RestoredValues {
     }
     fieldValues[fieldId] = { value: answer.value, memberId }
   }
-  for (const [key, archivedMember] of Object.entries(readRuleAssignees(rule.assignees))) {
+  const archivedDuties = Object.entries(readRuleAssignees(rule.assignees))
+  // What each restored duty allows: a group or a text it was given only where it allows one.
+  const kinds = new Map(
+    (
+      await db.templateItem.findMany({
+        where: {
+          congregationId,
+          id: {
+            in: archivedDuties.flatMap(
+              ([key]) => idMap.getOptional('programme-template-service-roles', Number(key)) ?? [],
+            ),
+          },
+        },
+        select: { id: true, allowsGroup: true, allowsText: true },
+      })
+    ).map(item => [item.id, item]),
+  )
+  for (const [key, archived] of archivedDuties) {
     // The archived duty's template item, as restored.
     const duty = idMap.getOptional('programme-template-service-roles', Number(key))
-    const memberId = member(archivedMember)
-    if (duty == null || memberId == null) {
+    const holder = duty == null ? null : restoredHolder(archived, idMap)
+    const kind = duty == null ? undefined : kinds.get(duty)
+    if (duty == null || holder == null || kind == null || !isHolderAllowed(holder, kind)) {
       dropped = true
       continue
     }
-    assignees[duty] = memberId
+    assignees[duty] = holder
   }
   return { fieldValues, assignees, dropped }
+}
+
+/** A holder as the archive names it, re-pointed through the restored people and groups; null for one that did not come back. */
+function restoredHolder(archived: RuleHolder, idMap: EntityIdMap): RuleHolder | null {
+  switch (archived.kind) {
+    case 'person': {
+      const id = idMap.getOptional('members', archived.id)
+      return id == null ? null : { kind: 'person', id }
+    }
+    case 'group': {
+      const id = idMap.getOptional('publisher-groups', archived.id)
+      return id == null ? null : { kind: 'group', id }
+    }
+    case 'text':
+      return archived
+  }
 }

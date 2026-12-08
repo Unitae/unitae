@@ -84,7 +84,19 @@ export {
   RESPONSIBILITY_SCOPES,
   ResponsibilityScope,
 } from './model/responsibility-scope.type'
-export { type RuleAnswers, type RuleAssignees, readRuleAnswers, readRuleAssignees } from './model/rule-values'
+export {
+  holderOfColumns,
+  isHolderAllowed,
+  personOf,
+  type RuleAnswers,
+  type RuleAssignees,
+  type RuleHolder,
+  readRuleAnswers,
+  readRuleAssignees,
+  ruleHolderOf,
+  sameHolder,
+  storedRuleAssignees,
+} from './model/rule-values'
 export { isScheduleKind, ScheduleKind, ScheduleStatus, UNNAMED_SCHEDULE_KEY } from './model/schedule.type'
 export { sectionColor, sectionIcon } from './model/section-style'
 export { seededHours } from './model/seed-templates.data'

@@ -1,15 +1,16 @@
-import { UsersRound } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { useFetcher } from 'react-router'
 import { ASSIGNEE_TEXT_MAX } from '~/features/events/model/assignee-text'
 import {
   type DutyGroup,
   type DutyOnPage,
-  dutyHolderLabel,
   dutyHolderValue,
   readDutyHolderValue,
 } from '~/features/events/model/duty-holder'
+import type { DutyRepetitionMark } from '~/features/events/model/duty-repetition-mark'
 import { FieldError } from '~/features/events/ui/creation/creation-fields'
+import { dutyHolderExtras } from '~/features/events/ui/duty-holder-extras'
+import { OwnValueMark } from '~/features/events/ui/OwnValueMark'
 import { PersonFacts } from '~/features/events/ui/PersonFacts'
 import { useCandidateFacts } from '~/features/events/ui/use-candidate-facts'
 import * as m from '~/i18n/paraglide/messages'
@@ -17,14 +18,17 @@ import { Button } from '~/shared/ui/button'
 import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
 import { PersonDropdown } from '~/shared/ui/PersonDropdown'
-import type { DropdownExtra, DropdownExtras } from '~/shared/ui/person-dropdown-items'
-import { formatGroupName } from '~/shared/utils/format-group-name'
-import { formatPersonName } from '~/shared/utils/format-person-name'
 import { cn } from '~/shared/utils/utils'
 import type { PersonOption } from './AssignPartEditor'
 
 /** A duty to give, with its group or text and what it allows beside a person. */
-export type AssignableService = DutyOnPage & { id: number; name: string; assigneeId: number | null }
+export type AssignableService = DutyOnPage & {
+  id: number
+  name: string
+  assigneeId: number | null
+  /** What the event's repetition gives this duty, when the event has one: « Propre à cet évènement » once it differs. */
+  repetition?: DutyRepetitionMark & { templateItemId: number }
+}
 
 export interface AssignServiceEditorProps {
   service: AssignableService
@@ -97,6 +101,13 @@ export function AssignServiceEditor({
       className={cn('flex flex-col gap-2.5', className)}
     >
       <input type="hidden" name="itemId" value={service.id} />
+      {service.repetition != null && (
+        <OwnValueMark
+          own={pickedOf(service) !== service.repetition.value}
+          back={service.repetition.label}
+          target={`duty-${service.repetition.templateItemId}`}
+        />
+      )}
       {holder.kind === 'text' ? (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="serviceAssigneeText">{m.programs_assign_service_text_label()}</Label>
@@ -139,7 +150,15 @@ export function AssignServiceEditor({
             placeholder={m.programs_assign_service_select_publisher()}
             noneLabel={m.programs_assign_service_none()}
             describePerson={describeMember}
-            extras={extrasOf(service, groups)}
+            extras={dutyHolderExtras(
+              {
+                allowsGroup: service.allowsGroup === true,
+                allowsText: service.allowsText === true,
+                holder: service.holder,
+                picked: pickedOf(service),
+              },
+              groups,
+            )}
           />
           {holder.kind === 'group' && (
             <p className="m-0 text-faint text-xs">{m.programs_assign_service_group_hint()}</p>
@@ -162,49 +181,4 @@ export function AssignServiceEditor({
 function refusalOf(reply: unknown): string[] | undefined {
   const error = (reply as { error?: { assigneeId?: string[] } | null } | undefined)?.error
   return error?.assigneeId ?? undefined
-}
-
-/** The groups first, then « Écrire un texte… » after the people: what the service allows, and what it already has. */
-function extrasOf(service: AssignableService, groups: DutyGroup[]): DropdownExtras | undefined {
-  const { holder } = service
-  const before: DropdownExtra[] = (service.allowsGroup ? groups : []).map(group => ({
-    value: dutyHolderValue({ kind: 'group', id: group.id }),
-    label: formatGroupName(group.name),
-    facts: m.programs_assign_service_group_facts({
-      name: formatPersonName(group.responsible),
-      count: group.members,
-    }),
-    icon: <GroupIcon />,
-  }))
-  if (holder?.kind === 'group' && !before.some(each => each.value === pickedOf(service))) {
-    before.unshift({ value: pickedOf(service), label: dutyHolderLabel(holder), icon: <GroupIcon /> })
-  }
-  const after: DropdownExtra[] = service.allowsText
-    ? [
-        {
-          value: dutyHolderValue({ kind: 'text', text: '' }),
-          label: m.programs_assign_service_write(),
-          facts: m.programs_assign_service_write_hint(),
-        },
-      ]
-    : []
-  if (before.length === 0 && after.length === 0) return undefined
-  return {
-    before,
-    after,
-    beforeLabel: m.programs_assign_service_groups(),
-    peopleLabel: m.programs_assign_service_people(),
-    searchPlaceholder: before.length > 0 ? m.programs_assign_service_search() : m.person_dropdown_search_placeholder(),
-  }
-}
-
-function GroupIcon() {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-6 shrink-0 items-center justify-center rounded-md bg-hover text-muted-foreground"
-    >
-      <UsersRound className="size-3.5" />
-    </span>
-  )
 }

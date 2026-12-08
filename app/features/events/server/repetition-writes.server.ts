@@ -7,10 +7,12 @@ import {
   type RuleAssignees,
   readRuleAnswers,
   readRuleAssignees,
+  storedRuleAssignees,
 } from '~/features/events/model/rule-values'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { newAudience, writeAudience } from '~/features/events/server/event-audience.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
+import { isGiveable, knownHolders } from '~/features/events/server/rule-values.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays } from '~/shared/utils/calendar-day'
@@ -119,11 +121,9 @@ export async function keptValues(
   assignees: Prisma.InputJsonObject
 }> {
   const answers = readRuleAnswers(input.fieldValues)
-  const assignees = readRuleAssignees(input.assignees)
-  const people = [
-    ...Object.values(answers).flatMap(answer => (answer.memberId == null ? [] : [answer.memberId])),
-    ...Object.values(assignees),
-  ]
+  // Read as the form gives them, already holders: a stored one would read them as bare ids.
+  const assignees: RuleAssignees = input.assignees
+  const people = Object.values(answers).flatMap(answer => (answer.memberId == null ? [] : [answer.memberId]))
   // One query at a time: the transaction client runs one query at a time.
   const fields = await db.eventKindField.findMany({
     where: { eventKindId: kindId, congregationId, id: { in: Object.keys(answers).map(Number) } },
@@ -137,8 +137,9 @@ export async function keptValues(
         eventKinds: { some: { eventKindId: kindId, inForm: true } },
       },
     },
-    select: { id: true },
+    select: { id: true, allowsGroup: true, allowsText: true },
   })
+  const holders = await knownHolders(db, Object.values(assignees), congregationId)
   const members = await db.member.findMany({ where: { congregationId, id: { in: people } }, select: { id: true } })
   const known = new Set(members.map(member => member.id))
   const keptAnswers: RuleAnswers = {}
@@ -154,15 +155,15 @@ export async function keptValues(
     Object.entries(readRuleAssignees(stored?.assignees)).filter(([dutyId]) => !shown.has(Number(dutyId))),
   )
   for (const duty of duties) {
-    const memberId = assignees[duty.id]
-    if (memberId != null && known.has(memberId)) keptAssignees[duty.id] = memberId
+    const holder = assignees[duty.id]
+    if (holder != null && isGiveable(holder, duty, holders)) keptAssignees[duty.id] = holder
   }
   const name = input.name?.trim() ?? ''
   return {
     name: name === '' ? null : name,
     format: input.format === undefined ? (stored?.format ?? null) : input.format,
     fieldValues: keptAnswers as unknown as Prisma.InputJsonObject,
-    assignees: keptAssignees as unknown as Prisma.InputJsonObject,
+    assignees: storedRuleAssignees(keptAssignees) as unknown as Prisma.InputJsonObject,
   }
 }
 

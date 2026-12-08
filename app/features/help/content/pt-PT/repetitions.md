@@ -26,7 +26,7 @@ Clique numa linha: a recorrência abre-se ao lado da lista num ecrã grande, por
 
 ## Criar uma recorrência
 
-**Nova regra de recorrência**, no topo da página, pede primeiro o tipo e depois o ritmo: o dia da semana, o horário (nenhum para um tipo de dias inteiros), a partir de quando e, se terminar, até quando. Dê-lhe um nome se os seus eventos não usarem o do tipo, responda às perguntas do tipo e escolha as pessoas dos serviços preenchidos no formulário, como os dirigentes, e escolha também o seu **formato**: **Não indicado**, **Presencial**, **Híbrido** ou **Videoconferência**. Os seus eventos são criados durante a noite, com dois meses de antecedência, cada um com essas respostas, pessoas e formato; um planeamento que elas preencham por completo é publicado de imediato.
+**Nova regra de recorrência**, no topo da página, pede primeiro o tipo e depois o ritmo: o dia da semana, o horário (nenhum para um tipo de dias inteiros), a partir de quando e, se terminar, até quando. Dê-lhe um nome se os seus eventos não usarem o do tipo, responda às perguntas do tipo e escolha quem tem cada um dos seus serviços preenchidos no formulário: uma pessoa, um grupo de serviço de campo ou um texto, conforme o serviço permite, e escolha também o seu **formato**: **Não indicado**, **Presencial**, **Híbrido** ou **Videoconferência**. Os seus eventos são criados durante a noite, com dois meses de antecedência, cada um com essas respostas, pessoas e formato; um planeamento que elas preencham por completo é publicado de imediato.
 
 Uma pessoa escolhida é avisada quando o seu planeamento é publicado, como em qualquer evento: um único e-mail para os eventos criados na mesma noite, com as suas datas. Um planeamento que fica em rascunho não avisa ninguém até alguém o publicar.
 
@@ -47,7 +47,7 @@ Ao lado, **Próximos eventos** diz o que cada evento fará:
 - um evento alterado só para si mantém os seus valores, e um evento com a assistência registada nunca muda de dia;
 - uma semana eliminada não volta.
 
-O que um evento tem de próprio, como uma resposta ou uma pessoa, mantém-se; o resto segue a recorrência.
+O que um evento tem de próprio, como uma resposta, o formato ou quem tem um serviço, mantém-se; o resto segue a recorrência. No evento, « Próprio deste evento · voltar a … » indica o que difere da sua recorrência, e o botão repõe o valor da recorrência.
 
 O formato segue a mesma regra: um evento que ainda tem o antigo formato da recorrência passa a ter o novo a partir da data escolhida, e um evento cujo formato alterou mantém o seu.
 

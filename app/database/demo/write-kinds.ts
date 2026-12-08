@@ -117,7 +117,7 @@ export async function writeNewKinds(
             [note as number]: { value: 'Ouvrir la salle 15 minutes avant.', memberId: null },
           }),
         },
-        assignees: { [conductors[0] as number]: ctx.members[rule.conductor] as number },
+        assignees: { [conductors[0] as number]: { kind: 'person', id: ctx.members[rule.conductor] as number } },
         audience: group == null ? FOR_EVERYONE : { restricted: true, groups: [group], roles: [], members: [] },
       },
       { congregationId, actorId },

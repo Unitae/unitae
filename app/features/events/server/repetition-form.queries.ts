@@ -1,6 +1,7 @@
 import { countsInAverages, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
 import { type Audience, FOR_EVERYONE } from '~/features/events/model/audience'
 import type { AudienceChoices } from '~/features/events/model/audience-form'
+import type { DutyGroup } from '~/features/events/model/duty-holder'
 import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import type { EventFieldValue, KindField } from '~/features/events/model/kind-field.type'
@@ -8,6 +9,7 @@ import { type KindHabit, kindHabit } from '~/features/events/model/kind-habit'
 import { type RuleAssignees, readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { audienceChoices } from '~/features/events/server/audience-choices.queries'
+import { dutyGroupsFor } from '~/features/events/server/duty-holder-kinds.server'
 import { audienceOf } from '~/features/events/server/event-audience.server'
 import { kindFieldsOf } from '~/features/events/server/kind-fields.queries'
 import { kindHabits } from '~/features/events/server/kind-habit.queries'
@@ -18,6 +20,9 @@ export interface RepetitionDuty {
   id: number
   name: string
   scheduleName: string | null
+  /** What the duty allows beside a person. */
+  allowsGroup: boolean
+  allowsText: boolean
 }
 
 /** What the repetition form shows. */
@@ -32,6 +37,8 @@ export interface RepetitionFormData {
   }
   fields: KindField[]
   duties: RepetitionDuty[]
+  /** The publisher groups a duty may go to, when one does. */
+  groups: DutyGroup[]
   /** Whom a « person » question or a duty may name: the congregation's people still with it. */
   people: { id: number; firstname: string | null; lastname: string | null }[]
   /** « Pour qui »: the repetition's, or its kind's default on a new one. None for a kind counted. */
@@ -103,7 +110,10 @@ export async function repetitionFormData(
       scheduleTemplate: {
         select: {
           name: true,
-          items: { select: { id: true, name: true }, orderBy: [{ order: 'asc' }, { id: 'asc' }] },
+          items: {
+            select: { id: true, name: true, allowsGroup: true, allowsText: true },
+            orderBy: [{ order: 'asc' }, { id: 'asc' }],
+          },
         },
       },
     },
@@ -118,7 +128,14 @@ export async function repetitionFormData(
       id: item.id,
       name: item.name,
       scheduleName: link.scheduleTemplate.name,
+      allowsGroup: item.allowsGroup,
+      allowsText: item.allowsText,
     })),
+  )
+  const groups = await dutyGroupsFor(
+    db,
+    duties.map(duty => (duty.allowsGroup ? { allowsGroup: true as const } : {})),
+    congregationId,
   )
   const rule =
     stored == null
@@ -151,6 +168,7 @@ export async function repetitionFormData(
     kind: { ...shown, habit: habits.get(kind.id) ?? kindHabit([], today) },
     fields,
     duties,
+    groups,
     people,
     audience,
     rule,

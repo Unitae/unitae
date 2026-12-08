@@ -59,7 +59,9 @@ A repetition (`RecurrenceRule`) belongs to one type and holds the values of the 
 
 - `weekDay` (0 to 6), `startTime`, `endTime` (or none for a whole-day type);
 - `name`, when its events do not take the type's name;
-- `fieldValues` and `assignees` (the in-form schedules' duties), copied onto each event it creates;
+- `fieldValues` (answers by question id, `{ value, memberId }`) and `assignees` (who holds each in-form duty, by template
+  item id: a member's id as a bare number, `{ group }` or `{ text }`; see `model/rule-values.ts`), copied onto each event it
+  creates by the job, and moved by a change from a date where the event still holds the old value;
 - its audience (`EventAudience` rows on the rule);
 - `validFrom` and `validUntil` (local days `YYYY-MM-DD`, inclusive; no `validUntil` means open-ended);
 - `generatedUntil`, the high-water mark: the day up to which its events exist, or were left out on purpose.

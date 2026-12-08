@@ -1,9 +1,11 @@
 import { FormSection } from '@unitae/ui'
 import { useState } from 'react'
 import { Form, Link } from 'react-router'
+import { dutyHolderValue } from '~/features/events/model/duty-holder'
 import type { RepetitionFormData } from '~/features/events/server/repetition-form.queries'
 import { AudienceField } from '~/features/events/ui/AudienceField'
 import { FieldError } from '~/features/events/ui/creation/creation-fields'
+import { DutyHolderField } from '~/features/events/ui/DutyHolderField'
 import { EventFieldInputs } from '~/features/events/ui/EventFieldInputs'
 import { EventFormatField } from '~/features/events/ui/EventFormatField'
 import { RepetitionRhythm } from '~/features/events/ui/RepetitionRhythm'
@@ -13,7 +15,6 @@ import { DateInput } from '~/shared/ui/DateInput'
 import { FormSaveBar } from '~/shared/ui/FormSaveBar'
 import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
-import { PersonDropdown } from '~/shared/ui/PersonDropdown'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
 
 interface RepetitionFormProps {
@@ -123,12 +124,13 @@ export function RepetitionValueFields({
             {form.duties.map(duty => (
               <div key={duty.id} className="flex flex-col gap-1.5">
                 <Label htmlFor={`duty-${duty.id}`}>{duty.name}</Label>
-                <PersonDropdown
+                <DutyHolderField
                   id={`duty-${duty.id}`}
                   name={`duty-${duty.id}`}
                   people={form.people}
-                  defaultValue={rule?.assignees[duty.id] == null ? '' : String(rule.assignees[duty.id])}
-                  allowNone
+                  groups={form.groups}
+                  kinds={duty}
+                  defaultValue={dutyHolderValue(rule?.assignees[duty.id] ?? { kind: 'none' })}
                 />
               </div>
             ))}

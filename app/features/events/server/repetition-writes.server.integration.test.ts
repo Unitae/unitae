@@ -117,7 +117,7 @@ describe('createRepetition', () => {
             [f.place]: { value: 'Salle du Royaume', memberId: null },
             [f.foreign]: { value: 'x', memberId: null },
           },
-          assignees: { [f.conductor]: f.alain, [f.mixer]: f.eric },
+          assignees: { [f.conductor]: { kind: 'person', id: f.alain }, [f.mixer]: { kind: 'person', id: f.eric } },
         },
         { congregationId, actorId: f.actorId },
       )
@@ -140,6 +140,55 @@ describe('createRepetition', () => {
     // Told when a schedule of theirs is published, as any assignee is.
     expect(notices).toEqual([])
     expect(audited).toEqual([expect.objectContaining({ action: 'recurrence_rule.created', entityId: rule.id })])
+  })
+
+  it('keeps a group or a text only on a duty that allows it, and a group that is gone not at all', async () => {
+    const outcome = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const leader = await tx.member.create({ data: { firstname: 'L', lastname: 'LEADER', congregationId } })
+      const group = await tx.publisherGroup.create({
+        data: { name: 'Groupe 3', adress: '', responsibleId: leader.id, congregationId },
+      })
+      await tx.templateItem.update({ where: { id: f.conductor }, data: { allowsGroup: true } })
+      const kept = await createRepetition(
+        tx,
+        f.kind,
+        { ...RHYTHM, name: null, fieldValues: {}, assignees: { [f.conductor]: { kind: 'group', id: group.id } } },
+        { congregationId, actorId: f.actorId },
+      )
+      const text = await createRepetition(
+        tx,
+        f.kind,
+        {
+          ...RHYTHM,
+          name: null,
+          fieldValues: {},
+          validFrom: '2027-01-06',
+          assignees: { [f.conductor]: { kind: 'text', text: 'Autre' } },
+        },
+        { congregationId, actorId: f.actorId },
+      )
+      const gone = await createRepetition(
+        tx,
+        f.kind,
+        {
+          ...RHYTHM,
+          name: null,
+          fieldValues: {},
+          validFrom: '2027-01-13',
+          assignees: { [f.conductor]: { kind: 'group', id: 999999 } },
+        },
+        { congregationId, actorId: f.actorId },
+      )
+      const stored = await tx.recurrenceRule.findMany({
+        where: { id: { in: [kept, text, gone].flatMap(made => (made != null && 'id' in made ? [made.id] : [])) } },
+        orderBy: { id: 'asc' },
+        select: { assignees: true },
+      })
+      return { f, group: group.id, stored: stored.map(rule => rule.assignees) }
+    })
+    // A group on the duty that allows one is kept; a text the duty does not allow, and a group that is gone, are not.
+    expect(outcome.stored).toEqual([{ [outcome.f.conductor]: { group: outcome.group } }, {}, {}])
   })
 
   it('creates nothing for a kind of another congregation', async () => {

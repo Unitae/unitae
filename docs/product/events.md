@@ -60,7 +60,7 @@ A repetition holds:
 - its weekday and its hours (none for a type of whole days);
 - its name, when its events should not take the type's name;
 - the answers to the type's custom fields, copied onto each event;
-- the people of the type's in-form duties, such as the conductors;
+- who holds each of the type's in-form duties: a person, a publisher group or a text, as the duty allows;
 - its audience;
 - its format (Not set, In person, Hybrid or Videoconference), copied onto each event it creates;
 - the days it is in force: from a first day, and until a last day or with no end.
@@ -80,6 +80,9 @@ event:
 - The people of published schedules that move each get one e-mail with all their moved assignments.
 - A change of format from a date also moves the events from that date that still hold the old repetition format. Events
   that were given their own format keep it.
+- The same goes for an answer and for who holds a duty: from a date, an event still holding the repetition's old value
+  takes the new one; a value an event holds of its own stays. On the event, « Own to this event · back to … » shows what
+  differs from the repetition, and the button puts the repetition's value back.
 
 Changing one event on its own (its time, its place, its format, its assignees) makes it an exception: later changes to the
 repetition leave it alone. The event then offers « Back to the repetition's values ».

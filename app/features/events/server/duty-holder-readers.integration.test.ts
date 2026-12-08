@@ -20,7 +20,9 @@ class Rollback extends Error {}
 const { listProgrammes, scheduleSlotCounts } = await import('./programme-list.queries')
 const { bulkPublishPreview } = await import('./bulk-publish-preview.queries')
 const { getEventProgramme } = await import('./event-part-assignments.server')
-const { giveChangedValues, giveRuleAssignees } = await import('./rule-values.server')
+const { giveRuleAssignees } = await import('./rule-values.server')
+const { giveChangedValues } = await import('./rule-values-changes.server')
+const { readRuleAssignees } = await import('~/features/events/model/rule-values')
 
 afterAll(async () => {
   await testDb.$disconnect()
@@ -143,7 +145,10 @@ describe('a duty held by a group or a text', () => {
       await giveChangedValues(
         db,
         [event],
-        { answers: { before: {}, after: {} }, assignees: { before: {}, after: assignees } },
+        {
+          answers: { before: {}, after: {} },
+          assignees: { before: {}, after: readRuleAssignees(assignees) },
+        },
         congregationId,
       )
       return { f, ...(await holders(tx, f)) }

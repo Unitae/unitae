@@ -1,11 +1,20 @@
 import { type AudienceRefusal, FOR_EVERYONE, sameAudience } from '~/features/events/model/audience'
+import { holderColumns } from '~/features/events/model/duty-holder'
+import { holderOfColumns, type RuleHolder, sameHolder } from '~/features/events/model/rule-values'
+import { NO_HOLDER_KINDS } from '~/features/events/server/duty-holder-kinds.server'
 import { audienceOf, setEventAudience } from '~/features/events/server/event-audience.server'
 import { repetitionOriginOf } from '~/features/events/server/event-own-values.queries'
+import { SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
+import { refreshConflictFlags } from '~/features/events/server/refresh-conflict-flags.server'
+import { isGiveable, knownHolders } from '~/features/events/server/rule-values.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-/** What « revenir à … » puts back: the event's name, its day and hours, who it is for, or its answer to one question. */
-export type RevertTarget = 'name' | 'when' | 'audience' | 'format' | { fieldId: number }
+/**
+ * What « revenir à … » puts back: the event's name, its day and hours, who it is for, its format, its answer to one
+ * question, or who holds one of its in-form duties (by template item id).
+ */
+export type RevertTarget = 'name' | 'when' | 'audience' | 'format' | { fieldId: number } | { dutyId: number }
 
 /**
  * « revenir à … »: puts one of an event's values back to its repetition's — its name, its day and hours
@@ -28,6 +37,8 @@ export async function revertToRepetition(
   else if (target === 'format') await db.event.update({ where, data: { format: origin.format } })
   else if (target === 'when') {
     await db.event.update({ where, data: { startDate: origin.startDate, endDate: origin.endDate } })
+  } else if (typeof target === 'object' && 'dutyId' in target) {
+    await giveRepetitionHolder(db, eventId, origin.assignees[target.dutyId] ?? null, target.dutyId, congregationId)
   } else if (target === 'audience') {
     const set = await setEventAudience(db, eventId, origin.audience, { ...ctx, held: origin.audience })
     if (set == null) return false
@@ -51,13 +62,19 @@ export async function revertToRepetition(
       fieldValues: { select: { fieldId: true, value: true, memberId: true } },
     },
   })
+  const items = await db.item.findMany({
+    where: { eventId, congregationId, templateItemId: { not: null }, ...SERVICE_ITEMS },
+    select: { templateItemId: true, assigneeId: true, assigneeGroupId: true, assigneeText: true },
+  })
   const audience = (await audienceOf(db, { eventId }, congregationId)) ?? FOR_EVERYONE
+  const sameDuties = items.every(item => sameHolder(holderOfColumns(item), origin.assignees[item.templateItemId ?? -1]))
   const own =
     event.name !== origin.name ||
     event.startDate.getTime() !== origin.startDate.getTime() ||
     event.endDate.getTime() !== origin.endDate.getTime() ||
     event.format !== origin.format ||
     !sameAnswers(event.fieldValues, origin.answers) ||
+    !sameDuties ||
     !sameAudience(audience, origin.audience)
   await db.event.update({ where, data: { changedOnce: own } })
   audit({
@@ -66,7 +83,7 @@ export async function revertToRepetition(
     actorId: ctx.actorId,
     entityType: 'Event',
     entityId: eventId,
-    metadata: { fields: [typeof target === 'string' ? target : `field-${target.fieldId}`], revertedTo: 'repetition' },
+    metadata: { fields: [revertedField(target)], revertedTo: 'repetition' },
   })
   return true
 }
@@ -82,4 +99,41 @@ function sameAnswers(held: Answer[], repetition: Answer[]): boolean {
       return own != null && own.value === answer.value && own.memberId === answer.memberId
     }) && held.every(answer => repetition.some(each => each.fieldId === answer.fieldId))
   )
+}
+
+/** The name a change is journaled under: names only, never the values. */
+function revertedField(target: RevertTarget): string {
+  if (typeof target === 'string') return target
+  return 'fieldId' in target ? `field-${target.fieldId}` : `duty-${target.dutyId}`
+}
+
+/**
+ * Gives one in-form duty of the event the holder its repetition names, or nobody: a person still in the congregation,
+ * a group or a text the duty allows. Nothing is given where the repetition names none it can hold.
+ */
+async function giveRepetitionHolder(
+  db: TransactionClient,
+  eventId: number,
+  holder: RuleHolder | null,
+  dutyId: number,
+  congregationId: number,
+): Promise<void> {
+  const item = await db.item.findFirst({
+    where: { eventId, congregationId, templateItemId: dutyId, ...SERVICE_ITEMS },
+    select: { id: true, templateItem: { select: { allowsGroup: true, allowsText: true } } },
+  })
+  if (item == null) return
+  const known = await knownHolders(db, holder == null ? [] : [holder], congregationId)
+  const given = holder != null && isGiveable(holder, item.templateItem ?? NO_HOLDER_KINDS, known) ? holder : null
+  await db.item.update({
+    where: { id_congregationId: { id: item.id, congregationId } },
+    data: holderColumns(given ?? { kind: 'none' }),
+  })
+  if (given?.kind === 'person') {
+    const event = await db.event.findFirstOrThrow({
+      where: { id: eventId, congregationId },
+      select: { startDate: true, endDate: true },
+    })
+    await refreshConflictFlags(db, given.id, event.startDate, event.endDate, congregationId)
+  }
 }

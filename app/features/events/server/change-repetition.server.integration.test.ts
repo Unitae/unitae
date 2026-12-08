@@ -182,7 +182,7 @@ const change = (
       endTime: '11:00',
       name: null,
       fieldValues: { [f.place]: { value: 'Salle', memberId: null } },
-      assignees: { [f.conductor]: f.alain.member },
+      assignees: { [f.conductor]: { kind: 'person', id: f.alain.member } },
       movePrepared: false,
       ...input,
     },
@@ -446,7 +446,7 @@ describe('changeRepetition, its values', () => {
       await change(tx, f, {
         from: '2026-12-09',
         fieldValues: { [f.place]: { value: 'Zoom', memberId: null } },
-        assignees: { [f.conductor]: f.julien.member },
+        assignees: { [f.conductor]: { kind: 'person', id: f.julien.member } },
         movePrepared: true,
       })
       const held = async (event: { id: number; item: number }) => ({
@@ -497,7 +497,7 @@ describe('changeRepetition, its values', () => {
       await change(tx, f, {
         from: '2026-12-09',
         fieldValues: { [f.place]: { value: 'Zoom', memberId: null } },
-        assignees: { [f.conductor]: f.julien.member },
+        assignees: { [f.conductor]: { kind: 'person', id: f.julien.member } },
       })
       return {
         f,
@@ -510,6 +510,28 @@ describe('changeRepetition, its values', () => {
   })
 
   // A duty Réglages took out of the form is not shown, so not cleared either: its people stay.
+  it('gives the events that follow a group or a text the repetition now names, a holder given by hand staying', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId)
+      const follows = await f.event('2026-12-09')
+      const own = await f.event('2026-12-16')
+      const leader = await tx.member.create({ data: { firstname: 'L', lastname: 'LEADER', congregationId } })
+      const group = await tx.publisherGroup.create({
+        data: { name: 'Groupe 3', adress: '', responsibleId: leader.id, congregationId },
+      })
+      await tx.templateItem.update({ where: { id: f.conductor }, data: { allowsGroup: true } })
+      await tx.item.update({ where: { id: own.item }, data: { assigneeId: null, assigneeText: 'Hors congrégation' } })
+      await change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: { kind: 'group', id: group.id } } })
+      const held = async (event: { item: number }) => {
+        const item = await tx.item.findFirstOrThrow({ where: { id: event.item } })
+        return { person: item.assigneeId, group: item.assigneeGroupId, text: item.assigneeText }
+      }
+      return { group: group.id, follows: await held(follows), own: await held(own) }
+    })
+    expect(o.follows).toEqual({ person: null, group: o.group, text: null })
+    expect(o.own).toEqual({ person: null, group: null, text: 'Hors congrégation' })
+  })
+
   it('keeps the people of a duty its form no longer shows', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)
@@ -663,7 +685,7 @@ describe('changeRepetition, who is told', () => {
       const changed = await change(
         tx,
         f,
-        { from: '2026-12-09', name: 'Visio', assignees: { [f.conductor]: f.julien.member } },
+        { from: '2026-12-09', name: 'Visio', assignees: { [f.conductor]: { kind: 'person', id: f.julien.member } } },
         id,
       )
       return {
@@ -696,7 +718,7 @@ describe('changeRepetition, who is told', () => {
       const f = await fixture(tx, congregationId)
       await f.event('2026-12-09')
       const to = (memberId: number, rule: number) =>
-        change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: memberId } }, rule)
+        change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: { kind: 'person', id: memberId } } }, rule)
       const first = await to(f.julien.member, f.rule)
       const id = first != null && 'id' in first ? first.id : 0
       const between = (await notices(tx)).length
@@ -711,11 +733,14 @@ describe('changeRepetition, who is told', () => {
       const f = await fixture(tx, congregationId)
       await f.event('2026-12-09')
       const to = { from: '2026-12-07', weekDay: 1 }
-      const first = await change(tx, f, { ...to, assignees: { [f.conductor]: f.julien.member } })
+      const first = await change(tx, f, {
+        ...to,
+        assignees: { [f.conductor]: { kind: 'person', id: f.julien.member } },
+      })
       await change(
         tx,
         f,
-        { ...to, assignees: { [f.conductor]: f.alain.member } },
+        { ...to, assignees: { [f.conductor]: { kind: 'person', id: f.alain.member } } },
         first && 'id' in first ? first.id : 0,
       )
       return { f, notices: await notices(tx) }
@@ -730,9 +755,17 @@ describe('changeRepetition, who is told', () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)
       await f.event('2026-12-09')
-      const given = await change(tx, f, { from: '2026-12-07', assignees: { [f.conductor]: f.julien.member } })
+      const given = await change(tx, f, {
+        from: '2026-12-07',
+        assignees: { [f.conductor]: { kind: 'person', id: f.julien.member } },
+      })
       const id = given != null && 'id' in given ? given.id : 0
-      await change(tx, f, { from: '2026-12-07', weekDay: 1, assignees: { [f.conductor]: f.julien.member } }, id)
+      await change(
+        tx,
+        f,
+        { from: '2026-12-07', weekDay: 1, assignees: { [f.conductor]: { kind: 'person', id: f.julien.member } } },
+        id,
+      )
       return { f, notices: await notices(tx) }
     })
     expect(o.notices.map(notice => [notice.type, notice.recipientId, notice.payload.eventDate])).toEqual([
@@ -770,7 +803,7 @@ describe('changeRepetition, who is told', () => {
       const f = await fixture(tx, congregationId)
       const event = await f.event('2026-12-09')
       await waitingAssigned(tx, congregationId, { type: 'Item', id: event.item }, f.alain.account)
-      await change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: f.julien.member } })
+      await change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: { kind: 'person', id: f.julien.member } } })
       return { f, notices: await notices(tx) }
     })
     expect(o.notices.map(notice => [notice.type, notice.recipientId])).toEqual([
@@ -782,7 +815,11 @@ describe('changeRepetition, who is told', () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)
       await f.event('2026-12-09')
-      await change(tx, f, { from: '2026-12-07', weekDay: 1, assignees: { [f.conductor]: f.julien.member } })
+      await change(tx, f, {
+        from: '2026-12-07',
+        weekDay: 1,
+        assignees: { [f.conductor]: { kind: 'person', id: f.julien.member } },
+      })
       return { f, notices: await notices(tx) }
     })
     expect(o.notices.map(notice => [notice.type, notice.recipientId, notice.payload.eventDate])).toEqual([
@@ -842,7 +879,7 @@ describe('changeRepetition, who is told', () => {
   it('tells nobody who is named while no event of theirs is published', async () => {
     const told = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId, { validFrom: '2026-12-09' })
-      await change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: f.julien.member } })
+      await change(tx, f, { from: '2026-12-09', assignees: { [f.conductor]: { kind: 'person', id: f.julien.member } } })
       return notices(tx)
     })
     expect(told).toEqual([])

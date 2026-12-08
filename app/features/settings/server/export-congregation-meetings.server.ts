@@ -1,4 +1,4 @@
-import { readRuleAssignees } from '~/features/events'
+import { readRuleAssignees, storedRuleAssignees } from '~/features/events'
 import { kindOfSlot, TEMPLATE_PART_ITEMS, TEMPLATE_SERVICE_ITEMS } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { ExportStep } from './export-steps.type'
@@ -197,8 +197,9 @@ export function meetingTemplateSteps(db: TransactionClient): ExportStep[] {
         })
         return rules.map(rule => ({
           ...rule,
-          // Keyed by the duty's item (2.38), which the importer resolves through its id map, as it does every template id.
-          assignees: readRuleAssignees(rule.assignees),
+          // Keyed by the duty's item (2.38), which the importer resolves through its id map, as it does every template id;
+          // each holder as the archive stores it (2.42).
+          assignees: storedRuleAssignees(readRuleAssignees(rule.assignees)),
         }))
       },
     },
