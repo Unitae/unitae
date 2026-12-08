@@ -8153,7 +8153,7 @@
     "event_format_hybrid": "Hybrid",
     "event_format_remote": "Videoconference",
     "repetitions_form_name_body": "The name given to the events this recurrence rule creates. By default, the event type’s name.",
-    "repetitions_form_duties_body": "The same every week, told when their schedule is published; an event may have its own.",
+    "repetitions_form_duties_body": "Who holds each task, told when the schedule is published; an event may have its own.",
     "repetitions_form_submit_new": "Create the recurrence rule",
     "repetitions_form_submit": "Save",
     "repetitions_flash_created": "Recurring event created. Its events are created overnight.",

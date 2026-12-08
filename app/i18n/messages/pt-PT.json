@@ -8153,7 +8153,7 @@
     "event_format_hybrid": "Híbrido",
     "event_format_remote": "Videoconferência",
     "repetitions_form_name_body": "O nome dado aos eventos criados por esta regra de recorrência. Por omissão, é o nome do tipo de evento.",
-    "repetitions_form_duties_body": "Os mesmos todas as semanas, avisados quando o seu planeamento é publicado; um evento pode ter os seus.",
+    "repetitions_form_duties_body": "Quem assegura cada tarefa, avisado quando o planeamento é publicado; um evento pode ter os seus.",
     "repetitions_form_submit_new": "Criar a regra de recorrência",
     "repetitions_form_submit": "Gravar",
     "repetitions_flash_created": "Recorrência criada. Os seus eventos são criados durante a noite.",

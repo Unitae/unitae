@@ -2,16 +2,22 @@ import { FormSection } from '@unitae/ui'
 import { useEffect, useState } from 'react'
 import { Form, Link } from 'react-router'
 import { dutyHolderValue } from '~/features/events/model/duty-holder'
-import { isRotation, type RuleEntry, valueOn } from '~/features/events/model/rule-rotation'
+import {
+  answerStillThere,
+  type DraftValue,
+  draftValueOf,
+  holderStillThere,
+} from '~/features/events/model/repetition-drafts'
+import { isRotation, valueOn } from '~/features/events/model/rule-rotation'
 import type { RuleAnswer, RuleHolder } from '~/features/events/model/rule-values'
 import type { RepetitionFormData } from '~/features/events/server/repetition-form.queries'
 import { AudienceField } from '~/features/events/ui/AudienceField'
 import { FieldError } from '~/features/events/ui/creation/creation-fields'
 import { DutyHolderField } from '~/features/events/ui/DutyHolderField'
-import { EventFieldInputs } from '~/features/events/ui/EventFieldInputs'
+import { EventFieldInput } from '~/features/events/ui/EventFieldInputs'
 import { EventFormatField } from '~/features/events/ui/EventFormatField'
 import { RepetitionRhythm } from '~/features/events/ui/RepetitionRhythm'
-import { RotatingValue, type RotationMode } from '~/features/events/ui/RotatingValue'
+import { RotatingValue, RotationModeControl } from '~/features/events/ui/RotatingValue'
 import {
   AnswerTurnPicker,
   answerTurnLabel,
@@ -68,7 +74,7 @@ export function RepetitionForm({ form, today, errors = {}, onListsChange }: Repe
             min={validFrom || today}
             onChange={next => setValidUntil(next ?? '')}
           />
-          <p className="m-0 text-muted-foreground text-xs">{m.repetitions_form_until_hint()}</p>
+          <p className="text-muted-foreground m-0 text-xs">{m.repetitions_form_until_hint()}</p>
           <FieldError messages={errors.validUntil} />
         </div>
       </RepetitionRhythm>
@@ -83,51 +89,37 @@ export function RepetitionForm({ form, today, errors = {}, onListsChange }: Repe
   )
 }
 
-/** The answers a repetition holds as single values: a rotation is shown by its turn of the first week until its editor. */
-function singleAnswers(answers: { fieldId: number; entry: RuleEntry<RuleAnswer> }[]) {
-  return answers.map(({ fieldId, entry }) => {
-    const value = isRotation(entry) ? (entry.turns.find(turn => turn != null) ?? null) : entry
-    return { fieldId, value: value?.value ?? '', memberId: value?.memberId ?? null }
-  })
-}
-
-/** The holder a duty's entry names on its first week, as the single picker shows it (until its editor). */
-function singleHolder(entry: RuleEntry<RuleHolder> | undefined) {
-  if (entry == null) return null
-  return isRotation(entry) ? (entry.turns.find(turn => turn != null) ?? null) : entry
-}
-
-/** A question's or a duty's draft: « Toujours » (its single control) or its list of turns and first day. */
-interface Draft<T> {
-  mode: RotationMode
-  turns: (T | null)[]
-  from: string
-}
-
 interface Drafts {
-  fields: Record<number, Draft<RuleAnswer>>
-  duties: Record<number, Draft<RuleHolder>>
-}
-
-/** A stored value as its draft: a rotation as it is, a single value as « Toujours » with no turn yet. */
-function draftOf<T>(entry: RuleEntry<T> | undefined, today: string): Draft<T> {
-  if (entry != null && isRotation(entry)) return { mode: 'rotation', turns: entry.turns, from: entry.from }
-  return { mode: 'always', turns: [], from: today }
+  fields: Record<number, DraftValue<RuleAnswer>>
+  duties: Record<number, DraftValue<RuleHolder>>
 }
 
 function initialDrafts(form: RepetitionFormData, today: string): Drafts {
   const { rule } = form
   return {
     fields: Object.fromEntries(
-      form.fields.map(field => [field.id, draftOf(rule?.answers.find(a => a.fieldId === field.id)?.entry, today)]),
+      form.fields.map(field => [
+        field.id,
+        draftValueOf(
+          rule?.answers.find(a => a.fieldId === field.id)?.entry,
+          today,
+          answerStillThere(field, form.people),
+        ),
+      ]),
     ),
-    duties: Object.fromEntries(form.duties.map(duty => [duty.id, draftOf(rule?.assignees[duty.id], today)])),
+    duties: Object.fromEntries(
+      form.duties.map(duty => [
+        duty.id,
+        draftValueOf(rule?.assignees[duty.id], today, holderStillThere(duty, form.people, form.groups)),
+      ]),
+    ),
   }
 }
 
 /**
  * The values of a repetition: its name, its format, who it is for, its answers to its kind's questions and its in-form
  * people. Each question and each duty is « Toujours » (one value) or « À tour de rôle » (a list, see RotatingValue).
+ * The questions share one « Informations » section, in their order.
  */
 export function RepetitionValueFields({
   form,
@@ -154,22 +146,22 @@ export function RepetitionValueFields({
   const changedKey = changedNames.join('\n')
   // biome-ignore lint/correctness/useExhaustiveDependencies: told when the set of names changes, not on each render
   useEffect(() => onListsChange?.(changedNames), [changedKey])
-  const setField = (fieldId: number, patch: Partial<Draft<RuleAnswer>>) =>
+  const setField = (fieldId: number, patch: Partial<DraftValue<RuleAnswer>>) =>
     setDrafts(current => ({
       ...current,
       fields: { ...current.fields, [fieldId]: { ...current.fields[fieldId], ...patch } },
     }))
-  const setDuty = (dutyId: number, patch: Partial<Draft<RuleHolder>>) =>
+  const setDuty = (dutyId: number, patch: Partial<DraftValue<RuleHolder>>) =>
     setDrafts(current => ({
       ...current,
       duties: { ...current.duties, [dutyId]: { ...current.duties[dutyId], ...patch } },
     }))
-  const singleFields = form.fields.filter(field => drafts.fields[field.id]?.mode !== 'rotation')
-  const rotatingFields = form.fields.filter(field => drafts.fields[field.id]?.mode === 'rotation')
-  const singleAnswers =
-    rule?.answers.flatMap(({ fieldId, entry }) =>
-      isRotation(entry) ? [] : [{ fieldId, value: entry.value, memberId: entry.memberId }],
-    ) ?? []
+  // A question held as one value shows its own input: the stored answer, its first week's turn for a rotation.
+  const singleAnswerOf = (fieldId: number) => {
+    const entry = rule?.answers.find(answer => answer.fieldId === fieldId)?.entry
+    if (entry == null || isRotation(entry)) return undefined
+    return { fieldId, value: entry.value, memberId: entry.memberId }
+  }
   return (
     <>
       <FormSection title={m.repetitions_form_name()} description={m.repetitions_form_name_body()}>
@@ -200,30 +192,30 @@ export function RepetitionValueFields({
           </div>
         </FormSection>
       )}
-      <EventFieldInputs
-        form={{
-          fields: singleFields,
-          answers: singleAnswers,
-          people: form.people,
-        }}
-        errors={errors}
-        markOf={field => (
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="h-auto p-0"
-            onClick={() => setField(field.id, { mode: 'rotation' })}
-          >
-            {m.repetitions_rotation_turns()}
-          </Button>
-        )}
-      />
-      {rotatingFields.length > 0 && (
+      {form.fields.length > 0 && (
         <FormSection title={m.event_fields_section_title()} description={m.event_fields_section_body()}>
           <div className="col-span-full flex flex-col gap-4">
-            {rotatingFields.map(field => {
+            {form.fields.map(field => {
               const draft = drafts.fields[field.id]
+              const mode = (
+                <RotationModeControl
+                  label={field.name}
+                  mode={draft.mode}
+                  onModeChange={next => setField(field.id, { mode: next })}
+                />
+              )
+              if (draft.mode === 'always') {
+                return (
+                  <EventFieldInput
+                    key={field.id}
+                    field={field}
+                    answer={singleAnswerOf(field.id)}
+                    people={form.people}
+                    error={errors[`field-${field.id}`]?.[0]}
+                    mark={mode}
+                  />
+                )
+              }
               return (
                 <RotatingValue<RuleAnswer>
                   key={field.id}
@@ -231,15 +223,15 @@ export function RepetitionValueFields({
                   title={field.name}
                   today={today}
                   mode={draft.mode}
-                  onModeChange={mode => setField(field.id, { mode })}
+                  onModeChange={next => setField(field.id, { mode: next })}
                   single={null}
                   turns={draft.turns}
                   onTurnsChange={turns => setField(field.id, { turns })}
                   from={draft.from}
                   onFromChange={from => setField(field.id, { from })}
-                  renderTurn={(turn, onChange) => (
+                  renderTurn={(turn, onChange, index) => (
                     <AnswerTurnPicker
-                      id={`field-${field.id}-turn-${draft.turns.indexOf(turn)}`}
+                      id={`field-${field.id}-turn-${index}`}
                       field={field}
                       people={form.people}
                       turn={turn}
@@ -290,9 +282,9 @@ export function RepetitionValueFields({
                   onTurnsChange={turns => setDuty(duty.id, { turns })}
                   from={draft.from}
                   onFromChange={from => setDuty(duty.id, { from })}
-                  renderTurn={(turn, onChange) => (
+                  renderTurn={(turn, onChange, index) => (
                     <DutyTurnPicker
-                      id={`duty-${duty.id}-turn-${draft.turns.indexOf(turn)}`}
+                      id={`duty-${duty.id}-turn-${index}`}
                       duty={duty}
                       people={form.people}
                       groups={form.groups}
