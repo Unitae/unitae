@@ -1044,6 +1044,14 @@ model PioneerEnrolment {
   @@index([memberId, congregationId])
 }
 
+// How a meeting takes place. A property of the event, not an answer to a question: a repetition copies its own onto each event
+// the job makes, and an event may change it for itself.
+enum EventFormat {
+  OnSite  @map("on-site")
+  Hybrid  @map("hybrid")
+  Remote  @map("remote")
+}
+
 model Event {
   id          Int      @id @default(autoincrement())
   name        String
@@ -1056,6 +1064,9 @@ model Event {
   // For its `audience` only (and whoever prepares it or is assigned on it), not for the whole congregation. Apart from
   // the rows: an audience whose groups, roles and people are all gone stays private.
   restricted  Boolean  @default(false)
+  // How it takes place, or null when not set or not applicable. The repetition's own is copied onto each event the job
+  // makes; an event may change it for itself.
+  format      EventFormat?
 
   template   EventTemplate? @relation("templateEvents", fields: [templateId], references: [id])
   templateId Int?
@@ -1937,6 +1948,8 @@ model RecurrenceRule {
   generatedUntil String?
   // The audience copied onto each event it creates, `restricted` apart from the rows as on an event.
   restricted     Boolean @default(false)
+  // How the events it creates take place, copied on each one the job makes (null: not set).
+  format         EventFormat?
 
   audience EventAudience[]
   events   Event[]
