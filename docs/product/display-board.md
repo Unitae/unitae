@@ -148,7 +148,7 @@ Each dynamic document has its own look, chosen on its edit page and applied both
   - Programmes have a single layout.
   - Event list has two shapes and a date block, chosen by its layout options; table and weekly agenda have a single layout each. Their options are described below.
 
-- **Layout options** — curated variants of the same information, never of its text, each with a default: the agenda has its empty cells (white or light grey), its day column (plain or band) and its header (rule or band); the event list has its shape (automatic, major headings, compact) and its date block (under the title or on the left); the table has its dates (as text or as chips). They are stored with the document; the sheets read them as they are laid out.
+- **Layout options** — curated variants of the same information, never of its text, each with a default: the agenda has its empty cells (white or light grey), its day column (plain or band) and its header (rule or band); the event list has its shape (automatic, major headings, compact) and its date block (under the title or on the left); the rotation schedule has its dates (as text or as chips). They are stored with the document; the sheets read them as they are laid out.
 
 The choices are curated so every combination stays legible pinned up and printed: there is no free colour, size or font. A document with no stored look reads as Fira Sans, teal and its first layout; a new document starts in Atkinson Hyperlegible.
 
@@ -161,7 +161,7 @@ Every dynamic document can be downloaded as an A4 PDF from its viewer ("Téléch
 - **Groups and pioneers** set their names in the largest size, from 12pt down to 9pt, that keeps the sheet on the fewest pages with every name inside its column. Six groups of 25 people fit on one page in every typeface and layout. A group taller than a page continues on the next one rather than lose names.
 - **Organigram** prints at 10.5pt, a little smaller only when a name is too long for its column.
 - **Programmes** print this month and the next, in the congregation's timezone. A download from a notification's link prints that meeting, wherever it falls.
-- **Event list** sets its text at the largest size, from 12pt down to 9pt, that keeps it on the fewest pages; the table and the weekly agenda print on the same masthead, with the text block set under them (see below).
+- **Event list** and **rotation schedule** set their text at the largest size, from 12pt down to 9pt, that keeps them on the fewest pages; the weekly agenda prints on the same masthead, with the text block set under them (see below).
 
 ### Event documents
 
@@ -197,21 +197,31 @@ split between pages or columns. Events for some people only are on screen and ne
 are for some only does not print. On screen the list is a white sheet, as it prints, in the app's typeface and accent; on
 a phone it stacks its date above its values.
 
-#### Table
+#### Rotation schedule
 
-One event type and one of its schedules, such as the « cleaning week » type and its « Cleaning » duties. Each row is one
-event of the type. Its cells hold the holders of the schedule's duties: the person, the group or the text.
+The « Tableau de rotation » (type key `table`). One event type and one of its schedules, such as the « cleaning week »
+type and its cleaning tasks. Each row is one event of the type, labelled by its days: « 12 – 13 déc. » for a weekend,
+« 7 – 13 déc. » for a week, « 28 déc. – 3 janv. » across two months. Its cells hold who holds each task of the schedule.
 Nothing is preselected: the form asks for the type. A type with no task schedule is listed greyed out and cannot be
 chosen; a type with a single task schedule takes it alone, and one with several asks which.
 
-- **Orientation** — one column per duty (one row per week, each cell naming the holder of that duty), or one column per group
-  (each cell giving the duty that group takes that week).
-- **Row label** — the week (« 30 Nov. – 6 Dec. ») or the first day (« 30 Nov. »).
-- **Period** — the next 12 weeks, or the current service year (from this week to the end of August).
-- **Text block** — printed under the table, its line breaks kept.
+- **Columns** — one column per task (each cell naming the person, group or text holding it). One column per group is
+  offered only when every task of the schedule is held by groups: each cell then gives the task that group takes that
+  week. Otherwise its card is greyed, with the reason. A stored « per group » choice that the schedule no longer offers
+  prints per task, and the stored choice is kept.
+- **Period** — three, six or twelve months from the first day of the current month; three by default. A table saved
+  before this choice reads its old period (twelve weeks as three months, a service year as twelve).
+- **Names** — a person prints « Prénom N. »; two people sharing a first name and an initial print in full. Groups print
+  in capitals. A task nobody holds prints « — ».
+- **Markers and text** — a choice answer the type shows is printed in bold beside the row. A text answer is never printed
+  on a row: the text block, printed once under the table, is the only place for instructions.
+- **Text block** — printed under the table, once, its line breaks kept.
+- **Appearance** — the typeface, the accent and the dates (as text or as chips). The sheet takes the largest text size,
+  from 12 to 9 pt, that keeps it on the fewest A4 portrait pages, with every word inside its column.
 
-The current week is highlighted on screen, with a « This week » heading, and the coming weeks follow. A phone shows a list of
-two lines per week. On paper the table prints the whole period; a table with many columns splits into two side by side.
+The current week is highlighted on screen. A phone shows the current week and the weeks after it, one line per task or
+group, with the holder. On paper the table prints the whole period, restricted events
+left out and an empty group column left out with them.
 
 #### Weekly agenda
 

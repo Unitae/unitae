@@ -81,7 +81,7 @@ Manage the congregation's calendar and what is prepared for it: meetings, duties
 - **Publisher assignments** — Assign speakers, readers, duties, publisher groups or free text, with a card showing availability, conflicts and rotation history
 - **Parallel parts (rooms)** — Hold a part in several rooms at the same time, each with its own speaker. See [Events](events.md#rooms)
 - **Publishing** — Schedules start as drafts; publishing one tells its assignees only. Events themselves are always visible to the people they are for
-- **Event documents** — The event list, a table of duties by week and a weekly agenda, as printable board documents. See [Display Board](display-board.md#event-documents)
+- **Event documents** — The event list, a rotation schedule of duties by week and a weekly agenda, as printable board documents. See [Display Board](display-board.md#event-documents)
 - **Conflict detection** — Absences flag assignments in real time and retroactively, and block an assignment made during an absence
 - **Responsibility delegated** — A person in charge for a schedule template fills and publishes its schedules, and a person in charge for an event type creates its events, without the full programme permission
 - **Absences** — Members record their upcoming absences so programme organizers can plan accordingly
