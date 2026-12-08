@@ -29,7 +29,7 @@ Sur papier, la semaine en cours n’est pas marquée, et rien de ce qui est rés
 1. Dans **Gérer le tableau**, cliquez sur **Document dynamique**.
 2. Cliquez sur **Tableau**.
 3. Donnez-lui un **Titre** et choisissez sa **Section**.
-4. Dans **Type d’évènement**, choisissez le type à suivre, puis son **Planning**. Un seul planning par tableau.
+4. Dans **Type d’évènement**, choisissez le type à suivre : aucun n’est choisi d’avance. Un type sans planning de tâches est grisé et ne se choisit pas ; le lien « Régler les plannings de tâches » mène aux modèles de planning. Son **Planning** se prend seul quand il n’en a qu’un ; sinon, choisissez-le. Un seul planning par tableau.
 5. Dans **Orientation**, choisissez une colonne par poste, ou une colonne par groupe.
 6. Dans **Libellé des lignes**, choisissez la semaine ou le premier jour.
 7. Dans **Période**, choisissez les 12 prochaines semaines, ou l’année de service en cours.

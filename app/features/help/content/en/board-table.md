@@ -29,7 +29,7 @@ On paper the current week is not marked, and nothing reserved for signed-in read
 1. In **Manage the board**, click **Dynamic document**.
 2. Click **Table**.
 3. Give it a **Title** and choose its **Section**.
-4. In **Event type**, choose the type to follow, then its **Schedule**. One schedule per table.
+4. In **Event type**, choose the type to follow: none is chosen in advance. A type with no task schedule is greyed out and cannot be chosen; the “Set up the task schedules” link leads to the schedule templates. Its **Schedule** is taken on its own when there is only one; otherwise, choose it. One schedule per table.
 5. In **Orientation**, choose one column per duty, or one column per group.
 6. In **Row label**, choose the week or the first day.
 7. In **Period**, choose the next 12 weeks, or the current service year.

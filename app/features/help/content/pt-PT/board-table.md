@@ -29,7 +29,7 @@ No papel, a semana em curso não é assinalada, e nada reservado às pessoas com
 1. Em **Gerir o quadro**, clique em **Documento dinâmico**.
 2. Clique em **Tabela**.
 3. Dê-lhe um **Título** e escolha a sua **Secção**.
-4. Em **Tipo de evento**, escolha o tipo a seguir, depois o **Plano**. Um só plano por tabela.
+4. Em **Tipo de evento**, escolha o tipo a seguir: nenhum fica escolhido de antemão. Um tipo sem planeamento de tarefas fica a cinzento e não se escolhe; a ligação « Configurar os planeamentos de tarefas » leva aos modelos de planeamento. O seu **Plano** é tomado sozinho quando só há um; caso contrário, escolha-o. Um só plano por tabela.
 5. Em **Orientação**, escolha uma coluna por posto, ou uma coluna por grupo.
 6. Em **Rótulo das linhas**, escolha a semana ou o primeiro dia.
 7. Em **Período**, escolha as próximas 12 semanas, ou o ano de serviço em curso.

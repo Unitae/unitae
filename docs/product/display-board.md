@@ -188,6 +188,8 @@ On a phone it reflows the way it prints.
 
 One event type and one of its schedules, such as the « cleaning week » type and its « Cleaning » duties. Each row is one
 event of the type. Its cells hold the holders of the schedule's duties: the person, the group or the text.
+Nothing is preselected: the form asks for the type. A type with no task schedule is listed greyed out and cannot be
+chosen; a type with a single task schedule takes it alone, and one with several asks which.
 
 - **Orientation** — one column per duty (one row per week, each cell naming the holder of that duty), or one column per group
   (each cell giving the duty that group takes that week).
@@ -209,7 +211,7 @@ column per day and a row per part of the day:
 - **Evening** — from 17:00.
 
 A part of the day with no meeting in the week does not appear. Each repetition sits in its cell with its time, its displayed
-fields and the holders of the conductors' duties. A repetition with a name and no place (for example « Group preaching ») prints
+fields and, in each cell, its tasks with who holds each one. A repetition with a name and no place (for example « Group preaching ») prints
 its name. The grid is built from the repetitions in force today, not from dated events: it describes an ordinary week.
 
 - **Changes to come** — 4 or 8 weeks. A repetition that starts within the horizon appears in its cell under the current one,
@@ -219,8 +221,9 @@ its name. The grid is built from the repetitions in force today, not from dated 
 - **Meetings per group** — when several groups meet in the same slot, a signed-in reader sees the cell of their own group, marked
   « Your group ». Paper and other readers see one collapsed cell, « By group ». They never see a place, a name or a conductor of
   a meeting that is not for them.
-- **Conductors' schedule** — the duty schedule whose in-form duties appear in the cells. By default, the first duty schedule of
-  the type that has in-form duties.
+- **Displayed schedule** — the duty schedule whose in-form duties appear in the cells, and who holds each one. Chosen by the
+  person, with no default: a type with a single duty schedule takes it alone. The app never names what a task is: the labels
+  come from the data (the schedule's name, else the event type's name).
 - **Text block** — printed under the legend, its line breaks kept.
 
 Which fields appear in a cell is set on the event type, not on the document.
