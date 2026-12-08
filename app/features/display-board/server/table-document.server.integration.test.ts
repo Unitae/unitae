@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import type { TableConfig } from '~/features/display-board/model/table-sheet'
+import { printablePlan, type TableConfig } from '~/features/display-board/model/table-sheet'
 import { tableDocument, tableVersion } from '~/features/display-board/server/table-document.server'
 import { type EventViewer, NO_ACCOUNT } from '~/features/events/index.server'
 
@@ -45,8 +45,7 @@ const config: TableConfig = {
   kindId: 0,
   scheduleTemplateId: 0,
   orientation: 'duties',
-  rowLabel: 'week',
-  range: 'next-12-weeks',
+  months: 3,
   text: 'Clés chez Paul.',
 }
 
@@ -87,6 +86,10 @@ beforeAll(async () => {
     witnessing = other.id
 
     const duty = await tx.scheduleTemplate.create({ data: { name: 'Nettoyage', kind: 'duty', congregationId } })
+    // The duty is held by a group: the schedule offers one column per group.
+    await tx.templateItem.create({
+      data: { name: 'Groupe chargé', scheduleTemplateId: duty.id, allowsGroup: true, congregationId },
+    })
     const dutyOther = await tx.scheduleTemplate.create({ data: { name: 'Points', kind: 'duty', congregationId } })
     cleaningTemplate = duty.id
     otherTemplate = dutyOther.id
@@ -290,15 +293,21 @@ describe('tableDocument', () => {
     const { plan } = await run({})
 
     expect(plan.columns.map(column => column.label)).toEqual(['Groupe chargé'])
-    expect(plan.rows.map(row => row.cells.map(cell => cell.text))).toEqual([['CENTRE'], ['Marie DUPONT']])
+    expect(plan.rows.map(row => row.cells.map(cell => cell.text))).toEqual([['CENTRE'], ['Marie D.']])
     expect(plan.rows[1]?.cells[0]).toMatchObject({ person: { firstname: 'Marie', lastname: 'Dupont' }, mine: false })
   })
 
-  it('shows the marker and the instructions of a row from its displayed answers only', async () => {
+  it('shows the marker of a row from its displayed choice answers only', async () => {
     const { plan } = await run({})
 
-    expect(plan.rows[0]).toMatchObject({ markers: [MARKER], notes: ['Clés chez Paul'] })
-    expect(plan.rows[1]).toMatchObject({ markers: [], notes: [] })
+    expect(plan.rows[0]).toMatchObject({ markers: [MARKER] })
+    expect(plan.rows[1]).toMatchObject({ markers: [] })
+  })
+
+  it('never prints a text answer on its row: the text of the document is the one instruction', async () => {
+    const { plan } = await run({})
+
+    expect(plan.rows[0]).not.toHaveProperty('notes')
   })
 
   it('reads the groups orientation as a column per group and the duty it takes', async () => {
@@ -307,12 +316,6 @@ describe('tableDocument', () => {
     expect(plan.columns.map(column => column.label)).toEqual(['CENTRE'])
     // The second week's duty is a person's, not a group's: its cell is empty.
     expect(plan.rows.map(row => row.cells.map(cell => cell.text))).toEqual([['Groupe chargé'], [null]])
-  })
-
-  it('labels the rows by their first day when the document says so', async () => {
-    const { plan } = await run({ rowLabel: 'day' })
-
-    expect(plan.rows.map(row => row.label)).toEqual(['30 nov.', '14 déc.'])
   })
 
   it('keeps an event for a reader with no audience only to its readers', async () => {
@@ -346,7 +349,7 @@ describe('tableDocument', () => {
     })
 
     const forPaper = await run({})
-    expect(forPaper.plan.rows.map(row => row.id)).not.toContain(restricted)
+    expect(printablePlan(forPaper.plan).rows.map(row => row.id)).not.toContain(restricted)
 
     const forCentre = await run({}, memberViewer())
     const row = forCentre.plan.rows.find(each => each.id === restricted)

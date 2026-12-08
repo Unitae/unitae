@@ -29,8 +29,7 @@ const TABLE_CHOICE = JSON.stringify({
   kindId: 3,
   scheduleTemplateId: 5,
   orientation: 'duties',
-  rowLabel: 'week',
-  range: 'next-12-weeks',
+  months: 3,
   text: '',
 })
 

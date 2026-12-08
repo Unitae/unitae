@@ -22,7 +22,8 @@ import { fitPioneersSheet, type SheetPioneer } from '~/features/display-board/mo
 import { programmePdfOptions } from '~/features/display-board/model/programme-pdf-options'
 import type { ProgrammeSheetEvent, ServiceSchedule } from '~/features/display-board/model/programme-sheet.type'
 import { fitGroupsSheet, type SheetPublisherGroup } from '~/features/display-board/model/publisher-groups-sheet'
-import type { TablePlan } from '~/features/display-board/model/table-sheet'
+import { fitTableSheet } from '~/features/display-board/model/table-fit'
+import { printablePlan, type TablePlan } from '~/features/display-board/model/table-sheet'
 import type { WeekPlan } from '~/features/display-board/model/week-agenda'
 import { loadBoardPdfTypeface } from '~/features/display-board/server/board-pdf-fonts.server'
 import * as m from '~/i18n/paraglide/messages'
@@ -125,8 +126,12 @@ export async function buildBoardSheet(
       })
       return <EventsListDocument {...common} sheet={sheet} shape={shape} dateBlock={choices.dateBlock} />
     }
-    case DynamicType.Table:
-      return <TableDocument {...common} plan={data.plan} />
+    case DynamicType.Table: {
+      // The table prints what is printable, and sets its text at the largest size that keeps it on the fewest pages.
+      const plan = printablePlan(data.plan)
+      const chips = (appearance.options as { dates?: unknown }).dates === 'chips'
+      return <TableDocument {...common} plan={plan} layout={fitTableSheet(plan, measurer)} chips={chips} />
+    }
     case DynamicType.Week:
       return (
         <WeekAgendaDocument {...common} plan={data.plan} today={data.today} locale={getLocale()} text={data.text} />
