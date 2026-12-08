@@ -6,6 +6,7 @@ import {
   DATE_GAP,
   type EventsListSheetPlan,
   HEAD_GAP,
+  HEAD_TOP,
   type SheetEntry,
 } from '~/features/display-board/model/events-list-pages'
 import type { EventsListShape } from '~/features/display-board/model/events-list-shape'
@@ -42,7 +43,13 @@ function EntryView({
           fontWeight: 'bold',
           marginBottom: HEAD_GAP,
           ...(compact
-            ? { borderBottomWidth: 1, borderBottomColor: BOARD_PDF_INK, paddingBottom: 2, marginBottom: 3 }
+            ? {
+                marginTop: HEAD_TOP,
+                borderBottomWidth: 1,
+                borderBottomColor: BOARD_PDF_INK,
+                paddingBottom: 2,
+                marginBottom: 3,
+              }
             : {}),
         }}
       >

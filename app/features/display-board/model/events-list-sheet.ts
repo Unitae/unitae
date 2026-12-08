@@ -181,7 +181,12 @@ function rowOf(event: EventsListEvent, options: PlanOptions, showHours: boolean)
     time:
       showHours && !event.allDay
         ? sanitizeText(
-            formatEventDate(event.startDate, options.timeZone, options.locale, { hour: '2-digit', minute: '2-digit' }),
+            // A time formatter, not a date one: a date formatter would add the day to the hour.
+            new Intl.DateTimeFormat(options.locale, {
+              timeZone: options.timeZone,
+              hour: '2-digit',
+              minute: '2-digit',
+            }).format(event.startDate),
           )
         : null,
     values: event.answers.flatMap(answer => linesOf(answer, options)),

@@ -59,6 +59,8 @@ export interface EventsListFitInput {
 
 const LEADING = 1.3
 export const HEAD_GAP = 8
+/** The space above a month heading of the compact list, after the entries before it. */
+export const HEAD_TOP = 5
 export const ENTRY_GAP = 10
 export const LINE_GAP = 1
 export const VALUE_GAP = 2
@@ -225,7 +227,10 @@ function flow(
 function groupsAt(input: EventsListFitInput, flowing: Flow): FlowGroup[] {
   const isHeadings = input.shape === 'headings'
   const headSize = flowing.size + (isHeadings ? 2 : 1)
-  const headH = (label: string) => heightOfText(label, 'bold', headSize, flowing.headWidth, flowing.measurer) + HEAD_GAP
+  // A compact list's month heading has room above it, after the entries before it.
+  const headTop = isHeadings ? 0 : HEAD_TOP
+  const headH = (label: string) =>
+    heightOfText(label, 'bold', headSize, flowing.headWidth, flowing.measurer) + HEAD_GAP + headTop
   const withHeadings = compactNamesHeadings(input.rows)
 
   return groupRowsOf(input.rows, input.shape).map(group => {
