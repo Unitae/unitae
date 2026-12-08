@@ -26,7 +26,7 @@ Cliquez sur une ligne : la récurrence s’ouvre à côté de la liste sur un gr
 
 ## Créer une récurrence
 
-**Nouvelle règle de récurrence**, en haut de la page, demande d’abord son type, puis son rythme : le jour de la semaine, les horaires (aucun pour un type de jours entiers), à partir de quand et, si elle s’arrête, jusqu’à quand. Donnez-lui un nom si ses évènements ne prennent pas celui du type, répondez aux questions du type et choisissez les personnes de ses services remplis dans le formulaire, comme les conducteurs. Choisissez aussi son **format** : **Non précisé**, **Sur place**, **Hybride** ou **Visioconférence**. Ses évènements se créent dans la nuit, deux mois à l’avance, chacun avec ces réponses, ces personnes et ce format ; un planning qu’elles remplissent entièrement est publié d’emblée.
+**Nouvelle règle de récurrence**, en haut de la page, demande d’abord son type, puis son rythme : le jour de la semaine, les horaires (aucun pour un type de jours entiers), à partir de quand et, si elle s’arrête, jusqu’à quand. Donnez-lui un nom si ses évènements ne prennent pas celui du type, répondez aux questions du type et choisissez qui tient chacun de ses services remplis dans le formulaire : une personne, un groupe de prédication ou un texte, selon ce que le service permet. Choisissez aussi son **format** : **Non précisé**, **Sur place**, **Hybride** ou **Visioconférence**. Ses évènements se créent dans la nuit, deux mois à l’avance, chacun avec ces réponses, ces personnes et ce format ; un planning qu’elles remplissent entièrement est publié d’emblée.
 
 Une personne choisie est prévenue quand son planning est publié, comme pour tout évènement : un seul e-mail pour les évènements créés la même nuit, avec leurs dates. Un planning resté en brouillon ne prévient personne avant que quelqu’un ne le publie.
 
@@ -47,7 +47,7 @@ Dans le panneau d’une récurrence, **Modifier** change son jour, ses horaires,
 - un évènement changé pour lui seul garde ses valeurs, et un évènement dont l’assistance est saisie ne bouge jamais ;
 - une semaine supprimée ne revient pas.
 
-Ce qu’un évènement a de propre, comme une réponse ou une personne, il le garde ; le reste suit la récurrence.
+Ce qu’un évènement a de propre, comme une réponse, le format ou qui tient un service, il le garde ; le reste suit la récurrence. Sur l’évènement, « Propre à cet évènement · revenir à … » indique ce qui diffère de sa récurrence, et le bouton remet la valeur de la récurrence.
 
 Le format suit la même règle : un évènement qui a encore l’ancien format de la récurrence prend le nouveau à partir de la date choisie, et un évènement dont vous avez changé le format garde le sien.
 

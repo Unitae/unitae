@@ -26,7 +26,7 @@ Click a row: the recurring event opens beside the list on a large screen, over i
 
 ## Creating a recurring event
 
-**New recurrence rule**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions, choose the people of its services filled in the form, such as the conductors, and choose its **format**: **Not set**, **In person**, **Hybrid** or **Videoconference**. Its events are created overnight, two months ahead, each with those answers, people and format; a schedule they fill entirely is published at once.
+**New recurrence rule**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions, choose who holds each of its services filled in the form: a person, a field service group or a text, as the service allows, and choose its **format**: **Not set**, **In person**, **Hybrid** or **Videoconference**. Its events are created overnight, two months ahead, each with those answers, people and format; a schedule they fill entirely is published at once.
 
 A person chosen is told when their schedule is published, as for any event: one e-mail for the events created the same night, with their dates. A schedule left as a draft tells no one until someone publishes it.
 
@@ -47,7 +47,7 @@ Beside the form, **Coming events** says what each event will do:
 - an event changed for itself keeps its values, and an event whose attendance is entered never moves;
 - a deleted week does not come back.
 
-What an event holds of its own, such as an answer or a person, it keeps; the rest follows the recurring event.
+What an event holds of its own, such as an answer, the format or who holds a service, it keeps; the rest follows the recurring event. On the event, « Own to this event · back to … » shows what differs from its recurring event, and the button puts the recurring event’s value back.
 
 The format follows the same rule: an event still holding the recurring event’s old format takes the new one from the date chosen, and an event whose format you changed keeps its own.
 
