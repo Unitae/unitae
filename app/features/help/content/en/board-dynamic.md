@@ -19,6 +19,7 @@ A live document is built from the congregation’s data: it changes by itself wh
 - **Pioneers**: the current pioneers, by type.
 - **Organization chart**: the congregation’s responsibilities, post by post.
 - **Events list**: the events of chosen kinds, by kind and by date, with their answers. See the article « How do I add an events list to the board? ».
+- **Rotation schedule**: who holds each task of a schedule, week after week, one column per group or per task. See the article « How do I add a rotation schedule to the notice board? ».
 
 A kind is offered only when the congregation has that data: groups, pioneers, an organization chart. The groups, the pioneers and the organization chart can be added only once; when one is already on the board, its row says **Already added · Open**.
 

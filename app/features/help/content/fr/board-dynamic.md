@@ -19,6 +19,7 @@ Un document dynamique se construit avec les données de l’assemblée : il chan
 - **Pionniers** : les pionniers du moment, par type.
 - **Organigramme** : les responsabilités de l’assemblée, poste par poste.
 - **Liste d’évènements** : les évènements de types choisis, par type et par date, avec leurs réponses. Voir l’article « Comment ajouter une liste d’évènements au tableau ? ».
+- **Tableau de rotation** : qui tient chaque tâche d’un planning, semaine après semaine, une colonne par groupe ou par tâche. Voir l’article « Comment ajouter un tableau de rotation au tableau d’affichage ? ».
 
 Un type n’est proposé que si l’assemblée a ces données : des groupes, des pionniers, un organigramme. Les groupes, les pionniers et l’organigramme ne s’ajoutent qu’une fois ; s’ils sont déjà sur le tableau, la ligne indique **Déjà ajouté · Ouvrir**.
 

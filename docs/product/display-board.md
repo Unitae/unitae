@@ -130,7 +130,7 @@ Available types (appear only when the related feature has data):
 - **Pioneers** — List of publishers registered as regular pioneers, special pioneers, or missionaries
 - **Programmes** — Configurable live schedule documents. Each programme document selects which template parts and service roles to show, and how to group them (by date or by template). Multiple programme documents can be created with different configurations. The view shows events from the start of the current month with a clean layout: colored section bars, dot leaders between part names and assignees, and per-template content filtering. Only **published** schedules appear — a draft stays hidden until the programme manager publishes it. See [Events](events.md#what-members-see-and-when).
 - **Event list** — The events of the chosen event types, from today on, grouped by type. See [Event documents](#event-documents).
-- **Table** — The events of one event type, one row each, with the holder of each duty in its cell. See [Event documents](#event-documents).
+- **Rotation schedule** (« Tableau de rotation ») — Who holds each task of one event type's schedule, week after week, from the first of the current month for 3, 6 or 12 months. See [Event documents](#event-documents).
 - **Weekly agenda** — The repetitions of one event type, as a grid of weekday and part of the day. See [Event documents](#event-documents).
 
 Dynamic documents support the same visibility, highlighting, ordering, and section placement controls as PDF documents. They appear alongside PDFs in the same sections on the board. On the board view, each dynamic document card shows a **preview summary** (group count, pioneer count, or next event date) to provide context at a glance.
