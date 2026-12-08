@@ -128,7 +128,7 @@ Available types (appear only when the related feature has data):
 
 - **Field service groups** — Live list of publisher groups with responsible, deputy, and members
 - **Pioneers** — List of publishers registered as regular pioneers, special pioneers, or missionaries
-- **Programmes** — Configurable live schedule documents. Each programme document selects which template parts and service roles to show, and how to group them (by date or by template). Multiple programme documents can be created with different configurations. The view shows events from the start of the current month with a clean layout: colored section bars, dot leaders between part names and assignees, and per-template content filtering. Only **published** schedules appear — a draft stays hidden until the programme manager publishes it. See [Events](events.md#what-members-see-and-when).
+- **Programmes** — Configurable live schedule documents. Each programme document selects which template parts and service roles to show, and how to group them (by date or by template). Multiple programme documents can be created with different configurations. The view shows events from the start of the current month with a clean layout: colored section bars, hairline rows (each part, its duration in a column of its own, its assignee at the right), and per-template content filtering. Only **published** schedules appear — a draft stays hidden until the programme manager publishes it. See [Events](events.md#what-members-see-and-when).
 - **Event list** — The events of the chosen event types, from today on, grouped by type. See [Event documents](#event-documents).
 - **Rotation schedule** (« Tableau de rotation ») — Who holds each task of one event type's schedule, week after week, from the first of the current month for 3, 6 or 12 months. See [Event documents](#event-documents).
 - **Weekly agenda** — The repetitions of one event type, as a grid of weekday and part of the day. See [Event documents](#event-documents).
@@ -159,8 +159,8 @@ The form previews the document with the choices not yet saved: the screen at the
 Every dynamic document can be downloaded as an A4 PDF from its viewer ("Télécharger en PDF"), ready to pin on the physical board. Each sheet opens on a masthead with the congregation, the title and the day it was printed (« À jour au … »).
 
 - **Groups and pioneers** set their names in the largest size, from 12pt down to 9pt, that keeps the sheet on the fewest pages with every name inside its column. Six groups of 25 people fit on one page in every typeface and layout. A group taller than a page continues on the next one rather than lose names.
-- **Organigram** prints at 10.5pt, a little smaller only when a name is too long for its column.
-- **Programmes** print this month and the next, in the congregation's timezone. A download from a notification's link prints that meeting, wherever it falls.
+- **Organigram** sets its text at the largest size, from 12pt down to 9pt, that keeps it on the fewest pages with every name inside its column. The committee's three posts share one name size, and their labels reserve the same lines, so the names line up.
+- **Programmes** print this month and the next, in the congregation's timezone. A download from a notification's link prints that meeting, wherever it falls. They set their text at the largest size, from 12pt down to 9pt, that keeps them on the fewest pages; each part is a hairline row with its duration and its assignee in columns, and a meeting never breaks across pages.
 - **Event list** and **rotation schedule** set their text at the largest size, from 12pt down to 9pt, that keeps them on the fewest pages; the weekly agenda prints on the same masthead, with the text block set under them (see below).
 
 ### Event documents

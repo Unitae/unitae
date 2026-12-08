@@ -1,17 +1,9 @@
-import { Tag } from '@unitae/ui'
 import { Calendar, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { type AttendanceLineMeeting, attendanceLineItems } from '~/features/display-board/model/attendance-line'
-import { partMatches } from '~/features/display-board/model/board-reader'
 import type { ProgrammeDynamicConfig } from '~/features/display-board/model/dynamic-document.type'
 import { programmePdfOptions } from '~/features/display-board/model/programme-pdf-options'
-import {
-  formatMeetingDate,
-  type ProgrammeUnit,
-  programmeUnits,
-  topicText,
-  trackLabel,
-} from '~/features/display-board/model/programme-sheet'
+import { formatMeetingDate, type ProgrammeUnit, programmeUnits } from '~/features/display-board/model/programme-sheet'
 import type { ServiceSchedule } from '~/features/display-board/model/programme-sheet.type'
 import { programmeWeeks } from '~/features/display-board/model/programme-weeks'
 import type { DutyHolder } from '~/features/events'
@@ -22,10 +14,10 @@ import { Button } from '~/shared/ui/button'
 import { EmptyState } from '~/shared/ui/EmptyState'
 import { usePersistedState } from '~/shared/ui/hooks/use-persisted-state'
 import { dayOf } from '~/shared/utils/calendar-day'
-import type { ExternalSpeakerLabelSource } from '~/shared/utils/external-speaker-label'
 import { cn } from '~/shared/utils/utils'
-import { BoardHolderName, BoardPersonName, BoardSpeakerName } from './BoardPersonName'
+import { BoardHolderName, BoardPersonName } from './BoardPersonName'
 import { DocLink, useBoardReading } from './board-reading'
+import { type PartAssignment, PartRow, TrackedPart } from './ProgrammeRows'
 
 // The board's programme on screen, composed as its printed sheet: each meeting under a rule, its
 // date and kind on one line, each part with its people at the right, the workbook's section
@@ -38,19 +30,6 @@ interface Person {
   firstname: string | null
   lastname: string | null
   anonymizedAt: Date | null
-}
-
-interface PartAssignment {
-  id: number
-  name: string
-  section: string
-  track: string
-  order: number
-  topic: string
-  durationMin: number | null
-  externalSpeaker: ExternalSpeakerLabelSource | null
-  assignee: Person | null
-  assistant: Person | null
 }
 
 interface ProgrammeEvent {
@@ -87,75 +66,6 @@ function mondayLabel(monday: string, month: 'short' | 'long'): string {
   )
 }
 
-function Assignees({ part }: { part: PartAssignment }) {
-  if (part.externalSpeaker) {
-    return (
-      <>
-        <BoardSpeakerName speaker={part.externalSpeaker} />
-        <Tag className="ml-2 shrink-0 font-sans">{m.programs_view_external_badge()}</Tag>
-      </>
-    )
-  }
-  if (!part.assignee) return <span className="text-muted-foreground">—</span>
-  return (
-    <>
-      <BoardPersonName person={part.assignee} />
-      {part.assistant && (
-        <>
-          {' '}
-          {m.board_programme_and()} <BoardPersonName person={part.assistant} />
-        </>
-      )}
-    </>
-  )
-}
-
-/** The part's own name fades under a search that lights up none of its people; the names fade on their own. */
-function useTopicDimmed(parts: PartAssignment[]): boolean {
-  const { query } = useBoardReading()
-  if (query == null) return false
-  return !parts.some(part => partMatches(part, query))
-}
-
-function Topic({ part, dimmed }: { part: PartAssignment; dimmed: boolean }) {
-  return (
-    <span className={cn(dimmed && 'opacity-30 print:opacity-100')}>
-      {topicText(part)}
-      {part.durationMin != null && <span className="ml-1.5 text-muted-foreground text-sm">{part.durationMin} min</span>}
-    </span>
-  )
-}
-
-function PartRow({ part }: { part: PartAssignment }) {
-  const dimmed = useTopicDimmed([part])
-  return (
-    <div className="grid items-baseline gap-x-6 border-border border-b py-1.5 sm:grid-cols-[minmax(0,1fr)_auto]">
-      <Topic part={part} dimmed={dimmed} />
-      <span className="sm:text-right">
-        <Assignees part={part} />
-      </span>
-    </div>
-  )
-}
-
-/** A part held in several rooms at once: its name, then each room with its people. */
-function TrackedPart({ parts }: { parts: PartAssignment[] }) {
-  const dimmed = useTopicDimmed(parts)
-  return (
-    <div className="flex flex-col border-border border-b py-1.5">
-      <Topic part={parts[0]} dimmed={dimmed} />
-      {parts.map((part, index) => (
-        <div key={part.id} className="grid items-baseline gap-x-6 pt-0.5 pl-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <span className="text-muted-foreground text-sm">{trackLabel(part, index)}</span>
-          <span className="sm:text-right">
-            <Assignees part={part} />
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 /**
  * The services in two columns; under a meeting's parts they fold away, a choice the reader's browser
  * keeps. A search opens them, so every name it counts is in sight, and paper always prints them.
@@ -185,7 +95,7 @@ function Services({
           onClick={() => setCollapsed(!collapsed)}
           aria-expanded={!folded}
           disabled={query != null}
-          className="flex items-center gap-1 self-start font-bold text-muted-foreground text-sm"
+          className="text-muted-foreground flex items-center gap-1 self-start text-sm font-bold"
         >
           <ChevronRight
             aria-hidden="true"
@@ -194,14 +104,14 @@ function Services({
           {label}
         </button>
       ) : (
-        <p className="font-bold text-muted-foreground text-sm">{label}</p>
+        <p className="text-muted-foreground text-sm font-bold">{label}</p>
       )}
       <div className={cn('grid gap-x-8 sm:grid-cols-2', folded && 'hidden print:grid')}>
         {services.map(service => (
           <div
             key={service.id}
             // A long text wraps beside its service's name, as on paper, rather than cover it.
-            className="grid grid-cols-[minmax(0,1fr)_fit-content(60%)] items-baseline gap-x-3 border-border border-b py-1 text-sm"
+            className="border-border grid grid-cols-[minmax(0,1fr)_fit-content(60%)] items-baseline gap-x-3 border-b py-1 text-sm"
           >
             <span className="text-muted-foreground">{service.name}</span>
             {service.holder ? (
@@ -224,13 +134,13 @@ function Meeting({ unit, past, timeZone }: { unit: Unit; past: boolean; timeZone
   return (
     <section
       className={cn(
-        'flex flex-col border-foreground border-t-[1.5px] pt-2',
+        'border-foreground flex flex-col border-t-[1.5px] pt-2',
         past && 'opacity-55 print:opacity-100',
         unit.event.restricted === true && 'print:hidden',
       )}
     >
       <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        <h3 className="font-bold text-xl leading-snug">
+        <h3 className="text-xl leading-snug font-bold">
           {reader?.canViewPrograms ? (
             <DocLink to={`/programs/events/${unit.event.id}`} title={m.board_viewer_open_programme()}>
               {date}
@@ -240,13 +150,13 @@ function Meeting({ unit, past, timeZone }: { unit: Unit; past: boolean; timeZone
           )}
         </h3>
         {past && <span className="text-muted-foreground text-sm print:hidden">{m.board_programme_past()}</span>}
-        <span className="ml-auto text-muted-foreground text-sm">{unit.event.name}</span>
+        <span className="text-muted-foreground ml-auto text-sm">{unit.event.name}</span>
       </div>
       {unit.showParts &&
         groupPartsBySlot(unit.event.eventParts).map(group => (
           <div key={`${group.section}-${group.slots[0]?.parts[0]?.id ?? 0}`} className="flex flex-col">
             {group.section !== '' && (
-              <p className="mt-3 font-bold text-sm" style={{ color: sectionColor(group.section) }}>
+              <p className="mt-3 text-sm font-bold" style={{ color: sectionColor(group.section) }}>
                 {group.section}
               </p>
             )}
@@ -291,7 +201,7 @@ function WeekRail({
   return (
     <nav
       aria-label={m.board_programme_weeks_label()}
-      className="sticky top-0 z-10 flex gap-x-4 gap-y-1 overflow-x-auto whitespace-nowrap border-border border-b bg-background/95 py-2 font-sans text-sm backdrop-blur-sm md:flex-wrap print:hidden"
+      className="border-border bg-background/95 sticky top-0 z-10 flex gap-x-4 gap-y-1 overflow-x-auto border-b py-2 font-sans text-sm whitespace-nowrap backdrop-blur-sm md:flex-wrap print:hidden"
     >
       {weeks.map(week => (
         <a
@@ -303,9 +213,9 @@ function WeekRail({
             go(week.monday, week.past)
           }}
           className={cn(
-            'underline-offset-[6px] hover:text-foreground hover:underline',
+            'hover:text-foreground underline-offset-[6px] hover:underline',
             week.current
-              ? 'font-semibold text-foreground underline decoration-2'
+              ? 'text-foreground font-semibold underline decoration-2'
               : week.past
                 ? 'text-muted-foreground/80'
                 : 'text-muted-foreground',
@@ -356,7 +266,7 @@ export function ProgrammeView({
         {units.map(unit => (
           <div key={unit.event.id} className="flex flex-col gap-3">
             {unit.templateHeading && (
-              <h2 className={cn('mt-4 font-bold text-2xl', !printsTemplate(unit.event.templateId) && 'print:hidden')}>
+              <h2 className={cn('mt-4 text-2xl font-bold', !printsTemplate(unit.event.templateId) && 'print:hidden')}>
                 {unit.templateHeading}
               </h2>
             )}
@@ -380,7 +290,7 @@ export function ProgrammeView({
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 pt-2 pb-12 md:px-6">
       {weeks.length > 1 && <WeekRail weeks={weeks} onOpenPast={() => setShowPast(true)} />}
       {foldable && (
-        <div className="flex items-center gap-3 border-border border-b pb-2 font-sans text-muted-foreground text-sm print:hidden">
+        <div className="border-border text-muted-foreground flex items-center gap-3 border-b pb-2 font-sans text-sm print:hidden">
           <span className="flex-1">{m.board_programme_past_meetings({ count: pastCount })}</span>
           <Button variant="ghost" size="sm" onClick={() => setShowPast(!showPast)} aria-expanded={!folded}>
             {folded ? m.board_programme_show_past() : m.board_programme_hide_past()}
@@ -397,14 +307,14 @@ export function ProgrammeView({
             !week.units.some(printed) && 'print:hidden',
           )}
         >
-          <h2 className="flex items-baseline gap-2 font-sans text-muted-foreground text-sm">
-            <span className="font-semibold text-base text-foreground">
+          <h2 className="text-muted-foreground flex items-baseline gap-2 font-sans text-sm">
+            <span className="text-foreground text-base font-semibold">
               {m.board_programme_week_of({ date: mondayLabel(week.monday, 'long') })}
             </span>
             {week.current && <span>{m.board_programme_this_week()}</span>}
           </h2>
           {week.current && attendance && (
-            <p className="-mt-3 font-sans text-muted-foreground text-sm">
+            <p className="text-muted-foreground -mt-3 font-sans text-sm">
               {m.board_programme_attendance({
                 meetings: attendanceLineItems(attendance, getLocale(), (day, total) =>
                   m.board_programme_attendance_item({ day, total }),

@@ -1,6 +1,7 @@
 import { Document, View } from '@react-pdf/renderer'
 import type { BoardLayout, BoardTypeface } from '~/features/display-board/model/board-appearance'
 import type { DynamicType } from '~/features/display-board/model/dynamic-document.type'
+import { ORGANIGRAM_LINE } from '~/features/display-board/model/organigram-sheet'
 import type { OrganigramNode } from '~/shared/domain/organigram.queries'
 import {
   type BandBlock,
@@ -25,14 +26,22 @@ import { ChartService, Line, makeOrganigramStyles, type OrganigramStyles, Post, 
 
 export type OrganigramLayout = BoardLayout<typeof DynamicType.Organigram>
 
-function Committee({ block, styles }: { block: CommitteeBlock; styles: OrganigramStyles }) {
+function Committee({
+  block,
+  styles,
+  labelHeight,
+}: {
+  block: CommitteeBlock
+  styles: OrganigramStyles
+  labelHeight: number
+}) {
   return (
     <View style={[styles.committee, boardPdfStyles.entryRule]} wrap={false}>
       <SheetText style={[styles.headingText, { marginBottom: 4 }]}>{sanitizeText(block.node.name)}</SheetText>
       <View style={styles.posts}>
         {block.posts.map(post => (
           <View key={post.id} style={styles.post}>
-            <Post post={post} styles={styles} />
+            <Post post={post} styles={styles} labelHeight={labelHeight} />
           </View>
         ))}
       </View>
@@ -59,10 +68,12 @@ function Chart({
   committee,
   sections,
   styles,
+  labelHeight,
 }: {
   committee: CommitteeBlock
   sections: { under: string; bands: BandBlock[] }[]
   styles: OrganigramStyles
+  labelHeight: number
 }) {
   return (
     <View style={[styles.section, boardPdfStyles.entryRule]}>
@@ -75,7 +86,7 @@ function Chart({
           return (
             <View key={post.id} style={styles.chartColumn}>
               <View style={styles.chartHead} wrap={false}>
-                <Post post={post} styles={styles} />
+                <Post post={post} styles={styles} labelHeight={labelHeight} />
               </View>
               {branch &&
                 bandEntries(branch.bands).map(({ node, rows }) => (
@@ -98,11 +109,13 @@ export function OrganigramDocument({
   typeface,
   accentColor,
   size,
+  labelLines,
 }: {
   tree: OrganigramNode[]
   layout: OrganigramLayout
-  /** The text size, from `organigramSheetSize`. */
+  /** The text size and the label lines, from `fitOrganigramSheet`. */
   size: number
+  labelLines: number
   title: string
   congregationName: string
   asOf: string
@@ -110,6 +123,7 @@ export function OrganigramDocument({
   accentColor: string
 }) {
   const styles = makeOrganigramStyles(size)
+  const labelHeight = labelLines * size * ORGANIGRAM_LINE
   const { rosters, committee, sections, legacy } = groupLayout(toLayout(tree))
   // In the chart, the posts' own branches sit in their columns; every other section follows.
   const postNames = new Set(layout === 'chart' && committee ? committee.posts.map(post => post.name) : [])
@@ -130,9 +144,9 @@ export function OrganigramDocument({
 
         {committee &&
           (layout === 'chart' ? (
-            <Chart committee={committee} sections={sections} styles={styles} />
+            <Chart committee={committee} sections={sections} styles={styles} labelHeight={labelHeight} />
           ) : (
-            <Committee block={committee} styles={styles} />
+            <Committee block={committee} styles={styles} labelHeight={labelHeight} />
           ))}
 
         {remaining.map(section => (

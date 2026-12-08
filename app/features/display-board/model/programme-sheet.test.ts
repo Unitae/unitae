@@ -4,22 +4,16 @@ import {
   durationText,
   formatMeetingDate,
   frenchSpacing,
-  leaderLayout,
   memberRuns,
   programmeUnits,
   serviceGroups,
   serviceRuns,
   topicRuns,
+  topicText,
   trackLabel,
   UNASSIGNED,
 } from './programme-sheet'
 import type { ProgrammeSheetEvent, ProgrammeSheetPart } from './programme-sheet.type'
-import type { TextMeasurer } from './sheet-text'
-
-const measurer: TextMeasurer = {
-  width: (text, weight) => text.length * (weight === 'bold' ? 0.58 : 0.5),
-  baseline: 0.935,
-}
 
 function part(overrides: Partial<ProgrammeSheetPart> = {}): ProgrammeSheetPart {
   return {
@@ -42,11 +36,11 @@ describe('the programme lines', () => {
     expect(frenchSpacing('« Restez éveillés ? »')).toBe('« Restez éveillés ? »')
   })
 
-  it('ties the duration to the topic’s last word', () => {
+  it('prints the duration as its own column text, the topic alone on the line', () => {
     const talk = part({ topic: '« Restez éveillés »', durationMin: 10 })
 
-    expect(durationText(talk)).toBe(' 10 min')
-    expect(topicRuns(talk)).toEqual([{ text: '« Restez éveillés » 10 min', weight: 'regular' }])
+    expect(durationText(talk)).toBe('10 min')
+    expect(topicRuns(talk)).toEqual([{ text: topicText(talk), weight: 'regular' }])
   })
 
   it('prints the part’s name when it has no topic', () => {
@@ -82,30 +76,6 @@ describe('the programme lines', () => {
     expect(formatMeetingDate(new Date('2026-10-06T23:30:00Z'), 'Europe/Paris')).toBe('Mercredi 7 octobre')
     expect(formatMeetingDate(new Date('2026-10-06T14:00:00Z'), 'Pacific/Noumea')).toBe('Mercredi 7 octobre')
     expect(formatMeetingDate(new Date('2026-10-06T14:00:00Z'), 'Europe/Paris')).toBe('Mardi 6 octobre')
-  })
-})
-
-describe('leaderLayout', () => {
-  const who = [{ text: 'Luc RICHARD', weight: 'regular' as const }]
-
-  it('keeps a part and its assignee on one line when they fit', () => {
-    const layout = leaderLayout([{ text: 'Perles spirituelles', weight: 'regular' }], who, 500, measurer, 10)
-
-    expect(layout.leftLines).toBeNull()
-    expect(layout.leftEnd).toBe(95)
-    expect(layout.rightStart).toBe(55)
-  })
-
-  it('wraps a long part in what the assignee leaves it, the leader on its last line', () => {
-    const topic = [
-      { text: '« Peut-on vraiment faire confiance à la Bible aujourd’hui ? » 30 min', weight: 'regular' as const },
-    ]
-
-    const layout = leaderLayout(topic, who, 300, measurer, 10)
-
-    expect(layout.leftLines?.length).toBeGreaterThan(1)
-    expect(layout.leftLines?.join(' ')).toBe(topic[0].text)
-    expect(layout.leftEnd).toBeLessThan(layout.leftBox ?? 0)
   })
 })
 
