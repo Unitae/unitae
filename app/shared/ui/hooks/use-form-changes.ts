@@ -28,12 +28,20 @@ export function useFormChanges(count: CountChanges = countChangedFields) {
     // Typing fires input events. Everything else React or Radix writes into the form — hidden inputs, entries
     // added or removed, a checkbox's state, a choice made in a menu portaled outside the form — shows up as a
     // DOM mutation. Counted on the next task, once those writes have settled.
+    // What the form held when it was last looked at: a write that leaves the entries as they were is not a change, and
+    // answering it with a render (which writes again) looped without end once the person had interacted.
+    const entriesOf = (data: FormData) => JSON.stringify(Array.from(data.entries()))
+    let seen = entriesOf(initial)
     let timer: ReturnType<typeof setTimeout> | undefined
     const later = () => {
       clearTimeout(timer)
       timer = setTimeout(() => {
-        if (interacted) setChanges(count(initial, new FormData(form)))
-        else initial = new FormData(form)
+        const now = new FormData(form)
+        const entries = entriesOf(now)
+        if (entries === seen) return
+        seen = entries
+        if (interacted) setChanges(count(initial, now))
+        else initial = now
       }, 0)
     }
     const interact = () => {
