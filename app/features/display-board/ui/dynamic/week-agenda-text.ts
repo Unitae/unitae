@@ -4,6 +4,7 @@ import { weekdayHeading } from '~/features/display-board/model/week-agenda-dates
 import type { WeekHolderLine } from '~/features/display-board/model/week-agenda-names'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
+import { stripDiacritics } from '~/shared/utils/strip-diacritics'
 
 // What the « Agenda hebdomadaire » writes, once for the screen and the printed sheet: a cell's time and answers, its
 // format, who holds its tasks, and the changes to come under the grid. The screen adds its marks on top.
@@ -50,10 +51,24 @@ export function legendLines(): { format: WeekFormat; text: string }[] {
   ]
 }
 
+/**
+ * The answers a cell prints, without a value that only repeats its format's word (« Visioconférence » on a videoconference):
+ * the word is printed once, by the format. Case and accents do not count.
+ */
+export function displayedLines(lines: string[], format: WeekFormat | null): string[] {
+  if (format == null) return lines
+  const word = foldText(formatWord(format))
+  return lines.filter(line => foldText(line) !== word)
+}
+
+function foldText(text: string): string {
+  return stripDiacritics(text).replace(/\s+/g, ' ').trim()
+}
+
 /** The lines a detail prints in a list: its time, its answers, then its format's word in lower case. */
 export function detailLine(time: string | null, lines: string[], format: WeekFormat | null): string {
   const word = format == null ? null : formatWord(format).toLocaleLowerCase(getLocale())
-  return [time, ...lines, word].filter(part => part != null && part !== '').join(', ')
+  return [time, ...displayedLines(lines, format), word].filter(part => part != null && part !== '').join(', ')
 }
 
 /** A task's holder on a line: its name, « À pourvoir » for an open task the reader may fill (screen only), else a dash. */

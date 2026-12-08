@@ -7,6 +7,7 @@ import { WEEK_DAY_WIDTH } from '~/features/display-board/model/week-agenda-sheet
 import {
   changeText,
   commonDetail,
+  displayedLines,
   formatWord,
   holderLineText,
   legendLines,
@@ -86,7 +87,7 @@ function Entry({ entry, color, styles }: { entry: WeekCellEntry; color: string; 
         {entry.common != null ? (
           <>
             {entry.common.time && <SheetText style={styles.line}>{entry.common.time}</SheetText>}
-            {entry.common.lines.map(line => (
+            {displayedLines(entry.common.lines, entry.common.format).map(line => (
               <SheetText key={line} style={styles.line}>
                 {sanitizeText(line)}
               </SheetText>
@@ -107,7 +108,7 @@ function Entry({ entry, color, styles }: { entry: WeekCellEntry; color: string; 
     <View style={styles.entry}>
       {entry.title && <SheetText style={styles.line}>{sanitizeText(entry.title)}</SheetText>}
       {entry.time && <SheetText style={styles.time}>{entry.time}</SheetText>}
-      {entry.lines.map(line => (
+      {displayedLines(entry.lines, entry.format).map(line => (
         <SheetText key={line} style={styles.line}>
           {sanitizeText(line)}
         </SheetText>

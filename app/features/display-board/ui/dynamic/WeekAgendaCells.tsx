@@ -1,7 +1,7 @@
 import type { WeekCellEntry, WeekDetail, WeekFormat, WeekGroupDetail } from '~/features/display-board/model/week-agenda'
 import * as m from '~/i18n/paraglide/messages'
 import { cn } from '~/shared/utils/utils'
-import { formatWord, holderLineText, type WeekReading } from './week-agenda-text'
+import { displayedLines, formatWord, holderLineText, type WeekReading } from './week-agenda-text'
 
 // One cell of the « Agenda hebdomadaire » on the screen: the time, the answers, the format (a mark and its word), then who
 // holds each task. The « Par groupe » cell lists the groups of its slot. The changes to come are listed under the grid,
@@ -48,7 +48,7 @@ function DetailBody({
 }) {
   return (
     <>
-      {detail.lines.map(line => (
+      {displayedLines(detail.lines, detail.format).map(line => (
         <p key={line} className="m-0">
           {line}
         </p>
