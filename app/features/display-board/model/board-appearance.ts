@@ -43,16 +43,98 @@ export const BOARD_LAYOUTS = {
 
 export type BoardLayout<T extends DynamicType = DynamicType> = (typeof BOARD_LAYOUTS)[T][number]
 
+// Layout options: curated variants of how a sheet is arranged, never of what it says. Each option is
+// stored under `options` in the appearance, and a document keeps only the ones its type offers. The
+// sheets read them as they are added; a missing or unknown value reads as its default.
+
+/** Every layout option, with the values it may take. The first value of each list is not its default. */
+export const LAYOUT_OPTION_CHOICES = {
+  emptyCells: ['white', 'grey'],
+  dayColumn: ['plain', 'band'],
+  header: ['rule', 'band'],
+  shape: ['auto', 'headings', 'compact'],
+  dateBlock: ['below', 'left'],
+  dates: ['text', 'chips'],
+} as const
+
+export type LayoutOptionKey = keyof typeof LAYOUT_OPTION_CHOICES
+export type LayoutOptionValue<K extends LayoutOptionKey = LayoutOptionKey> = (typeof LAYOUT_OPTION_CHOICES)[K][number]
+
+export const LAYOUT_OPTION_DEFAULTS: { [K in LayoutOptionKey]: LayoutOptionValue<K> } = {
+  emptyCells: 'white',
+  dayColumn: 'plain',
+  header: 'rule',
+  shape: 'auto',
+  dateBlock: 'below',
+  dates: 'text',
+}
+
+/** The layout options each document type offers, in the order its form shows them. */
+export const BOARD_LAYOUT_OPTIONS = {
+  [DynamicType.PublisherGroups]: [],
+  [DynamicType.Organigram]: [],
+  [DynamicType.Pioneers]: [],
+  [DynamicType.Programme]: [],
+  [DynamicType.EventsList]: ['shape', 'dateBlock'],
+  [DynamicType.Table]: ['dates'],
+  [DynamicType.Week]: ['emptyCells', 'dayColumn', 'header'],
+} as const satisfies Record<DynamicType, readonly LayoutOptionKey[]>
+
+/**
+ * The options a document of type `T` carries: exactly those its type offers. For the type as a whole (a sheet that
+ * does not know which), each may be missing: read it with its default, `LAYOUT_OPTION_DEFAULTS`.
+ */
+export type LayoutOptions<T extends DynamicType = DynamicType> = DynamicType extends T
+  ? Partial<{ [K in LayoutOptionKey]: LayoutOptionValue<K> }>
+  : { [K in (typeof BOARD_LAYOUT_OPTIONS)[T][number]]: LayoutOptionValue<K> }
+
 export interface BoardAppearance<T extends DynamicType = DynamicType> {
   typeface: BoardTypeface
   accent: BoardAccent
   layout: BoardLayout<T>
+  options: LayoutOptions<T>
 }
 
+/**
+ * The appearance a document reads with when its stored one leaves a choice out: Fira Sans, the
+ * typeface every document had before it could be chosen. Read only, never the default of a new document.
+ */
 export function defaultAppearance<T extends DynamicType>(type: T): BoardAppearance<T> {
-  return { typeface: 'fira', accent: 'teal', layout: BOARD_LAYOUTS[type][0] }
+  return { typeface: 'fira', accent: 'teal', layout: BOARD_LAYOUTS[type][0], options: defaultLayoutOptions(type) }
+}
+
+/** The appearance a new document starts from: Atkinson Hyperlegible, which reads best at a distance. */
+export function newDocumentAppearance<T extends DynamicType>(type: T): BoardAppearance<T> {
+  return { ...defaultAppearance(type), typeface: 'atkinson' }
+}
+
+export function defaultLayoutOptions<T extends DynamicType>(type: T): LayoutOptions<T> {
+  const entries = (BOARD_LAYOUT_OPTIONS[type] as readonly LayoutOptionKey[]).map(key => [
+    key,
+    LAYOUT_OPTION_DEFAULTS[key],
+  ])
+  return Object.fromEntries(entries) as LayoutOptions<T>
 }
 
 export function isBoardLayout<T extends DynamicType>(type: T, layout: unknown): layout is BoardLayout<T> {
   return (BOARD_LAYOUTS[type] as readonly unknown[]).includes(layout)
+}
+
+/** Whether a value is one of the choices of a layout option. */
+export function isLayoutOptionValue<K extends LayoutOptionKey>(key: K, value: unknown): value is LayoutOptionValue<K> {
+  return (LAYOUT_OPTION_CHOICES[key] as readonly unknown[]).includes(value)
+}
+
+/**
+ * The appearance as flat query parameters, for a preview's address: `typeface`, `accent`, `layout`, then each
+ * layout option of its type by its key. Read back by `readAppearanceOverride`.
+ */
+export function appearanceParams(appearance: BoardAppearance): Record<string, string> {
+  const options = Object.entries(appearance.options as Record<string, string>)
+  return {
+    typeface: appearance.typeface,
+    accent: appearance.accent,
+    layout: appearance.layout,
+    ...Object.fromEntries(options),
+  }
 }

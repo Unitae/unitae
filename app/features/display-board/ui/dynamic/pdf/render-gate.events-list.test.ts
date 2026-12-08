@@ -89,7 +89,10 @@ describe.each(BOARD_TYPEFACES)('the events list in %s', typeface => {
       const events = eventsOf(4)
       const plan = planFor(events)
 
-      const pages = await renderSheet({ type: DynamicType.EventsList, plan }, { typeface, accent: 'plum', layout })
+      const pages = await renderSheet(
+        { type: DynamicType.EventsList, plan },
+        { typeface, options: {}, accent: 'plum', layout },
+      )
 
       expect(pages).toHaveLength(1)
       expectPrinted(
@@ -106,7 +109,10 @@ describe.each(BOARD_TYPEFACES)('the events list in %s', typeface => {
       const events = eventsOf(40)
       const plan = planFor(events)
 
-      const pages = await renderSheet({ type: DynamicType.EventsList, plan }, { typeface, accent: 'plum', layout })
+      const pages = await renderSheet(
+        { type: DynamicType.EventsList, plan },
+        { typeface, options: {}, accent: 'plum', layout },
+      )
 
       expect(pages.length).toBeGreaterThan(1)
       expectPrinted(

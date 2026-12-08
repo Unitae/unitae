@@ -29,7 +29,10 @@ async function print(
   layout: (typeof BOARD_LAYOUTS)['publisher-groups'][number],
   typeface: (typeof BOARD_TYPEFACES)[number],
 ) {
-  const pages = await renderSheet({ type: DynamicType.PublisherGroups, groups }, { typeface, accent: 'teal', layout })
+  const pages = await renderSheet(
+    { type: DynamicType.PublisherGroups, groups },
+    { typeface, options: {}, accent: 'teal', layout },
+  )
   const plan = fitGroupsSheet(layout, groups, await loadBoardPdfTypeface(typeface))
   return { pages, plan }
 }

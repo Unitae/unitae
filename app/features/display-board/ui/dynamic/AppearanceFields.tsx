@@ -1,12 +1,16 @@
 import {
   BOARD_ACCENT_COLOR,
   BOARD_ACCENTS,
+  BOARD_LAYOUT_OPTIONS,
   BOARD_LAYOUTS,
   BOARD_TYPEFACES,
   type BoardAccent,
   type BoardAppearance,
   type BoardLayout,
   type BoardTypeface,
+  LAYOUT_OPTION_CHOICES,
+  LAYOUT_OPTION_DEFAULTS,
+  type LayoutOptionKey,
 } from '~/features/display-board/model/board-appearance'
 import type { DynamicType } from '~/features/display-board/model/dynamic-document.type'
 import * as m from '~/i18n/paraglide/messages'
@@ -50,6 +54,44 @@ const LAYOUT_TEXT: Partial<Record<`${DynamicType}:${BoardLayout}`, [() => string
   'organigram:chart': [m.board_appearance_layout_organigram_chart, m.board_appearance_layout_organigram_chart_hint],
   'pioneers:sections': [m.board_appearance_layout_pioneers_sections, m.board_appearance_layout_pioneers_sections_hint],
   'pioneers:columns': [m.board_appearance_layout_pioneers_columns, m.board_appearance_layout_pioneers_columns_hint],
+}
+
+const OPTION_LABEL: Record<LayoutOptionKey, () => string> = {
+  emptyCells: m.board_layout_empty_cells_label,
+  dayColumn: m.board_layout_day_column_label,
+  header: m.board_layout_header_label,
+  shape: m.board_layout_shape_label,
+  dateBlock: m.board_layout_date_block_label,
+  dates: m.board_layout_dates_label,
+}
+
+/** Each choice of each layout option, with its hint: the curated variants of the sheet, never of its text. */
+const OPTION_CHOICE: Record<LayoutOptionKey, Record<string, [() => string, () => string]>> = {
+  emptyCells: {
+    white: [m.board_layout_empty_cells_white, m.board_layout_empty_cells_white_hint],
+    grey: [m.board_layout_empty_cells_grey, m.board_layout_empty_cells_grey_hint],
+  },
+  dayColumn: {
+    plain: [m.board_layout_day_column_plain, m.board_layout_day_column_plain_hint],
+    band: [m.board_layout_day_column_band, m.board_layout_day_column_band_hint],
+  },
+  header: {
+    rule: [m.board_layout_header_rule, m.board_layout_header_rule_hint],
+    band: [m.board_layout_header_band, m.board_layout_header_band_hint],
+  },
+  shape: {
+    auto: [m.board_layout_shape_auto, m.board_layout_shape_auto_hint],
+    headings: [m.board_layout_shape_headings, m.board_layout_shape_headings_hint],
+    compact: [m.board_layout_shape_compact, m.board_layout_shape_compact_hint],
+  },
+  dateBlock: {
+    below: [m.board_layout_date_block_below, m.board_layout_date_block_below_hint],
+    left: [m.board_layout_date_block_left, m.board_layout_date_block_left_hint],
+  },
+  dates: {
+    text: [m.board_layout_dates_text, m.board_layout_dates_text_hint],
+    chips: [m.board_layout_dates_chips, m.board_layout_dates_chips_hint],
+  },
 }
 
 // An option is a card; the chosen one takes the primary colour's border.
@@ -134,6 +176,31 @@ export function AppearanceFields({ dynamicType, value, onChange }: AppearanceFie
           ))}
         </fieldset>
       </Field>
+
+      {/* The layout options of this type: each a curated variant, submitted as `appearance.options.*`. */}
+      {(BOARD_LAYOUT_OPTIONS[dynamicType] as readonly LayoutOptionKey[]).map(key => (
+        <Field key={key} label={OPTION_LABEL[key]()}>
+          <RadioGroup
+            name={`appearance.options.${key}`}
+            value={String(value.options[key] ?? LAYOUT_OPTION_DEFAULTS[key])}
+            onValueChange={choice => set({ options: { ...value.options, [key]: choice } } as Partial<BoardAppearance>)}
+            className="grid gap-3 sm:grid-cols-3"
+          >
+            {LAYOUT_OPTION_CHOICES[key].map(choice => {
+              const [label, hint] = OPTION_CHOICE[key][choice]
+              return (
+                <Label key={choice} htmlFor={`appearance-${key}-${choice}`} className={OPTION}>
+                  <span className="flex items-center gap-2">
+                    <RadioGroupItem value={choice} id={`appearance-${key}-${choice}`} />
+                    <span className="font-medium text-sm">{label()}</span>
+                  </span>
+                  <span className="text-muted-foreground text-xs">{hint()}</span>
+                </Label>
+              )
+            })}
+          </RadioGroup>
+        </Field>
+      ))}
 
       {/* The programme has a single layout: nothing to choose, but it still submits. */}
       {layouts.length > 1 ? (

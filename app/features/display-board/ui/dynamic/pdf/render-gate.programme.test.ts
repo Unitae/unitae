@@ -52,7 +52,7 @@ describe.each(BOARD_TYPEFACES)('the programme in %s', typeface => {
   it('prints every meeting once and everyone on it, the leaders drawn', async () => {
     const events = programmeEvents()
 
-    const pages = await renderSheet(programme(events), { typeface, accent: 'wine', layout: 'list' })
+    const pages = await renderSheet(programme(events), { typeface, options: {}, accent: 'wine', layout: 'list' })
 
     for (const event of events) expect(countPrinted(pages, formatMeetingDate(event.startDate, 'Europe/Paris'))).toBe(1)
     expectPrinted(pages, programmeNames(events))
@@ -62,7 +62,7 @@ describe.each(BOARD_TYPEFACES)('the programme in %s', typeface => {
   })
 
   it('never starts a line with a duration', async () => {
-    const pages = await renderSheet(programme(), { typeface, accent: 'wine', layout: 'list' })
+    const pages = await renderSheet(programme(), { typeface, options: {}, accent: 'wine', layout: 'list' })
 
     expect(lineStarts(pages).filter(start => DURATION_FIRST.test(start))).toEqual([])
     // The talk too long for one line with its speaker wraps, and keeps its duration on its title.
@@ -73,7 +73,7 @@ describe.each(BOARD_TYPEFACES)('the programme in %s', typeface => {
 describe('a sheet rendered after others in the same process', () => {
   it('prints exactly what it printed first', async () => {
     const shape = (pages: PdfPage[]) => pages.map(page => page.items.map(item => [item.str, Math.round(item.width)]))
-    const appearance = { typeface: 'fira', accent: 'teal', layout: 'list' } as const
+    const appearance = { typeface: 'fira', accent: 'teal', layout: 'list', options: {} } as const
 
     const first = await renderSheet(programme(), appearance)
     await renderSheet(
@@ -113,6 +113,7 @@ describe('the typefaces', () => {
         typeface: 'atkinson',
         accent: 'teal',
         layout: 'directory',
+        options: {},
       },
     )
 

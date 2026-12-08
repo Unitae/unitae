@@ -1,3 +1,4 @@
+import { newDocumentAppearance } from '~/features/display-board/model/board-appearance'
 import { isDynamicType } from '~/features/display-board/model/dynamic-document.type'
 import { type AppearanceInput, appearanceFor } from '~/features/display-board/schemas/appearance.schema'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
@@ -296,8 +297,14 @@ export async function createDynamicDocument(
       ...fields,
       dynamicConfig: dynamicConfig ?? undefined,
       visibleFrom: visibleFrom === undefined ? new Date() : visibleFrom,
-      ...(appearance && isDynamicType(fields.dynamicType)
-        ? { appearance: { ...appearanceFor(fields.dynamicType, appearance) } }
+      ...(isDynamicType(fields.dynamicType)
+        ? {
+            appearance: {
+              ...(appearance
+                ? appearanceFor(fields.dynamicType, appearance)
+                : newDocumentAppearance(fields.dynamicType)),
+            },
+          }
         : {}),
     },
   })

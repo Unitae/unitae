@@ -1,4 +1,5 @@
 import type { Prisma } from '~/database/generated/client'
+import { newDocumentAppearance } from '~/features/display-board/model/board-appearance'
 import { DynamicType, isDynamicType } from '~/features/display-board/model/dynamic-document.type'
 import { initialSelection, selectionConfig } from '~/features/display-board/model/programme-selection'
 import { parseAppearance } from '~/features/display-board/schemas/appearance.schema'
@@ -183,7 +184,8 @@ export async function loadDynamicForm(
 
   return {
     document,
-    appearance: parseAppearance(type, existing?.appearance ?? null),
+    // A stored appearance reads as it was saved; a new document starts from the new-document default.
+    appearance: existing ? parseAppearance(type, existing.appearance) : newDocumentAppearance(type),
     sections,
     templates,
     kinds,

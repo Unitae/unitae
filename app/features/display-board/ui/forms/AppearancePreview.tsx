@@ -1,6 +1,10 @@
 import { SegmentedControl } from '@unitae/ui'
 import { type CSSProperties, useEffect, useState } from 'react'
-import { BOARD_ACCENT_COLOR, type BoardAppearance } from '~/features/display-board/model/board-appearance'
+import {
+  appearanceParams,
+  BOARD_ACCENT_COLOR,
+  type BoardAppearance,
+} from '~/features/display-board/model/board-appearance'
 import type { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
 import { BoardMasthead } from '~/features/display-board/ui/dynamic/BoardMasthead'
 import { BOARD_WEB_FONT_STACK } from '~/features/display-board/ui/dynamic/board-web-fonts'
@@ -50,7 +54,7 @@ export function AppearancePreview({
   const [view, setView] = useState<'screen' | 'pdf'>('screen')
   // Only the sheet waits for the choices to settle: switching to it asks at once for what is chosen.
   const settled = useSettled(appearance, view === 'pdf' ? 600 : 0)
-  const sheetUrl = pdfUrl && `${pdfUrl}?${new URLSearchParams({ ...settled }).toString()}`
+  const sheetUrl = pdfUrl && `${pdfUrl}?${new URLSearchParams(appearanceParams(settled)).toString()}`
 
   return (
     <aside aria-label={m.board_preview_title()} className="flex flex-col gap-3">

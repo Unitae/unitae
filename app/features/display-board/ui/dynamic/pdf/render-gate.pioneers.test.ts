@@ -33,7 +33,7 @@ describe.each(BOARD_TYPEFACES)('the pioneers sheet in %s', typeface => {
     ] as const)('holds %s on one page, every name printed', async (_, [permanent, special, auxiliary]) => {
       const pioneers = pioneerList(permanent, special, auxiliary)
 
-      const appearance = { typeface, accent: 'plum', layout } as const
+      const appearance = { typeface, accent: 'plum', layout, options: {} } as const
       const pages = await renderSheet({ type: DynamicType.Pioneers, pioneers }, appearance, { asOf: SEPTEMBER })
       const month = auxiliaryMonthLabel(SEPTEMBER, SHEET_TIMEZONE)
       const plan = fitPioneersSheet(layout, pioneers, await loadBoardPdfTypeface(typeface), month)

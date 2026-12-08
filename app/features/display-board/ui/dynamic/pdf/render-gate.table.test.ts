@@ -85,7 +85,10 @@ describe.each(BOARD_TYPEFACES)('the table in %s', typeface => {
       const events = weeksOf(3, 'duties')
       const plan = planFor(events, 'duties')
 
-      const pages = await renderSheet({ type: DynamicType.Table, plan }, { typeface, accent: 'teal', layout })
+      const pages = await renderSheet(
+        { type: DynamicType.Table, plan },
+        { typeface, options: {}, accent: 'teal', layout },
+      )
 
       expect(pages).toHaveLength(1)
       expectPrinted(pages, ['Groupe chargé', 'Accueil', 'Parking', 'CENTRE', 'Anna MARTIN', 'Autre congrégation'])
@@ -100,7 +103,10 @@ describe.each(BOARD_TYPEFACES)('the table in %s', typeface => {
       const events = weeksOf(40, 'duties')
       const plan = planFor(events, 'duties')
 
-      const pages = await renderSheet({ type: DynamicType.Table, plan }, { typeface, accent: 'teal', layout })
+      const pages = await renderSheet(
+        { type: DynamicType.Table, plan },
+        { typeface, options: {}, accent: 'teal', layout },
+      )
 
       expect(pages.length).toBeGreaterThan(1)
       expectPrinted(pages, ['Accueil', 'Parking', 'Autre congrégation'])
@@ -112,7 +118,10 @@ describe.each(BOARD_TYPEFACES)('the table in %s', typeface => {
       const events = weeksOf(4, 'groups')
       const plan = planFor(events, 'groups')
 
-      const pages = await renderSheet({ type: DynamicType.Table, plan }, { typeface, accent: 'teal', layout })
+      const pages = await renderSheet(
+        { type: DynamicType.Table, plan },
+        { typeface, options: {}, accent: 'teal', layout },
+      )
 
       expect(pages).toHaveLength(1)
       expectPrinted(pages, ['Point 1 · Centre', 'Point 8 · Vallée'])
@@ -124,7 +133,10 @@ describe.each(BOARD_TYPEFACES)('the table in %s', typeface => {
       const events = weeksOf(3, 'groups')
       const plan = planFor(events, 'groups')
 
-      const pages = await renderSheet({ type: DynamicType.Table, plan }, { typeface, accent: 'teal', layout })
+      const pages = await renderSheet(
+        { type: DynamicType.Table, plan },
+        { typeface, options: {}, accent: 'teal', layout },
+      )
 
       expect(pages).toHaveLength(1)
       expectPrinted(pages, ['Point 9 · Plaine', 'Point 10 · Rivière'])

@@ -83,7 +83,7 @@ describe.each(BOARD_TYPEFACES)('the weekly agenda in %s', typeface => {
 
       const pages = await renderSheet(
         { type: DynamicType.Week, plan, today: TODAY, text: 'Visioconférence : lien publié.' },
-        { typeface, accent: 'teal', layout },
+        { typeface, options: {}, accent: 'teal', layout },
       )
 
       expect(pages).toHaveLength(1)

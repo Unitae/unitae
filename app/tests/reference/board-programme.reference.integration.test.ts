@@ -85,7 +85,7 @@ describe.each(DOCUMENTS)('the programme document « %s »', name => {
     // reference does not depend on it, until services carry an order of their own.
     const pages = await renderSheet(
       withServicesByName(data) as BoardSheetData,
-      { typeface: 'fira', accent: 'teal', layout: 'list' },
+      { typeface: 'fira', options: {}, accent: 'teal', layout: 'list' },
       { asOf: REFERENCE_NOW },
     )
 

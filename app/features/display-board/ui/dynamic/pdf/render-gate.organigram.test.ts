@@ -25,7 +25,10 @@ describe.each(BOARD_TYPEFACES)('the organigram in %s', typeface => {
     it('holds the standard chart on one page, everyone printed', async () => {
       const tree = organigramTree()
 
-      const pages = await renderSheet({ type: DynamicType.Organigram, tree }, { typeface, accent: 'indigo', layout })
+      const pages = await renderSheet(
+        { type: DynamicType.Organigram, tree },
+        { typeface, options: {}, accent: 'indigo', layout },
+      )
 
       expect(pages).toHaveLength(1)
       expectPrinted(pages, printedPeople(tree))
@@ -36,7 +39,10 @@ describe.each(BOARD_TYPEFACES)('the organigram in %s', typeface => {
     it('runs a large congregation over the pages it needs rather than lose anyone', async () => {
       const tree = organigramTree(3)
 
-      const pages = await renderSheet({ type: DynamicType.Organigram, tree }, { typeface, accent: 'black', layout })
+      const pages = await renderSheet(
+        { type: DynamicType.Organigram, tree },
+        { typeface, options: {}, accent: 'black', layout },
+      )
 
       expectPrinted(pages, printedPeople(tree))
       expectInsideMargins(pages)
