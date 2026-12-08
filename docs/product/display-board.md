@@ -139,7 +139,7 @@ Dynamic documents support the same visibility, highlighting, ordering, and secti
 
 Each dynamic document has its own look, chosen on its edit page and applied both on the board screen and in its PDF:
 
-- **Typeface** — Fira Sans, Atkinson Hyperlegible (designed for readers with low vision) or Source Serif.
+- **Typeface** — Atkinson Hyperlegible (designed for readers with low vision, the default of a new document), Fira Sans or Source Serif.
 - **Accent colour** — one of nine colours for the labels (responsable, adjoint, posts). Each reads at 4.5:1 or better on white and prints as a mid grey in black and white.
 - **Layout** — from the document's own list:
   - Field service groups: _directory_ (two columns of groups), _columns_ (one column per group, landscape) or _bands_ (one band per group, its people across three columns). The responsable and the adjoint appear in the group's head only, never again in its list.
@@ -148,7 +148,11 @@ Each dynamic document has its own look, chosen on its edit page and applied both
   - Programmes have a single layout.
   - Event list, table and weekly agenda have a single layout each; their options are described below.
 
-The choices are curated so every combination stays legible pinned up and printed: there is no free colour, size or font. A document never given a look uses Fira Sans, teal and its first layout.
+- **Layout options** — curated variants of the same information, never of its text, each with a default: the agenda has its empty cells (white or light grey), its day column (plain or band) and its header (rule or band); the event list has its shape (automatic, major headings, compact) and its date block (under the title or on the left); the table has its dates (as text or as chips). They are stored with the document; the sheets read them as they are laid out.
+
+The choices are curated so every combination stays legible pinned up and printed: there is no free colour, size or font. A document with no stored look reads as Fira Sans, teal and its first layout; a new document starts in Atkinson Hyperlegible.
+
+The form previews the document with the choices not yet saved: the screen at the width of its column, « Voir en grand » for the full width. The PDF tab prints the saved content, with the look chosen in the form.
 
 ### Printable sheets
 
