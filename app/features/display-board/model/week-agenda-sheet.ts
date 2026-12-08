@@ -124,3 +124,19 @@ export function weekSheetPages(plan: WeekPlan, tail: WeekSheetTail, size: number
 export function fitWeekSheetSize(plan: WeekPlan, tail: WeekSheetTail, measurer: TextMeasurer): number {
   return fewestPagesSize(size => weekSheetPages(plan, tail, size, measurer), AUTO_FIT_SIZES)
 }
+
+/** The layout options of the week sheet, on paper and on screen: each shades or bands one part, never changes what it says. */
+export interface WeekLayout {
+  emptyCells: 'white' | 'grey'
+  dayColumn: 'plain' | 'band'
+  header: 'rule' | 'band'
+}
+
+/** The layout a stored appearance reads, each option at its default when it is missing or unknown. */
+export function weekLayoutOf(options: Partial<Record<string, unknown>> | null | undefined): WeekLayout {
+  return {
+    emptyCells: options?.emptyCells === 'grey' ? 'grey' : 'white',
+    dayColumn: options?.dayColumn === 'band' ? 'band' : 'plain',
+    header: options?.header === 'band' ? 'band' : 'rule',
+  }
+}

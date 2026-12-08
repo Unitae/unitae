@@ -3,6 +3,7 @@ import type { BoardTypeface } from '~/features/display-board/model/board-appeara
 import { textBlockOf } from '~/features/display-board/model/events-list-sheet'
 import type { WeekCellEntry, WeekDay, WeekFormat, WeekPart, WeekPlan } from '~/features/display-board/model/week-agenda'
 import { type WeekDateLabels, weekDateLabels, weekdayHeading } from '~/features/display-board/model/week-agenda-dates'
+import type { WeekLayout } from '~/features/display-board/model/week-agenda-sheet'
 import { WEEK_DAY_WIDTH } from '~/features/display-board/model/week-agenda-sheet'
 import {
   changeText,
@@ -24,12 +25,6 @@ import { BOARD_PDF_MUTED, BoardPdfMasthead, BoardPdfPage, SheetText } from './bo
 // the header in the accent (white text). Its text size is fitted by week-agenda-sheet.
 
 const EMPTY_GREY = '#e9ebee'
-
-export interface WeekLayout {
-  emptyCells: 'white' | 'grey'
-  dayColumn: 'plain' | 'band'
-  header: 'rule' | 'band'
-}
 
 /** The sizes a size step derives from the text size: the body, the small print and the day names. */
 function makeStyles(size: number) {

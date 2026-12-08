@@ -26,7 +26,7 @@ import { fitGroupsSheet, type SheetPublisherGroup } from '~/features/display-boa
 import type { TablePlan } from '~/features/display-board/model/table-sheet'
 import type { WeekPlan } from '~/features/display-board/model/week-agenda'
 import { weekDateLabels } from '~/features/display-board/model/week-agenda-dates'
-import { fitWeekSheetSize, type WeekSheetTail } from '~/features/display-board/model/week-agenda-sheet'
+import { fitWeekSheetSize, type WeekSheetTail, weekLayoutOf } from '~/features/display-board/model/week-agenda-sheet'
 import { loadBoardPdfTypeface } from '~/features/display-board/server/board-pdf-fonts.server'
 import * as m from '~/i18n/paraglide/messages'
 import { changeText, legendLines } from '~/features/display-board/ui/dynamic/week-agenda-text'
@@ -39,7 +39,7 @@ import { PioneersDocument } from './PioneersDocument'
 import { ProgrammeDocument } from './ProgrammeDocument'
 import { PublisherGroupsDocument } from './PublisherGroupsDocument'
 import { TableDocument } from './TableDocument'
-import { WeekAgendaDocument, type WeekLayout } from './WeekAgendaDocument'
+import { WeekAgendaDocument } from './WeekAgendaDocument'
 
 // The printable sheet of a dynamic document, in the look and layout chosen for it: loads its
 // typeface, measures with it where the sheet plans its own pages, and draws it.
@@ -69,16 +69,6 @@ export interface BoardSheetOptions {
   /** When the sheet is printed: « À jour au … », in the congregation's timezone. */
   asOf: Date
   timezone: string
-}
-
-/** The layout options of the week sheet, each at its default when the stored appearance leaves it out. */
-function weekLayoutOf(appearance: BoardAppearance): WeekLayout {
-  const options = appearance.options as Partial<Record<string, string>>
-  return {
-    emptyCells: options.emptyCells === 'grey' ? 'grey' : 'white',
-    dayColumn: options.dayColumn === 'band' ? 'band' : 'plain',
-    header: options.header === 'band' ? 'band' : 'rule',
-  }
 }
 
 /** The lines printed under the grid, as the sheet writes them (the changes, the legend, the text block). */
@@ -159,7 +149,7 @@ export async function buildBoardSheet(
           today={data.today}
           locale={getLocale()}
           text={data.text}
-          layout={weekLayoutOf(appearance)}
+          layout={weekLayoutOf(appearance.options as Partial<Record<string, string>>)}
           size={fitWeekSheetSize(data.plan, weekSheetTailOf(data), measurer)}
         />
       )

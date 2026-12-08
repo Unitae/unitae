@@ -62,7 +62,13 @@ function BoardBody({ data, status, appearance, title, congregationName, now, tim
       {status === 'pending' ? (
         <p className="text-faint m-0 text-sm">{m.board_preview_updating()}</p>
       ) : data ? (
-        <DynamicDocumentView data={data} layout={appearance.layout} now={now} timeZone={timeZone} />
+        <DynamicDocumentView
+          data={data}
+          layout={appearance.layout}
+          options={appearance.options as Partial<Record<string, string>>}
+          now={now}
+          timeZone={timeZone}
+        />
       ) : (
         <p className="text-muted-foreground m-0">{m.board_preview_no_data()}</p>
       )}
