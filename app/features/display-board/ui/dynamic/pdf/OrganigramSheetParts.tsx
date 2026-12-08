@@ -1,7 +1,9 @@
 import { StyleSheet, Text, View } from '@react-pdf/renderer'
 import {
   ORGANIGRAM_CHART_GAP,
+  ORGANIGRAM_LINE,
   ORGANIGRAM_NAME_GAP,
+  ORGANIGRAM_POST_GAP,
   ORGANIGRAM_ROSTER_GAP,
 } from '~/features/display-board/model/organigram-sheet'
 import type { OrganigramHolder, OrganigramNode } from '~/shared/domain/organigram.queries'
@@ -28,18 +30,19 @@ export function makeOrganigramStyles(s: number) {
     rosters: { flexDirection: 'row', gap: ORGANIGRAM_ROSTER_GAP, marginBottom: 14 },
     roster: { flex: 1 },
     heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 },
-    headingText: { fontSize: 1.25 * s, fontWeight: 'bold' },
-    count: { fontSize: s, color: BOARD_PDF_MUTED },
+    headingText: { fontSize: 1.25 * s, lineHeight: ORGANIGRAM_LINE, fontWeight: 'bold' },
+    count: { fontSize: s, lineHeight: ORGANIGRAM_LINE, color: BOARD_PDF_MUTED },
     names: { flexDirection: 'row', gap: ORGANIGRAM_NAME_GAP },
     nameColumn: { flex: 1 },
 
     committee: { marginBottom: 14 },
-    posts: { flexDirection: 'row', gap: 22, marginTop: 2 },
+    posts: { flexDirection: 'row', gap: ORGANIGRAM_POST_GAP, marginTop: 2 },
     post: { flex: 1 },
-    postName: { fontSize: 1.15 * s, lineHeight: 1.3 },
+    // The committee's names are one size, the same as its deputies'.
+    postName: { fontSize: s, lineHeight: ORGANIGRAM_LINE },
 
     section: { marginBottom: 14 },
-    sectionName: { fontSize: 1.45 * s, fontWeight: 'bold', marginBottom: 4 },
+    sectionName: { fontSize: 1.45 * s, lineHeight: ORGANIGRAM_LINE, fontWeight: 'bold', marginBottom: 4 },
 
     line: { flexDirection: 'row', gap: 14, paddingVertical: 4, borderTopWidth: 0.5, borderTopColor: BOARD_PDF_RULE },
     lineName: { width: 160, fontSize: s, lineHeight: 1.3 },
@@ -193,13 +196,26 @@ export function Roster({ block, styles }: { block: RosterBlock; styles: Organigr
   )
 }
 
-/** A committee post: its name in the accent, who holds it, and any adjoint. */
-export function Post({ post, styles }: { post: OrganigramNode; styles: OrganigramStyles }) {
+/**
+ * A committee post: its label in the accent, who holds it, and any adjoint. The label takes `labelHeight`, the lines
+ * every post's label takes, so the three names of the committee line up whatever their labels' length.
+ */
+export function Post({
+  post,
+  styles,
+  labelHeight,
+}: {
+  post: OrganigramNode
+  styles: OrganigramStyles
+  labelHeight: number
+}) {
   const titular = post.holders.find(holder => holder.kind === 'leader')
   const deputies = post.holders.filter(holder => holder.kind === 'deputy')
   return (
     <>
-      <BoardPdfLabel style={styles.text}>{sanitizeText(post.name)}</BoardPdfLabel>
+      <View style={{ minHeight: labelHeight }}>
+        <BoardPdfLabel style={styles.text}>{sanitizeText(post.name)}</BoardPdfLabel>
+      </View>
       {titular ? (
         <BoardPdfPersonName person={titular} style={styles.postName} />
       ) : (

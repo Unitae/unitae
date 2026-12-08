@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BOARD_TYPEFACES } from '~/features/display-board/model/board-appearance'
 import { DynamicType } from '~/features/display-board/model/dynamic-document.type'
-import { formatMeetingDate } from '~/features/display-board/model/programme-sheet'
+import { fitProgrammeSheet } from '~/features/display-board/model/programme-fit'
+import { programmePdfOptions } from '~/features/display-board/model/programme-pdf-options'
+import { formatMeetingDate, programmeUnits } from '~/features/display-board/model/programme-sheet'
 import { loadBoardPdfTypeface } from '~/features/display-board/server/board-pdf-fonts.server'
 import type { PdfPage } from '~/tests/helpers/pdf-text'
 import { GROUP_SETS, programmeEvents, programmeNames, publisherGroups, resetPeople } from './__fixtures__/board-sheets'
@@ -59,6 +61,19 @@ describe.each(BOARD_TYPEFACES)('the programme in %s', typeface => {
     expect(pages.every(page => page.paths > 0)).toBe(true)
     expectInsideMargins(pages)
     expectNoOverlap(pages)
+
+    // The planner's pages are the drawn ones.
+    const data = programme(events)
+    const { configMap, groupBy } = programmePdfOptions(data)
+    const units = programmeUnits(events, configMap, groupBy)
+    const fit = fitProgrammeSheet({
+      units,
+      attendanceText: null,
+      timezone: 'Europe/Paris',
+      measurer: await loadBoardPdfTypeface(typeface),
+    })
+    expect(pages).toHaveLength(fit.pages)
+    expect(fit.fits).toBe(true)
   })
 
   it('never starts a line with a duration', async () => {

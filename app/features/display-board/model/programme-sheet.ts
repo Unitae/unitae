@@ -5,7 +5,7 @@ import type {
   ProgrammeSheetTemplateOptions,
   ServiceSchedule,
 } from '~/features/display-board/model/programme-sheet.type'
-import { runsWidth, type TextMeasurer, type TextRun, wrapLines } from '~/features/display-board/model/sheet-text'
+import type { TextRun } from '~/features/display-board/model/sheet-text'
 import { type DutyHolder, dutyHolderLabel } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -13,11 +13,10 @@ import { formatEventDate } from '~/shared/utils/event-time'
 import { externalSpeakerLabel } from '~/shared/utils/external-speaker-label'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
-// What the printable programme prints, line by line, before react-pdf draws it: one meeting after
-// another, each part on a dotted leader to its assignee at the right edge, the services in a grid
-// underneath. One description of each line feeds both the measuring and the drawing.
+// What the printable programme prints, line by line, before react-pdf draws it: one meeting after another. Each part
+// is a hairline row: its topic, its duration in a column of its own, its assignee right-aligned in another. The
+// services sit in a grid underneath. The measuring (programme-fit) and the drawing read the same lines.
 
-export const PROGRAMME_SIZE = 10.5
 export const PROGRAMME_LINE_HEIGHT = 1.25
 export const TRACK_INDENT = 12
 
@@ -83,14 +82,14 @@ export function topicText(part: ProgrammeSheetPart): string {
   return frenchSpacing(sanitizeText(part.topic !== '' ? part.topic : part.name))
 }
 
-// A no-break space ties « 10 min » to the topic's last word: it never starts a line alone.
+/** « 10 min », in the duration column; empty when the part has none. */
 export function durationText(part: ProgrammeSheetPart): string {
-  return part.durationMin != null ? ` ${part.durationMin} min` : ''
+  return part.durationMin != null ? `${part.durationMin} min` : ''
 }
 
-/** The topic and its duration as one run: same weight, so the same width as the two printed. */
+/** The topic alone: its duration has a column of its own. */
 export function topicRuns(part: ProgrammeSheetPart): TextRun[] {
-  return [{ text: topicText(part) + durationText(part), weight: 'regular' }]
+  return [{ text: topicText(part), weight: 'regular' }]
 }
 
 export function trackLabel(part: ProgrammeSheetPart, index: number): string {
@@ -184,56 +183,4 @@ export function programmeUnits<E extends ProgrammeSheetEvent>(
       serviceGroups: serviceGroups(services, schedules, config?.narrowed === true),
     }
   })
-}
-
-// ── Leader rows ────────────────────────────────────────────────────────
-// A part on the left, its assignee at the right edge, faint dots between. When both don't fit on
-// one line, the part wraps in what the assignee leaves it, and the assignee and the leader sit on
-// the part's last line. A wrapped part gets its line breaks from the measure, so react-pdf sets
-// exactly the lines measured and the leader starts where the last one ends.
-
-// The shortest leader worth drawing and the space either side of it, × the size.
-export const LEADER_MIN = 2.5
-export const LEADER_PAD = 0.4
-// Past this share of the line, an assignee wraps too rather than squeeze the part.
-const WHO_MAX = 0.55
-// What react-pdf may set beyond a measured line before it would wrap it again on its own.
-const SLACK = 1.04
-
-export interface LeaderLayout {
-  /** The part's lines when it wraps; null when the row holds on one line. */
-  leftLines: string[] | null
-  leftBox: number | null
-  rightBox: number | null
-  /** Where the part's last line ends, from the row's left edge. */
-  leftEnd: number
-  /** How far the assignee's last line reaches in from the row's right edge. */
-  rightStart: number
-}
-
-export function leaderLayout(
-  left: TextRun[],
-  right: TextRun[],
-  width: number,
-  measurer: TextMeasurer,
-  s: number,
-): LeaderLayout {
-  const pad = LEADER_PAD * s
-  const leftWidth = runsWidth(left, measurer, s)
-  const rightWidth = runsWidth(right, measurer, s)
-  if (leftWidth + 2 * pad + LEADER_MIN * s + rightWidth <= width) {
-    return { leftLines: null, leftBox: null, rightBox: null, leftEnd: leftWidth, rightStart: rightWidth }
-  }
-  const rightWraps = rightWidth > WHO_MAX * width
-  const rightBox = rightWraps ? WHO_MAX * width : rightWidth
-  const leftBox = width - rightBox - 2 * pad - LEADER_MIN * s
-  const leftLines = wrapLines(left, measurer, s, leftBox)
-  const rightLines = wrapLines(right, measurer, s, rightBox)
-  return {
-    leftLines: leftLines.map(line => line.text),
-    leftBox: leftBox * SLACK,
-    rightBox: rightWraps ? rightBox : rightBox * SLACK,
-    leftEnd: leftLines[leftLines.length - 1].width,
-    rightStart: rightWraps ? rightLines[rightLines.length - 1].width : rightWidth,
-  }
 }

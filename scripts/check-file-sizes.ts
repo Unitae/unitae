@@ -61,7 +61,6 @@ const EXEMPT_FILES = new Map<string, number>([
   ['app/shared/domain/roles.server.ts', 402],
 
   // UI components >400L.
-  ['app/features/display-board/ui/dynamic/ProgrammeView.tsx', 423],
   ['app/features/territories/ui/TerritoryAttributionDocument.tsx', 427],
 ])
 

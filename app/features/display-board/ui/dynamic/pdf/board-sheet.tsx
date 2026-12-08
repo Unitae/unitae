@@ -1,6 +1,10 @@
 import type { DocumentProps } from '@react-pdf/renderer'
 import type { ReactElement } from 'react'
-import { type AttendanceLineMeeting, sheetShowsAttendance } from '~/features/display-board/model/attendance-line'
+import {
+  type AttendanceLineMeeting,
+  attendanceLineItems,
+  sheetShowsAttendance,
+} from '~/features/display-board/model/attendance-line'
 import {
   BOARD_ACCENT_COLOR,
   BOARD_LAYOUTS,
@@ -18,9 +22,11 @@ import {
 } from '~/features/display-board/model/events-list-shape'
 import type { EventsListPlan } from '~/features/display-board/model/events-list-sheet'
 import { textBlockOf } from '~/features/display-board/model/events-list-sheet'
-import { organigramSheetSize } from '~/features/display-board/model/organigram-sheet'
+import { fitOrganigramSheet } from '~/features/display-board/model/organigram-sheet'
 import { fitPioneersSheet, type SheetPioneer } from '~/features/display-board/model/pioneers-sheet'
+import { fitProgrammeSheet } from '~/features/display-board/model/programme-fit'
 import { programmePdfOptions } from '~/features/display-board/model/programme-pdf-options'
+import { programmeUnits } from '~/features/display-board/model/programme-sheet'
 import type { ProgrammeSheetEvent, ServiceSchedule } from '~/features/display-board/model/programme-sheet.type'
 import { fitGroupsSheet, type SheetPublisherGroup } from '~/features/display-board/model/publisher-groups-sheet'
 import { fitTableSheet } from '~/features/display-board/model/table-fit'
@@ -106,15 +112,13 @@ export async function buildBoardSheet(
   }
 
   switch (data.type) {
-    case DynamicType.Organigram:
+    case DynamicType.Organigram: {
+      const layout = layoutOf(data.type, appearance)
+      const fit = fitOrganigramSheet({ tree: data.tree, layout, measurer })
       return (
-        <OrganigramDocument
-          {...common}
-          tree={data.tree}
-          layout={layoutOf(data.type, appearance)}
-          size={organigramSheetSize(data.tree, measurer)}
-        />
+        <OrganigramDocument {...common} tree={data.tree} layout={layout} size={fit.size} labelLines={fit.labelLines} />
       )
+    }
     case DynamicType.PublisherGroups: {
       const plan = fitGroupsSheet(layoutOf(data.type, appearance), data.groups, measurer)
       return <PublisherGroupsDocument {...common} plan={plan} />
@@ -161,20 +165,30 @@ export async function buildBoardSheet(
     case DynamicType.Programme: {
       // The board document's own template choices: which templates print parts and services.
       const { configMap, groupBy } = programmePdfOptions(data)
+      const units = programmeUnits(data.events, configMap, groupBy, data.serviceSchedules)
+      const attendance = sheetShowsAttendance({
+        events: data.events,
+        groupBy,
+        asOf: options.asOf,
+        timeZone: options.timezone,
+      })
+        ? data.attendance
+        : null
+      const attendanceText = attendance
+        ? m.board_programme_attendance({
+            meetings: attendanceLineItems(attendance, getLocale(), (day, total) =>
+              m.board_programme_attendance_item({ day, total }),
+            ),
+          })
+        : null
+      const fit = fitProgrammeSheet({ units, attendanceText, timezone: options.timezone, measurer })
       return (
         <ProgrammeDocument
           {...common}
-          events={data.events}
-          configMap={configMap}
-          groupBy={groupBy}
-          serviceSchedules={data.serviceSchedules}
+          units={units}
+          fit={fit}
+          attendanceText={attendanceText}
           timezone={options.timezone}
-          measurer={measurer}
-          attendance={
-            sheetShowsAttendance({ events: data.events, groupBy, asOf: options.asOf, timeZone: options.timezone })
-              ? data.attendance
-              : null
-          }
         />
       )
     }

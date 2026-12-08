@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BOARD_LAYOUTS, BOARD_TYPEFACES } from '~/features/display-board/model/board-appearance'
 import { DynamicType } from '~/features/display-board/model/dynamic-document.type'
+import { fitOrganigramSheet } from '~/features/display-board/model/organigram-sheet'
+import { loadBoardPdfTypeface } from '~/features/display-board/server/board-pdf-fonts.server'
 import type { OrganigramNode } from '~/shared/domain/organigram.queries'
 import { organigramTree, printedName, resetPeople } from './__fixtures__/board-sheets'
 import { expectInsideMargins, expectNoOverlap, expectPrinted, renderSheet } from './__fixtures__/render-sheet'
@@ -47,6 +49,9 @@ describe.each(BOARD_TYPEFACES)('the organigram in %s', typeface => {
       expectPrinted(pages, printedPeople(tree))
       expectInsideMargins(pages)
       expectNoOverlap(pages)
+      // The planner's pages are the drawn ones.
+      const fit = fitOrganigramSheet({ tree, layout, measurer: await loadBoardPdfTypeface(typeface) })
+      expect(pages).toHaveLength(fit.pages)
     })
   })
 })
