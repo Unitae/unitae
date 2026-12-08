@@ -5,7 +5,7 @@ title: Onde ver as reuniões que se repetem todas as semanas?
 summary: A página Eventos recorrentes lista o que se repete todas as semanas, tipo a tipo, com os eventos por vir de cada recorrência.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: recorrência, recorrências, evento recorrente, eventos recorrentes, todas as semanas, repetição, regular, reunião regular, dia, horário, a partir de, terminada, terminar, eliminar, último dia, para quem, público, reservado, privado, grupo, função
+keywords: recorrência, recorrências, evento recorrente, eventos recorrentes, todas as semanas, repetição, regular, reunião regular, dia, horário, a partir de, terminada, terminar, eliminar, último dia, para quem, público, reservado, privado, grupo, função, formato, presencial, híbrido, videoconferência
 related: schedules
 order: 3
 ---
@@ -26,7 +26,7 @@ Clique numa linha: a recorrência abre-se ao lado da lista num ecrã grande, por
 
 ## Criar uma recorrência
 
-**Nova regra de recorrência**, no topo da página, pede primeiro o tipo e depois o ritmo: o dia da semana, o horário (nenhum para um tipo de dias inteiros), a partir de quando e, se terminar, até quando. Dê-lhe um nome se os seus eventos não usarem o do tipo, responda às perguntas do tipo e escolha as pessoas dos serviços preenchidos no formulário, como os dirigentes. Os seus eventos são criados durante a noite, com dois meses de antecedência, cada um com essas respostas e pessoas; um planeamento que elas preencham por completo é publicado de imediato.
+**Nova regra de recorrência**, no topo da página, pede primeiro o tipo e depois o ritmo: o dia da semana, o horário (nenhum para um tipo de dias inteiros), a partir de quando e, se terminar, até quando. Dê-lhe um nome se os seus eventos não usarem o do tipo, responda às perguntas do tipo e escolha as pessoas dos serviços preenchidos no formulário, como os dirigentes, e escolha também o seu **formato**: **Não indicado**, **Presencial**, **Híbrido** ou **Videoconferência**. Os seus eventos são criados durante a noite, com dois meses de antecedência, cada um com essas respostas, pessoas e formato; um planeamento que elas preencham por completo é publicado de imediato.
 
 Uma pessoa escolhida é avisada quando o seu planeamento é publicado, como em qualquer evento: um único e-mail para os eventos criados na mesma noite, com as suas datas. Um planeamento que fica em rascunho não avisa ninguém até alguém o publicar.
 
@@ -38,7 +38,7 @@ Se os grupos, as funções e as pessoas escolhidos já não existirem, os seus e
 
 ## Alterar uma recorrência
 
-No painel de uma recorrência, **Alterar** muda o dia, o horário, o nome, as respostas e as pessoas. **A partir de**, em baixo, diz desde que data: antes dela, nada muda. Uma semana mantém um só evento: se o dia antigo ou o novo já tiver passado nessa data, o dessa semana fica onde está, e a recorrência muda na segunda-feira seguinte.
+No painel de uma recorrência, **Alterar** muda o dia, o horário, o nome, as respostas, as pessoas e o formato. **A partir de**, em baixo, diz desde que data: antes dela, nada muda. Uma semana mantém um só evento: se o dia antigo ou o novo já tiver passado nessa data, o dessa semana fica onde está, e a recorrência muda na segunda-feira seguinte.
 
 Ao lado, **Próximos eventos** diz o que cada evento fará:
 
@@ -48,6 +48,8 @@ Ao lado, **Próximos eventos** diz o que cada evento fará:
 - uma semana eliminada não volta.
 
 O que um evento tem de próprio, como uma resposta ou uma pessoa, mantém-se; o resto segue a recorrência.
+
+O formato segue a mesma regra: um evento que ainda tem o antigo formato da recorrência passa a ter o novo a partir da data escolhida, e um evento cujo formato alterou mantém o seu.
 
 As pessoas de um planeamento publicado que muda de data recebem um único e-mail, com todas as suas designações, a data anterior e a nova. Se substituir alguém, a pessoa que deixa de ter essas designações e a que as recebe recebem cada uma um e-mail, com as suas datas. Uma mudança futura vê-se na linha da recorrência; **Alterar esta mudança**, no seu painel, retoma-a.
 

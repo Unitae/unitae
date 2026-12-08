@@ -103,6 +103,8 @@ Le menu **…** de son bloc propose :
 
 **Pour qui**, dans **Modifier la réunion** comme dans **Créer un nouvel évènement**, dit qui voit l’évènement : **Toute l’assemblée**, ou **Certains seulement** : des groupes de prédication, des rôles et des personnes. Un nouvel évènement part de celui de son type, un **Autre évènement** de toute l’assemblée ; un évènement d’une récurrence a celui de la récurrence. Changé, il devient propre à l’évènement, et **revenir à …** remet celui de la récurrence. Un évènement dont le type compte dans les moyennes est pour toute l’assemblée.
 
+Le **format**, dans **Modifier la réunion**, dit comment l’évènement se tient : **Non précisé**, **Sur place**, **Hybride** ou **Visioconférence**. Un évènement d’une récurrence a le format de la récurrence ; changé ici, il garde le sien, même si la récurrence change ensuite.
+
 ## Changer le type d’une réunion
 
 Une réunion change de nature, le Mémorial à la place de la réunion de semaine par exemple ? Choisissez **Changer le type** dans le menu **…** en haut de la page.

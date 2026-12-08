@@ -103,6 +103,8 @@ O menu **…** do seu bloco propõe:
 
 **Para quem**, em **Editar a reunião** como em **Criar um novo evento**, diz quem vê o evento: **Toda a congregação**, ou **Apenas alguns**: grupos de serviço de campo, funções e pessoas. Um novo evento parte do do seu tipo, um **Outro evento** de toda a congregação; um evento de uma recorrência tem o da recorrência. Depois de alterado, passa a ser próprio do evento, e **voltar a …** repõe o da recorrência. Um evento cujo tipo conta nas médias é para toda a congregação.
 
+O **formato**, em **Editar a reunião**, diz como o evento se realiza: **Não indicado**, **Presencial**, **Híbrido** ou **Videoconferência**. Um evento de uma recorrência tem o formato da recorrência; depois de alterado aqui, mantém o seu, mesmo que a recorrência mude depois.
+
 ## Alterar o tipo de uma reunião
 
 Uma reunião muda de natureza, o Memorial em vez da reunião de semana por exemplo? Escolha **Alterar o tipo** no menu **…** no topo da página.
