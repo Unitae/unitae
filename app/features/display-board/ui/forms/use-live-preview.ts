@@ -61,8 +61,12 @@ export function useLivePreview<D>({
     setSavedKey(initial)
     setCurrentKey(initial)
     let timer: ReturnType<typeof setTimeout> | undefined
+    let lastKey = initial
     const sync = () => {
       const key = contentKeyOf(form, documentId)
+      // Most mutations of the form change no choice: only a choice that differs from the last one restarts the pause.
+      if (key === lastKey) return
+      lastKey = key
       setCurrentKey(key)
       clearTimeout(timer)
       if (key === initial) return

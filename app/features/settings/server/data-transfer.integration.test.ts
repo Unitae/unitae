@@ -975,7 +975,12 @@ describe('Export/Import round-trip', () => {
       const dynamicDocuments = await tx.boardDynamicDocumentSettings.findMany({})
       expect(dynamicDocuments).toHaveLength(1)
       expect(dynamicDocuments[0].sectionId).toBe(sections[0].id)
-      expect(dynamicDocuments[0].appearance).toEqual({ typeface: 'serif', accent: 'wine', layout: 'bands' })
+      expect(dynamicDocuments[0].appearance).toEqual({
+        typeface: 'serif',
+        accent: 'wine',
+        layout: 'bands',
+        options: {},
+      })
 
       // Consent
       const consents = await tx.consentRecord.findMany({})

@@ -114,6 +114,8 @@ export function DynamicDocumentForm({
   // A refused choice of schedules has no field to focus: its message is brought into view instead.
   const contentError = useRef<HTMLDivElement>(null)
   const contentErrors = fields.dynamicConfig.errors?.join(' ')
+  // The refusal of the saved choice, whether or not conform has a field for it: the list it sends back names it.
+  const configError = fields.dynamicConfig.errors?.[0] ?? lastResult?.error?.dynamicConfig?.[0]
   useEffect(() => {
     if (contentErrors == null) return
     contentError.current?.scrollIntoView({ block: 'center' })
@@ -184,17 +186,13 @@ export function DynamicDocumentForm({
             <TableConfigFields
               kinds={kinds.map(kind => ({ ...kind, schedules: kind.schedules ?? [] }))}
               storedConfig={defaults.dynamicConfig}
-              error={fields.dynamicConfig.errors?.[0]}
+              error={configError}
             />
           </FormSection>
         )}
         {type === DynamicType.Week && (
           <FormSection title={m.board_week_content_title()} description={m.board_week_content_description()}>
-            <WeekAgendaConfigFields
-              kinds={kinds}
-              storedConfig={defaults.dynamicConfig}
-              error={fields.dynamicConfig.errors?.[0]}
-            />
+            <WeekAgendaConfigFields kinds={kinds} storedConfig={defaults.dynamicConfig} error={configError} />
           </FormSection>
         )}
         <FormSection title={m.board_appearance_title()} description={m.board_form_appearance_description()}>

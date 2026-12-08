@@ -91,7 +91,7 @@ describe('loadDynamicForm', () => {
       sectionId: ids.second,
       isHighlighted: true,
     })
-    expect(form?.appearance).toEqual({ typeface: 'serif', accent: 'wine', layout: 'bands' })
+    expect(form?.appearance).toEqual({ typeface: 'serif', accent: 'wine', layout: 'bands', options: {} })
     expect(form?.sections.map(s => s.name)).toEqual(['Assemblée', 'Prédication'])
     expect(form?.highlightedOthers).toBe(1)
     expect(form?.data?.type).toBe('publisher-groups')
@@ -108,6 +108,8 @@ describe('loadDynamicForm', () => {
       isHighlighted: false,
     })
     expect(form?.appearance.layout).toBe('directory')
+    // A new document starts in Atkinson Hyperlegible; the documents already saved keep their own typeface.
+    expect(form?.appearance.typeface).toBe('atkinson')
     expect(form?.highlightedOthers).toBe(2)
   })
 
