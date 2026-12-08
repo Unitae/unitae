@@ -29,6 +29,7 @@ export {
 } from './model/duty-holder'
 export { type ProgrammeTemplateCounts, programmeTemplate } from './model/empty-meetings'
 export { formatEventWhen, MAX_KIND_DAYS } from './model/event-days'
+export { EVENT_FORMATS, type EventFormatValue, isEventFormat } from './model/event-format.type'
 export { EVENT_ORIGINS, EventOrigin, isEventOrigin } from './model/event-origin.type'
 export { EventStatus } from './model/event-status.type'
 export { EventTemplateKey, isSystemTemplate } from './model/event-template.type'

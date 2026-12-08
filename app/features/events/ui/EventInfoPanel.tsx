@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, type useFetcher } from 'react-router'
 import { type Audience, namesNobody, sameAudience } from '~/features/events/model/audience'
 import type { AudienceChoices } from '~/features/events/model/audience-form'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import type { EventFieldValue, KindField } from '~/features/events/model/kind-field.type'
 import { AudienceField } from '~/features/events/ui/AudienceField'
 import { repetitionTitle } from '~/features/events/ui/repetition-labels'
@@ -20,6 +21,7 @@ import { formatDay } from '~/shared/utils/format-day'
 import { formatGroupName } from '~/shared/utils/format-group-name'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 import { type EventFieldFormData, EventFieldInputs } from './EventFieldInputs'
+import { EventFormatField, eventFormatLabel } from './EventFormatField'
 import { OwnValueMark } from './OwnValueMark'
 
 type FormReply = { error?: Record<string, string[]> }
@@ -35,6 +37,8 @@ export interface EventOrigin {
   leftBehind: boolean
   startDate: Date | string
   endDate: Date | string
+  /** « Format » the repetition gives its events. */
+  format?: EventFormatValue | null
   answers: EventFieldValue[]
   /** Who the repetition's events are for. */
   audience?: Audience
@@ -50,7 +54,13 @@ const FORM_ID = 'event-info-form'
 
 interface EventInfoPanelProps {
   /** `allDay`: whole days, a first and a last day with no hours. */
-  event: { name: string; startDate: Date | string; endDate: Date | string; allDay?: boolean }
+  event: {
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    allDay?: boolean
+    format?: EventFormatValue | null
+  }
   timezone: string
   fetcher: ReturnType<typeof useFetcher>
   /** Whether the fields hold changes not saved yet: the page guards leaving and makes room for the save bar. */
@@ -114,6 +124,19 @@ function EventInfoForm({
             </span>
             <Input id="name" name="name" defaultValue={event.name} required />
           </div>
+          <EventFormatField
+            id="event-format"
+            value={event.format ?? null}
+            mark={
+              origin == null ? undefined : (
+                <OwnValueMark
+                  own={(event.format ?? null) !== (origin.format ?? null)}
+                  back={eventFormatLabel(origin.format ?? null)}
+                  target="format"
+                />
+              )
+            }
+          />
         </FormSection>
         {event.allDay ? (
           <FormSection title={m.programs_edit_section_days_title()} description={m.programs_edit_section_days_body()}>

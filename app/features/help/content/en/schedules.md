@@ -103,6 +103,8 @@ The **…** menu of its block offers:
 
 **Who for**, in **Edit the meeting** as in **Create a new event**, says who sees the event: **The whole congregation**, or **Some only**: field service groups, roles and people. A new event starts from its type’s, an **Other event** from the whole congregation; an event of a recurring event has the recurring event’s. Once changed, it is the event’s own, and **back to …** puts the recurring event’s back. An event whose type counts in the averages is for the whole congregation.
 
+The **format**, in **Edit the meeting**, says how the event takes place: **Not set**, **In person**, **Hybrid** or **Videoconference**. An event of a recurring event has the recurring event’s format; once changed here, it keeps its own, even if the recurring event changes afterwards.
+
 ## Change a meeting’s kind
 
 A meeting changes its nature, the Memorial instead of the midweek meeting for example? Choose **Change the kind** in the **…** menu at the top of the page.

@@ -5,7 +5,7 @@ title: Where can I see the meetings that come back every week?
 summary: The Recurring events page lists what comes back every week, type by type, with the upcoming events of each one.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: recurring, recurring events, every week, repeat, regular, regular meeting, day, times, from, ended, stop, delete, last day, who for, audience, restricted, private, group, role
+keywords: recurring, recurring events, every week, repeat, regular, regular meeting, day, times, from, ended, stop, delete, last day, who for, audience, restricted, private, group, role, format, in person, hybrid, videoconference
 related: schedules
 order: 3
 ---
@@ -26,7 +26,7 @@ Click a row: the recurring event opens beside the list on a large screen, over i
 
 ## Creating a recurring event
 
-**New recurrence rule**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions and choose the people of its services filled in the form, such as the conductors. Its events are created overnight, two months ahead, each with those answers and people; a schedule they fill entirely is published at once.
+**New recurrence rule**, at the top of the page, first asks for its type, then its rhythm: the day of the week, the times (none for a type of whole days), from when and, if it stops, until when. Give it a name if its events do not take the type’s, answer the type’s questions, choose the people of its services filled in the form, such as the conductors, and choose its **format**: **Not set**, **In person**, **Hybrid** or **Videoconference**. Its events are created overnight, two months ahead, each with those answers, people and format; a schedule they fill entirely is published at once.
 
 A person chosen is told when their schedule is published, as for any event: one e-mail for the events created the same night, with their dates. A schedule left as a draft tells no one until someone publishes it.
 
@@ -38,7 +38,7 @@ If the groups, roles and people chosen are all gone, its events stay restricted:
 
 ## Editing a recurring event
 
-In a recurring event’s panel, **Edit** changes its day, times, name, answers and people. **From**, at the bottom, says from which date: nothing changes before it. A week keeps one event: if the old day or the new one has already passed on that date, that week’s event stays where it is, and the recurring event changes the Monday after.
+In a recurring event’s panel, **Edit** changes its day, times, name, answers, people and format. **From**, at the bottom, says from which date: nothing changes before it. A week keeps one event: if the old day or the new one has already passed on that date, that week’s event stays where it is, and the recurring event changes the Monday after.
 
 Beside the form, **Coming events** says what each event will do:
 
@@ -48,6 +48,8 @@ Beside the form, **Coming events** says what each event will do:
 - a deleted week does not come back.
 
 What an event holds of its own, such as an answer or a person, it keeps; the rest follows the recurring event.
+
+The format follows the same rule: an event still holding the recurring event’s old format takes the new one from the date chosen, and an event whose format you changed keeps its own.
 
 The people of a published schedule that changes date get a single e-mail, with all their assignments, their old date and the new one. If you replace someone, the person who no longer has these assignments and the one who receives them each get an e-mail, with their dates. A change to come shows on the recurring event’s row; **Edit this change**, in its panel, takes it up again.
 

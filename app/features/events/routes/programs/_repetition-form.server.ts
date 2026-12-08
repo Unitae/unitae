@@ -1,5 +1,6 @@
 import { checkTextAnswer, type RuleAnswers, type RuleAssignees } from '~/features/events'
 import { readAudienceField } from '~/features/events/model/audience-form'
+import { readEventFormat } from '~/features/events/model/event-format.type'
 import type { RepetitionFormData } from '~/features/events/server/repetition-form.queries'
 import type { RepetitionValues } from '~/features/events/server/repetition-writes.server'
 import { answersFrom, fieldRefusalErrors } from './events/_event-field-answers.server'
@@ -38,5 +39,6 @@ export function repetitionValuesFrom(
     if (typeof raw === 'string' && ID.test(raw)) assignees[duty.id] = Number(raw)
   }
   const audience = form.audience == null ? undefined : readAudienceField(formData)
-  return { values: { fieldValues, assignees, ...(audience !== undefined && { audience }) } }
+  const format = readEventFormat(formData.get('format'))
+  return { values: { fieldValues, assignees, format, ...(audience !== undefined && { audience }) } }
 }

@@ -89,6 +89,19 @@ describe('importRecurrenceRules', () => {
     )
   })
 
+  // A repetition's format is the archive's own value, read as a format this version knows; anything else is not set.
+  it('restores each repetition’s format as the archive names it, and not set when it names none it knows', async () => {
+    files.content['recurrence-rules'] = [
+      rule({ id: 1, format: 'Remote' }),
+      rule({ id: 2, format: 'on-site' }),
+      rule({ id: 3 }),
+    ]
+
+    await importRecurrenceRules({} as never, db as never, idMap(), 7)
+
+    expect(created.map(data => data.format)).toEqual(['Remote', null, null])
+  })
+
   it('leaves the congregation’s repetitions alone when the archive brings none', async () => {
     await importRecurrenceRules({} as never, db as never, idMap(), 7)
 
@@ -113,6 +126,7 @@ describe('importRecurrenceRules', () => {
         startTime: '19:00',
         endTime: '20:45',
         name: null,
+        format: null,
         validFrom: '2026-09-01',
         validUntil: '2026-10-31',
         fieldValues: {},
@@ -125,6 +139,7 @@ describe('importRecurrenceRules', () => {
         startTime: '19:00',
         endTime: '20:45',
         name: 'Réunion du mercredi',
+        format: null,
         validFrom: '2026-11-01',
         validUntil: null,
         fieldValues: {},

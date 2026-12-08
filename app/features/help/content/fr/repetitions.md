@@ -5,7 +5,7 @@ title: Où voir les réunions qui reviennent chaque semaine ?
 summary: La page Évènements récurrents liste ce qui revient chaque semaine, type par type, avec les évènements à venir de chaque récurrence.
 module: programs
 permission: CanManagePrograms, KindResponsible
-keywords: récurrence, récurrences, évènement récurrent, évènements récurrents, chaque semaine, répétition, régulier, réunion régulière, jour, horaires, à partir du, terminée, arrêter, supprimer, dernier jour, pour qui, public, réservé, privé, groupe, rôle
+keywords: récurrence, récurrences, évènement récurrent, évènements récurrents, chaque semaine, répétition, régulier, réunion régulière, jour, horaires, à partir du, terminée, arrêter, supprimer, dernier jour, pour qui, public, réservé, privé, groupe, rôle, format, sur place, hybride, visioconférence
 related: schedules
 order: 3
 ---
@@ -26,7 +26,7 @@ Cliquez sur une ligne : la récurrence s’ouvre à côté de la liste sur un gr
 
 ## Créer une récurrence
 
-**Nouvelle règle de récurrence**, en haut de la page, demande d’abord son type, puis son rythme : le jour de la semaine, les horaires (aucun pour un type de jours entiers), à partir de quand et, si elle s’arrête, jusqu’à quand. Donnez-lui un nom si ses évènements ne prennent pas celui du type, répondez aux questions du type et choisissez les personnes de ses services remplis dans le formulaire, comme les conducteurs. Ses évènements se créent dans la nuit, deux mois à l’avance, chacun avec ces réponses et ces personnes ; un planning qu’elles remplissent entièrement est publié d’emblée.
+**Nouvelle règle de récurrence**, en haut de la page, demande d’abord son type, puis son rythme : le jour de la semaine, les horaires (aucun pour un type de jours entiers), à partir de quand et, si elle s’arrête, jusqu’à quand. Donnez-lui un nom si ses évènements ne prennent pas celui du type, répondez aux questions du type et choisissez les personnes de ses services remplis dans le formulaire, comme les conducteurs. Choisissez aussi son **format** : **Non précisé**, **Sur place**, **Hybride** ou **Visioconférence**. Ses évènements se créent dans la nuit, deux mois à l’avance, chacun avec ces réponses, ces personnes et ce format ; un planning qu’elles remplissent entièrement est publié d’emblée.
 
 Une personne choisie est prévenue quand son planning est publié, comme pour tout évènement : un seul e-mail pour les évènements créés la même nuit, avec leurs dates. Un planning resté en brouillon ne prévient personne avant que quelqu’un ne le publie.
 
@@ -38,7 +38,7 @@ Si les groupes, les rôles et les personnes choisis n’existent plus, ses évè
 
 ## Modifier une récurrence
 
-Dans le panneau d’une récurrence, **Modifier** change son jour, ses horaires, son nom, ses réponses et ses personnes. **À partir du**, en bas, dit depuis quelle date : avant elle, rien ne change. Une semaine garde un seul évènement : si l’ancien jour ou le nouveau est déjà passé à cette date, celui de cette semaine-là reste où il est, et la récurrence change le lundi suivant.
+Dans le panneau d’une récurrence, **Modifier** change son jour, ses horaires, son nom, ses réponses, ses personnes et son format. **À partir du**, en bas, dit depuis quelle date : avant elle, rien ne change. Une semaine garde un seul évènement : si l’ancien jour ou le nouveau est déjà passé à cette date, celui de cette semaine-là reste où il est, et la récurrence change le lundi suivant.
 
 À côté, **Prochains évènements** dit ce que chaque évènement fera :
 
@@ -48,6 +48,8 @@ Dans le panneau d’une récurrence, **Modifier** change son jour, ses horaires,
 - une semaine supprimée ne revient pas.
 
 Ce qu’un évènement a de propre, comme une réponse ou une personne, il le garde ; le reste suit la récurrence.
+
+Le format suit la même règle : un évènement qui a encore l’ancien format de la récurrence prend le nouveau à partir de la date choisie, et un évènement dont vous avez changé le format garde le sien.
 
 Les personnes d’un planning publié qui change de date reçoivent un seul e-mail, avec toutes leurs attributions, leur ancienne date et la nouvelle. Si vous remplacez une personne, celle qui n’a plus ces attributions et celle qui les reçoit reçoivent chacune un e-mail, avec leurs dates. Un changement à venir se voit sur la ligne de la récurrence ; **Modifier ce changement**, dans son panneau, le reprend.
 

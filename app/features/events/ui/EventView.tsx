@@ -278,7 +278,7 @@ export function EventView({
     <div data-sticky-content="">
       <UnsavedChangesDialog blocker={blocker} />
       <EventHeader
-        event={{ id: event.id, name: event.name, startDate: event.startDate, facts: event.facts }}
+        event={event}
         timeZone={timezone}
         subtitle={[...when, ...(bySchedule ? [m.programs_schedule_count({ count: event.schedules.length })] : [])].join(
           ' · ',

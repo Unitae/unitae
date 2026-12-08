@@ -1,5 +1,5 @@
 import type JsZip from 'jszip'
-import { EventOrigin, EventStatus, EventTemplateKey, isEventOrigin } from '~/features/events'
+import { EventOrigin, EventStatus, EventTemplateKey, isEventFormat, isEventOrigin } from '~/features/events'
 import { UNTOUCHED_EVENT } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -46,6 +46,7 @@ export async function importEvents(
     /** Since v2.39: the untouched mark, null for an event nobody changed; absent before. */
     contentChangedAt?: string | null
     allDay?: boolean // Since v2.32: whole days; an older archive's events have hours.
+    format?: unknown // Since v2.41: the format's member; anything else, or none, is not set.
   }>(zip, 'events')
   if (records.length === 0) return []
 
@@ -99,6 +100,7 @@ export async function importEvents(
         startDate,
         endDate: new Date(record.endDate),
         allDay: record.allDay === true,
+        format: isEventFormat(record.format) ? record.format : null,
         templateId,
         createdById,
         origin: isEventOrigin(record.origin) ? record.origin : EventOrigin.Import,

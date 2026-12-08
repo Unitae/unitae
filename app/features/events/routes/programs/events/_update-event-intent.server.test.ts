@@ -55,6 +55,34 @@ describe('handleUpdateEvent', () => {
     })
   })
 
+  it('saves the format the form sends, clears it on « Non précisé », and leaves it alone when the form has no field', async () => {
+    await update(
+      { name: 'Réunion', date: '2026-12-03', startTime: '19:00', endTime: '20:45', format: 'Hybrid' },
+      {
+        allDay: false,
+        counted: true,
+      },
+    )
+    await update(
+      { name: 'Réunion', date: '2026-12-03', startTime: '19:00', endTime: '20:45', format: '__none__' },
+      {
+        allDay: false,
+        counted: true,
+      },
+    )
+    await update(
+      { name: 'Réunion', date: '2026-12-03', startTime: '19:00', endTime: '20:45' },
+      {
+        allDay: false,
+        counted: true,
+      },
+    )
+    const payloads = vi.mocked(updateEvent).mock.calls.map(call => call[3])
+    expect(payloads[0]).toMatchObject({ format: 'Hybrid' })
+    expect(payloads[1]).toMatchObject({ format: null })
+    expect(payloads[2]).not.toHaveProperty('format')
+  })
+
   it('refuses whole days past one on a counted kind, saving nothing', async () => {
     const result = await update(
       { name: 'Assemblée', date: '2026-12-04', lastDay: '2026-12-05' },

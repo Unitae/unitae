@@ -1,5 +1,6 @@
 import { type Audience, FOR_EVERYONE } from '~/features/events/model/audience'
 import { eventDatesOf, MAX_KIND_DAYS } from '~/features/events/model/event-days'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import { lastDayRefusal } from '~/features/events/schemas/program-edit.schema'
 import { audienceRefusal, audienceRefusalMessage, writeAudience } from '~/features/events/server/event-audience.server'
 import { createFreeformEvent } from '~/features/events/server/event-parts.server'
@@ -21,6 +22,8 @@ export interface FreeformInput {
   lastDay?: string
   /** « Pour qui »; everyone when the form says nothing of it. */
   audience?: Audience
+  /** « Format », null (or none) for not set. */
+  format?: EventFormatValue | null
 }
 
 export interface FreeformContext {
@@ -64,6 +67,7 @@ export async function createFreeformProgramme(
     endDate,
     allDay,
     restricted: audience.restricted,
+    format: input.format ?? null,
     createdById: ctx.actorId,
     congregationId: ctx.congregationId,
   })

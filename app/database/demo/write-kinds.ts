@@ -27,6 +27,7 @@ import {
   CLEANING,
   cleaningGroup,
   type DemoKindsPlan,
+  eventFormatOf,
   FIELD_SERVICE,
   WITNESSING,
   WITNESSING_POINTS,
@@ -108,6 +109,7 @@ export async function writeNewKinds(
         validFrom: today,
         validUntil: null,
         name: group == null ? null : 'Prédication par groupe',
+        format: eventFormatOf(rule.format),
         fieldValues: {
           [place as number]: { value: rule.place, memberId: null },
           [format as number]: { value: rule.format, memberId: null },

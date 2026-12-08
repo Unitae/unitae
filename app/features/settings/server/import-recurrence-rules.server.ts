@@ -1,6 +1,13 @@
 import type JsZip from 'jszip'
 import type { Prisma } from '~/database/generated/client'
-import { type RuleAnswers, type RuleAssignees, readRuleAnswers, readRuleAssignees } from '~/features/events'
+import {
+  type EventFormatValue,
+  isEventFormat,
+  type RuleAnswers,
+  type RuleAssignees,
+  readRuleAnswers,
+  readRuleAssignees,
+} from '~/features/events'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { isCalendarDay } from '~/shared/utils/calendar-day'
@@ -17,6 +24,8 @@ interface ArchivedRule {
   startTime: unknown
   endTime: unknown
   name?: unknown
+  /** Since 2.41: the format's member; anything else, or none, is not set. */
+  format?: unknown
   fieldValues?: unknown
   assignees?: unknown
   validFrom: unknown
@@ -40,6 +49,7 @@ interface RuleData {
   startTime: string
   endTime: string
   name: string | null
+  format: EventFormatValue | null
   validFrom: string
   validUntil: string | null
 }
@@ -155,7 +165,8 @@ function readRule(rule: ArchivedRule, eventKindId: number | null): RuleData | Ru
   if (validFrom == null || (rule.validUntil != null && (validUntil == null || validUntil < validFrom)))
     return 'validity'
   const name = typeof rule.name === 'string' ? rule.name.trim() : ''
-  return { eventKindId, weekDay, startTime, endTime, name: name === '' ? null : name, validFrom, validUntil }
+  const format = isEventFormat(rule.format) ? rule.format : null
+  return { eventKindId, weekDay, startTime, endTime, name: name === '' ? null : name, format, validFrom, validUntil }
 }
 
 /** The occurrence an event stands for, when its repetition came back and no other event holds that occurrence. */

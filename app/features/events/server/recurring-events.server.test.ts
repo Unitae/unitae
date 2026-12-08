@@ -39,6 +39,7 @@ vi.mock('./recurrence-rules.server', () => ({
           validUntil: null,
           generatedUntil: ruleMark,
           name: null,
+          format: null,
         },
       ],
     })
@@ -99,6 +100,7 @@ describe('extendRecurringEvents', () => {
         endDate: new Date('2027-01-07T19:45:00Z'),
         allDay: false,
         createdById: null,
+        format: null,
         origin: 'job',
         restricted: false,
         recurrenceRuleId: 76,
@@ -112,6 +114,7 @@ describe('extendRecurringEvents', () => {
         endDate: new Date('2027-01-14T19:45:00Z'),
         allDay: false,
         createdById: null,
+        format: null,
         origin: 'job',
         restricted: false,
         recurrenceRuleId: 76,
@@ -253,6 +256,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
           validUntil: null,
           generatedUntil: null,
           name: null,
+          format: null,
         },
       ],
     })
@@ -274,6 +278,7 @@ describe('extendRecurringEvents, from the kind’s repetition', () => {
           validUntil: '2027-01-10',
           generatedUntil: '2026-12-31',
           name: null,
+          format: null,
         },
       ],
     })
@@ -343,6 +348,7 @@ describe('extendRecurringEvents, a kind lasting whole days', () => {
           validUntil: null,
           generatedUntil: '2026-12-31',
           name: null,
+          format: null,
         },
       ],
     })

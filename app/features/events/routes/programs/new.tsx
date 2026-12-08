@@ -3,6 +3,7 @@ import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { readAudienceField } from '~/features/events/model/audience-form'
 import { dayInSameWeek } from '~/features/events/model/empty-meetings'
+import { readEventFormat } from '~/features/events/model/event-format.type'
 import { type ProgrammeCreationInput, programmeCreationSchema } from '~/features/events/schemas/program-new.schema'
 import { canManageAnyProgram } from '~/features/events/server/events-auth.server'
 import { createFreeformProgramme } from '~/features/events/server/freeform-programme.server'
@@ -168,19 +169,21 @@ async function create(
 ): Promise<string> {
   // Who it is for, where the form asks: its kind's default when it does not.
   const audience = readAudienceField(formData)
+  // « Format », as the form sent it: none when it did not, or is « Non précisé ».
+  const format = readEventFormat(formData.get('format')) ?? null
   const id =
     input.mode === 'single'
       ? (
           await createProgrammeOnDay(
             db,
-            { templateId: input.templateId, day: input.day, ...kindTiming(input, formData), audience },
+            { templateId: input.templateId, day: input.day, ...kindTiming(input, formData), audience, format },
             ctx,
           )
         ).id
       : (
           await createFreeformProgramme(
             db,
-            { name: input.name, day: input.day, ...freeformTiming(input), audience },
+            { name: input.name, day: input.day, ...freeformTiming(input), audience, format },
             { congregationId: ctx.congregationId, timezone: ctx.timezone, actorId: ctx.actorId },
           )
         ).id

@@ -2,6 +2,7 @@ import { Status } from '@unitae/ui'
 import { FileText, ListPlus, Loader2, MoreHorizontal, Pencil, Send, Shapes, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useFetcher } from 'react-router'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import { publishActionShown } from '~/features/events/model/publish-action'
 import type { ScheduleAddOptions } from '~/features/events/model/schedule.type'
 import * as m from '~/i18n/paraglide/messages'
@@ -15,7 +16,7 @@ import { ScheduleAddMenu } from './ScheduleAddMenu'
 
 interface EventHeaderProps {
   /** With its answered questions, shown under the title. */
-  event: { id: number; name: string; startDate: Date | string; facts?: EventFact[] }
+  event: { id: number; name: string; startDate: Date | string; facts?: EventFact[]; format?: EventFormatValue | null }
   timeZone: string
   subtitle: string
   /** A meeting waiting for its programme (isAwaitingProgramme): « Créer le programme » replaces publishing it. */
@@ -126,7 +127,7 @@ export function EventHeader({
           )
         }
       />
-      {event.facts != null && <EventFacts facts={event.facts} />}
+      {event.facts != null && <EventFacts facts={event.facts} format={event.format} />}
     </>
   )
 }

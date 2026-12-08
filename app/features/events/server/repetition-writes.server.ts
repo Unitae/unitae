@@ -1,5 +1,6 @@
 import type { Prisma } from '~/database/generated/client'
 import type { Audience, AudienceRefusal } from '~/features/events/model/audience'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import {
   type RuleAnswers,
@@ -14,9 +15,11 @@ import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays } from '~/shared/utils/calendar-day'
 
-/** What the repetition form saves besides its rhythm: its events' name, its answers and in-form people. */
+/** What the repetition form saves besides its rhythm: its events' name, format, its answers and in-form people. */
 export interface RepetitionValues {
   name: string | null
+  /** « Format »: null for not set; undefined when the form does not give one, which keeps the stored one. */
+  format?: EventFormatValue | null
   fieldValues: RuleAnswers
   assignees: RuleAssignees
   /** « Pour qui »: as it is, or its kind's default on a new one, when the form says nothing of it. */
@@ -108,8 +111,13 @@ export async function keptValues(
   kindId: number,
   input: RepetitionValues,
   congregationId: number,
-  stored: { assignees: unknown } | null = null,
-): Promise<{ name: string | null; fieldValues: Prisma.InputJsonObject; assignees: Prisma.InputJsonObject }> {
+  stored: { assignees: unknown; format?: EventFormatValue | null } | null = null,
+): Promise<{
+  name: string | null
+  format: EventFormatValue | null
+  fieldValues: Prisma.InputJsonObject
+  assignees: Prisma.InputJsonObject
+}> {
   const answers = readRuleAnswers(input.fieldValues)
   const assignees = readRuleAssignees(input.assignees)
   const people = [
@@ -152,6 +160,7 @@ export async function keptValues(
   const name = input.name?.trim() ?? ''
   return {
     name: name === '' ? null : name,
+    format: input.format === undefined ? (stored?.format ?? null) : input.format,
     fieldValues: keptAnswers as unknown as Prisma.InputJsonObject,
     assignees: keptAssignees as unknown as Prisma.InputJsonObject,
   }
@@ -159,9 +168,9 @@ export async function keptValues(
 
 /** Which of its values a change touched, for the journal: names only, never what they hold. */
 export function changedFields(
-  before: { name: string | null; fieldValues: unknown; assignees: unknown },
-  after: { name: string | null; fieldValues: unknown; assignees: unknown },
+  before: { name: string | null; format: EventFormatValue | null; fieldValues: unknown; assignees: unknown },
+  after: { name: string | null; format: EventFormatValue | null; fieldValues: unknown; assignees: unknown },
 ): string[] {
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-  return (['name', 'fieldValues', 'assignees'] as const).filter(key => !same(before[key], after[key]))
+  return (['name', 'format', 'fieldValues', 'assignees'] as const).filter(key => !same(before[key], after[key]))
 }

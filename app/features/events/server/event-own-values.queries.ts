@@ -1,5 +1,6 @@
 import { type Audience, FOR_EVERYONE } from '~/features/events/model/audience'
 import { eventDatesOf } from '~/features/events/model/event-days'
+import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import type { EventFieldValue } from '~/features/events/model/kind-field.type'
 import { type RuleAssignees, readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
 import { audienceOf } from '~/features/events/server/event-audience.server'
@@ -15,6 +16,8 @@ export interface RepetitionOrigin {
   startTime: string
   endTime: string
   name: string
+  /** « Format » as the repetition gives it to its events; null when not set. */
+  format: EventFormatValue | null
   /** The repetition ended before the day the event stands for: it changed from a date, and the event stayed. */
   leftBehind: boolean
   /** The repetition's dates on the day the event stands for. */
@@ -43,6 +46,7 @@ export async function repetitionOriginOf(
           startTime: true,
           endTime: true,
           name: true,
+          format: true,
           validUntil: true,
           fieldValues: true,
           assignees: true,
@@ -64,6 +68,7 @@ export async function repetitionOriginOf(
     startTime: rule.startTime,
     endTime: rule.endTime,
     name: rule.name ?? rule.eventKind.name,
+    format: rule.format,
     leftBehind: rule.validUntil != null && rule.validUntil < event.occurrenceDay,
     startDate: dates.startDate,
     endDate: dates.endDate,
