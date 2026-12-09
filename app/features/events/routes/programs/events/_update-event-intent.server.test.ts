@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // days, and an event of a counted kind lasts one day. The intents' dispatch is covered through
 // handleEditIntent (_edit-event-intents.server.test.ts).
 
-vi.mock('~/features/events/server/event-parts.server', () => ({ updateEvent: vi.fn() }))
+vi.mock('~/features/events/server/event-record.server', () => ({ updateEvent: vi.fn() }))
 // Group 66 is not the congregation's: refused.
 const setEventAudience = vi.hoisted(() => vi.fn())
 vi.mock('~/features/events/server/event-audience.server', () => ({
@@ -18,7 +18,7 @@ vi.mock('./_event-field-answers.server', () => ({
 }))
 
 const { handleUpdateEvent } = await import('./_update-event-intent.server')
-const { updateEvent } = await import('~/features/events/server/event-parts.server')
+const { updateEvent } = await import('~/features/events/server/event-record.server')
 
 function update(fields: Record<string, string>, stored: { allDay: boolean; counted: boolean }) {
   const formData = new FormData()

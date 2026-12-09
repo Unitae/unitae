@@ -22,7 +22,7 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
   })
 }
 
-const { addServicePartAssignment } = await import('./event-parts.server')
+const { addServicePartAssignment } = await import('./event-service-parts.server')
 const { fillFromKind } = await import('~/tests/helpers/fill-from-kind')
 const { getTemplateById } = await import('./event-templates.server')
 const { upsertTemplateServicePart } = await import('./template-items.server')

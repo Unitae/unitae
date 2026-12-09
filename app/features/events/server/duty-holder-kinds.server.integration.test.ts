@@ -23,7 +23,7 @@ const testDb = new PrismaClient({
 class Rollback extends Error {}
 
 const { upsertTemplateServicePart } = await import('./template-items.server')
-const { addServicePartAssignment, updateServicePartAssignment } = await import('./event-parts.server')
+const { addServicePartAssignment, updateServicePartAssignment } = await import('./event-service-parts.server')
 const { duplicateScheduleTemplate } = await import('./duplicate-schedule-template.server')
 const { listDutyGroups, templateDutyHolderKinds } = await import('./duty-holder-kinds.server')
 const { getEventProgramme } = await import('./event-part-assignments.server')

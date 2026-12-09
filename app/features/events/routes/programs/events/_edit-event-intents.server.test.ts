@@ -2,12 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/features/events/server/event-parts.server', () => ({
   addPartAssignment: vi.fn(),
-  addServicePartAssignment: vi.fn(),
   deletePartAssignment: vi.fn(),
-  deleteServicePartAssignment: vi.fn(),
-  updateEvent: vi.fn(),
   updatePartAssignment: vi.fn(),
+}))
+
+vi.mock('~/features/events/server/event-service-parts.server', () => ({
+  addServicePartAssignment: vi.fn(),
+  deleteServicePartAssignment: vi.fn(),
   updateServicePartAssignment: vi.fn(),
+}))
+
+vi.mock('~/features/events/server/event-record.server', () => ({
+  updateEvent: vi.fn(),
 }))
 
 // « Où » on a meeting's part: the rooms the writer is asked for answer who a room it left freed, or refuse.
@@ -35,9 +41,10 @@ vi.mock('./_event-field-answers.server', () => ({
 
 const { handleEditIntent, kindsFilledBy } = await import('./_edit-event-intents.server')
 const m = await import('~/i18n/paraglide/messages')
-const { addServicePartAssignment, updateEvent, updateServicePartAssignment } = await import(
-  '~/features/events/server/event-parts.server'
+const { addServicePartAssignment, updateServicePartAssignment } = await import(
+  '~/features/events/server/event-service-parts.server'
 )
+const { updateEvent } = await import('~/features/events/server/event-record.server')
 
 // The savepoint « Modifier la réunion » saves its answers and audience in.
 const db = { $executeRawUnsafe: async () => undefined } as unknown as Parameters<typeof handleEditIntent>[2]

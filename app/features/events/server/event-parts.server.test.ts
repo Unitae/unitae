@@ -33,15 +33,7 @@ vi.mock('~/shared/domain/audit.server', () => ({
 }))
 
 const { eventScheduleId } = await import('~/features/events/server/schedules.server')
-const {
-  createFreeformEvent,
-  updateEvent,
-  addPartAssignment,
-  updatePartAssignment,
-  deletePartAssignment,
-  addServicePartAssignment,
-  deleteServicePartAssignment,
-} = await import('./event-parts.server')
+const { addPartAssignment, updatePartAssignment, deletePartAssignment } = await import('./event-parts.server')
 const { setPartAssignmentAllowedRoles } = await import('~/features/events/server/allowed-roles.server')
 
 const mockDb = {
@@ -91,146 +83,6 @@ beforeEach(() => {
   mockDb.item.aggregate.mockResolvedValue({ _max: { order: null } })
   mockDb.item.deleteMany.mockResolvedValue({ count: 0 })
   mockDb.item.findMany.mockResolvedValue([])
-})
-
-describe('createFreeformEvent', () => {
-  it('creates an event connected to the freeform system template', async () => {
-    const data = {
-      name: 'Reunion',
-      startDate: new Date('2026-04-20'),
-      endDate: new Date('2026-04-20'),
-      createdById: 1,
-      congregationId: 10,
-    }
-    mockDb.eventTemplate.findFirst.mockResolvedValue({ id: 99, key: 'freeform' })
-    const expected = { id: 1, ...data }
-    mockDb.event.create.mockResolvedValue(expected)
-
-    const result = await createFreeformEvent(mockDb as never, data)
-
-    expect(result).toEqual(expected)
-    expect(mockDb.eventTemplate.findFirst).toHaveBeenCalledWith({
-      where: { key: 'freeform', congregationId: 10 },
-    })
-    expect(mockDb.event.create).toHaveBeenCalledWith({
-      data: {
-        ...data,
-        templateId: 99,
-      },
-    })
-  })
-
-  it('records who created the event in the audit trail', async () => {
-    const data = {
-      name: 'Nettoyage',
-      startDate: new Date('2027-01-16T13:00:00Z'),
-      endDate: new Date('2027-01-16T16:00:00Z'),
-      createdById: 42,
-      congregationId: 10,
-    }
-    mockDb.eventTemplate.findFirst.mockResolvedValue({ id: 99, key: 'freeform' })
-    mockDb.event.create.mockResolvedValue({ id: 555, ...data })
-
-    await createFreeformEvent(mockDb as never, data)
-
-    expect(vi.mocked(auditModule.auditInTransaction).mock.calls.at(-1)?.[1]).toEqual(
-      expect.objectContaining({
-        action: 'event.created',
-        actorId: 42,
-        congregationId: 10,
-        entityType: 'Event',
-        entityId: 555,
-      }),
-    )
-  })
-
-  // Fail loudly when the freeform template is missing rather than writing a
-  // templateless event that would silently disappear from every
-  // `template.key`-filtered query.
-  it('throws NotFoundError when the freeform system template is missing', async () => {
-    const data = {
-      name: 'Reunion',
-      startDate: new Date('2026-04-20'),
-      endDate: new Date('2026-04-20'),
-      createdById: 1,
-      congregationId: 10,
-    }
-    mockDb.eventTemplate.findFirst.mockResolvedValue(null)
-
-    await expect(createFreeformEvent(mockDb as never, data)).rejects.toThrow('Freeform template')
-    expect(mockDb.event.create).not.toHaveBeenCalled()
-  })
-})
-
-describe('updateEvent', () => {
-  it('updates an event with the typed field subset using compound key', async () => {
-    const data = { name: 'Assemblee', startDate: new Date('2026-05-10T18:00:00Z') }
-    const expected = { id: 2, ...data }
-    mockDb.event.update.mockResolvedValue(expected)
-
-    const result = await updateEvent(mockDb as never, 2, 10, data, 99)
-
-    expect(result).toEqual(expected)
-    expect(mockDb.event.update).toHaveBeenCalledWith({
-      where: { id_congregationId: { id: 2, congregationId: 10 } },
-      data,
-    })
-  })
-
-  // A meeting created ahead that someone moves for one week is theirs now: the template's « Déplacer les évènements
-  // à venir » never sends it back, and the recurring-events job's clean-ups leave it alone.
-  it('makes whoever moves a meeting the job created its author, and leaves an author in place', async () => {
-    mockDb.event.update.mockResolvedValue({ id: 2 })
-
-    await updateEvent(mockDb as never, 2, 10, { startDate: new Date('2026-11-17T18:00:00Z') }, 99)
-
-    expect(mockDb.event.updateMany).toHaveBeenCalledWith({
-      where: { id: 2, congregationId: 10, origin: 'job' },
-      data: { origin: 'manual', createdById: 99 },
-    })
-  })
-
-  it('leaves the author alone when only the name changes', async () => {
-    mockDb.event.update.mockResolvedValue({ id: 2 })
-
-    await updateEvent(mockDb as never, 2, 10, { name: 'Visite du responsable de circonscription' }, 99)
-
-    expect(mockDb.event.updateMany).not.toHaveBeenCalled()
-  })
-
-  it('accepts a partial subset — missing optional fields are simply not passed through', async () => {
-    // Prisma treats `undefined` in the data object as "do not touch this
-    // column", so a partial update with just `name` must not clobber
-    // startDate/endDate. Assert the exact data shape we forward.
-    mockDb.event.update.mockResolvedValue({ id: 2, name: 'Just the name' })
-
-    await updateEvent(mockDb as never, 2, 10, { name: 'Just the name' }, 99)
-
-    expect(mockDb.event.update).toHaveBeenCalledWith({
-      where: { id_congregationId: { id: 2, congregationId: 10 } },
-      data: { name: 'Just the name' },
-    })
-  })
-
-  it('writes an EventUpdated audit row with the changed field names as metadata', async () => {
-    const startDate = new Date('2026-05-10T18:00:00Z')
-    mockDb.event.update.mockResolvedValue({ id: 2, name: 'X', startDate })
-
-    await updateEvent(mockDb as never, 2, 10, { name: 'X', startDate }, 99)
-
-    // Field NAMES only (not values) — enough for forensics ("who touched
-    // startDate on Aug 3") without ballooning audit-log volume.
-    expect(vi.mocked(auditModule.audit)).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'event.updated',
-        congregationId: 10,
-        actorId: 99,
-        entityType: 'Event',
-        entityId: 2,
-        metadata: { fields: ['name', 'startDate'] },
-      }),
-    )
-  })
 })
 
 describe('addPartAssignment', () => {
@@ -505,54 +357,6 @@ describe('part allowed roles the form did not manage', () => {
   })
 })
 
-describe('addServicePartAssignment', () => {
-  it('creates a service role assignment', async () => {
-    const data = { eventId: 1, name: 'Son', allowedRoleIds: [], congregationId: 10 }
-    const { allowedRoleIds: _a, ...createData } = data
-    const expected = { id: 1, ...createData, scheduleId: 77 }
-    mockDb.item.create.mockResolvedValue(expected)
-
-    const result = await addServicePartAssignment(mockDb as never, data, 99)
-
-    expect(result).toEqual(expected)
-    expect(mockDb.item.create).toHaveBeenCalledWith({ data: { ...createData, order: 0, scheduleId: 77 } })
-  })
-
-  it('puts the service after the ones the event has', async () => {
-    mockDb.item.aggregate.mockResolvedValue({ _max: { order: 10 } })
-    mockDb.item.create.mockResolvedValue({ id: 2 })
-
-    await addServicePartAssignment(
-      mockDb as never,
-      { eventId: 1, name: 'Micros', allowedRoleIds: [], congregationId: 10 },
-      99,
-    )
-
-    // The last of this event's services, not of the congregation's.
-    expect(mockDb.item.aggregate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { eventId: 1, congregationId: 10, AND: [{ schedule: { kind: 'duty' } }] },
-      }),
-    )
-    expect(mockDb.item.create).toHaveBeenCalledWith({
-      data: { eventId: 1, name: 'Micros', congregationId: 10, order: 15, scheduleId: 77 },
-    })
-  })
-})
-
-describe('deleteServicePartAssignment', () => {
-  it('deletes a service role assignment using compound key', async () => {
-    mockDb.item.delete.mockResolvedValue({ id: 8 })
-
-    const result = await deleteServicePartAssignment(mockDb as never, 8, 10)
-
-    expect(result).toEqual({ id: 8 })
-    expect(mockDb.item.delete).toHaveBeenCalledWith({
-      where: { id_congregationId: { id: 8, congregationId: 10 } },
-    })
-  })
-})
-
 describe('addPartAssignment audit firing', () => {
   it('fires PartAllowedRolesChanged when role lists change', async () => {
     mockDb.item.create.mockResolvedValue({ id: 100 })
@@ -604,41 +408,6 @@ describe('addPartAssignment audit firing', () => {
         allowedReaderRoleIds: [],
         congregationId: 10,
       },
-      42,
-    )
-
-    expect(vi.mocked(auditModule.audit)).not.toHaveBeenCalled()
-  })
-})
-
-describe('addServicePartAssignment audit firing', () => {
-  it('fires ServicePartAllowedRolesChanged when role list changes', async () => {
-    mockDb.item.create.mockResolvedValue({ id: 200 })
-    vi.mocked(allowedRoles.setServicePartAssignmentAllowedRoles).mockResolvedValueOnce({ added: [7], removed: [] })
-
-    await addServicePartAssignment(
-      mockDb as never,
-      { eventId: 1, name: 'Son', allowedRoleIds: [7], congregationId: 10 },
-      42,
-    )
-
-    expect(vi.mocked(auditModule.audit)).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'service_role.allowed_roles.changed',
-        entityType: 'Item',
-        entityId: 200,
-        actorId: 42,
-      }),
-    )
-  })
-
-  it('does not fire audit when role list does not change', async () => {
-    mockDb.item.create.mockResolvedValue({ id: 200 })
-    vi.mocked(allowedRoles.setServicePartAssignmentAllowedRoles).mockResolvedValue({ added: [], removed: [] })
-
-    await addServicePartAssignment(
-      mockDb as never,
-      { eventId: 1, name: 'Son', allowedRoleIds: [], congregationId: 10 },
       42,
     )
 

@@ -16,7 +16,7 @@ const testDb = new PrismaClient({
   }),
 })
 
-const { addServicePartAssignment } = await import('./event-parts.server')
+const { addServicePartAssignment } = await import('./event-service-parts.server')
 
 class Rollback extends Error {}
 

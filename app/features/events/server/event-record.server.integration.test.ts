@@ -20,7 +20,7 @@ const testDb = new PrismaClient({
 type Tx = Parameters<Parameters<typeof testDb.$transaction>[0]>[0]
 class Rollback extends Error {}
 
-const { updateEvent } = await import('./event-parts.server')
+const { updateEvent } = await import('./event-record.server')
 
 afterAll(async () => {
   await testDb.$disconnect()
