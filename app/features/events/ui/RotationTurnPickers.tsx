@@ -13,6 +13,7 @@ import * as m from '~/i18n/paraglide/messages'
 import { DateInput } from '~/shared/ui/DateInput'
 import { Input } from '~/shared/ui/input'
 import { PersonDropdown, type PersonOption } from '~/shared/ui/PersonDropdown'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select'
 import { formatGroupName } from '~/shared/utils/format-group-name'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 
@@ -73,6 +74,9 @@ export function dutyTurnLabel(turn: RuleHolder | null, people: PersonOption[], g
   return person == null ? null : (person.name ?? formatPersonName(person))
 }
 
+// Radix refuses an empty item value: the blank choice is this placeholder, sent as '' all the same.
+const NO_CHOICE = '__none__'
+
 /** One turn of a question's list: a person, a choice, a date or a text, as the question takes its own answer. */
 export function AnswerTurnPicker({
   id,
@@ -112,19 +116,22 @@ export function AnswerTurnPicker({
   }
   if (field.type === 'choice') {
     return (
-      <select
-        id={id}
-        className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-        value={value}
-        onChange={event => onChange({ value: event.target.value, memberId: null })}
+      <Select
+        value={value === '' ? NO_CHOICE : value}
+        onValueChange={next => onChange({ value: next === NO_CHOICE ? '' : next, memberId: null })}
       >
-        <option value="" />
-        {field.options.map(option => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NO_CHOICE} />
+          {field.options.map(option => (
+            <SelectItem key={option} value={option}>
+              {option}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     )
   }
   return (
