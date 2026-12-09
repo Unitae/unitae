@@ -284,3 +284,36 @@ describe('parseSpeakerList, the contacts at the head or the foot of a list', () 
     expect(english.contacts).toMatchObject({ coordinatorName: 'Pascal DURAND', responsibleName: 'Marc DUPONT' })
   })
 })
+
+describe('parseSpeakerList, contacts and numbers written otherwise', () => {
+  it('reads « Coordinateur discours public », without a preposition, as the public talk coordinator', () => {
+    const parsed = parseSpeakerList([
+      'Coordinateur discours public',
+      'Rémi DUVAL  •  06 11 22 33 01',
+      'd.duval@exemple.fr',
+      'Coordinateur collège d’anciens',
+      'Henri VALADE  •  07.11.22.33.02',
+      'h.valade@exemple.fr',
+    ])
+    expect(parsed.contacts).toEqual({
+      responsibleName: 'Rémi DUVAL',
+      responsiblePhone: '06 11 22 33 01',
+      responsibleEmail: 'd.duval@exemple.fr',
+      coordinatorName: 'Henri VALADE',
+      coordinatorPhone: '07.11.22.33.02',
+      coordinatorEmail: 'h.valade@exemple.fr',
+    })
+  })
+
+  it('takes no talk from a phone missing a digit, written as dotted pairs', () => {
+    expect(parseSpeakerList(['Henri VALADE   7.11.22.33.02', 'h.valade@exemple.fr']).speakers).toEqual([
+      { name: 'Henri VALADE', phone: '', phone2: '', email: 'h.valade@exemple.fr', email2: '', talks: [] },
+    ])
+  })
+
+  it('gives no contact whose name cannot be read: a lone e-mail must not change someone else’s record', () => {
+    expect(
+      parseSpeakerList(['Coordinateur discours public', 'd.duval@exemple.fr', 'Orateurs et discours']).contacts,
+    ).toEqual({})
+  })
+})

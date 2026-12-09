@@ -192,3 +192,33 @@ export function lineOf(boxes: PdfTextBox[]): string {
 export function layoutLines(pages: PdfPageLayout[]): string[] {
   return pages.flatMap(page => layoutRows(page.boxes).map(lineOf))
 }
+
+/** A path the size of a letter. */
+const GLYPH_SIZE = 20
+const GLYPH_MIN_HEIGHT = 2
+/** A run of letter-sized paths this long, on a line without text, is a word drawn rather than written. */
+const DRAWN_LINE_GLYPHS = 5
+const DRAWN_LINES = 2
+
+const isGlyph = (shape: PdfShape) =>
+  shape.width <= GLYPH_SIZE && shape.height <= GLYPH_SIZE && shape.height > GLYPH_MIN_HEIGHT
+
+/**
+ * Whether part of the text is drawn as outlines — some printer drivers do so — and so cannot be read: lines of
+ * letter-sized paths where no text box sits.
+ */
+export function hasDrawnText(pages: PdfPageLayout[]): boolean {
+  let drawnLines = 0
+  for (const page of pages) {
+    const lines: { y: number; count: number }[] = []
+    for (const shape of page.shapes.filter(isGlyph)) {
+      const written = page.boxes.some(box => Math.abs(box.y - shape.y) <= LINE_TOLERANCE + box.height / 2)
+      if (written) continue
+      const line = lines.find(each => Math.abs(each.y - shape.y) <= LINE_TOLERANCE)
+      if (line) line.count += 1
+      else lines.push({ y: shape.y, count: 1 })
+    }
+    drawnLines += lines.filter(line => line.count >= DRAWN_LINE_GLYPHS).length
+  }
+  return drawnLines >= DRAWN_LINES
+}

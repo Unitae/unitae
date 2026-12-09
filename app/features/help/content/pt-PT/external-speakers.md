@@ -27,7 +27,7 @@ Num computador ou tablet:
 4. Confira as linhas junto ao PDF e corrija-as, se necessário. Se já existir um orador com o mesmo nome noutra congregação, a aplicação pergunta se é o mesmo irmão: **Sim, muda de congregação** ou **Não, é outro irmão**. Um nome novo com o mesmo telefone ou e-mail de um dos seus oradores ausentes da lista faz a mesma pergunta: **Sim, é o mesmo irmão** mantém o histórico. Um número de discurso acima de 200 é assinalado, para conferir no PDF.
 5. Clique em **Guardar a lista de …**. Nada é guardado antes: todas as alterações são aplicadas de uma só vez e o PDF fica no registo da congregação.
 
-Não é possível ler um PDF digitalizado (uma imagem). Nesse caso, introduza as linhas manualmente.
+Não é possível ler um PDF digitalizado (uma imagem). Nesse caso, introduza as linhas manualmente. Alguns PDF têm parte do texto desenhada em vez de escrita (algumas impressoras de PDF fazem-no): o ecrã indica-o, e essas linhas completam-se manualmente, com o PDF ao lado.
 
 É a primeira lista de uma congregação? Clique em **Nova congregação** e depois em **Criar e importar a lista**.
 

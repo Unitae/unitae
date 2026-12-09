@@ -15,6 +15,8 @@ const DOMAIN_FIRST = /^([\w-]+(?:\.[\w-]+)+)\s*/
 const PAGE_NUMBER = /^\d{1,3}\s*\/\s*\d{1,3}$/
 /** « sfg 4:10 », a scripture reference; « AB-07 », a code: no talk in them. */
 const REFERENCE = /\d+\s*:\s*\d+/g
+/** A phone missing a digit (« 7.11.22.33.02 », its 0 drawn rather than written): no talk in it either. */
+const PHONE_FRAGMENT = /\b\d{1,2}(?:\.\d{2}){3,4}\b/g
 const CODE = /\p{L}[\p{L}\d]*-\d+|\d+\p{L}+/gu
 /** A number followed by a word (« 10 novembre », « 3 frères », « 14, rue », « 12-14 Avenue ») counts nothing, unless
  * the word is a label or stands in another cell, three spaces away (« Discours : 115   Discours : 3, 18 »). */
@@ -90,7 +92,11 @@ export function isPersonName(name: string): boolean {
 }
 
 function talksOf(rest: string): number[] {
-  const counted = rest.replace(REFERENCE, ' ').replace(CODE, ' ').replace(NUMBER_BEFORE_WORD, ' ')
+  const counted = rest
+    .replace(PHONE_FRAGMENT, ' ')
+    .replace(REFERENCE, ' ')
+    .replace(CODE, ' ')
+    .replace(NUMBER_BEFORE_WORD, ' ')
   return (counted.match(TALK) ?? []).map(Number).filter(talk => talk > 0)
 }
 

@@ -3,7 +3,7 @@ import { createElement as h } from 'react'
 import { describe, expect, it } from 'vitest'
 import { renderPdfBuffer } from '~/shared/infra/pdf.server'
 import { readPdfLayoutOf } from '~/tests/helpers/pdf-text'
-import { layoutLines, type PdfPageLayout, type PdfTextBox } from './pdf-layout'
+import { hasDrawnText, layoutLines, type PdfPageLayout, type PdfTextBox } from './pdf-layout'
 
 function box(text: string, x: number, y: number, width = text.length * 5): PdfTextBox {
   return { text, x, y, width, height: 10, font: 'f1' }
@@ -57,5 +57,32 @@ describe('readPdfLayout', () => {
       each => each.height <= 2 && each.width > 400 && name && speaker && each.y < name.y && each.y > speaker.y,
     )
     expect(rule).toBeDefined()
+  })
+})
+
+describe('hasDrawnText', () => {
+  /** A word drawn as outlines: one small path per letter, on a line without text. */
+  const drawnWord = (x: number, y: number, letters: number) =>
+    Array.from({ length: letters }, (_, index) => ({ x: x + index * 7, y, width: 6, height: 8 }))
+
+  it('finds lines of glyph-sized paths where no text is written: text a printer driver drew as outlines', () => {
+    const drawn = {
+      ...page([box('Coordinateur discours public', 40, 700)]),
+      shapes: [...drawnWord(40, 680, 14), ...drawnWord(40, 560, 12)],
+    }
+    expect(hasDrawnText([drawn])).toBe(true)
+  })
+
+  it('finds none in rules, cards, icons beside text, or a few glyph-sized marks', () => {
+    const ruled = {
+      ...page([box('Paul LEROY', 40, 700), box('06 11 22 33 01', 200, 700)]),
+      shapes: [
+        { x: 40, y: 690, width: 515, height: 0.5 },
+        { x: 40, y: 600, width: 515, height: 80 },
+        { x: 30, y: 699, width: 8, height: 8 },
+        ...drawnWord(40, 400, 3),
+      ],
+    }
+    expect(hasDrawnText([ruled])).toBe(false)
   })
 })

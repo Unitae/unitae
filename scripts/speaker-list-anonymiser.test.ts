@@ -7,6 +7,7 @@ const FAKE_JWPUB = /^[a-z]+\d+@jwpub\.org$/
 const FAKE_DOMAIN = /@exemple\.fr$/
 const FAKE_POSTCODE = /^35 rue X \d{5}$/
 const NON_DIGITS = /\D/g
+const FRAGMENT = /\d\.\d{2}\.\d{2}\.\d{2}\.\d{2}$/
 
 describe('createAnonymiser', () => {
   it('replaces names and places, the same word the same way in any case, and keeps what a list is read by', () => {
@@ -54,6 +55,15 @@ describe('createAnonymiser', () => {
     expect(spaced).not.toBe('06 12 34 56 78')
     expect(dotted.replace(NON_DIGITS, '')).toBe(spaced.replace(NON_DIGITS, ''))
     expect(international.replace(NON_DIGITS, '')).toBe(`33${spaced.replace(NON_DIGITS, '').slice(1)}`)
+  })
+
+  it('replaces a phone missing a digit, written as dotted pairs', () => {
+    const anonymiser = createAnonymiser('salt')
+
+    const fragment = anonymiser.text('Henri VALADE   7.11.22.33.02')
+
+    expect(fragment.endsWith('7.11.22.33.02')).toBe(false)
+    expect(fragment).toMatch(FRAGMENT)
   })
 
   it('replaces an e-mail the same way in any case, keeping a mail provider but not a personal domain', () => {

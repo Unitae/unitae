@@ -7,6 +7,8 @@ import { createHmac } from 'node:crypto'
 
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/y
 const PHONE = /(?:\+\d{2,3}[\s.-]?(?:\(0\))?\s?[1-9]|0[1-9])(?:[\s.-]?\d{2}){4}/y
+/** A phone missing a digit (« 7.11.22.33.02 », its 0 drawn rather than written): still someone's number. */
+const PHONE_FRAGMENT = /\d{1,2}(?:\.\d{2}){3,4}(?!\d)/y
 const WORD = /\p{Lu}+(?=\p{Lu}\p{Ll})|\p{Lu}?\p{Ll}+|\p{Lu}+/uy
 const LONG_NUMBER = /\d{5,}/y
 /** A word written letter by letter (« V e r n a y »): read as the word it spells. */
@@ -21,7 +23,7 @@ const FRENCH_PREFIX = /^33(?=\d{9}$)/
 /** Words kept as they are, compared without case or accents: what a list is read by, never who or where. */
 const KEEP_WORDS = new Set(
   `a afin al allee amities amitie amour anciens assemblee au aussi aux av avance avec avenue bd beaucoup bien bonjour
-  boulevard ce ces cher chere chers chemin ci cliquez college collaboration congregation contact coordinateur
+  boulevard ce ces cher chere chers chemin ci cliquez college collaboration congregation contact contacts coordinateur
   coordinatrice cordialement courriel d dans de des dessous discours domicile du e echange email en et exterieur
   exterieure exterieurs exterieures fixe fr frere freres fraternel fraternelle fraternellement fraternelles heureux ici
   impasse je joint jointe jour l la le les liste lieu locale m mail messagerie merci mise mme mobile mon mr n nom nos
@@ -144,6 +146,7 @@ export function createAnonymiser(salt: string): Anonymiser {
         for (const [pattern, replace] of [
           [EMAIL, email],
           [PHONE, phone],
+          [PHONE_FRAGMENT, phone],
           [WORD, word],
           [LONG_NUMBER, longNumber],
         ] as const) {

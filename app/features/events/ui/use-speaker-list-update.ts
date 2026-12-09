@@ -15,6 +15,7 @@ import {
 } from '~/features/events/model/speaker-list-diff'
 import { readSpeakerList } from '~/features/events/model/speaker-list-parse'
 import { extractPdfLayout } from '~/shared/ui/pdf/load-pdfjs'
+import { hasDrawnText } from '~/shared/utils/pdf-layout'
 
 // The state of the « Mettre à jour la liste » screen: the rows (the current list until a PDF is read), the contacts,
 // the answers to « le même frère ? », the PDF and the list's date — and what saving them would change. Nothing counts
@@ -23,7 +24,8 @@ import { extractPdfLayout } from '~/shared/ui/pdf/load-pdfjs'
 export type ReadState =
   | { kind: 'idle' }
   | { kind: 'reading' }
-  | { kind: 'read'; count: number }
+  /** `drawn`: part of the PDF is drawn as outlines, so some lines could not be read. */
+  | { kind: 'read'; count: number; drawn: boolean }
   | { kind: 'scanned' }
   | { kind: 'error' }
 
@@ -78,7 +80,8 @@ export function useSpeakerListUpdate({
     setRead({ kind: 'reading' })
     setListDate(new Date().toISOString().slice(0, 10))
     try {
-      const parsed = readSpeakerList(await extractPdfLayout(await next.arrayBuffer()))
+      const pages = await extractPdfLayout(await next.arrayBuffer())
+      const parsed = readSpeakerList(pages)
       if (parsed.speakers.length === 0) {
         setRead({ kind: 'scanned' })
         return
@@ -88,7 +91,7 @@ export function useSpeakerListUpdate({
       const found = CONTACT_KEYS.filter(key => (parsed.contacts[key] ?? '') !== '')
       setContacts(previous => ({ ...previous, ...Object.fromEntries(found.map(key => [key, parsed.contacts[key]])) }))
       setContactsRead(new Set(found))
-      setRead({ kind: 'read', count: parsed.speakers.length })
+      setRead({ kind: 'read', count: parsed.speakers.length, drawn: hasDrawnText(pages) })
     } catch {
       setRead({ kind: 'error' })
     }

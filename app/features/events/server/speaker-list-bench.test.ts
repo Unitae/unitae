@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { OurBrother, OurSpeakerListPage } from '~/features/events/model/our-speaker.type'
 import { readSpeakerList } from '~/features/events/model/speaker-list-parse'
-import type { PdfPageLayout } from '~/shared/utils/pdf-layout'
+import { hasDrawnText, type PdfPageLayout } from '~/shared/utils/pdf-layout'
 import { readPdfLayoutOf } from '~/tests/helpers/pdf-text'
 import { type ExpectedRead, type ReadScore, scoreSpeakerListRead } from '~/tests/helpers/speaker-list-score'
 import { renderOurSpeakerListPdf } from './our-speaker-list-pdf.server'
@@ -22,6 +22,7 @@ const SHAPES: Record<string, string> = {
   E: 'a letter with one block per speaker, talks after « Discours n° », the coordinator in the letterhead',
   F: 'a bordered table whose cells are centred in height, the two contacts side by side at the head',
   G: 'one line per speaker in borderless columns, the two contacts named with colons',
+  H: 'a bordered table, part of the text drawn as outlines by the printer driver, so no reader sees it',
 }
 
 /** What each shape reads as today. Update with the reader, in the same change. */
@@ -33,6 +34,7 @@ const BASELINE: Record<string, ReadScore> = {
   E: { speakers: 9, right: 9, partial: 0, missed: 0, fake: 0, contacts: 1, contactsRight: 1, contactsFake: 0 },
   F: { speakers: 8, right: 8, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
   G: { speakers: 5, right: 5, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
+  H: { speakers: 5, right: 3, partial: 1, missed: 1, fake: 1, contacts: 2, contactsRight: 0, contactsFake: 0 },
   ours: { speakers: 3, right: 3, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
 }
 
@@ -123,6 +125,10 @@ describe('reading received speakers lists', () => {
       expect(scoreSpeakerListRead(readSpeakerList(fixture.pages), fixture.expected)).toEqual(BASELINE[fixture.shape])
     })
   }
+
+  it('notices text drawn as outlines in shape H, and in no other', () => {
+    expect(fixtures.filter(fixture => hasDrawnText(fixture.pages)).map(fixture => fixture.shape)).toEqual(['H'])
+  })
 
   it('our own list, as the other congregations receive it', async () => {
     const { content } = await renderOurSpeakerListPdf(OUR_LIST, {

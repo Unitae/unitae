@@ -7100,6 +7100,7 @@
         }
     ],
     "external_speakers_update_scanned": "This PDF is an image (a scan or a photo): no line could be read. Correct the list by hand with the PDF beside it; it will be kept on the congregation’s record.",
+    "external_speakers_update_drawn": "Part of this PDF is drawn, not written: it could not be read. Check the rows against the PDF.",
     "external_speakers_update_unreadable": "This file does not open as a PDF.",
     "external_speakers_update_list_date": "List of",
     "external_speakers_update_contacts": "Congregation contacts",

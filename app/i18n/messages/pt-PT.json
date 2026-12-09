@@ -7100,6 +7100,7 @@
         }
     ],
     "external_speakers_update_scanned": "Este PDF é uma imagem (digitalização ou fotografia): não foi possível ler nenhuma linha. Corrija a lista manualmente, consultando o PDF, que será guardado no registo da congregação.",
+    "external_speakers_update_drawn": "Parte deste PDF está desenhada, não escrita: não foi possível lê-la. Confira as linhas com o PDF.",
     "external_speakers_update_unreadable": "Não foi possível abrir este ficheiro como PDF.",
     "external_speakers_update_list_date": "Lista de",
     "external_speakers_update_contacts": "Contactos da congregação",

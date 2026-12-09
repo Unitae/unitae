@@ -32,7 +32,7 @@ describe('arrangeSpeakerListLines', () => {
       ...card('Pierre DUVAL', '12', '06 11 22 33 44', 'p.duval@exemple.fr', 40, 650),
       ...card('Luc BERNARD', '7, 9', '06 11 22 33 55', 'l.bernard@exemple.fr', 40, 580),
       ...card('Marc PETIT', '3', '06 11 22 33 66', 'm.petit@exemple.fr', 300, 650),
-      ...card('Henri ROUX', '41', '06 11 22 33 77', 'h.roux@exemple.fr', 300, 573),
+      ...card('Henri VALADE', '41', '06 11 22 33 77', 'h.valade@exemple.fr', 300, 573),
       box('Merci beaucoup pour votre collaboration, et à bientôt pour les prochains échanges.', 40, 480, 500),
     ])
 
@@ -44,7 +44,7 @@ describe('arrangeSpeakerListLines', () => {
       { name: 'Pierre DUVAL', phone: '06 11 22 33 44', talks: [12] },
       { name: 'Luc BERNARD', phone: '06 11 22 33 55', talks: [7, 9] },
       { name: 'Marc PETIT', phone: '06 11 22 33 66', talks: [3] },
-      { name: 'Henri ROUX', phone: '06 11 22 33 77', talks: [41] },
+      { name: 'Henri VALADE', phone: '06 11 22 33 77', talks: [41] },
     ])
   })
 
