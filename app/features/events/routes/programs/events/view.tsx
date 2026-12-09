@@ -10,22 +10,19 @@ import { eventHasAttendance } from '~/features/events/server/attendance.queries'
 import { buildRoomShareTexts, buildShareTextsForEvent } from '~/features/events/server/build-share-message.server'
 import { dutyGroupsFor } from '~/features/events/server/duty-holder-kinds.server'
 import { kindChangeOptions } from '~/features/events/server/event-kind-change.server'
+import { scheduleTemplatesOfEvent } from '~/features/events/server/event-page.queries'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { listEventPartRooms } from '~/features/events/server/event-part-rooms.queries'
-import { publishActionsFor, publishableScheduleIds } from '~/features/events/server/event-publishing.server'
+import { publishableScheduleIds } from '~/features/events/server/event-publishing.server'
+import { eventViewRights } from '~/features/events/server/event-view-rights.server'
 import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { listExternalSpeakerOptions } from '~/features/events/server/external-speakers.queries'
 import { eventFactsOf } from '~/features/events/server/kind-fields.queries'
 import { scheduleAddOptions } from '~/features/events/server/schedule-add.server'
 import { changeableScheduleIds } from '~/features/events/server/schedule-changes.server'
 import { listScheduleResponsibles } from '~/features/events/server/schedule-responsibles.queries'
-import {
-  canChangeEvent,
-  canDeleteEvent,
-  canFillSchedule,
-  canPublishEvent,
-} from '~/features/events/server/schedule-rights.server'
 import { EventView } from '~/features/events/ui/EventView'
+import { activeMembers } from '~/features/publishers/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { resolveEffectiveRoleIds } from '~/shared/auth/permissions.server'
 import {
@@ -82,30 +79,19 @@ export function loader({ params, context }: Route.LoaderArgs) {
 
     // Each action on the page follows the rule its route checks: changing the event, deleting it, giving
     // an empty meeting its programme, publishing it, and filling each schedule.
-    const fill = (kind: 'part' | 'service') => canFillSchedule(db, can, currentUser.id, event, kind, congregationId)
-    // One query at a time: the transaction client runs one query at a time.
-    const canEdit = await canChangeEvent(db, can, currentUser.id, event, congregationId)
-    const canDelete = await canDeleteEvent(db, can, currentUser.id, event, congregationId)
-    const canPublish = await canPublishEvent(db, can, currentUser.id, event, congregationId)
-    const canAssign = await fill('part')
-    const canAssignService = await fill('service')
+    // The reader's rights over the event and its schedules, each answered by the rule its route checks.
+    const { canEdit, canDelete, canPublish, canAssign, canAssignService, fillable, actions } = await eventViewRights(
+      db,
+      can,
+      currentUser.id,
+      event,
+      congregationId,
+    )
     const canAssignAnything = canAssign || canAssignService
-    // Each duties schedule is filled by its own responsible (a meeting may hold several, one per template its kind
-    // uses): asked of each, by its id.
+    // The duties schedules: a meeting may hold several, each its own responsible's (fillable).
     const duties = event.schedules.filter(schedule => schedule.kind === ScheduleKind.Duty)
-    const fillable = new Set<number>()
-    for (const schedule of duties) {
-      if (await canFillSchedule(db, can, currentUser.id, event, 'service', congregationId, schedule.id)) {
-        fillable.add(schedule.id)
-      }
-    }
     // Opening the meeting takes filling some duties schedule, not every one: a draft is when its responsibles need it.
     const rights = { canEdit, canPublish, canAssign, canAssignService: canAssignService || fillable.size > 0 }
-    // An event holding no schedule has nothing to publish; one holding schedules offers « Tout publier » (publishAll).
-    const actions = (await publishActionsFor(db, can, currentUser.id, [event], congregationId)).get(event.id) ?? {
-      canRelease: false,
-      canUnrelease: false,
-    }
     // A draft schedule reaches only whoever may act on it: the others' items never leave the server.
     const hidden = new Set(
       event.schedules
@@ -161,12 +147,10 @@ export function loader({ params, context }: Route.LoaderArgs) {
     // The template each schedule was made from: « Changer le type » never adds a template the meeting holds, and a
     // schedule without a name reads as its template's.
     const templateOf = new Map(
-      (
-        await db.schedule.findMany({
-          where: { eventId: event.id, congregationId },
-          select: { id: true, scheduleTemplateId: true, scheduleTemplate: { select: { name: true } } },
-        })
-      ).map(row => [row.id, { id: row.scheduleTemplateId, name: row.scheduleTemplate?.name ?? null }]),
+      (await scheduleTemplatesOfEvent(db, event.id, congregationId)).map(row => [
+        row.id,
+        { id: row.scheduleTemplateId, name: row.scheduleTemplate?.name ?? null },
+      ]),
     )
     const schedules = shown.schedules.map(schedule => {
       const roleId = roleOf(schedule)
@@ -204,13 +188,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
     // The delete dialog says what deleting does: with counts, only the programme goes.
     const hasAttendance = canDelete && (await eventHasAttendance(db, eventId, congregationId))
 
-    const users =
-      canAssignAnything || fillable.size > 0
-        ? await db.member.findMany({
-            where: { congregationId, leftAt: null },
-            orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }],
-          })
-        : []
+    const users = canAssignAnything || fillable.size > 0 ? await activeMembers(db, congregationId) : []
 
     // Least recently here first: the order a planner rotates through.
     const externalSpeakers = canAssign

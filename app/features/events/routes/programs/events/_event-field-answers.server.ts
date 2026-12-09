@@ -5,6 +5,7 @@ import {
   type FieldAnswerRefusal,
   setEventFieldValues,
 } from '~/features/events/index.server'
+import { eventTypeRef } from '~/features/events/server/event-page.queries'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -57,10 +58,7 @@ export async function saveEventFieldAnswers(
   actorId: number,
   options: { keepGiven?: boolean } = {},
 ): Promise<{ fieldId: number; reason: FieldAnswerRefusal } | null> {
-  const event = await db.event.findFirst({
-    where: { id: eventId, congregationId },
-    select: { id: true, templateId: true },
-  })
+  const event = await eventTypeRef(db, eventId, congregationId)
   if (event == null) return null
   const { fields } = await eventFieldForm(db, event, congregationId)
   const sent = answersFrom(formData, fields)

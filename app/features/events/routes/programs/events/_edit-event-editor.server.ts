@@ -19,6 +19,7 @@ import { eventFieldForm } from '~/features/events/server/kind-fields.queries'
 import { listPartPresets } from '~/features/events/server/part-presets.queries'
 import { canChangeSchedule } from '~/features/events/server/schedule-changes.server'
 import { canChangeEvent } from '~/features/events/server/schedule-rights.server'
+import { activeMemberNames } from '~/features/publishers/index.server'
 import {
   congregationContext,
   currentAccountContext,
@@ -199,11 +200,7 @@ async function inFormOf(
       ...(service.allowsText && { allowsText: service.allowsText }),
     }))
     .filter(service => service.scheduleId != null && ids.includes(service.scheduleId))
-  const users = await db.member.findMany({
-    where: { congregationId: asked.congregationId, leftAt: null },
-    orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }],
-    select: { id: true, firstname: true, lastname: true },
-  })
+  const users = await activeMemberNames(db, asked.congregationId)
   const { serviceCandidates } = await buildAssignmentCandidates(
     db,
     { eventParts: [], eventServiceParts: services },

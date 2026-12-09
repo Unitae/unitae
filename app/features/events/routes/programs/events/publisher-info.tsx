@@ -6,6 +6,7 @@ import { listUserSameEventAssignments } from '~/features/events/server/list-user
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
 import { resolvePublisherCadence } from '~/features/events/server/resolve-publisher-cadence.server'
 import { standingTypeFromEnrolments } from '~/features/publishers'
+import { memberProfile } from '~/features/publishers/index.server'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
 import type { Permission } from '~/shared/types/permission'
 import { formatGroupName } from '~/shared/utils/format-group-name'
@@ -58,10 +59,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
     }
 
     // Publisher profile
-    const user = await db.member.findFirst({
-      where: { id: userId, congregationId },
-      include: { publisherGroup: true, pioneerEnrolments: true },
-    })
+    const user = await memberProfile(db, userId, congregationId)
     if (!user) return Response.json(null)
 
     // The publisher's absences over this event, read as the list of people to pick from reads them.
