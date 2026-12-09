@@ -3,13 +3,11 @@ import { Fragment } from 'react'
 import type { OurBrother } from '~/features/events/model/our-speaker.type'
 import * as m from '~/i18n/paraglide/messages'
 import { openRowOnClick } from '~/shared/ui/row-click'
+import { TABLE_CELL, TABLE_HEAD } from '~/shared/ui/table-styles'
 import { cn } from '~/shared/utils/utils'
 
 // The brothers of « Notre liste »: on it, or — in « Tous les candidats » — the candidates left off it, muted, in a
 // group of their own. A row opens the brother beside the list.
-
-const HEAD = 'h-10 whitespace-nowrap border-border border-b px-3.5 text-left font-medium text-faint text-sm'
-const CELL = 'border-border border-b px-3.5 py-2 text-sm align-top'
 
 export type OurListView = 'on' | 'all'
 
@@ -86,7 +84,7 @@ function BrotherRow({
         !brother.onList && 'text-muted-foreground',
       )}
     >
-      <td className={CELL}>
+      <td className={TABLE_CELL}>
         <span className="flex min-w-0 items-start gap-2.5">
           <Avatar name={brother.name} size="sm" />
           <span className="flex min-w-0 flex-col">
@@ -106,10 +104,10 @@ function BrotherRow({
           </span>
         </span>
       </td>
-      <td className={cn(CELL, 'max-md:hidden')}>
+      <td className={cn(TABLE_CELL, 'max-md:hidden')}>
         <Talks brother={brother} />
       </td>
-      <td className={cn(CELL, 'max-md:hidden')}>
+      <td className={cn(TABLE_CELL, 'max-md:hidden')}>
         <SharedContact brother={brother} className="text-muted-foreground" />
       </td>
     </tr>
@@ -146,9 +144,9 @@ export function OurSpeakerTable({
       <table className="w-full border-collapse">
         <thead>
           <tr>
-            <th className={HEAD}>{m.external_speakers_ours_col_brother()}</th>
-            <th className={cn(HEAD, 'max-md:hidden')}>{m.external_speakers_col_talks()}</th>
-            <th className={cn(HEAD, 'max-md:hidden')}>{m.external_speakers_ours_col_contact()}</th>
+            <th className={TABLE_HEAD}>{m.external_speakers_ours_col_brother()}</th>
+            <th className={cn(TABLE_HEAD, 'max-md:hidden')}>{m.external_speakers_col_talks()}</th>
+            <th className={cn(TABLE_HEAD, 'max-md:hidden')}>{m.external_speakers_ours_col_contact()}</th>
           </tr>
         </thead>
         <tbody>

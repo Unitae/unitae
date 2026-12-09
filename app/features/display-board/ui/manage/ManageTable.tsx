@@ -26,6 +26,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '~/shared/ui/dropdown-menu'
+import { TABLE_HEAD } from '~/shared/ui/table-styles'
 import { cn } from '~/shared/utils/utils'
 
 export interface ManageSection {
@@ -34,8 +35,6 @@ export interface ManageSection {
   roles: { id: number; label: string }[]
   items: ManagedItem[]
 }
-
-const headClass = 'h-10 whitespace-nowrap border-border border-b px-3.5 text-left font-medium text-faint text-sm'
 
 function SectionActions({ section, isFirst, isLast }: { section: ManageSection; isFirst: boolean; isLast: boolean }) {
   const submit = useSubmit()
@@ -162,21 +161,21 @@ export function ManageTable({
           <thead className="max-md:hidden">
             <tr>
               {rights.canOrganise && (
-                <th className={cn(headClass, 'w-12 pr-0')}>
+                <th className={cn(TABLE_HEAD, 'w-12 pr-0')}>
                   <span className="sr-only">{m.board_manage_select_all()}</span>
                 </th>
               )}
-              <th className={headClass}>{m.board_manage_col_document()}</th>
-              <th className={cn(headClass, 'w-40')}>{m.board_manage_col_state()}</th>
-              <th className={cn(headClass, 'w-32')}>{m.board_manage_col_reads()}</th>
+              <th className={TABLE_HEAD}>{m.board_manage_col_document()}</th>
+              <th className={cn(TABLE_HEAD, 'w-40')}>{m.board_manage_col_state()}</th>
+              <th className={cn(TABLE_HEAD, 'w-32')}>{m.board_manage_col_reads()}</th>
               {!compact && (
                 // The first column to step aside: below the docked width, the titles need its room. It
                 // narrows to nothing rather than going away, so the section rows' colSpan still holds.
-                <th className={cn(headClass, 'w-36 max-xl:w-0 max-xl:px-0')}>
+                <th className={cn(TABLE_HEAD, 'w-36 max-xl:w-0 max-xl:px-0')}>
                   <span className="max-xl:hidden">{m.board_manage_col_updated()}</span>
                 </th>
               )}
-              <th className={cn(headClass, 'w-32')}>
+              <th className={cn(TABLE_HEAD, 'w-32')}>
                 <span className="sr-only">{m.board_manage_col_actions()}</span>
               </th>
             </tr>

@@ -2,7 +2,7 @@ import type { CadenceEntry } from '~/features/events/model/cadence.type'
 
 export type { CadenceEntry }
 
-export type CadenceWarnings = {
+type CadenceWarnings = {
   firstTime: boolean
   overdue: boolean
   consecutive: boolean

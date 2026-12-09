@@ -1,4 +1,4 @@
-import { FactList, Status } from '@unitae/ui'
+import { Callout, FactList, Status } from '@unitae/ui'
 import { Ellipsis, FileText, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useFetcher } from 'react-router'
@@ -64,11 +64,7 @@ function DeleteCongregationDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>{m.external_speakers_congregation_delete_body()}</AlertDialogDescription>
         </AlertDialogHeader>
-        {error && (
-          <p role="alert" className="text-danger-text text-sm">
-            {error}
-          </p>
-        )}
+        {error && <Callout tone="danger" role="alert" title={error} />}
         <AlertDialogFooter>
           <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
           <fetcher.Form method="post">

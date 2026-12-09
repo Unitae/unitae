@@ -37,7 +37,7 @@ export function roomOf(rooms: EventPartRooms | undefined, itemId: number, roomId
 }
 
 /** A stop of the ↑ ↓ walk through the parts: a part, or a room of a part held in several (each its own stop). */
-export interface PartStop {
+interface PartStop {
   itemId: number
   room: PartRoomView | null
 }

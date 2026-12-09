@@ -10,7 +10,7 @@ interface EndContext {
   timeZone: string
 }
 
-export interface EndPreview {
+interface EndPreview {
   /** What saving it does; `same` while the date is being typed, gone by, or the end it has. */
   does: 'stop' | 'remove' | 'lengthen' | 'same'
   lines: string[]

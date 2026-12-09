@@ -48,7 +48,7 @@ export function DocumentSearch({ open, value, count, onOpenChange, onValueChange
           value={value}
           onChange={e => onValueChange(e.target.value)}
           placeholder={m.board_viewer_search_placeholder()}
-          className="h-8 w-48 pr-9 pl-9 md:w-60 [&::-webkit-search-cancel-button]:hidden"
+          className="h-9 w-48 pr-9 pl-9 md:w-60 [&::-webkit-search-cancel-button]:hidden"
           aria-label={m.board_viewer_search_toggle()}
         />
         {value.length > 0 && (

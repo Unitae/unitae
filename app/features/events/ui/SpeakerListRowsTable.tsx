@@ -6,6 +6,7 @@ import type { ListRow } from '~/features/events/model/speaker-list-diff'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { Input } from '~/shared/ui/input'
+import { TABLE_CELL, TABLE_HEAD } from '~/shared/ui/table-styles'
 import { cn } from '~/shared/utils/utils'
 import { TalkNumbersInput } from './TalkNumbersInput'
 import type { SpeakerListUpdateState } from './use-speaker-list-update'
@@ -13,8 +14,6 @@ import type { SpeakerListUpdateState } from './use-speaker-list-update'
 // The rows of a list update: each speaker as the new list gives him, editable, with what changed and the value
 // before. A retired row is struck through and can be kept; a name known elsewhere asks « le même frère ? ».
 
-const HEAD = 'h-10 whitespace-nowrap border-border border-b px-3 text-left font-medium text-faint text-sm'
-const CELL = 'border-border border-b px-3 py-2 align-top'
 function statusOf(
   row: ListRow,
   changed: (keyof ListSpeakerFields)[],
@@ -61,11 +60,11 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
       <table className="w-full min-w-[720px] table-fixed border-collapse text-sm">
         <thead>
           <tr>
-            <th className={cn(HEAD, 'w-[30%]')}>{m.external_speakers_col_speaker()}</th>
-            <th className={cn(HEAD, 'w-[20%]')}>{m.external_speakers_update_col_phones()}</th>
-            <th className={cn(HEAD, 'w-[26%]')}>{m.external_speakers_update_col_emails()}</th>
-            <th className={HEAD}>{m.external_speakers_update_col_talks()}</th>
-            <th className={cn(HEAD, 'w-24')}>
+            <th className={cn(TABLE_HEAD, 'w-[30%]')}>{m.external_speakers_col_speaker()}</th>
+            <th className={cn(TABLE_HEAD, 'w-[20%]')}>{m.external_speakers_update_col_phones()}</th>
+            <th className={cn(TABLE_HEAD, 'w-[26%]')}>{m.external_speakers_update_col_emails()}</th>
+            <th className={TABLE_HEAD}>{m.external_speakers_update_col_talks()}</th>
+            <th className={cn(TABLE_HEAD, 'w-24')}>
               <span className="sr-only">{m.external_speakers_retire_confirm()}</span>
             </th>
           </tr>
@@ -107,7 +106,7 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
                   row.status === 'elsewhere' && answers[row.key] == null && 'bg-warning-soft/50',
                 )}
               >
-                <td className={CELL}>
+                <td className={TABLE_CELL}>
                   {field('name', m.external_speakers_field_name())}
                   {status && (
                     <span className="mt-1.5 flex">
@@ -156,7 +155,7 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
                     </div>
                   )}
                 </td>
-                <td className={CELL}>
+                <td className={TABLE_CELL}>
                   <span className="flex flex-col gap-1">
                     {field('phone', m.external_speakers_field_phone())}
                     <Was show={changed.includes('phone')} value={row.before?.phone ?? ''} />
@@ -164,7 +163,7 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
                     <Was show={changed.includes('phone2')} value={row.before?.phone2 ?? ''} />
                   </span>
                 </td>
-                <td className={CELL}>
+                <td className={TABLE_CELL}>
                   <span className="flex flex-col gap-1">
                     {field('email', m.external_speakers_field_email())}
                     <Was show={changed.includes('email')} value={row.before?.email ?? ''} />
@@ -172,7 +171,7 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
                     <Was show={changed.includes('email2')} value={row.before?.email2 ?? ''} />
                   </span>
                 </td>
-                <td className={CELL}>
+                <td className={TABLE_CELL}>
                   <TalkNumbersInput
                     value={row.fields.talks}
                     onChange={talks => state.setField(row.key, 'talks', talks)}
@@ -183,7 +182,7 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
                   />
                   <Was show={changed.includes('talks')} value={row.before?.talks.join(', ') ?? ''} />
                 </td>
-                <td className={cn(CELL, 'text-right')}>
+                <td className={cn(TABLE_CELL, 'text-right')}>
                   {row.status === 'retired' ? (
                     <Button type="button" variant="ghost" size="sm" onClick={() => state.toggleRow(row.key)}>
                       {row.keep ? m.external_speakers_retire_confirm() : m.external_speakers_update_undo()}

@@ -1,4 +1,4 @@
-import { Tag } from '@unitae/ui'
+import { Callout, Tag } from '@unitae/ui'
 import { FileText, Upload, X } from 'lucide-react'
 import { type DragEvent, useEffect, useRef, useState } from 'react'
 import { Link, useFetcher } from 'react-router'
@@ -179,14 +179,8 @@ export function SpeakerListUpdateScreen({ page }: { page: SpeakerListUpdatePage 
               </p>
             </div>
           )}
-          {state.read.kind === 'scanned' && (
-            <p className="bg-warning-soft rounded-md px-3 py-2.5 text-sm">{m.external_speakers_update_scanned()}</p>
-          )}
-          {state.read.kind === 'error' && (
-            <p className="bg-danger-soft text-danger-text rounded-md px-3 py-2.5 text-sm">
-              {m.external_speakers_update_unreadable()}
-            </p>
-          )}
+          {state.read.kind === 'scanned' && <Callout tone="warning" title={m.external_speakers_update_scanned()} />}
+          {state.read.kind === 'error' && <Callout tone="danger" title={m.external_speakers_update_unreadable()} />}
 
           <section
             aria-label={m.external_speakers_update_contacts()}

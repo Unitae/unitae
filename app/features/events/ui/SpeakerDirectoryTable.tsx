@@ -13,10 +13,9 @@ import {
 } from '~/features/events/model/speaker-directory'
 import * as m from '~/i18n/paraglide/messages'
 import { openRowOnClick } from '~/shared/ui/row-click'
+import { TABLE_CELL, TABLE_HEAD } from '~/shared/ui/table-styles'
 import { cn } from '~/shared/utils/utils'
 
-const HEAD = 'h-10 whitespace-nowrap border-border border-b px-3.5 text-left font-medium text-faint text-sm'
-const CELL = 'border-border border-b px-3.5 py-1.5 text-sm'
 const SHOWN_TALKS = 5
 // A row action shown on hover or focus, always on a touch screen: the list stays quiet, as in Linear.
 const REVEAL =
@@ -82,7 +81,7 @@ function SpeakerRow({
       data-selected={selected || undefined}
       className={cn('hover:bg-hover cursor-pointer transition-colors', selected && 'bg-selected hover:bg-selected')}
     >
-      <td className={cn(CELL, 'h-10')}>
+      <td className={cn(TABLE_CELL, 'h-10')}>
         <span className="flex min-w-0 items-center gap-2.5">
           <Avatar name={speaker.name} size="sm" />
           <span className="flex min-w-0 flex-col">
@@ -110,11 +109,11 @@ function SpeakerRow({
           </span>
         </span>
       </td>
-      <td className={cn(CELL, 'max-md:hidden')}>
+      <td className={cn(TABLE_CELL, 'max-md:hidden')}>
         <Talks talks={speaker.talks} />
       </td>
       {wide && (
-        <td className={cn(CELL, 'max-lg:hidden')}>
+        <td className={cn(TABLE_CELL, 'max-lg:hidden')}>
           <span className="text-muted-foreground flex items-center gap-2 whitespace-nowrap">
             {phone && <span className="tabular-nums">{phone}</span>}
             {hasMail && (
@@ -124,8 +123,8 @@ function SpeakerRow({
           </span>
         </td>
       )}
-      <td className={CELL}>{last}</td>
-      <td className={cn(CELL, 'max-md:hidden')}>
+      <td className={TABLE_CELL}>{last}</td>
+      <td className={cn(TABLE_CELL, 'max-md:hidden')}>
         {speaker.nextVisit && view === 'list' && (
           <span className="flex items-center gap-2 whitespace-nowrap">
             <span className="tabular-nums">{formatVisitDay(speaker.nextVisit.date, timezone)}</span>
@@ -170,11 +169,11 @@ export function SpeakerDirectoryTable({
       <table className="w-full border-collapse">
         <thead>
           <tr>
-            <th className={HEAD}>{m.external_speakers_col_speaker()}</th>
-            <th className={cn(HEAD, 'max-md:hidden')}>{m.external_speakers_col_talks()}</th>
-            {wide && <th className={cn(HEAD, 'max-lg:hidden')}>{m.external_speakers_col_contact()}</th>}
-            <th className={HEAD}>{m.external_speakers_col_last_visit()}</th>
-            <th className={cn(HEAD, 'max-md:hidden')}>{m.external_speakers_col_next_visit()}</th>
+            <th className={TABLE_HEAD}>{m.external_speakers_col_speaker()}</th>
+            <th className={cn(TABLE_HEAD, 'max-md:hidden')}>{m.external_speakers_col_talks()}</th>
+            {wide && <th className={cn(TABLE_HEAD, 'max-lg:hidden')}>{m.external_speakers_col_contact()}</th>}
+            <th className={TABLE_HEAD}>{m.external_speakers_col_last_visit()}</th>
+            <th className={cn(TABLE_HEAD, 'max-md:hidden')}>{m.external_speakers_col_next_visit()}</th>
           </tr>
         </thead>
         <tbody>

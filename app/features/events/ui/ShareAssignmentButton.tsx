@@ -41,7 +41,7 @@ export function ShareAssignmentButton({ text, label, className }: ShareAssignmen
       type="button"
       variant="ghost"
       size="icon"
-      className={cn('size-7', className)}
+      className={cn('size-7 max-md:size-11', className)}
       onClick={handleShare}
       aria-label={label}
       title={label}

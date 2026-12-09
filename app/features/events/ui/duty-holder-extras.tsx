@@ -54,7 +54,7 @@ export function dutyHolderExtras(
   }
 }
 
-export function GroupIcon() {
+function GroupIcon() {
   return (
     <span
       aria-hidden="true"

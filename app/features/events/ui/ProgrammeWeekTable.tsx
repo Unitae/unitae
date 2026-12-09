@@ -7,13 +7,12 @@ import type { ProgrammeRowData } from '~/features/events/model/programme-list.ty
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { Checkbox } from '~/shared/ui/checkbox'
+import { TABLE_HEAD } from '~/shared/ui/table-styles'
 import { dayOf, startOfDay } from '~/shared/utils/calendar-day'
 import { formatEventDate } from '~/shared/utils/event-time'
 import { cn } from '~/shared/utils/utils'
 import { ProgrammeRow, WIDE_ONLY } from './ProgrammeRow'
 import type { PeriodWeek } from './period-weeks'
-
-const HEAD = 'h-10 whitespace-nowrap border-border border-b px-3.5 text-left font-medium text-faint text-sm'
 
 interface ProgrammeWeekTableProps {
   weeks: PeriodWeek<ProgrammeRowData>[]
@@ -61,7 +60,7 @@ export function ProgrammeWeekTable({
         <thead className={WIDE_ONLY}>
           <tr>
             {selectionColumn && (
-              <th className={cn(HEAD, 'w-9 pr-0')}>
+              <th className={cn(TABLE_HEAD, 'w-9 pr-0')}>
                 <Checkbox
                   aria-label={m.programs_select_all()}
                   checked={allSelected ? true : someSelected ? 'indeterminate' : false}
@@ -74,8 +73,8 @@ export function ProgrammeWeekTable({
                 />
               </th>
             )}
-            <th className={HEAD}>{m.programs_table_programme()}</th>
-            <th className={cn(HEAD, 'text-right')}>{m.programs_table_schedules()}</th>
+            <th className={TABLE_HEAD}>{m.programs_table_programme()}</th>
+            <th className={cn(TABLE_HEAD, 'text-right')}>{m.programs_table_schedules()}</th>
           </tr>
         </thead>
         <tbody>

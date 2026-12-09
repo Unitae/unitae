@@ -1,3 +1,4 @@
+import { Callout } from '@unitae/ui'
 import type { Ref } from 'react'
 import type { FetcherWithComponents } from 'react-router'
 import type { DirectoryCongregation } from '~/features/events/model/external-speaker.type'
@@ -112,11 +113,7 @@ export function SpeakerCongregationForm({
     <fetcher.Form id={CONGREGATION_FORM_ID} method="post" ref={formRef} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="intent" value="congregation-update" />
       <input type="hidden" name="speakerCongregationId" value={congregation.id} />
-      {error && (
-        <p role="alert" className="bg-danger-soft text-danger-text rounded-md px-3 py-2.5 text-sm">
-          {error}
-        </p>
-      )}
+      {error && <Callout tone="danger" role="alert" title={error} />}
       <SpeakerCongregationFields congregation={congregation} withNotes />
     </fetcher.Form>
   )

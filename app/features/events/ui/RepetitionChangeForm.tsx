@@ -85,7 +85,8 @@ export function RepetitionChangeForm({
     formNode.current?.requestSubmit()
   }, [confirmed])
   const nextWeek = addDays(mondayOf(today), 7)
-  const defaultFrom = nextWeek > earliest ? nextWeek : earliest
+  let defaultFrom = earliest
+  if (nextWeek > earliest) defaultFrom = nextWeek
   const { rows, prepared } = changeRows({
     coming,
     kind,
@@ -118,10 +119,10 @@ export function RepetitionChangeForm({
       />
       <FormSaveBar changes={changes}>
         <div className="flex items-center gap-2 max-md:w-full">
-          <Label htmlFor="repetition-change-from" className="whitespace-nowrap font-normal">
+          <Label htmlFor="repetition-change-from" className="font-normal whitespace-nowrap">
             {m.repetitions_change_from()}
           </Label>
-          <div className="flex min-w-0 flex-col md:w-56 max-md:flex-1">
+          <div className="flex min-w-0 flex-col max-md:flex-1 md:w-56">
             <DateInput
               id="repetition-change-from"
               name="from"

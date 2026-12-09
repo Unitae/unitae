@@ -32,7 +32,7 @@ interface AttendanceMeetingListProps {
   canComplete: boolean
 }
 
-const CELL = 'h-10 px-3 text-sm'
+const CELL = 'h-10 px-3.5 text-sm'
 const NUMBER = cn(CELL, 'text-right tabular-nums')
 
 function StateShape({ state }: { state: MeetingState }) {

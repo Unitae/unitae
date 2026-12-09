@@ -12,7 +12,7 @@ import { cn } from '~/shared/utils/utils'
 
 import { ScheduleChipView } from './ScheduleChipView'
 
-export const PROGRAMME_CELL = 'h-11 border-border border-b px-3.5'
+const PROGRAMME_CELL = 'h-11 border-border border-b px-3.5'
 export const WIDE_ONLY = 'max-md:hidden'
 
 interface ProgrammeRowProps {

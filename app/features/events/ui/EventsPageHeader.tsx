@@ -6,7 +6,7 @@ import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { PageHeader } from '~/shared/ui/PageHeader'
 
-export type EventsDisplay = 'list' | 'calendar'
+type EventsDisplay = 'list' | 'calendar'
 
 const PATHS: Record<EventsDisplay, string> = {
   list: '/programs',

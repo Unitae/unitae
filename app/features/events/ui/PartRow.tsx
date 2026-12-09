@@ -168,7 +168,7 @@ function PartActions({
   return (
     <>
       {slipHref && assigned && (
-        <Button variant="ghost" size="icon-sm" className="size-7" asChild>
+        <Button variant="ghost" size="icon-sm" className="size-7 max-md:size-11" asChild>
           {/* A plain anchor without `download`: the route's Content-Disposition saves the PDF, and a refusal (session
               ended, programme withdrawn) opens the page it redirects to instead of being saved as an HTML file. */}
           <a
@@ -184,13 +184,13 @@ function PartActions({
         <ShareAssignmentButton
           text={shareText}
           label={m.programs_share_button_label({ name: assigned })}
-          className="size-7"
+          className="size-7 max-md:size-11"
         />
       )}
       <Button
         variant="ghost"
         size="icon-sm"
-        className="size-7"
+        className="size-7 max-md:size-11"
         aria-label={m.programs_view_assign_item({ name: label })}
         onClick={event => onAssign(event.currentTarget)}
       >
@@ -200,7 +200,7 @@ function PartActions({
         <Button
           variant="ghost"
           size="icon-sm"
-          className="size-7 text-muted-foreground hover:text-destructive"
+          className="size-7 max-md:size-11 text-muted-foreground hover:text-destructive"
           aria-label={m.programs_view_unassign_item({ name: label })}
           onClick={() =>
             onUnassign({ type: 'part', id: part.id, name: label, assigneeName: assigned, roomId: part.roomId ?? null })

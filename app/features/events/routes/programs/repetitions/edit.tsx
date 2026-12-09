@@ -31,7 +31,7 @@ const BACK = '/programs/repetitions'
  * The repetition and its form, for « Gérer » or its kind's responsible; anyone else goes back to the list, and
  * so does one that has ended: it no longer changes.
  */
-async function formOf(context: Route.LoaderArgs['context'], ruleId: number, today: string) {
+function formOf(context: Route.LoaderArgs['context'], ruleId: number, today: string) {
   const permissions = context.get(permissionsContext)
   const can = (permission: Permission) => permissions.has(permission)
   const userId = context.get(currentAccountContext).id

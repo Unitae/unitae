@@ -1,3 +1,4 @@
+import { Callout } from '@unitae/ui'
 import { Plus } from 'lucide-react'
 import { type Ref, useState } from 'react'
 import { type FetcherWithComponents, Link } from 'react-router'
@@ -100,17 +101,18 @@ export function SpeakerForm({
       {speaker && <input type="hidden" name="speakerId" value={speaker.id} />}
 
       {refusal && (
-        <p role="alert" className="bg-danger-soft text-danger-text rounded-md px-3 py-2.5 text-sm">
-          {refusal.error}
-          {refusal.existingId != null && (
-            <>
-              {' '}
+        <Callout
+          tone="danger"
+          role="alert"
+          title={refusal.error}
+          action={
+            refusal.existingId != null ? (
               <Link to={`?speaker=${refusal.existingId}`} className="font-medium underline underline-offset-2">
                 {m.external_speakers_open_sheet()}
               </Link>
-            </>
-          )}
-        </p>
+            ) : undefined
+          }
+        />
       )}
 
       <div className="flex flex-col gap-1.5">
