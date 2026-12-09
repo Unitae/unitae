@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react'
 import type { ListSpeakerFields, SpeakerCongregationContacts } from '~/features/events/model/speaker-list.type'
 import {
+  applyAnswer,
   type CurrentListSpeaker,
   changedFields,
   diffSpeakerList,
   type ElsewhereSpeaker,
+  isAskedMissing,
+  type ListAnswer,
   type ListRow,
   listChanges,
   unansweredRows,
+  withoutRow,
 } from '~/features/events/model/speaker-list-diff'
 import { readSpeakerList } from '~/features/events/model/speaker-list-parse'
 import { extractPdfLayout } from '~/shared/ui/pdf/load-pdfjs'
@@ -63,7 +67,7 @@ export function useSpeakerListUpdate({
   const [rows, setRows] = useState<ListRow[]>(() => startingRows(current))
   const [contacts, setContacts] = useState(initialContacts)
   const [contactsRead, setContactsRead] = useState<Set<string>>(new Set())
-  const [answers, setAnswers] = useState<Record<string, 'move' | 'new'>>({})
+  const [answers, setAnswers] = useState<Record<string, ListAnswer>>({})
   const [file, setFile] = useState<File | null>(null)
   const [listDate, setListDate] = useState(initialDate)
   const [read, setRead] = useState<ReadState>({ kind: 'idle' })
@@ -97,13 +101,15 @@ export function useSpeakerListUpdate({
 
   /** « × » removes a speaker of the list, answered already; a new row simply goes. */
   const removeRow = (key: string) =>
-    setRows(previous =>
-      previous.flatMap(row => {
-        if (row.key !== key) return [row]
-        if (row.speakerId == null) return []
-        return [{ ...row, status: 'retired' as const, keep: false, fields: row.before ?? row.fields }]
-      }),
-    )
+    setRows(previous => {
+      const row = previous.find(each => each.key === key)
+      if (row?.speakerId == null) return withoutRow(previous, key)
+      return previous.map(each =>
+        each.key === key
+          ? { ...each, status: 'retired' as const, keep: false, fields: each.before ?? each.fields }
+          : each,
+      )
+    })
 
   /** A missing speaker removed (`false`), kept (`true`), or back to unanswered (`undefined`). */
   const decide = (key: string, keep: boolean | undefined) =>
@@ -123,12 +129,15 @@ export function useSpeakerListUpdate({
     setAdded(count => count + 1)
   }
 
-  const answer = (key: string, value: 'move' | 'new') => setAnswers(previous => ({ ...previous, [key]: value }))
+  const answer = (key: string, value: ListAnswer) => {
+    setAnswers(previous => ({ ...previous, [key]: value }))
+    setRows(previous => applyAnswer(previous, key, value))
+  }
 
   const changes = useMemo(() => listChanges(rows, answers), [rows, answers])
   const contactsChanged = CONTACT_KEYS.some(key => contacts[key] !== initialContacts[key])
   const unanswered = unansweredRows(rows, answers)
-  const missing = rows.filter(row => row.status === 'retired' && row.keep == null).length
+  const missing = rows.filter(row => isAskedMissing(row, answers) && row.keep == null).length
   const counts = {
     created: changes.filter(change => change.kind === 'create').length,
     updated: changes.filter(change => change.kind === 'update').length,
@@ -174,8 +183,11 @@ export function useSpeakerListUpdate({
     removeAllMissing,
     addRow,
     answer,
-    /** The fields of a row that differ from what we have, as the person edits them. */
-    rowChanges: (row: ListRow) => (row.before ? changedFields(row.fields, row.before) : []),
+    /** The fields of a row that differ from what we have, as the person edits them; for a new name, once it is ours. */
+    rowChanges: (row: ListRow) =>
+      row.before && (row.status !== 'similar' || answers[row.key] === 'same')
+        ? changedFields(row.fields, row.before)
+        : [],
     reset: () => {
       setRows(startingRows(current))
       setContacts(initialContacts)

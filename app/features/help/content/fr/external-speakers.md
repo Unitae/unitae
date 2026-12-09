@@ -24,7 +24,7 @@ Sur un ordinateur ou une tablette :
    ![Le volet d’une assemblée : ses contacts, la date de sa dernière liste et le bouton « Mettre à jour la liste »](capture:external-speakers-update)
 
 3. Déposez le PDF reçu, ou cliquez sur **Choisir le fichier**. Ses lignes sont lues et comparées aux orateurs que vous avez : chacune est marquée **Nouveau**, **Modifié** (avec la valeur d’avant), **Revient**, ou **Absent de la liste** quand l’orateur n’y est plus : choisissez **Retirer de la liste** ou **Le garder**, ou retirez-les tous d’un coup avec **Retirer les … absents**. Un orateur sans téléphone ni e-mail est marqué **Sans contact**.
-4. Vérifiez les lignes à côté du PDF et corrigez-les au besoin. Un nom déjà connu dans une autre assemblée demande s’il s’agit du même frère : **Oui, il change d’assemblée** ou **Non, un autre frère**.
+4. Vérifiez les lignes à côté du PDF et corrigez-les au besoin. Un nom déjà connu dans une autre assemblée demande s’il s’agit du même frère : **Oui, il change d’assemblée** ou **Non, un autre frère**. Un nouveau nom qui a le même téléphone ou e-mail qu’un de vos orateurs absents de la liste pose la même question : **Oui, le même frère** garde son historique. Un numéro de discours au-delà de 200 est signalé, à vérifier sur le PDF.
 5. Cliquez sur **Enregistrer la liste du …** Rien n’est enregistré avant : tout s’applique d’un coup, et le PDF reste sur la fiche de l’assemblée.
 
 Un PDF scanné (une image) ne se lit pas : saisissez alors les lignes à la main.
