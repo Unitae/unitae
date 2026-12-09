@@ -158,3 +158,64 @@ export async function findViewableDocument(
   const { section, versions, ...rest } = document
   return { ...rest, sectionName: section.name, replacedAt: replacementDate(rest.createdAt, versions[0]?.createdAt) }
 }
+
+/**
+ * A live document's settings this person may open: the visibility filter applies, so a section their roles do not
+ * cover answers null, as a document of another congregation does.
+ */
+export async function findViewableDynamicSettings(
+  db: TransactionClient,
+  { dynamicId, userId, congregationId }: { dynamicId: number; userId: number; congregationId: number },
+) {
+  return db.boardDynamicDocumentSettings.findFirst({
+    where: {
+      id: dynamicId,
+      congregationId,
+      section: await buildSectionVisibilityFilter(db, userId, congregationId),
+    },
+  })
+}
+
+/** The same as findViewableDynamicSettings, with the name of the section the document sits in. */
+export async function findViewableDynamicSettingsWithSection(
+  db: TransactionClient,
+  { dynamicId, userId, congregationId }: { dynamicId: number; userId: number; congregationId: number },
+) {
+  return db.boardDynamicDocumentSettings.findFirst({
+    where: {
+      id: dynamicId,
+      congregationId,
+      section: await buildSectionVisibilityFilter(db, userId, congregationId),
+    },
+    include: { section: { select: { name: true } } },
+  })
+}
+
+/** A PDF document this person may open, whole: the bytes are served from it. Null as findViewableDocument. */
+export async function findViewableBoardDocument(
+  db: TransactionClient,
+  { documentId, userId, congregationId }: { documentId: number; userId: number; congregationId: number },
+) {
+  return db.boardDocument.findFirst({
+    where: {
+      id: documentId,
+      congregationId,
+      section: await buildSectionVisibilityFilter(db, userId, congregationId),
+    },
+  })
+}
+
+/** The thumbnail of a PDF document this person may open: its stored key only. Null as findViewableDocument. */
+export async function findViewableThumbnailUri(
+  db: TransactionClient,
+  { documentId, userId, congregationId }: { documentId: number; userId: number; congregationId: number },
+) {
+  return db.boardDocument.findFirst({
+    where: {
+      id: documentId,
+      congregationId,
+      section: await buildSectionVisibilityFilter(db, userId, congregationId),
+    },
+    select: { thumbnailUri: true },
+  })
+}

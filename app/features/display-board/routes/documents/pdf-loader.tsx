@@ -1,6 +1,6 @@
 import { redirect } from 'react-router'
+import { findViewableBoardDocument } from '~/features/display-board/server/board-reading.queries'
 import { getFileStream } from '~/features/display-board/server/document.server'
-import { buildSectionVisibilityFilter } from '~/features/display-board/server/section-visibility.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
   currentAccountContext,
@@ -28,12 +28,10 @@ export function loader({ params, context }: Route.LoaderArgs) {
     const { congregationId } = currentUser
     // The bytes themselves, so the visibility filter matters more here than on
     // the page that links to them.
-    const document = await db.boardDocument.findFirst({
-      where: {
-        id: requireParamId(params.documentId, '/board'),
-        congregationId,
-        section: await buildSectionVisibilityFilter(db, currentUser.id, congregationId),
-      },
+    const document = await findViewableBoardDocument(db, {
+      documentId: requireParamId(params.documentId, '/board'),
+      userId: currentUser.id,
+      congregationId,
     })
 
     if (!document) {

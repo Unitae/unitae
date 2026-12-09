@@ -1,6 +1,6 @@
 import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { mayReadSlotFacts } from '~/features/events/server/events-auth.server'
-import { listRecentSpeakerParts } from '~/features/events/server/external-speakers.queries'
+import { activeExternalSpeaker, listRecentSpeakerParts } from '~/features/events/server/external-speakers.queries'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
 import { resolveExternalSpeakerCadence } from '~/features/events/server/resolve-external-speaker-cadence.server'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
@@ -39,10 +39,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
       return Response.json(null, { status: 403 })
     }
 
-    const speaker = await db.externalSpeaker.findFirst({
-      where: { id: externalSpeakerId, congregationId, anonymizedAt: null },
-      include: { speakerCongregation: { select: { name: true } } },
-    })
+    const speaker = await activeExternalSpeaker(db, externalSpeakerId, congregationId)
     if (!speaker) return Response.json(null)
 
     // Its rooms' visits (a part's people are on its rows), latest first.

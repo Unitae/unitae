@@ -1,6 +1,6 @@
+import { slotPartOf, slotServiceOf } from '~/features/events/server/event-page.queries'
 import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { mayReadSlotFacts } from '~/features/events/server/events-auth.server'
-import { PART_ITEMS, SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import { findProgrammeEvent } from '~/features/events/server/programme-event.queries'
 import { listSlotCandidateFacts, type SlotTarget } from '~/features/events/server/slot-candidate-facts.server'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
@@ -48,17 +48,11 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
 
     let target: SlotTarget
     if (kind === 'part') {
-      const part = await db.item.findFirst({
-        where: { id: assignmentId, congregationId, ...PART_ITEMS },
-        select: { name: true, section: true },
-      })
+      const part = await slotPartOf(db, assignmentId, congregationId)
       if (!part) return Response.json(null, { status: 404 })
       target = { kind, assignmentId, partName: part.name, partSection: part.section, slot, roomId }
     } else {
-      const service = await db.item.findFirst({
-        where: { id: assignmentId, congregationId, ...SERVICE_ITEMS },
-        select: { name: true },
-      })
+      const service = await slotServiceOf(db, assignmentId, congregationId)
       if (!service) return Response.json(null, { status: 404 })
       target = { kind, assignmentId, serviceName: service.name }
     }

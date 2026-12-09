@@ -1,4 +1,5 @@
 import type { ScheduleKind } from '~/features/events/model/schedule.type'
+import { schedulesOfEvent } from '~/features/events/server/event-rights-reads.queries'
 import { changeableScheduleIds } from '~/features/events/server/schedule-changes.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -21,10 +22,7 @@ export async function mayReorder(
   scheduleId: number | null = null,
 ): Promise<boolean> {
   const { userId, congregationId } = asked
-  const schedules = await db.schedule.findMany({
-    where: { eventId, congregationId },
-    select: { id: true, kind: true },
-  })
+  const schedules = await schedulesOfEvent(db, eventId, congregationId)
   const reordered = schedules
     .filter(schedule => schedule.kind === kind && (scheduleId == null || schedule.id === scheduleId))
     .map(schedule => schedule.id)

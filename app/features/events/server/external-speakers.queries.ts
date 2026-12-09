@@ -276,3 +276,27 @@ export async function listRecentSpeakerParts(
     .slice(0, take)
     .map(visit => ({ name: visit.partName, topic: visit.topic, event: { startDate: visit.date } }))
 }
+
+/** A speaker not anonymised, with the name of the congregation they come from, when the congregation holds one. */
+export function activeExternalSpeaker(db: TransactionClient, speakerId: number, congregationId: number) {
+  return db.externalSpeaker.findFirst({
+    where: { id: speakerId, congregationId, anonymizedAt: null },
+    include: { speakerCongregation: { select: { name: true } } },
+  })
+}
+
+/** The file a congregation sent as its latest speakers' list, and its name, when the congregation holds it. */
+export function speakerListFileOf(db: TransactionClient, speakerCongregationId: number, congregationId: number) {
+  return db.speakerCongregation.findFirst({
+    where: { id: speakerCongregationId, congregationId },
+    select: { listFileKey: true, listFileName: true },
+  })
+}
+
+/** The name of a speakers' congregation of the congregation, when it holds one. */
+export function speakerCongregationNamed(db: TransactionClient, speakerCongregationId: number, congregationId: number) {
+  return db.speakerCongregation.findFirst({
+    where: { id: speakerCongregationId, congregationId },
+    select: { name: true },
+  })
+}

@@ -4,11 +4,11 @@ import { DynamicType } from '~/features/display-board/model/dynamic-document.typ
 import { isPrintableDynamicDocument } from '~/features/display-board/model/printable-document'
 import { sheetDataFor } from '~/features/display-board/model/programme-sheet-window'
 import { parseAppearance } from '~/features/display-board/schemas/appearance.schema'
+import { findViewableDynamicSettings } from '~/features/display-board/server/board-reading.queries'
 import { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
 import { renderDynamicPdf } from '~/features/display-board/server/dynamic-pdf-cache.server'
 import { filterDynamicDataToEvent, readEventIdParam } from '~/features/display-board/server/event-filter.server'
 import { withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
-import { buildSectionVisibilityFilter } from '~/features/display-board/server/section-visibility.server'
 import { type BoardSheetOptions, buildBoardSheet } from '~/features/display-board/ui/dynamic/pdf/board-sheet'
 import { NO_ACCOUNT } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
@@ -57,13 +57,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
   // render never holds a pool connection.
   const scoped = await withScopeFromContext(context, async db => {
     const { congregationId } = currentUser
-    const settings = await db.boardDynamicDocumentSettings.findFirst({
-      where: {
-        id: dynamicId,
-        congregationId,
-        section: await buildSectionVisibilityFilter(db, currentUser.id, congregationId),
-      },
-    })
+    const settings = await findViewableDynamicSettings(db, { dynamicId, userId: currentUser.id, congregationId })
     if (!settings) throw redirect('/board')
 
     const rawData = await getDynamicDocumentData(

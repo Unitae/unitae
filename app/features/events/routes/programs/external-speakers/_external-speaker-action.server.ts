@@ -1,6 +1,7 @@
 import { data } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import type { ExternalSpeakerIntent } from '~/features/events/schemas/external-speaker.schema'
+import { speakerCongregationNamed } from '~/features/events/server/external-speakers.queries'
 import {
   createExternalSpeaker,
   DuplicateExternalSpeakerError,
@@ -38,10 +39,7 @@ async function duplicateMessage(
   speakerCongregationId: number | null,
 ) {
   if (speakerCongregationId == null) return m.external_speakers_error_duplicate_bare({ name })
-  const target = await db.speakerCongregation.findFirst({
-    where: { id: speakerCongregationId, congregationId },
-    select: { name: true },
-  })
+  const target = await speakerCongregationNamed(db, speakerCongregationId, congregationId)
   return m.external_speakers_error_duplicate({ name, congregation: target?.name ?? '' })
 }
 
