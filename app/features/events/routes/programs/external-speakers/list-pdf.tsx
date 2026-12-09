@@ -1,4 +1,5 @@
 import { redirect } from 'react-router'
+import { speakerListFileOf } from '~/features/events/server/external-speakers.queries'
 import { getSpeakerListPdf } from '~/features/events/server/speaker-list-file.server'
 import * as m from '~/i18n/paraglide/messages'
 import { permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
@@ -17,10 +18,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   }
   const speakerCongregationId = requireParamId(params.speakerCongregationId, '/programs/external-speakers')
   const kept = await withScopeFromContext(context, (db, congregationId) =>
-    db.speakerCongregation.findFirst({
-      where: { id: speakerCongregationId, congregationId },
-      select: { listFileKey: true, listFileName: true },
-    }),
+    speakerListFileOf(db, speakerCongregationId, congregationId),
   )
   const file = kept?.listFileKey ? await getSpeakerListPdf(kept.listFileKey) : null
   if (!file) throw new Response(null, { status: 404 })
