@@ -322,6 +322,7 @@ Files have soft (CI warning) and hard (CI failure) line limits.
 | `*.server.ts`, `*.aggregate.ts`, `*.queries.ts`, `*.policy.ts` | 200 lines | 350 lines |
 | Route `*.tsx` (in `app/features/*/routes/`)                    | 150 lines | 300 lines |
 | Component `*.tsx` (in `ui/` or `shared/ui/`)                   | 200 lines | 400 lines |
+| Feature model `*.ts` (in `model/`)                              | 200 lines | 400 lines |
 | `*.test.ts`, `*.integration.test.ts`, `*.spec.ts`              | exempt    | exempt    |
 | Generated code (`app/database/generated/`)                     | exempt    | exempt    |
 | Migration SQL                                                  | exempt    | exempt    |

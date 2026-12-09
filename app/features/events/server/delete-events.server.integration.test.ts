@@ -24,7 +24,8 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
 }
 
 const { bulkDeleteEvents, deleteEvent } = await import('./delete-events.server')
-const { deletePartAssignment, deleteServicePartAssignment } = await import('./event-parts.server')
+const { deletePartAssignment } = await import('./event-parts.server')
+const { deleteServicePartAssignment } = await import('./event-service-parts.server')
 
 const ts = Date.now()
 let congregationId: number

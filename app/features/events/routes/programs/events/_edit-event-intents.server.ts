@@ -10,12 +10,14 @@ import {
 } from '~/features/events/schemas/program-edit.schema'
 import {
   addPartAssignment,
-  addServicePartAssignment,
   deletePartAssignment,
-  deleteServicePartAssignment,
   updatePartAssignment,
-  updateServicePartAssignment,
 } from '~/features/events/server/event-parts.server'
+import {
+  addServicePartAssignment,
+  deleteServicePartAssignment,
+  updateServicePartAssignment,
+} from '~/features/events/server/event-service-parts.server'
 import type { ItemKind } from '~/features/events/server/item-projection.server'
 import { type FreedPart, setMeetingPartRooms } from '~/features/events/server/meeting-part-rooms.server'
 import * as m from '~/i18n/paraglide/messages'

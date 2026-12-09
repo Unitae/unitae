@@ -30,7 +30,7 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
 const { createMeetingProgramme } = await import('./create-meeting-programme.server')
 const { listProgrammes } = await import('./programme-list.queries')
 const { ProgrammeExistsError } = await import('./programme-creation.server')
-const { updateEvent } = await import('./event-parts.server')
+const { updateEvent } = await import('./event-record.server')
 
 const PARIS = 'Europe/Paris'
 // Monday 16 November 2026, 10:00 in Paris.

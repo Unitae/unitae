@@ -6,80 +6,20 @@ import {
   namesNobody,
   sameAudience,
 } from '~/features/events/model/audience'
+import { audienceOf, audiencesOfEvents, stored } from '~/features/events/server/event-audience.queries'
+import { type AudienceHolder, audienceFrom, keyOf, ROWS, rowsOf } from '~/features/events/server/event-audience-rows'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { asSystemContent } from '~/features/events/server/system-content.server'
 import * as m from '~/i18n/paraglide/messages'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { dayOf } from '~/shared/utils/calendar-day'
 
-// Who an event, a repetition's events or a kind's new events are for: read, checked and written. The
-// one rule saying who sees what is seenBy (event-visibility.server).
-
-/** Whose audience: an event's, a repetition's, or a kind's default. */
-export type AudienceHolder = { eventId: number } | { recurrenceRuleId: number } | { eventKindId: number }
+// Who an event, a repetition's events or a kind's new events are for: written and checked. The reads are in
+// event-audience.queries; the one rule saying who sees what is seenBy (event-visibility.server).
 
 interface AudienceWriteContext {
   congregationId: number
   actorId: number
-}
-
-const ROWS = {
-  restricted: true,
-  audience: { select: { id: true, groupId: true, roleId: true, memberId: true }, orderBy: { id: 'asc' } },
-} as const
-
-interface Stored {
-  restricted: boolean
-  audience: { id: number; groupId: number | null; roleId: number | null; memberId: number | null }[]
-}
-
-/** As stored: rows without their mark still restrict, private by mistake rather than public by mistake. */
-export function audienceFrom(stored: {
-  restricted: boolean
-  audience: Pick<Stored['audience'][number], 'groupId' | 'roleId' | 'memberId'>[]
-}): Audience {
-  if (!stored.restricted && stored.audience.length === 0) return FOR_EVERYONE
-  return {
-    restricted: true,
-    groups: stored.audience.flatMap(row => row.groupId ?? []),
-    roles: stored.audience.flatMap(row => row.roleId ?? []),
-    members: stored.audience.flatMap(row => row.memberId ?? []),
-  }
-}
-
-function stored(db: TransactionClient, holder: AudienceHolder, congregationId: number): Promise<Stored | null> {
-  if ('eventId' in holder) {
-    return db.event.findFirst({ where: { id: holder.eventId, congregationId }, select: ROWS })
-  }
-  if ('recurrenceRuleId' in holder) {
-    return db.recurrenceRule.findFirst({ where: { id: holder.recurrenceRuleId, congregationId }, select: ROWS })
-  }
-  return db.eventTemplate.findFirst({ where: { id: holder.eventKindId, congregationId }, select: ROWS })
-}
-
-/** Who one is for; null for one that is not the congregation's. */
-export async function audienceOf(
-  db: TransactionClient,
-  holder: AudienceHolder,
-  congregationId: number,
-): Promise<Audience | null> {
-  const held = await stored(db, holder, congregationId)
-  return held == null ? null : audienceFrom(held)
-}
-
-/** The audiences of several events, by event id. */
-export async function audiencesOfEvents(
-  db: TransactionClient,
-  eventIds: readonly number[],
-  congregationId: number,
-): Promise<Map<number, Audience>> {
-  if (eventIds.length === 0) return new Map()
-  const events = await db.event.findMany({
-    where: { id: { in: [...eventIds] }, congregationId },
-    select: { id: true, ...ROWS },
-  })
-  return new Map(events.map(event => [event.id, audienceFrom(event)]))
 }
 
 /**
@@ -114,20 +54,6 @@ export async function audienceRefusal(
   const known = knownGroups === groups.length && knownRoles === roles.length && knownMembers === members.length
   return known ? null : 'unknown'
 }
-
-type Row = { groupId: number | null; roleId: number | null; memberId: number | null }
-
-const rowsOf = (audience: Audience): Row[] => {
-  const row = { groupId: null, roleId: null, memberId: null }
-  if (!audience.restricted) return []
-  return [
-    ...[...new Set(audience.groups)].map(groupId => ({ ...row, groupId })),
-    ...[...new Set(audience.roles)].map(roleId => ({ ...row, roleId })),
-    ...[...new Set(audience.members)].map(memberId => ({ ...row, memberId })),
-  ]
-}
-
-const keyOf = (row: Row) => `${row.groupId}:${row.roleId}:${row.memberId}`
 
 /** Writes an audience already checked: only the rows that change, so an event's are never written for nothing. */
 export async function writeAudience(
@@ -223,36 +149,6 @@ export async function setKindAudience(
   return { changed: true }
 }
 
-/**
- * Whether something of a kind is private: its default, a repetition in force or to come, an event to come, or one gone by
- * with counts. Counting the kind for the averages is refused then.
- */
-export async function kindHasPrivate(
-  db: TransactionClient,
-  kindId: number,
-  { congregationId, now, timeZone }: { congregationId: number; now: Date; timeZone: string },
-): Promise<boolean> {
-  const isPrivate = { OR: [{ restricted: true }, { audience: { some: {} } }] }
-  const today = dayOf(now, timeZone)
-  // One query at a time: the transaction client runs one query at a time.
-  const kinds = await db.eventTemplate.count({ where: { id: kindId, congregationId, ...isPrivate } })
-  const rules = await db.recurrenceRule.count({
-    where: {
-      eventKindId: kindId,
-      congregationId,
-      AND: [isPrivate, { OR: [{ validUntil: null }, { validUntil: { gte: today } }] }],
-    },
-  })
-  const events = await db.event.count({
-    where: {
-      templateId: kindId,
-      congregationId,
-      AND: [isPrivate, { OR: [{ endDate: { gte: now } }, { attendance: { isNot: null } }] }],
-    },
-  })
-  return kinds + rules + events > 0
-}
-
 /** Gives events the audience of what made them, as the system: they stay untouched. */
 export async function giveAudience(
   db: TransactionClient,
@@ -328,3 +224,5 @@ export async function followAudience(
     }
   })
 }
+export { audienceOf, audiencesOfEvents, kindHasPrivate } from '~/features/events/server/event-audience.queries'
+export { type AudienceHolder, audienceFrom } from '~/features/events/server/event-audience-rows'
