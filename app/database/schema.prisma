@@ -1482,8 +1482,8 @@ model ItemAllowedRole {
 }
 
 // What one schedule of an event holds — a programme's parts or a duty schedule's duties — and who answers for it.
-// Shared: any event kind may suggest it (EventKindScheduleTemplate). Until the readers move over, the writers keep each
-// template to one of each kind (nothing in the database says so), written beside its own items.
+// Shared: any event kind may suggest it through EventKindScheduleTemplate, so one template serves several kinds. A kind
+// holds one programme template at most and each duty template once (the checks live in the server, not in the schema).
 model ScheduleTemplate {
   id   Int     @id @default(autoincrement())
   // Null: the catalogue's label for `key` (« Services »); never both (ScheduleTemplate_label_check). No language is
@@ -1944,8 +1944,8 @@ model RecurrenceRule {
   // Local days `YYYY-MM-DD`, inclusive; no end while open-ended.
   validFrom      String
   validUntil     String?
-  // How far its events exist or were deliberately left out, like the kind's own mark, which the job keeps raising
-  // beside it while an older worker may still read it.
+  // How far its events exist or were deliberately left out, as a local day `YYYY-MM-DD`. The job raises it as it makes
+  // events; ending the repetition or changing it from a date can move it back.
   generatedUntil String?
   // The audience copied onto each event it creates, `restricted` apart from the rows as on an event.
   restricted     Boolean @default(false)
