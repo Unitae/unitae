@@ -298,30 +298,23 @@ classifySearch(raw): { freeText: string; geoQuery: string | null; forced: boolea
 - A leading `@` forces proximity (`forced: true`, `geoQuery = trimmed-after-@`); `@` alone returns `geoQuery: null, forced: true` so the UI can prompt for a place.
 - Otherwise the geocoder is only called when the query has ≥3 tokens, contains a French street word (`rue|avenue|boulevard|place|chemin|impasse|allee|cours|quai|route|square|voie|pont`), or matches the address regex. Short ambiguous strings (`12`, `D012`, single-token surnames) stay text-only.
 
-### Distance ranking and partitioning
+### Distance ranking
 
 `app/features/territories/server/proximity-sort.server.ts`:
 
 - `closestTerritoryPoint(origin, entrances)` returns the closest `BuildingEntrance.{latitude,longitude}` falling back to the parent `Building.{latitude,longitude}`. `Number.isFinite` guards reject NaN coords from open-data CSV imports.
-- `paginateByProximity(items, origin, getCoords, url)` Haversine-sorts items with coords ascending, appends items without coords in their original order, and paginates the combined list using `paginationFromUrl`.
 - `app/shared/utils/distance.ts` exposes `haversineMeters(a, b)` and `formatDistance(meters, locale)` — the formatter cache is keyed per locale so the loader can pass `getLocale()` from Paraglide.
 
-The two pagination service functions accept an optional `proximity: { origin: LatLng }`:
-
-- `findTerritoriesWithDetailsPaginated(db, selectors, url, congregationId, proximity?)` and `findAvailableTerritoriesPaginated(...)` fetch every matching row with the full `entrances → buildings` include shape, then partition; without `proximity` they fall back to standard `skip`/`take` Prisma pagination.
-- `findActiveAttributionsPaginated(db, selectors, url, congregationId, proximity?)` does the same for attributions, joining through `Attribution.territory.entrances.buildings` to derive coords.
+The list queries take an optional `origin` and give each row its distance to it (null when none of its entrances or buildings has coordinates): `listTerritoryRows` for the territories, `listOpenAttributions` (`attribution-list.queries.ts`) for the territory assignments, `listAssignableTerritories` (`assignable-territories.queries.ts`) for the territories to assign. Ordering happens in the model (`sortTerritories`, `sortAttributions`, `sortAssignable`), on the whole list.
 
 ### Loader wiring
 
 The three list routes (`territory/list.tsx`, `attributions/list.tsx`, `attributions/territories.tsx`) follow the same shape:
 
-1. `classifySearch(?search)` → `intent`
-2. If `intent.geoQuery != null`, call `geocode(intent.geoQuery)` → `geocodeResult`
-3. Default sort = `'proximity'` when `geocodeResult != null`, else the route's own default (`'late'` on the attribution list); each route clamps `?sort=` to the modes it offers — `sortFromUrl` on the attribution list, `parseTerritorySort` / `parseAssignableSort` on the others
-4. `proximityActive = geocodeResult != null && sort === 'proximity'`
-5. `geocodeNotice` is the discriminated union `{ kind: 'failed', query } | { kind: 'missing-query' }` rendered by the `GeocodeNotice` component above the filters
-6. The `ProximityBanner` renders whenever `geocodeResult != null` — even when the user reverted to the default sort — so the resolved address stays visible
-7. The Distance column and the "without coordinates" divider/banner are gated on `proximityActive`
+1. `resolveSearchPlace(?search)` (`search-place.server.ts`) runs `classifySearch` and, when there is a place to look up, `geocode`. It returns `{ origin, notice }`: `origin` is the place found, or null.
+2. The sort is clamped to the orders the route offers, `'proximity'` among them only when `origin` is set, and then the default (`sortFromUrl` on the assignment list, `parseAssignableSort`, `parseTerritorySort`).
+3. The query receives `origin`, so each row carries its distance.
+4. The loader returns `proximity: origin != null`, which offers the Distance order in the toolbar, and `geocodeNotice`, the discriminated union `{ kind: 'failed', query } | { kind: 'missing-query' }` that the `GeocodeNotice` component renders above the filters.
 
 `paginationFromUrl` clamps the page to `[1, max(1, pages)]` so an out-of-range `?page=99` lands on the last page instead of rendering an empty table.
 
