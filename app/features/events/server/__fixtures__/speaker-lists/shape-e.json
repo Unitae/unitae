@@ -1,0 +1,1060 @@
+{
+    "shape": "E",
+    "pages": [
+        {
+            "width": 612,
+            "height": 792,
+            "boxes": [
+                {
+                    "text": "ASSEMBLÉE DE FEDOKES",
+                    "x": 33.96,
+                    "y": 747.96,
+                    "width": 119.16,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Coordinateur du programme des discours publics",
+                    "x": 332.23,
+                    "y": 747.96,
+                    "width": 240.46,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "86, rue des Lavulan",
+                    "x": 33.96,
+                    "y": 735.6,
+                    "width": 80.87,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Sefidod DIFAFEG",
+                    "x": 461.62,
+                    "y": 735.6,
+                    "width": 113.61,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Lieu dit « Lodef »",
+                    "x": 33.96,
+                    "y": 723.36,
+                    "width": 101.21,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 404.59,
+                    "y": 723.36,
+                    "width": 10.8,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 418.15,
+                    "y": 723.36,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "04 74 55 94 64",
+                    "x": 423.67,
+                    "y": 723.36,
+                    "width": 66.51,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 493.06,
+                    "y": 723.36,
+                    "width": 9.96,
+                    "height": 9.96,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": ":",
+                    "x": 503.02,
+                    "y": 723.36,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "06 62 93 58 87",
+                    "x": 508.66,
+                    "y": 723.36,
+                    "width": 66.34,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "65189 LETIVEN",
+                    "x": 33.96,
+                    "y": 711.12,
+                    "width": 76.44,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 390.79,
+                    "y": 711.12,
+                    "width": 9.35,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 402.91,
+                    "y": 711.12,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "mizik0@laposte.net",
+                    "x": 408.43,
+                    "y": 711.12,
+                    "width": 168.22,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 698.86,
+                    "width": 10.8,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 47.52,
+                    "y": 698.86,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "04 33 12 59 12",
+                    "x": 53.04,
+                    "y": 698.86,
+                    "width": 66.49,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 686.62,
+                    "width": 9.35,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 46.08,
+                    "y": 686.62,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "gafopum29@jwpub.org",
+                    "x": 51.6,
+                    "y": 686.62,
+                    "width": 133.36,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Letiven, le 28 septembre 2026",
+                    "x": 428.23,
+                    "y": 649.78,
+                    "width": 149.67,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Chers Frères,",
+                    "x": 61.92,
+                    "y": 600.82,
+                    "width": 60.8,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Veuillez trouver ci-dessous la liste des orateurs extérieurs de notre assemblée :",
+                    "x": 61.92,
+                    "y": 576.22,
+                    "width": 373.15,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "MIKUN Dizasab",
+                    "x": 33.96,
+                    "y": 539.5,
+                    "width": 77.01,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 527.23,
+                    "width": 10.8,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ": 09 63 27 98 11",
+                    "x": 44.76,
+                    "y": 527.23,
+                    "width": 71.97,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 130.58,
+                    "y": 527.23,
+                    "width": 9.96,
+                    "height": 9.96,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": ": 06 86 06 65 17",
+                    "x": 140.66,
+                    "y": 527.23,
+                    "width": 71.97,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 514.87,
+                    "width": 9.35,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 46.08,
+                    "y": 514.87,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "limonam44@gmail.com",
+                    "x": 51.6,
+                    "y": 514.87,
+                    "width": 100.46,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours n°",
+                    "x": 33.96,
+                    "y": 502.63,
+                    "width": 52.93,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "7 - 8 - 18 - 45",
+                    "x": 89.66,
+                    "y": 502.63,
+                    "width": 59.86,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "–",
+                    "x": 152.42,
+                    "y": 502.63,
+                    "width": 4.98,
+                    "height": 9.96,
+                    "font": "g_d0_f5"
+                },
+                {
+                    "text": "46 - 61 - 62 - 71 - 142 - 146 - 156 - 179 - 190",
+                    "x": 160.22,
+                    "y": 502.63,
+                    "width": 198.27,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "ZOZAKIF Fevuzok-Dodos",
+                    "x": 33.96,
+                    "y": 478.15,
+                    "width": 112.33,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 465.91,
+                    "width": 9.96,
+                    "height": 9.96,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": ": 06 57 48 97 70",
+                    "x": 44.04,
+                    "y": 465.91,
+                    "width": 71.87,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 453.67,
+                    "width": 9.35,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 46.08,
+                    "y": 453.67,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "fiten14@hotmail.fr",
+                    "x": 51.6,
+                    "y": 453.67,
+                    "width": 77.83,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours n°",
+                    "x": 33.96,
+                    "y": 441.31,
+                    "width": 52.93,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "2 - 8 - 12 - 16 - 20 - 30 - 61 - 86 - 115 - 146 - 160",
+                    "x": 89.66,
+                    "y": 441.31,
+                    "width": 216.14,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "LANID Dotud",
+                    "x": 33.96,
+                    "y": 416.83,
+                    "width": 78.06,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 404.59,
+                    "width": 10.8,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ": 09 55 03 33 37",
+                    "x": 44.76,
+                    "y": 404.59,
+                    "width": 71.97,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 130.58,
+                    "y": 404.59,
+                    "width": 9.96,
+                    "height": 9.96,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": ": 06 07 95 94 12",
+                    "x": 140.66,
+                    "y": 404.59,
+                    "width": 71.97,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 392.35,
+                    "width": 9.35,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 46.08,
+                    "y": 392.35,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "sivunin39@gmail.com",
+                    "x": 51.6,
+                    "y": 392.35,
+                    "width": 128.06,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours n°",
+                    "x": 33.96,
+                    "y": 379.99,
+                    "width": 52.93,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "38 - 54 - 62 - 133 - 170 - 177 - 181 - 185 - 187 - 180",
+                    "x": 89.66,
+                    "y": 379.99,
+                    "width": 229.46,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "REDAL Mabos",
+                    "x": 33.96,
+                    "y": 355.49,
+                    "width": 85.84,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 343.25,
+                    "width": 9.96,
+                    "height": 9.96,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": ": 06 32 85 46 55",
+                    "x": 44.04,
+                    "y": 343.25,
+                    "width": 71.87,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 331.01,
+                    "width": 9.35,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ": zagep15@free.fr",
+                    "x": 46.08,
+                    "y": 331.01,
+                    "width": 119.45,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours n°",
+                    "x": 33.96,
+                    "y": 318.77,
+                    "width": 52.93,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "2 - 19 - 35 - 46 - 88 - 169 - 172 - 182",
+                    "x": 89.66,
+                    "y": 318.77,
+                    "width": 161.78,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "ZEZABUB Godoz",
+                    "x": 33.96,
+                    "y": 294.17,
+                    "width": 73.86,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 281.93,
+                    "width": 10.8,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ": 09 77 84 61 22",
+                    "x": 44.76,
+                    "y": 281.93,
+                    "width": 71.98,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 130.58,
+                    "y": 281.93,
+                    "width": 9.96,
+                    "height": 9.96,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": ": 07 61 49 29 12",
+                    "x": 140.66,
+                    "y": 281.93,
+                    "width": 71.97,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 269.69,
+                    "width": 9.35,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 46.08,
+                    "y": 269.69,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "vovizoz78@gmail.com",
+                    "x": 51.6,
+                    "y": 269.69,
+                    "width": 136.34,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours n°",
+                    "x": 33.96,
+                    "y": 257.45,
+                    "width": 52.93,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "23 - 36 - 64 - 98 - 99 - 166 - 169 - 187 - 188 - 190",
+                    "x": 89.66,
+                    "y": 257.45,
+                    "width": 218.42,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "FAFIT Virup",
+                    "x": 33.96,
+                    "y": 232.85,
+                    "width": 74.61,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 220.61,
+                    "width": 10.8,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ": 09 17 65 42 69",
+                    "x": 44.76,
+                    "y": 220.61,
+                    "width": 71.97,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 130.58,
+                    "y": 220.61,
+                    "width": 9.96,
+                    "height": 9.96,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": ": 06 36 07 86 49",
+                    "x": 140.66,
+                    "y": 220.61,
+                    "width": 71.97,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 208.37,
+                    "width": 9.35,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 46.08,
+                    "y": 208.37,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "salad48@gmail.com",
+                    "x": 51.6,
+                    "y": 208.37,
+                    "width": 111.04,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours n°",
+                    "x": 33.96,
+                    "y": 196.13,
+                    "width": 52.93,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "3 - 14 - 28 - 70",
+                    "x": 89.66,
+                    "y": 196.13,
+                    "width": 65.39,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "- 78 - 88 - 114 - 115 - 116 - 183",
+                    "x": 157.94,
+                    "y": 196.13,
+                    "width": 139.11,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "LEROTET Dotud",
+                    "x": 33.96,
+                    "y": 171.62,
+                    "width": 67.13,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 159.26,
+                    "width": 10.8,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ": 04 20 11 11 32",
+                    "x": 44.76,
+                    "y": 159.26,
+                    "width": 71.97,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 130.58,
+                    "y": 159.26,
+                    "width": 9.96,
+                    "height": 9.96,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": ":",
+                    "x": 140.66,
+                    "y": 159.26,
+                    "width": 2.79,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "06 52 95 92 49",
+                    "x": 146.18,
+                    "y": 159.26,
+                    "width": 66.46,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 147.02,
+                    "width": 9.35,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 46.08,
+                    "y": 147.02,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "ruvedov28@free.fr",
+                    "x": 51.6,
+                    "y": 147.02,
+                    "width": 101.21,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours n°",
+                    "x": 33.96,
+                    "y": 134.78,
+                    "width": 52.93,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "7 - 22 - 23 - 37 - 57 - 71 - 75 - 78 - 81 - 98 - 108 - 138 - 153 - 161 - 166 - 173 - 193",
+                    "x": 89.66,
+                    "y": 134.78,
+                    "width": 363.52,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "GAZAROD Berog",
+                    "x": 33.96,
+                    "y": 110.3,
+                    "width": 81.42,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 98.06,
+                    "width": 10.8,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ": 09 27 83 08 83",
+                    "x": 44.76,
+                    "y": 98.06,
+                    "width": 71.98,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 130.58,
+                    "y": 98.06,
+                    "width": 9.96,
+                    "height": 9.96,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": ": 06 90 90 59 38",
+                    "x": 140.66,
+                    "y": 98.06,
+                    "width": 71.97,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 85.7,
+                    "width": 9.35,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 46.08,
+                    "y": 85.7,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "fafug69@gmail.com",
+                    "x": 51.6,
+                    "y": 85.7,
+                    "width": 111.51,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours n°",
+                    "x": 33.96,
+                    "y": 73.46,
+                    "width": 52.93,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "1 -",
+                    "x": 89.66,
+                    "y": 73.46,
+                    "width": 11.59,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "31 - 37 - 43 - 45 - 73 - 80 - 89 - 101 - 105 - 150 - 166",
+                    "x": 104.06,
+                    "y": 73.46,
+                    "width": 232.71,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                }
+            ],
+            "shapes": [
+                { "x": 408.43, "y": 709.54, "width": 168.5, "height": 0.6 },
+                { "x": 51.6, "y": 685.06, "width": 133.58, "height": 0.6 },
+                { "x": 51.6, "y": 513.31, "width": 100.7, "height": 0.6 },
+                { "x": 51.6, "y": 452.11, "width": 78.02, "height": 0.6 },
+                { "x": 51.6, "y": 390.79, "width": 128.3, "height": 0.6 },
+                { "x": 51.6, "y": 329.45, "width": 114.02, "height": 0.6 },
+                { "x": 51.6, "y": 268.13, "width": 136.46, "height": 0.6 },
+                { "x": 51.6, "y": 206.81, "width": 111.14, "height": 0.6 },
+                { "x": 51.6, "y": 145.46, "width": 101.42, "height": 0.6 },
+                { "x": 51.6, "y": 84.14, "width": 111.62, "height": 0.6 }
+            ]
+        },
+        {
+            "width": 612,
+            "height": 792,
+            "boxes": [
+                {
+                    "text": "NIRUS Tovukug",
+                    "x": 33.96,
+                    "y": 747.96,
+                    "width": 73.01,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 735.6,
+                    "width": 10.8,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ": 09 73 40 50 71",
+                    "x": 44.76,
+                    "y": 735.6,
+                    "width": 71.98,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 130.58,
+                    "y": 735.6,
+                    "width": 9.96,
+                    "height": 9.96,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": ": 06 18 45 84 08",
+                    "x": 140.66,
+                    "y": 735.6,
+                    "width": 71.97,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "",
+                    "x": 33.96,
+                    "y": 723.36,
+                    "width": 9.35,
+                    "height": 9.96,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 46.08,
+                    "y": 723.36,
+                    "width": 2.76,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "bezezud96@gmail.com",
+                    "x": 51.6,
+                    "y": 723.36,
+                    "width": 109.83,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours n°",
+                    "x": 33.96,
+                    "y": 711.12,
+                    "width": 52.93,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "44 - 45 - 49 - 55 - 58 - 76 - 113 - 146 - 192",
+                    "x": 89.66,
+                    "y": 711.12,
+                    "width": 187.34,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Dans l’attente de la liste de",
+                    "x": 33.96,
+                    "y": 662.02,
+                    "width": 132.86,
+                    "height": 9.96,
+                    "font": "g_d0_f5"
+                },
+                {
+                    "text": "s orateurs extérieurs de votre assemblée",
+                    "x": 166.94,
+                    "y": 662.02,
+                    "width": 193.19,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": ", recevez chers frères, l’expression de",
+                    "x": 360.31,
+                    "y": 662.02,
+                    "width": 178.94,
+                    "height": 9.96,
+                    "font": "g_d0_f5"
+                },
+                {
+                    "text": "tout",
+                    "x": 542.14,
+                    "y": 662.02,
+                    "width": 19.43,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "mon amour fraternel.",
+                    "x": 33.96,
+                    "y": 649.78,
+                    "width": 102.62,
+                    "height": 9.96,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Sefidod DIFAFEG",
+                    "x": 464.38,
+                    "y": 613.06,
+                    "width": 113.5,
+                    "height": 9.96,
+                    "font": "g_d0_f1"
+                }
+            ],
+            "shapes": [
+                { "x": 51.6, "y": 721.8, "width": 109.94, "height": 0.6 }
+            ]
+        }
+    ],
+    "expected": {
+        "speakers": [
+            {
+                "name": "MIKUN Dizasab",
+                "phones": ["09 63 27 98 11", "06 86 06 65 17"],
+                "emails": ["limonam44@gmail.com"],
+                "talks": [7, 8, 18, 45, 46, 61, 62, 71, 142, 146, 156, 179, 190]
+            },
+            {
+                "name": "ZOZAKIF Fevuzok-Dodos",
+                "phones": ["06 57 48 97 70"],
+                "emails": ["fiten14@hotmail.fr"],
+                "talks": [2, 8, 12, 16, 20, 30, 61, 86, 115, 146, 160]
+            },
+            {
+                "name": "LANID Dotud",
+                "phones": ["09 55 03 33 37", "06 07 95 94 12"],
+                "emails": ["sivunin39@gmail.com"],
+                "talks": [38, 54, 62, 133, 170, 177, 181, 185, 187, 180]
+            },
+            {
+                "name": "REDAL Mabos",
+                "phones": ["06 32 85 46 55"],
+                "emails": ["zagep15@free.fr"],
+                "talks": [2, 19, 35, 46, 88, 169, 172, 182]
+            },
+            {
+                "name": "ZEZABUB Godoz",
+                "phones": ["09 77 84 61 22", "07 61 49 29 12"],
+                "emails": ["vovizoz78@gmail.com"],
+                "talks": [23, 36, 64, 98, 99, 166, 169, 187, 188, 190]
+            },
+            {
+                "name": "FAFIT Virup",
+                "phones": ["09 17 65 42 69", "06 36 07 86 49"],
+                "emails": ["salad48@gmail.com"],
+                "talks": [3, 14, 28, 70, 78, 88, 114, 115, 116, 183]
+            },
+            {
+                "name": "LEROTET Dotud",
+                "phones": ["04 20 11 11 32", "06 52 95 92 49"],
+                "emails": ["ruvedov28@free.fr"],
+                "talks": [
+                    7, 22, 23, 37, 57, 71, 75, 78, 81, 98, 108, 138, 153, 161,
+                    166, 173, 193
+                ]
+            },
+            {
+                "name": "GAZAROD Berog",
+                "phones": ["09 27 83 08 83", "06 90 90 59 38"],
+                "emails": ["fafug69@gmail.com"],
+                "talks": [1, 31, 37, 43, 45, 73, 80, 89, 101, 105, 150, 166]
+            },
+            {
+                "name": "NIRUS Tovukug",
+                "phones": ["09 73 40 50 71", "06 18 45 84 08"],
+                "emails": ["bezezud96@gmail.com"],
+                "talks": [44, 45, 49, 55, 58, 76, 113, 146, 192]
+            }
+        ],
+        "contacts": {
+            "responsible": {
+                "name": "Sefidod DIFAFEG",
+                "phones": ["04 74 55 94 64", "06 62 93 58 87"],
+                "emails": ["mizik0@laposte.net"]
+            }
+        }
+    }
+}

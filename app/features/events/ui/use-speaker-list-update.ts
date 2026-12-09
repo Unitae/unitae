@@ -8,8 +8,8 @@ import {
   type ListRow,
   listChanges,
 } from '~/features/events/model/speaker-list-diff'
-import { parseSpeakerList } from '~/features/events/model/speaker-list-parse'
-import { extractPdfLines } from '~/shared/ui/pdf/load-pdfjs'
+import { readSpeakerList } from '~/features/events/model/speaker-list-parse'
+import { extractPdfLayout } from '~/shared/ui/pdf/load-pdfjs'
 
 // The state of the « Mettre à jour la liste » screen: the rows (the current list until a PDF is read), the contacts,
 // the answers to « le même frère ? », the PDF and the list's date — and what saving them would change. Nothing counts
@@ -73,7 +73,7 @@ export function useSpeakerListUpdate({
     setRead({ kind: 'reading' })
     setListDate(new Date().toISOString().slice(0, 10))
     try {
-      const parsed = parseSpeakerList(await extractPdfLines(await next.arrayBuffer()))
+      const parsed = readSpeakerList(await extractPdfLayout(await next.arrayBuffer()))
       if (parsed.speakers.length === 0) {
         setRead({ kind: 'scanned' })
         return
