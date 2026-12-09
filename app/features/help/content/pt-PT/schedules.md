@@ -10,7 +10,7 @@ related: my-parts, absences, external-speakers
 order: 2
 ---
 
-Uma reunião tem os seus **planeamentos**: o seu planeamento **espiritual** (as partes, com o orador e o leitor) e os seus **serviços** (indicadores, áudio e vídeo, palco…). Cada um tem o seu bloco na página da reunião, em **Reuniões › Eventos**: o nome, o tipo, o responsável, o estado e os botões.
+Uma reunião tem os seus **planeamentos**: o seu planeamento **espiritual** (as suas partes) e os seus **serviços** (por exemplo, áudio e vídeo). Cada um tem o seu bloco na página da reunião, em **Reuniões › Eventos**: o nome, o tipo, o responsável, o estado e os botões.
 
 O responsável de um planeamento é a função que o seu modelo indica: o seu titular e os seus ajudantes. Quem tem essa função preenche e publica o planeamento, e altera as suas partes ou serviços (**Editar o planeamento**). Um planeamento sem responsável fica a cargo de quem gere os programas.
 
@@ -20,13 +20,13 @@ Um tipo de evento também tem o seu responsável, escolhido em **Definições �
 
 Um tipo também pode fazer perguntas a cada um dos seus eventos. Quem gere os tipos de evento e o responsável do tipo escolhem-nas: em **Definições › Tipos de evento**, abra o tipo e, em **Informações**, escolha **Adicionar uma informação**. Dê-lhe um nome, o seu tipo de resposta (texto curto, texto longo, escolha, ligação, data ou pessoa) e diga se é mostrada nos documentos do quadro. As setas mudam a sua ordem, o lápis altera uma informação, a cruz retira-a com as respostas já dadas. **Editar a reunião** faz depois estas perguntas, tal como **Criar um novo evento**. Uma **pessoa** indica alguém da congregação sem lhe confiar uma tarefa: não é avisada. As respostas aparecem sob o título do evento.
 
-Um planeamento de serviços também pode ser preenchido no formulário do evento, como os dirigentes de uma reunião para o serviço de campo. Em **Planeamentos utilizados**, ative **No formulário** nesse modelo. **Editar a reunião** mostra então os seus serviços, cada um com a pessoa que o faz: clique num serviço para a escolher, como na página do evento. Cada designação é guardada de imediato, com os mesmos avisos e a mesma verificação das ausências. Só quem pode preencher esse planeamento o vê no formulário. **Criar um novo evento** abre esse formulário logo após a criação. Um programa continua a preparar-se na sua própria página.
+Um planeamento de serviços também pode ser preenchido no formulário do evento. Em **Planeamentos utilizados**, ative **No formulário** nesse modelo. **Editar a reunião** mostra então os seus serviços, cada um com a pessoa que o faz: clique num serviço para a escolher, como na página do evento. Cada designação é guardada de imediato, com os mesmos avisos e a mesma verificação das ausências. Só quem pode preencher esse planeamento o vê no formulário. **Criar um novo evento** abre esse formulário logo após a criação. Um programa continua a preparar-se na sua própria página.
 
 ## Criar um evento
 
 Em **Reuniões › Eventos**, **Novo** abre **Criar um novo evento**: escolha um tipo e um dia. Os horários da última recorrência do tipo já estão preenchidos, ou o seu último dia se durar dias inteiros: altere-os se este evento tiver outros. O evento vem com os planeamentos que o seu tipo utiliza, que a página mostra antes da criação, e depois abre-se para o completar. As reuniões regulares criam-se sozinhas, dois meses antes. Se o tipo já tiver um evento nesse dia, a página propõe **Ver este evento** em vez de criar um segundo.
 
-Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa reunião. Uma reunião tem um planeamento espiritual e tantos planeamentos de serviços quantos precisar: outro modelo de serviços (uma videoconferência, uma limpeza…) adiciona-se com **Adicionar um planeamento**.
+Um planeamento de que uma reunião não precisa pode ser eliminado depois nessa reunião. Uma reunião tem um planeamento espiritual e tantos planeamentos de serviços quantos precisar: outro modelo de serviços adiciona-se com **Adicionar um planeamento**.
 
 ## A lista de eventos
 
@@ -40,7 +40,7 @@ Em **Reuniões › Eventos**, cada evento ocupa uma linha: o dia, a hora, o nome
 
 ## Eventos de vários dias
 
-Em **Definições › Tipos de evento**, a **Duração** de um tipo diz se os seus eventos ocupam um momento do dia, com hora de início e de fim, ou um ou vários dias inteiros, sem horários: uma semana de limpeza, uma assembleia de circuito. O **número de dias** é o de cada novo evento; **Criar um novo evento** propõe o último dia correspondente, e pode escolher-se outro. **Outro evento** também pode durar dias inteiros: escolha **Dias inteiros**, depois o seu primeiro e último dia, no máximo 31 dias; com **Horas** mantém um momento do dia. O último dia pode ser alterado em **Editar a reunião**. Um tipo que se repete todas as semanas pode durar mais de 7 dias: os seus eventos sobrepõem-se então. Um tipo contabilizado na assistência dura um dia, e os seus eventos também: escolha primeiro **Não contabilizada**; o responsável pelo tipo, que não vê essa definição, pede-o a quem gere os tipos de evento.
+Em **Definições › Tipos de evento**, a **Duração** de um tipo diz se os seus eventos ocupam um momento do dia, com hora de início e de fim, ou um ou vários dias inteiros, sem horários. O **número de dias** é o de cada novo evento; **Criar um novo evento** propõe o último dia correspondente, e pode escolher-se outro. **Outro evento** também pode durar dias inteiros: escolha **Dias inteiros**, depois o seu primeiro e último dia, no máximo 31 dias; com **Horas** mantém um momento do dia. O último dia pode ser alterado em **Editar a reunião**. Um tipo que se repete todas as semanas pode durar mais de 7 dias: os seus eventos sobrepõem-se então. Um tipo contabilizado na assistência dura um dia, e os seus eventos também: escolha primeiro **Não contabilizada**; o responsável pelo tipo, que não vê essa definição, pede-o a quem gere os tipos de evento.
 
 Na lista de eventos, um evento de vários dias lê-se do primeiro ao último dia, no topo de cada semana que abrange.
 
@@ -86,7 +86,7 @@ Para retomar um planeamento, clique em **Voltar ao rascunho** no seu bloco: sai 
 
 Com o direito de gerir os programas, **Planeamento vazio…** cria um planeamento só para esta reunião: dê-lhe um nome e o tipo, espiritual ou serviços. Para o reutilizar, crie antes um modelo nas **Definições**.
 
-Uma reunião tem um planeamento de cada tipo: um planeamento espiritual e um planeamento de serviços.
+Uma reunião tem um único planeamento espiritual, e tantos planeamentos de serviços quantos precisar.
 
 ## Renomear ou eliminar um planeamento
 

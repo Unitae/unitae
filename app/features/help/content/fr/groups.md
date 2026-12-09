@@ -4,7 +4,7 @@ slug: groups
 title: Comment organiser les groupes de prédication ?
 summary: Créer un groupe, choisir son responsable et son adjoint, et répartir les proclamateurs.
 module: groups
-permission: CanManagePublisherGroups
+permission: CanViewPublishers, CanManagePublisherGroups
 keywords: groupe, groupes, prédication, responsable, adjoint, surveillant, membres, changer de groupe, déplacer, supprimer, sans groupe
 related: publisher-arrivals-departures, field-service-reports
 order: 1

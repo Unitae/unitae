@@ -57,7 +57,7 @@ Un évènement qu’on renomme ou qu’on déplace sur sa propre page devient pr
 
 ## À tour de rôle
 
-Une tâche (qui tient le lieu, le conducteur, un point) ou une réponse (le lieu, par exemple) peut être **Toujours**, une seule valeur comme avant, ou **À tour de rôle**, une liste de valeurs que la récurrence fait tourner. Un tour par semaine civile, en commençant par **Premier tour le…** (par défaut le premier jour de la récurrence) : la première semaine prend le premier tour, la suivante le deuxième, et ainsi de suite, en revenant au premier après le dernier.
+Une tâche ou une réponse (par exemple le lieu) peut être **Toujours**, une seule valeur comme avant, ou **À tour de rôle**, une liste de valeurs que la récurrence fait tourner. Un tour par semaine civile, en commençant par **Premier tour le…** (par défaut le premier jour de la récurrence) : la première semaine prend le premier tour, la suivante le deuxième, et ainsi de suite, en revenant au premier après le dernier.
 
 Dans la liste, **↑** et **↓** déplacent un tour, **+ Ajouter un tour** en ajoute un. Un tour peut être un groupe, une personne ou un texte, selon ce que la tâche permet. Une liste d’un seul tour ne change jamais : le formulaire le signale. L’aperçu donne les six premières semaines.
 

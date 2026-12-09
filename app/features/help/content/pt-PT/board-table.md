@@ -1,7 +1,7 @@
 ---
 
 slug: board-table
-title: Como acrescentar uma escala rotativa ao quadro de avisos?
+title: Como acrescentar uma escala rotativa ao quadro de anúncios?
 summary: Uma linha por semana ou por fim de semana para um tipo de evento: as tarefas de um planeamento, ou os grupos, com quem assegura cada uma.
 module: board
 permission: CanManageDynamicBoardDocuments
@@ -26,13 +26,13 @@ No papel, a semana em curso não é assinalada, e nada reservado às pessoas com
 
 ## Acrescentar o documento
 
-1. Em **Gerir o quadro**, clique em **Documento dinâmico**.
+1. Em **Gerir o quadro de anúncios**, clique em **Documento dinâmico**.
 2. Clique em **Escala rotativa**.
 3. Dê-lhe um **Título** e escolha a sua **Secção**.
 4. Em **Tipo de evento**, escolha o tipo a seguir. Um tipo sem planeamento de tarefas fica a cinzento e não se escolhe; a ligação « Configurar os planeamentos de tarefas » leva aos modelos de planeamento. O seu **Planeamento** é tomado sozinho quando só há um; caso contrário, escolha-o. Um só planeamento por tabela.
 5. Em **Disposição das colunas**, escolha uma coluna por tarefa, ou uma coluna por grupo. O cartão « uma coluna por grupo » só é oferecido quando todas as tarefas do planeamento são asseguradas por grupos; caso contrário fica a cinzento, com a razão.
 6. Em **Período**, escolha 3, 6 ou 12 meses. Três meses por predefinição.
 7. Em **Bloco de texto**, escreva o que se imprime sob a tabela, uma única vez.
-8. Em **Aparência**, escolha o tipo de letra, a cor de destaque e a apresentação das datas (em texto ou em pastilha), depois clique em **Adicionar ao quadro**.
+8. Em **Aparência**, escolha o tipo de letra, a cor de destaque e a apresentação das datas (em texto ou em pastilha), depois clique em **Adicionar ao quadro de anúncios**.
 
 Quando nenhum evento publicado cai no período, a tabela di-lo. Num telemóvel lê-se como lista: a semana em curso, depois as semanas seguintes, uma linha por tarefa ou por grupo, com quem a assegura.

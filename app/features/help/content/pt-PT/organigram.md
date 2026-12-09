@@ -4,7 +4,7 @@ slug: organigram
 title: Como mantenho o organigrama da congregação?
 summary: Criar as funções, nomear as pessoas e formar as equipas.
 module: organigram
-permission: CanManageRoles
+permission: CanViewRoles, CanManageRoles
 keywords: organigrama, função, funções, equipa, equipas, superintendente, ajudante, membro, titular, comissão, nomear, substituir, quadro
 related: give-rights
 order: 1

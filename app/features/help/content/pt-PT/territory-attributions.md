@@ -15,7 +15,7 @@ Uma designação de território entrega um território a um publicador até à d
 ## Atribuir um território
 
 1. Na barra lateral, abra **Designações de território** e clique em **Atribuir um território**.
-2. A lista mostra os territórios **Disponível**, primeiro os atribuídos há mais tempo. **Todos** acrescenta os que estão em descanso, que também podem ser atribuídos. Escreva `@` seguido de um endereço para os ordenar por distância.
+2. A lista mostra os territórios **Disponível**, primeiro os atribuídos há mais tempo. **Todos** acrescenta os que estão em descanso, que também podem ser atribuídos. Escreva `@` seguido de um endereço para os ordenar por distância; isso exige a chave do Google Maps da instância, sem a qual a pesquisa fica só por texto.
 3. Na linha do território, clique em **Atribuir**.
 4. Escolha o **Publicador** e o dia em que o território foi **Atribuído em**. A data de devolução segue o prazo definido para a congregação.
 

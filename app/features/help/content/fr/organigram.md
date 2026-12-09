@@ -4,7 +4,7 @@ slug: organigram
 title: Comment tenir l’organigramme de l’assemblée ?
 summary: Créer les rôles, y nommer les personnes et former les équipes.
 module: organigram
-permission: CanManageRoles
+permission: CanViewRoles, CanManageRoles
 keywords: organigramme, rôle, rôles, équipe, équipes, responsable, adjoint, membre, titulaire, comité, nommer, remplacer, tableau
 related: give-rights
 order: 1

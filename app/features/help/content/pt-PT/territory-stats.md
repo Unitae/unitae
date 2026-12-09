@@ -32,10 +32,10 @@ Pode então ler:
 - **Cobertura total de territórios**: a parte dos territórios que saíram pelo menos uma vez no período.
 - **Designações por território**: 1,5 quer dizer que um território saiu, em média, uma vez e meia.
 - A duração média das designações, a taxa de atraso, o tempo médio entre uma devolução e a designação seguinte, e as casas alcançadas.
-- As designações por mês, a evolução mensal da cobertura, a cobertura por tipo, os territórios mais e menos trabalhados, e os que nunca foram trabalhados.
+- As designações por mês, a evolução mensal da cobertura, a cobertura por tipo (todos os tipos, quaisquer que sejam os filtros), os territórios mais e menos trabalhados, e os que nunca foram trabalhados.
 
 ## Comparar os anos
 
-O último bloco compara este ano de serviço com o anterior. Mantém os filtros de tipo e de grupo, mas não as datas.
+O último bloco compara este ano de serviço com o anterior. Mantém os filtros de tipo, de saída e de grupo, mas não as datas.
 
 Se puder ver as designações de território, o botão de exportação, no topo, transfere o S-13 do ano de serviço, em PDF ou em Excel.

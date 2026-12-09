@@ -32,10 +32,10 @@ You then read:
 - **Full territory coverage**: the share of territories that went out at least once in the period.
 - **Assignments per territory**: 1.5 means a territory went out one and a half times on average.
 - The average assignment duration, the overdue rate, the average time between a return and the next assignment, and the homes reached.
-- The assignments per month, the monthly coverage trend, the coverage by type, the most and least worked territories, and those never worked.
+- The assignments per month, the monthly coverage trend, the coverage by type (all types, whatever the filter), the most and least worked territories, and those never worked.
 
 ## Comparing the years
 
-The last block compares this service year with the previous one. It keeps the type and group filters, but not the dates.
+The last block compares this service year with the previous one. It keeps the territory type, kind of outing and group filters, but not the dates.
 
 If you can see the territory assignments, the export button, at the top, downloads the S-13 for the service year, as a PDF or in Excel.

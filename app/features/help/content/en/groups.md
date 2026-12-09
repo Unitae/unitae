@@ -4,7 +4,7 @@ slug: groups
 title: How do I organise the field service groups?
 summary: Create a group, choose its overseer and assistant, and share out the publishers.
 module: groups
-permission: CanManagePublisherGroups
+permission: CanViewPublishers, CanManagePublisherGroups
 keywords: group, groups, field service, group overseer, assistant, members, change group, move, delete, no group
 related: publisher-arrivals-departures, field-service-reports
 order: 1

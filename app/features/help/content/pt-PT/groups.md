@@ -4,7 +4,7 @@ slug: groups
 title: Como organizo os grupos de serviço de campo?
 summary: Criar um grupo, escolher o superintendente e o ajudante, e distribuir os publicadores.
 module: groups
-permission: CanManagePublisherGroups
+permission: CanViewPublishers, CanManagePublisherGroups
 keywords: grupo, grupos, serviço de campo, superintendente de grupo, ajudante, membros, mudar de grupo, mover, eliminar, sem grupo
 related: publisher-arrivals-departures, field-service-reports
 order: 1

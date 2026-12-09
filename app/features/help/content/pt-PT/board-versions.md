@@ -14,7 +14,7 @@ O histórico de um documento PDF guarda todos os ficheiros que foram apresentado
 
 ## Abrir o histórico
 
-1. Na barra lateral, abra **Quadro de anúncios** e depois **Gerir o quadro**.
+1. Na barra lateral, abra **Quadro de anúncios** e depois **Gerir o quadro de anúncios**.
 2. Abra o documento e clique em **Histórico**, junto ao ficheiro atual. Também pode clicar no número apresentado junto a **Versões**.
 
    ![O ficheiro atual do documento e a ligação “Histórico”](capture:board-versions-history)
