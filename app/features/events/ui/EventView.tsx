@@ -4,10 +4,9 @@ import { type DutyGroup, isHeldOnPage } from '~/features/events/model/duty-holde
 import { formatEventWhen } from '~/features/events/model/event-days'
 import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
 import type { EventPartRooms } from '~/features/events/model/part-room-view'
-import { schedulePublishAction } from '~/features/events/model/programme-access'
 import { parseAssignKey } from '~/features/events/model/reassign'
 import type { KindChangeOption, ScheduleAddOptions } from '~/features/events/model/schedule.type'
-import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { unfilledSlots, unfilledToPublish } from '~/features/events/model/unfilled-slots'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -26,17 +25,8 @@ import { EventItemEditor } from './EventItemEditor'
 import { type AssignedService, EventServiceAssignmentsPanel } from './EventServiceAssignmentsPanel'
 import { KindChangeDialog } from './KindChangeDialog'
 import { asOpenedIn, partStops, roomOf } from './part-room-target'
-import { ScheduleActions } from './ScheduleActions'
-import { ScheduleConflictNotice } from './ScheduleConflictNotice'
-import { ScheduleEditLink } from './ScheduleEditLink'
-import {
-  type EventScheduleView,
-  ScheduleResponsibleLine,
-  ScheduleStatusBadge,
-  ScheduleStatusControl,
-  ScheduleTitle,
-  scheduleTitle,
-} from './ScheduleHeading'
+import { type EventScheduleView, scheduleTitle } from './ScheduleHeading'
+import { scheduleSectionHeading } from './ScheduleSectionHeading'
 import { UnassignConfirmDialog } from './UnassignConfirmDialog'
 
 interface EventViewProps {
@@ -202,56 +192,16 @@ export function EventView({
   // « Modifier le planning » (adding, editing, deleting and reordering its parts or duties) is « Gérer »'s or its
   // template's responsible's (mayChange), never the event's right nor assigning alone. Changing the event is
   // its kind's responsible's.
-  const mayEditStructure = (schedule: EventScheduleView) => schedule.mayChange
-  const editLink = (schedule: EventScheduleView, className: string) =>
-    mayEditStructure(schedule) && <ScheduleEditLink eventId={event.id} scheduleId={schedule.id} className={className} />
   const headingOf = (schedule: EventScheduleView | undefined, fill: string, assignments: number) =>
-    schedule && {
-      title: <ScheduleTitle schedule={schedule} />,
-      actions: (
-        <>
-          <ScheduleStatusControl eventId={event.id} schedule={schedule} fill={fill} unfilled={unfilledOf(schedule)} />
-          {/* « Modifier le planning »: its structure on its own page, for « Gérer » or its template's responsible. */}
-          {editLink(schedule, 'max-md:hidden')}
-          {schedule.mayChange && (
-            <ScheduleActions
-              eventId={event.id}
-              schedule={{
-                id: schedule.id,
-                title: scheduleTitle(schedule),
-                published: schedule.status === ScheduleStatus.Published,
-              }}
-              assignments={assignments}
-            />
-          )}
-        </>
-      ),
-      // Under the title: on a phone its status (the board's phone layout), and who answers for the schedule. Without a
-      // responsible, the line is hidden from md up (PHONE_ONLY_DESCRIPTION), so the desktop header keeps one line.
-      description: (
-        <>
-          <span data-phone-only="" className="md:hidden">
-            <ScheduleStatusBadge schedule={schedule} fill={fill} />
-          </span>
-          {schedule.responsible != null && <ScheduleResponsibleLine schedule={schedule} />}
-        </>
-      ),
-      intro: <ScheduleConflictNotice schedule={schedule} items={itemsOf(schedule)} />,
-      // On a phone, « Publier » and « Modifier le planning » below the rows, which stay unfolded (the user's choice).
-      // Only when there is a button to put there: a reader who can act on nothing gets no empty strip.
-      foot: (schedulePublishAction(schedule) != null || mayEditStructure(schedule)) && (
-        <>
-          <ScheduleStatusControl
-            eventId={event.id}
-            schedule={schedule}
-            fill={fill}
-            unfilled={unfilledOf(schedule)}
-            placement="foot"
-          />
-          {editLink(schedule, 'h-11')}
-        </>
-      ),
-    }
+    schedule &&
+    scheduleSectionHeading({
+      eventId: event.id,
+      schedule,
+      fill,
+      assignments,
+      unfilled: unfilledOf(schedule),
+      items: itemsOf(schedule),
+    })
   const bySchedule = event.schedules.length > 0
   const assignedParts = event.eventParts.filter(item => item.assigneeId ?? item.externalSpeakerId).length
   const filledOf = (scheduleId: number) => servicesOf(scheduleId).filter(isHeldOnPage).length
