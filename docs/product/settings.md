@@ -1,6 +1,6 @@
 # Settings
 
-The **Settings** area (_Réglages_) is where the people responsible for the platform configure the congregation, manage who can sign in and what they can do, and run data-level tasks like exports and imports. Most members never need to open it.
+The **Settings** area is where the people who run the congregation's Unitae configure the congregation, manage who can sign in and what they can do, and run data-level tasks like exports and imports. Most members never need to open it.
 
 Settings is one area with a column of parts on the left, grouped as **Congregation**, **Access**, **Data** and, on the hosted service, **Account**. Each person sees only the parts their permissions open (named below as the roles page describes them), and the area opens on the first of them. Settings appears in the sidebar and the command palette only for someone who can open at least one part. On a phone, Settings stays a list of its parts, and each part has a way back to it.
 
@@ -8,13 +8,13 @@ Every part that saves a form shows a save bar once something changed, and confir
 
 ## General
 
-The congregation's name, its language, its time zone, and the password rules for its accounts.
+The congregation's display name, its language, its time zone and its custom domain. A Passwords section sets whether new passwords are checked against known data breaches: “Off”, “Elders and people in charge”, or “Everyone”.
 
 Permission required: _Can edit congregation settings_.
 
 ## Publishers
 
-- **Pioneer goals** — the monthly hour goal for each pioneer type (regular, auxiliary, special, missionary), per service year. This is the target the [pioneer activity monitoring](publishers.md#pioneer-activity-monitoring) roster measures pioneers against. Each type has a built-in default (50, 30, 100 and 100 h/month). Change a type to override it for the chosen service year, or _Rétablir_ to go back to the default. Only the types you changed are saved, and past service years are read-only.
+- **Pioneer goals** — the monthly hour goal for each pioneer type (regular, auxiliary, special, missionary), per service year. This is the target the [pioneer activity monitoring](publishers.md#pioneer-activity-monitoring) roster measures pioneers against. Each type has a built-in default (50, 30, 100 and 100 h/month). Change a type to override it for the chosen service year, or use its “Reset to … h” button to go back to the default. Only the types you changed are saved, and past service years are read-only.
 - **Continuous auxiliary pioneer** — enables the standing auxiliary appointment. When it is off, only month-to-month auxiliary enrolment is offered (see [Publishers → Pioneer service](publishers.md#pioneer-service)). Turning it off while people are enrolled tells you who they are first.
 
 Permission required: _Can edit congregation settings_, or _Can set annual pioneer hour goals_ for the goals.
@@ -28,24 +28,24 @@ What each kind of event is: the midweek meeting, a cleaning week, the Memorial. 
 - **Custom fields**: place, room, format and similar answers, each with its own type (text, long text, choice, link, date or person), and whether the board's documents show it.
 - **Attendance**: whether its events are counted in meeting attendance. A type lasting several days is never counted.
 - **Default audience**: who the type's events are for, unless one of them is restricted.
-- **Person in charge**: a role whose holders create the type's events, change them, change their type and delete them, without any right over their schedules. None by default: then only those who manage meetings do. « Autre évènement », the type of one-off events, takes none.
-- **Schedule templates it starts with**, in order. A template marked as filled in the event form has its duties given with the event itself (such as the conductors of a field service meeting).
+- **Person in charge**: a role whose holders create the type's events, change them, change their type and delete them, without any right over their schedules. None by default: then only those who manage meetings do. “Other event”, the type of one-off events, takes none.
+- **Schedule templates it starts with**, in order. A template marked as filled in the event form has its duties given with the event itself.
 
-« Autre évènement », the type behind one-off events, can be renamed and adjusted but not deleted, and keeps its audience. A type with attendance recorded on its events cannot be deleted. Deleting any other type deletes its events and their schedules, past ones included, after a dialog saying how many, and who is told.
+“Other event”, the type behind one-off events, can be renamed and adjusted but not deleted, and keeps its audience. A type with attendance recorded on its events cannot be deleted. Deleting any other type deletes its events and their schedules, past ones included, after a dialog saying how many, and who is told.
 
 Permission required: _Create and configure event types and schedule templates_. The type's person in charge may edit that type only.
 
 ## Schedule templates
 
-What a schedule holds, and who answers for it: one list of every schedule template, each opening beside the list with its name, its person in charge (the role, and who holds it today), the event types that use it, and what it holds: a programme's parts by section, a part held in several rooms shown with its rooms, with the time per section and in total; or the services, with the roles allowed on each. A section is renamed from its « … » menu, never to a name another section carries; it goes once its last part does. The template's rooms are declared in its « Salles » panel, and a part's rooms are picked with « Où » (see [Rooms](events.md#rooms)). A part's row says « avec deuxième orateur » when its part type has that slot. A part's section is picked among the template's (« Aucune section »), with no order field: a part moved goes to the end of its new section, and one moved out of any section to the end of the programme. The parts move at once: each part outside any section, and each section with all its parts, among the others; a part within its section. On a wide screen by their « Déplacer » handle (dragged, or with the keyboard: Space, the arrows, Space); on a phone through « Réorganiser les parties », with « Monter » and « Descendre », each move said. A duties template's services move the same way (« Réorganiser les services » on a phone). Every reorder is recorded in the audit log on the schedule template. A part or a service opens in the same panel (« ← » or Escape goes back; on a wide screen « 4 sur 16 » walks the parts in the list's order); what is open stays in the address. Changes reach the meetings created afterwards; schedules already created keep theirs. The person in charge and their assistants fill, publish and change the schedules made from it, on every meeting.
+What a schedule holds, and who answers for it: one list of every schedule template, each opening beside the list with its name, its person in charge (the role, and who holds it today), the event types that use it, and what it holds: a programme's parts by section, a part held in several rooms shown with its rooms, with the time per section and in total; or the services, with the roles allowed on each. A section is renamed from its actions menu (“Rename”), never to a name another section carries; it goes once its last part does. The template's rooms are declared in its “Rooms” panel, and a part's rooms are picked with “Where” (see [Rooms](events.md#rooms)). A part's row says “with a second speaker” when its part type has that slot. A part's section is picked among the template's (“No section”), with no order field: a part moved goes to the end of its new section, and one moved out of any section to the end of the programme. The parts move at once: each part outside any section, and each section with all its parts, among the others; a part within its section. On a wide screen by its move handle (dragged, or with the keyboard: Space, the arrows, Space); on a phone through “Reorder the parts”, with “Move up” and “Move down”, each move said. A duties template's services move the same way (“Reorder the services” on a phone). Every reorder is recorded in the audit log on the schedule template. A part or a service opens in the same panel (“←” or Escape goes back; on a wide screen a counter such as “4 of 16” walks the parts in the list's order); what is open stays in the address. Changes reach the meetings created afterwards; schedules already created keep theirs. The person in charge and their assistants fill, publish and change the schedules made from it, on every meeting.
 
 Permission required: _Create and configure event types and schedule templates_.
 
 ## Part types
 
-The kinds of part a programme is made of: what the person doing it is called, whether a second person (reader, assistant) takes part, whether a visiting speaker may give it, and the message used to share the assignment. A built-in type keeps its catalogue wording until you change it. A custom type can be deleted while no part uses it.
+The kinds of part a programme is made of: what the person doing it is called, whether the part has a second person (its second slot), whether a visiting speaker may give it, and the message used to share the assignment. A built-in type keeps its catalogue wording until you change it. A custom type can be deleted while no part uses it.
 
-Permission required: _Can create, edit and delete meetings_ to edit; _Can create and configure meeting templates_ is enough to see them.
+Permission required: _Can create, edit and delete meetings_ to edit; _Can create and configure event types and schedule templates_ is enough to see them.
 
 ## Territories
 
@@ -60,9 +60,15 @@ Permission required: _Can configure territory kinds and card overlays_.
 
 ## Congregation map
 
-_Carte de l'assemblée_: draw the congregation's preaching perimeter and its named, coloured zones, or import them from a GeoJSON file (see [Territories](territories.md) for what they print on). The perimeter decides which addresses are inside the congregation's territory. Importing a file warns before it replaces a perimeter already drawn.
+Draw the congregation's preaching perimeter and its named, coloured zones, or import them from a GeoJSON file (see [Territories](territories.md) for what they print on). The perimeter decides which addresses are inside the congregation's territory. Importing a file warns before it replaces a perimeter already drawn.
 
 Permission required: _Can configure territory kinds and card overlays_.
+
+## Visiting speakers
+
+The visiting-speaker registry, in two tabs: **Lists received**, the lists other congregations send, and **Our list**, the speakers this congregation offers to others. The candidates for Our list are the members of the organization chart roles picked under “Candidates for our list”; you tick who goes on it, and the page names the role in charge of the list. A list received is read here only. How a visiting speaker is used in a programme is described in [Events](events.md#external-speakers).
+
+Permission required: _Can edit congregation settings_.
 
 ## Users
 
@@ -81,7 +87,7 @@ Permission required: _Can create, edit and remove user accounts_ to change; _Can
 
 ## Roles and permissions
 
-What each role allows. Pick a role in the list to tick its permissions, grouped by area. Built-in roles are shown with their built-in grants, and the administrator role cannot be narrowed. Roles are created, renamed and given to people from the organigram, a person's record or their account. This page is for what roles allow.
+What each role allows. Pick a role in the list to tick its permissions, grouped by area. Built-in roles are shown with their built-in grants, and the administrator role cannot be narrowed. Roles are created, renamed and given to people from the organization chart, a person's record or their account. This page is for what roles allow.
 
 For the full conceptual picture, see [Roles and Permissions](roles-and-permissions.md).
 
