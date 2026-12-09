@@ -11,9 +11,10 @@ import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { RelativeTime } from '~/shared/ui/RelativeTime'
 import { ROW_ACTION_REVEAL } from '~/shared/ui/row-click'
+import { TABLE_RULE } from '~/shared/ui/table-styles'
 import { cn } from '~/shared/utils/utils'
 
-const cellClass = 'h-10 whitespace-nowrap border-border border-b px-3.5'
+const cellClass = `h-10 whitespace-nowrap ${TABLE_RULE}`
 const wideOnly = 'max-md:hidden'
 
 function ReadsButton({ item, open }: { item: ManagedItem; open: boolean }) {
