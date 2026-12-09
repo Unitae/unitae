@@ -2,7 +2,7 @@
 
 slug: board-week-agenda
 title: How do I add a weekly agenda to the board?
-summary: The meetings of an ordinary week, day by day and part of the day, with each meeting's format, its tasks and the changes to come.
+summary: The events of an ordinary week, day by day and part of the day, with each event's format, its tasks and the changes to come.
 module: board
 permission: CanManageDynamicBoardDocuments
 keywords: weekly agenda, week, meeting for the ministry, meetings, grid, day, morning, afternoon, evening, format, in person, hybrid, videoconference, tasks, who holds each task, changes, repetition, dynamic document, board
@@ -22,7 +22,7 @@ The **weekly agenda** shows the meetings of an ordinary week: a grid of the days
 - Each meeting's format, with a mark and its word: **In person** (filled square), **Hybrid** (half-filled square), **Videoconference** (empty square). The legend under the grid lists the three.
 - Who holds each task: a single task shows only the names; several tasks show one line per task, “Task name: First N.”. Two people with the same first name and initial print in full. An open task is a dash on paper; on screen, “To be filled” shows only to the people who may assign it.
 - Group meetings, one per group in the same slot. On screen, your own group is marked “Your group”.
-- The changes to come, within the chosen horizon (4 or 8 weeks, 8 by default): a meeting that starts, ends, moves or changes, and cancelled meetings. On screen, two show, with “+ 1 other” to expand them.
+- The changes to come, within the chosen horizon (4 or 8 weeks, 8 by default): an event that starts, ends, moves or changes, and cancelled events. On screen, two show, with “+ 1 other” to expand them.
 - The text block, printed as written, line breaks included.
 
 A meeting reserved for some people does not appear on the document. Drafts never appear: only published schedules count for the changes.

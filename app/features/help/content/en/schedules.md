@@ -18,15 +18,15 @@ An event kind also has its person in charge, chosen in **Settings › Event type
 
 **Who for**, in **Settings › Event types**, says who the type’s new events and new recurring events are for: **The whole congregation**, or **Some only**: field service groups, roles and people, which add up. Those who manage event types and the type’s person in charge choose it. Others see these events nowhere, except on the **Attendance** page for those who can open it; those assigned on them and those who prepare them (those who manage programs, the type’s person in charge and those of their schedules) always see them. Changing it does not touch the events and recurring events that already exist; if its groups, roles and people are all gone, its new events stay restricted. A type whose attendance counts in the averages (**Midweek meeting**, **Weekend meeting**) is for the whole congregation: **Some only** cannot be chosen, and a type that is not for the whole congregation cannot be counted that way.
 
-A type can also ask questions of each of its events. Those who manage event types and the type’s person in charge choose them: in **Settings › Event types**, open the type and, under **Information**, choose **Add a question**. Give it a name, its answer type (short text, long text, choice, link, date or person) and say whether it is shown on board documents. The arrows change their order, the pencil changes a question, the cross removes it with the answers already given. **Edit the meeting** then asks these questions, as does **Create a new event**. A **person** names someone of the congregation without giving them a task: they are not told. The answers show under the event’s title.
+A type can also ask questions of each of its events. Those who manage event types and the type’s person in charge choose them: in **Settings › Event types**, open the type and, under **Information**, choose **Add a question**. Give it a name, its answer type (short text, long text, choice, link, date or person) and say whether it is shown on board documents. The arrows change their order, the pencil changes a question, the cross removes it with the answers already given. **Edit the event** then asks these questions, as does **Create a new event**. A **person** names someone of the congregation without giving them a task: they are not told. The answers show under the event’s title.
 
-A services schedule can also be filled in the event form. Under **Schedules used**, turn on **In the form** for that template. **Edit the meeting** then shows its services, each with the person who does it: click a service to choose them, as on the event’s page. Each assignment is saved at once, with the same notices and the same check for absences. Only someone who may fill that schedule sees it in the form. **Create a new event** opens that form right after creating the event. A program is still prepared on its own page.
+A services schedule can also be filled in the event form. Under **Schedules used**, turn on **In the form** for that template. **Edit the event** then shows its services, each with the person who does it: click a service to choose them, as on the event’s page. Each assignment is saved at once, with the same notices and the same check for absences. Only someone who may fill that schedule sees it in the form. **Create a new event** opens that form right after creating the event. A program is still prepared on its own page.
 
 ## Create an event
 
 In **Meetings › Events**, **New** opens **Create a new event**: pick a type and a day. The times of the type’s latest recurring event are filled in already, or its last day when it lasts whole days: change them if this event has others. The event comes with the schedules its type uses, shown on the page before you create it, and then opens so you can complete it. Regular meetings create themselves, two months ahead. If the type already has an event that day, the page offers **See this event** instead of creating a second one.
 
-A schedule a meeting does not need can be deleted afterwards from that meeting. A meeting has one spiritual schedule, and as many services schedules as needed: another services template is added with **Add a schedule**.
+A schedule a meeting does not need can be deleted afterwards from that meeting. An event has one spiritual schedule, and as many services schedules as needed: another services template is added with **Add a schedule**.
 
 ## The events list
 
@@ -40,7 +40,7 @@ In **Meetings › Events**, each event fits on one line: its day, its time, its 
 
 ## Events lasting several days
 
-In **Settings › Event types**, a type’s **Length** says whether its events take a time of day, with a start and an end time, or one or more whole days, with no times. The **number of days** is each new event’s; **Create a new event** offers the last day it makes, and you can pick another. **Other event** may instead last whole days: choose **Whole days**, then its first and last day, 31 days at most; with **Hours** it keeps a time of day. Its last day can be changed in **Edit the meeting**. A type that comes back every week may last more than 7 days: its events then overlap. A type counted in attendance lasts one day, and so do its events: choose **Not counted** first; the type’s person in charge, who doesn’t see that setting, asks those who manage event types.
+In **Settings › Event types**, a type’s **Length** says whether its events take a time of day, with a start and an end time, or one or more whole days, with no times. The **number of days** is each new event’s; **Create a new event** offers the last day it makes, and you can pick another. **Other event** may instead last whole days: choose **Whole days**, then its first and last day, 31 days at most; with **Hours** it keeps a time of day. Its last day can be changed in **Edit the event**. A type that comes back every week may last more than 7 days: its events then overlap. A type counted in attendance lasts one day, and so do its events: choose **Not counted** first; the type’s person in charge, who doesn’t see that setting, asks those who manage event types.
 
 In the events list, an event lasting several days reads from its first to its last day, at the top of each week it touches.
 
@@ -75,7 +75,7 @@ A schedule cannot be published:
 - while someone assigned is away that day: its block says so, and on which part; assign someone else, or remove them. The meeting’s other schedules are not held back;
 - while it is empty: no schedule is required, so one with no part or service stays a draft.
 
-A meeting left without a program while its kind has one offers **Create the program**: with no schedule, it has nothing to publish.
+An event left without a program while its kind has one offers **Create the program**: with no schedule, it has nothing to publish.
 
 To take a schedule back, click **Move back to draft** in its block: it leaves the board. The other schedules stay published.
 
@@ -84,34 +84,34 @@ To take a schedule back, click **Move back to draft** in its block: it leaves th
 1. Click **Add a schedule**, at the top of the page.
 2. Choose a template: those the meeting’s kind uses come first. The schedule arrives with its parts or services, as a draft. A template the meeting already has, or a spiritual template when it already has its program, stays greyed, with why.
 
-With the right to manage the programs, **Empty schedule…** makes a schedule for this meeting only: give it a name and its kind, spiritual or services. To use it again, create a template in **Settings** instead.
+With the right to manage the programs, **Empty schedule…** makes a schedule for this event only: give it a name and its kind, spiritual or services. To use it again, create a template in **Settings** instead.
 
-A meeting has one spiritual schedule, and as many services schedules as needed.
+An event has one spiritual schedule, and as many services schedules as needed.
 
 ## Rename or delete a schedule
 
 The **…** menu of its block offers:
 
-- **Rename for this meeting**: the new name holds for this meeting only, and its template keeps its own;
-- **Delete the schedule**: the meeting stays, with its other schedules and its attendance. If the schedule was published, the people who had been told of their assignment are told “Assignment cancelled”.
+- **Rename for this event**: the new name holds for this event only, and its template keeps its own;
+- **Delete the schedule**: the event stays, with its other schedules and its attendance. If the schedule was published, the people who had been told of their assignment are told “Assignment cancelled”.
 
 ## Edit a schedule
 
 **Edit the schedule**, in its block, opens its parts or services on their own page: add them, change them, reorder them. Assigning people is done on the meeting’s page.
 
-**Edit the meeting**, at the top of the page, changes its name, its date, its times and the answers to its type’s questions, and assigns the services of schedules filled in the form.
+**Edit the event**, at the top of the page, changes its name, its date, its times and the answers to its type’s questions, and assigns the services of schedules filled in the form.
 
-**Who for**, in **Edit the meeting** as in **Create a new event**, says who sees the event: **The whole congregation**, or **Some only**: field service groups, roles and people. A new event starts from its type’s, an **Other event** from the whole congregation; an event of a recurring event has the recurring event’s. Once changed, it is the event’s own, and **back to …** puts the recurring event’s back. An event whose type counts in the averages is for the whole congregation.
+**Who for**, in **Edit the event** as in **Create a new event**, says who sees the event: **The whole congregation**, or **Some only**: field service groups, roles and people. A new event starts from its type’s, an **Other event** from the whole congregation; an event of a recurring event has the recurring event’s. Once changed, it is the event’s own, and **back to …** puts the recurring event’s back. An event whose type counts in the averages is for the whole congregation.
 
-The **format**, in **Edit the meeting**, says how the event takes place: **Not set**, **In person**, **Hybrid** or **Videoconference**. An event of a recurring event has the recurring event’s format; once changed here, it keeps its own, even if the recurring event changes afterwards.
+The **format**, in **Edit the event**, says how the event takes place: **Not set**, **In person**, **Hybrid** or **Videoconference**. An event of a recurring event has the recurring event’s format; once changed here, it keeps its own, even if the recurring event changes afterwards.
 
 ## Change a meeting’s kind
 
 A meeting changes its nature, the Memorial instead of the midweek meeting for example? Choose **Change the kind** in the **…** menu at the top of the page.
 
 1. Choose the new kind: the meeting takes its name.
-2. Under **Keep on the meeting**, every schedule stays ticked. Untick the one that must go: it takes its assignments with it, and the people told are told “Assignment cancelled” if it was published. A schedule you are not in charge of stays ticked.
+2. Under **Keep on the event**, every schedule stays ticked. Untick the one that must go: it takes its assignments with it, and the people told are told “Assignment cancelled” if it was published. A schedule you are not in charge of stays ticked.
 3. Tick the schedules the new kind uses. A spiritual schedule is available only once the old one is unticked, and unticking the old one ticks it; a template the meeting keeps already is not added a second time.
 4. Click **Change the kind**.
 
-The schedules kept stay with their person in charge. Attendance counts already entered follow the new kind on the S-88 card, or no longer count if it has none. A meeting lasting several days doesn’t move to a type counted in attendance: bring it back to one day in **Edit the meeting** first.
+The schedules kept stay with their person in charge. Attendance counts already entered follow the new kind on the S-88 card, or no longer count if it has none. An event lasting several days doesn’t move to a type counted in attendance: bring it back to one day in **Edit the event** first.
