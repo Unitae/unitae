@@ -207,7 +207,7 @@ everyone active can be chosen.
 | Permission (English label) or role | What it lets a person do |
 | --- | --- |
 | “Can view programs and assignments” | See events, programmes and assignments |
-| “Can create, edit and delete meetings” | Create, change and delete events; manage repetitions; see every event, drafts included |
+| “Can create, edit and delete events” | Create, change and delete events; manage repetitions; see every event, drafts included |
 | “Can assign and remove people on parts” | Assign and remove people on parts and duties; see every event, drafts included |
 | “Can publish and unpublish programs” | Publish and withdraw schedules on every event; see every event, drafts included |
 | “Can create and configure event types and schedule templates” | Create, change and delete event types and schedule templates, and set their persons in charge |
@@ -229,7 +229,7 @@ charge has no access to repetitions. A type's person in charge has no right over
 template's person in charge has no right over the event itself. Each person in charge holds the role named, whatever their
 post. Settings name the roles.
 
-The table shows what each permission gives. A person who holds “Can create, edit and delete meetings”, “Can assign and
+The table shows what each permission gives. A person who holds “Can create, edit and delete events”, “Can assign and
 remove people on parts” or “Can publish and unpublish programs” sees every event, drafts included.
 
 ## Audience
@@ -301,7 +301,7 @@ create a room for that meeting only.
 
 - A meeting has the main room and each room its parts are held in. A room of the template that no part uses yet does not
   appear on the meeting.
-- A room can be renamed or taken out of one meeting only, from **Rooms of this meeting**. Taking a room out cancels the
+- A room can be renamed or taken out of one event only, from **Rooms of this event**. Taking a room out cancels the
   assignments in it, and the people assigned are told. The main room is neither renamed nor taken out there.
 - Assignments are made room by room. Absences and conflicts are checked for each person in their room.
 - A part held in several rooms is shown once on the board and in the programme, with one line per room. Counts (filled

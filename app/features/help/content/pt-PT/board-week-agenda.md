@@ -2,7 +2,7 @@
 
 slug: board-week-agenda
 title: Como acrescento uma agenda semanal ao quadro?
-summary: As reuniões de uma semana normal, dia a dia e parte do dia, com o formato de cada reunião, as suas tarefas e as alterações previstas.
+summary: Os eventos de uma semana habitual, dia a dia e parte do dia, com o formato de cada evento, as suas tarefas e as alterações previstas.
 module: board
 permission: CanManageDynamicBoardDocuments
 keywords: agenda semanal, semana, reunião para o ministério, reuniões, grelha, dia, manhã, tarde, noite, formato, presencial, híbrido, videoconferência, tarefas, quem assegura cada tarefa, alterações, repetição, documento dinâmico, quadro
@@ -22,7 +22,7 @@ A **agenda semanal** mostra as reuniões de uma semana normal: uma grelha dos di
 - O formato de cada reunião, com uma marca e a sua palavra: **Presencial** (quadrado cheio), **Híbrido** (quadrado meio cheio), **Videoconferência** (quadrado vazio). A legenda sob a grelha lista os três.
 - Quem assegura cada tarefa: uma só tarefa mostra apenas os nomes; várias tarefas mostram uma linha por tarefa, « Nome da tarefa: Primeiro N. ». Duas pessoas com o mesmo primeiro nome e a mesma inicial são impressas por extenso. Uma tarefa sem pessoa é um travessão no papel; no ecrã, « A preencher » só aparece às pessoas que a podem atribuir.
 - Reuniões por grupo, uma por grupo no mesmo horário. No ecrã, o seu grupo está assinalado como « O seu grupo ».
-- As alterações previstas, dentro do horizonte escolhido (4 ou 8 semanas, 8 por defeito): uma reunião que começa, termina, é movida ou alterada, e as reuniões canceladas. No ecrã, mostram-se duas, com « + 1 outra » para as expandir.
+- As alterações previstas, dentro do horizonte escolhido (4 ou 8 semanas, 8 por defeito): um evento que começa, termina, é movido ou alterado, e os eventos cancelados. No ecrã, mostram-se duas, com « + 1 outra » para as expandir.
 - O bloco de texto, impresso tal como está escrito, com as quebras de linha.
 
 Uma reunião reservada a certas pessoas não aparece no documento. Os rascunhos nunca aparecem: só os horários publicados contam para as alterações.

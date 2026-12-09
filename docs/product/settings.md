@@ -45,7 +45,7 @@ Permission required: _Create and configure event types and schedule templates_.
 
 The kinds of part a programme is made of: what the person doing it is called, whether the part has a second person (its second slot), whether a visiting speaker may give it, and the message used to share the assignment. A built-in type keeps its catalogue wording until you change it. A custom type can be deleted while no part uses it.
 
-Permission required: _Can create, edit and delete meetings_ to edit; _Can create and configure event types and schedule templates_ is enough to see them.
+Permission required: _Can create, edit and delete events_ to edit; _Can create and configure event types and schedule templates_ is enough to see them.
 
 ## Territories
 

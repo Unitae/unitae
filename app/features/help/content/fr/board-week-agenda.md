@@ -2,7 +2,7 @@
 
 slug: board-week-agenda
 title: Comment ajouter un agenda hebdomadaire au tableau ?
-summary: Les réunions d’une semaine ordinaire, jour par jour et partie de la journée, avec le format, les tâches de chaque réunion et les changements à venir.
+summary: Les évènements d’une semaine ordinaire, jour par jour et partie de la journée, avec leur format, les tâches de chaque évènement et les changements à venir.
 module: board
 permission: CanManageDynamicBoardDocuments
 keywords: agenda hebdomadaire, semaine, réunion pour la prédication, réunions, grille, jour, matin, après-midi, soir, format, sur place, hybride, visioconférence, tâches, qui tient chaque tâche, changements, répétition, document dynamique, tableau
@@ -22,7 +22,7 @@ L’**agenda hebdomadaire** montre les réunions d’une semaine ordinaire : une
 - Le format de chaque réunion, avec une marque et son mot : **Sur place** (carré plein), **Hybride** (carré à moitié plein), **Visioconférence** (carré vide). La légende sous la grille rappelle les trois.
 - Qui tient chaque tâche de la réunion : une seule tâche n’affiche que les noms ; plusieurs tâches affichent une ligne par tâche, « Nom de la tâche : Prénom N. ». Deux personnes qui ont le même prénom et la même initiale s’impriment en entier. Une tâche sans personne reste un tiret sur le papier ; sur l’écran, « À pourvoir » ne s’affiche qu’aux personnes qui peuvent l’attribuer.
 - Les réunions par groupe, une par groupe sur le même créneau. Sur l’écran, la vôtre est marquée « Votre groupe ».
-- Les changements à venir, dans l’horizon choisi (4 ou 8 semaines, 8 par défaut) : une réunion qui commence, qui se termine, déplacée ou modifiée, et les réunions annulées. Sur l’écran, deux s’affichent, avec « + 1 autre » pour les déplier.
+- Les changements à venir, dans l’horizon choisi (4 ou 8 semaines, 8 par défaut) : un évènement qui commence, qui se termine, déplacé ou modifié, et les évènements annulés. Sur l’écran, deux s’affichent, avec « + 1 autre » pour les déplier.
 - Le bloc de texte, imprimé tel qu’il est écrit, à la ligne comme dans le formulaire.
 
 Les réunions réservées à certaines personnes ne figurent pas sur le document. Les brouillons n’y apparaissent jamais : seuls les plannings publiés comptent pour les changements.
