@@ -2,6 +2,7 @@ import type { Prisma } from '~/database/generated/client'
 import type { Audience, AudienceRefusal } from '~/features/events/model/audience'
 import type { EventFormatValue } from '~/features/events/model/event-format.type'
 import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
+import { dayBefore } from '~/features/events/model/repetition-change-writes'
 import { isRotation, type RuleEntry, sameTurns } from '~/features/events/model/rule-rotation'
 import {
   answersIn,
@@ -20,7 +21,6 @@ import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { isGiveable, knownHolders } from '~/features/events/server/rule-values.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { addDays } from '~/shared/utils/calendar-day'
 
 /** What the repetition form saves besides its rhythm: its events' name, format, its answers and in-form people. */
 export interface RepetitionValues {
@@ -75,7 +75,7 @@ export async function createRepetition(
       validUntil: draft.validUntil,
       // Nothing of it made before its first day: the job reads its own mark only, and with none it would start
       // after its kind's last event, one left ahead among them.
-      generatedUntil: addDays(draft.validFrom, -1),
+      generatedUntil: dayBefore(draft.validFrom),
       ...values,
       restricted: audience.audience.restricted,
       congregationId: ctx.congregationId,

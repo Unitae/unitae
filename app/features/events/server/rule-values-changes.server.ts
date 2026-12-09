@@ -1,14 +1,21 @@
-import { type HolderColumns, holderColumns, isDutyHeld } from '~/features/events/model/duty-holder'
+import { holderColumns, isDutyHeld } from '~/features/events/model/duty-holder'
+import {
+  decideAnswer,
+  decideDuty,
+  keysOf,
+  type PlanEvent,
+  type PlannedAnswer,
+  type PlannedDuty,
+  type ValuePlan,
+} from '~/features/events/model/repetition-value-plan'
 import {
   answersOn,
   assigneesOn,
   holderOfColumns,
   holdersOf,
-  type RuleAnswer,
   type RuleAnswers,
   type RuleAssignees,
   type RuleHolder,
-  sameHolder,
 } from '~/features/events/model/rule-values'
 import { ScheduleStatus } from '~/features/events/model/schedule.type'
 import { NO_HOLDER_KINDS } from '~/features/events/server/duty-holder-kinds.server'
@@ -18,64 +25,8 @@ import { isGiveable, knownHolders, publishFilledSchedules } from '~/features/eve
 import { asSystemContent } from '~/features/events/server/system-content.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-// What a change of a repetition's values does to its coming events. One planner decides, for each event and value, whether
-// the list changes it: changeRepetition applies the plan to the events that follow, and listChangeCounts counts the same
-// plan read-only, so the dialog's counts cannot disagree with the write.
-
-/** An event the planner looks at: the day it stood for before, the day it stands for now, and whether the list reaches it. */
-export interface PlanEvent {
-  id: number
-  /** Its occurrence day before the change: its values before are read there. */
-  oldDay: string
-  /** The day it stands for after the change: its values after are read there. */
-  day: string
-  /** Nobody touched it: its job-given values are the repetition's, and an empty value is the job's. */
-  untouched: boolean
-  /** The list reaches it (it follows the change). An event it does not reach keeps its values: it is only counted. */
-  given: boolean
-}
-
-/** One answer of one event that differs under the list, with what the write does to it. */
-export interface PlannedAnswer {
-  eventId: number
-  fieldId: number
-  /** Whether the event's own value is replaced (only for an event the list reaches). */
-  replace: boolean
-  /** Its own row to take away when replaced. */
-  ownId: number | null
-  /** What it holds afterwards when replaced; null for none. */
-  next: RuleAnswer | null
-}
-
-/** One duty of one event that differs under the list, with what the write does to it. */
-export interface PlannedDuty {
-  eventId: number
-  slotId: number
-  replace: boolean
-  /** The slot's holder columns as read, the guard of the write. */
-  held: HolderColumns
-  /** The holder it takes when replaced (null for nobody). */
-  next: RuleHolder | null
-}
-
-export interface ValuePlan {
-  answers: PlannedAnswer[]
-  duties: PlannedDuty[]
-}
-
-/** Each event the list changes, and each it leaves with its own value, counted once. */
-export function countValuePlan(plan: ValuePlan, events: PlanEvent[]): { changes: number; keeps: number } {
-  const changed = new Set<number>()
-  const kept = new Set<number>()
-  for (const each of [...plan.answers, ...plan.duties]) {
-    if (each.replace) changed.add(each.eventId)
-    else kept.add(each.eventId)
-  }
-  const reached = new Set(events.filter(event => event.given).map(event => event.id))
-  const changes = [...changed].filter(id => reached.has(id)).length
-  const keeps = [...kept].filter(id => !changed.has(id)).length
-  return { changes, keeps }
-}
+// What a change of a repetition's values does to its coming events. The decisions are in model/repetition-value-plan.ts;
+// this file reads the events' own values, applies the decisions and settles the schedules as the job would.
 
 /** A following event after a change: what the job would hold, and its dates, for the write. */
 export interface FollowingEvent {
@@ -92,16 +43,9 @@ export interface FollowingEvent {
   untouched: boolean
 }
 
-const sameAnswer = (a: RuleAnswer | null | undefined, b: RuleAnswer | null | undefined) =>
-  a?.value === b?.value && a?.memberId === b?.memberId
-
-const keysOf = (...records: object[]) => [...new Set(records.flatMap(record => Object.keys(record).map(Number)))]
-
 /**
  * Plans what the list does to each event: an answer or a duty that differs before and after, and whether the event's
- * own value is replaced. A value the event holds of its own stays unless it still holds the repetition's old one (or,
- * untouched, none): a duty whose holder is gone or changed by hand keeps it. Only events the list reaches are replaced;
- * the others are planned to be counted. Reads only.
+ * own value is replaced. Only events the list reaches are replaced; the others are planned to be counted. Reads only.
  */
 export async function planValueChanges(
   db: TransactionClient,
@@ -139,15 +83,15 @@ async function planAnswers(
     const now = answersOn(after, event.day)
     for (const fieldId of asked) {
       const own = held.get(`${event.id}:${fieldId}`)
-      if (!event.given) {
-        // Kept, not replaced: counted when what it holds differs from the list.
-        if (own != null && !sameAnswer(own, now[fieldId])) {
-          planned.push({ eventId: event.id, fieldId, replace: false, ownId: null, next: null })
-        }
-        continue
-      }
-      if (sameAnswer(old[fieldId], now[fieldId])) continue
-      const replace = sameAnswer(own, old[fieldId]) || (event.untouched && own == null)
+      const decision = decideAnswer({
+        given: event.given,
+        untouched: event.untouched,
+        old: old[fieldId],
+        now: now[fieldId],
+        own,
+      })
+      if (decision === 'none') continue
+      const replace = decision === 'replaced'
       planned.push({
         eventId: event.id,
         fieldId,
@@ -200,20 +144,14 @@ async function planDuties(
       assigneeGroupId: slot.assigneeGroupId,
       assigneeText: slot.assigneeText,
     }
-    if (!event.given) {
-      if (held != null && !sameHolder(held, next)) {
-        planned.push({ eventId: event.id, slotId: slot.id, replace: false, held: columns, next: null })
-      }
-      continue
-    }
-    if (sameHolder(was, next)) continue
-    const lacking = held == null && event.untouched
-    if (!lacking && !sameHolder(held, was)) {
+    const decision = decideDuty({ given: event.given, untouched: event.untouched, was, next, held })
+    if (decision === 'none') continue
+    if (decision === 'kept') {
       planned.push({ eventId: event.id, slotId: slot.id, replace: false, held: columns, next: null })
       continue
     }
     const kinds = slot.templateItem ?? NO_HOLDER_KINDS
-    const holder = next != null && isGiveable(next, kinds, known) ? next : null
+    const holder: RuleHolder | null = next != null && isGiveable(next, kinds, known) ? next : null
     planned.push({ eventId: event.id, slotId: slot.id, replace: true, held: columns, next: holder })
   }
   return planned

@@ -1,7 +1,7 @@
 import { dayInSameWeek } from '~/features/events/model/empty-meetings'
 import type { EventFormatValue } from '~/features/events/model/event-format.type'
-import { daysOnWeekday } from '~/features/events/model/programme-dates'
-import type { ComingEvent } from '~/features/events/model/repetition-change'
+import { type ComingEvent, eventStateOf } from '~/features/events/model/repetition-change'
+import { dayBefore, deletedDays } from '~/features/events/model/repetition-change-writes'
 import { isUntouched } from '~/features/events/model/untouched-event'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { addDays, startOfDay } from '~/shared/utils/calendar-day'
@@ -54,8 +54,11 @@ export async function comingEvents(
   })
   const events = rows.map(row => {
     const { id, name, format, startDate, endDate, allDay } = row
-    const state: ComingEvent['state'] =
-      row.attendance != null ? 'counted' : row.changedOnce ? 'own' : isUntouched(row) ? 'untouched' : 'prepared'
+    const state = eventStateOf({
+      counted: row.attendance != null,
+      changedOnce: row.changedOnce,
+      untouched: isUntouched(row),
+    })
     return { id, name, format, startDate, endDate, allDay, occurrenceDay: row.occurrenceDay ?? '', state }
   })
   return { events, taken }
@@ -91,12 +94,9 @@ export async function repetitionComing(
   if (rule == null) return { events: [], taken: [], deleted: [] }
   const { events, taken } = await comingEvents(db, rule.eventKindId, ruleId, from, ctx)
   // Its own mark: a kind holds none.
-  const made = rule.generatedUntil
   const first = from < rule.validFrom ? rule.validFrom : from
-  const last = made == null ? null : rule.validUntil != null && rule.validUntil < made ? rule.validUntil : made
   const weeks = await weeksStood(db, { id: ruleId, ...rule }, first, ctx.congregationId)
-  const deleted =
-    last == null ? [] : daysOnWeekday(rule.weekDay, first, last).filter(day => !weeks.has(dayInSameWeek(day, 0)))
+  const deleted = deletedDays(rule, from, weeks)
   return { events: events.map(({ name: _name, ...event }) => event), taken, deleted }
 }
 
@@ -117,7 +117,7 @@ async function weeksStood(
       OR: [
         { recurrenceRuleId: rule.id },
         {
-          recurrenceRule: { eventKindId: rule.eventKindId, validUntil: addDays(rule.validFrom, -1) },
+          recurrenceRule: { eventKindId: rule.eventKindId, validUntil: dayBefore(rule.validFrom) },
           occurrenceDay: { gte: rule.validFrom },
         },
       ],

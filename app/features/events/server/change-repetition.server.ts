@@ -1,7 +1,8 @@
 import { type AudienceRefusal, FOR_EVERYONE, sameAudience } from '~/features/events/model/audience'
 import { changeStart, planRepetitionChange } from '~/features/events/model/repetition-change'
+import { changeCounts, valueHolders } from '~/features/events/model/repetition-change-writes'
 import { readRuleAnswers, readRuleAssignees } from '~/features/events/model/rule-values'
-import { STAYS_OWN, writeEvents, writeRule } from '~/features/events/server/change-repetition-writes.server'
+import { writeEvents, writeRule } from '~/features/events/server/change-repetition-writes.server'
 import { audienceOf, audienceRefusal, followAudience } from '~/features/events/server/event-audience.server'
 import { lockTemplates } from '~/features/events/server/give-programme.server'
 import { localeOf, tellChangedHands } from '~/features/events/server/publication-notices.server'
@@ -134,13 +135,13 @@ export async function changeRepetition(
   const before = await assignmentsOfEvents(db, touchedIds, congregationId)
   const targetId = await writeRule(db, rule, { ...after, ...values }, asked, { from, inPlace, congregationId })
   const follows = planned.filter(event => event.outcome === 'follows')
+  // A name of its own stays; as the name, an event that holds the old format of its repetition takes the new one.
+  const holders = valueHolders(events, { name: rule.name ?? rule.eventKind.name, format: rule.format })
   await writeEvents(db, planned, {
     ruleId: targetId,
-    // A name of its own stays.
-    renamed: new Set(events.filter(event => event.name === (rule.name ?? rule.eventKind.name)).map(event => event.id)),
+    renamed: holders.renamed,
     name: values.name ?? rule.eventKind.name,
-    // As the name: an event that holds the old format of its repetition takes the new one; its own stays.
-    formatted: new Set(events.filter(event => event.format === rule.format).map(event => event.id)),
+    formatted: holders.formatted,
     format: values.format ?? null,
     congregationId,
   })
@@ -173,9 +174,8 @@ export async function changeRepetition(
   )
 
   const moved = follows.filter(event => event.moves)
-  const left = planned.filter(event => STAYS_OWN.has(event.outcome)).length
-  const dropped = planned.filter(event => event.outcome === 'dropped').length
-  const result = { id: targetId, from, moved: moved.length, left, dropped }
+  const counts = changeCounts(planned)
+  const result = { id: targetId, from, ...counts }
   audit({
     action: AuditAction.RecurrenceRuleUpdated,
     congregationId,

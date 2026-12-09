@@ -577,6 +577,25 @@ describe('changeRepetition, its values', () => {
     ])
   })
 
+  it('counts an event that falls past the new end as left, and moves the others', async () => {
+    const result = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { validUntil: '2026-12-30' })
+      await f.event('2026-12-23')
+      await f.event('2026-12-30')
+      return change(tx, f, { from: '2026-12-21', weekDay: 5 })
+    })
+    expect(result).toMatchObject({ moved: 1, left: 1, dropped: 0 })
+  })
+
+  it('keeps the mark of a repetition that made nothing before its first day, for the one that takes over', async () => {
+    const rules = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, { generatedUntil: '2026-10-28' })
+      await change(tx, f, { from: '2026-12-14', weekDay: 1 })
+      return rulesOf(tx, f)
+    })
+    expect(rules[1]).toMatchObject({ generatedUntil: '2026-10-28' })
+  })
+
   it('reads the absences of the new day', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId)

@@ -52,6 +52,13 @@ export interface PlannedEvent extends EventDates {
   day: string
 }
 
+/** What an event is to its repetition, from what it holds: counted (attendance), changed on its own, untouched, or prepared. */
+export function eventStateOf(event: { counted: boolean; changedOnce: boolean; untouched: boolean }): EventState {
+  if (event.counted) return 'counted'
+  if (event.changedOnce) return 'own'
+  return event.untouched ? 'untouched' : 'prepared'
+}
+
 /**
  * Where a change asked for from `from` starts, and whether the repetition itself changes: it does from its first day or
  * before, and otherwise ends the day before while another takes over. One event a week: in a week where only one of the
@@ -78,8 +85,9 @@ export function changeStart(
  */
 export function weeksDone(mark: string | null, weekDay: number): string | null {
   if (mark == null) return null
-  const markDay = new Date(`${mark}T12:00:00Z`).getUTCDay()
-  const last = addDays(mark, -((markDay - weekDay + 7) % 7))
+  // The rule's weekday in the mark's week, a week back when that day is still to come.
+  const inWeek = dayInSameWeek(mark, weekDay)
+  const last = inWeek > mark ? addDays(inWeek, -7) : inWeek
   return dayInSameWeek(last, 0)
 }
 
